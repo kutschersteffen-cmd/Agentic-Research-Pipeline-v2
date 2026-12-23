@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { PanelHideContext } from "../src/lib/contextPanel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PanelHost } from "./PanelHost";
 import { ReferenceLibrary } from "../src/pages/transition/ReferenceLibrary";
@@ -55,9 +56,9 @@ vi.mock("../src/lib/referenceLibrary", () => ({
         },
       ],
       guides: {
-        EU_TAX: {
-          title: "EU Taxonomy Overview",
-          anchor: "Regulation (EU) 2020/852",
+        TPI: {
+          title: "TPI Overview",
+          anchor: "MQ v6.0",
           overview: "Science-based classification system.",
           concepts: [["Taxonomy-Aligned", "Meets TSC + DNSH + Art. 18 Minimum Safeguards."]],
           workflow: ["1. Screen eligibility", "2. Verify TSC & DNSH"],
@@ -98,30 +99,6 @@ vi.mock("../src/lib/referenceLibrary", () => ({
         },
       ],
     }),
-    buildEuTaxSchemaDraft: vi.fn().mockResolvedValue({
-      schema_id: "sch_eutax_ccm_516_solar",
-      name: "EU Taxonomy · CCM · Solar PV",
-      description: "Draft schema",
-      version: 1,
-      release_flag: "draft",
-      activity_id: 516,
-      objective: "CCM",
-      sector: "Energy",
-      nace_codes: ["D35.11"],
-      fields: [
-        {
-          field_id: "eutax_ccm_516_aligned",
-          name: "Taxonomy-Aligned Verdict (Deterministic Gate)",
-          description: "Deterministic gate",
-          data_type: "boolean",
-          extraction_instructions: "Deterministic",
-          seed_keywords: [],
-          esrs_refs: ["EU-TAX-Art3"],
-          derived_rule: { all_of: ["eutax_ccm_516_eligible", "eutax_ccm_516_sc_tsc"] },
-          status: "draft",
-        },
-      ],
-    }),
     installEuTaxSchema: vi.fn().mockResolvedValue({
       schema_id: "sch_eutax_ccm_516_solar",
       status: "installed",
@@ -129,76 +106,80 @@ vi.mock("../src/lib/referenceLibrary", () => ({
   },
 }));
 
-function renderScreen() {
+function renderScreen(at = "/transition/reference") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[at]}>
         <PanelHost><ReferenceLibrary /></PanelHost>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
+const inspector = async () => within(await screen.findByRole("tabpanel", { name: "Inspector" }));
+
 describe("Design Studio ReferenceLibrary", () => {
   afterEach(cleanup);
 
-  it("puts the inspector in the right pane's Inspector tab, not in the page, and names Design Studio once (AC-34, AC-35)", async () => {
+  it("opens on the Standards Catalog, then Indicator Bank, Taxonomy Activities and Crosswalk", async () => {
     renderScreen();
-    const tab = await screen.findByRole("tabpanel", { name: "Inspector" });
-    expect(await within(tab).findByLabelText("Activity Inspector")).toBeTruthy();
-    expect(document.querySelector("main .rl-inspector, .rl-split .rl-inspector")).toBeNull();
-    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getAllByText("Design Studio")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("tab", { name: /Indicator Bank/i }));
-    expect(await within(await screen.findByRole("tabpanel", { name: "Inspector" })).findByLabelText("Indicator Methodology Inspector")).toBeTruthy();
-    // a row's name is a button, so the keyboard can pick the row
-    expect(within(screen.getByRole("table")).getAllByRole("button").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("tab").filter((t) => t.closest(".rl-tabs")).map((t) => t.textContent)).toEqual(["Standards Catalog", "Indicator Bank", "Taxonomy Activities", "Crosswalk"]);
+    expect(await screen.findByRole("table", { name: "Standards" })).toBeTruthy();
+    expect(document.querySelector(".page-bar")!.textContent).toBe("Reference Library");
   });
 
-  it("renders EU Taxonomy activities, drafts & installs schema, switches all tabs, and opens/closes Standard Guide modal", async () => {
+  it("explains the picked standard in the side panel, with no extra page, and links to its indicators", async () => {
     renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: "TPI" }));
+    const panel = await inspector();
+    expect(await panel.findByLabelText("Standard Inspector")).toBeTruthy();
+    expect(panel.getByText("Science-based classification system.")).toBeTruthy();
+    expect(panel.getByText("Meets TSC + DNSH + Art. 18 Minimum Safeguards.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector("main .rl-inspector")).toBeNull();
 
-    await waitFor(() => {
-      expect(screen.getAllByText(/Electricity generation using solar photovoltaic/i).length).toBeGreaterThan(0);
-    });
+    fireEvent.click(panel.getByRole("button", { name: "Show indicators" }));
+    expect(((await screen.findByRole("combobox", { name: "Standard" })) as HTMLSelectElement).value).toBe("TPI");
+    await waitFor(() => expect(referenceLibraryApi.getLibrary).toHaveBeenCalledWith({ framework: "TPI", q: undefined }));
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: /Generate Schema Draft/i }));
-    await waitFor(() => {
-      expect(referenceLibraryApi.buildEuTaxSchemaDraft).toHaveBeenCalledWith(516);
-      expect(screen.getByText(/sch_eutax_ccm_516_solar/i)).toBeTruthy();
-    });
+  it("closes a pane that covers the page and drops an old search when it shows a standard's indicators", async () => {
+    const hide = vi.fn(); // jsdom has no matchMedia: the pane counts as lying over the page
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/transition/reference?tab=indicators"]}>
+          <PanelHideContext.Provider value={hide}><PanelHost><ReferenceLibrary /></PanelHost></PanelHideContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search indicators" }), { target: { value: "biodiversity" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Standards Catalog" }));
+    fireEvent.click(await screen.findByRole("button", { name: "TPI" }));
+    fireEvent.click(await (await inspector()).findByRole("button", { name: "Show indicators" }));
+    expect((screen.getByRole("searchbox", { name: "Search indicators" }) as HTMLInputElement).value).toBe("");
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: /Copy JSON/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Install in Schema Workbench/i }));
-    await waitFor(() => {
-      expect(referenceLibraryApi.installEuTaxSchema).toHaveBeenCalledWith(516);
-      expect(screen.getByRole("status").textContent).toMatch(/sch_eutax_ccm_516_solar/i);
-    });
+  it("shows an indicator from the bank and from the crosswalk in the side panel", async () => {
+    renderScreen("/transition/reference?tab=indicators");
+    fireEvent.click(await screen.findByRole("button", { name: /Acknowledges Climate Change as/ }));
+    expect(await (await inspector()).findByText("Does the company acknowledge climate change?")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: /Indicator Bank/i }));
-    await waitFor(() => {
-      expect(screen.getAllByText(/TPI MQ-1/i).length).toBeGreaterThan(0);
-    });
-    fireEvent.click(screen.getByRole("button", { name: /TPI Guide/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("dialog", { name: /Standard Overview Guide/i })).toBeTruthy();
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Close/i }));
+    fireEvent.click(screen.getByRole("tab", { name: "Crosswalk" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Acknowledges Climate Change" }));
+    expect(await (await inspector()).findByLabelText("Indicator Methodology Inspector")).toBeTruthy();
+  });
 
-    fireEvent.click(screen.getByRole("tab", { name: /Standards Catalog/i }));
-    await waitFor(() => {
-      expect(screen.getAllByText(/Transition Pathway Initiative/i).length).toBeGreaterThan(0);
-    });
-
-    fireEvent.click(screen.getByRole("tab", { name: /Crosswalk Matrix/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/TCFD Strat-a/i)).toBeTruthy();
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /Standard Guides/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("dialog", { name: /Standard Overview Guide/i })).toBeTruthy();
-      expect(screen.getByText(/Regulation \(EU\) 2020\/852/i)).toBeTruthy();
-    });
+  it("turns an activity into a schema with one button, then links to that schema", async () => {
+    renderScreen("/transition/reference?tab=activities");
+    fireEvent.click(await screen.findByRole("button", { name: /solar photovoltaic/ }));
+    const panel = await inspector();
+    expect(panel.getAllByRole("button").map((b) => b.textContent)).toContain("Create schema");
+    fireEvent.click(panel.getByRole("button", { name: "Create schema" }));
+    const link = await panel.findByRole("link", { name: "Open the schema" });
+    expect(referenceLibraryApi.installEuTaxSchema).toHaveBeenCalledWith(516);
+    expect(link.getAttribute("href")).toBe("#/transition/workbench/sch_eutax_ccm_516_solar");
+    expect(panel.queryByRole("button", { name: /schema/i })).toBeNull();
   });
 });

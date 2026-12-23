@@ -238,8 +238,9 @@ def test_ac13_ac15_ac57_default_narrative(api):
     md = d["markdown"]
     assert md.startswith("# FIR VOICE Stewardship Outcome Brief\n\nRecords: 5 · Held pending validation: 1")
     assert d["toggles"] == {"engagement": True, "voting": True, "evidence_triad": True, "anonymise": False}
-    heads = ["## Engagement objectives", "## Proxy voting (SEC Form N-PX)", "## Evidence triad"]
+    heads = ["## Engagement objectives", "## Proxy voting\nLinked resolutions: ", "## Evidence triad"]
     assert [md.index(h) for h in heads] == sorted(md.index(h) for h in heads)
+    assert "N-PX" not in md and "Accessions" not in md  # our own votes are no SEC filing
     assert "escalation" not in md.lower() and "benchmark" not in md.lower()
     assert d["e8_status"] == "clean" and d["e8_flags"] == []
 
@@ -375,6 +376,17 @@ def test_ac28_four_eyes(api):
 
 
 @needs_pg
+def test_the_dev_sign_in_ratifies_its_own_report(api):
+    from arp.api.auth import Principal, current_user
+    from arp.api.main import app
+
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="dev", name="dev", role="approver", approves_own=True)
+    rid = _save(api, "").json()["report_run_id"]
+    r = api("POST", f"/layer-b/runs/{rid}/ratify", "")
+    assert r.status_code == 200 and (r.json()["status"], r.json()["ratified_by"]) == ("ratified", "dev")
+
+
+@needs_pg
 def test_ac30_e8_gate_blocks_ratify(api):
     rid = _save(api, "ta", "We secured a guarantee of results.").json()["report_run_id"]
     r = api("POST", f"/layer-b/runs/{rid}/ratify", "tp1")
@@ -406,8 +418,9 @@ def test_ac52_style_check_unchanged(api):
 def test_ac48_ac49_no_migration_no_orm_class():
     out = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", "origin/main...HEAD", "--",
                           "backend/migrations/versions"], cwd=REPO, capture_output=True, text=True)
-    # other features may add migrations; this one adds none for its own tables
-    added = [REPO / name for name in out.stdout.split()]
+    # other features may add migrations; this one adds none for its own tables. `self_approved` belongs to the development-mode
+    # approvals, which change the four-eyes rule of stw_evidence_assessments (PR 1030).
+    added = [REPO / name for name in out.stdout.split() if not name.endswith("_self_approved.py")]
     assert not [f.name for f in added if {"stw_report_runs", "stw_evidence_assessments"} & set(re.findall(r"\w+", f.read_text()))]
     # slice 5 of postgres-only-state declares the stw_* tables on the ORM, so the "no ORM class" half is retired
 

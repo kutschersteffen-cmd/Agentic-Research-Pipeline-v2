@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -108,3 +109,81 @@ def load_cases(path: Path | None = None, long: bool = False) -> list[GoldenSetCa
 
     raw = json.loads((path or (_LONG_CASES_PATH if long else _BUNDLED_CASES_PATH)).read_text())
     return [GoldenSetCase.model_validate(c) for c in raw]
+
+
+class TaggedField(BaseModel):
+    """One field of one company compared with the filer's own tagged value."""
+
+    company_id: str
+    field_id: str
+    period_end: str
+    outcome: Literal["right", "wrong", "missed"]
+    expected: float
+    expected_unit: str
+    actual: str | float | bool | None = Field(default=None, description="The read value after its scale word; None when missed.")
+    actual_unit: str | None = None
+    page: int | None = None
+    other_periods: str | None = Field(default=None, description="A missed value: what was read for other or unclear periods.")
+
+
+class FactCase(BaseModel):
+    """One hand-checked fact about an object; the company's documents live in `<documents_dir>/<company_id>/`."""
+
+    company: CompanyRef
+    field_id: str
+    year: int | None = Field(default=None, description="The year the row's period ends in; None: any.")
+    distinguish: dict[str, str] = Field(default_factory=dict, description="The answers the row must have, e.g. {'net': 'gross'}.")
+    value: str | float | bool
+    unit: str | None = Field(default=None, description="As a report prints it, with a scale word: 'Mt CO2', 'USD million'.")
+
+
+class FactCaseResult(BaseModel):
+    company_id: str
+    field_id: str
+    year: int | None
+    distinguish: dict[str, str]
+    expected: str
+    found: bool
+    read: list[str] = Field(default_factory=list, description="A fact not found: what the field's rows of that year say.")
+
+
+class FactCompany(BaseModel):
+    company_id: str
+    cost_usd: float = Field(default=0.0, description="Of the model calls made now; answers from the model cache cost nothing.")
+    rows: int = Field(default=0, description="Rows with a value.")
+    error: str | None = Field(default=None, description="Why reading this company failed; its cases count as not found.")
+
+
+class FactReport(BaseModel):
+    schema_id: str
+    extractor_model: str
+    verifier_model: str
+    found: int
+    total: int
+    rows: int
+    grounded: float | None = Field(description="Share of the rows with a value whose quote was found; None without rows.")
+    confirmed: float | None = Field(description="Share of the rows with a value that both readings have; None without rows.")
+    companies: list[FactCompany]
+    cases: list[FactCaseResult]
+
+
+class TaggedCompany(BaseModel):
+    company_id: str
+    cost_usd: float = Field(default=0.0, description="Of the model calls made now; answers from the model cache cost nothing.")
+    error: str | None = Field(default=None, description="Why reading this company failed; none of its fields are scored.")
+    skipped: Literal["no documents", "no tagged facts"] | None = None
+
+
+class TaggedReport(BaseModel):
+    schema_id: str
+    reading: Literal["passages", "pages"] = "passages"
+    extractor_model: str
+    verifier_model: str
+    right: int
+    wrong: int
+    missed: int
+    precision: float | None = Field(description="right / (right + wrong); None when nothing was read.")
+    coverage: float | None = Field(description="(right + wrong) / scored; None when nothing was scored.")
+    error_upper_bound: float | None = Field(description="Upper end of the 95 % Wilson interval of wrong / (right + wrong).")
+    companies: list[TaggedCompany]
+    fields: list[TaggedField]

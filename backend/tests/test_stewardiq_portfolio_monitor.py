@@ -33,7 +33,7 @@ from arp.domains.stewardiq.portfolio_monitor.vega import to_vega_lite
 from arp.schemas.portfolio import AggregationResult, AggregationRow, AnalyticSpec, TrendPoint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from seed_portfolio_monitor_f1 import F1_SQL  # noqa: E402
+from seed_portfolio_monitor_f1 import F1_SQL, observations_sql  # noqa: E402
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 needs_pg = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
@@ -95,11 +95,61 @@ def test_monitor_unfiltered_ledger(f1):  # AC-1 .. AC-7
     a, b, c = (_by_name(m)[n] for n in ("Alpha Power", "Beta Steel", "Gamma Soft"))
     assert (a.exposure_eur, a.equity_eur, a.fixed_income_eur) == (120000000.0, 100000000.0, 20000000.0)
     assert (a.portfolio_ids, a.portfolios_holding) == (["P1", "P2"], 2)
-    assert (a.financed_emissions_ktco2e, b.financed_emissions_ktco2e, c.financed_emissions_ktco2e) == (60.0, 50.0, 0.0)
+    assert (a.financed_emissions_ktco2e, b.financed_emissions_ktco2e, c.financed_emissions_ktco2e) == (60.0, 50.0, None)  # Gamma has no climate data: not 0
     assert (a.walk_talk_gap, a.composite_risk_score, a.waci_tco2e_per_eur_m) == (20.0, 80.0, 400.0)
     assert c.composite_risk_score is None and c.waci_tco2e_per_eur_m is None
     assert [i.is_hotspot for i in m.issuers] == [True, False, False]
     assert (a.active_engagement_id, b.active_engagement_id, c.active_engagement_id) == (None, "ENG-B", None)
+
+
+@needs_pg
+def test_monitor_reads_climate_data_of_a_resolved_security_and_prefers_real_data():  # S5-01
+    """The numbers come from `portfolio_observations` (what `arp climate` reads), by the security's company or its
+    accepted resolution; a simulated value never beats a real one."""
+    with _database() as dsn:
+        engine = create_engine(dsn, poolclass=pool.NullPool)
+        with engine.begin() as conn:
+            for sql in F1_SQL:
+                conn.execute(text(sql))
+            conn.execute(text("INSERT INTO legacy_companies (company_id, name, sector, country) VALUES"
+                              " ('gamma', 'GAMMA', 'Software', 'CA')"))
+            conn.execute(text("INSERT INTO security_resolutions (security_id, company_id, confidence, method, needs_review,"
+                              " resolved_at) VALUES ('C-EQ', 'gamma', 1.0, 'isin', false, '2026-09-30')"))
+            conn.execute(text(observations_sql(("gamma", "climate_evic_eur_m", 100), ("gamma", "climate_scope1_tco2e", 10000),
+                                               ("gamma", "climate_scope2_tco2e", 0), ("gamma", "climate_carbon_intensity", 7))))
+            conn.execute(text(observations_sql(("gamma", "climate_evic_eur_m", 1), ("gamma", "climate_carbon_intensity", 999),
+                                               source="simulated")))
+        engine.dispose()
+        m = compute_monitor(dsn, MonitorFilters())
+    gamma = _by_name(m)["Gamma Soft"]
+    assert (gamma.financed_emissions_ktco2e, gamma.waci_tco2e_per_eur_m) == (3.0, 7.0)  # 30 EUR m / 100 x 10,000 t
+    assert (gamma.sector, gamma.region) == ("Software", "CA")  # S5-04: the portfolio company list, not the registry's
+    assert _by_name(m)["Alpha Power"].sector == "Utilities"  # no entry there: the registry's
+    assert m.kpis.financed_emissions_ktco2e == 113.0
+
+
+@needs_pg
+def test_monitor_combines_the_universe_keys_of_one_company_and_labels_simulated_data():  # review of R5
+    """A company with two securities under two universe keys: emissions add up key by key, WACI is exposure-weighted
+    over the keys, simulated data is flagged, and the older list's second sector names read as GICS names."""
+    with _database() as dsn:
+        engine = create_engine(dsn, poolclass=pool.NullPool)
+        with engine.begin() as conn:
+            for sql in F1_SQL:
+                conn.execute(text(sql))
+            conn.execute(text("UPDATE legacy_companies SET sector = 'Telecommunications' WHERE company_id = 'alpha'"))
+            conn.execute(text("INSERT INTO legacy_companies (company_id, name) VALUES ('alpha2', 'Alpha Power 2')"))
+            conn.execute(text("UPDATE securities SET company_id = 'alpha2' WHERE security_id = 'A-BD'"))
+            conn.execute(text(observations_sql(("alpha2", "climate_evic_eur_m", 100), ("alpha2", "climate_scope1_tco2e", 100000),
+                                               ("alpha2", "climate_scope2_tco2e", 0), ("alpha2", "climate_carbon_intensity", 100),
+                                               source="simulated")))
+        engine.dispose()
+        m = compute_monitor(dsn, MonitorFilters())
+    by = _by_name(m)
+    alpha = by["Alpha Power"]  # 100 EUR m at 500 t per EUR m (alpha) + 20 EUR m at 1,000 (alpha2)
+    assert (alpha.exposure_eur, alpha.financed_emissions_ktco2e, alpha.waci_tco2e_per_eur_m) == (120000000.0, 70.0, 350.0)
+    assert (alpha.simulated, by["Beta Steel"].simulated, m.kpis.simulated) == (True, False, True)
+    assert alpha.sector == "Communication Services"
 
 
 @needs_pg
@@ -172,7 +222,7 @@ def test_monitor_charts(f1):  # AC-25 .. AC-28
     assert bar["cli_command"] == "arp portfolio chart --type bar --group-by sector --metric exposure_eur --top 10"
     assert (pareto["chart_id"], pareto["unit"]) == ("emissions_pareto", "ktCO2e")
     assert [(r["label"], r["value"], r["cumulative_pct"]) for r in pareto["data"]] == [
-        ("Alpha Power", 60.0, 54.55), ("Beta Steel", 50.0, 100.0), ("Gamma Soft", 0.0, 100.0)]
+        ("Alpha Power", 60.0, 54.55), ("Beta Steel", 50.0, 100.0)]  # Gamma has no climate data: no bar
     one = compute_monitor(f1, MonitorFilters(portfolio_id="P1"), top_n=1).charts[1]
     assert one.cli_command == ("arp portfolio chart --type pareto --group-by issuer --metric financed_emissions"
                                " --top 1 --portfolio P1")
@@ -366,7 +416,7 @@ def test_monitor_route_needs_sign_in(f1, tmp_path):  # AC-24
     assert c.get("/api/portfolio/monitor", headers={"Authorization": "Bearer ta"}).status_code == 200
 
 
-def _ask_client(tmp_path, *outputs):
+def _ask_client(pg, tmp_path, *outputs):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
@@ -376,7 +426,7 @@ def _ask_client(tmp_path, *outputs):
     from arp.config import Settings
     from arp.schemas.common import CompanyRef
     from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
-    from arp.storage.portfolio_store import PortfolioStore
+    from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
     class _LLM:
         def __init__(self, *outs):
@@ -385,11 +435,11 @@ def _ask_client(tmp_path, *outputs):
         async def complete_structured(self, **kw):
             return self.outs.pop(0), None
 
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
     for sid, cid, sector in (("a_eq", "a", "Utilities"), ("b_eq", "b", "Materials")):
-        store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=cid))
         store.save_company(CompanyRef(company_id=cid, name=cid.upper(), sector=sector))
+        store.save_security(SecurityRef(security_id=sid, name=sid, asset_class="equity", currency="EUR", company_id=cid))
     for day in ("2026-06-30", "2026-09-30"):
         store.save_snapshot("p1", day, [Holding(portfolio_id="p1", security_id=s, as_of_date=day, quantity=1, price=mv,
                                                 market_value=mv, fx_rate_to_eur=1.0, market_value_eur=mv)
@@ -404,15 +454,15 @@ def _ask_client(tmp_path, *outputs):
     return TestClient(app), store, settings
 
 
-def test_ask_attaches_bar_chart_and_keeps_answer(tmp_path):  # AC-36, AC-39
+def test_ask_attaches_bar_chart_and_keeps_answer(tmp_path, pg):  # AC-36, AC-39
     import asyncio
 
     from arp.portfolio import qa_agent
     from arp.portfolio.qa_agent import _ParsedQuestion
-    from arp.storage.portfolio_store import portfolio_directories
+    from arp.storage.postgres_portfolio_store import portfolio_directories
 
     parsed = _ParsedQuestion(resolvable=True, group_by="sector", metric="market_value_sum")
-    c, store, settings = _ask_client(tmp_path, parsed)
+    c, store, settings = _ask_client(pg, tmp_path, parsed)
     body = c.post("/api/portfolio/ask", json={"question": "exposure by sector"}).json()
     chart = body.pop("chart_spec")
     assert (chart["chart_type"], chart["unit"], chart["cli_command"]) == ("bar", "EUR", None)
@@ -434,15 +484,15 @@ def test_ask_attaches_bar_chart_and_keeps_answer(tmp_path):  # AC-36, AC-39
     assert len(read_jsonl(settings.portfolios_dir / "qa_audit.jsonl")) == 1
 
 
-def test_ask_trend_and_unresolvable(tmp_path):  # AC-37, AC-38
+def test_ask_trend_and_unresolvable(tmp_path, pg):  # AC-37, AC-38
     from arp.portfolio.qa_agent import _ParsedQuestion
 
     trend = _ParsedQuestion(resolvable=True, group_by="sector", metric="market_value_sum")
-    c, _, _ = _ask_client(tmp_path / "t", trend)
+    c, _, _ = _ask_client(pg, tmp_path / "t", trend)
     body = c.post("/api/portfolio/ask", json={"question": "t", "date_range": ["2026-01-01", "2026-12-31"]}).json()
     assert body["chart_spec"]["chart_type"] == "trend"
     assert [(r["label"], r["value"]) for r in body["chart_spec"]["data"]] == [("2026-06-30", 100.0), ("2026-09-30", 100.0)]
-    c2, _, _ = _ask_client(tmp_path / "u", _ParsedQuestion(resolvable=False, clarification_needed="which?"))
+    c2, _, _ = _ask_client(pg, tmp_path / "u", _ParsedQuestion(resolvable=False, clarification_needed="which?"))
     none = c2.post("/api/portfolio/ask", json={"question": "u"}).json()
     assert none["resolvable"] is False and none["chart_spec"] is None
 

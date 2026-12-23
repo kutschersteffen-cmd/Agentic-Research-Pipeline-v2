@@ -1,0 +1,115 @@
+"""Extracts one object type for one company (spec page-reading-fact-vocabulary, slice 4): finds the pages, has two models
+read them on their own, and returns the rows of every field of the type."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+
+from sqlalchemy import select
+
+from arp.config import Settings
+from arp.db.companies import company_for_ref
+from arp.db.models import CompanyFact
+from arp.db.session import transaction
+from arp.extraction.object_reading import (
+    ObjectQuestion,
+    ObjectReading,
+    ObjectSecondReading,
+    Reading,
+    object_evidence,
+    read_objects,
+)
+from arp.extraction.object_rows import RowContext, not_found_row, rows_of
+from arp.job_runtime import run_trace, trace
+from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.schemas.common import CompanyRef, DocumentChunk, ProvenanceInfo, SourceDocument
+from arp.schemas.datapoints import ExtractedField, FieldDefinition
+from arp.schemas.object_types import BASIS_PREFIX, ObjectType
+
+
+@dataclass(frozen=True)
+class ObjectRun:
+    """What the object types of one company share."""
+
+    company: CompanyRef
+    documents: list[SourceDocument]
+    planned_periods: list[str]
+    schema_version: str
+    settings: Settings
+    llm: LLMClient
+    verifier_llm: LLMClient | None
+    limit: asyncio.Semaphore  # caps the run's model work in flight
+
+    @property
+    def second_reader(self) -> LLMClient | None:
+        """None when both roles run on one model: its second reading would confirm its own mistakes."""
+        return None if self.settings.llm_verifier_model == self.settings.llm_model else self.verifier_llm
+
+
+@dataclass(frozen=True)
+class ObjectResult:
+    rows: dict[str, list[ExtractedField]]  # field_id -> at least one row
+    usages: list[LLMUsage]
+    traces: dict[str, dict]  # field_id -> its walkthrough entry
+
+
+async def extract_object_type(run: ObjectRun, object_type: ObjectType, fields: list[FieldDefinition]) -> ObjectResult:
+    async with run.limit:
+        evidence = await asyncio.to_thread(object_evidence, object_type, run.documents, run.settings)
+    if not evidence:
+        return _nothing_found(fields)
+    known = await asyncio.to_thread(known_objects, run.company, object_type, run.settings)
+    question = ObjectQuestion(run.company.name, object_type, fields, known)
+    async with run_trace.field_scope([f.field_id for f in fields], sent=evidence):
+        async with run.limit:
+            first = await read_objects(question, evidence, run.llm)
+        second = Reading([], [])
+        if first.answered and run.second_reader:
+            async with run.limit:
+                second = await read_objects(question, evidence, run.second_reader, ObjectSecondReading)
+
+    context = RowContext(
+        object_type=object_type, fields={f.field_id: f for f in fields}, known=known, evidence=evidence,
+        documents_by_id={d.doc_id: d for d in run.documents}, fuzzy_threshold=run.settings.grounding_fuzzy_threshold,
+        fiscal_year_end=run.company.fiscal_year_end, latest_period=max(run.planned_periods, default=None))
+    found = await asyncio.to_thread(rows_of, first.objects, second.objects, context, _provenance(run, first, second))
+    rows = {f.field_id: [r for r in found if r.field_id == f.field_id]
+            or [not_found_row(f, "extraction_failed" if first.failed else "passages_silent")] for f in fields}
+    return ObjectResult(rows, [*first.usages, *second.usages], _traces(rows, evidence, first, second))
+
+
+def _nothing_found(fields: list[FieldDefinition]) -> ObjectResult:
+    return ObjectResult({f.field_id: [not_found_row(f, "no_passage")] for f in fields}, [], {
+        f.field_id: trace.field_entry(f.field_id, skipped="no_evidence", not_found_reason="no_passage") for f in fields})
+
+
+def known_objects(company: CompanyRef, object_type: ObjectType, settings: Settings) -> list[str]:
+    """The slugs of this object type among the company's current facts. Blocking."""
+    prefix = f"{BASIS_PREFIX}{object_type.type_id}:"
+    with transaction(settings.postgres_dsn) as session:
+        company_id = company_for_ref(session, company)
+        if company_id is None:
+            return []
+        bases = session.scalars(select(CompanyFact.basis).where(
+            CompanyFact.company_id == company_id, CompanyFact.valid_to.is_(None), CompanyFact.basis.startswith(prefix, autoescape=True)))
+        return sorted({basis.removeprefix(prefix).split(":")[0] for basis in bases})
+
+
+def _provenance(run: ObjectRun, first: Reading, second: Reading):
+    extractor = first.usages[0] if first.usages else LLMUsage()
+    verifier = second.usages[0] if second.usages else LLMUsage()
+    return lambda field: ProvenanceInfo(
+        provider=extractor.provider, extractor_model=extractor.model or None, extractor_prompt_version=extractor.prompt_version or None,
+        verifier_model=verifier.model or None, verifier_prompt_version=verifier.prompt_version or None,
+        schema_version=run.schema_version, field_version=field.version)
+
+
+def _traces(rows: dict[str, list[ExtractedField]], evidence: list[DocumentChunk], first: Reading, second: Reading) -> dict[str, dict]:
+    """Every field shows the type's shared evidence and readings; of a reading in halves, the usage is the first half's."""
+    passages = [trace.passage(c) for c in evidence]
+    extractor = trace.call(first.usages[0], ObjectReading(objects=first.objects)) if first.usages else None
+    verifier = (trace.verifier_call(second.usages[0], ObjectSecondReading(objects=second.objects), blind=True, verdict=None)
+                if second.usages else None)
+    return {field_id: trace.field_entry(field_id, passages=passages, extractor=extractor, verifier=verifier,
+                                        not_found_reason=field_rows[0].not_found_reason) for field_id, field_rows in rows.items()}

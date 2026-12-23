@@ -12,15 +12,35 @@ break: it is not a proof.
 | `test_plan_steps.py` | plan steps with a review gate, run as `plan_run` jobs | P1..P7 |
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
-| `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete; scale, indicators, ESMA edits) | FW1..FW8 |
-| `test_schema_draft.py` | a schema draft's status (schema from a document) | SD1, SD2 |
+| `test_schema_draft.py` | a schema draft's status (from a document or a description), also when it is stopped | SD1, SD2, SD3 |
+| `test_schema_versions.py` | an extraction schema's versions: save, save over a draft, release, used by a run | SV1, SV2 |
+| `test_rule_formulas.py` | a formula rule and its examples: save, edit, copy into a project, release | F1 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
-| `test_screen_rules.py` | Design Studio screen rules (draft, ratify, delete) | SR1..SR2 |
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
-| `test_policy_versions.py` | house policy versions: save, activate with a second person | PV1..PV3 |
+| `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
+| `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers; comparisons of policies move the same way | BT1, BT2, C1 |
+| `test_policy_release.py` | own voting policies: save, send for release, activate | VP1..VP3 |
+| `test_gap_searches.py` | searches for missing facts: queued, running, done or failed, one active search per meeting, results kept | GF1 |
+| `test_analyses.py` | analyses of ballot items: queued, running, done or failed, one active analysis per item, answers kept | AN1 |
+| `test_vote_reviews.py` | ratings of ballot items: rate, withdraw, use a correction once | VR1, VR2, VR3 |
+| `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
+| `test_project_themes.py` | themes sent to the project Themes: send, take, keep the old version, a Setup page saved late | T1 |
+| `test_argus_project_runs.py` | an Argus project's own runs and dataset versions: start, end, decide a value, change the project, hand over | D1, R1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |
+| `test_workbench.py` | a project workbench dry run (two trial runs), the project changing meanwhile, adopt B | W1 |
+| `test_computed_fields.py` | a computed row's inputs approved, rejected or edited in any order, and the run read for publication | C1, C1x |
+| `test_case_study.py` | an engagement case study: texts and figure written by four people, record changes, release and withdrawal of the named and anonymous version | C1, C2 |
+| `test_engagement_steps.py` | an engagement's steps: contacts with or without an answer or a promise, objectives, checked promises, escalations, joint work and its check, closing and reopening | E1..E8 |
+| `test_engagement_list.py` | the engagement list of a year: companies added, changed, taken off, loaded from a file and put back, with old versions and refused values | L1..L3 |
+| `test_engagement_campaigns.py` | letters to many companies: texts changed by three people, new facts, legal checks, reading, approval, send-back, sending | C0..C4 |
+| `test_engagement_letters.py` | one letter that Legal has to check first: edits, checks, approval, send-back, sending | D1, D2 |
+| `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
+| `test_project_readiness.py` | a run with `require_ready`: values of not-ready fields never auto-accepted, any mix of lists, routes and values | R1 |
+| `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile | F1, F2 |
+| `test_data_changes.py` | company merges, their undo in any order and edits by hand in between | J1..J3 |
+| `test_data_states.py` | a data state of the Data Hub: files loaded, replaced and undone, points accepted, a security matched, sent, released (works, fails, worker lost), going back | DS1..DS7 |
 
 ## Run
 
@@ -37,7 +57,8 @@ any new transition, then set `SYNC` to that commit. The nightly run warns about 
 Copy the smallest file (`test_review_item.py`). Give the machine its steps as `@rule` methods and each rule as an
 `@invariant` or an assert right after a step, with a message that starts with the rule id (`"B2: ..."`). Add one
 test function that runs the machine, `COVERS` (the production files it checks) and `SYNC` (the commit you read
-them at), and at least one planted bug per rule to `BUGS` in the script; add the file to the script's `stale()`.
+them at), and at least one planted bug per rule in a new `mutants/<model>.py` (a `MUTANTS` list, one dict per line;
+the script finds it and the model's `SYNC` line by itself).
 
 ## Read a failure
 

@@ -26,7 +26,7 @@ from arp.db.runs import RunStore
 from arp.platform.llm.base import LLMClient
 from arp.portfolio import qa_agent, qa_audit
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import portfolio_directories
+from arp.storage.postgres_portfolio_store import portfolio_directories
 
 router = APIRouter(prefix="/api/ask", tags=["ask"])
 

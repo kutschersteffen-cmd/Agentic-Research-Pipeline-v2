@@ -10,15 +10,17 @@ import json
 import pytest
 
 from arp.portfolio.mock_data import generate_demo_dataset
+from arp.schemas.common import CompanyRef
+from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.schemas.portfolio_monitoring import Alert, AlertCategory
 from arp.stewardship import house, monitoring, sample
 from arp.stewardship.universe import HouseUniverseSetting, from_portfolio, held_isins, latest_observations
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
-@pytest.fixture(scope="module")
-def universe(tmp_path_factory):
-    store = PortfolioStore(tmp_path_factory.mktemp("pf"))
+@pytest.fixture
+def universe(pg):
+    store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
     return from_portfolio(store)
 
@@ -33,9 +35,9 @@ def test_held_companies_in_the_sample_shape(universe):
     assert "placeholders" in universe["note"]
 
 
-def test_observations_read_once_by_the_caller_give_the_same_universe(tmp_path):
+def test_observations_read_once_by_the_caller_give_the_same_universe(tmp_path, pg):
     """The worklist reads the observations once and hands them in; the universe must not change."""
-    store = PortfolioStore(tmp_path)
+    store = PostgresPortfolioStore(pg)
     asyncio.run(generate_demo_dataset(store))
     observations = latest_observations(store)
     assert observations, "the demo dataset has observations"
@@ -43,6 +45,20 @@ def test_observations_read_once_by_the_caller_give_the_same_universe(tmp_path):
     held: dict = {}
     from_portfolio(store, observations=observations, held_isins_out=held)
     assert held == held_isins(store)  # the vote ledger's ISIN map, built from the same reads
+
+
+def test_cash_funds_and_futures_are_no_companies(pg):
+    """The constituent import registers a company for every line of the file, "US DOLLAR" included."""
+    store = PostgresPortfolioStore(pg)
+    store.save_portfolio(Portfolio(portfolio_id="p", name="P"))
+    held = {"SAP": "equity", "US DOLLAR": "cash", "LIQUIDITY FUND": "fund", "INDEX DEC26": "derivative"}
+    for name, asset_class in held.items():
+        store.save_company(CompanyRef(company_id=name, name=name))
+        store.save_security(SecurityRef(security_id=name, name=name, asset_class=asset_class, currency="EUR", company_id=name))
+    store.save_snapshot("p", "2026-11-12", [
+        Holding(holder_id="p", security_id=name, as_of_date="2026-11-12", market_value_eur=25.0) for name in held])
+    issuers = from_portfolio(store)["issuers"]
+    assert [(i["name"], i["holding"]["index_weight_pct"]) for i in issuers] == [("SAP", 100.0)]
 
 
 def test_a_portfolio_alert_reaches_stewardship_on_held_companies(universe, tmp_path):

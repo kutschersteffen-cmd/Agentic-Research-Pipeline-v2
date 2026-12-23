@@ -127,6 +127,14 @@ def test_ac85_chat_list_holds_20(env):
     assert len(env.client.get("/api/desk/chats").json()) == 20
 
 
+def test_the_chat_list_names_the_last_question_and_its_companies(env):
+    env.client.post("/api/desk/chats", json={})
+    cid = env.chat()
+    env.wait(env.ask(cid, "first"))
+    env.wait(env.ask(cid, "second"))
+    assert [(c["question"], c["companies"]) for c in env.client.get("/api/desk/chats").json()] == [("second", ["beta"]), (None, [])]
+
+
 def test_round_robin_passages_interleaves_dedups_and_caps():
     from types import SimpleNamespace
 
@@ -237,6 +245,30 @@ def test_slice3_reviewed_values_latest_decision_wins(env):  # AC-51, AC-52, AC-5
     assert (sentence["citations"][0]["source_kind"], sentence["citations"][0]["grounded"]) == ("review_value", True)
 
 
+def test_a_decision_taken_back_does_not_reach_the_desk(env):
+    back = ("escalate", None, {"step": "reopen"})
+    _review("r1", "beta", "capex_total", 6400, ("approve", None), back)
+    _review("r1", "beta", "capex_wind", 900, ("approve", None), ("edit", {"value": 950}), back)
+    out = env.wait(env.ask(env.chat(), "capex_total capex_wind"))
+    assert {s["field_id"]: (s["value"], s["decision"]) for s in _saved(out)} == {"capex_wind": (900, "approve")}
+
+
+def test_saved_values_read_as_words_and_empty_ones_are_left_out(env):
+    from arp.db.runs import RunStore
+
+    _review("r1", "beta", "coal_exit", True, ("approve", None))
+    _review("r1", "beta", "coal_new", None, ("approve", None))
+    _review("r1", "beta", "coal_capex", 12, ("approve", None))
+    RunStore(get_settings().postgres_dsn, get_settings().runs_dir).put_input(
+        "r1", "schema", {"fields": [
+            {"field_id": "coal_exit", "name": "A_1", "data_type": "boolean", "description": "Is a coal exit planned?"},
+            {"field_id": "coal_capex", "name": "Coal capex", "data_type": "currency_amount", "description": "Spent on coal."}]})
+    out = env.wait(env.ask(env.chat(), "coal"))
+    assert {s["text"] for s in _saved(out)} == {
+        "beta · Is a coal exit planned? · 2025-12-31 · Yes · reviewed value, run r1",
+        "beta · Coal capex · 2025-12-31 · 12 EUR m · reviewed value, run r1"}
+
+
 def test_a_staged_review_correction_reaches_the_desk_with_its_value_and_unit(env):  # B2-B02
     _review("r1", "beta", "capex_total", 6400, ("correct", None, {"corrected_value": {"value": "1250", "unit": "EUR bn"}}))
     out = env.wait(env.ask(env.chat(), "capex_total"))
@@ -274,7 +306,7 @@ def test_an_html_report_gets_numbered_text_pages_in_the_desk(env):  # B2-B11
     folder = get_settings().documents_dir / "beta" / "10-K"
     folder.mkdir(parents=True)
     (folder / "beta-2025.html").write_text("<html><body>" + "".join(f"<p>Paragraph {i} of the report.</p>" for i in range(400)) + "</body></html>")
-    [doc] = [d for d in _pick_sources(["beta"]).values() if d.title.endswith(".html")]
+    [doc] = [d for d in _pick_sources(["beta"])[0].values() if d.title.endswith(".html")]
     assert len(doc.page_breaks) > 1
 
 
@@ -402,7 +434,7 @@ def test_desk_risk_citation_is_checked_in_code(env, tmp_path):  # AC-7, AC-14
     assert [(s["n"], s["used"]) for s in _sources(out)] == [(1, True), (2, False)]
 
 
-def test_desk_risk_caps_per_company_and_in_all(env, tmp_path):  # AC-8, AC-9
+def test_desk_risk_caps_per_company_not_in_all(env, tmp_path):  # AC-9; research-desk-company-table drops AC-8's total
     risks = [_risk(f"r{i}", f"Tariff exposure number {i}.") for i in range(1, 6)]
     _import_risks(tmp_path, {f"C{i}": risks for i in range(7)})
     cid = env.client.post("/api/desk/chats", json={}).json()["id"]
@@ -410,7 +442,7 @@ def test_desk_risk_caps_per_company_and_in_all(env, tmp_path):  # AC-8, AC-9
     assert scope(7).status_code == 200
     out = env.wait(env.ask(cid, "tariff exposure"))
     sources = _sources(out)
-    assert len(sources) == 18 and max(sum(s["company_id"] == f"C{i}" for s in sources) for i in range(7)) == 3
+    assert [sum(s["company_id"] == f"C{i}" for s in sources) for i in range(7)] == [3] * 7
     assert scope(4).status_code == 200
     assert len(_sources(env.wait(env.ask(cid, "tariff exposure")))) == 12
 

@@ -352,7 +352,7 @@ def build_stewardship_cohort(
         safe="",
     )
     links = DownstreamHandoffLinks(
-        steward_url=f"#/steward?taxonomy_id={tid_q}&version={workspace.taxonomy_version}",
+        steward_url="#/stewardiq",
         drivers_url=f"#/drivers?taxonomy_id={tid_q}",
         agent_memo_url=f"#/agent?q={memo_prompt}",
     )

@@ -41,7 +41,7 @@ describe("audit package links", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Requires role 'analyst' or higher");
   });
 
-  it("the run page's head has the run's package right after the inspector link, before Run review", async () => {
+  it("the run page's More menu holds the run's package, Run review and the export, after the inspector link", async () => {
     const run = { run_id: "R", run_type: "extraction", status: "completed", created_at: "2026-12-06T10:00:00Z", updated_at: "2026-12-06T10:05:00Z",
       params: { schema_name: "S" }, company_count: 1, completed_count: 1, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, estimated_cost_usd: 0 };
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -54,11 +54,16 @@ describe("audit package links", () => {
         <MemoryRouter><ArgusRunPage runId="R" /></MemoryRouter>
       </QueryClientProvider>,
     );
-    const link = await screen.findByRole("link", { name: "Download audit package" });
+    const more = await screen.findByRole("button", { name: "More" });
+    expect(screen.queryByRole("link", { name: "Download audit package" })).toBeNull();
+    fireEvent.click(more);
+    const link = screen.getByRole("link", { name: "Download audit package" });
     await waitFor(() => expect(screen.getByRole("link", { name: "Run review" })).toBeTruthy());
-    const names = screen.getAllByRole("link").map((a) => a.textContent).filter((t) => ["Walkthrough and inspector", "Download audit package", "Run review"].includes(t ?? ""));
-    expect(names).toEqual(["Walkthrough and inspector", "Download audit package", "Run review"]);
-    expect(link.className).toBe("button-link secondary");
+    const names = screen.getAllByRole("link").map((a) => a.textContent).filter((t) => ["Continue to inspector", "Download audit package", "Run review", "Export values (CSV)"].includes(t ?? ""));
+    expect(names).toEqual(["Continue to inspector", "Download audit package", "Run review", "Export values (CSV)"]);
     expect(link.getAttribute("href")).toMatch(/\/api\/runs\/R\/audit-package\.zip$/);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "More" })).toBeNull();
+    expect(document.activeElement).toBe(more);
   });
 });

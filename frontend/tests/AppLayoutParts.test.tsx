@@ -4,10 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DecisionPanel } from "../src/components/DecisionPanel";
-import { WorkspaceHead } from "../src/components/WorkspaceHead";
 import { createQueryClient } from "../src/lib/queryClient";
 import { itemTitle } from "../src/lib/itemTitle";
-import { WORKSPACES } from "../src/lib/processes";
 import type { ReviewItem } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -36,24 +34,6 @@ const panel = (i: ReviewItem, props: { onDecided?: () => void; onClose?: () => v
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("WorkspaceHead", () => {
-  it("shows the breadcrumb, pill, drawing, name, purpose and buttons", () => {
-    const w = WORKSPACES.find((x) => x.id === "transitionIntel")!;
-    const { container } = render(<WorkspaceHead id="transitionIntel" pill="4 items need you"><button type="button">Run</button></WorkspaceHead>);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(w.name);
-    expect(container.querySelector(".wk-head-crumb")!.textContent).toBe("Design Studio / Overview");
-    expect(screen.getByText(w.purpose)).toBeTruthy();
-    expect(container.querySelector(".wk-head-pill")!.textContent).toBe("4 items need you");
-    expect(container.querySelector(".wk-head-drawing svg")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Run" })).toBeTruthy();
-  });
-  it("leaves out the pill and the button row when there are none", () => {
-    const { container } = render(<WorkspaceHead id="argus" />);
-    expect(container.querySelector(".wk-head-pill")).toBeNull();
-    expect(container.querySelector(".wk-head-actions")).toBeNull();
-  });
 });
 
 describe("DecisionPanel", () => {
@@ -127,6 +107,13 @@ describe("DecisionPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Send back" }));
     await screen.findByText(/Sent back: /);
     expect(posted[0].body).toMatchObject({ decision: "reject", reason_code: "other", context_etag: "E1" });
+  });
+
+  it("locks both buttons while one decision is sent, so that the opposite one cannot follow", async () => {
+    stub(context(), () => new Promise<Response>(() => undefined) as never);
+    panel(item());
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    expect((screen.getByRole("button", { name: "Send back" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows why a decision failed and keeps the buttons", async () => {

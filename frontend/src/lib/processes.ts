@@ -1,5 +1,5 @@
 // The one registry of workspaces and the business processes they run. The
-// start page, the workspace pages and the process bar all read it, so a
+// start page, the workspace pages and the navigation all read it, so a
 // process changes in one place. A step links to the screen that does the
 // work (often in another workspace: processes cross boxes) and names what it
 // hands to the next step; `carried: false` marks a handoff re-entered by hand.
@@ -52,13 +52,13 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "stewardiq",
     name: "StewardIQ",
-    purpose: "Engage companies, vote, and track what they commit to.",
+    purpose: "Engage companies, vote, and track what they promise.",
     runTypes: [],
     screens: [
       ["#/issuer360", "Issuer 360"],
       ["#/engagements", "Engagements"],
       ["#/stewardship/drafting", "Drafting"],
-      ["#/proxybeacon", "ProxyDesk"],
+      ["#/proxybeacon", "Proxy Desk"],
       ["#/whatif", "What-If Simulator"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
@@ -92,11 +92,11 @@ export const WORKSPACES: Workspace[] = [
         id: "vote",
         title: "Vote",
         cadence: "Per meeting",
-        outcome: "Every item of a proxy meeting has a recommendation from the house guidelines, with its evidence, that a person approved.",
+        outcome: "Every item of a proxy meeting has a recommendation from the house guidelines, with its evidence, that a person checked.",
         steps: [
-          { tab: "proxybeacon", sub: "lab", label: "SEC lab", does: "Fetch the proxy statement and extract governance facts with their quotes.", handsOn: "Extracted facts", carried: true },
-          { tab: "proxybeacon", label: "Ballots and grounding", does: "Evaluate the meeting against the guidelines; a person approves or overrides each recommendation.", handsOn: "Ballots", carried: true },
-          { tab: "proxybeacon", sub: "shadow", label: "Shadow and audit", does: "Compare the frozen recommendations with the votes filed and keep the audit trail." },
+          { tab: "proxybeacon", label: "Verify research", does: "Check the facts against the filing, then confirm or correct the recommendation of the house policy.", handsOn: "Ratings", carried: true },
+          { tab: "proxybeacon", sub: "corrections", label: "Corrections", does: "What was wrong, and how many other recommendations it changes.", handsOn: "Corrections", carried: true },
+          { tab: "proxybeacon", sub: "policy", label: "Policies", does: "Define policies, compare them with the provider and test them on past votes." },
         ],
       },
     ],
@@ -104,7 +104,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "argus",
     name: "Argus View",
-    purpose: "Extract cited data points from disclosures and score them.",
+    purpose: "Extract cited data points from reports and score them.",
     // xbrl_fetch counts for the Argus card but is not in REVIEWABLE: it has nothing to review.
     runTypes: [...EXTRACTION_RUNS, "xbrl_fetch"],
     screens: [
@@ -135,37 +135,22 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "transitionIntel",
     name: "Design Studio",
-    purpose: "Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.",
+    purpose: "Look up standards and build the schemas ARP reads with.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
-    // Frameworks first, then Portfolio analytics, the schema, plan and scoring screens (spec design-studio-redesign slice 1).
     screens: [
-      ["#/transition/frameworks", "Frameworks"],
-      ["#/portfolio-monitoring", "Portfolio analytics"],
-      ["#/transition/schemas", "Extraction Schemas"],
-      ["#/transition/indicators", "Plan Indicators"],
-      ["#/transition/plans", "Plan assessment"],
-      ["#/transitionBarrier", "Barriers"],
+      ["#/transition/reference", "Reference Library"],
+      ["#/portfolios", "Portfolios"],
+      ["#/transition/workbench", "Schema Workbench"],
+      ["#/transition/benchmarks", "Benchmarks"],
+      ["#/transition/plans", "Plan Assessments"],
+      ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scoring"],
-      ["#/transition/rules", "Rules"],
-      ["#/transition/assessments", "Assessments & Rankings"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules", "#/transition/assessments"],
+    row: ["#/transition/reference", "#/portfolios", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence"],
     more: ["#/argus/new/transition_plan"],
     processes: [
-      {
-        id: "framework",
-        title: "Implement a theme",
-        cadence: "When a theme is ready in Theme Lab",
-        outcome: "A ratified framework that ARP can assess companies with.",
-        steps: [
-          { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
-          { tab: "transition", sub: "schemas", label: "Extraction Schemas", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
-          { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
-        ],
-      },
       {
         id: "monitor",
         title: "Monthly monitoring",
@@ -173,8 +158,8 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Monthly, after the holdings and ESG loads",
         outcome: "Every threshold breach and news controversy on a holding is an alert with an owner.",
         steps: [
-          { tab: "portfolio-monitoring", sub: "holdings", label: "Holdings Intake", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
-          { tab: "portfolio-monitoring", sub: "monitoring", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
+          { tab: "portfolios", sub: "load", label: "Load holdings", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
+          { tab: "portfolios", sub: "alerts", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
           { tab: "engagements", label: "StewardIQ · Engagements", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
         ],
       },
@@ -184,7 +169,7 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Annual, plus ad hoc before committees",
         outcome: "A tiered list of issuers to engage, each with a walk-vs-talk verdict and sector context.",
         steps: [
-          { tab: "portfolio-monitoring", sub: "monitoring", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
+          { tab: "portfolios", sub: "all", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
           { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
           { tab: "engagements", label: "StewardIQ · Engagements", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Who to engage next" },
@@ -197,20 +182,14 @@ export const WORKSPACES: Workspace[] = [
     id: "rdLab",
     name: "Theme Lab",
     rowLabel: "Overview",
-    purpose: "Research themes and find the companies exposed to them.",
+    purpose: "Research themes and find the companies behind them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
-    // #/themes and #/designStrategy stay reachable but unlisted (spec rd-lab-stepper D3): the Overview lists their themes and counts.
     screens: [
-      ["#/emergingThemes", "1 · Theme Radar"],
-      ["#/taxonomy", "2 · Define theme"],
-      ["#/theme", "3 · Theme Builder"],
+      ["#/emergingThemes", "Theme Radar"],
       ["#/argus/desk", "Research Desk"],
-      ["#/valueChain", "Value Chain Explorer"],
       ["#/drivers", "Drivers"],
     ],
-    // The R&D Lab sidebar: Overview (the workspace itself), the three steps of the thematic universe, Research Desk; Value Chain is under More.
-    row: ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
-    more: ["#/valueChain"],
+    row: ["#/emergingThemes", "#/argus/desk"],
     processes: [
       {
         id: "thematic",
@@ -219,9 +198,9 @@ export const WORKSPACES: Workspace[] = [
         outcome: "A ratified theme, a reviewed universe and published scores.",
         steps: [
           { tab: "emergingThemes", label: "Spot", does: "Candidate themes from filings and news, gated on corporate action.", handsOn: "Promoted theme", carried: true, runTypes: ["emerging_themes"] },
-          { tab: "taxonomy", label: "Define", does: "The theme's activities, its graph, ratify, then the schema.", handsOn: "Ratified taxonomy", carried: true, runTypes: ["taxonomy_research"] },
-          { tab: "theme", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
-          { tab: "theme", label: "Review", does: "Resolve contested classifications.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
+          { tab: "rdLab", sub: "graph", label: "Define", does: "The theme's graph and activities, approved by a second person, then the schema.", handsOn: "Approved theme", carried: true, runTypes: ["taxonomy_research"] },
+          { tab: "rdLab", sub: "companies", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
+          { tab: "rdLab", sub: "results", label: "Review", does: "Check and approve the ratings.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
           { tab: "reporting", label: "Report", does: "Committee deck." },
         ],
       },
@@ -230,30 +209,25 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "dataHub",
     name: "Data Hub",
-    purpose: "Input feeds, stored data and the security master.",
+    purpose: "Load feeds, keep the data and the list of companies.",
     runTypes: [],
     screens: [
       ["#/feeds", "Feeds"],
-      ["#/issues", "Issues"],
-      ["#/smartSearch", "Smart Search"],
-      ["#/outputs", "Outputs"],
       ["#/securityMaster", "Security Master"],
+      ["#/release", "Release"],
       ["#/library", "Data Library"],
-      ["#/search", "Search"],
     ],
-    // Search and Smart Search are the top bar's search-or-ask box; Holdings Intake is Risk Monitoring's "Load holdings".
-    row: ["#/feeds", "#/issues", "#/library", "#/outputs", "#/securityMaster"],
     processes: [
       {
         id: "onboard",
-        title: "Map securities to issuers",
-        cadence: "When the security master or a holding changes",
-        outcome: "Every held security mapped to exactly one internal issuer by the security master, and nothing mapped any other way.",
+        title: "Bring in new data",
+        cadence: "Every month end",
+        outcome: "One released state of holdings, index weights and ESG data, with every security matched to its company.",
         steps: [
-          { tab: "securityMaster", label: "Load security master", does: "Upload the master: internal issuer id plus ISIN, CUSIP, SEDOL, FIGI, LEI, CIK or PermID. Replaces the golden source whole.", handsOn: "Identifier map", carried: true },
-          { tab: "portfolio-monitoring", sub: "holdings", label: "Map holdings", does: "Each holding's ISIN (or LEI) matched exactly to its internal issuer as it loads.", handsOn: "Mapped holdings", carried: true },
-          { tab: "securityMaster", label: "Unmatched", does: "Held securities the master does not know: fix the master, not the holding.", handsOn: "Corrections to the master" },
-          { tab: "library", label: "Data Library", does: "The issuer view every workspace reads." },
+          { tab: "feeds", label: "Load files", does: "Holdings, index weights, ESG data and the Security Master. ARP checks a file before it counts.", handsOn: "A new state", carried: true },
+          { tab: "securityMaster", label: "Match securities", does: "Securities without a company, matched by their identifiers or by hand.", handsOn: "Matched holdings", carried: true },
+          { tab: "dataHub", label: "Decide open points", does: "What stops the release, and what can be accepted with a reason.", handsOn: "A state that can be released", carried: true },
+          { tab: "release", label: "Release", does: "The comparison with the state in use, sent to a second person. Every page shows it from then on." },
         ],
       },
     ],
@@ -266,16 +240,12 @@ export const workspaceOfProcess = (id: string | undefined) => WORKSPACES.find((w
 // Routes with their own place in the top bar never belong to a workspace.
 const OWN_PLACE = new Set(["home", "review", "reporting"]);
 
-// Reachable pages no workspace lists (spec rd-lab-stepper D3): the sidebar still shows their workspace.
-const UNLISTED: Record<string, WorkspaceId> = { themes: "rdLab", designStrategy: "rdLab" };
 
 /** The workspace a route belongs to, for the workspace row: the longest screens href the hash equals or extends,
  * else the workspace whose overview the tab is, else a process step's screen. */
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
   const tab = hash.replace(/^#\/?/, "").split("/")[0];
   if (OWN_PLACE.has(tab)) return null;
-  // Portfolio analytics and its tabs are Design Studio's, though StewardIQ links the Financed emissions tab.
-  if (tab === "portfolio-monitoring") return "transitionIntel";
   // A listed screen wins over the tab: #/argus/new/transition_plan is Transition Intel's, though its tab is argus.
   let best: [WorkspaceId, number] | null = null;
   for (const w of WORKSPACES)
@@ -284,19 +254,7 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
   if (best) return best[0];
   const own = WORKSPACES.find((w) => w.id === tab);
   if (own) return own.id;
-  if (UNLISTED[tab]) return UNLISTED[tab];
   return WORKSPACES.find((w) => w.processes.some((p) => p.steps.some((s) => s.tab === tab)))?.id ?? null;
 }
-
-const pick = (w: Workspace, hrefs: string[]) => hrefs.map((h) => w.screens.find(([href]) => href === h)!);
-
-/** The workspace row's links: the workspace itself, then its row screens. */
-export const rowLinks = (w: Workspace): [href: string, label: string][] => [[`#/${w.id}`, w.rowLabel ?? w.short ?? w.name], ...(w.row ? pick(w, w.row) : w.screens)];
-
-/** The row's "More" menu, empty when the workspace has none. */
-export const moreLinks = (w: Workspace): [href: string, label: string][] => (w.more ? pick(w, w.more) : []);
-
-/** Steward Workflow stages owned by a step; their open decisions are what StewardIQ waits on. */
-export const DECISION_STAGES: string[] = [...new Set(PROCESSES.flatMap((p) => p.steps.map((s) => s.stage).filter((s): s is string => !!s)))];
 
 export const stepHref = (step: Step) => `#/${[step.tab, step.sub].filter(Boolean).map((p) => encodeURIComponent(p!)).join("/")}`;

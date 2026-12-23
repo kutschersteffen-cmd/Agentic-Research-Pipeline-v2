@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, StrictBool, create_model, field_validator, model_validator
 
+from arp.extraction.page_evidence import PageChunk, image_option
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import DocumentChunk
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
@@ -44,15 +45,27 @@ BOOLEAN_RULE = (
 )
 
 
+_IMAGE_RULE = """\
+Each block below is a page of a report. The attached images show these pages: image=<n> in a block's header is the n-th \
+image. Read the layout of tables off the image; copy every quote from the block's text.
+
+"""
+
+
 def format_evidence(chunks: list[DocumentChunk], header: tuple[str, ...] = ("doc_id", "passage_id", "doc_type", "section", "unit_note")) -> str:
     """Chunks as prompt evidence, each under a `[name=value | ...]` line of
-    the `header` fields asked for, in that order; section, speaker and unit_note only when set."""
+    the `header` fields asked for, in that order; section, speaker, unit_note and page only when set. A page sent as an
+    image too (`image_option`) names its number."""
     blocks = []
+    images = 0
     for c in chunks:
-        values = {"doc_id": c.doc_id, "passage_id": c.chunk_id, "doc_type": c.doc_type.value, "section": c.section, "speaker": c.speaker, "unit_note": c.unit_note}
-        fields = " | ".join(f"{name}={values[name]}" for name in header if name not in ("section", "speaker", "unit_note") or values[name])
+        values = {"doc_id": c.doc_id, "passage_id": c.chunk_id, "doc_type": c.doc_type.value, "section": c.section, "speaker": c.speaker, "unit_note": c.unit_note, "page": c.page}
+        fields = " | ".join(f"{name}={values[name]}" for name in header if name not in ("section", "speaker", "unit_note", "page") or values[name])
+        if isinstance(c, PageChunk) and c.image:
+            images += 1
+            fields += f" | image={images}"
         blocks.append(f"[{fields}]\n{c.text}")
-    return "\n\n---\n\n".join(blocks)
+    return (_IMAGE_RULE if images else "") + "\n\n---\n\n".join(blocks)
 
 
 from arp.schemas.datapoints import PeriodValue  # noqa: E402, F401
@@ -82,7 +95,7 @@ def _field_spec(field: FieldDefinition) -> str:
         f"Data type: {field.data_type.value}"
         + (f" ({field.unit})" if field.unit else "")
         + (f"\nAllowed values: {field.allowed_values}" if field.allowed_values else "")
-        + f"\nExtraction instructions: {field.extraction_instructions}\n\n"
+        + f"\nExtraction instructions: {field.model_instructions}\n\n"
         + (f"{BOOLEAN_RULE}\n\n" if field.data_type == FieldDataType.BOOLEAN else "")
     )
 
@@ -133,7 +146,7 @@ async def extract_field(
     planned_periods: list[str] | None = None,
 ) -> tuple[ExtractionDraft, LLMUsage]:
     prompt = f"Company: {company_name}\n\n{_field_spec(field)}{_periods(planned_periods)}Evidence:\n{format_evidence(chunks)}"
-    return await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=draft_model_for(field))
+    return await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=draft_model_for(field), **image_option(chunks))
 
 
 _GROUP_RULE = """
@@ -162,6 +175,7 @@ async def extract_group(
     model left out (or an unknown field_id) is simply missing; the caller extracts it on its own."""
     specs = "".join(f"### field_id: {f.field_id}\n{_field_spec(f)}" for f in fields)
     prompt = f"Company: {company_name}\n\n{specs}{_periods(planned_periods)}Evidence:\n{format_evidence(chunks)}"
-    out, usage = await llm.complete_structured(system=_SYSTEM_PROMPT + _GROUP_RULE, prompt=prompt, output_model=GroupDraft)
+    out, usage = await llm.complete_structured(system=_SYSTEM_PROMPT + _GROUP_RULE, prompt=prompt, output_model=GroupDraft,
+                                               **image_option(chunks))
     known = {f.field_id for f in fields}
     return {d.field_id: d.draft for d in out.fields if d.field_id in known}, usage

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,16 +16,17 @@ from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.extraction.reference_cases import reference_cases
 from arp.extraction.schema_trials import (
-    baseline_version,
+    answers_of,
     company_refs,
     latest_trial,
     report_of,
+    stop_trial,
     store_trial,
     trial_sample,
 )
+from arp.extraction.trial_answers import TrialAnswers
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 
-log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/extraction/schemas/{schema_id}/versions/{version}", tags=["extraction"])
 
 
@@ -60,36 +60,46 @@ async def start_trial(
     principal: Principal = Depends(require_role("analyst")),
     registry: SchemaRegistry = Depends(_registry),
 ) -> dict:
-    """A trial run of the version on these companies and, when an older version is released, of that baseline too."""
+    """A trial run of the version on these companies."""
     _version(schema_id, version, registry)
-    companies = company_refs(req.companies, settings.postgres_dsn, settings.documents_dir)
-    base = baseline_version(registry, schema_id, version)
-    stores = {"settings": settings, "run_store": run_store, "principal": principal}
-
-    async def start(v: int) -> str:
-        run = StartRequest(profile="custom", schema_ref=SchemaRef(schema_id=schema_id, version=v), trial=True, companies=companies)
-        return (await start_extraction(run, **stores))["run_id"]
-
-    run_id = await start(version)
-    baseline_run_id = None
-    if base:
-        try:
-            baseline_run_id = await start(base)
-        except Exception:  # the trial of the version stands without its baseline; no run is left unrecorded
-            log.warning("Baseline run of %s v%s did not start", schema_id, base, exc_info=True)
+    companies = company_refs(req.companies, settings)
+    run = StartRequest(profile="custom", schema_ref=SchemaRef(schema_id=schema_id, version=version), trial=True, companies=companies)
+    started = await start_extraction(run, settings=settings, run_store=run_store, principal=principal)
     return store_trial(settings, {
-        "schema_id": schema_id, "version": version, "run_id": run_id,
-        "baseline_version": base if baseline_run_id else None, "baseline_run_id": baseline_run_id,
+        "schema_id": schema_id, "version": version, "run_id": started["run_id"],
         "companies": req.companies, "started_by": principal.user_id,
     })
+
+
+def _latest_trial(settings: Settings, schema_id: str, version: int) -> dict:
+    trial = latest_trial(settings, schema_id, version)
+    if trial is None:
+        raise HTTPException(404, "No trial run for this version yet.")
+    return trial
+
+
+@router.get("/trial-answers", response_model=TrialAnswers)
+def get_trial_answers(schema_id: str, version: int, settings: Settings = Depends(settings_dep),
+                      run_store: RunStore = Depends(get_run_store), registry: SchemaRegistry = Depends(_registry)) -> TrialAnswers:
+    """The latest trial of the version: how far each company is, every answer so far and how the schema's rules fared."""
+    schema = _version(schema_id, version, registry)
+    return answers_of(_latest_trial(settings, schema_id, version), schema, run_store)
+
+
+@router.post("/trials/stop", response_model=TrialAnswers)
+def stop_latest_trial(schema_id: str, version: int, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+                      _: Principal = Depends(require_role("analyst")), registry: SchemaRegistry = Depends(_registry)) -> TrialAnswers:
+    """Ends the run of the version's latest trial now, without waiting for the readings in flight; what is read stays."""
+    schema = _version(schema_id, version, registry)
+    trial = _latest_trial(settings, schema_id, version)
+    stop_trial(trial, run_store)
+    return answers_of(trial, schema, run_store)
 
 
 @router.get("/check-report")
 def get_check_report(schema_id: str, version: int, settings: Settings = Depends(settings_dep),
                      run_store: RunStore = Depends(get_run_store), registry: SchemaRegistry = Depends(_registry)) -> dict:
-    """The latest trial of the version: its state, and once it is done the counts per field next to the baseline's."""
+    """The latest trial of the version: its state, and once it is done the counts per field."""
     _version(schema_id, version, registry)
-    trial = latest_trial(settings, schema_id, version)
-    if trial is None:
-        raise HTTPException(404, "No trial run for this version yet.")
+    trial = _latest_trial(settings, schema_id, version)
     return report_of(trial, run_store, registry, lambda: reference_cases(settings, run_store, schema_id))

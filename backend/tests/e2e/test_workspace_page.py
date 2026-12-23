@@ -9,14 +9,10 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
-FAILED = {"run_id": "r_failed", "run_type": "theme", "status": "failed", "review_count": 0, "company_count": 0,
-          "completed_count": 0, "failed_count": 0, "params": {}, "created_at": "2026-11-30T08:00:00Z", "updated_at": "2026-11-30T08:00:00Z"}
-
-
-# Design Studio and Data Hub have their own overview (research-workbench slice 9): what they hold, one table per kind.
-INVENTORY = {"transitionIntel": ["Schemas", "Frameworks", "Rules", "Rating models", "Taxonomies"], "dataHub": ["Security master", "Feeds", "Data issues", "Exports"]}
-BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY]
+WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Overview"}  # Theme Lab is a list page since research-workbench slice 6
+# Design Studio has its own overview (research-workbench slice 9): what it holds, one table per kind. Data Hub opens on its state (data-hub slice 5).
+INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"]}
+BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY and ws != "dataHub"]
 
 
 @pytest.mark.parametrize("ws", BAND_PAGES)
@@ -51,7 +47,7 @@ def test_inventory_overview(page, ws):  # noqa: F811  research-workbench slice 9
 def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F811  AC-47, AC-51; the context panel replaced the drawer (context-panel AC-4, AC-8)
     _open(page, "/#/rdLab", 1100, 900)  # below 1280 px the panel lies over the page and Esc closes it
     assert page.get_by_role("complementary", name="Context").count() == 0
-    page.get_by_role("button", name="Ask about Theme Lab").click()
+    page.keyboard.press("Control+Alt+b")  # the header holds only the title since 2026-12-22
     panel = page.get_by_role("complementary", name="Context")
     panel.wait_for()
     field = panel.get_by_role("textbox").bounding_box()
@@ -60,20 +56,10 @@ def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F81
     assert page.get_by_role("complementary", name="Context").count() == 0
 
 
-def test_a_failed_run_can_be_resumed_from_activity(page):  # noqa: F811  AC-52
-    page.route("**/api/runs", lambda route: route.fulfill(json={"runs": [FAILED]}))
-    page.route("**/api/runs/r_failed", lambda route: route.fulfill(json=FAILED))
-    posted = []
-    page.route("**/api/runs/r_failed/resume", lambda route: (posted.append(route.request.method), route.fulfill(json={})))
-    _open(page, "/#/rdLab/match/r_failed")  # the Match companies page of a failed run offers Resume (research-workbench slice 6)
-    page.get_by_role("button", name="Resume").click()
-    page.wait_for_function("true")
-    assert posted == ["POST"]
-
-
 @pytest.mark.parametrize("ws", WORKSPACES)
 def test_fits_a_phone(page, ws):  # noqa: F811  AC-86
     _open(page, f"/#/{ws}", 390, 844)
-    page.locator("aside.wb-list h2 a").click()  # on a phone the list pane is the page until a link is followed; its title is the way to the overview
-    page.locator("main#main .wsp-band, main#main .sub-nav").first.wait_for()
+    # on a phone the list pane is the page until a link is followed; its title, or the link Overview, is the way to the overview
+    page.locator("aside.wb-list").locator("h2 a, a[href='#/dataHub']").first.click()
+    page.locator("main#main .wsp-band, main#main .sub-nav, main#main h2").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

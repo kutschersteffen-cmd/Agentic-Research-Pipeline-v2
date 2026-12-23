@@ -3,15 +3,18 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import './styles/argusReview.css'
 import './styles/themeGraph.css'
-import './styles/ratingBoard.css'
-import './styles/ratingVerdict.css'
 import './styles/workbench.css'
 import './styles/appShell.css'
 import './styles/argusScreens.css'
 import './styles/reviewScreen.css'
-import './styles/portfolioAnalytics.css'
+import './styles/standardReports.css'
+import './styles/pageBar.css'
+import './styles/scroll.css'
+import './styles/type.css'
+import './styles/loading.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { watchPresses } from './lib/pressedButton.ts'
 
 // A tab left open across a deploy still points at old hashed page chunks, which
 // 404 and would blank the app. Reload to pick up the new build (at most once per 10s, so a truly missing chunk cannot loop).
@@ -26,6 +29,8 @@ window.addEventListener('vite:preloadError', (e) => {
   e.preventDefault()
   location.reload()
 })
+
+watchPresses()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

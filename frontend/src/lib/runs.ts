@@ -1,4 +1,4 @@
-import type { ExtractionRecord, ReviewableRunKind, RunManifest } from "../types";
+import type { ReviewableRunKind, RunManifest } from "../types";
 
 // Shared by the Dashboard and the start page, so a run reads the same in both.
 export const ACTIVE_STATUSES = new Set(["running", "pending"]);
@@ -20,20 +20,8 @@ export const decisionRunType = (r: RunManifest): string =>
 
 const RESUMABLE_STATUSES = new Set(["failed", "partially_completed", "cancelled"]);
 
-export const NEEDS_ATTENTION_DAYS = 14;
-
 export const canResumeRun = (runType: string, status: string): boolean =>
   RESUMABLE_RUN_TYPES.has(runType) && RESUMABLE_STATUSES.has(status);
-
-/** Resumable runs that failed or stopped part-way within the last 14 days, in input order. A future updated_at counts as recent. */
-export function needsAttentionRuns(runs: RunManifest[], now: Date): RunManifest[] {
-  const maxAge = NEEDS_ATTENTION_DAYS * 24 * 3600 * 1000;
-  return runs.filter((r) => {
-    if (!RESUMABLE_RUN_TYPES.has(r.run_type) || (r.status !== "failed" && r.status !== "partially_completed")) return false;
-    const age = now.getTime() - Date.parse(r.updated_at);
-    return !Number.isNaN(age) && age <= maxAge;
-  });
-}
 
 /** Statuses whose Run History row opens a failure-details panel. */
 export const hasFailureDetails = (status: string): boolean => status === "failed" || status === "partially_completed";
@@ -50,10 +38,6 @@ export const resumeSummary = (total: number, refused: { runId: string; message: 
 /** Company errors a failure-details panel lists before it says "and N more". */
 export const COMPANY_ERRORS_SHOWN = 50;
 
-/** Oldest first; an undated row goes after every dated one. */
-export const compareSince = (a: string | null, b: string | null): number =>
-  a === null || b === null ? Number(a === null) - Number(b === null) : a.localeCompare(b);
-
 export const RUN_TYPE_LABEL: Record<string, string> = {
   theme: "Thematic universe",
   extraction: "Data extraction",
@@ -65,6 +49,8 @@ export const RUN_TYPE_LABEL: Record<string, string> = {
   calibration: "Calibration Agent",
   identity: "Identity resolution",
   emerging_themes: "Emerging themes",
+  rfp: "RFP answers",
+  authority_taxonomy: "Taxonomy from official sources",
 };
 
 /** A run's timestamp as tables show it: date and minute, no seconds. */
@@ -83,10 +69,16 @@ export function dayMonth(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
+/** A 24-hour time, in local time: "09:40". */
+export function clock(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 /** A date and a 24-hour time, in local time: "29 Nov 2026, 21:59". */
 export function when(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : `${dateText(d)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return Number.isNaN(d.getTime()) ? iso : `${dateText(d)}, ${clock(iso)}`;
 }
 
 /** An extraction run started on draft schema fields (manifest params.trial): its results are not final. */
@@ -105,9 +97,7 @@ export function waitingCount(r: RunManifest): number {
 
 /** The wait line for a run parked on an Anthropic message batch. */
 export function batchWaitText(wait: NonNullable<RunManifest["batch_wait"]>): string {
-  const t = new Date(wait.submitted_at);
-  const hhmm = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-  return `Waiting on batch · ${wait.request_count.toLocaleString("en-US")} requests · submitted ${hhmm} · Anthropic usually finishes within an hour`;
+  return `Waiting on batch · ${wait.request_count.toLocaleString("en-US")} requests · submitted ${clock(wait.submitted_at)} · Anthropic usually finishes within an hour`;
 }
 
 /** "5 min ago", "3 h ago", "2 days ago". */
@@ -116,18 +106,6 @@ export function ago(iso: string, now: Date = new Date()): string {
   if (min < 60) return `${Math.max(min, 1)} min ago`;
   if (min < 48 * 60) return `${Math.round(min / 60)} h ago`;
   return `${Math.round(min / 1440)} days ago`;
-}
-
-const NOT_FOUND_LABELS = { no_passage: "no passage", passages_silent: "passages silent", held: "held", extraction_failed: "extraction failed" } as const;
-
-/** "Not found: 3 no passage · 2 passages silent", reasons with no rows left out; null when there are none. */
-export function notFoundLine(records: ExtractionRecord[]): string | null {
-  const rows = records.flatMap((r) => r.fields);
-  const parts = Object.entries(NOT_FOUND_LABELS)
-    .map(([reason, label]) => [rows.filter((f) => f.not_found_reason === reason).length, label] as const)
-    .filter(([n]) => n > 0)
-    .map(([n, label]) => `${n} ${label}`);
-  return parts.length ? `Not found: ${parts.join(" · ")}` : null;
 }
 
 /** A poll answered 404: the run no longer exists, so polling stops. */

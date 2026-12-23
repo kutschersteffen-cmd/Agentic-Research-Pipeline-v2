@@ -45,6 +45,7 @@ function stub(o: { issuers?: unknown[]; open?: unknown[]; all?: unknown[]; meeti
     if (u.includes("/brief")) return new Response("# Gap briefing\n", { status: 200, headers: { "Content-Type": "text/markdown" } });
     if (u.includes("/history")) return json(HISTORY);
     if (u.includes("/warroom")) return json(ROOM);
+    if (u.endsWith(`/api/companies/${U}`)) return json({ name: "Test Corporation" });
     return json({ issuers: o.issuers ?? [] });
   });
   vi.stubGlobal("fetch", fetch);
@@ -69,7 +70,7 @@ describe("Issuer 360", () => {
     window.location.hash = "#/issuer360";
     show([]);
     expect(await screen.findByText("None yet.")).toBeTruthy();
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toMatch(/StewardIQ \/ Issuer 360/i);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Issuer 360");
     expect(window.location.hash).toBe("#/issuer360");
   });
 
@@ -78,6 +79,13 @@ describe("Issuer 360", () => {
     show([U]);
     expect(await screen.findByRole("heading", { level: 2, name: "Test Corp" })).toBeTruthy();
     expect(screen.getByText("Companies (0)")).toBeTruthy();
+  });
+
+  it("links Proxy Desk's company view by the registry name, not the dossier row's", async () => {
+    stub({ issuers: [issuer(U, "TEST CORP", 1)] });
+    show([U]);
+    const link = await screen.findByRole("link", { name: "Proxy Desk Company Analysis" });
+    await vi.waitFor(() => expect(link.getAttribute("href")).toBe("#/proxybeacon/analytics?view=company&company=Test%20Corporation"));
   });
 
   it("opens the first company by name and counts the distinct companies (AC-78)", async () => {
@@ -111,7 +119,7 @@ describe("Issuer 360", () => {
     expect(value.className).toContain("i360-amber");
   });
 
-  it("shows the dossier sections, the item table and the link to ProxyBeacon (AC-79, AC-83b)", async () => {
+  it("shows the dossier sections, the item table and the link to Proxy Desk (AC-79, AC-83b)", async () => {
     stub({ issuers: [issuer(U, "Test Corp", 1)] });
     show([U]);
     expect(await screen.findByRole("heading", { level: 2, name: "Test Corp" })).toBeTruthy();
@@ -122,7 +130,7 @@ describe("Issuer 360", () => {
     expect(rows).toHaveLength(3);
     expect(within(rows[1]).getByText("against")).toBeTruthy();
     expect(within(rows[2]).getByText("Not evaluated")).toBeTruthy();
-    expect(within(meetings).getByRole("link", { name: "Open in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon?meeting=M1");
+    expect(within(meetings).getByRole("link", { name: "Open in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon?meeting=M1");
     const commitments = screen.getByRole("heading", { name: "Commitments" }).closest("section")!;
     expect(within(commitments).getByText("1 open · 0 fulfilled · 0 broken")).toBeTruthy();
     expect(within(screen.getByRole("heading", { name: "Votes filed" }).closest("section")!).getAllByRole("row")).toHaveLength(2);

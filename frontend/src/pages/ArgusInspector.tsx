@@ -1,6 +1,8 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { reviewHref } from "../lib/argusFlow";
@@ -9,6 +11,8 @@ import { GLYPH, STAGES, STAGE_LABEL, isActive } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
+import { activatable } from "../lib/activatable";
+import { when } from "../lib/runs";
 
 const SHOWN = 300;
 type RoleFilter = "all" | "extractor" | "verifier" | "adjudicator" | "errors";
@@ -21,12 +25,28 @@ export function ArgusInspector({ runId, companyId, fieldId }: { runId: string | 
     const extraction = (runs.data ?? []).filter((r) => ARGUS_RUN_TYPES.includes(r.run_type));
     return (
       <section className="scr">
-        <ScreenHead screen="Argus View" crumbs="Inspector" />
+        <ScreenHead title="Inspector" />
         {runs.isError && <p className="error-text" role="alert">Runs could not be loaded: {runs.error.message}.</p>}
         {runs.isSuccess && extraction.length === 0 && <p className="scr-empty">No extraction runs yet <a href="#/argus/new">Start extraction</a></p>}
-        <ul className="wb-plain">
-          {extraction.map((r) => <li key={r.run_id}><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}><span className="mono">{r.run_id}</span> · {label(r)}</a></li>)}
-        </ul>
+        {extraction.length > 0 && <p className="muted">Pick a run to see what each step read, asked and answered.</p>}
+        {extraction.length > 0 && (
+          <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
+            <table className="plain-table">
+              <thead><tr><th scope="col">Study</th><th scope="col">Status</th><th scope="col">Companies</th><th scope="col">Created</th><th scope="col">Run ID</th></tr></thead>
+              <tbody>
+                {extraction.map((r) => (
+                  <tr key={r.run_id} {...activatable(() => { window.location.hash = `#/argus/inspector/${encodeURIComponent(r.run_id)}`; })}>
+                    <td><a href={`#/argus/inspector/${encodeURIComponent(r.run_id)}`}>{label(r)}</a></td>
+                    <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
+                    <td className="mono">{r.company_count}</td>
+                    <td className="mono">{when(r.created_at)}</td>
+                    <td className="mono">{r.run_id}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     );
   }
@@ -41,7 +61,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   // The field names only: they come with any one row (from the run's schema), so a live run is not read in full every few seconds.
   // The run's field names: its schema, known before the first row is stored (the run page reads the same summary).
   const summary = useQuery({ queryKey: ["run", runId, "results-summary"], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
-  const fieldNames = new Map(Object.entries(summary.data?.field_names ?? {}));
+  const fieldNames = new Map(Object.entries(summary.data?.field_names ?? {}).map(([id, name]) => [id, fieldTitle(name)]));
   const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
@@ -64,19 +84,18 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
 
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
     title: pickedCall ? `${STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage}${pickedCall.role ? ` · ${pickedCall.role}` : ""}` : "Model call",
-    detail: `${runId} · call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
+    detail: `call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
-  }, [picked, pickedCall, runId]);
+  }, [picked, pickedCall]);
   useContextSelection(selection);
 
   return (
     <section className="scr">
-      <ScreenHead screen="Argus View" crumbs={<><span className="mono scr-run">{runId}</span> <span className="scr-sep">/</span> Inspector</>}>
+      <ScreenHead title="Inspector" what={<RunName runId={runId} />}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
-      <h2>Inspector</h2>
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}
       <div className="wb-scroll" role="region" aria-label="Stages per company" tabIndex={0}>
         <table className="plain-table">
@@ -95,7 +114,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
       </div>
 
       <h2>Walkthrough</h2>
-      {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
+      {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
       {scoped.some((c) => c.role || c.error) && (
         <div className="wb-chips" role="group" aria-label="Filter model calls by role">
           {([
@@ -110,7 +129,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
         </div>
       )}
       {calls.isError && <p className="error-text" role="alert">The model calls could not be loaded.</p>}
-      {calls.isSuccess && ordered.length === 0 && <p className="scr-empty">No model calls for this run yet.</p>}
+      {calls.isSuccess && ordered.length === 0 && <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>}
       {visible.length > 0 && (
         <div className="wb-scroll" role="region" aria-label="Model calls" tabIndex={0}>
           <table className="plain-table">
@@ -178,7 +197,7 @@ function StepDetail({ callId }: { callId: number }) {
   const detail = useQuery({ queryKey: ["model-call", callId], queryFn: () => api.getModelCall(callId), staleTime: Infinity });
   if (detail.isError) return <p className="error-text ctx-empty" role="alert">Could not load this call.</p>;
   const d = detail.data;
-  if (!d) return <p className="muted ctx-empty" role="status">Loading…</p>;
+  if (!d) return <p className="muted ctx-empty loading" role="status">Loading…</p>;
   if (d.redacted) return <p className="muted ctx-empty">Hidden for your role</p>;
 
   const chunks = d.chunks ?? [];

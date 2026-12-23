@@ -1,4 +1,4 @@
-// Spec transition-intel-linear, item 1: the head with breadcrumb, and the loading and error states that keep it.
+// Spec transition-intel-linear, item 1: the head with the way back, and the loading and error states that keep it.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -8,7 +8,6 @@ import { ScreenHead } from "../src/components/ScreenHead";
 import { TransitionBarrierAssessment } from "../src/pages/TransitionBarrierAssessment";
 
 const renderMatrixPage = () => render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><TransitionBarrierAssessment /></MemoryRouter></QueryClientProvider>);
-const crumbText = () => screen.getByRole("navigation", { name: "Breadcrumb" }).textContent;
 
 afterEach(() => {
   cleanup();
@@ -16,14 +15,14 @@ afterEach(() => {
 });
 
 describe("ScreenHead", () => {
-  it("links every crumb with an href, keeps a crumb without one as text, and marks the last as the page", () => {
-    render(<ScreenHead crumbs={[["Group"], ["Page"]]} title="Page" />);
-    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(nav.querySelectorAll("a")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Design Studio" }).getAttribute("href")).toBe("#/transitionIntel");
-    expect(screen.getByText("Group").tagName).toBe("SPAN");
-    expect(screen.getByText("Group").getAttribute("aria-current")).toBeNull();
-    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("Page");
+  it("holds the title, nothing else; the id, the lead and the control come under the bar", () => {
+    const { container } = render(<ScreenHead title="Page" id="PWR" lead="What it is for" aside={<button>Go</button>} />);
+    const bar = container.querySelector(".page-bar")!;
+    expect([...bar.children].map((e) => e.textContent)).toEqual(["Page"]);
+    expect(screen.getByRole("button", { name: "Go" }).closest(".page-sub")).not.toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(bar.nextElementSibling?.textContent).toBe("PWR");
+    expect(screen.getByText("What it is for").closest(".page-bar")).toBeNull();
   });
 });
 
@@ -35,29 +34,30 @@ describe("Barriers keeps its head while loading and on error", () => {
   it("matrix page: loading", () => {
     pending();
     renderMatrixPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Barriers");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
     expect(screen.getByRole("status").textContent).toBe("Loading…");
   });
 
   it("matrix page: error", async () => {
     failing();
     renderMatrixPage();
-    await screen.findByRole("alert");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Barriers");
-    expect(crumbText()).toContain("Barriers");
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
   });
 
   it("cell page: loading", () => {
     pending();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("PWR-T1 — European Union");
-    expect(screen.getByRole("link", { name: "Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
+    expect(screen.getByRole("link", { name: "Back to Transition Barriers" }).getAttribute("href")).toBe("#/transitionBarrier");
+    expect(screen.getByText(/PWR-T1 — European Union/)).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 
   it("cell page: error", async () => {
     failing();
     render(<TransitionBarrierAssessment params={["cell", "PWR-T1", "European Union"]} />);
     await screen.findByRole("alert");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("PWR-T1 — European Union");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
   });
 });

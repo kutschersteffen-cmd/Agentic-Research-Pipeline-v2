@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from sqlalchemy import func, select
 
@@ -218,6 +220,38 @@ def test_released_field_effective_from_change_requires_new_version(pg):
     assert _row(pg, rel) == before
 
 
+def _second_schema_with_the_same_field(reg, pg):
+    """Schema `a` released its field a while ago; `b` then releases the same field version."""
+    a = _released_v1(reg)
+    f = a.fields[0]
+    with transaction(pg) as t:
+        t.get(m.FieldDefinition, (f.field_id, 1)).effective_from = date(2026, 11, 29)
+    b = reg.save(a.model_copy(deep=True, update={
+        "schema_id": "sch_b", "fields": [f.model_copy(update={"status": FieldStatus.DRAFT, "effective_from": None})]}))
+    return reg.release(b.schema_id, b.version)
+
+
+def test_release_keeps_the_date_of_a_field_another_schema_released(pg):
+    b = _second_schema_with_the_same_field(SchemaRegistry(pg), pg)
+    assert b.fields[0].effective_from == "2026-11-29"
+
+
+def test_released_schema_with_an_older_release_date_error_saves_unchanged(pg):
+    """Releases used to date a shared field anew. Such a stored schema still starts a run, can be copied and edited."""
+    reg = SchemaRegistry(pg)
+    b = _second_schema_with_the_same_field(reg, pg)
+    with transaction(pg) as t:
+        row = t.get(m.DataSchema, ("sch_b", b.version))
+        row.body = {**row.body, "fields": [{**row.body["fields"][0], "effective_from": "2026-12-13"}]}
+    stored = reg.get("sch_b")
+    assert stored.fields[0].effective_from == "2026-12-13"
+    assert reg.save(stored).version == b.version  # what a run's start does
+    assert reg.save(stored.model_copy(deep=True, update={"schema_id": "proj__sch_b", "name": "Copy"})).version == 1
+    stored.fields[0].effective_from = "2026-12-14"  # a date no release ever wrote is still a change
+    with pytest.raises(FieldVersionError):
+        reg.save(stored)
+
+
 def test_released_field_readded_with_new_content_requires_new_version(pg):
     reg = SchemaRegistry(pg)
     rel = _released_v1(reg)
@@ -245,3 +279,55 @@ def test_released_field_without_later_added_keys_is_not_a_change(pg):
     edited.fields[0].unit = "EUR"
     with pytest.raises(FieldVersionError):
         reg.save(edited)
+
+
+def test_schema_registry_qualities_reads_many_at_once(pg):
+    reg = SchemaRegistry(pg)
+    fid = reg.save(_schema()).fields[0].field_id
+    reg.record_first_audit(fid, 1, "u1")
+    q = reg.qualities({(fid, 1), (fid, 2), ("f_unknown", 1)})
+    assert q[(fid, 1)].first_audit_passed and q[(fid, 1)].audited_by == "u1"
+    assert not q[(fid, 2)].first_audit_passed and not q[("f_unknown", 1)].first_audit_passed
+    assert reg.qualities(set()) == {}
+
+
+def test_schema_registry_writes_a_wide_schema_in_a_few_statements(pg):
+    from sqlalchemy import event
+
+    from arp.db.session import engine
+
+    fields = [FieldDefinition(name=f"f{i}", description="d", data_type=FieldDataType.NUMBER, extraction_instructions="x") for i in range(60)]
+    statements = []
+    listen = lambda *a: statements.append(1)  # noqa: E731
+    event.listen(engine(pg), "before_cursor_execute", listen)
+    try:
+        reg = SchemaRegistry(pg)
+        saved = reg.save(DataPointSchema(name="Wide", fields=fields))
+        reg.release(saved.schema_id, saved.version, released_by="u1")
+    finally:
+        event.remove(engine(pg), "before_cursor_execute", listen)
+    assert len(statements) < 60  # 848 when every field took its own reads and flushes
+    with transaction(pg) as t:
+        rows = t.scalars(select(m.FieldDefinition).where(m.FieldDefinition.field_id.in_([f.field_id for f in saved.fields]))).all()
+        assert len(rows) == 60 and all(r.released_at for r in rows)
+        assert t.scalar(select(func.count()).select_from(m.DataSchemaField).where(m.DataSchemaField.schema_id == saved.schema_id)) == 60
+
+
+def test_schema_registry_refuses_a_retired_field(pg):
+    reg = SchemaRegistry(pg)
+    fid = reg.save(_schema()).fields[0].field_id
+    with transaction(pg) as s:
+        retire_field(s, fid)
+    with pytest.raises(ValueError, match="retired"):
+        reg.save(DataPointSchema(name="T", fields=[_schema().fields[0].model_copy(update={"field_id": fid})]))
+
+
+def test_second_released_field_in_another_schema_is_refused(pg):
+    reg = SchemaRegistry(pg)
+    fields = [FieldDefinition(name=f"g{i}", description="d", data_type=FieldDataType.NUMBER, extraction_instructions="x") for i in range(2)]
+    saved = reg.save(DataPointSchema(name="Two", fields=fields))
+    rel = reg.release(saved.schema_id, saved.version, released_by="u1")
+    other = DataPointSchema(name="Other", fields=[f.model_copy(deep=True) for f in rel.fields])
+    other.fields[1].unit = "EUR"
+    with pytest.raises(FieldVersionError):
+        reg.save(other)

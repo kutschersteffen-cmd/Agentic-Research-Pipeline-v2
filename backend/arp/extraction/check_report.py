@@ -21,7 +21,8 @@ def _cited(row: dict) -> bool:
 
 
 def _broken(row: dict) -> bool:
-    return any(c.get("outcome") == "fail" for c in row.get("checks", []))
+    # a formula rule that could not be checked may be stored as failed, with its reason, so that a person looks
+    return any(c.get("outcome") == "fail" and not c.get("reason") for c in row.get("checks", []))
 
 
 def _uncertain(row: dict) -> bool:
@@ -62,14 +63,6 @@ def check_report(rows: list[dict], fields: list[FieldDefinition]) -> list[dict]:
 
 def totals(report: list[dict]) -> dict[str, int]:
     return {k: sum(f[k] for f in report) for k in COUNTS}
-
-
-def with_baseline(report: list[dict], baseline: list[dict] | None) -> list[dict]:
-    """Each field with the baseline run's `sample` and four counts for the same field; null without a baseline run or
-    for a field the baseline version does not have."""
-    by_id = {f["field_id"]: f for f in baseline or []}
-    return [{**f, "baseline": {k: by_id[f["field_id"]][k] for k in ("sample", *COUNTS)} if f["field_id"] in by_id else None}
-            for f in report]
 
 
 def _first_value(rows: list[dict], case: dict) -> tuple[bool, object]:

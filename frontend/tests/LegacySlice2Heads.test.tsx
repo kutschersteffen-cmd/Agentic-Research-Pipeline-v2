@@ -26,14 +26,14 @@ describe("StewardWorkflow head", () => {
     });
   }
 
-  it("shows the tab's title with crumbs, the covered-companies buttons in the head and the count under it", async () => {
+  it("shows the tab's title, the covered-companies buttons under the page bar and the count under them", async () => {
     setup("sample");
     const { container } = render(<StewardWorkflow initialTab="drafting" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("StewardIQ / Drafting");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drafting");
     expect(container.querySelector("section.st-meridian")).toBeTruthy();
     expect(container.querySelector("header.scr-head")).toBeTruthy();
     const pressed = await screen.findByRole("button", { name: "Synthetic sample" });
-    expect(container.querySelector("header")?.contains(pressed)).toBe(true);
+    expect(container.querySelector(".page-sub")?.contains(pressed)).toBe(true);
     expect(pressed.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/12 companies · set by Ana/)).toBeTruthy();
   });
@@ -61,14 +61,13 @@ describe("StewardWorkflow head", () => {
 describe("RFP detail head", () => {
   const project = { id: 1, investor: "Nordic Pension Fund", due_date: null, filename: "rfp_in.xlsx", run_status: "done", not_located: 0, question_count: 0, approved_count: 0, questions: [] };
 
-  // research-workbench slice 8: the Agent page carries the head ("RFP answers"); the page opens with the file line.
+  // research-workbench slice 8: the Agent page carries the head (the investor); the page opens with the file line.
   it("has no head of its own and the file line first", async () => {
     vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "t", name: "T", role: "approver" });
     vi.spyOn(api, "getRfpProject").mockResolvedValue(project as never);
     const { container } = render(<RfpAnswers projectId={1} onOpen={() => undefined} onSelection={() => undefined} />);
-    expect(screen.getByText("Loading…")).toBeTruthy();
-    await waitFor(() => expect(container.querySelector("p.help-text")?.textContent).toContain("rfp_in.xlsx"));
-    expect(container.querySelector("p.help-text")?.textContent).toContain("Nordic Pension Fund");
+    expect(screen.getByText("Loading the questionnaire…")).toBeTruthy();
+    await waitFor(() => expect(container.querySelector("p.ag-lead")?.textContent).toContain("rfp_in.xlsx"));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(container.querySelector("p.scr-lead")).toBeNull();
   });

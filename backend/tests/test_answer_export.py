@@ -13,7 +13,7 @@ from openpyxl import load_workbook
 from pptx import Presentation
 from pypdf import PdfReader
 
-from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value
+from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value, plain_lines, with_earlier_reads
 from arp.agent.narrative_check import unverified_numbers
 from arp.api.auth import current_user
 from arp.api.routers import agent_export
@@ -65,6 +65,17 @@ def test_figures_are_the_summary_or_the_results_own_scalars():
     assert answer_figures([{"a": 1}]) == []
 
 
+def test_nested_figures_are_figures_and_a_comparison_has_a_row_per_read():
+    def plan(company: str, walk: float) -> dict:
+        return {"company": company, "company_id": "X", "figures": {"walk_share_pct": walk}, "older_runs": [], "answer_text": "t"}
+
+    assert answer_figures(plan("RWE", 38.2)) == [("walk_share_pct", "Walk Share Pct", 38.2), ("company", "Company", "RWE")]
+    compared = with_earlier_reads({"capability": "query_transition_plan", "result": plan("BASF", 32.4),
+                                   "earlier_reads": [{"capability": "query_transition_plan", "result": plan("RWE", 38.2)}]})
+    assert answer_tables(compared["result"], {}) == [("Query Transition Plan Figures", [
+        {"company": "RWE", "walk_share_pct": 38.2}, {"company": "BASF", "walk_share_pct": 32.4}])]
+
+
 def test_figures_stop_at_eight():
     figures = answer_figures({f"k{i}": i for i in range(10)})
     assert [(k, label) for k, label, _ in figures] == [(f"k{i}", f"K{i}") for i in range(8)]
@@ -84,6 +95,59 @@ def test_company_ids_become_names_and_unknown_ids_stay():
     unknown = "00000000-0000-4000-8000-000000000002"
     [(_, rows)] = answer_tables([{"company_id": unknown, "x": 1}], {})
     assert rows == [{"company": unknown, "x": 1}]
+
+
+VOTE = {"meeting_id": "m1", "meeting_date": "2026-05-14", "meeting_type": "AGM", "company_id": HSBC, "stw_company_id": HSBC,
+        "issuer_name": "HSBC", "item_id": "i1", "item_number": "3", "description": "Elect X", "vote": "AGAINST",
+        "management_recommendation": "FOR", "categories": ["CAPITAL STRUCTURE", "BOARD"], "provenance": {"as_of": "2026-11-02"}}
+
+
+def test_a_table_leads_with_the_date_and_a_vote_with_who_what_and_how_and_ends_with_ids():  # S2-01: Word cut both
+    [(_, rows)] = answer_tables([VOTE], {HSBC: "HSBC HOLDINGS PLC"})
+    cols = list(rows[0])
+    assert cols[:6] == ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "company"]
+    assert cols[-2:] == ["meeting_id", "item_id"] and "provenance" not in cols and rows[0]["company"] == "HSBC HOLDINGS PLC"
+    facts = {"field_id": "revenue", "company_id": HSBC, "basis": "reported", "value": 5.0, "unit": "EUR", "period_end": "2025-12-31",
+             "tier": "accepted", "stored_field_id": "r", "citations": ["c1"]}
+    [(_, rows)] = answer_tables([facts], {HSBC: "HSBC HOLDINGS PLC"})
+    assert list(rows[0])[:5] == ["period_end", "field_id", "company", "value", "unit"] and list(rows[0])[-2:] == ["stored_field_id", "citations"]
+
+
+def test_a_reopened_facts_table_keeps_the_metric_the_company_and_the_value_in_the_first_six():  # review of #814: JSONB order
+    keys = ["tier", "unit", "basis", "value", "source", "field_id", "citations", "company_id", "period_end", "valid_from"]
+    facts = dict.fromkeys(keys, "x") | {"company_id": HSBC}
+    first_six = list(answer_tables([facts], {HSBC: "HSBC"})[0][1][0])[:6]
+    assert {"period_end", "field_id", "company", "value", "unit"} <= set(first_six)
+
+
+def test_a_provider_field_id_is_shown_without_the_dropped_word():
+    assert format_value("field_id", "prov:strata_jrc:revenue") == "prov:jrc:revenue"
+
+
+def test_a_list_of_scalars_is_joined_and_a_dict_is_still_dotted():  # S2-06
+    assert format_value("categories", ["A", "B"]) == "A, B" and format_value("categories", []) == "—"
+    assert format_value("x", [{"a": 1}]) == "…"
+
+
+def test_excel_shows_a_list_cell_joined(client):  # S2-06
+    wb = load_workbook(io.BytesIO(_export(client, "xlsx", {"question": "q", "result": [VOTE]}).content))
+    sheet = wb["Result"]
+    header = [c.value for c in sheet[1]]
+    assert sheet.cell(row=2, column=header.index("categories") + 1).value == "CAPITAL STRUCTURE, BOARD"
+    assert "provenance" not in header
+
+
+def test_plain_lines_drop_heading_hashes_table_pipes_and_dashes():  # S2-05
+    text = "## Bottom line\n- point **one**\n| a | b |\n|---|---|\n| 1 | 2 |\nDone."
+    assert plain_lines(text) == ["Bottom line", "• point one", "a  ·  b", "1  ·  2", "Done."]
+
+
+def test_pptx_continues_a_long_narrative_on_more_slides(client):  # S2-05: the deck stopped after 12 lines
+    narrative = "\n".join(f"- point {i}" for i in range(1, 19)) + "\nLAST SENTENCE"
+    prs = Presentation(io.BytesIO(_export(client, "pptx", {"question": "q", "narrative": narrative, "result": {}}).content))
+    titles = [s.shapes.title.text for s in prs.slides]
+    text = "\n".join(sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
+    assert titles == ["q", "Key figures", "Key figures (2)"] and "LAST SENTENCE" in text and "• point 1\n" in text and "- point" not in text
 
 
 def test_a_ticker_in_a_company_column_is_not_looked_up():
@@ -178,16 +242,6 @@ def test_docx_lists_each_table_under_its_title(client):
     assert before_second.xpath("string(.)") == "Exposures" and body is not None
 
 
-def test_docx_route_of_the_old_path_still_works(client):
-    from arp.api.routers import agent
-
-    app = FastAPI()
-    app.include_router(agent.router)
-    app.dependency_overrides[current_user] = lambda: Principal(user_id="u1", name="A", role="approver")
-    res = TestClient(app).post("/api/agent/turns/export-docx", json=DAX)
-    assert res.status_code == 200 and Document(io.BytesIO(res.content)).tables[1].rows[1].cells[2].text == "11.77 %"
-
-
 @pytest.mark.parametrize("fmt", ["xlsx", "pptx", "pdf", "docx"])
 def test_disclosure_guard_blocks_every_format(client, fmt):
     res = _export(client, fmt, BLOCKED)
@@ -261,3 +315,35 @@ def test_control_characters_do_not_break_the_files(client):
     for fmt in ("docx", "pptx", "xlsx", "pdf"):
         assert _export(client, fmt, body).status_code == 200, fmt
     assert Document(io.BytesIO(_export(client, "docx", body).content)).tables[0].rows[1].cells[0].text == "Badnameff"
+
+
+# --- a turn that read more than once (spec one-ask-loop, AC-9, AC-40) ---------------------------------------------------
+
+TWO_READS = {
+    "question": "Scope 1 and engagements?", "route": "read", "capability": "query_stewardship", "narrative": "Both read.",
+    "result": {"rows": [{"company_name": "RWE AG", "theme": "Coal phase-out"}]},
+    "earlier_reads": [{"capability": "query_facts", "result": {"rows": [{"field_id": "scope1", "value": v} for v in (1, 2, 3)]}}],
+}
+
+
+def test_excel_has_a_sheet_for_each_read_of_the_turn(client):  # AC-9
+    res = _export(client, "xlsx", TWO_READS)
+    assert res.status_code == 200
+    book = load_workbook(io.BytesIO(res.content))
+    assert book.sheetnames == ["Answer", "Query Facts Rows", "Query Stewardship Rows"]
+    assert book["Query Facts Rows"].max_row == 4 and book["Query Stewardship Rows"]["A2"].value == "RWE AG"
+
+
+def test_word_and_deck_show_the_tables_of_every_read(client):
+    text = "\n".join(p.text for p in Document(io.BytesIO(_export(client, "docx", TWO_READS).content)).paragraphs)
+    assert "Query Facts Rows" in text and "Query Stewardship Rows" in text
+    slides = Presentation(io.BytesIO(_export(client, "pptx", TWO_READS).content)).slides
+    assert any("Query Facts Rows" in "".join(s.text_frame.text for s in slide.shapes if s.has_text_frame) for slide in slides)
+
+
+def test_the_disclosure_guard_reads_the_earlier_reads_too(client):  # AC-40
+    body = {**TWO_READS, "earlier_reads": [{"capability": "query_facts", "result": {"rows": [
+        {"note": "Following our engagement, the board adopted a sunset clause."}]}}]}
+    for fmt in ("docx", "xlsx", "pptx", "pdf"):
+        res = _export(client, fmt, body)
+        assert res.status_code == 422 and "Following our engagement" in str(res.json()["detail"]["scan"])

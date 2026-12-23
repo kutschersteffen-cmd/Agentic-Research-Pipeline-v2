@@ -75,11 +75,11 @@ def test_mutants_copy_includes_scripts(monkeypatch, tmp_path):
     assert "also_copy =\n    scripts/\n" in seen["cfg"]
 
 
-def _main(monkeypatch, files, mutate):
+def _main(monkeypatch, files, mutate, *options):
     monkeypatch.setattr(mutation_check, "changed_files", lambda base, since: files)
     monkeypatch.setattr(mutation_check, "tests_for", lambda path: ["tests/test_x.py"])
     monkeypatch.setattr(mutation_check, "mutate", mutate)
-    monkeypatch.setattr(sys, "argv", ["mutation_check.py", "--base", "origin/main"])
+    monkeypatch.setattr(sys, "argv", ["mutation_check.py", "--base", "origin/main", *options])
     return mutation_check.main()
 
 
@@ -138,4 +138,26 @@ def test_a_timed_out_file_is_listed_and_the_next_file_still_runs(monkeypatch, ca
     assert _main(monkeypatch, ["arp/api/main.py", "arp/y.py"], mutate) == 0
     out = capsys.readouterr().out
     assert ran == ["arp/api/main.py", "arp/y.py"]
-    assert "| `arp/api/main.py` | 1 | – | – | **timed out** after 30 min: too many tests import it to mutate in CI |" in out
+    assert "| `arp/api/main.py` | 1 | – | – | **timed out** after 10 min: too many tests import it to mutate in CI |" in out
+
+
+def test_parts_split_the_changed_files_without_overlap_or_gaps():
+    files = [f"arp/m{i}.py" for i in range(7)]
+    parts = [mutation_check.take_part(files, f"{k}/3") for k in (1, 2, 3)]
+    assert parts[0] == ["arp/m0.py", "arp/m3.py", "arp/m6.py"]
+    assert sorted(sum(parts, [])) == files
+
+
+def test_a_part_mutates_only_its_files(monkeypatch):
+    ran = []
+    assert _main(monkeypatch, ["arp/a.py", "arp/b.py", "arp/c.py"], lambda path, tests: ran.append(path) or {"killed": ["m"]}, "--part", "2/2") == 0
+    assert ran == ["arp/b.py"]
+
+
+def test_files_after_the_budget_are_listed_as_not_run(monkeypatch, capsys):
+    clock = iter([0, 0, 7200, 7200])  # started, first file in budget, second file past it, spare
+    monkeypatch.setattr(mutation_check.time, "monotonic", lambda: next(clock))
+    ran = []
+    assert _main(monkeypatch, ["arp/a.py", "arp/b.py"], lambda path, tests: ran.append(path) or {"killed": ["m"]}, "--budget-minutes", "60") == 0
+    assert ran == ["arp/a.py"]
+    assert "| `arp/b.py` | – | – | – | **not run**: the 60-minute budget is used up |" in capsys.readouterr().out

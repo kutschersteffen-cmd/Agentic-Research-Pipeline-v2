@@ -10,13 +10,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from pypdf import PageObject
 
 from arp.config import Settings
 from arp.extraction import field_graph
 from arp.extraction.extractor_agent import PeriodValue
 from arp.schemas.common import Citation, DocType, DocumentChunk
-from arp.transition_barrier import extraction
+from arp.transition_barrier import extraction, facts
 from arp.transition_barrier.facts import pdf_pages
 from arp.transition_data.rule_book import FactDef, load_rule_book
 from tests.transition_barrier_helpers import DOCS, FIXTURES, QUOTES, FactStub, fixture_pdf
@@ -66,6 +65,20 @@ def test_counted_value():
 def test_quote_not_in_any_passage():  # AC-26
     out, _ = run("price", doc("D1"), pv(99, "The effective carbon price was USD 99/tCO2."))
     assert (out.counted, out.reason, out.page) == (False, "Quote not found in source", None)
+
+
+def test_a_number_the_quote_leaves_unclear_goes_to_a_person():  # spec pdf-raised-digits, AC-24
+    a = extraction.Answer(value=100114, unit="USD/tCO2", quote="a price of USD 100 114", grounded=True, page=1, locator=None, as_of=None)
+    out = extraction.check(FACTS["price"], a, "primary", date(2026, 1, 1), BOOK.conversions)
+    assert (out.counted, out.reason) == (False, "Number not in quote")
+
+
+def test_the_stored_document_decides_how_its_thousands_are_written():  # spec pdf-raised-digits, AC-27
+    quote = "The carbon price floor for heavy industry was set at USD 5 000 per tonne of CO2."
+    out, _ = run("price", {**doc("D1"), "content_key": "key-spaced", "page_texts": [quote]}, pv(5000, quote))
+    assert (out.value, out.counted, out.reason) == (5000, True, None)
+    out, _ = run("price", {**doc("D1"), "content_key": "key-comma", "page_texts": [quote + " It was 4,210 and 5,310 before."]}, pv(5000, quote))
+    assert (out.counted, out.reason) == (False, "Number not in quote")
 
 
 def test_number_not_in_quote():  # AC-28
@@ -215,10 +228,28 @@ def test_extraction_ranks_with_keywords_only(monkeypatch):
     assert hybrid.evidence_profile == "lean"  # the caller's settings are left alone
 
 
+def test_a_barrier_fact_is_read_from_passages_whatever_the_app_reads():  # page-reading-fact-vocabulary AC-22a
+    class Recording(FactStub):
+        async def complete_structured(self, *, prompt, images=None, **kw):
+            sent.append((prompt, images))
+            return await super().complete_structured(prompt=prompt, **kw)
+
+    d = doc("D1")
+    calls = []
+    for reading in ("passages", "pages"):
+        sent = []
+        stub = Recording({("price", d["title"]): pv(72, QUOTES["D1"][12])}, {f"tbsrc_{d['id']}": d["title"]}.__getitem__)
+        settings = SETTINGS.model_copy(update={"evidence_reading": reading})
+        out = asyncio.run(extraction.extract(FACTS["price"], CELL, d, BOOK.conversions, llm=stub, verifier_llm=stub, settings=settings))
+        assert out.counted
+        calls.append(sent)
+    assert calls[0] == calls[1] and all(images is None for _, images in calls[1])
+
+
 def test_lone_surrogate_in_pdf_text_is_replaced(monkeypatch):
     # pypdf returns lone surrogates for some glyphs (math italic); unreplaced, chunking raised UnicodeEncodeError
-    real = PageObject.extract_text
-    monkeypatch.setattr(PageObject, "extract_text", lambda self, *a, **k: real(self, *a, **k) + " \ud835 ")
+    real = facts.page_text
+    monkeypatch.setattr(facts, "page_text", lambda page: real(page) + " \ud835 ")
     d = doc("D1")
     assert all(t.encode("utf-8") for t in d["page_texts"])
     out, _ = run("price", d, pv(72, QUOTES["D1"][12]))

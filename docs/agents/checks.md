@@ -9,7 +9,7 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
 - **API contract:** a new `request<T>()` against an endpoint with a response model gets a line in
   `frontend/src/api/contract.ts`. The file covers only about 36 of about 318 older calls; that is no reason to
   skip it.
-- **User journeys** on the demo pack (CI job "Journeys (demo pack)", not required yet):
+- **User journeys** on the demo pack (workflow "Journeys", job "Journeys (demo pack)", not required, not run on a PR: after a merge to main, nightly, or by hand on your branch):
   `.claude/skills/verify/features/README.md`.
 - **Browser flow** (cloud session): `bash .claude/hooks/ensure-deps.sh postgres && bash backend/scripts/e2e_stack.sh up`,
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
@@ -33,6 +33,19 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
   `arp/transition_data/rule_book.py`, `arp/transition_barrier/data` or `tests/golden/transition_barrier` also run
   `arp transition-barrier golden`. Needs the `ARP_ANTHROPIC_API_KEY` repo secret; without it the check warns and
   passes.
+- **Questions of formula rules** (real model): `arp golden-set rule-questions --cases
+  tests/golden/rule_questions/cases.jsonl --min-correct 0.9`, in the same workflow, also when
+  `arp/core/rule_formula` or the cases change. A `no` answered with `yes` always fails.
+- **Tagged facts** (real model, by hand): `arp golden-set tagged --companies <file> --documents-dir <dir> --out <file>`
+  reads annual reports and compares seven key figures with the values the filers tagged in XBRL. Before a model
+  change, run it with the old and then the new model and `--baseline <old file>`: exit 1 means fewer are right.
+  `--reading passages|pages` compares the two ways of reading.
+- **Ask golden set** (real model, demo pack): PRs touching `arp/agent`, `arp/platform/agent` or
+  `backend/tests/golden/ask*.jsonl` run `arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass <n>` in the
+  golden-set workflow. It posts each question to `POST /api/agent/turns` in-process, prints calls, cost and seconds per
+  case, fails when a `must` case fails (`--budgets` also on a broken call, time or cost budget). Needs
+  `ARP_GEMINI_API_KEY` (the router is a Gemini model) and `DEMO_DATA_TOKEN` or `HOLDOUT_TOKEN`; without them it warns
+  and passes. By hand: import the demo pack into an empty database, then run the command.
 
 The Claude Stop hook (`.claude/hooks/check.sh`) runs the lint and test checks on the code you changed, plus
 `arch_guard.py --strict` when a file under `backend/arp/` changed, and blocks finishing on failure. CI runs the

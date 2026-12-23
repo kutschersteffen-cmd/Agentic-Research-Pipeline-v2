@@ -1,8 +1,4 @@
 {
- "/api/stewardship/selection": {
-  "current": true,
-  "rows": []
- },
  "/api/stewardship/streams/house/flow": {
   "data_note": "Companies held in the house portfolios as of 2026-10-31. CLTI scores are placeholders; weights are the share of house holdings, not an index weight. Engagement data is live.",
   "edges": [
@@ -518,34 +514,6 @@
    }
   ]
  },
- "/api/stewardship/studio/monitoring/triggers": {
-  "triggers": [
-   {
-    "company": "Company C2",
-    "demo": false,
-    "engagement_id": null,
-    "issuer_id": "C2",
-    "reason": "CLTI score below 30",
-    "rule": "clti_laggard",
-    "sector": "Energy",
-    "severity": "high",
-    "theme": "climate_transition",
-    "type": "score_change"
-   },
-   {
-    "company": "Company C1",
-    "demo": false,
-    "engagement_id": null,
-    "issuer_id": "C1",
-    "reason": "Position up more than 50%",
-    "rule": "position_jump",
-    "sector": "Energy",
-    "severity": "low",
-    "theme": "position_review",
-    "type": "holding_change"
-   }
-  ]
- },
  "/api/stewardship/tiers": {
   "assignments": [],
   "changes": [
@@ -593,22 +561,6 @@
   "in_scope": 2,
   "picks": [],
   "reevaluation_due": false
- },
- "/api/stewardship/worklist/scopes": {
-  "scopes": [
-   {
-    "companies": 2,
-    "key": "house",
-    "kind": "house",
-    "label": "All house holdings"
-   },
-   {
-    "companies": 2,
-    "key": "portfolio:P1",
-    "kind": "portfolio",
-    "label": "Fund P1"
-   }
-  ]
  },
  "/api/stewardship/worklist?scope=house": {
   "rows": [

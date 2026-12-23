@@ -120,6 +120,9 @@ class DocumentContentStore:
     def register_document(self, **kwargs) -> str:
         return self._registry.register_document(**kwargs)
 
+    def folders_of(self, company_id: str) -> list[str]:
+        return self._registry.folders_of(company_id)
+
     def resolve_document(self, doc_id: str) -> StoredDocumentRef | None:
         return self._registry.resolve_document(doc_id)
 

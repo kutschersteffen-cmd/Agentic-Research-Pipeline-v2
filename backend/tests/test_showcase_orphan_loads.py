@@ -11,7 +11,7 @@ from arp.holdings.validate import RowError, Validated
 from arp.portfolio import feeds, issues
 from arp.schemas.portfolio import HolderConfig, Portfolio
 from arp.storage.identifier_map import IdentifierMapStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 TODAY = date(2026, 11, 12)
 REJECTED = Validated([], [RowError(None, "currency", "missing required column")])
@@ -19,7 +19,7 @@ REJECTED = Validated([], [RowError(None, "currency", "missing required column")]
 
 @pytest.fixture
 def env(tmp_path, pg):
-    return PortfolioStore(tmp_path / "pf"), IdentifierMapStore(pg), RunStore(pg, tmp_path / "runs")
+    return PostgresPortfolioStore(pg), IdentifierMapStore(pg), RunStore(pg, tmp_path / "runs")
 
 
 def _upload_rejected(store, idmap, holder_id, kind="portfolio"):

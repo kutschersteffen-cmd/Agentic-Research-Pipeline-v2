@@ -7,19 +7,20 @@ import json
 import time
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from arp import ask
-from arp.agent import quant_loop, turn_run, vote_summary
-from arp.agent.explorations import ExplorationStore, NotDone, explore, plan_context, write_miniapp
+from arp.agent import loop, quant_loop, turn_run
+from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
-from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, run_read, system_prompt, try_fast_route, user_prompt
+from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
@@ -174,7 +175,7 @@ class ExplorationRequest(BaseModel):
     question: str = Field(min_length=1)
     tier: Literal["python"] = "python"  # the only code mode (spec agent-catalog-python-code-mode); "js" answers 422
     source_ask_id: str | None = None  # the ask whose `Explore` sent this question
-    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is the single-turn path
+    max_turns: int = 1  # 1..5, checked in the route (hardened-execution-sandbox Phase 0); 1 is a one-turn question
     skill: str | None = None  # optional skill id from `GET /api/agent/skills` (must allow the `code` route)
 
 
@@ -241,10 +242,8 @@ async def create_exploration(req: ExplorationRequest, store: ExplorationStore = 
     if req.source_ask_id is not None and not await run_in_threadpool(AskStore(store.dsn).exists, req.source_ask_id):
         raise HTTPException(404, "ask not found")
     try:
-        if req.max_turns > 1:
-            return await quant_loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
-                                            source_ask_id=req.source_ask_id, skill=skill)
-        return await explore(store, settings, req.question, principal, source_ask_id=req.source_ask_id, skill=skill)
+        return await loop.explore(store, settings, req.question, principal, max_turns=req.max_turns,
+                                  source_ask_id=req.source_ask_id, skill=skill)
     except NotConfigured:
         raise
     except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
@@ -277,6 +276,19 @@ def accept_exploration(exploration_id: str, store: ExplorationStore = Depends(ex
     found = store.accept(exploration_id, principal.user_id)
     if found is None:
         raise HTTPException(404, "exploration not found")
+    return found
+
+
+@router.post("/explorations/{exploration_id}/discard", response_model=Exploration)
+def discard_exploration(exploration_id: str, store: ExplorationStore = Depends(exploration_store),
+                        principal: Principal = Depends(current_user)) -> dict:
+    """A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record."""
+    current = store.get(exploration_id)
+    if current is None:
+        raise HTTPException(404, "exploration not found")
+    found = store.discard(exploration_id, principal.user_id)
+    if found is None:
+        raise HTTPException(409, "only a done exploration nobody accepted can be discarded")
     return found
 
 
@@ -359,6 +371,22 @@ class AgentTurnRequest(BaseModel):
     thinking_level: ThinkingLevel | None = None
 
 
+class EarlierRead(BaseModel):
+    """A read of a turn that went on after it (spec one-ask-loop): the turn's own `capability` and `result` are the last."""
+
+    capability: str
+    result: Any = None
+
+
+class TurnStep(BaseModel):
+    """What ARP did for the answer, in order, for the Steps tab of Agent ARP."""
+
+    kind: Literal["read"]
+    capability: str
+    args: dict[str, Any] = {}
+    seconds: float | None = None
+
+
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
@@ -378,6 +406,8 @@ class AgentTurn(BaseModel):
     skill: str | None = None
     narrative: str | None = None
     narrative_unverified: list[float] = []
+    earlier_reads: list[EarlierRead] = []  # oldest first
+    steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
 
 
 class LazyLLM:
@@ -436,11 +466,13 @@ def _skill_or_404(skill_id: str | None) -> Skill | None:
 
 
 def _turn_skill(req: AgentTurnRequest) -> Skill | None:
-    """The skill the request names, else the one its question matches. With a document open the question is most
-    likely an edit, which no skill allows, so a matched skill is not applied then."""
+    """The skill the request names, else the one its question matches, as an advisory one: ordinary words such as
+    "engagement" must not refuse a question. With a document open the question is most likely an edit, which no skill
+    allows, so a matched skill is not applied then."""
     if req.skill is not None:
         return _skill_or_404(req.skill)
-    return None if req.context.document is not None else match_skill(req.question)
+    matched = None if req.context.document is not None else match_skill(req.question)
+    return replace(matched, advisory=True) if matched else None
 
 
 async def _edit(message: str, document: TurnDocument | None, user: Principal, reports: ReportingStore,
@@ -450,43 +482,34 @@ async def _edit(message: str, document: TurnDocument | None, user: Principal, re
         return failed("edit needs context.document")
     try:
         kind = refine._kind(document.kind)
-        started = await refine.post_turn(refine.RefineTurnIn(message=message), kind=kind, user=await refine._editor(user),
-                                         doc_id=refine._doc(document.id, kind), store=reports, run_store=run_store,
-                                         settings=settings)
+        started = await run_in_threadpool(refine.post_turn, refine.RefineTurnIn(message=message), kind=kind, user=await refine._editor(user),
+                                          doc_id=refine._doc(document.id, kind), store=reports, run_store=run_store,
+                                          settings=settings)
     except HTTPException as exc:
         return failed(str(exc.detail))
     return {"status": "running", "refine_turn_id": started.turn_id}
 
 
-async def _with_vote_summary(outcome: dict[str, Any], routing: TurnRouting, question: str, llm: LLMClient | LazyLLM,
-                             settings: Settings) -> dict[str, Any]:
-    """A done read of the proxy votes, when a summary was asked for, gets the model-written `narrative`, written at the
-    turn's Thinking level (`settings` are the turn's own)."""
-    if (routing.route != "read" or routing.capability not in vote_summary.SUMMARY_CAPABILITIES or outcome.get("status") != "done"
-            or not vote_summary.asked_for(question, routing.write_summary)):
-        return outcome
-    result = outcome["result"]
-    payload = result.model_dump(mode="json") if isinstance(result, BaseModel) else result
-    try:
-        client = _summary_llm(llm, settings)
-    except Exception:  # noqa: BLE001 - like a model error: the read's own answer stands, the turn stays done
-        return {**outcome, "narrative": None, "narrative_unverified": []}
-    return {**outcome, **await vote_summary.write_summary(client, question, payload)}
+class LaterLLM:
+    """The model of the steps after the first (spec one-ask-loop): the request's own client, rebuilt when the turn picked
+    another Thinking level (injected fakes in tests stay). Built on the first call, so a missing key is that call's error."""
 
+    def __init__(self, llm: LazyLLM | LLMClient, settings: Settings) -> None:
+        self._llm, self._settings, self._client = llm, settings, None
 
-def _summary_llm(llm: LazyLLM | LLMClient, settings: Settings) -> LLMClient | LazyLLM:
-    """The request's Gemini client, rebuilt when the turn picked another Thinking level; injected fakes in tests stay."""
-    from arp.llm.factory import build_llm_client
-    from arp.llm.gemini_client import GeminiClient
+    async def complete_structured(self, **kwargs: Any):
+        from arp.llm.factory import build_llm_client
+        from arp.llm.gemini_client import GeminiClient
 
-    real = llm.get() if isinstance(llm, LazyLLM) else llm
-    if isinstance(real, GeminiClient) and real.thinking_level != settings.gemini_thinking_level:
-        return build_llm_client(settings)
-    return llm
+        if self._client is None:
+            real = self._llm.get() if isinstance(self._llm, LazyLLM) else self._llm
+            rebuild = isinstance(real, GeminiClient) and real.thinking_level != self._settings.gemini_thinking_level
+            self._client = build_llm_client(self._settings) if rebuild else real
+        return await self._client.complete_structured(**kwargs)
 
 
 def _router_llm(llm: LazyLLM | LLMClient, settings: Settings, thinking_level: ThinkingLevel | None = None) -> LLMClient:
-    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `minimal` thinking) in production; keep injected fakes in tests."""
+    """Use the ultra-fast Gemini router model (default `gemini-4-hydrogen`, `low` thinking) in production; keep injected fakes in tests."""
     from arp.llm.factory import build_router_llm_client
     from arp.llm.gemini_client import GeminiClient
 
@@ -519,6 +542,30 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
     or plan turn answers `running` at once: `arp worker run` runs it and `GET /api/agent/turns/{id}` has the outcome."""
     from arp.platform import telemetry
 
+    skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
+    with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
+        try:
+            routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
+        except NotConfigured:
+            raise
+        except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
+            raise HTTPException(502, "router model failed") from exc
+    if _runs_as_job(routing, skill):
+        return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
+    outcome = await _dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal, reports, run_store, llm)
+    turn = _new_turn(req, routing, skill, outcome)
+    await run_in_threadpool(turns.add, turn, principal.user_id, context)
+    return turn
+
+
+def _runs_as_job(routing: TurnRouting, skill: Skill | None) -> bool:
+    """A `code` or `plan` turn the skill allows runs as a job; every other route answers in the request."""
+    return routing.route in JOB_ROUTES and not (skill and skill.refusal(routing.route, routing.capability))
+
+
+async def _prepare(req: AgentTurnRequest, turns: TurnStore, principal: Principal, settings: Settings):
+    """What both turn routes start from: the skill, the thread's history and earlier summary, the context dict and the
+    turn's settings. An unknown thread is 404."""
     skill = _turn_skill(req)
     history: list[str] = []
     earlier: str | None = None
@@ -527,50 +574,29 @@ async def post_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(turn
         if history is None:
             raise HTTPException(404, "thread not found")
         earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
-    context = req.context.model_dump(exclude_none=True)
-    effective_settings = _turn_settings(settings, req.thinking_level)
-    with telemetry.span("agent.turn", workspace=req.context.workspace, user_id=principal.user_id, skill=req.skill):
-        routing = try_fast_route(req.question, context, skill, history)
-        if routing is None:
-            try:
-                router_client = _router_llm(llm, effective_settings, req.thinking_level)
-                portfolios = await run_in_threadpool(stored_portfolios)
-                themes = await run_in_threadpool(stored_themes, settings)
-                routing, _usage = await router_client.complete_structured(
-                    system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier,
-                                       portfolios=portfolios, themes=themes),
-                    output_model=TurnRouting)
-            except NotConfigured:
-                raise
-            except Exception as exc:  # noqa: BLE001 - whatever the model call raised, nothing is stored
-                raise HTTPException(502, "router model failed") from exc
-    question = routing.standalone_question
-    refusal = skill.refusal(routing.route, routing.capability) if skill else None
-    if refusal is None and routing.route in JOB_ROUTES:
-        return await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
-    if refusal:
-        outcome = failed(refusal)
-    elif routing.route == "read":
-        outcome = await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
-            effective_settings)
-    elif routing.route == "documents":
-        outcome = await _documents(question, req.context.company_id, principal)
-    else:
-        outcome = await _edit(req.question, req.context.document, principal, reports, run_store, effective_settings)
-    turn = _new_turn(req, routing, skill, outcome)
-    await run_in_threadpool(turns.add, turn, principal.user_id, context)
-    return turn
+    return skill, history, earlier, req.context.model_dump(exclude_none=True), _turn_settings(settings, req.thinking_level)
+
+
+async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str], earlier: str | None,
+                 context: dict[str, Any], llm: LLMClient | LazyLLM, settings: Settings) -> tuple[TurnRouting, str]:
+    """Step 1: the router model's decision and the prompt it was given; a model failure raises."""
+    router_client = _router_llm(llm, settings, req.thinking_level)
+    portfolios = await run_in_threadpool(stored_portfolios)
+    themes = await run_in_threadpool(stored_themes, settings)
+    prompt = user_prompt(req.question, context, history, earlier_summary=earlier, portfolios=portfolios, themes=themes)
+    routing, _usage = await router_client.complete_structured(
+        system=system_prompt(req.context.document is not None, skill), prompt=prompt, output_model=TurnRouting)
+    return routing, prompt
 
 
 def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, outcome: dict[str, Any]) -> dict:
     turn_id = str(uuid.uuid4())
+    route = "read" if routing.route == "answer" else routing.route  # an answer before any read is a failed read turn
+    fields = {"capability": routing.capability if route == "read" else None, **outcome}  # a loop outcome names its own
     return AgentTurn(
-        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=routing.route,
-        capability=routing.capability if routing.route == "read" else None, question=req.question,
+        turn_id=turn_id, thread_id=req.thread_id or turn_id, route=route, question=req.question,
         standalone_question=routing.standalone_question, reason=routing.reason, skill=skill.id if skill else None,
-        **outcome).model_dump(mode="json")
+        **fields).model_dump(mode="json")
 
 
 async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, settings: Settings,
@@ -594,16 +620,19 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, default=str)}\n\n"
 
 
+# what a person reads while a data read runs, where the capability's name does not say it
+_READING = {
+    "aggregate_holdings": "holdings", "query_facts": "company values", "query_operations": "runs and reviews",
+    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
+    "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
+}
+_STAGES = {"code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
+
+
 def _stage_label(route: str, capability: str | None) -> str:
     if route == "read" and capability:
-        return f"Reading {capability.replace('_', ' ')}…"
-    if route == "code":
-        return "Running analysis…"
-    if route == "documents":
-        return "Searching documents…"
-    if route == "plan":
-        return "Drafting plan…"
-    return "Applying edit…"
+        return f"Reading the {_READING.get(capability) or capability.removeprefix('query_').replace('_', ' ')}…"
+    return _STAGES.get(route, "Applying the edit…")
 
 
 def _extract_stream_text(outcome: dict[str, Any]) -> str:
@@ -616,17 +645,18 @@ def _extract_stream_text(outcome: dict[str, Any]) -> str:
     return ""
 
 
-async def _dispatch_inline(routing: TurnRouting, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
+async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequest, context: dict[str, Any], skill: Skill | None,
                            settings: Settings, principal: Principal, reports: ReportingStore, run_store: RunStore,
-                           llm: LLMClient | LazyLLM) -> dict[str, Any]:
-    """The routes that answer in the request: a refusal, a read, the Research Desk and an edit."""
+                           llm: LLMClient | LazyLLM, on_read: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+    """The routes that answer in the request: reads (the loop), the Research Desk and an edit, or a skill's refusal."""
+    if routing.route in ("read", "answer"):
+        ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
+                       skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None,
+                       on_read=on_read)
+        return await loop.run(routing, ask)
     refusal = skill.refusal(routing.route, routing.capability) if skill else None
     if refusal:
         return failed(refusal)
-    if routing.route == "read":
-        return await _with_vote_summary(
-            await run_in_threadpool(run_read, routing, context, req.trust_floor, principal), routing, req.question, llm,
-            settings)
     if routing.route == "documents":
         return await _documents(routing.standalone_question, req.context.company_id, principal)
     return await _edit(req.question, req.context.document, principal, reports, run_store, settings)
@@ -659,35 +689,17 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                             principal: Principal = Depends(current_user),
                             reports: ReportingStore = Depends(get_reporting_store),
                             run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
-    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `delta`, and final `done` events."""
-    skill = _turn_skill(req)
-    history: list[str] = []
-    earlier: str | None = None
-    if req.thread_id is not None:
-        history = await run_in_threadpool(turns.history, req.thread_id, principal.user_id)
-        if history is None:
-            raise HTTPException(404, "thread not found")
-        earlier = await run_in_threadpool(turns.earlier_summary, req.thread_id, principal.user_id)
-    context = req.context.model_dump(exclude_none=True)
-    effective_settings = _turn_settings(settings, req.thinking_level)
+    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
+    read, while the model still writes), `delta`, and final `done` events."""
+    skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
-        yield _sse("status", {"stage": "routing", "label": "Routing question…"})
-        routing = try_fast_route(req.question, context, skill, history)
-        if routing is None:
-            try:
-                router_client = _router_llm(llm, effective_settings, req.thinking_level)
-                portfolios = await run_in_threadpool(stored_portfolios)
-                themes = await run_in_threadpool(stored_themes, settings)
-                routing, _usage = await router_client.complete_structured(
-                    system=system_prompt(req.context.document is not None, skill),
-                    prompt=user_prompt(req.question, context, history, earlier_summary=earlier,
-                                       portfolios=portfolios, themes=themes),
-                    output_model=TurnRouting,
-                )
-            except Exception as exc:  # noqa: BLE001
-                yield _sse("error", {"detail": f"router model failed: {exc}"})
-                return
+        yield _sse("status", {"stage": "routing", "label": "Reading the question…"})
+        try:
+            routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
+        except Exception as exc:  # noqa: BLE001
+            yield _sse("error", {"detail": f"router model failed: {exc}"})
+            return
 
         yield _sse("status", {
             "stage": "executing",
@@ -695,8 +707,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
             "capability": routing.capability,
             "label": _stage_label(routing.route, routing.capability),
         })
-        refusal = skill.refusal(routing.route, routing.capability) if skill else None
-        if routing.route in JOB_ROUTES and refusal is None:
+        if _runs_as_job(routing, skill):
             turn = await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
             if turn["status"] == "running":
                 yield _sse("status", {"stage": "queued", "route": routing.route, "label": _stage_label(routing.route, None),
@@ -709,7 +720,17 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                     return  # still going: the client reads the turn with GET
                 turn = settled or {**turn, **failed("the turn is gone")}
         else:
-            outcome = await _dispatch_inline(routing, req, context, skill, effective_settings, principal, reports, run_store, llm)
+            reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
+            work = asyncio.create_task(_dispatch_inline(routing, prompt, req, context, skill, effective_settings, principal,
+                                                        reports, run_store, llm, on_read=reads.put_nowait))
+            work.add_done_callback(lambda _: reads.put_nowait(None))
+            try:
+                while (read := await reads.get()) is not None:
+                    yield _sse("read", read)
+                    yield _sse("status", {"stage": "writing", "route": routing.route, "label": "Writing the answer…"})
+                outcome = await work
+            finally:
+                work.cancel()  # the client left; no effect on a finished task
             turn = _new_turn(req, routing, skill, outcome)
             await run_in_threadpool(turns.add, turn, principal.user_id, context)
         text = _extract_stream_text(turn)
@@ -744,6 +765,9 @@ class TurnThread(BaseModel):
     workspace: str
     updated_at: str
     turns: int
+    status: str  # of its last turn
+    exploration_ids: list[str] = []  # what its turns made
+    plan_ids: list[str] = []
 
 
 @router.get("/turn-threads", response_model=list[TurnThread])
@@ -784,6 +808,15 @@ def get_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), princip
     return _settled(found)
 
 
+@router.post("/turns/{turn_id}/stop", response_model=AgentTurn)
+def stop_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> dict:
+    """The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped."""
+    if turns.get(turn_id, principal.user_id) is None:
+        raise HTTPException(404, "turn not found")
+    turns.finish(turn_id, failed(STOPPED))
+    return get_agent_turn(turn_id, turns, principal)
+
+
 class TurnExportRequest(BaseModel):
     question: str = Field(min_length=1)
     route: str = "read"
@@ -793,26 +826,5 @@ class TurnExportRequest(BaseModel):
     narrative: str | None = None
     narrative_unverified: list[float] = []
     result: Any = None
+    earlier_reads: list[EarlierRead] = []
     allow_blocked: bool = False
-
-
-@router.post("/turns/export-docx")
-def export_turn_docx(req: TurnExportRequest, _principal: Principal = Depends(current_user)) -> Response:
-    """Export an AgentTurn as a cleanly formatted executive Word (.docx) brief."""
-    from arp.agent.export_docx import DisclosureBlockedError, render_turn_docx
-
-    try:
-        data = render_turn_docx(req.model_dump(), allow_blocked=req.allow_blocked)
-    except DisclosureBlockedError as exc:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "message": str(exc),
-                "scan": exc.scan.to_dict(),
-            },
-        ) from exc
-    return Response(
-        data,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": 'attachment; filename="arp-executive-brief.docx"'},
-    )

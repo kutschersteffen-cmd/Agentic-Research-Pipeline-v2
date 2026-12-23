@@ -1,0 +1,41 @@
+import "../../styles/themeBuilder.css";
+import { useLocation } from "react-router-dom";
+import { LeftPane } from "../../components/workbench/WorkbenchShell";
+import { ActivitiesStep } from "./ActivitiesStep";
+import { parseAddress } from "./address";
+import { CompaniesStep } from "./CompaniesStep";
+import { FindTheme } from "./FindTheme";
+import { GraphStep } from "./GraphStep";
+import { Failure, Loading } from "./parts";
+import { OverviewPage } from "./OverviewPage";
+import { ResultsStep } from "./ResultsStep";
+import { SchemaStep } from "./SchemaStep";
+import { ThemeLabNav } from "./ThemeLabNav";
+import { ThemesRadar } from "./ThemesRadar";
+import { useThemeState } from "./themeApi";
+
+/** Theme Lab: Themes & Radar and the five steps from a theme graph to approved ratings. The address says which step of which theme.
+ * `shown` is the address the app has let through: while a form with unsaved changes asks before leaving, it is still the form's. */
+export function ThemeLab({ shown }: { shown?: { pathname: string; search: string } }) {
+  const here = useLocation();
+  const { pathname, search } = shown ?? here;
+  const address = parseAddress(pathname, search);
+  const ref = address.screen === "start" || address.screen === "find" ? null : address.theme;
+  const state = useThemeState(ref, pathname);
+  const theme = (ref && state.data) ?? null;
+  const key = ref ? `${ref.taxonomyId}/${ref.version}` : "new"; // another theme starts with nothing picked or typed
+  return (
+    <>
+      <LeftPane><ThemeLabNav address={address} theme={theme} /></LeftPane>
+      {address.screen === "start" ? <ThemesRadar />
+        : address.screen === "find" ? <FindTheme address={address} />
+        : ref && !theme ? (state.isError ? <Failure of={state.error} /> : <Loading />)
+        : address.screen === "overview" ? <OverviewPage key={key} theme={theme} />
+        : address.screen === "graph" ? <GraphStep key={key} address={address} theme={theme} />
+        : address.screen === "activities" ? <ActivitiesStep key={key} theme={theme} />
+        : address.screen === "schema" ? <SchemaStep key={key} theme={theme} />
+        : address.screen === "companies" ? <CompaniesStep key={key} theme={theme} />
+        : <ResultsStep key={key} theme={theme} />}
+    </>
+  );
+}

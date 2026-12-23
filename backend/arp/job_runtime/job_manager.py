@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 
 from arp.db.runs import RunStore
-from arp.job_runtime.run_events import log_event
 from arp.platform.hooks import get_exposure_sync
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import CompanyRef, JobStatus, RunManifest, new_id
+
+logger = logging.getLogger(__name__)
 
 # Set by a plan step's `start` around its run type's create call: the run's manifest stores it in
 # `params["launch_key"]`, in the same write that creates the run, so a resumed step finds the run again.
@@ -119,6 +121,8 @@ class JobManager:
 
     def finish_run(self, run_id: str, error: str | None = None) -> RunManifest:
         def fn(manifest: RunManifest) -> None:
+            if manifest.status == JobStatus.CANCELLED:  # `mark_cancelled` ended it while this call was in flight
+                return
             manifest.batch_wait = None  # nothing is waited on any more, even after a hard kill
             if error:
                 manifest.status = JobStatus.FAILED
@@ -145,7 +149,7 @@ class JobManager:
         try:
             sync(self.store, run_id)
         except Exception as exc:  # noqa: BLE001 - the run is finished whatever the sync does
-            log_event(self.store, run_id, "", f"exposures not synced: {exc}")
+            logger.warning("run %s: exposures not synced: %s", run_id, exc)
 
     def set_started_by(self, run_id: str, user_id: str, name: str) -> RunManifest:
         """The id is what Only mine matches on; the name is what the start page shows."""
@@ -202,6 +206,15 @@ class JobManager:
         def fn(manifest: RunManifest) -> None:
             manifest.cancel_requested = True
             manifest.params["stop_reason"] = "Cost limit reached"
+
+        return self._update(run_id, fn)
+
+    def mark_cancelled(self, run_id: str) -> RunManifest:
+        """Someone stopped a run whose result is dropped: it ends now, without waiting for the call in flight."""
+
+        def fn(manifest: RunManifest) -> None:
+            manifest.cancel_requested = True
+            manifest.status = JobStatus.CANCELLED
 
         return self._update(run_id, fn)
 

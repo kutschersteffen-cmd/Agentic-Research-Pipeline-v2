@@ -11,7 +11,7 @@ from arp.portfolio.constituent_import import (
     import_holdings_file,
     import_holdings_files,
 )
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 HEADER = [
     None,
@@ -53,8 +53,8 @@ ROWS = [
 ]
 
 
-def test_import(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_import(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS)
     s = import_constituent_files(store, [path], 100.0)
     p = s["portfolios"][0]
@@ -77,16 +77,16 @@ def test_import(tmp_path):
     assert safe_id(store.get_security("___ADI2VD0J5").company_id) == "isin____ADI2VD0J5"
 
 
-def test_unsafe_isin_fails_at_import(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_unsafe_isin_fails_at_import(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     bad = ("Slash", "US03/8331005", "-", "USD", "Aktien", "-", 0.1)
     path = _xlsx(tmp_path, [ROWS[0], bad])
     with pytest.raises(ValueError, match=r"Constituent_IE00TESTFUND\.xlsx row 6: ISIN 'US03/8331005'"):
         import_constituent_files(store, [path], 100.0)
 
 
-def test_idempotent(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_idempotent(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS)
     import_constituent_files(store, [path], 100.0)
     first = store.load_snapshot("portfolio_ie00testfund", "2026-10-02")
@@ -96,32 +96,32 @@ def test_idempotent(tmp_path):
 
 
 @pytest.mark.parametrize("title", ["Sheet1", "02.10.2026"])
-def test_bad_sheet_title(tmp_path, title):
+def test_bad_sheet_title(tmp_path, title, pg):
     with pytest.raises(ValueError, match="ISO date"):
-        import_constituent_files(PortfolioStore(tmp_path / "s"), [_xlsx(tmp_path, ROWS, title=title)], 1.0)
+        import_constituent_files(PostgresPortfolioStore(pg), [_xlsx(tmp_path, ROWS, title=title)], 1.0)
 
 
-def test_bad_file_name(tmp_path):
+def test_bad_file_name(tmp_path, pg):
     path = _xlsx(tmp_path, ROWS)
     bad = path.rename(tmp_path / "holdings.xlsx")
     with pytest.raises(ValueError, match="Constituent_"):
-        import_constituent_files(PortfolioStore(tmp_path / "s"), [bad], 1.0)
+        import_constituent_files(PostgresPortfolioStore(pg), [bad], 1.0)
 
 
-def test_notional_tag_is_plain_digits(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_notional_tag_is_plain_digits(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     import_constituent_files(store, [_xlsx(tmp_path, ROWS[:1])], 1e8)
     assert "sizing:assumed-notional-eur-100000000" in store.get_portfolio("portfolio_ie00testfund").tags
 
 
-def test_missing_security_type_is_not_reported_as_none(tmp_path):
+def test_missing_security_type_is_not_reported_as_none(tmp_path, pg):
     rows = [("NoType", "XS0000000002", "Japan", "JPY", None, "Energie", 0.1)]
-    s = import_constituent_files(PortfolioStore(tmp_path / "store"), [_xlsx(tmp_path, rows)], 1.0)
+    s = import_constituent_files(PostgresPortfolioStore(pg), [_xlsx(tmp_path, rows)], 1.0)
     assert s["other_asset_classes"] == ["(blank)"]
 
 
-def test_two_projects_get_disjoint_tagged_portfolios(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_two_projects_get_disjoint_tagged_portfolios(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS)
     for proj in ("alpha", "beta"):
         import_constituent_files(store, [path], 100.0, project_id=proj)
@@ -132,16 +132,16 @@ def test_two_projects_get_disjoint_tagged_portfolios(tmp_path):
     assert len(store.list_companies()) == 5  # shared across projects, not duplicated (the N/A-weight row counts too)
 
 
-def test_no_project_keeps_old_id_and_no_project_tag(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_no_project_keeps_old_id_and_no_project_tag(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     import_constituent_files(store, [_xlsx(tmp_path, ROWS)], 100.0)
     (p,) = store.list_portfolios()
     assert p.portfolio_id == "portfolio_ie00testfund"
     assert not any(t.startswith("project:") for t in p.tags)
 
 
-def test_project_reimport_overwrites(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_project_reimport_overwrites(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS)
     for _ in range(2):
         import_constituent_files(store, [path], 100.0, project_id="alpha")
@@ -150,9 +150,9 @@ def test_project_reimport_overwrites(tmp_path):
 
 
 @pytest.mark.parametrize("bad", ["Alpha", "-a", "a_b", "../x"])
-def test_bad_project_id_rejected(tmp_path, bad):
+def test_bad_project_id_rejected(tmp_path, bad, pg):
     with pytest.raises(ValueError):
-        import_constituent_files(PortfolioStore(tmp_path / "store"), [_xlsx(tmp_path, ROWS)], 100.0, project_id=bad)
+        import_constituent_files(PostgresPortfolioStore(pg), [_xlsx(tmp_path, ROWS)], 100.0, project_id=bad)
 
 
 # --- showcase-portfolio-data PR 2: any file name, English labels, load record, rows without a weight ---
@@ -170,8 +170,8 @@ def _events(store, portfolio_id):
     return [e for e in store.list_governance_events() if e.get("event_type") == "load_recorded" and e["source_id"] == portfolio_id]
 
 
-def test_any_file_name_imports_under_its_own_name_without_a_notional(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_any_file_name_imports_under_its_own_name_without_a_notional(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     s = import_holdings_files(store, [_xlsx(tmp_path, ROWS, name="My_Index.xlsx")])
     assert s["notional_eur"] == 100_000_000 and s["portfolios"][0]["portfolio_id"] == "portfolio_my_index"
     p = store.get_portfolio("portfolio_my_index")
@@ -181,8 +181,8 @@ def test_any_file_name_imports_under_its_own_name_without_a_notional(tmp_path):
     assert h["US0378331005"].market_value_eur == 50_000_000 and h["US0378331005"].weight_pct == 50
 
 
-def test_fund_isin_and_project_on_a_plain_file(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_fund_isin_and_project_on_a_plain_file(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS, name="DAX.xlsx")
     import_holdings_files(store, [path], fund_isin="IE00BGV5VN51")
     assert "fund_isin:IE00BGV5VN51" in store.get_portfolio("portfolio_dax").tags
@@ -190,24 +190,24 @@ def test_fund_isin_and_project_on_a_plain_file(tmp_path):
     assert store.get_portfolio("p1-portfolio-dax").tags == ["source:DAX.xlsx", "sizing:assumed-notional-eur-100000000", "project:p1"]
 
 
-def test_fund_isin_with_two_files_is_refused_before_anything_is_written(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_fund_isin_with_two_files_is_refused_before_anything_is_written(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     paths = [_xlsx(tmp_path, ROWS, name="A.xlsx"), _xlsx(tmp_path, ROWS, name="B.xlsx")]
     with pytest.raises(ValueError, match="--fund-isin.*one file only"):
         import_holdings_files(store, paths, fund_isin="X")
     assert store.list_portfolios() == []
 
 
-def test_constituent_named_file_still_goes_the_old_way(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_constituent_named_file_still_goes_the_old_way(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     import_holdings_files(store, [_xlsx(tmp_path, ROWS)], 50_000_000)
     p = store.get_portfolio("portfolio_ie00testfund")
     assert p.name == "Portfolio IE00TESTFUND"
     assert p.tags == ["source:constituents", "sizing:assumed-notional-eur-50000000", "fund_isin:IE00TESTFUND"]
 
 
-def test_english_labels_and_the_missing_german_countries(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_english_labels_and_the_missing_german_countries(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     s = import_holdings_files(store, [_xlsx(tmp_path, ENGLISH_ROWS, name="AI.xlsx")])
     assert s["untranslated"] == [] and s["other_asset_classes"] == []
     classes = {sec.security_id: sec.asset_class for sec in store.list_securities()}
@@ -249,8 +249,8 @@ def test_every_label_of_the_seven_public_files_is_known():
 
 
 @pytest.mark.parametrize("name", [None, "Plain.xlsx"])
-def test_a_row_without_a_weight_registers_its_company_and_security_but_no_holding(tmp_path, name):
-    store = PortfolioStore(tmp_path / "store")
+def test_a_row_without_a_weight_registers_its_company_and_security_but_no_holding(tmp_path, name, pg):
+    store = PostgresPortfolioStore(pg)
     s = import_holdings_files(store, [_xlsx(tmp_path, ROWS, name=name)])
     p = s["portfolios"][0]
     assert p["skipped_no_weight"] == [{"name": "Dead Co", "isin": "GB00DEAD0001", "weighting": "N/A"}]
@@ -261,10 +261,10 @@ def test_a_row_without_a_weight_registers_its_company_and_security_but_no_holdin
 
 
 @pytest.mark.parametrize("name", [None, "Plain.xlsx"])
-def test_one_ok_holdings_load_record_per_file_content(tmp_path, name):
+def test_one_ok_holdings_load_record_per_file_content(tmp_path, name, pg):
     import hashlib
 
-    store = PortfolioStore(tmp_path / "store")
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS, name=name)
     pid = import_holdings_files(store, [path])["portfolios"][0]["portfolio_id"]
     import_holdings_files(store, [path])  # the same bytes: no second record
@@ -277,17 +277,17 @@ def test_one_ok_holdings_load_record_per_file_content(tmp_path, name):
     assert len(_events(store, pid)) == 2
 
 
-def test_import_holdings_file_takes_the_id_and_name_it_is_given(tmp_path):
-    store = PortfolioStore(tmp_path / "store")
+def test_import_holdings_file_takes_the_id_and_name_it_is_given(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
     out = import_holdings_file(store, _xlsx(tmp_path, ROWS, name="x.xlsx"), "portfolio_custom", "Custom")
     assert out["portfolio_id"] == "portfolio_custom" and store.get_portfolio("portfolio_custom").name == "Custom"
     assert store.list_snapshot_dates("portfolio_custom") == ["2026-10-02"]
 
 
-def test_a_reimport_keeps_the_history_tag(tmp_path):
+def test_a_reimport_keeps_the_history_tag(tmp_path, pg):
     from arp.schemas.portfolio import Portfolio
 
-    store = PortfolioStore(tmp_path / "store")
+    store = PostgresPortfolioStore(pg)
     path = _xlsx(tmp_path, ROWS, name="DAX.xlsx")
     import_holdings_files(store, [path])
     p = store.get_portfolio("portfolio_dax")
@@ -297,12 +297,36 @@ def test_a_reimport_keeps_the_history_tag(tmp_path):
 
 
 @pytest.mark.parametrize("name", [None, "Plain.xlsx"])
-def test_a_row_without_a_weight_whose_isin_cannot_form_an_id_is_skipped_not_fatal(tmp_path, name):
+def test_a_row_without_a_weight_whose_isin_cannot_form_an_id_is_skipped_not_fatal(tmp_path, name, pg):
     """Code review of PR #434: a cash or footer line (`EUR Cash | N/A | -`) must not abort the import."""
-    store = PortfolioStore(tmp_path / "store")
+    store = PostgresPortfolioStore(pg)
     rows = [ROWS[0], ("EUR Cash", "N/A", "-", "EUR", "Cash", "-", "-")]
     p = import_holdings_files(store, [_xlsx(tmp_path, rows, name=name)])["portfolios"][0]
     assert p["skipped_no_weight"] == [{"name": "EUR Cash", "isin": "N/A", "weighting": "-"}]
     assert (p["rows_read"], p["holdings_written"]) == (2, 1)
     assert [c.company_id for c in store.list_companies()] == ["isin_US0378331005"]
     assert latest_load(store, "holdings", p["portfolio_id"], "2026-10").status == "ok"
+
+
+def test_a_reimport_keeps_the_labels_set_in_the_app(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+    path = _xlsx(tmp_path, ROWS)
+    import_constituent_files(store, [path], 100.0)
+    fund = store.get_portfolio("portfolio_ie00testfund")
+    store.save_portfolio(fund.model_copy(update={"tags": [*fund.tags, "entity:Fund House", "style:passive"]}))
+    import_constituent_files(store, [path], 200.0)
+    assert store.get_portfolio("portfolio_ie00testfund").tags == [
+        "source:constituents", "sizing:assumed-notional-eur-200", "fund_isin:IE00TESTFUND", "entity:Fund House", "style:passive"]
+
+
+def test_a_reimport_keeps_a_name_set_in_the_app_and_renews_its_own(tmp_path, pg):
+    store = PostgresPortfolioStore(pg)
+
+    def name_after_import(title: str) -> str:
+        import_holdings_files(store, [_xlsx(tmp_path, ROWS, title=title, name="DAX.xlsx")])
+        return store.get_portfolio("portfolio_dax").name
+
+    assert name_after_import("2026-10-02") == "DAX (public ETF holdings, 2026-10-02)"
+    assert name_after_import("2026-11-02") == "DAX (public ETF holdings, 2026-11-02)"
+    store.save_portfolio(store.get_portfolio("portfolio_dax").model_copy(update={"name": "German Equity"}))
+    assert name_after_import("2026-12-02") == "German Equity"

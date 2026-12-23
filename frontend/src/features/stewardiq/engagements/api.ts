@@ -11,7 +11,6 @@ export const universesApi = {
 export const engagementKeys = {
   all: ["stewardiq", "engagements"] as const,
   records: ["stewardiq", "engagements", "records"] as const,
-  worklist: ["stewardiq", "engagements", "worklist"] as const,
   programmes: ["stewardiq", "engagements", "programmes"] as const,
   programme: (id: string) => ["stewardiq", "engagements", "programme", id] as const,
   suggestions: (id: string) => ["stewardiq", "engagements", "suggestions", id] as const,

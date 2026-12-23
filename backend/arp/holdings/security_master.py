@@ -14,7 +14,7 @@ from arp.holdings.file_source import Mapping, read_rows
 from arp.holdings.validate import RowError, isin_is_valid, iso_date
 from arp.schemas.common import CompanyRef
 from arp.schemas.issuer import IdentifierMap, lei_is_valid, normalise_lei
-from arp.storage.identifier_map import IdentifierMapStore, normalise_identifier
+from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore, normalise_identifier
 from arp.storage.issuer_sectors import IssuerSectorStore
 from arp.universe import UniverseRejected, check_sector_codes
 
@@ -44,6 +44,10 @@ def parse(data: bytes, filename: str) -> tuple[list[IdentifierMap], list[RowErro
 
 
 def parse_with_sectors(data: bytes, filename: str) -> tuple[list[IdentifierMap], list[RowError], dict[str, dict[str, str]]]:
+    return parse_rows(read_rows(data, filename, _MAPPING))
+
+
+def parse_rows(rows: list[dict]) -> tuple[list[IdentifierMap], list[RowError], dict[str, dict[str, str]]]:
     """Rows of the master file as identifier-map rows, or every problem found. One file row is one security (or one
     issuer with only issuer identifiers); each identifier on it becomes a row pointing at its `issuer_id`."""
     out: list[IdentifierMap] = []
@@ -51,7 +55,7 @@ def parse_with_sectors(data: bytes, filename: str) -> tuple[list[IdentifierMap],
     seen: dict[str, dict[str, str]] = {}  # issuer -> column -> first value
     first_row: dict[str, int] = {}
     names: dict[str, str] = {}
-    for r in read_rows(data, filename, _MAPPING):
+    for r in rows:
         n = r["_row"]
         issuer = str(r.get("issuer_id") or "").strip()
         if not issuer:
@@ -146,6 +150,10 @@ def load(store, idmap: IdentifierMapStore, data: bytes, filename: str) -> dict:
         record_load(store, LoadRecord(kind="security_master", source_id="file", month=date.today().isoformat()[:7],
                                       status="failed", content_hash=digest, detail=f"{len(errors)} errors"))
         raise MasterRejected(errors or [RowError(None, None, "the file has no rows")])
+    return write(store, idmap, rows, sectors, digest)
+
+
+def write(store, idmap: IdentifierMapStore, rows: list[IdentifierMap], sectors: dict[str, dict[str, str]], digest: str) -> dict:
     idmap.replace(rows)
     IssuerSectorStore(idmap.dsn).replace(sectors)
     issuers = len({m.issuer_key for m in rows})
@@ -175,11 +183,15 @@ def unmatched(store, idmap: IdentifierMapStore) -> list[dict]:
     """Securities held in a latest snapshot that the current master does not map to exactly one issuer, per holder.
     Fixed by correcting the master, then reloading the holdings."""
     out = []
+    indexes: dict[str, IdentifierIndex] = {}  # one read of the master per snapshot date
     for h in store.list_holders():
         if not h.as_of:
             continue
+        if h.as_of not in indexes:
+            indexes[h.as_of] = idmap.index(h.as_of)
+        index = indexes[h.as_of]
         for row in store.load_snapshot(h.holder_id, h.as_of, kind=h.kind):
-            keys = idmap.resolve("ISIN", row.isin, on=h.as_of) if row.isin else []
+            keys = index.resolve("ISIN", row.isin) if row.isin else []
             if len(keys) != 1:
                 out.append({"holder_id": h.holder_id, "kind": h.kind, "as_of": h.as_of, "isin": row.isin,
                             "security_id": row.security_id, "reason": "ambiguous" if keys else "not in security master",

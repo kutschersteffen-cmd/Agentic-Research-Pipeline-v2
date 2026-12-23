@@ -1,0 +1,281 @@
+"""The deciding steps of an Ask turn as one bounded loop (spec one-ask-loop). Step 1 is the router's `TurnRouting`; a
+`read` runs, and the model may then look at the result and go on: another read, or an `answer` written from the reads.
+At most `MAX_STEPS` model calls per turn. `documents`, `plan`, `edit` and `code` are accepted from step 1 only, in
+`arp/api/routers/agent.py`, before any tool result is in a prompt. A `code` turn runs `run_code` below: code steps
+in the sandbox, the same model calls and budgets as multi-turn exploration has always had."""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from arp.agent import sandbox, vote_summary
+from arp.agent.explorations import ExplorationStore
+from arp.agent.narrative_check import unverified_numbers
+from arp.agent.quant_loop import (
+    _DISCLOSURE_REWRITE_SYSTEM,
+    SESSION_CALL_LIMIT,
+    TURN_CALL_LIMIT,
+    NarrativeRewrite,
+    QuantTurnAction,
+    _maybe_rewrite_disclosure,
+    build_prompt,
+    end_finished,
+    end_stopped,
+    new_turn,
+    next_action,
+    run_turn,
+    store,
+)
+from arp.agent.router import TurnRouting, failed, run_read, system_prompt
+from arp.agent.skills import Skill
+from arp.compliance.disclosure_guard import scan_disclosure_text
+from arp.config import Settings
+from arp.core.auth import Principal
+from arp.platform.llm.base import LLMClient
+
+MAX_STEPS = 4
+MODEL_TIMEOUT_S = 120
+SHOWN_ITEMS = 30  # of every top-level list of a read the model sees
+SHOWN_BYTES = 16_384
+NO_DATA = "no data was read for this answer"
+_BRIEF = re.compile(r"\[Output format:\s*Executive Brief\]\s*$", re.IGNORECASE)
+
+
+@dataclass
+class Ask:
+    """What the loop needs of the request: the question and where it was asked, the caller, the turn's settings and
+    skill, the model for the steps after the first and the step-1 prompt every later prompt starts from."""
+
+    question: str
+    context: dict[str, Any]
+    trust_floor: str
+    who: Principal
+    settings: Settings
+    skill: Skill | None
+    llm: Any
+    base_prompt: str
+    has_document: bool = False
+    on_read: Callable[[dict[str, Any]], None] | None = None  # told of each read the model still writes about
+
+
+def _plain(result: Any) -> Any:
+    return result.model_dump(mode="json") if isinstance(result, BaseModel) else result
+
+
+def _without_citations(row: Any) -> Any:
+    """The passages behind a row are for the person's Sources tab; in a prompt they would push rows out."""
+    return {k: v for k, v in row.items() if k != "citations"} if isinstance(row, dict) else row
+
+
+def shown(result: Any) -> str:
+    """What the model sees of a read: no `provenance`, every top-level list cut to its first items (a line in front
+    says so), the JSON cut to a size with a final `(cut)` line, then the provenance warnings."""
+    body = result
+    if isinstance(result, dict):
+        body = {k: ([_without_citations(i) for i in v[:SHOWN_ITEMS]] if isinstance(v, list) else v)
+                for k, v in result.items() if k != "provenance"}
+    text = json.dumps(body, default=str, ensure_ascii=False)
+    raw = text.encode()
+    if len(raw) > SHOWN_BYTES:
+        text = raw[:SHOWN_BYTES].decode(errors="ignore") + "\n(cut)"
+    if isinstance(result, dict):
+        text = "".join(f"Only the first {SHOWN_ITEMS} of {len(v)} {k} are shown.\n" for k, v in result.items()
+                       if isinstance(v, list) and len(v) > SHOWN_ITEMS) + text
+    provenance = result.get("provenance") if isinstance(result, dict) else None
+    warnings = provenance.get("warnings") if isinstance(provenance, dict) else None
+    return text + (f"\nWarnings: {json.dumps(warnings, default=str, ensure_ascii=False)}" if warnings else "")
+
+
+def _step_prompt(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> str:
+    parts = [ask.base_prompt, "Reads so far, oldest first:"]
+    parts += [f"Read {i}: {r['capability']} {json.dumps(r['args'], default=str, ensure_ascii=False)}\n{shown(r['result'])}"
+              for i, r in enumerate(reads, 1)] or ["(none)"]
+    if reads and reads[-1]["capability"] == "query_themes":  # else the model reads all holdings first and runs out of steps
+        parts.append("To read holdings of these companies, pass their ids in filters.company_id at once.")
+    if error:
+        parts.append(f"The last read failed: {error}\nCorrect the call, or answer from the reads above.")
+    return "\n".join(parts)
+
+
+def _step_system(ask: Ask, reads: list[dict[str, Any]]) -> str:
+    system = system_prompt(ask.has_document, ask.skill, later=True)
+    votes = [r for r in reads if r["capability"] in vote_summary.SUMMARY_CAPABILITIES]
+    if votes and isinstance(votes[-1]["result"], dict):
+        system += "\n\n" + vote_summary.rules(ask.question, votes[-1]["result"])
+    return system
+
+
+async def _next(ask: Ask, reads: list[dict[str, Any]], error: str | None) -> TurnRouting | None:
+    """The model's next decision; None when the call fails, times out or answers something that is not a `TurnRouting`."""
+    try:
+        out, _usage = await asyncio.wait_for(
+            ask.llm.complete_structured(system=_step_system(ask, reads), prompt=_step_prompt(ask, reads, error),
+                                        output_model=TurnRouting), MODEL_TIMEOUT_S)
+    except Exception:  # noqa: BLE001 - the reads so far stand
+        return None
+    return out
+
+
+async def _guarded(text: str, ask: Ask) -> str:
+    """The text, rewritten once when it holds a BLOCK public-disclosure phrase (the rewrite is kept only when it clears some)."""
+    scan = scan_disclosure_text(text)
+    if not scan.has_block or ask.settings.standins_dir is not None:
+        return text
+    issues = "\n".join(f"- [{f.severity}] '{f.matched_text}' ({f.category}): {f.reason} Suggested rewrite: {f.suggestion}"
+                       for f in scan.findings)
+    try:
+        out, _usage = await ask.llm.complete_structured(
+            system=_DISCLOSURE_REWRITE_SYSTEM, prompt=f"Draft narrative:\n{text}\n\nFlagged disclosure phrases:\n{issues}",
+            output_model=NarrativeRewrite)
+    except Exception:  # noqa: BLE001 - the export guard still enforces BLOCK
+        return text
+    candidate = (out.narrative or "").strip()
+    return candidate if candidate and len(scan_disclosure_text(candidate).blocked) < len(scan.blocked) else text
+
+
+def _done(reads: list[dict[str, Any]], narrative: str | None = None, unverified: list[float] | None = None) -> dict[str, Any]:
+    """The last read is the turn's own; the ones before it are `earlier_reads`, oldest first."""
+    last = reads[-1]
+    return {"status": "done", "result": last["result"], "capability": last["capability"], "narrative": narrative,
+            "narrative_unverified": unverified or [],
+            "steps": [{"kind": "read", "capability": r["capability"], "args": r["args"], "seconds": r["seconds"]} for r in reads],
+            "earlier_reads": [{"capability": r["capability"], "result": r["result"]} for r in reads[:-1]]}
+
+
+def _stopped(reads: list[dict[str, Any]], error: str | None, narrative: str | None = None) -> dict[str, Any]:
+    """The turn ends with what it has: the reads that worked, or the read's message when none did."""
+    return _done(reads, narrative) if reads else failed(error or NO_DATA)
+
+
+async def _answered(ask: Ask, reads: list[dict[str, Any]], text: str | None) -> dict[str, Any]:
+    if not (text or "").strip():
+        return _done(reads)
+    final = await _guarded(text.strip(), ask)
+    return _done(reads, final, unverified_numbers(final, [r["result"] for r in reads]))
+
+
+async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
+    """Runs step 1's `read` (or `answer`) and the steps after it; the outcome is a done turn with the last read as its
+    result and the earlier ones in `earlier_reads`, or a failed one."""
+    reads: list[dict[str, Any]] = []
+    routing, calls, retried, error = first, 1, False, None
+    while True:
+        if routing.route == "answer":
+            return await _answered(ask, reads, routing.text) if reads else failed(NO_DATA)
+        if routing.route != "read":  # a write route after step 1: not accepted, the turn ends with what it has
+            return _stopped(reads, error)
+        refusal = ask.skill.refusal("read", routing.capability) if ask.skill else None
+        started = time.monotonic()
+        outcome = failed(refusal) if refusal else await run_in_threadpool(
+            run_read, routing, ask.context, ask.trust_floor, ask.who)
+        if outcome["status"] == "done":
+            reads.append({"capability": routing.capability, "args": routing.args or {}, "result": _plain(outcome["result"]),
+                          "seconds": round(time.monotonic() - started, 1)})
+            error = None
+            more = routing.then_continue or _BRIEF.search(ask.question) is not None
+            if calls >= MAX_STEPS:
+                return _done(reads, f"Incomplete: step limit reached ({MAX_STEPS})" if more else None)
+            if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too
+                return _done(reads)
+            if ask.on_read:
+                ask.on_read({"capability": reads[-1]["capability"], "result": reads[-1]["result"]})
+        else:
+            error = outcome["error"]
+            if not outcome.get("retry") or retried or calls >= MAX_STEPS:
+                return _stopped(reads, error, f"Not read: {error}")
+            retried = True
+        next_step = await _next(ask, reads, error)
+        if next_step is None:
+            return _stopped(reads, error)
+        routing, calls = next_step, calls + 1
+
+
+# --- code steps ----------------------------------------------------------------------------------------------------
+
+RERUNS = 2  # a failed run of a one-turn question is rewritten at most twice
+
+
+def _worth_a_rewrite(turn: dict[str, Any]) -> bool:
+    """A run that failed by its own code or a refused call; not a timeout or a sandbox that did not answer."""
+    return turn["status"] == "failed" and not (turn["error"] or "").startswith("sandbox at ")
+
+
+async def run_code(settings: Settings, question: str, principal: Principal, eid: uuid.UUID, max_turns: int,
+                   llm: LLMClient | None = None, *, skill: Skill | None = None) -> dict[str, Any]:
+    """The code steps of a turn: the exploration's end state with its turns, artifacts, model and cost. With
+    `max_turns` 1 the first successful run is the answer (no `finish`, no narrative) and a failed one gets a rewrite
+    with its error, at most `RERUNS` times; with 2..5 the model decides when to `finish` and each turn counts."""
+    allowed = skill.limited_capabilities if skill is not None else None
+    single = max_turns == 1
+    budget = 1 + RERUNS if single else max_turns
+    turns: list[dict[str, Any]] = []
+    artifacts: dict[str, dict] = {}
+    outputs: dict[str, Any] = {}
+    total, model, cap = 0.0, None, settings.exploration_max_cost_usd
+    end = None
+    for index in range(budget):
+        try:
+            action, model, cost = await next_action(settings, build_prompt(question, turns, budget, single=single), llm, skill=skill)
+        except Exception as exc:  # noqa: BLE001 - RuntimeError, but also a ValidationError or gateway error after the clients' retries
+            if not turns:
+                raise  # nothing ran yet: the route answers 502
+            error = turns[-1]["error"] if single else f"model call for turn {index + 1} failed: {exc}"  # a rewrite that cannot be had keeps the failed run
+            end = end_stopped(("failed", error, None), turns, artifacts, outputs)
+            end["result"] = None
+            break
+        total += cost
+        if action.action == "finish" and single:  # not part of a one-turn question: it ends on the last run's error, with no narrative
+            end = end_stopped(("failed", turns[-1]["error"] if turns else "the model ended without running code", None),
+                              turns, artifacts, outputs)
+            break
+        if action.action == "finish":
+            end = end_finished(action, turns, artifacts, outputs)
+            end, rewrite_cost = await _maybe_rewrite_disclosure(settings, end, artifacts, total, cap, llm)
+            total += rewrite_cost
+            break
+        code = action.code or ""
+        stop, used = None, 0
+        if total > cap:
+            stop = ("stopped", f"cost limit reached (${cap:.2f})", None)
+        elif not single and (used := sandbox.exploration_call_count(eid)) >= SESSION_CALL_LIMIT:
+            stop = ("stopped", f"session call limit reached ({SESSION_CALL_LIMIT})", "session_call_limit")
+        if stop:
+            turns.append(new_turn(index, code, "stopped", cost, error=stop[1]))
+        else:
+            # A one-turn question keeps its own 50 calls per run; its rewrites do not share them.
+            turn, artifact, output, stop = await run_turn(
+                settings, principal, None if single else eid, index, code, cost, used,
+                turn_limit=SESSION_CALL_LIMIT if single else TURN_CALL_LIMIT, allowed_capabilities=allowed)
+            turns.append(turn)
+            if artifact:
+                artifacts[artifact["artifact_id"]], outputs[artifact["artifact_id"]] = artifact, output
+            elif single and not stop and not _worth_a_rewrite(turn):
+                stop = (turn["status"], turn["error"], None)
+        if stop:
+            end = end_stopped(stop, turns, artifacts, outputs)
+            break
+        if single and artifact:
+            end = end_finished(QuantTurnAction(action="finish"), turns, artifacts, outputs)
+            break
+    if end is None:
+        last = turns[-1]["error"] if turns else None
+        end = end_stopped(("failed", last, None) if single else ("stopped", f"turn limit reached ({max_turns})", None),
+                       turns, artifacts, outputs)
+    return {**end, "turns": turns, "artifacts": list(artifacts.values()), "model": model, "cost_usd": total}
+
+
+async def explore(es: ExplorationStore, settings: Settings, question: str, principal: Principal, *, max_turns: int = 1,
+                  llm: LLMClient | None = None, source_ask_id: str | None = None, skill: Skill | None = None) -> dict:
+    """An exploration of `max_turns` 1..5, stored whatever its outcome."""
+    eid = uuid.uuid4()
+    out = await run_code(settings, question, principal, eid, max_turns, llm, skill=skill)
+    return store(es, eid, question, out, source_ask_id)

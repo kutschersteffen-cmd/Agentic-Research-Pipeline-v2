@@ -1,10 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markQuotes, notRecordedNote, passageFor, parseWalkthroughParams, recordWalkthroughHref, rowWalkthroughHref, steps, unitOf, walkthroughHref } from "../src/lib/walkthrough.ts";
+import { rowWalkthroughHref, steps, unitOf, walkthroughHref } from "../src/lib/walkthrough.ts";
 import type { Walkthrough } from "../src/types.ts";
 
 /** What App's parseHash hands the page: the hash after the tab, split on "/", each part decoded. */
-const routeParams = (href: string) => href.replace("#/argus/walkthrough/", "").split("/").map(decodeURIComponent);
 
 const passage = (rank: number) => ({ rank, doc_id: "doc_1", doc_title: "10-K 2025", section: "MD&A", char_start: rank * 100, char_end: rank * 100 + 90, text: `passage ${rank}` });
 
@@ -27,30 +26,6 @@ const AC2: Walkthrough = {
   vision: null, skipped: null, not_recorded_reason: null,
 };
 const AC2_PICK = { periodEnd: "2025-12-31" };
-
-test("href round-trips through the route params, with unspecified and a basis holding ':'", () => {
-  const cases: [string, string, string, string | null | undefined, string | null | undefined][] = [
-    ["run_1", "co/1", "tc_capex_total", "2025-12-31", undefined],
-    ["run_1", "co 1", "tc_capex_total", null, undefined],
-    ["run_1", "c", "ta_action_text", "2030-12-31", "action:3"],
-    ["run_1", "c", "capex", undefined, undefined],
-  ];
-  for (const [runId, companyId, item, periodEnd, basis] of cases) {
-    const href = walkthroughHref(runId, companyId, item, periodEnd, basis);
-    assert.ok(href.startsWith("#/argus/walkthrough/"), href);
-    assert.deepEqual(parseWalkthroughParams(routeParams(href)), {
-      runId, companyId, item,
-      periodEnd: periodEnd === undefined ? undefined : periodEnd ?? "unspecified",
-      basis: basis ?? undefined,
-    });
-  }
-  assert.equal(walkthroughHref("r", "c", "f", "2025-12-31"), "#/argus/walkthrough/r/c/f/2025-12-31");
-  assert.equal(walkthroughHref("r", "c", "f", null), "#/argus/walkthrough/r/c/f/unspecified");
-  assert.equal(walkthroughHref("r", "c", "f", "2030-12-31", "action:3"), "#/argus/walkthrough/r/c/f/2030-12-31?basis=action:3");
-  // The router puts the query in location.search, not in the path parts.
-  assert.equal(parseWalkthroughParams(["r", "c", "f", "2030-12-31"], "?basis=action:3").basis, "action:3");
-  assert.deepEqual(parseWalkthroughParams([]), { runId: undefined, companyId: undefined, item: undefined, periodEnd: undefined, basis: undefined });
-});
 
 test("a data-point walkthrough has ten steps; blind verify disagrees, adjudicator unresolved", () => {
   const s = steps(AC2, AC2_PICK);
@@ -145,20 +120,6 @@ test("plan list rows: six steps from the plan trace and the row", () => {
   assert.deepEqual(old.map((x) => x.label).slice(0, 2), ["not recorded", "not recorded"]);
 });
 
-test("the three not-recorded notes, verbatim", () => {
-  assert.equal(notRecordedNote("before_traces", 3650), "This run is from before walkthroughs were recorded. Passages and model answers were not saved; the steps below show what the stored row holds.");
-  assert.equal(notRecordedNote("expired", 3650), "This run's walkthrough has expired: runs older than 3650 days keep only their results. The steps below show what the stored row holds.");
-  assert.equal(notRecordedNote("write_failed", 3650), "The walkthrough for this company could not be saved during the run. The steps below show what the stored row holds.");
-  assert.equal(notRecordedNote("", 3650), null);
-});
-
-test("quoted words are marked inside passage text", () => {
-  assert.deepEqual(markQuotes("Total capex of 2,821 in 2025", ["capex of 2,821", "missing"]), [
-    { text: "Total ", mark: false }, { text: "capex of 2,821", mark: true }, { text: " in 2025", mark: false },
-  ]);
-  assert.deepEqual(markQuotes("abc", []), [{ text: "abc", mark: false }]);
-});
-
 const PLAN = "sch_transition_plan_actions";
 
 test("row links: the field's period, unspecified without one, basis only on a plan list row (AC-50, AC-52, AC-61)", () => {
@@ -170,28 +131,26 @@ test("row links: the field's period, unspecified without one, basis only on a pl
   const plan = { company_id: "cat", schema_id: PLAN };
   assert.equal(rowWalkthroughHref("r", plan, f("ta_action_text", "2030-12-31", "action:3")), "#/argus/walkthrough/r/cat/ta_action_text/2030-12-31?basis=action:3");
   assert.equal(rowWalkthroughHref("r", plan, f("ta_operates_eu", "2025-12-31", "action:3")), "#/argus/walkthrough/r/cat/ta_operates_eu/2025-12-31");
+  // an object's fact has its own route in every schema
+  assert.equal(
+    rowWalkthroughHref("r", { company_id: "cat", schema_id: "s" }, f("fc_scope1_t", "2025-12-31", "object:emissions:group:net=net")),
+    "#/argus/walkthrough/r/cat/fc_scope1_t/2025-12-31?basis=object:emissions:group:net%3Dnet",
+  );
   // a review item knows no schema: only a list basis (`action:`, `region:`, `target:`, `phaseout:`) marks a plan row
   assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("ta_target_pct", null, "target:1")), "#/argus/walkthrough/r/cat/ta_target_pct/unspecified?basis=target:1");
-});
-
-test("record links: a section route with no period (AC-53, AC-59, AC-60)", () => {
-  assert.equal(recordWalkthroughHref("r", "cat", "capex"), "#/argus/walkthrough/r/cat/capex");
-  assert.equal(recordWalkthroughHref("r", "cat", "disclosures"), "#/argus/walkthrough/r/cat/disclosures");
-});
-
-test("an empty quote marks nothing", () => {
-  assert.deepEqual(markQuotes("abc", [""]), [{ text: "abc", mark: false }]);
-});
-
-test("passageFor finds the passage holding a quote and never matches an empty quote", () => {
-  const ps = [passage(1), passage(2)];
-  assert.equal(passageFor(ps, "passage 2")?.rank, 2);
-  assert.equal(passageFor(ps, "absent"), undefined);
-  assert.equal(passageFor(ps, ""), undefined);
 });
 
 test("unitOf keeps a number's unit and drops it from a yes/no answer", () => {
   assert.equal(unitOf(12.5, "%"), "%");
   assert.equal(unitOf(true, "%"), undefined);
   assert.equal(unitOf(false, "€ million"), undefined);
+});
+
+test("walkthroughHref encodes each path part, writes unspecified for a null period and keeps ':' in the basis", () => {
+  assert.equal(walkthroughHref("r", "c", "f", "2025-12-31"), "#/argus/walkthrough/r/c/f/2025-12-31");
+  assert.equal(walkthroughHref("r", "c", "f", null), "#/argus/walkthrough/r/c/f/unspecified");
+  assert.equal(walkthroughHref("r", "c", "f"), "#/argus/walkthrough/r/c/f");
+  assert.equal(walkthroughHref("r", "c", "f", "2030-12-31", "action:3"), "#/argus/walkthrough/r/c/f/2030-12-31?basis=action:3");
+  assert.equal(walkthroughHref("run_1", "co/1", "tc_capex_total", "2025-12-31"), "#/argus/walkthrough/run_1/co%2F1/tc_capex_total/2025-12-31");
+  assert.equal(walkthroughHref("run_1", "co 1", "tc_capex_total", null), "#/argus/walkthrough/run_1/co%201/tc_capex_total/unspecified");
 });

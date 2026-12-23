@@ -17,11 +17,14 @@ export interface FactFilters {
   limit?: number;
 }
 
+/** A field id as a user reads it: the provider ids of the company data hold a word the app never shows. */
+export const shownFieldId = (id: string): string => id.replace("prov:strata_", "prov:");
+
 /** A company ref (UUID or `SCHEME:value`) as one URL path segment. */
 export const encodeRef = (ref: string): string => encodeURIComponent(ref);
 
 /** The company ref of a universe company id. */
-export const universeRef = (companyId: string): string => `UNIVERSE:${companyId}`;
+const universeRef = (companyId: string): string => `UNIVERSE:${companyId}`;
 
 /** The company page for a universe company id; by its central id when that is known (the universe id may name another record). */
 export const companyHref = (companyId: string, entityId?: string | null): string =>

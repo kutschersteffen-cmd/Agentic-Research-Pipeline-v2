@@ -131,11 +131,36 @@ async def write_pdf(html: str, out: Path) -> Path:
 
 def print_a4_pdf(html: str) -> bytes:
     """An HTML page as an A4 portrait PDF (backgrounds on); the page sets its own margins. Call from a worker thread."""
-    async def render() -> bytes:
-        async with _page(html) as page:
-            return await page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+    return print_a4_pdfs([html])[0]
+
+
+def print_a4_pdfs(pages: list[str]) -> list[bytes]:
+    """The same for several HTML pages, each a PDF of its own, from one browser."""
+    async def render() -> list[bytes]:
+        files = []
+        async with _page("") as page:
+            for html in pages:
+                await page.set_content(html)
+                await page.evaluate("document.fonts.ready")
+                files.append(await page.pdf(format="A4", print_background=True, prefer_css_page_size=True))
+        return files
 
     return asyncio.run(render())
+
+
+_OVERFLOW_JS = """() => [...document.querySelectorAll('[data-slot]')]
+  .filter(el => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+  .map(el => el.closest('.page') ? [...document.querySelectorAll('.page')].indexOf(el.closest('.page')) + 1 + ':' + el.dataset.slot : el.dataset.slot)"""
+
+
+def overflowing_slots(html: str) -> list[str]:
+    """`<page>:<slot>` of every `[data-slot]` whose content is larger than its box. Call from a worker thread."""
+
+    async def measure_slots() -> list[str]:
+        async with _page(html) as page:
+            return await page.evaluate(_OVERFLOW_JS)
+
+    return asyncio.run(measure_slots())
 
 
 async def write_pngs(html: str, out_dir: Path, scale: float = 0.5) -> list[Path]:

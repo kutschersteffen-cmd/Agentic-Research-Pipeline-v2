@@ -37,7 +37,7 @@ from pydantic_core import PydanticCustomError
 
 from arp.llm.cache import DiskLLMCache
 from arp.llm.langchain_client import _MAX_NETWORK_RETRIES, _drop_invalid_list_items, _format_validation_errors
-from arp.platform.llm.base import LLMClient, LLMUsage, T
+from arp.platform.llm.base import LLMClient, LLMUsage, ModelTimeout, T
 
 _MAX_OUTPUT_CAP = 65_536
 # A call that runs past its timeout raises one of these (httpx for sync calls, aiohttp/asyncio for async ones). The SDK
@@ -66,6 +66,11 @@ def _relaxed(node):
     if isinstance(out.get("properties"), dict):
         out["required"] = list(out["properties"])
     return out
+
+
+def _sent_level(level: str) -> str:
+    """The thinking level as the API takes it. The current Gemini models answer 400 to MINIMAL; LOW is their lowest."""
+    return "LOW" if level == "minimal" else level.upper()
 
 
 def _failure(model: type, msg: str) -> ValidationError:
@@ -210,9 +215,9 @@ class GeminiClient(LLMClient):
                 if refreshed or not self._auth_refused(exc):
                     raise
                 stale, refreshed = used, True
-            except _TIMEOUTS:
+            except _TIMEOUTS as exc:
                 if timeouts >= self._timeout_retries:
-                    raise
+                    raise ModelTimeout(f"{self.model} did not answer in time") from exc
                 timeouts += 1
 
     async def complete_structured(
@@ -249,7 +254,7 @@ class GeminiClient(LLMClient):
                 # temperature is not sent, as for Claude: Google advises the default for its reasoning models, and the
                 # disk cache is what makes a run reproducible. It stays in the cache key and the LLMClient contract.
                 max_output_tokens=max_out,
-                thinking_config=types.ThinkingConfig(thinking_level=self.thinking_level.upper()) if self.thinking_level else None,
+                thinking_config=types.ThinkingConfig(thinking_level=_sent_level(self.thinking_level)) if self.thinking_level else None,
             )
 
         level = self._schema_level.get(output_model.__name__, 0)

@@ -349,7 +349,7 @@ async def test_text_cached_under_an_older_parser_version_is_parsed_again(tmp_pat
     )
     _write_submissions_cache(tmp_path / "cache", "0000320193", _SUBMISSIONS)
     content_key = hashlib.sha256(f"edgar:{_ACCESSION}/{_PRIMARY_DOC}".encode()).hexdigest()
-    old_version = edgar_module._edgar_parser_version().replace("logic=3", "logic=2")
+    old_version = edgar_module._edgar_parser_version().replace("logic=4", "logic=2")
     assert old_version != edgar_module._edgar_parser_version()
     store.store(content_key, key_kind="edgar_accession", parser_version=old_version,
                 source_suffix=".htm", byte_size=100, text="STALE", page_breaks=[])
@@ -383,11 +383,11 @@ class _BlockPageClient(_FailingClient):
         return _Resp()
 
 
-def _store_filing(store, key_name, text, last_seen=None):
+def _store_filing(store, key_name, text, last_seen=None, parser_version=None):
     """A registered SEC 10-K of Apple; text=None leaves its parse out of the store."""
     content_key = hashlib.sha256(f"edgar:{key_name}/{_PRIMARY_DOC}".encode()).hexdigest()
     if text is not None:
-        store.store(content_key, key_kind="edgar_accession", parser_version=edgar_module._edgar_parser_version(),
+        store.store(content_key, key_kind="edgar_accession", parser_version=parser_version or edgar_module._edgar_parser_version(),
                     source_suffix=".htm", byte_size=100, text=text, page_breaks=[])
     url = f"https://www.sec.gov/Archives/edgar/data/320193/{key_name}/{_PRIMARY_DOC}"
     doc_id = store.register_document(
@@ -433,3 +433,26 @@ async def test_the_newest_stored_filing_with_text_wins(tmp_path, monkeypatch):
     monkeypatch.setattr(edgar_module.httpx, "AsyncClient", _FailingClient)
 
     assert [d.full_text for d in await source.fetch(APPLE)] == ["Older filing text."]
+
+
+async def test_a_filing_parsed_by_an_older_version_is_read_when_sec_cannot_be_reached(tmp_path, monkeypatch):
+    """A parser change must not take the stored filings away from a machine without access to SEC (demo data)."""
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
+    _store_filing(store, _ACCESSION, "Text of the older parser.", parser_version="logic=3|trafilatura=2.3.1")
+    monkeypatch.setattr(edgar_module.httpx, "AsyncClient", _FailingClient)
+
+    assert [(d.full_text, d.parser_version) for d in await source.fetch(APPLE)] == [("Text of the older parser.", "logic=3|trafilatura=2.3.1")]
+
+
+async def test_a_listed_filing_whose_download_is_refused_is_read_from_the_store(tmp_path, monkeypatch):
+    """The filing list is still cached, SEC refuses the document, and only the older parser's text is stored."""
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
+    _write_submissions_cache(tmp_path / "cache", "0000320193", _SUBMISSIONS)
+    _store_filing(store, _ACCESSION, "Text of the older parser.", parser_version="logic=3|trafilatura=2.3.1")
+    monkeypatch.setattr(edgar_module.httpx, "AsyncClient", type("C", (_BlockPageClient,), {"status": 403}))
+
+    for strict in (False, True):
+        docs = await source.fetch(APPLE, [DocType.ANNUAL_REPORT_10K], strict=strict)
+        assert [(d.full_text, d.parser_version) for d in docs] == [("Text of the older parser.", "logic=3|trafilatura=2.3.1")]

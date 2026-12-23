@@ -24,8 +24,8 @@ const RETIRED: [string, string][] = [
   ["portfolioMonitor", "#/issuer360"],
   ["triage", "#/stewardship/review"],
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
-  ["stewardiq/overlay", "#/proxybeacon/policy"],
-  ["stewardship/mandates", "#/proxybeacon/policy"],
+  ["stewardiq/overlay", "#/proxybeacon/policy?view=guidelines"],
+  ["stewardship/mandates", "#/proxybeacon/policy?view=guidelines"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.
@@ -33,13 +33,12 @@ const MOVED: [string, string][] = [
   ["plans", "agent"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
-  ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 
 const OLD_REVIEW = "#/review";
 
 /** `#/review[/<run type>/<run>]` (the Needs you screen, spec research-workbench slice 2): extraction and transition-plan runs go to
- * their Argus Review, theme runs to Theme Builder, everything else to the Inbox. */
+ * their Argus Review, theme runs to their theme in Theme Lab, everything else to the Inbox. */
 function reviewMoved(path: string): string | null {
   if (path !== OLD_REVIEW && !path.startsWith(`${OLD_REVIEW}/`)) return null;
   const [type, run] = path.slice(OLD_REVIEW.length).split("/").filter(Boolean);
@@ -59,15 +58,25 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
-/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its data tab when an old
- * `?tab=` came along; `.../facts` and the Argus ledger of one company are the data tab; the Argus ledger list is the company list. */
+/** The ledger block (spec company-page, slice 3) that shows what an old ledger tab did. */
+const BLOCK_OF_TAB: Record<string, string> = {
+  profile: "risks", activities: "themes", trends: "financials", finances: "financials", segments: "segments",
+  relations: "relations", transition: "transition", stewardship: "stewardship", holdings: "portfolios", sources: "documents",
+};
+
+/** The company address as it is now (spec company-page): `#/companies/<ref>` opens the overview; `.../facts`, `.../data`, the Argus ledger
+ * of one company and any address with an old `?tab=` are the ledger, a known tab as `?open=<block>`; the Argus ledger list is the company list. */
 function companiesMoved(path: string, query: string): string | null {
-  const parts = path.replace(/^#\//, "").split("/");
-  const [head, ref, tab, ...rest] = parts;
-  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
-  if (head !== "companies" || !ref || rest.length > 0) return null;
-  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
-  return tab === "facts" ? `#/companies/${ref}/data` : null;
+  const [head, first, second, ...rest] = path.replace(/^#\//, "").split("/");
+  if (head === "argus" && first === "ledger" && !second) return "#/companies";
+  if (rest.length > 0) return null;
+  const [ref, tab] = head === "argus" && first === "ledger" ? [second, "data"] : head === "companies" ? [first, second] : [];
+  if (!ref) return null;
+  const oldTab = new URLSearchParams(query).get("tab");
+  if (!tab && oldTab == null) return `#/companies/${ref}/overview`;
+  if (tab && tab !== "data" && tab !== "facts" && (tab !== "ledger" || oldTab == null)) return null;
+  const block = BLOCK_OF_TAB[oldTab ?? ""];
+  return `#/companies/${ref}/ledger${block ? `?open=${block}` : ""}`;
 }
 
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
@@ -77,6 +86,11 @@ function argusMoved(path: string, query: string): string | null {
   const [head, second, third] = parts;
   if (head === "history" && parts.length <= 2) return second ? `#/argus/runs?run=${second}` : "#/argus/runs";
   if (head !== "argus") return null;
+  if (second === "ratings") return "#/argus";
+  if (second === "settings") { // the settings are part of an extraction's Extraction Profile
+    const flow = new URLSearchParams(query).get("flow");
+    return flow ? `#/argus/${encodeURIComponent(flow)}/3` : "#/argus";
+  }
   if (second === "monitor" && parts.length <= 3) return third ? `#/argus/run/${third}` : "#/argus";
   if (second !== "walkthrough") return null;
   const rest = parts.slice(2);
@@ -84,16 +98,23 @@ function argusMoved(path: string, query: string): string | null {
   return `#/argus/inspector/${rest.join("/")}${query}`;
 }
 
-/** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
- * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
+/** The pages Theme Lab had before its five steps. A link to a theme or to a run opens that theme (`#/rdLab/theme/<id>`, `#/rdLab/run/<run>`
+ * find its version); a page that is gone opens Themes & Radar. */
 function themeLabMoved(hash: string): string | null {
-  if (hash === "#/taxonomy" || hash === "#/taxonomy/new" || hash === "#/taxonomy/draft") return "#/rdLab/new"; // New theme starts in one place (spec workbench-shell 3.5)
-  if (hash === "#/theme") return "#/rdLab/match";
-  const run = /^#\/theme\/([^/]+)$/.exec(hash);
-  return run ? `#/rdLab/match/${run[1]}/review` : null;
+  const [head, second, third, fourth] = hash.replace(/^#\//, "").split("/");
+  if (["themes", "valueChain", "designStrategy"].includes(head)) return "#/rdLab";
+  if (head === "theme" || (head === "rdLab" && second === "match")) {
+    const run = head === "theme" ? second : third;
+    return run ? `#/rdLab/run/${run}` : "#/rdLab/companies";
+  }
+  if (head === "rdLab" && second === "new") return "#/rdLab/graph";
+  if (head !== "taxonomy") return null;
+  if (!second || ["new", "draft", "authority"].includes(second)) return "#/rdLab/graph";
+  if (second === "graph" && third && fourth) return `#/rdLab/activities/${third}/${fourth}`;
+  return (second === "theme" || second === "open") && third ? `#/rdLab/theme/${third}` : "#/rdLab";
 }
 
-/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Notes & reports (spec research-workbench, slice 8); only the id is kept: a deeper path or a
+/** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Agent ARP (spec research-workbench, slice 8); only the id is kept: a deeper path or a
  * query on the old address has no other meaning. */
 function agentModeMoved(path: string): string | null {
   const m = /^#\/(reporting|rfp)(?:\/([^/]+))?(?:\/.*)?$/.exec(path);
@@ -102,16 +123,48 @@ function agentModeMoved(path: string): string | null {
   return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
 }
 
-// Bare #/portfolio-monitoring redirects to #/portfolios, while every named Portfolio Risk Monitoring sub-tab stays reachable.
-const PORTFOLIO_MONITORING_STAYS = new Set(["holdings", "monitoring", "analytics", "emissions", "profiles", "ask"]);
+/** Schemas have one place, the Schema Workbench, and benchmarks their own page (spec schema-workbench-a, "One workbench"). Definitions with
+ * its two tabs, the Schema Studio and Plan Indicators led there before. A draft or a theme in the query is for `New schema`. */
+function schemasMoved(path: string, query: string): string | null {
+  const [, head, second, ...rest] = path.split("/");
+  const old = head === "definitions" || (head === "transition" && (second === "schemas" || second === "indicators"));
+  if (!old) return null;
+  const kept = head === "definitions" ? rest.map((p) => `/${p}`).join("") : "";
+  if (second === "benchmarks") return `#/transition/benchmarks${kept}${query}`;
+  return `#/transition/workbench${kept || (/[?&](draft|theme)=/.test(query) ? "/new" : "")}${query}`;
+}
 
-function portfolioMonitoringMoved(path: string): string | null {
-  const [, root, sub] = path.split("/");
-  return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
+/** The pages of the Data Hub before spec data-hub, decision 37. Both searches are the Data Library's, with what was searched for. */
+function dataHubMoved(path: string, query: string): string | null {
+  const root = path.split("/")[1];
+  if (root === "issues") return "#/dataHub";
+  if (root === "outputs") return "#/library?kind=results";
+  if (root !== "search" && root !== "smartSearch") return null;
+  const q = new URLSearchParams(query).get("q");
+  return `#/library${q ? `?${new URLSearchParams({ q })}` : ""}`;
+}
+
+const PORTFOLIO_MONITORING: Record<string, string> = {
+  holdings: "#/feeds/load/holdings",
+  monitoring: "#/portfolios/alerts",
+  analytics: "#/portfolios/all/overview",
+  ask: "#/portfolios/all/overview",
+  emissions: "#/portfolios/all/emissions",
+  profiles: "#/companies",
+};
+
+/** The old pages of the Portfolios area (spec portfolios-workspace, "Redirects"). `#/portfolios` once filtered by a saved group. */
+function portfoliosMoved(path: string, query: string): string | null {
+  const [, root, first, second] = path.split("/");
+  if (root === "portfolio-monitoring") return PORTFOLIO_MONITORING[first] ?? "#/portfolios";
+  if (root !== "portfolios") return null;
+  if (first === "load" && !second) return PORTFOLIO_MONITORING.holdings;
+  if (second === "climate") return `#/portfolios/${first}/emissions${query}`;
+  return !first && query ? "#/portfolios" : null;
 }
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
- * only the walkthrough keeps it, and the Agent's modes drop it. */
+ * the walkthrough and the schemas keep it, and the Agent's modes drop it. */
 export function redirectHash(full: string): string | null {
   const q = full.indexOf("?");
   const [hash, query] = q < 0 ? [full, ""] : [full.slice(0, q), full.slice(q)];
@@ -123,8 +176,12 @@ export function redirectHash(full: string): string | null {
   if (company) return company;
   const themeLab = themeLabMoved(hash);
   if (themeLab) return themeLab;
-  const portfolios = portfolioMonitoringMoved(hash);
+  const schemas = schemasMoved(hash, query);
+  if (schemas) return schemas;
+  const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
+  const dataHub = dataHubMoved(hash, query);
+  if (dataHub) return dataHub;
   const review = reviewMoved(hash);
   if (review) return review;
   const agentMode = agentModeMoved(hash);

@@ -1,4 +1,4 @@
-"""Vote recommendation sign-off (spec stewardiq-stewardos V1..V6): one ballot item evaluated by two analysts and two
+"""Vote recommendation sign-off (spec stewardiq-stewardos V1..V6, home-inbox-tasks V7): one ballot item evaluated by two analysts and two
 approvers, with overrides, rejections and approvals. Pure functions, no database: the model plays the vote store, which
 writes one audit event for each step that changed the row (`vote_store.evaluate_meeting` and `vote_store.act`)."""
 
@@ -21,7 +21,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/stewardship/voting.py", "arp/domains/stewardiq/vote_workflow.py")
-SYNC = "10c0197"
+SYNC = "972682d5"
 
 NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
 PEOPLE = {"A": "analyst", "B": "analyst", "C": "approver", "D": "approver"}
@@ -80,6 +80,29 @@ class VoteRecommendationMachine(RuleBasedStateMachine):
         except (wf.VoteRefused, ApprovalRefused):
             return
         self._event("reject_override", who, before)
+        self.changes += 1
+
+    @rule(who=st.sampled_from(sorted(PEOPLE)))
+    def withdraw(self, who):
+        before = self.rec
+        try:
+            self.rec = wf.withdraw_override(before, who, NOW)
+        except wf.VoteRefused:
+            return
+        assert before["override_by"] == who or "V7" in KNOWN_BROKEN, f"V7: {who} withdrew the override of {before['override_by']}"
+        self._event("withdraw", who, before)
+        self.changes += 1
+
+    @rule(who=st.sampled_from(sorted(PEOPLE)))
+    def reopen(self, who):
+        before, last = self.rec, self.events[-1]
+        try:
+            self.rec = wf.reopen_override(before, last, who, NOW)
+        except wf.VoteRefused:
+            return
+        assert (last["action"], last["actor"]) == ("reject_override", who) or "V7" in KNOWN_BROKEN, "V7: reopened something else than one's own rejection"
+        assert wf.row_json(self.rec) == last["before"] or "V7" in KNOWN_BROKEN, "V7: a reopen did not restore the row before the rejection"
+        self._event("reopen", who, before)
         self.changes += 1
 
     @rule(who=st.sampled_from(sorted(PEOPLE)))

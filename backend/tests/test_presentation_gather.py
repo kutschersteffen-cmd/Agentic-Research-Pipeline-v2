@@ -106,6 +106,11 @@ def test_a_bare_list_and_non_scalar_siblings_add_no_note():  # AC-37, AC-45
     assert _add([{"a": 1}]).notes == [] and _add({"rows": [{"a": 1}], "provenance": {}}).notes == []
 
 
+def test_a_provenance_column_is_not_a_dataset_column():  # S2-07: it was raw JSON handed to the storyline model
+    g = _add([{"key": "Financials", "value": 12.5, "provenance": {"trust_floor": "accepted", "as_of": "2026-11-02"}}])
+    assert list(g.datasets[0].rows[0]) == ["key", "value"]
+
+
 def test_rows_key_wins_over_an_earlier_list():
     g = _add({"other": [{"z": 1}], "rows": [{"a": 1}]})
     assert list(g.datasets[0].rows[0]) == ["a"]
@@ -134,7 +139,23 @@ async def test_read_args_are_resolved_before_the_read_runs(fake_llm, monkeypatch
     monkeypatch.setattr(sandbox, "call_capability", fake)
     plan = _plan(("query_facts", {"company_ids": ["RWE"], "field_ids": ["x"]}))
     request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
-    assert seen == [["c-uuid"]] and [d.dataset_id for d in request.datasets] == ["query_facts_1"]
+    assert seen == [["c-uuid"]] and [(d.dataset_id, d.name) for d in request.datasets] == [("query_facts_1", "ARP company data")]
+
+
+async def test_a_deck_by_company_gets_names_instead_of_ids(fake_llm, monkeypatch):
+    seen = []
+
+    async def fake(capability_id, model, principal):
+        seen.append(model.include_names)
+        return {"value": 100.0, "groups": [{"key": "c-uuid", "label": "SAP", "value": 11.8}, {"key": "Energy", "label": None, "value": 5.0}]}
+
+    monkeypatch.setattr(gather_mod, "resolve_read_args", lambda capability_id, args, principal: args)
+    monkeypatch.setattr(sandbox, "call_capability", fake)
+    plan = _plan(("aggregate_holdings", {"metric_id": "portfolio_weight_pct", "group_by": "company_id"}))
+    request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
+    [data] = request.datasets
+    assert seen == [True] and "SAP" in str(data.rows) and "c-uuid" not in str(data.rows) and "Energy" in str(data.rows)
+    assert "value: 100.0" in request.qualitative_notes
 
 
 async def test_a_name_that_matches_nothing_is_a_note(fake_llm, fake_reads, monkeypatch):  # AC-40

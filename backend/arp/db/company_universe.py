@@ -4,6 +4,7 @@ slice 4: `arp db companies export-universe` and `filings-coverage`)."""
 from __future__ import annotations
 
 import csv
+import re
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
@@ -13,6 +14,9 @@ from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db import postgres_models as pm
+from arp.db.companies import company_for_ref, normalise_identifier
+from arp.db.models import IdScheme
+from arp.schemas.common import CompanyRef
 
 UNIVERSE_COLUMNS = ("company_id", "entity_id", "name", "ticker", "cik", "lei", "isin", "country", "sector")
 ANNUAL_DOC_TYPES = ("10-K", "20-F", "40-F", "annual_report", "esef")
@@ -44,6 +48,34 @@ def identifiers(session: Session, company_ids: list) -> dict[tuple, str]:
         .where(m.CompanyIdentifier.company_id.in_(company_ids), m.CompanyIdentifier.valid_to.is_(None))
         .order_by(m.CompanyIdentifier.value.desc()))
     return {(cid, scheme): value for cid, scheme, value in rows}  # later rows win, so the smallest value stays
+
+
+def _is_same(ref: CompanyRef, name: str, registry: dict[str, str | None]) -> bool:
+    """False when the row's short id led to another company: `san, Banco Santander` is not Sanofi, registered as SAN. A
+    CIK or LEI decides, never an ISIN: share classes have their own, and a saved run puts a row's ISIN on the company
+    its id led to. Without either, the names must start alike."""
+    for field, held in registry.items():
+        if held and (given := getattr(ref, field)):
+            return normalise_identifier(IdScheme[field.upper()], given) == held
+    return bool(ref.entity_id) or ref.company_id.startswith("isin_") or _first_word(ref.name) == _first_word(name)
+
+
+def _first_word(name: str) -> str | None:
+    return next((w for w in re.findall(r"\w+", name.casefold()) if w != "the"), None)
+
+
+def with_registry_ids(session: Session, companies: list[CompanyRef]) -> list[CompanyRef]:
+    """The companies with the CIK, LEI and ISIN the registry holds filled in where the list gave none: the sources find
+    a company's filings by them. Never the ticker, which on a foreign exchange can be another company's, and nothing at
+    all from a registry company that only shares the row's id."""
+    registered = [company_for_ref(session, c) for c in companies]
+    known = [r for r in registered if r]
+    ids = identifiers(session, known)
+    names = dict(session.execute(select(m.Company.id, m.Company.name).where(m.Company.id.in_(known))).all())
+    registered = [r if r and _is_same(c, names[r], {f: ids.get((r, f.upper())) for f in ("cik", "lei")}) else None
+                  for c, r in zip(companies, registered, strict=True)]
+    return [c.model_copy(update={f: ids[r, f.upper()] for f in ("cik", "lei", "isin") if not getattr(c, f) and (r, f.upper()) in ids})
+            for c, r in zip(companies, registered, strict=True)]
 
 
 def write_universe(session: Session, portfolio_id: str, out: Path) -> int:

@@ -8,6 +8,7 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 
+from arp.core.whole_numbers import widen_to_whole_numbers
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument, TableRef
 
 _WS_RE = re.compile(r"\s+")
@@ -302,16 +303,16 @@ def ground_citations(
             "char_start": None, "char_end": None, "match_method": None, "match_score": None, "table_ref": None,
         }
         if match and doc:
+            start, end = widen_to_whole_numbers(doc.full_text, match.char_start, match.char_end)
             update["company_id"] = doc.company_id
             update["source_filename"] = Path(doc.local_path).name if doc.local_path else None
             update["source_url"] = None if doc.local_path else doc.source_url
             update["page"] = _page_for_offset(doc.page_breaks, match.char_start)
             update["sheet"] = _sheet_for_offset(doc.full_text, match.char_start)
-            update["table_ref"] = _table_ref_for_offset(doc, match.char_start, match.char_end)
+            update["table_ref"] = _table_ref_for_offset(doc, start, end)
             update.update(
                 content_key=doc.content_key, parser_version=doc.parser_version,
-                span_text=doc.full_text[match.char_start : match.char_end],
-                char_start=match.char_start, char_end=match.char_end,
+                span_text=doc.full_text[start:end], char_start=start, char_end=end,
                 match_method=match.method, match_score=match.score,
             )
             if passages is not None:

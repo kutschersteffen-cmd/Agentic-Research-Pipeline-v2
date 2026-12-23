@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { DataHubHead } from "../components/DataHubHead";
 import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
 import { ConfidenceBadge } from "../components/ConfidenceBadge";
 import { ExtractionResultsTable, FieldDetail } from "../components/ExtractionResults";
 import { useSourcePanel } from "../components/SourceSplit";
-import { isTrialRun } from "../lib/runs";
+import { isTrialRun, when } from "../lib/runs";
 import type {
   CachedDocumentDetail,
   CachedDocumentRow,
@@ -17,13 +18,18 @@ import type {
   ReviewStates,
   RunManifest,
 } from "../types";
+import { docTypeLabel } from "../lib/argusFlow";
 import { recordFieldNames } from "../lib/corrections";
+import { companyIdText } from "../lib/fieldNames";
 import { activatable } from "../lib/activatable";
 import { RowToggle } from "../components/RowToggle";
 import { useMe } from "../lib/reviewer";
 import { SignedInAs } from "../components/SignedInAs";
 import { rowWalkthroughHref } from "../lib/walkthrough";
 import { passageLabel, passageSummary } from "../lib/passages";
+
+/** What read the file, out of the list of tools a parser version names: "docling 2.140.0". The whole list is the cell's tooltip. */
+const parserName = (version: string) => (/\b(docling|esef|trafilatura)=([\d.]+)/.exec(version)?.slice(1, 3).join(" ")) ?? version;
 
 const SUB_TABS = [
   { id: "results", label: "Run results" },
@@ -36,7 +42,7 @@ export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof S
 
   return (
     <div className="page scr-page scr-flat">
-      <DataHubHead title={initialTab === "parsed" ? "Docs page" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
+      <DataHubHead title={initialTab === "parsed" ? "Documents" : "Data Library"} lead="Browse every stored extraction result and every cached document text, across all companies and runs." />
       <nav className="sub-nav">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} aria-pressed={t.id === sub} onClick={() => setSub(t.id)}>
@@ -54,7 +60,8 @@ export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof S
 // --- Run results: pick any past extraction run and view it -----------------
 
 function RunResultsView() {
-  const [runs, setRuns] = useState<RunManifest[]>([]);
+  const [listed, setRuns] = useState<RunManifest[] | null>(null);
+  const runs = listed ?? [];
   const [runId, setRunId] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const reviewer = useMe()?.name ?? "";
@@ -105,12 +112,12 @@ function RunResultsView() {
             <option value="">Select a run...</option>
             {runs.map((r) => (
               <option key={r.run_id} value={r.run_id}>
-                {r.run_id} — {new Date(r.created_at).toLocaleString()} ({r.completed_count}/{r.company_count} companies){isTrialRun(r) ? " · trial" : ""}
+                {r.run_id} — {when(r.created_at)} ({r.completed_count}/{r.company_count} companies){isTrialRun(r) ? " · trial" : ""}
               </option>
             ))}
           </select>
         </label>
-        {runs.length === 0 && <p className="muted">No extraction runs recorded yet.</p>}
+        {listed?.length === 0 && <p className="muted">No extraction runs recorded yet.</p>}
         {runId && (
           <div className="toolbar">
             <button onClick={() => loadResults()}>Refresh</button>
@@ -241,7 +248,7 @@ function CompanyResultsView() {
             const names = recordFieldNames(r);
             return (
               <section className="card" key={r.run_id}>
-                <h2>Run {r.run_id} — {new Date(r.generated_at).toLocaleString()}</h2>
+                <h2>Run {r.run_id} — {when(r.generated_at)}</h2>
                 <p>
                   <ConfidenceBadge value={r.overall_confidence} /> {r.needs_review && <span className="badge badge-low">needs review</span>}
                 </p>
@@ -293,7 +300,14 @@ function PassageList({ cut, text, rawUrl }: { cut: DocumentPassages; text: strin
   );
 }
 
+/** The names stored with the extraction and theme runs, by company id. */
+async function storedCompanyNames(): Promise<Map<string, string>> {
+  const lists = (await Promise.all(["theme", "extraction"].map((t) => api.listKnownCompanies(t)))) as { companies: CompanyDirectoryEntry[] }[];
+  return new Map(lists.flatMap((l) => l.companies).flatMap((c): [string, string][] => (c.name ? [[c.company_id, c.name]] : [])));
+}
+
 function ParsedDocumentsView() {
+  const names = useQuery({ queryKey: ["stored-company-names"], queryFn: storedCompanyNames }).data;
   const [rows, setRows] = useState<CachedDocumentRow[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -348,7 +362,7 @@ function ParsedDocumentsView() {
 
       <section className="card">
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table phone-rows">
             <thead>
               <tr>
                 <th>Company</th>
@@ -363,12 +377,12 @@ function ParsedDocumentsView() {
               {rows.map((row) => (
                 <Fragment key={row.id}>
                   <tr className="clickable-row" {...activatable(() => toggleExpand(row))} tabIndex={-1}>
-                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ?? <span className="muted">unregistered</span>}</td>
-                    <td>{row.doc_type ?? "—"}</td>
+                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ? <span title={row.company_id}>{names?.get(row.company_id) ?? companyIdText(row.company_id)}</span> : <span className="muted">unregistered</span>}</td>
+                    <td>{row.doc_type ? docTypeLabel(row.doc_type) : "—"}</td>
                     <td>{row.title ?? "—"}</td>
-                    <td>{row.char_len.toLocaleString()} chars</td>
-                    <td>{row.parser_version}</td>
-                    <td>{new Date(row.created_at).toLocaleString()}</td>
+                    <td data-wide>{row.char_len.toLocaleString()} chars</td>
+                    <td data-wide title={row.parser_version}>{parserName(row.parser_version)}</td>
+                    <td>{when(row.created_at)}</td>
                   </tr>
                   {expandedId === row.id && (
                     <tr>
@@ -393,7 +407,7 @@ function ParsedDocumentsView() {
                           </div>
                         )}
                         {detail === null ? (
-                          <p className="muted">Loading...</p>
+                          <p className="muted loading">Loading...</p>
                         ) : showPassages && passages ? (
                           <PassageList
                             cut={passages}
@@ -416,13 +430,13 @@ function ParsedDocumentsView() {
         </div>
         {rows.length === 0 && <p className="muted">No cached documents yet.</p>}
         <div className="toolbar">
-          <button onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
+          <button className="secondary" onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))} disabled={offset === 0}>
             Prev
           </button>
           <span className="muted">
             {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} of {total}
           </span>
-          <button onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
+          <button className="secondary" onClick={() => setOffset(offset + PAGE_SIZE)} disabled={offset + PAGE_SIZE >= total}>
             Next
           </button>
         </div>

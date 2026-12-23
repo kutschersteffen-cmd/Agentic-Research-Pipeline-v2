@@ -25,6 +25,10 @@ class PlanNotReplannable(NotConfigured):
     pass
 
 
+class PlanNotRevisable(NotConfigured):
+    """Only a draft can be changed in words, at the version the change was written for."""
+
+
 class TemplateNotFound(LookupError):
     pass
 
@@ -63,6 +67,12 @@ def _with_sources(s: Session, rows: list[dict[str, Any]]) -> list[dict[str, Any]
 
 def _usd(amount: float) -> Decimal:
     return Decimal(repr(amount))  # repr: the float round-trips exactly, so sums stay decimal
+
+
+def _drop_calls(s: Session, plan_id: str, keep: int) -> None:
+    """Drops the stored calls of a plan whose steps change, except the done ones of its first `keep` steps."""
+    s.execute(delete(ResearchPlanCall).where(
+        ResearchPlanCall.plan_id == plan_id, or_(ResearchPlanCall.seq > keep, ResearchPlanCall.status != "done")))
 
 
 class PlanStore:
@@ -123,9 +133,24 @@ class PlanStore:
         self._set(plan_id, script=script, dry_run=steps, status="draft", approved_by=None, approved_at=None,
                   version=(plan["version"] or 1) + 1)
         with Session(self.engine) as s, s.begin():
-            s.execute(delete(ResearchPlanCall).where(
-                ResearchPlanCall.plan_id == plan_id,
-                or_(ResearchPlanCall.seq > keep, ResearchPlanCall.status != "done")))
+            _drop_calls(s, plan_id, keep)
+
+    def revise(self, plan_id: str, version: int, script: str, instruction: str, user: str | None = None,
+               check: StepCheck | None = None) -> None:
+        """The steps a person asked for in words, on a draft still at `version`; it stays a draft. The old steps are filed with
+        the instruction under `previous_scripts`. Raises ValueError when the steps are rejected, PlanNotRevisable otherwise."""
+        plan = self.get(plan_id)
+        keep = plan["previous_scripts"][-1].get("kept", 0) if plan["previous_scripts"] else 0
+        steps = plan_spec.dry_run(script, check, plan_spec.steps_of(plan["script"])[:keep] if keep else None)
+        with Session(self.engine) as s, s.begin():
+            row = s.get(ResearchPlan, plan_id, with_for_update=True)
+            if row.status != "draft" or (row.version or 1) != version:  # changed while the planner ran
+                raise PlanNotRevisable("the plan has changed meanwhile; look at its steps again")
+            _drop_calls(s, plan_id, keep)
+            row.previous_scripts = [*(row.previous_scripts or []), {
+                "version": version, "script": row.script, "error": None, "kept": keep, "instruction": instruction,
+                "replanned_at": datetime.now(UTC).isoformat(), "replanned_by": user}]
+            row.script, row.dry_run, row.version = script, steps, version + 1
 
     def replan(self, plan_id: str, script: str, user: str | None = None, check: StepCheck | None = None) -> None:
         """Replace a failed plan with its done steps (kept as they are) followed by the steps in `script`, the new

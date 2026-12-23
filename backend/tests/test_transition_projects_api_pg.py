@@ -102,6 +102,19 @@ def test_new_criterion_is_proposed(api):  # AC-11
     assert (crit["status"], crit["criterion"]) == ("ratified", "Storage")
 
 
+def test_a_custom_project_starts_with_the_bundled_criteria(api):
+    pid = api.as_(ANALYST).post("/api/transition-projects", json={"name": "Custom", "theme": "custom"}).json()["project_id"]
+    criteria = api.get(f"/api/transition-projects/{pid}/barriers/matrix").json()["criteria"]
+    assert len([c for c in criteria if c["status"] == "bundled"]) == 35
+    assert next(c for c in criteria if c["code"] == "STL-D1")["pillar"] == "Demand & Economics"
+
+
+def test_criterion_codes_may_name_the_economics_pillar(api):
+    pid = api.as_(ANALYST).post("/api/transition-projects", json={"name": "Custom", "theme": "custom"}).json()["project_id"]
+    body = {"code": "ACX-E1", "sector": "Steel", "category": "economics", "criterion": "x", "pillar": "economics"}
+    assert api.post(f"/api/transition-projects/{pid}/barriers/criteria", json=body).status_code == 201
+
+
 def test_pathway_propose_ratify(api):  # AC-12 to AC-14
     def power():
         return next(p for p in api.get(BASE + "/pathways").json() if p["sector"] == "Power & Utilities")
@@ -139,40 +152,7 @@ def test_custom_indicator_lifecycle(api):  # D20: ratified with no bundled entry
 YES_NO = {"type": "yes_no"}
 
 
-def _scorecard(weights=(60, 40)):
-    return {"name": "SC", "groups": [
-        {"id": f"G{n}", "weight": w, "indicators": [{"id": f"i{n}", "rule": YES_NO}]} for n, w in enumerate(weights, 1)]}
-
-
-def test_scorecard_versions(api):  # D10
-    res = api.as_(ANALYST).post(BASE + "/scorecards", json=_scorecard())
-    assert res.status_code == 201
-    sid = res.json()["id"]
-    assert api.put(f"{BASE}/scorecards/{sid}/versions/1", json=_scorecard((50, 50))).status_code == 200
-    assert api.post(f"{BASE}/scorecards/{sid}/versions/1/ratify").json() == FORBIDDEN
-    assert api.as_(APPROVER).post(f"{BASE}/scorecards/{sid}/versions/1/ratify").status_code == 200
-    res = api.as_(ANALYST).put(f"{BASE}/scorecards/{sid}/versions/1", json=_scorecard())
-    assert (res.status_code, res.json()) == (409, {"detail": "scorecard version 1 is ratified"})
-    assert api.post(f"{BASE}/scorecards/{sid}/versions").status_code == 201
-    got = api.get(f"{BASE}/scorecards/{sid}").json()
-    assert [(v["version"], v["status"]) for v in got["versions"]] == [(1, "ratified"), (2, "draft")]
-    assert [g["weight"] for g in got["versions"][1]["definition"]["groups"]] == [50, 50]
-    assert [s["id"] for s in api.get(BASE + "/scorecards").json()] == [sid]
-
-
-@pytest.mark.parametrize("body", [
-    _scorecard((60, 35)),
-    {"groups": [{"id": "G", "weight": 100, "indicators": [{"id": "c", "rule": {"type": "conditional",
-                                                                              "ast": {"eval": "1"}}}]}]},
-])
-def test_bad_scorecards_are_422(api, body):  # AC-22, AC-29
-    res = api.as_(ANALYST).post(BASE + "/scorecards", json=body)
-    assert res.status_code == 422
-    if body["groups"][0].get("weight") == 60:
-        assert res.json() == {"detail": "group weights sum to 95, must be 100"}
-
-
-def test_preview_reads_stored_company_inputs(api):  # D21, D22
+def test_inputs_save_and_normalise_the_region(api):  # D21
     inputs = {"company": "Gamma", "sector": "Power & Utilities", "region": "European Union",
               "indicators": {"i1": "YES"}, "levers": [{"name": "Wind", "status": "Pilot", "region": "EU",
                                                        "promised_abatement_share": 40}],
@@ -180,11 +160,15 @@ def test_preview_reads_stored_company_inputs(api):  # D21, D22
     res = api.as_(ANALYST).put(BASE + "/companies/iss_1/inputs", json=inputs)
     assert res.status_code == 200 and res.json()["levers"][0]["region"] == "European Union"
     assert res.json()["origin"] == "analyst_assessment"
-    body = {"scorecard": {"groups": [{"id": "G1", "weight": 100, "indicators": [{"id": "i1", "rule": YES_NO}]}]},
-            "values": {"iss_1": {"i1": "YES"}, "other": {"i1": "NO"}}}
-    out = api.post(BASE + "/scorecards/preview", json=body).json()["companies"]
-    assert out["iss_1"]["composite"] == 100.0
-    assert (out["iss_1"]["letter_rating"], out["iss_1"]["provisional"], out["iss_1"]["tags"]) == (
-        "BB", True, ["walk_talk_divergence"])
-    assert (out["other"]["letter_rating"], out["other"]["stewardiq_grade"]) == ("CCC", "F")
     assert api.put(BASE + "/companies/iss_1/inputs", json={"region": "Mars"}).status_code == 422
+
+
+@pytest.mark.parametrize(("method", "path"), [
+    ("get", "/scorecards"), ("post", "/scorecards"), ("post", "/scorecards/preview"), ("get", "/scorecards/sc_1"),
+    ("post", "/scorecards/sc_1/versions"), ("put", "/scorecards/sc_1/versions/1"), ("post", "/scorecards/sc_1/versions/1/ratify"),
+    ("post", "/assessments"), ("get", "/assessments"), ("get", "/assessments/a_1"), ("post", "/assessments/a_1/overrides"),
+    ("post", "/assessments/a_1/overrides/o_1/ratify"), ("get", "/assessments/a_1/export.csv"),
+    ("post", "/assessments/a_1/handoff/stewardship-grades"), ("post", "/assessments/a_1/handoff/stewardship-programme"),
+])
+def test_the_scorecard_and_assessment_paths_are_gone(api, method, path):  # AC-24 (one-verdict-engine)
+    assert getattr(api.as_(ANALYST), method)(BASE + path).status_code == 404

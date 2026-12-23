@@ -16,7 +16,7 @@ from arp.domains.rd_lab.universe_companies import country_region
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace
 from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import HolderConfig, Holding, Portfolio, SecurityRef, SecurityResolution
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
 
 def _holding(holder_id: str, security_id: str, kind: str = "portfolio") -> Holding:
@@ -26,13 +26,13 @@ def _holding(holder_id: str, security_id: str, kind: str = "portfolio") -> Holdi
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, pg):
     universes = tmp_path / "_universes"
     universes.mkdir()
     (universes / "hydrogen.json").write_text(
         json.dumps([{"company_id": "u1", "name": "Nel", "country": "NO", "sector": "Industrials"}]), encoding="utf-8"
     )
-    store = PortfolioStore(tmp_path / "portfolios")
+    store = PostgresPortfolioStore(pg)
     for company in (
         CompanyRef(company_id="c1", name="Siemens Energy", country="DE", sector="Industrials"),
         CompanyRef(company_id="c2", name="Plug Power", country="US", sector="Industrials"),
@@ -40,12 +40,14 @@ def client(tmp_path):
         store.save_company(company)
     for sec_id, name, company_id in (("s1", "Siemens Energy", "c1"), ("s2", "Plug Power", "c2"), ("s3", "Cash", None)):
         store.save_security(SecurityRef(security_id=sec_id, name=name, asset_class="equity", currency="EUR", company_id=company_id))
+    store.save_company(CompanyRef(company_id="isin__CURRENCYUSD", name="US DOLLAR", country="US"))  # a fund's cash line, as the import writes it
+    store.save_security(SecurityRef(security_id="_CURRENCYUSD", name="US DOLLAR", asset_class="cash", currency="USD", company_id="isin__CURRENCYUSD"))
     store.save_resolution(SecurityResolution(security_id="s2", company_id="c2", confidence=1.0))
     store.save_holder(HolderConfig(holder_id="p1", kind="portfolio", name="P1"))
     store.save_holder(HolderConfig(holder_id="idx", kind="index", name="Index"))
     store.save_portfolio(Portfolio(portfolio_id="p1", name="P1"))
     store.save_portfolio(Portfolio(portfolio_id="p2", name="P2"))
-    store.save_snapshot("p1", "2026-12-01", [_holding("p1", "s1"), _holding("p1", "s2"), _holding("p1", "s3")])
+    store.save_snapshot("p1", "2026-12-01", [_holding("p1", "s1"), _holding("p1", "s2"), _holding("p1", "s3"), _holding("p1", "_CURRENCYUSD")])
     store.save_snapshot("p2", "2026-12-01", [_holding("p2", "s2")])
     store.save_snapshot("idx", "2026-12-01", [_holding("idx", "s1", kind="index")], kind="index")
 

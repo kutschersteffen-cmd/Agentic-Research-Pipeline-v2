@@ -15,13 +15,13 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
     <aside className="wb-list" aria-label="Companies" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2>Companies</h2>
       <ul>
-        <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}>All companies{count.data != null && <span className="wb-count-text"> {count.data}</span>}</a></li>
+        <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}>All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
       </ul>
       <h3>My coverage</h3>
       {groups.loaded && !groups.coverage && (
         <>
           <p className="wb-list-note">No coverage group yet.</p>
-          <button type="button" className="wb-list-action" disabled={groups.create.isPending} onClick={() => groups.create.mutate()}>Create</button>
+          <button type="button" className="wb-list-action" disabled={groups.create.isPending} aria-busy={groups.create.isPending} onClick={() => groups.create.mutate()}>Create</button>
           {groups.create.isError && <p className="error-text" role="alert">{groups.create.error.message}</p>}
         </>
       )}

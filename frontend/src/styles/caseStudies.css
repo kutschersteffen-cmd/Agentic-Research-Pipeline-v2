@@ -1,0 +1,45 @@
+/* The case studies under Reports (spec engagement-desk, slice 7); the frame, the list and the sections are those of desk.css. Amber only
+   where a person must act: a gap, a problem, a text the record has moved away from. */
+.cs-table input[type="checkbox"], .cs-check input { width: 18px; height: 18px; min-height: 0; margin: 0; }
+.cs-check { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; }
+.cs-collection { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; font-size: 14px; }
+.cs-collection label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.page.dk-page .cs-collection select { width: auto; }
+.cs-collection p { margin: 0; }
+
+.cs-page { max-width: 760px; }
+.cs-page h3 { margin: 0 0 4px; color: var(--arp-ink2); font: 500 13px/1.4 var(--font-sans); }
+.cs-part { width: 100%; min-width: 0; }
+.cs-text { white-space: pre-wrap; }
+.cs-part textarea { width: 100%; }
+.cs-count { display: block; font-size: 13px; }
+.cs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cs-hint { flex-basis: 100%; margin: 0; font-size: 13px; }
+.cs-gap { color: var(--arp-amber); overflow-wrap: anywhere; }
+.cs-gap a { color: inherit; text-decoration: underline; }
+div.cs-gap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.cs-timeline { width: 100%; margin: 0; padding: 0; list-style: none; }
+.cs-timeline li { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; padding: 6px 8px; }
+.cs-timeline li[data-new] { background: var(--arp-sel); }
+.cs-timeline li p { color: var(--arp-ink2); }
+
+.cs-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 12px; margin: 0; }
+.cs-figures dt { color: var(--arp-ink2); font-size: 13px; }
+.cs-figures dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.cs-figures dd .muted { display: block; font-weight: 400; font-size: 13px; }
+
+.cs-panel ul { margin: 4px 0 0; padding-left: 18px; }
+.cs-versions { margin: 6px 0 0; padding: 0; list-style: none; }
+.dk-profile .cs-versions button { display: block; width: 100%; min-height: 0; margin: 0; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
+.dk-profile .cs-versions button:hover { background: var(--arp-hover); }
+.dk-profile .cs-versions button[aria-current] { background: var(--arp-sel); }
+.cs-versions b { font-weight: 500; }
+
+/* The rows of the list stack on a phone (desk.css); the tick stands left of all their lines. */
+@media (max-width: 759px) {
+  .cs-table.dk-table:not(.dk-check) tr { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .cs-table td:first-child { grid-row: 1 / 6; }
+  .cs-table.dk-table td:is(:nth-child(2), .dk-of, :last-child) { grid-column: 2 / -1; }
+  .cs-table td:is(:nth-child(4), :nth-child(6)) { grid-column: 2; }
+  .cs-table td:nth-child(7)::before { content: "Version "; }
+}

@@ -1,0 +1,524 @@
+{
+ "schema_id": "sch_facts_cement",
+ "name": "Cement facts",
+ "description": "Emissions, climate targets, production and decarbonisation projects of a cement company, one entry per object the reports name.",
+ "sector_codes": [
+  "2394"
+ ],
+ "doc_types": [
+  "sustainability_report",
+  "annual_report",
+  "10-K",
+  "transition_plan"
+ ],
+ "object_types": [
+  {
+   "type_id": "emissions",
+   "name": "Emissions",
+   "standard_refs": [
+    "ESRS E1-6"
+   ],
+   "dated": true,
+   "description": "One object is the group, or one named part of it (segment, region, country, site, product line), whose greenhouse gas emissions the report states. Name it as printed; name the group's own figures after the company.",
+   "search_queries": [
+    "Scope 1 emissions gross net CO2 million tonnes",
+    "specific CO2 emissions per tonne of cementitious material",
+    "Scope 2 emissions location-based market-based",
+    "Scope 3 emissions total categories",
+    "greenhouse gas emissions table by group area"
+   ],
+   "counter_queries": [
+    "emissions are not reported",
+    "Scope 3 emissions are not disclosed"
+   ],
+   "features": [
+    {
+     "id": "fc_scope1_t",
+     "name": "Scope 1 emissions",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Direct greenhouse gas emissions of the object in the year (GHG Protocol Scope 1; ESRS E1-6).",
+     "not_to_use": "A target or forecast, an intensity per tonne of product, captured CO2, or a change against another year.",
+     "keywords": [
+      "Scope 1",
+      "direct CO2 emissions",
+      "direct emissions"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "net": [
+       "gross",
+       "net"
+      ],
+      "gas": [
+       "co2",
+       "co2e"
+      ]
+     }
+    },
+    {
+     "id": "fc_scope2_t",
+     "name": "Scope 2 emissions",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Indirect emissions from purchased electricity, heat, steam and cooling in the year (GHG Protocol Scope 2; ESRS E1-6).",
+     "not_to_use": "The sum of Scope 1 and 2, a target or forecast, or an intensity.",
+     "keywords": [
+      "Scope 2",
+      "indirect emissions",
+      "purchased electricity"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "s2": [
+       "location",
+       "market"
+      ]
+     }
+    },
+    {
+     "id": "fc_scope3_t",
+     "name": "Scope 3 emissions",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Total indirect emissions of the value chain in the year (GHG Protocol Scope 3; ESRS E1-6).",
+     "not_to_use": "One Scope 3 category alone, a target or forecast, or an intensity.",
+     "keywords": [
+      "Scope 3",
+      "value chain emissions"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "fc_scope1_intensity",
+     "name": "Scope 1 emissions per tonne of product",
+     "type": "number",
+     "unit": "tCO2e/t",
+     "definition": "Direct CO2 emissions per tonne of product in the year (GCCA Sustainability Guidelines, specific CO2 emissions).",
+     "not_to_use": "A target or forecast, or an intensity that includes Scope 2 or 3.",
+     "keywords": [
+      "specific CO2 emissions",
+      "kg CO2 per tonne",
+      "CO2 per tonne of cementitious"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "net": [
+       "gross",
+       "net"
+      ],
+      "gas": [
+       "co2",
+       "co2e"
+      ],
+      "per": [
+       "t_cementitious",
+       "t_cement",
+       "t_clinker"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "target",
+   "name": "Climate target",
+   "standard_refs": [
+    "ESRS E1-4"
+   ],
+   "dated": false,
+   "description": "One object is one stated target to cut greenhouse gas emissions. Name it by its scopes, its kind and its target year, for example 'Scope 1 and 2 intensity target 2030'.",
+   "search_queries": [
+    "climate targets reduce CO2 emissions by 2030",
+    "science-based target validated SBTi 1.5 degree",
+    "base year target year emission reduction percent",
+    "net zero 2050 commitment"
+   ],
+   "counter_queries": [
+    "no emission reduction target has been set"
+   ],
+   "features": [
+    {
+     "id": "fc_target_scopes",
+     "name": "Scopes the target covers",
+     "type": "enum",
+     "definition": "The emission scopes the target covers: s1, s2, s1_2 (Scope 1 and 2 together), s3, or s1_2_3 (all).",
+     "values": [
+      "s1",
+      "s2",
+      "s1_2",
+      "s3",
+      "s1_2_3"
+     ],
+     "keywords": [
+      "Scope 1",
+      "Scope 2",
+      "Scope 3"
+     ]
+    },
+    {
+     "id": "fc_target_kind",
+     "name": "Kind of target",
+     "type": "enum",
+     "definition": "absolute: a cut in tonnes emitted. intensity: a cut per tonne of product or another unit of activity (ESRS E1-4).",
+     "values": [
+      "absolute",
+      "intensity"
+     ],
+     "keywords": [
+      "absolute",
+      "intensity",
+      "per tonne",
+      "specific"
+     ]
+    },
+    {
+     "id": "fc_target_reduction_pct",
+     "name": "Reduction",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The cut the target aims for in percent of the base year. A cut is a positive number.",
+     "not_to_use": "Progress achieved so far, or a target level stated only as an amount.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "reduction",
+      "reduce",
+      "cut"
+     ],
+     "distinguish": {
+      "net": [
+       "gross",
+       "net"
+      ]
+     }
+    },
+    {
+     "id": "fc_target_base_year",
+     "name": "Base year",
+     "type": "number",
+     "definition": "The year the reduction is measured against.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "base year",
+      "baseline",
+      "compared to"
+     ]
+    },
+    {
+     "id": "fc_target_year",
+     "name": "Target year",
+     "type": "number",
+     "definition": "The year by which the target is to be reached.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "target year",
+      "by 2030",
+      "by 2050"
+     ]
+    },
+    {
+     "id": "fc_target_sbti_validated",
+     "name": "Validated by the SBTi",
+     "type": "boolean",
+     "definition": "Whether the Science Based Targets initiative has validated this target. True only when the report says validated or approved; false when it says that validation is still open or was not sought.",
+     "keywords": [
+      "SBTi",
+      "science-based",
+      "validated",
+      "approved"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "production",
+   "name": "Production",
+   "standard_refs": [],
+   "dated": true,
+   "description": "One object is the group, or one named part of it (segment, region, country, site, product line), whose cement production the report states. Name it as printed; name the group's own figures after the company.",
+   "search_queries": [
+    "clinker production million tonnes",
+    "cementitious material produced volume",
+    "clinker factor clinker-to-cement ratio",
+    "alternative fuel rate thermal substitution",
+    "specific heat consumption MJ per tonne clinker"
+   ],
+   "counter_queries": [
+    "production volumes are not disclosed"
+   ],
+   "features": [
+    {
+     "id": "fc_clinker_t",
+     "name": "Clinker produced",
+     "type": "number",
+     "unit": "t",
+     "definition": "Clinker produced in the year (GCCA Sustainability Guidelines).",
+     "not_to_use": "Clinker bought, sold or used, capacity, or cement.",
+     "keywords": [
+      "clinker production",
+      "clinker produced",
+      "clinker"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "fc_cementitious_t",
+     "name": "Cementitious material produced",
+     "type": "number",
+     "unit": "t",
+     "definition": "Cement and other cementitious products made in the year: clinker plus mineral components (GCCA Sustainability Guidelines).",
+     "not_to_use": "Sales volumes, capacity, concrete or aggregates.",
+     "keywords": [
+      "cementitious",
+      "cement production",
+      "cement produced"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "fc_clinker_factor_pct",
+     "name": "Clinker factor",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of clinker in cement or cementitious material in the year (GCCA Sustainability Guidelines). A ratio such as 0.68 is not a percentage: give it with the unit as printed.",
+     "not_to_use": "A target or forecast.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "clinker factor",
+      "clinker ratio",
+      "clinker-to-cement"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "fc_alt_fuel_pct",
+     "name": "Alternative fuel rate",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "Share of the kilns' thermal energy that comes from alternative fuels, biomass included, in the year (GCCA Sustainability Guidelines).",
+     "not_to_use": "A target or forecast, the biomass share alone, or the share of renewable electricity.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "alternative fuel",
+      "thermal substitution",
+      "substitution rate"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ]
+     }
+    },
+    {
+     "id": "fc_thermal_energy_intensity",
+     "name": "Thermal energy per tonne of product",
+     "type": "number",
+     "unit": "MWh/t",
+     "definition": "Thermal energy used per tonne of product in the year (GCCA Sustainability Guidelines, specific heat consumption).",
+     "not_to_use": "Electricity per tonne, or total energy use.",
+     "keywords": [
+      "specific heat consumption",
+      "thermal energy",
+      "MJ per tonne",
+      "heat consumption"
+     ],
+     "distinguish": {
+      "level": [
+       "group",
+       "segment",
+       "region",
+       "country",
+       "site",
+       "product"
+      ],
+      "per": [
+       "t_cementitious",
+       "t_cement",
+       "t_clinker"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "type_id": "project",
+   "name": "Decarbonisation project",
+   "standard_refs": [
+    "ESRS E1-3"
+   ],
+   "dated": false,
+   "description": "One object is one named project or plant conversion that is to cut the company's emissions, for example a carbon capture plant. Name it as the report does; without a project name use the plant's name.",
+   "search_queries": [
+    "carbon capture project plant CCS commissioning",
+    "decarbonisation project investment tonnes CO2 per year",
+    "alternative fuel installation plant investment",
+    "calcined clay clinker substitution new plant",
+    "EU Innovation Fund project start of operation"
+   ],
+   "counter_queries": [
+    "no decarbonisation projects"
+   ],
+   "features": [
+    {
+     "id": "fc_project_technology",
+     "name": "Technology",
+     "type": "enum",
+     "definition": "What cuts the emissions. ccs: capture, use or storage of CO2. alternative_fuel: other kiln fuels, biomass and hydrogen included. clinker_substitution: less clinker, calcined clay included. renewable_power: own or contracted renewable electricity. efficiency: less energy per tonne. other: anything else.",
+     "values": [
+      "ccs",
+      "alternative_fuel",
+      "clinker_substitution",
+      "renewable_power",
+      "efficiency",
+      "other"
+     ],
+     "keywords": [
+      "carbon capture",
+      "alternative fuel",
+      "calcined clay",
+      "renewable",
+      "efficiency"
+     ]
+    },
+    {
+     "id": "fc_project_status",
+     "name": "Status",
+     "type": "enum",
+     "definition": "operating: in use. building: under construction. decided: the investment decision is taken, building has not started. planned: announced, under study or waiting for a decision.",
+     "values": [
+      "operating",
+      "building",
+      "decided",
+      "planned"
+     ],
+     "keywords": [
+      "in operation",
+      "under construction",
+      "investment decision",
+      "planned"
+     ]
+    },
+    {
+     "id": "fc_project_capex",
+     "name": "Investment",
+     "type": "currency_amount",
+     "definition": "The company's stated investment in the project.",
+     "not_to_use": "Public funding alone, or the total of several projects.",
+     "keywords": [
+      "investment",
+      "capex",
+      "invest"
+     ]
+    },
+    {
+     "id": "fc_project_abatement_t",
+     "name": "CO2 cut per year",
+     "type": "number",
+     "unit": "tCO2e",
+     "definition": "Emissions the project captures or avoids per year once it runs, as the company states them. Give the unit without 'per year'.",
+     "not_to_use": "A total over the project's lifetime.",
+     "keywords": [
+      "tonnes of CO2",
+      "per year",
+      "annually",
+      "capture"
+     ]
+    },
+    {
+     "id": "fc_project_start_year",
+     "name": "Start of operation",
+     "type": "number",
+     "definition": "The year the project started or is to start operating.",
+     "not_to_use": "The year of the announcement, the decision or the start of construction.",
+     "range": [
+      1900,
+      2100
+     ],
+     "keywords": [
+      "start",
+      "commissioning",
+      "operational",
+      "in operation"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { Fragment, useEffect, useState } from "react";
 import { CompanyLink } from "./CompanyLink";
 import { api } from "../api/client";
@@ -8,7 +9,7 @@ import type { ActiveSource } from "./SourcePanel";
 import type { ExtractedField, ExtractionRecord, ReviewDecision, ReviewStates } from "../types";
 import { fieldItemKey } from "../lib/reviewKeys";
 import { correctionLine, recordFieldNames } from "../lib/corrections";
-import { failedChecks, routeLabel, valueLabel, withEditedValue } from "../lib/fieldValue";
+import { failedChecks, fxSource, routeLabel, ruleNotes, valueLabel, withEditedValue } from "../lib/fieldValue";
 import { TRIAL_TITLE } from "../lib/runs";
 import { activatable } from "../lib/activatable";
 import { RowToggle } from "./RowToggle";
@@ -25,7 +26,7 @@ const NO_MATCH = <p className="muted">No items match this filter.</p>;
 export function FieldDetail({ field, fieldNames = {}, walkthroughHref, onOpenSource }: { field: ExtractedField; fieldNames?: Record<string, string>; walkthroughHref?: string; onOpenSource: (s: ActiveSource) => void }) {
   return (
     <div className="field-detail">
-      <strong>{field.field_name}:</strong> {valueLabel(field)}{" "}
+      <strong>{fieldTitle(field.field_name)}:</strong> {valueLabel(field)}{" "}
       <ConfidenceBadge value={field.confidence} /> <GroundedBadge grounded={field.grounded} />
       {(field.period_end || field.period_start) && (
         <p className="muted">Period: {field.period_start ? `${field.period_start} to ` : "to "}{field.period_end ?? "—"}{field.basis ? ` (${field.basis})` : ""}</p>
@@ -38,7 +39,8 @@ export function FieldDetail({ field, fieldNames = {}, walkthroughHref, onOpenSou
       {failedChecks(field).map((c) => (
         <p key={c.check_id}><span className={`badge ${c.severity === "block" ? "badge-low" : "badge-mid"}`}>{c.check_id}: {c.detail}</span></p>
       ))}
-      {field.fx_rate_ref && <p className="muted">FX: {field.fx_rate_ref}</p>}
+      {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
+      {fxSource(field) && <p className="muted">FX: {fxSource(field)}</p>}
       {field.corrections?.map((c, i) => <p key={i} className="muted">{correctionLine(c, (id) => fieldNames[id] ?? id)}</p>)}
       {field.verifier_notes && <p className="muted">{notesInWords(field.verifier_notes)}</p>}
       <CitationList citations={field.citations} onOpenSource={onOpenSource} />
@@ -123,7 +125,7 @@ export function ExtractionResultsTable({
             <Fragment key={r.company_id}>
               <tr className="clickable-row" {...activatable(() => onToggleExpanded(r.company_id))} tabIndex={-1}>
                 <td><RowToggle open={expanded === r.company_id} name={r.name} /><CompanyLink companyId={r.company_id} entityId={central[r.company_id]}>{r.name}</CompanyLink> {r.ticker && <span className="muted">({r.ticker})</span>}</td>
-                <td>{r.fields.map((f) => `${f.field_name}${f.period_end ? ` (${f.period_end})` : ""}=${editedText(reviewDecisions[fieldItemKey(r, f)]) ?? valueLabel(f)}`).join(", ")}</td>
+                <td>{r.fields.map((f) => `${fieldTitle(f.field_name)}${f.period_end ? ` (${f.period_end})` : ""}=${editedText(reviewDecisions[fieldItemKey(r, f)]) ?? valueLabel(f)}`).join(", ")}</td>
                 <td><ConfidenceBadge value={r.overall_confidence} /></td>
                 <td>{r.needs_review ? <ProposedTag /> : ""}</td>
               </tr>

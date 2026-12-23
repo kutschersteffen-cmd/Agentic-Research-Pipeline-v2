@@ -132,8 +132,6 @@ class ReviewRows(NamedTuple):
     """One run's review rows as the single-run readers return them; `results` is empty unless asked for."""
 
     queue: list[dict]
-    decisions: list[dict]
-    cosigns: list[dict]
     results: list[dict]
     restatements: list[dict]
     schemas: list[dict]  # the run's `schema` input: one entry, or none (asked for with `results`)
@@ -362,14 +360,15 @@ class RunStore:
             company = self._universe_company(run_id, row.get("key") or row.get("company_id"))
             s.execute(insert(RunError).values(run_id=run_id, company_id=company, error=row))
 
-    def clear_errors(self, run_id: str, keys: list[str]) -> None:
-        """Drops the error rows of these items, so a retried item no longer reads as failed while it runs again."""
-        with self._tx(run_id) as s:
-            s.execute(delete(RunError).where(RunError.run_id == run_id, RunError.error["key"].astext.in_(keys)))
-
     def read_review_queue(self, run_id: str) -> list[dict]:
         with self._tx(run_id) as s:
             return list(s.scalars(select(ReviewItem.payload).where(ReviewItem.run_id == run_id).order_by(ReviewItem.id)))
+
+    def read_queued_item(self, run_id: str, item_key: str) -> dict | None:
+        """The row `read_review_queue` ends with for this key, without reading the others."""
+        with self._tx(run_id) as s:
+            return s.scalar(select(ReviewItem.payload).where(ReviewItem.run_id == run_id, ReviewItem.item_key == item_key)
+                            .order_by(ReviewItem.id.desc()).limit(1))
 
     def append_review_item(self, run_id: str, row: dict, *, observation_id: int | None = None) -> None:
         """Requires `item_key`; re-queueing a key replaces its row. `company_id` is the company's
@@ -485,26 +484,23 @@ class RunStore:
     def read_review_rows(
         self, run_ids: list[str], *, results_for: frozenset[str] = frozenset(), slim: bool = False,
     ) -> dict[str, ReviewRows]:
-        """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results`, `read_restatements` and the `schema` input for `results_for`)
-        of many runs in four statements at most, however many runs there are. Reads in its own transaction.
+        """`read_review_queue` (and `read_results`, `read_restatements` and the `schema` input for `results_for`)
+        of many runs in two statements at most, however many runs there are. Reads in its own transaction.
         A result is cut in SQL to what review items need of it (company, name, issuer key, held documents), never the
-        fields. `slim`: a queue row is cut to what decides an item's kind, state and risk (`item_key`, `kind`, `field_id`
+        fields. `slim`: a queue row is cut to what decides an item's kind, state, risk and place (`item_key`, `kind`, `field_id`, `entered_by`
         and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them): a count needs no payloads."""
-        out = {r: ReviewRows([], [], [], [], [], []) for r in run_ids}
+        out = {r: ReviewRows([], [], [], []) for r in run_ids}
         if not run_ids:
             return out
         payload = ReviewItem.payload
         if slim:
             flags = [(k, case((payload.has_key(k), literal_column("'true'::jsonb")))) for k in ("accepted", "field", "fields", "url")]
             payload = func.jsonb_strip_nulls(func.jsonb_build_object(
-                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], *[x for f in flags for x in f],
+                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], "entered_by", payload["entered_by"], *[x for f in flags for x in f],
             ))
-        wanted = [(ReviewItem, payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
-                  (ReviewCosign, ReviewCosign.row, "cosigns")]
         with transaction(self.dsn) as s:
-            for table, column, name in wanted:
-                for run_id, value in s.execute(select(table.run_id, column).where(table.run_id.in_(run_ids)).order_by(table.id)):
-                    getattr(out[run_id], name).append(value)
+            for run_id, value in s.execute(select(ReviewItem.run_id, payload).where(ReviewItem.run_id.in_(run_ids)).order_by(ReviewItem.id)):
+                out[run_id].queue.append(value)
             if results_for:  # one statement for both, so the review list stays at a fixed number of statements
                 row = RunResult.result
                 cut = func.jsonb_strip_nulls(func.jsonb_build_object(
@@ -518,6 +514,17 @@ class RunStore:
                                  schemas.where(RunInput.run_id.in_(results_for))).subquery()
                 for run_id, kind, value, _ in s.execute(select(both).order_by(both.c.kind, both.c.id)):
                     getattr(out[run_id], kind).append(value)
+        return out
+
+    def read_decision_rows(self, run_ids: list[str]) -> dict[str, tuple[list[dict], list[dict]]]:
+        """`read_decisions` and `read_cosigns` of many runs, in two statements."""
+        out: dict[str, tuple[list[dict], list[dict]]] = {r: ([], []) for r in run_ids}
+        if not run_ids:
+            return out
+        with transaction(self.dsn) as s:
+            for n, table in enumerate((ReviewDecision, ReviewCosign)):
+                for run_id, row in s.execute(select(table.run_id, table.row).where(table.run_id.in_(run_ids)).order_by(table.id)):
+                    out[run_id][n].append(row)
         return out
 
     def read_cosigns(self, run_id: str) -> list[dict]:
@@ -754,23 +761,37 @@ class RunStore:
         with transaction(self.dsn) as s:
             return [self._manifest(r) for r in s.scalars(query)]
 
-    def content_stamps(self, run_ids: list[str]) -> dict[str, tuple]:
-        """A fingerprint per run that changes whenever a result, review item, decision or co-sign is added: a readers' cache key.
+    def content_stamps(self, run_ids: list[str], tables: tuple = (RunResult, ReviewItem, ReviewDecision, ReviewCosign)) -> dict[str, tuple]:
+        """A fingerprint per run that changes whenever a row is added to one of `tables` (results, review items, decisions, co-signs): a
+        readers' cache key. It is read from the database, so it also shows what another process added.
         Rows are never deleted. Re-queueing an item replaces its payload without a new row, so a reader that needs the
         payload itself (not the item keys) must not rely on this."""
         stamps: dict[str, list] = {r: [] for r in run_ids}
+        if not run_ids:
+            return {}
         with transaction(self.dsn) as s:
-            for table in (RunResult, ReviewItem, ReviewDecision, ReviewCosign):
+            for table in tables:
                 q = select(table.run_id, func.count(), func.max(table.id)).where(table.run_id.in_(run_ids)).group_by(table.run_id)
                 for run_id, n, newest in s.execute(q):
                     stamps[run_id].append((table.__tablename__, n, newest))
         return {r: tuple(v) for r, v in stamps.items()}
+
+    def decision_stamps(self, run_ids: list[str]) -> dict[str, tuple]:
+        """`content_stamps` of the decisions and co-signs alone. Both are insert-only: reopening an item adds a row too."""
+        return self.content_stamps(run_ids, (ReviewDecision, ReviewCosign))
 
     def find_launch_key(self, launch_key: str) -> str | None:
         """The run whose manifest `params["launch_key"]` is `launch_key` (a plan step's run), else None."""
         query = select(Run.run_id).where(Run.params["launch_key"].astext == launch_key).order_by(Run.created_at)
         with transaction(self.dsn) as s:
             return s.scalars(query).first()
+
+    def runs_decided_by(self, user_id: str) -> list[str]:
+        """The runs a person decided review items of, the one with their latest decision first."""
+        query = (select(ReviewDecision.run_id).where(ReviewDecision.row["user_id"].astext == user_id, ReviewDecision.review_item_id.is_not(None))
+                 .group_by(ReviewDecision.run_id).order_by(func.max(ReviewDecision.id).desc()))
+        with transaction(self.dsn) as s:
+            return list(s.scalars(query))
 
     def extraction_runs(self) -> list[RunManifest]:
         """Non-trial extraction runs, newest first."""

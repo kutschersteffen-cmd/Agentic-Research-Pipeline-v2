@@ -110,10 +110,12 @@ export function VersionsPanel({
   onLoad: (version: number) => void;
   onActivated: () => void;
 }) {
+  const me = useMe();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const ownVersion = (by: string) => !me?.approves_own && by.toLowerCase() === actor.toLowerCase();
   const needName = actor ? undefined : "Sign in above first";
 
   async function save() {
@@ -150,13 +152,12 @@ export function VersionsPanel({
   return (
     <>
       <p className="help-text">
-        Saving checks that the configuration runs and stores it as a new, unchangeable version. It only takes effect once a second person
-        (not its author) activates it; every activation is logged, so you can always roll back.
+        Saving checks that the configuration runs and stores it as a new, unchangeable version. It only takes effect once {me?.approves_own ? "you activate it" : "a second person (not its author) activates it"}; every activation is logged, so you can always roll back.
       </p>
       <div className="inline-fields decision-controls">
         <input aria-label="Version note" placeholder="What changed and why" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button onClick={save} disabled={!actor || !dirty || !!invalid || busy !== null} title={needName ?? invalid ?? (dirty ? undefined : "No changes to save")}>
-          {busy === "save" ? "Saving…" : "Save as new version"}
+        <button onClick={save} disabled={!actor || !dirty || !!invalid || busy !== null} aria-busy={busy !== null} title={needName ?? invalid ?? (dirty ? undefined : "No changes to save")}>
+          Save as new version
         </button>
       </div>
       {message && <p className="status-text">{message}</p>}
@@ -198,10 +199,10 @@ export function VersionsPanel({
                       {!active && (
                         <button
                           onClick={() => activate(v.version)}
-                          disabled={!actor || busy !== null || v.created_by.toLowerCase() === actor.toLowerCase()}
-                          title={needName ?? (v.created_by.toLowerCase() === actor.toLowerCase() ? "Four-eyes: someone other than the author must activate" : undefined)}
+                          disabled={!actor || busy !== null || ownVersion(v.created_by)} aria-busy={busy !== null}
+                          title={needName ?? (ownVersion(v.created_by) ? "Four-eyes: someone other than the author must activate" : undefined)}
                         >
-                          {busy === `activate-${v.version}` ? "Activating…" : "Activate"}
+                          Activate
                         </button>
                       )}
                     </div>

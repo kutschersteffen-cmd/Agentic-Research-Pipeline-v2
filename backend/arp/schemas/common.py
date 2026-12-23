@@ -31,6 +31,7 @@ class JobStatus(StrEnum):
 
 class DocType(StrEnum):
     ANNUAL_REPORT_10K = "10-K"
+    ANNUAL_REPORT = "annual_report"
     PROXY_DEF14A = "DEF-14A"
     SUSTAINABILITY_REPORT = "sustainability_report"
     EARNINGS_TRANSCRIPT = "earnings_transcript"
@@ -57,6 +58,9 @@ class CompanyRef(BaseModel):
     isic_code: str | None = Field(
         default=None, description="ISIC Rev.4 industry code, if known (enables indirect/structural exposure scoring)."
     )
+    activity_codes: list[str] = Field(
+        default_factory=list, description="ISIC Rev.4 codes of activities with a large revenue share, from published segment facts."
+    )
     nace_code: str | None = Field(default=None, description="NACE code (division or class), validated on universe load.")
     nace_rev: Literal["2", "2.1"] = "2"
     gics_code: str | None = Field(default=None, description="GICS code of 2, 4, 6 or 8 digits; stored, not mapped.")
@@ -64,6 +68,16 @@ class CompanyRef(BaseModel):
     fiscal_year_end: str | None = Field(
         default=None, pattern=r"^\d{2}-\d{2}$", description="Fiscal year end as MM-DD, e.g. 04-30."
     )
+
+    @property
+    def sector_codes(self) -> list[str]:
+        """The ISIC codes of the company and of its large activities."""
+        return [c.strip() for c in (self.isic_code, *self.activity_codes) if c and c.strip()]
+
+    def is_in(self, sectors: list[str]) -> bool:
+        """Whether a sector code starts with one of these ISIC prefixes. Without prefixes, or without any code, it counts as in."""
+        codes = self.sector_codes
+        return not sectors or not codes or any(c.startswith(p.strip()) for c in codes for p in sectors)
 
 
 class MatchStatus(StrEnum):
@@ -160,6 +174,11 @@ class DocumentChunk(BaseModel):
     char_start: int
     char_end: int
     keyword_hits: list[str] = Field(default_factory=list)
+
+    @property
+    def index_ids(self) -> list[str]:
+        """The chunks of the stored document index this evidence stands for: what a run's trace can point to."""
+        return [self.chunk_id]
 
 
 class Citation(BaseModel):

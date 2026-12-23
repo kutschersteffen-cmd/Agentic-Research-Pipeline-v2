@@ -313,4 +313,6 @@ def extract_turn_texts(payload: dict[str, Any]) -> list[str]:
     if isinstance(narrative, str) and narrative.strip():
         texts.append(narrative)
     _collect_result_strings(payload.get("result"), texts)
+    for read in payload.get("earlier_reads") or []:
+        _collect_result_strings(read.get("result"), texts)
     return texts

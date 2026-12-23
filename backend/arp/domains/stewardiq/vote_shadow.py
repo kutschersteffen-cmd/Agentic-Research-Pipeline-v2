@@ -11,6 +11,9 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+import arp.domains.stewardiq.vote_season as vote_season
+import arp.domains.stewardiq.vote_twins as vote_twins
+import arp.domains.stewardiq.vote_workflow as wf
 from arp.db.postgres_models import (
     StwCompanyModel,
     VoteDecisionModel,
@@ -24,8 +27,7 @@ from arp.db.postgres_models import (
     VoteRecommendationModel,
     VoteShadowDisagreementModel,
 )
-from arp.domains.stewardiq import vote_season
-from arp.domains.stewardiq import vote_workflow as wf
+from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_store import (
     NotFound,
     _lock,
@@ -36,9 +38,10 @@ from arp.domains.stewardiq.vote_store import (
     meeting_detail,
     utc,
 )
+from arp.stewardship import voting_rules
 from arp.stewardship.npx_load import QUARANTINE_REASONS
 
-NPX = "npx"
+NPX = "npx"  # the filed votes of the index fund
 
 
 # --- Freeze ------------------------------------------------------------------------------------------------------
@@ -133,17 +136,18 @@ def readiness(s: Session, now: datetime | None = None) -> dict:
 
 
 def _filed_votes(s: Session, meeting_ids: list[str], source: str) -> dict[str, list[str]]:
-    """The votes each item of these meetings is compared with: filed decisions outside quarantined N-PX rows, or the
-    accepted rows of a provider."""
+    """The votes each item of these meetings is compared with: the index fund's filed votes (for our own
+    meetings those on the same company and day) outside quarantined N-PX rows, or the accepted rows of a provider."""
     if source == NPX:
         quarantined = select(VoteNpxRowModel.decision_id).where(VoteNpxRowModel.status == "quarantined", VoteNpxRowModel.decision_id.is_not(None))
         q = (select(VoteDecisionModel.item_id, VoteDecisionModel.vote).join(VoteItemModel, VoteItemModel.item_id == VoteDecisionModel.item_id)
+             .join(VoteMeetingModel, VoteMeetingModel.meeting_id == VoteItemModel.meeting_id).where(VoteMeetingModel.source != HOUSE_SOURCE)
              .where(VoteItemModel.meeting_id.in_(meeting_ids), VoteDecisionModel.decision_id.not_in(quarantined)))  # fmt: skip
     else:
         p = VoteProviderRecommendationModel
         q = (select(p.item_id, p.recommendation).join(VoteItemModel, VoteItemModel.item_id == p.item_id)
              .where(VoteItemModel.meeting_id.in_(meeting_ids), p.provider == source, p.status == "accepted"))  # fmt: skip
-    votes: dict[str, list[str]] = {}
+    votes: dict[str, list[str]] = vote_twins.filing_votes(s, meeting_ids) if source == NPX else {}
     for item_id, vote in s.execute(q):
         votes.setdefault(item_id, []).append(vote)
     return votes
@@ -173,7 +177,7 @@ def check(s: Session, meeting_id: str | None, source: str) -> dict:
         items.append({
             "item_id": item_id, "meeting_id": rec["meeting_id"], "company_name": names.get(rec["meeting_id"]), "item_number": numbers.get(item_id),
             "filed": vote_season.compared_value(votes.get(item_id, [])), "policy": rec["policy_direction"],
-            "issue_ids": [t["issue_id"] for t in rec["trace"] if t["outcome"] == "fired"],
+            "issue_ids": voting_rules.deciding_issue_ids(rec["trace"], rec["policy_direction"]),
             "proposed_class": row.proposed_class if row else None, "class": row.decided_class if row else None,
             "proposed_by": row.proposed_by if row else None, "decided_by": row.decided_by if row else None,
             "class_status": vote_season.class_status(row and _row(row)), "version": version,
@@ -221,13 +225,13 @@ def propose_class(s: Session, item_id: str, source: str, cls: str, reason: str, 
     return _row(row)
 
 
-def decide_class(s: Session, item_id: str, source: str, cls: str, reason: str, actor: str, role: str) -> dict:
+def decide_class(s: Session, item_id: str, source: str, cls: str, reason: str, actor: str, role: str, approves_own: bool = False) -> dict:
     """An approver who did not propose the class decides it; a decided class is final."""
     _lock(s)
     meeting_id = _item_meeting(s, item_id)
     latest = latest_freeze(s, meeting_id)
     model = s.get(VoteShadowDisagreementModel, (item_id, source, latest.version)) if vote_season.is_frozen(latest and _row(latest)) else None
-    decided = vote_season.decide_class(model and _row(model), f"{item_id} against {source}", cls, reason, actor, role, datetime.now(UTC))
+    decided = vote_season.decide_class(model and _row(model), f"{item_id} against {source}", cls, reason, actor, role, datetime.now(UTC), approves_own)
     model.decided_class, model.decided_by, model.decided_at, model.decision_reason = (decided[k] for k in ("decided_class", "decided_by", "decided_at", "decision_reason"))
     s.flush()
     return decided

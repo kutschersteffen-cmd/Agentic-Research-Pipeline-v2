@@ -35,15 +35,7 @@ def _engagement(rows: list[dict[str, Any]]) -> str:
 def _voting(rows: list[dict[str, Any]]) -> str:
     total = sum(int(r.get("linked_votes_count") or 0) for r in rows)
     against = sum(int(r.get("votes_against_mgmt") or 0) for r in rows)
-    accessions: set[str] = set()
-    for r in rows:
-        value = r.get("sec_npx_accessions")
-        accessions.update(value if isinstance(value, list) else [value] if value else [])
-    listed = ", ".join(sorted(accessions)) or "none linked"
-    return (
-        "## Proxy voting (SEC Form N-PX)\n"
-        f"Linked resolutions: {total} ({against} against management). Accessions: {listed}."
-    )
+    return f"## Proxy voting\nLinked resolutions: {total} ({against} against management)."
 
 
 def _triad(rows: list[dict[str, Any]]) -> str:

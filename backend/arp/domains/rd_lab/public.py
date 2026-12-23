@@ -47,6 +47,7 @@ from arp.domains.rd_lab.governance import (
     RedactedExportRequest,
     RedactedExportResult,
     SubmitReviewRequest,
+    back_to_draft,
     build_redacted_export,
     fork_draft,
     ratify_workspace,
@@ -107,9 +108,11 @@ from arp.domains.rd_lab.theme_graph import (
     ThemeGraphError,
     add_edge,
     add_node,
+    box_counts,
     init_graph,
     load_taxonomy,
     read_graph,
+    read_graph_or_empty,
 )
 from arp.domains.rd_lab.theme_graph_check import check_graph
 from arp.domains.rd_lab.theme_graph_codes import (
@@ -140,7 +143,7 @@ from arp.domains.rd_lab.theme_graph_models import (
     TraceResponse,
 )
 from arp.domains.rd_lab.theme_graph_review import add_entry, open_proposal_count, review_item, review_queue
-from arp.domains.rd_lab.theme_graph_schema import activity_words, preview_schema
+from arp.domains.rd_lab.theme_graph_schema import graph_words, preview_schema
 from arp.domains.rd_lab.theme_graph_synthesize import SynthesizeRequest, SynthesizeResult, synthesize_graph
 from arp.domains.rd_lab.theme_graph_trace import Direction, trace_graph
 from arp.domains.rd_lab.theme_graph_turtle import export_turtle
@@ -195,13 +198,13 @@ __all__ = [
     "create_driver",
     "driver_impact",
     "get_driver",
+    "graph_words",
     "import_drivers",
     "list_drivers",
     "propose_driver_link",
     "review_driver_link",
     "update_driver",
     "adopt_folder",
-    "activity_words",
     "Bom",
     "BomLine",
     "CATALOG_DRAFT_METHODS",
@@ -277,6 +280,8 @@ __all__ = [
     "ThemeCompanyExposure",
     "ThemeConcentrationBreakdown",
     "add_node",
+    "back_to_draft",
+    "box_counts",
     "build_redacted_export",
     "build_stewardship_cohort",
     "check_graph",
@@ -310,6 +315,7 @@ __all__ = [
     "radar_rows",
     "ratify_workspace",
     "read_graph",
+    "read_graph_or_empty",
     "record_override",
     "review_code",
     "review_item",

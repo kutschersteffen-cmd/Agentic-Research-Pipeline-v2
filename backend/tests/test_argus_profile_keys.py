@@ -194,9 +194,10 @@ def test_the_text_reader_joins_the_pages_and_reports_the_empty_ones(tmp_path):  
 def test_each_reader_has_its_own_parser_version():  # AC-12
     app = local_files.parser_version()
     assert app == local_files._remote_parser_version()
-    assert local_files.parser_version(text_settings()).endswith("|pdf=text")
+    assert local_files.parser_version(text_settings()).endswith("|raised=1|pdf=text")
     assert "|hybrid=tables|" in local_files.parser_version(Settings(pdf_parser="hybrid"))
     assert local_files.parser_version(Settings(pdf_parser="docling")) == app
+    assert not any("raised=" in local_files.parser_version(Settings(pdf_parser=r)) for r in ("docling", "hybrid"))
 
 
 def test_without_pymupdf_the_text_reader_falls_back_to_pypdf(tmp_path, monkeypatch):  # AC-13
@@ -204,7 +205,10 @@ def test_without_pymupdf_the_text_reader_falls_back_to_pypdf(tmp_path, monkeypat
     monkeypatch.setitem(sys.modules, "pymupdf", None)
     text, _, _, report = local_files.parse_file_with_report(path, settings=text_settings())
     assert "Alpha one" in text and report["parser"] == "pypdf"
-    assert report["parser_version"].endswith("|pdf=text-pypdf")
+    assert report["parser_version"].endswith("|raised=1|pdf=text-pypdf")
+    old = report["parser_version"].replace("|raised=1", "")
+    current, own = reground._current_version(old, Settings(), "app-version")
+    assert own.pdf_parser == "text" and current == report["parser_version"] != old
 
 
 def test_a_locked_pdf_is_refused_by_the_text_reader(tmp_path):

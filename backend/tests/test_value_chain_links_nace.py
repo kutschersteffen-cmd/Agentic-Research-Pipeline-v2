@@ -13,7 +13,7 @@ from arp.schemas.common import CompanyRef
 from arp.schemas.portfolio import Holding, Portfolio, SecurityRef
 from arp.storage.identifier_map import IdentifierMapStore
 from arp.storage.issuer_sectors import IssuerSectorStore
-from arp.storage.portfolio_store import PortfolioStore
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.io_tier_fixture import write_fixture_v
 from tests.test_value_chain_links import BASE, nodes, runner
 
@@ -41,7 +41,7 @@ def env(tmp_path, monkeypatch, pg):
     res = runner.invoke(cli_app, ["io", "build-full", str(write_fixture_v(tmp_path / "src")), "--out", str(out)])
     assert res.exit_code == 0, res.output
     monkeypatch.setenv("ARP_VALUE_CHAIN_DIR", str(out))
-    store = PortfolioStore(tmp_path / "pf", IssuerSectorStore(pg))
+    store = PostgresPortfolioStore(pg, IssuerSectorStore(pg))
     for cid, fields in N.items():
         store.save_company(CompanyRef(company_id=cid, name=cid.upper(), **fields))
     idmap = IdentifierMapStore(pg)

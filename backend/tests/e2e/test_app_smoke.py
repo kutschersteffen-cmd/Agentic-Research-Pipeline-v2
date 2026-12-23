@@ -71,7 +71,7 @@ def test_navigating_to_the_inbox_loads_it_from_the_api(page):
     page.goto(URL + "/#/home")
     page.wait_for_load_state("networkidle")
 
-    with page.expect_response(lambda r: "/api/review" in r.url) as resp:
+    with page.expect_response(lambda r: "/api/inbox" in r.url) as resp:
         page.get_by_role("navigation", name="Main").get_by_role("link", name="Inbox").click()
     assert resp.value.ok
 
@@ -117,11 +117,18 @@ def test_list_pane_on_argus(page):
     assert page.locator(".ws-row").count() == 0
     pane = page.get_by_role("complementary", name="Argus View")
     assert abs(pane.bounding_box()["width"] - 228) <= 1
-    assert pane.get_by_role("heading", level=2).first.inner_text() == "Argus View"
+    assert pane.get_by_role("heading", level=2).first.text_content() == "Argus View"  # shown in capitals
     links = pane.get_by_role("link")
     got = {links.nth(i).inner_text().split("\n")[0].strip(): links.nth(i).get_attribute("href") for i in range(links.count())}
-    assert [got[k] for k in ("Overview", "Extraction", "Glasbox", "Review", "Run history", "Inspector", "Research Desk", "Docs page")] == [
-        "#/argus", "#/argus/new", "#/argus/glasbox", "#/argus/review", "#/argus/runs", "#/argus/inspector", "#/argus/desk", "#/argus/docs"]
+    assert [got[k] for k in ("Overview", "Run history", "Research Desk", "Documents", "ESG")] == [
+        "#/argus", "#/argus/runs", "#/argus/desk", "#/argus/docs", "#/argus/projects/esg"]
+    assert pane.get_by_role("link", name="New extraction").get_attribute("href") == "#/argus/new"
+    assert pane.get_by_role("link", name="New project").get_attribute("href") == "#/argus/projects/new"
+    assert next(href for name, href in got.items() if name.startswith("Open reviews")) == "#/argus/review"  # its count may follow the name
+    # the extraction's pages are in its own group, each page named once
+    study = pane.get_by_role("group", name="Extraction", exact=True)
+    assert study.locator("li").evaluate_all("els => els.map(e => e.innerText.split('\\n')[0].trim())") == [
+        "Overview", "Companies", "Extraction Profile", "Check", "Progress", "Review", "Results", "Inspector"]
     assert "Walkthrough" not in got
     assert pane.get_by_role("link", name="Research Desk", exact=True).get_attribute("aria-current") == "page"
     assert page.get_by_role("link", name="Argus View", exact=True).first.get_attribute("aria-current") == "page"
@@ -141,7 +148,7 @@ def test_top_bar_fits_tablet_widths(page, width):
 
 def test_phone_rail_is_one_row_at_360(page):
     # AC-4, with a long Inbox count (100 rows): the rail stays a 56 px row at the bottom, tap targets are 44 px, nothing scrolls sideways.
-    page.route("**/api/review/items/summary", _long_badge)
+    page.route("**/api/inbox", _long_badge)
     _open(page, "/#/stewardiq", 360, 800)
     assert page.locator("nav.wb-rail").bounding_box()["height"] == 56
     assert page.get_by_role("button", name="Search").bounding_box()["height"] >= 44
@@ -159,14 +166,14 @@ def test_overview_has_no_crumb_or_screens(page, path):
 
 
 
-def _long_badge(route):  # 100 Inbox rows: the summary counts 100 sector-code items, each one row
-    route.fulfill(json={"total": 100, "by_kind": {"sector_code": 100}, "value_runs": []})
+def _long_badge(route):  # 100 tasks for the person
+    route.fulfill(json={"you": [{"id": f"t{i}"} for i in range(100)], "waiting": []})
 
 
 @pytest.mark.parametrize("width", [761, 800, 900])
 def test_rail_never_overlaps_the_page(page, width):
     # Review fix of the top bar, now for the 196 px labeled rail: it, the list pane and the page never share pixels, nothing scrolls sideways.
-    page.route("**/api/review/items/summary", _long_badge)
+    page.route("**/api/inbox", _long_badge)
     _open(page, "/#/stewardiq", width, 700)
     rail, pane, main = page.locator("nav.wb-rail").bounding_box(), page.locator("aside.wb-list").bounding_box(), page.locator("main").bounding_box()
     assert rail["width"] == 196 and rail["x"] + rail["width"] <= pane["x"] + 1 and pane["x"] + pane["width"] <= main["x"] + 1

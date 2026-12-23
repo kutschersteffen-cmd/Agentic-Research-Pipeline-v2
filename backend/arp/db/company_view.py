@@ -10,12 +10,14 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from arp.core.review_state import live_rows
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
+from arp.db.strata_dataset import shown_source
 
 
 class IdentifierOut(BaseModel):
@@ -192,6 +194,12 @@ def search(session: Session, q: str, limit: int = 20) -> list[CompanySearchHit]:
             m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value.ilike(f"%{normalise_identifier('', q)}%")
         )
         query = query.where(or_(m.Company.name.ilike(f"%{q}%"), m.Company.id.in_(alias)))
+        # best match first, so the limit never cuts it off: "RWE" finds RWE AG before NoRWEgian Cruise Line
+        exact = select(m.CompanyIdentifier.company_id).where(
+            m.CompanyIdentifier.valid_to.is_(None), m.CompanyIdentifier.value == normalise_identifier("", q))
+        rank = case((func.lower(m.Company.name) == q.lower(), 0), (m.Company.id.in_(exact), 0),
+                    (m.Company.name.ilike(f"{q}%"), 1), (m.Company.name.ilike(f"% {q}%"), 2), else_=3)
+        query = query.order_by(None).order_by(rank, m.Company.name)
     companies = session.scalars(query).all()
     ids = _identifiers(session, [c.id for c in companies])
     return [CompanySearchHit(id=c.id, name=c.name, country=c.country, sector=c.sector,
@@ -330,7 +338,9 @@ def facts(
     for fact, fkind, obs, source, fetched_at in rows:
         doc_id = page = None
         if obs.source_kind == m.SourceKind.PROVIDER and source is not None:
-            label = f"{source.name} · {fetched_at.date().isoformat()}" if fetched_at else source.name
+            label = shown_source(source.slug, source.name)
+            if fetched_at:
+                label = f"{label} · {fetched_at.date().isoformat()}"
         elif obs.id in cites:
             c, title = cites[obs.id]
             doc_id, page = c.doc_id, c.page
@@ -374,17 +384,19 @@ def trail(session: Session, fact_id: int) -> FactTrail:
         load = None
         if obs.load_id is not None:
             row = session.execute(
-                select(m.DataSource.name, m.SourceLoad.fetched_at, m.SourceLoad.payload_uri)
+                select(m.DataSource.slug, m.DataSource.name, m.SourceLoad.fetched_at, m.SourceLoad.payload_uri)
                 .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
                 .where(m.SourceLoad.load_id == obs.load_id)).one()
-            load = LoadOut(source_name=row[0], fetched_at=row[1], payload_uri=row[2])
-        decisions = [
+            load = LoadOut(source_name=shown_source(row[0], row[1]), fetched_at=row[2], payload_uri=row[3])
+        logged = session.scalars(
+            select(m.ReviewDecision)
+            .join(m.ReviewItemObservation, m.ReviewItemObservation.review_item_id == m.ReviewDecision.review_item_id)
+            .where(m.ReviewItemObservation.observation_id == obs.id)
+            .order_by(m.ReviewDecision.decided_at, m.ReviewDecision.id)).all()
+        live = {id(row) for item in {d.review_item_id for d in logged} for row in live_rows([d.row for d in logged if d.review_item_id == item])}
+        decisions = [  # without the ones that were taken back
             DecisionOut(decision=d.decision, reviewer=d.reviewer, decided_at=d.decided_at, comment=d.comment)
-            for d in session.scalars(
-                select(m.ReviewDecision)
-                .join(m.ReviewItemObservation, m.ReviewItemObservation.review_item_id == m.ReviewDecision.review_item_id)
-                .where(m.ReviewItemObservation.observation_id == obs.id)
-                .order_by(m.ReviewDecision.decided_at, m.ReviewDecision.id))
+            for d in logged if id(d.row) in live
         ]
         out.append(FactVersion(
             fact_id=v.id, status=v.status, value=v.value, valid_from=v.valid_from, valid_to=v.valid_to,
@@ -402,7 +414,8 @@ def trail(session: Session, fact_id: int) -> FactTrail:
 
 
 def _company_of(session: Session, ref: str) -> UUID | None:
-    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works."""
+    """`ref` is what the old endpoints took, the universe company id; a UUID or `SCHEME:value` also works. A universe
+    id may itself hold a colon (`ARP:<uuid>`), so it is also tried whole."""
     return resolve_ref(session, ref) or lookup(session, "UNIVERSE", ref)
 
 

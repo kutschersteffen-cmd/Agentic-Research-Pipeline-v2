@@ -2,6 +2,7 @@
 FIR VOICE external/internal_audit reporting gate, and hybrid policy + document grounding."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -364,7 +365,7 @@ def _make_fake_stewardship_session():
         )],
         "vote_meetings": [SimpleNamespace(
             meeting_id="m1", company_id="stw_meta", company_uuid=META_UUID,
-            issuer_name="Meta Platforms", meeting_date=now, meeting_type="AGM",
+            issuer_name="Meta Platforms", meeting_date=now, meeting_type="AGM", source="vds",
         )],
         "vote_items": [SimpleNamespace(
             item_id="i1", meeting_id="m1", item_number="4", description="One Share One Vote",
@@ -425,12 +426,12 @@ def _make_fake_stewardship_session():
                 return _FakeExecResult(["count"], 2)
             if "document_chunks" in sql:
                 return _FakeExecResult(["chunk", "heading", "rank"], [(chunk, "Dual-Class", 0.9)])
-            return _FakeExecResult([], [])
+            return self.scalars(stmt)
 
         def scalars(self, stmt):
             sql = str(stmt)
             for tbl, val in table_map.items():
-                if f"FROM {tbl}" in sql:
+                if re.search(r"FROM (\w+)", sql).group(1) == tbl:  # the table read, not the one of a subquery
                     return _FakeExecResult([], val)
             return _FakeExecResult([], [])
 

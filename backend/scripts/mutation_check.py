@@ -8,7 +8,9 @@ weak; the script reports a score per file (killed / (killed + survived)) and sho
 Usage (from backend/):
     python scripts/mutation_check.py --base origin/main        files this branch changed
     python scripts/mutation_check.py --since "24 hours"        files main changed recently (nightly)
-    options: --test-map FILE (tests per module from coverage contexts, built by scripts/mutation_test_map.py), --min-score 60 (exit 1 below it; default 0 = report only), --summary FILE (markdown)
+    options: --test-map FILE (tests per module from coverage contexts, built by scripts/mutation_test_map.py), --min-score 60 (exit 1 below it; default 0 = report only), --summary FILE (markdown),
+             --part K/N (only every Nth changed file, from the Kth: the nightly job runs the parts side by side),
+             --budget-minutes M (start no new file after M minutes and list the rest as not run, so the report always lands)
 """
 
 import argparse
@@ -18,10 +20,12 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 CFG = Path("setup.cfg")  # mutmut's fallback config; written per file, removed afterwards
 SHOW_SURVIVORS = 5
+FILE_TIMEOUT_MINUTES = 10  # a file that needs longer is reported as timed out; at 30 min a few such files used up the whole nightly budget
 _NOTHING_COVERED = "could not find any test case for any mutant"  # mutmut 3.8 stops with exit 1
 # Inside mutmut's backend/mutants/ copy, config.py's REPO_ROOT resolves to backend/, so every
 # selected test that reads repo files (docs/, schemas/, ...) fails before a mutant runs.
@@ -44,6 +48,19 @@ def changed_files(base: str | None, since: str | None) -> list[str]:
         out = git("log", f"--since={since}", "--name-only", "--format=", "--", "arp/")
     files = {f.removeprefix("backend/") for f in out.split()}
     return sorted(f for f in files if f.endswith(".py") and Path(f).exists())
+
+
+def take_part(files: list[str], part: str | None) -> list[str]:
+    """`K/N`: every Nth file from the Kth, so each part gets a mix of big and small modules; no part: all files."""
+    k, n = (int(x) for x in (part or "1/1").split("/"))
+    return files[k - 1 :: n]
+
+
+def not_mutated(path: str, started: float, minutes: float) -> str | None:
+    """Why a file gets no mutants: out of time budget (0 = no limit), or in SKIP."""
+    if minutes and time.monotonic() - started > minutes * 60:
+        return f"**not run**: the {minutes:g}-minute budget is used up"
+    return SKIP.get(path)
 
 
 TEST_MAP: dict[str, list[str]] = {}  # `--test-map`: module -> the test files that ran its lines (mutation_test_map.py)
@@ -77,7 +94,7 @@ def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:
         "ARP_TRANSITION_ALIGNMENT_DATA_DIR": str(Path("arp/transition_alignment/data").resolve()),
     }
     try:
-        run = subprocess.run(["mutmut", "run"], capture_output=True, text=True, timeout=1800, env=env)
+        run = subprocess.run(["mutmut", "run"], capture_output=True, text=True, timeout=FILE_TIMEOUT_MINUTES * 60, env=env)
     except subprocess.TimeoutExpired:  # a module imported by most tests (arp/api/main.py, deps.py): report, go on
         return {"timeout": []}
     out = subprocess.run(["mutmut", "results", "--all", "true"], capture_output=True, text=True).stdout
@@ -117,11 +134,15 @@ def main() -> int:
     ap.add_argument("--min-score", type=float, default=0)
     ap.add_argument("--summary")
     ap.add_argument("--test-map", help="JSON from mutation_test_map.py: pick each module's tests from coverage, not only from imports")
+    ap.add_argument("--part", help="K/N: run only every Nth changed file, starting with the Kth")
+    ap.add_argument("--budget-minutes", type=float, default=0, help="start no new file after this long (0 = no limit)")
     args = ap.parse_args()
     if args.test_map:
         TEST_MAP.update(json.loads(Path(args.test_map).read_text()))
 
     files = changed_files(args.base, args.since)
+    files = take_part(files, args.part)
+    started = time.monotonic()
     lines = ["## Mutation check", ""]
     if not files:
         lines.append("No changed backend modules.")
@@ -133,8 +154,8 @@ def main() -> int:
     links = link_repo_root()
     try:
         for f in files:
-            if f in SKIP:
-                lines.append(f"| `{f}` | – | – | – | {SKIP[f]} |")
+            if reason := not_mutated(f, started, args.budget_minutes):
+                lines.append(f"| `{f}` | – | – | – | {reason} |")
                 continue
             tests = tests_for(f)
             if not tests:
@@ -145,7 +166,7 @@ def main() -> int:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | no mutant is covered by these tests |")
                 continue
             if "timeout" in g:
-                lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after 30 min: too many tests import it to mutate in CI |")
+                lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after {FILE_TIMEOUT_MINUTES} min: too many tests import it to mutate in CI |")
                 continue
             if "error" in g:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | **mutmut failed**: {' / '.join(g['error'])[-160:]} |")

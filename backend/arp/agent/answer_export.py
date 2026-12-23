@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from arp.compliance.disclosure_guard import DisclosureScanResult, extract_turn_texts, scan_texts
+from arp.db.strata_dataset import shown_ids
 
 MAX_FIGURES = 8
 MAX_TABLES = 5
@@ -20,6 +21,9 @@ MAX_ROWS = 100
 _FORMAT_RE = re.compile(r"\s*\[Output format:\s*([^\]]+)\]\s*$")
 _MARKERS_RE = re.compile(r"\*\*|`")
 _INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|`[^`]+`)")
+_HEADING_RE = re.compile(r"^#{1,6}\s+")
+_BULLET_RE = re.compile(r"^[-*]\s+")
+_TABLE_RULE_RE = re.compile(r"^\|[\s|:-]+\|?$")  # the `|---|---|` line under a Markdown table header
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")  # not allowed in Word or PowerPoint XML
 
 
@@ -40,7 +44,8 @@ def checked_scan(payload: dict[str, Any], *, allow_blocked: bool = False) -> Dis
 
 
 def xml_safe(text: str) -> str:
-    return _CONTROL_RE.sub("", text)
+    """Text a Word or PowerPoint file can hold, with its field ids as a user reads them."""
+    return shown_ids(_CONTROL_RE.sub("", text))
 
 
 def pretty(key: str) -> str:
@@ -63,6 +68,8 @@ def format_value(key: str, value: Any) -> str:
         text = str(value) if abs(value) < 10000 else f"{value:,}"
     elif isinstance(value, float):
         text = _float_text(value)
+    elif isinstance(value, list) and all(is_scalar(v) for v in value):
+        return ", ".join(format_value("", v) for v in value) or "—"
     else:
         return "…"
     return f"{text} %" if key.endswith("_pct") else text
@@ -89,14 +96,21 @@ def today() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
+def _scalars(value: Any) -> dict[str, Any]:
+    return {k: v for k, v in value.items() if is_scalar(v)} if isinstance(value, dict) else {}
+
+
+def _own_scalars(result: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in _scalars(result).items() if k != "answer_text" and not k.endswith("_id")}
+
+
 def answer_figures(result: Any) -> list[tuple[str, str, Any]]:
-    """`(key, label, raw value)`: the scalars of `summary` (else `portfolio_coverage`), then the result's own scalars."""
+    """`(key, label, raw value)`: the scalars of `summary` (else `portfolio_coverage`), those of `figures`, then the result's own."""
     if not isinstance(result, dict):
         return []
     summary = result.get("summary") if isinstance(result.get("summary"), dict) else result.get("portfolio_coverage")
-    scalars = {k: v for k, v in summary.items() if is_scalar(v)} if isinstance(summary, dict) else {}
-    own = {k: v for k, v in result.items() if is_scalar(v) and k != "answer_text" and not k.endswith("_id")}
-    return [(k, pretty(k), v) for k, v in {**scalars, **own}.items() if v is not None][:MAX_FIGURES]
+    scalars = {**_scalars(summary), **_scalars(result.get("figures"))}
+    return [(k, pretty(k), v) for k, v in {**scalars, **_own_scalars(result)}.items() if v is not None][:MAX_FIGURES]
 
 
 def _list_tables(result: Any) -> list[tuple[str, list[dict]]]:
@@ -131,19 +145,56 @@ def _is_company_column(col: str) -> bool:
     return col == "company_id" or col.endswith("_company_id")
 
 
+# A Word table or a slide shows the first columns only, so a table with a date leads with when, who, what and the value (a vote:
+# issuer, description, vote, recommendation) and ends with ids and citations. The rest keeps the result's order, which
+# a reopened chat has changed (JSONB). `provenance` is raw JSON: never shown.
+_LEAD = ("meeting_date", "period_end", "date", "issuer_name", "field_id", "description", "vote", "management_recommendation",
+         "against_management", "company", "value", "unit")
+_NEVER = {"provenance"}
+
+
+def _ordered(columns: list[str]) -> list[str]:
+    lead = [c for c in _LEAD if c in columns] if any(c in columns for c in _LEAD[:3]) else []  # only tables with a date
+    trail = [c for c in columns if (c == "id" or c.endswith("_id") or c == "citations") and c not in lead]
+    return [*lead, *(c for c in columns if c not in lead and c not in trail), *trail]
+
+
 def answer_tables(result: Any, names: dict[str, str]) -> list[tuple[str, list[dict]]]:
     """`(title, rows)` for every table of the answer; company ids become names (an unknown id stays as it is)."""
     out = []
     for title, rows in _list_tables(result):
-        shown = _column_names(list(rows[0]))
-        out.append((title, [
-            {new: _company_name(names, col, row.get(col)) for col, new in shown.items() if new is not None} for row in rows
-        ]))
+        shown = _column_names([c for c in rows[0] if c not in _NEVER])
+        source = {new: col for col, new in shown.items() if new is not None}
+        out.append((title, [{new: _company_name(names, source[new], row.get(source[new])) for new in _ordered(list(source))}
+                            for row in rows]))
     return out
 
 
 def _company_name(names: dict[str, str], col: str, value: Any) -> Any:
     return names.get(value, value) if _is_company_column(col) and isinstance(value, str) else value
+
+
+def with_earlier_reads(payload: dict[str, Any]) -> dict[str, Any]:
+    """The payload with `result` holding the tables of every read of the turn, each titled by its capability (spec
+    one-ask-loop), and the last read's own figures. The `figures` of a read (a transition plan) become a row of its
+    capability's figures table, so a comparison exports every company. A turn with no earlier reads is returned as it is."""
+    earlier = payload.get("earlier_reads") or []
+    if not earlier:
+        return payload
+    last = payload.get("result")
+    tables: dict[str, Any] = {}
+    for read in [*earlier, {"capability": payload.get("capability") or "result", "result": last}]:
+        for title, rows in _list_tables(read["result"]):
+            key = f"{read['capability']} {title}"
+            while key in tables:
+                key += " 2"
+            tables[key] = rows
+        if isinstance(read["result"], dict) and (row := _scalars(read["result"].get("figures"))):
+            tables.setdefault(f"{read['capability']} Figures", []).append({**_own_scalars(read["result"]), **row})
+    figures = _scalars(last)
+    if isinstance(last, dict) and isinstance(last.get("summary"), dict):
+        figures["summary"] = last["summary"]
+    return {**payload, "result": {**figures, **tables}}
 
 
 def company_names(result: Any) -> dict[str, str]:
@@ -184,8 +235,18 @@ def narrative_text(payload: dict[str, Any]) -> str:
 
 
 def plain_lines(text: str) -> list[str]:
-    """Non-empty lines with the Markdown bold and code markers removed."""
-    return [line for raw in text.splitlines() if (line := _MARKERS_RE.sub("", raw).strip())]
+    """Non-empty lines as plain text: bold and code markers, heading hashes and table pipes removed, bullets as `•`."""
+    out = []
+    for raw in text.splitlines():
+        line = _MARKERS_RE.sub("", raw).strip()
+        if _TABLE_RULE_RE.match(line):
+            continue
+        if line.startswith("|"):
+            line = "  ·  ".join(cell.strip() for cell in line.strip("|").split("|"))
+        line = _BULLET_RE.sub("• ", _HEADING_RE.sub("", line))
+        if line:
+            out.append(line)
+    return out
 
 
 def badges(payload: dict[str, Any]) -> list[str]:

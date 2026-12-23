@@ -105,7 +105,7 @@ def test_ac62d_an_old_package_is_upgraded_then_gets_the_simulated_observations(t
         settings = _settings(target, tmp_path)
         assert demo_pack.import_pack(settings, tmp_path / "old.tar.gz") == 0
         assert "ok theme exposures: ['synced 0 runs, 0 exposures; skipped 0 runs']" in capsys.readouterr().out
-        assert demo_pack._psql(target, "select version_num from alembic_version") == "0037_fk_indexes"
+        assert demo_pack._psql(target, "select version_num from alembic_version") == "0048_change_journal"
         written = _count(target)
         assert written > 0
         assert demo_pack._write_simulated(settings) == 0  # a re-import adds no duplicate rows
@@ -151,7 +151,8 @@ def test_ac15b_a_pack_with_no_live_run_marks_none(tmp_path, monkeypatch, capsys)
         _old_pack(source, tmp_path / "pack.tar.gz")
         monkeypatch.setenv("ARP_POSTGRES_DSN", target)
         assert demo_pack.import_pack(_settings(target, tmp_path), tmp_path / "pack.tar.gz") == 0
-        assert "ok interrupted runs: 0 marked failed" in capsys.readouterr().out
+        said = capsys.readouterr().out
+        assert "ok interrupted runs: 0 marked failed" in said and "ok voting figures: stored" in said
 
 
 def test_an_esef_package_missing_from_the_cache_is_restored_from_the_blob_store(tmp_path):  # F4-12

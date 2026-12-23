@@ -8,7 +8,9 @@ from __future__ import annotations
 
 
 class ClientInputError(ValueError):
-    """The request (or something it names) is wrong: the API answers 400 with the message."""
+    """The request (or something it names) is wrong: the API answers `status_code` with the message."""
+
+    status_code = 400
 
 
 class NotConfigured(RuntimeError):

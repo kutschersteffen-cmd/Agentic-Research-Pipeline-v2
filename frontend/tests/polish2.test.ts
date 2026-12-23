@@ -32,7 +32,7 @@ test("p2_ac10_design_md", () => {
 
 // Final review: titles under 20px keep the 600 weight they had through `.card h2`.
 test("p2_small_card_titles_keep_600", () => {
-  for (const sel of [".decision-kpis h2", ".argus-schema-pick h2, .argus-schema-fields h2, .argus-run-list h2", ".cockpit-card-head h2"]) {
+  for (const sel of [".decision-kpis h2", ".argus-schema-pick h2, .argus-schema-fields h2"]) {
     const i = css.indexOf(`${sel} {`);
     assert.ok(i >= 0, sel);
     assert.match(css.slice(i, css.indexOf("}", i)), /font-weight: 600/, sel);
@@ -41,9 +41,8 @@ test("p2_small_card_titles_keep_600", () => {
 // Final review: a meta line under a title is not the page intro, so it stays muted, not a lead.
 test("p2_meta_lines_not_lead", () => {
   const src = (f: string) => readFileSync(new URL(`../src/pages/${f}`, import.meta.url), "utf8");
-  assert.match(src("ThemeDossiers.tsx"), /<h1>\{dossier\.name\}<\/h1>\s*<p className="muted meta">/);
-  // transition-intel-linear: the Barriers cell page's meta line is ScreenHead's `id` line (p.scr-id), not its lead.
-  assert.match(src("BarrierCellDetail.tsx"), /<ScreenHead [^\n]*title=\{`\$\{cell\.code\} — \$\{cell\.region\}`\} id=\{`\$\{cell\.sector\}/);
+  // transition-intel-linear: the Barriers cell page's meta line is an id line (p.scr-id), not a lead.
+  assert.match(src("BarrierCellDetail.tsx"), /<p className="scr-id">\{cell\.sector\}/);
   assert.ok(css.includes(":where(.page, .page-body) > h1 + :is(.help-text, .muted):not(.meta) {"), "intro rule skips .meta");
 });
 

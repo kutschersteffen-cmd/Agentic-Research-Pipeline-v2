@@ -1,8 +1,6 @@
 /** Nicely laid-out sharing & export helpers for ARP Agent turns:
  * - Rich HTML + Markdown clipboard copy (pastes cleanly into Outlook, Word, Teams)
- * - Print / Save-as-PDF executive brief window
- * - Native Word (.docx) download via POST /api/agent/turns/export-docx
- * - PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
+ * - Word, PowerPoint, Excel and PDF downloads via POST /api/agent/turns/export/{fmt}
  * - CSV export for tabular results */
 import { API_BASE, fetchFile, saveBlob } from "../api/client";
 import type { AgentTurn } from "../types";
@@ -15,11 +13,13 @@ const MAX_EXPORT_COLS = 8;
 const isRow = (v: unknown): v is Row => typeof v === "object" && v !== null && !Array.isArray(v);
 const isRowList = (v: unknown): v is Row[] => Array.isArray(v) && v.every(isRow);
 const isScalar = (v: unknown) => v === null || ["string", "number", "boolean"].includes(typeof v);
-const cellStr = (v: unknown) => (!isScalar(v) ? "…" : v === null ? "—" : String(v));
+const cellStr = (v: unknown): string =>
+  Array.isArray(v) && v.every(isScalar) ? v.map(cellStr).join(", ") || "—" : !isScalar(v) ? "…" : v === null ? "—" : String(v);
 const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function cleanQuestion(question: string): { text: string; format: string | null } {
+/** A question without the output format the panel attached to it. */
+export function cleanQuestion(question: string): { text: string; format: string | null } {
   const m = FORMAT_RE.exec(question);
   return { text: question.replace(FORMAT_RE, "").trim() || question.trim(), format: m ? m[1].trim() : null };
 }
@@ -34,17 +34,38 @@ function extractKpis(result: unknown): { label: string; value: string }[] {
     .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Rows as a person reads them: a group of a holdings read is its name and value, and an id column goes when the rows have a name. */
+export function plainRows(rows: Row[]): Row[] {
+  if (rows.length === 0) return rows;
+  if (rows.every((r) => "key" in r && "value" in r && "label" in r)) return rows.map((r) => ({ name: r.label ?? r.key, value: r.value }));
+  const keys = Object.keys(rows[0]);
+  if (!keys.some((k) => /name|title|label/.test(k))) return rows;
+  const named = (k: string) => k.endsWith("_id") && keys.includes(k.replace(/^stored_/, "").replace(/_id$/, "_name"));
+  const ids = keys.filter((k) => named(k) || rows.some((r) => typeof r[k] === "string") && rows.every((r) => r[k] == null || (typeof r[k] === "string" && UUID.test(r[k]))));
+  return ids.length === 0 ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !ids.includes(k))));
+}
+
+/** A result with every list of rows as `plainRows` reads it: what a file or the clipboard gets. */
+export function plainResult(result: unknown): unknown {
+  if (isRowList(result)) return plainRows(result);
+  if (!isRow(result)) return result;
+  return Object.fromEntries(Object.entries(result).map(([k, v]) => [k, isRowList(v) ? plainRows(v) : v]));
+}
+
 const VOTE_COLUMNS = ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"];
 
 /** The first `max` columns of a result table. A stored turn comes back from JSONB with its keys reordered, so a vote
  * row (spec ask-voting-answers AC-40) leads with its columns by name: when, who, what, how we voted. */
 export function tableColumns(rows: Row[], max: number): string[] {
-  const keys = Object.keys(rows[0]);
+  const keys = Object.keys(rows[0]).filter((k) => k !== "provenance" && k !== "citations"); // raw JSON, not a column
   const lead = VOTE_COLUMNS.every((c) => c in rows[0]) ? VOTE_COLUMNS : [];
   return [...lead, ...keys.filter((k) => !lead.includes(k))].slice(0, max);
 }
 
-function extractTable(result: unknown): { columns: string[]; rows: Row[] } | null {
+function extractTable(raw: unknown): { columns: string[]; rows: Row[] } | null {
+  const result = plainResult(raw);
   if (isRowList(result) && result.length > 0) {
     return { columns: tableColumns(result, MAX_EXPORT_COLS), rows: result };
   }
@@ -56,6 +77,35 @@ function extractTable(result: unknown): { columns: string[]; rows: Row[] } | nul
     }
   }
   return null;
+}
+
+type Table = NonNullable<ReturnType<typeof extractTable>>;
+
+function tableMarkdown(table: Table): string[] {
+  return [
+    `| ${table.columns.map(prettyKey).join(" | ")} |`,
+    `| ${table.columns.map(() => "---").join(" | ")} |`,
+    ...table.rows.map((r) => `| ${table.columns.map((c) => cellStr(r[c]).replace(/\|/g, "\\|")).join(" | ")} |`),
+    "",
+  ];
+}
+
+function tableHtml(table: Table): string {
+  return `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
+    `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
+  ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
+    `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
+      `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
+    ).join("")}</tr>`,
+  ).join("")}</tbody></table>`;
+}
+
+/** The tables of the earlier reads of a turn, oldest first, each under its capability (spec one-ask-loop). */
+function earlierTables(turn: AgentTurn): { capability: string; table: Table }[] {
+  return (turn.earlier_reads ?? []).flatMap((r) => {
+    const table = extractTable(r.result);
+    return table ? [{ capability: r.capability, table }] : [];
+  });
 }
 
 function inlineMdToHtml(text: string): string {
@@ -99,14 +149,12 @@ export function buildTurnMarkdown(turn: AgentTurn): string {
     || (isRow(turn.result) && typeof turn.result.answer_text === "string" ? turn.result.answer_text.trim() : "");
   if (body) lines.push(body, "");
 
+  const earlier = earlierTables(turn);
+  for (const { capability, table } of earlier) lines.push(`## ${prettyKey(capability)}`, ...tableMarkdown(table));
   const table = extractTable(turn.result);
   if (table) {
-    lines.push(`| ${table.columns.map(prettyKey).join(" | ")} |`);
-    lines.push(`| ${table.columns.map(() => "---").join(" | ")} |`);
-    for (const r of table.rows) {
-      lines.push(`| ${table.columns.map((c) => cellStr(r[c]).replace(/\|/g, "\\|")).join(" | ")} |`);
-    }
-    lines.push("");
+    if (earlier.length) lines.push(`## ${prettyKey(turn.capability ?? "result")}`);
+    lines.push(...tableMarkdown(table));
   }
   if (isRow(turn.result)) {
     const notes: string[] = [];
@@ -138,15 +186,10 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
     ).join("")}</div>`
     : "";
 
-  const tableHtml = table
-    ? `<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;"><thead><tr>${table.columns.map((c) =>
-      `<th style="text-align:left;padding:7px 9px;background:#0f2b46;color:#fff;font-weight:600;border-bottom:1px solid #cbd5e1;">${escHtml(prettyKey(c))}</th>`,
-    ).join("")}</tr></thead><tbody>${table.rows.map((r, i) =>
-      `<tr style="background:${i % 2 === 1 ? "#f8fafc" : "#fff"};">${table.columns.map((c) =>
-        `<td style="padding:6px 9px;border-bottom:1px solid #e2e8f0;color:#1e293b;">${escHtml(cellStr(r[c]))}</td>`,
-      ).join("")}</tr>`,
-    ).join("")}</tbody></table>`
-    : "";
+  const heading = (capability: string) => `<h3 style="margin:14px 0 4px;font-size:13px;color:#0f2b46;">${escHtml(prettyKey(capability))}</h3>`;
+  const earlier = earlierTables(turn);
+  const tablesHtml = earlier.map((e) => heading(e.capability) + tableHtml(e.table)).join("")
+    + (table ? (earlier.length ? heading(turn.capability ?? "result") : "") + tableHtml(table) : "");
 
   const notes: string[] = [`Route: ${turn.route}`];
   if (turn.skill) notes.push(`Skill: ${turn.skill}`);
@@ -170,7 +213,7 @@ export function buildTurnHtmlDocument(turn: AgentTurn): string {
     + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0 14px;" />`
     + kpiHtml
     + (body ? markdownBodyToHtml(body) : "")
-    + tableHtml
+    + tablesHtml
     + `<hr style="border:0;border-top:1px solid #cbd5e1;margin:18px 0 8px;" />`
     + `<div style="font-size:11px;color:#64748b;">${escHtml(notes.join(" · "))}</div>`
     + `</body></html>`;
@@ -199,18 +242,6 @@ export async function copyTurnToClipboard(turn: AgentTurn): Promise<"rich" | "te
   return "text";
 }
 
-/** Open a clean print-ready executive brief window (for Print or Save as PDF). */
-export function printTurnBrief(turn: AgentTurn): boolean {
-  const win = window.open("", "_blank", "width=900,height=720");
-  if (!win) return false;
-  win.document.open();
-  win.document.write(buildTurnHtmlDocument(turn));
-  win.document.close();
-  win.focus();
-  win.print();
-  return true;
-}
-
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
 async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}${url}`, {
@@ -221,17 +252,20 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
     reason: turn.reason ?? null,
     narrative: turn.narrative ?? null,
     narrative_unverified: turn.narrative_unverified ?? [],
-    result: turn.result ?? null,
+    result: plainResult(turn.result) ?? null,
+    earlier_reads: (turn.earlier_reads ?? []).map((r) => ({ ...r, result: plainResult(r.result) })),
   });
   saveBlob(blob, name);
 }
 
-/** Download a native formatted Word (.docx) executive brief from the backend. */
-export const downloadTurnDocx = (turn: AgentTurn) =>
-  saveTurnFile("/api/agent/turns/export-docx", `arp-brief-${turn.turn_id.slice(0, 8)}.docx`, turn);
+export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 
-export type TurnFileFormat = "pptx" | "xlsx" | "pdf";
-
-/** Download the answer as PowerPoint, Excel or PDF from the backend (spec answer-export). */
+/** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
 export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
-  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-answer-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+
+/** Download any table through the answer export: `question` is its title, each row a record with the same keys. */
+export async function downloadRows(question: string, rows: Row[], name: string, fmt: TurnFileFormat): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}/api/agent/turns/export/${fmt}`, { question, route: "read", result: rows });
+  saveBlob(blob, `${name}.${fmt}`);
+}

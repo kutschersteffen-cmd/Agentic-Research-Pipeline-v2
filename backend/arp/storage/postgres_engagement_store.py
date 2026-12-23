@@ -9,6 +9,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy import DateTime, func, inspect, select, text, true
@@ -53,6 +54,7 @@ from arp.schemas.engagement import (
 )
 
 _LOCK = text("SELECT pg_advisory_xact_lock(hashtext('engagement:' || :id))")  # own keyspace, apart from publish/facts.py
+DESK_EVENT = "desk"
 _FIELD_NAMES = {"occurred_at": "date"}  # column -> pydantic field, where they differ for client input
 
 
@@ -120,16 +122,16 @@ class PostgresEngagementStore:
             yield session
 
     @contextmanager
-    def lock(self, company_id: str) -> Iterator[None]:
+    def lock(self, company_id: str) -> Iterator[Session]:
         """One write transaction holding a per-company advisory lock until commit. Re-entrant on the
-        same thread: a nested lock() joins the open transaction."""
+        same thread: a nested lock() joins the open transaction. Yields its session, for columns no method here sets."""
         safe_id(company_id, label="company_id")  # same 4xx as the file store for malformed ids
         with self._session() as session:
             session.execute(_LOCK, {"id": company_id})
             outer = getattr(self._local, "session", None) is None
             self._local.session = session
             try:
-                yield
+                yield session
             finally:
                 if outer:
                     self._local.session = None
@@ -227,13 +229,14 @@ class PostgresEngagementStore:
         with self._session() as session:
             return self._read(session, company_id)
 
-    def get_or_create(self, company_id: str, name: str, sector: str | None = None) -> EngagementRecord:
+    def get_or_create(self, company_id: str, name: str, sector: str | None = None, *, company_uuid: UUID | None = None) -> EngagementRecord:
+        """`company_uuid`: the registry company this record stands for; it is stored with a new record."""
         with self.lock(company_id):
             existing = self.get(company_id)
             if existing is not None:
                 return existing
             record = EngagementRecord(company_id=company_id, name=name, sector=sector)
-            self._add(_row(StwCompanyModel, record))
+            self._add(_row(StwCompanyModel, record, company_uuid=company_uuid))
             self._log_event(company_id, "record_created", {})
             return self.get(company_id)
 
@@ -252,6 +255,18 @@ class PostgresEngagementStore:
                 {"event_type": e.event_type, "at": e.at.astimezone(UTC).isoformat() if e.at else None, **(e.detail or {})}
                 for e in rows
             ]
+
+    def closed_at(self) -> dict[str, datetime]:
+        """Issue id -> when its last `issue_status_changed` event moved it to `resolved` or `closed`. An issue closed
+        without such an event (older data) has no entry."""
+        with self._session() as session:
+            rows = session.execute(
+                select(StwEventModel.detail, StwEventModel.at)
+                .where(StwEventModel.event_type == "issue_status_changed")
+                .order_by(StwEventModel.event_id)
+            ).all()
+        done = {IssueStatus.RESOLVED.value, IssueStatus.CLOSED.value}
+        return {d["issue_id"]: at for d, at in rows if d.get("status") in done and at is not None}  # later rows overwrite
 
     def _get_or_raise(self, company_id: str) -> EngagementRecord:
         record = self.get(company_id)
@@ -289,9 +304,10 @@ class PostgresEngagementStore:
         source: TriggerSource = TriggerSource.MANUAL,
         source_detail: str = "",
         sector: str | None = None,
+        company_uuid: UUID | None = None,
     ) -> tuple[EngagementRecord, EngagementIssue]:
         with self.lock(company_id):
-            self.get_or_create(company_id, name, sector)
+            self.get_or_create(company_id, name, sector, company_uuid=company_uuid)
             issue = EngagementIssue(theme=theme, severity=severity, source=source, source_detail=source_detail, tags=[theme])
             self._add(
                 _row(
@@ -302,6 +318,7 @@ class PostgresEngagementStore:
                     started_at=issue.opened_at,
                     trigger_source=source.value,
                     source=issue.data_source,
+                    company_uuid=company_uuid,
                 )
             )
             record = self._write(company_id, "issue_opened", {"issue_id": issue.issue_id, "theme": theme, "source": source.value})
@@ -320,7 +337,10 @@ class PostgresEngagementStore:
             self._tx.get(StwEngagementModel, issue_id).status = status.value
             return self._write(company_id, "issue_status_changed", {"issue_id": issue_id, "status": status.value})
 
-    def add_correspondence(self, company_id: str, issue_id: str, entry: CorrespondenceEntry) -> EngagementRecord:
+    def add_correspondence(
+        self, company_id: str, issue_id: str, entry: CorrespondenceEntry, *, participants: str | None = None, contact: dict | None = None
+    ) -> EngagementRecord:
+        """`contact`: what the Stewardship page of the company shows beyond the columns (spec company-stewardship-page)."""
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
             self._add(
@@ -330,16 +350,43 @@ class PostgresEngagementStore:
                     activity_id=entry.entry_id,
                     engagement_id=issue_id,
                     occurred_at=entry.date,
+                    participants=participants,
+                    extension_metadata={"contact": contact} if contact else {},
                 )
             )
             return self._write(
                 company_id, "correspondence_added", {"issue_id": issue_id, "entry_id": entry.entry_id, "type": entry.type.value}
             )
 
-    def add_commitment(self, company_id: str, issue_id: str, commitment: Commitment) -> EngagementRecord:
+    def set_contact(self, company_id: str, contact_id: str, contact: dict) -> None:
+        """Replaces what `add_correspondence` kept as `contact`."""
+        with self.lock(company_id):
+            row = self._tx.get(StwActivityModel, contact_id)
+            row.extension_metadata = {**(row.extension_metadata or {}), "contact": contact}
+            self._log(company_id, "contact_changed", {"issue_id": row.engagement_id, "entry_id": contact_id})
+
+    def set_next_step(self, company_id: str, issue_id: str, step: str, due: date | None) -> EngagementRecord:
+        """What we do next on this engagement; it replaces the step set before."""
+        return self._put_next_step(company_id, issue_id, "next_step_set", {"text": step, "due": due.isoformat() if due else None})
+
+    def finish_next_step(self, company_id: str, issue_id: str) -> EngagementRecord:
+        """The step set before is done, and there is no new one."""
+        return self._put_next_step(company_id, issue_id, "next_step_done", None)
+
+    def _put_next_step(self, company_id: str, issue_id: str, change: str, next_step: dict | None) -> EngagementRecord:
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
-            self._add(_row(StwCommitmentModel, commitment, engagement_id=issue_id))
+            row = self._tx.get(StwEngagementModel, issue_id)
+            row.extension_metadata = {**(row.extension_metadata or {}), "next_step": next_step}
+            return self._write(company_id, change, {"issue_id": issue_id, **(next_step or {})})
+
+    def add_commitment(
+        self, company_id: str, issue_id: str, commitment: Commitment, *, source_activity_id: str | None = None
+    ) -> EngagementRecord:
+        with self.lock(company_id):
+            self._issue_in(company_id, issue_id)
+            self._tx.flush()  # the contact it came from must be there first
+            self._add(_row(StwCommitmentModel, commitment, engagement_id=issue_id, source_activity_id=source_activity_id))
             return self._write(company_id, "commitment_added", {"issue_id": issue_id, "commitment_id": commitment.commitment_id})
 
     def update_commitment_status(
@@ -367,15 +414,16 @@ class PostgresEngagementStore:
         self._add(_row(StwTransitionModel, transition, transition_id=new_id("trn"), engagement_id=issue_id, kind=kind))
 
     def set_milestone_stage(
-        self, company_id: str, issue_id: str, stage: MilestoneStage, reason: str = "", forward_only: bool = False
+        self, company_id: str, issue_id: str, stage: MilestoneStage, reason: str = "", forward_only: bool = False,
+        changed_at: str | None = None,
     ) -> EngagementRecord:
-        """`forward_only` leaves an issue that is already at or past `stage` where it is."""
+        """`forward_only` leaves an issue that is already at or past `stage` where it is; `changed_at` is now unless given."""
         with self.lock(company_id):
             issue = self._issue_in(company_id, issue_id)
             order = list(MilestoneStage)
             if forward_only and order.index(issue.milestone_stage) >= order.index(stage):
                 return self.get(company_id)
-            self._add_transition(issue_id, "milestone", MilestoneTransition(stage=stage, reason=reason))
+            self._add_transition(issue_id, "milestone", MilestoneTransition(stage=stage, reason=reason, changed_at=changed_at or now_iso()))
             self._tx.get(StwEngagementModel, issue_id).milestone_stage = stage.value
             return self._write(company_id, "milestone_changed", {"issue_id": issue_id, "stage": stage.value, "reason": reason})
 
@@ -431,12 +479,21 @@ class PostgresEngagementStore:
             raise WatchError(404, "Unknown engagement")
         return row
 
+    def is_open(self, company_id: str, issue_id: str) -> bool:
+        """By the stored status, inside `lock`: an engagement stored without one is not open (`get` would read it as open)."""
+        return self._engagement(company_id, issue_id).status in _OPEN_ENGAGEMENT
+
     def _item(self, issue_id: str, item_kind: str, item_id: str):
         model, missing = _ITEMS[item_kind]
         row = self._tx.get(model, item_id)
         if row is None or row.engagement_id != issue_id:
             raise WatchError(404, missing)
         return row
+
+    def log_desk_event(self, company_id: str, issue_id: str, **detail) -> None:
+        """Something a person did on the Engagement Desk (spec engagement-desk): `kind`, `title`, `text` and `by`."""
+        with self.lock(company_id):
+            self._log(company_id, DESK_EVENT, {"issue_id": issue_id, **detail})
 
     def _log(self, company_id: str, event_type: str, detail: dict) -> None:
         self._touch(company_id)

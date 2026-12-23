@@ -91,6 +91,12 @@ def test_cosign_route_ok_and_same_user_400(run_store):
     assert _client(run_store, BOB).post("/api/extraction/runs/r1/cosign", json={"item_key": "k"}).status_code == 200
 
 
+def test_the_dev_sign_in_cosigns_its_own_edit(run_store):
+    _edit(run_store)
+    record_cosign(run_store, "r1", "k", ALICE.model_copy(update={"approves_own": True}))
+    assert "k" in effective_decisions(run_store, "r1")
+
+
 def test_review_decisions_final_only_after_cosign(run_store):
     _edit(run_store)
     record_review_decision(run_store, "r1", "a", "approve", None, None, principal=ALICE)

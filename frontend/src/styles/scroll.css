@@ -1,0 +1,67 @@
+/* Scrollbars, once for the whole app: the same thin bar wherever something scrolls, in the theme's own colours (`--arp-scroll`,
+   3:1 on the ground in dark and light), so it is seen without hovering.
+   The page's own bar is always there, so nothing shifts when a page gets longer. */
+html { overflow-y: scroll; }
+/* Argus and Theme Lab scroll beside the right panel: there the bar stands at the content, not a second one at the window's edge. */
+@media (min-width: 760px) {
+  html:has(.ag-pd-main, .tl-pd-center-body) { overflow-y: auto; }
+  html :is(.ag-pd-main, .tl-pd-center-body) { overflow-y: scroll; }
+}
+* { scrollbar-width: thin; scrollbar-color: var(--arp-scroll) transparent; }
+
+/* A long table or list has a fixed place on the page and scrolls inside it; its head stays in view. On a phone the
+   place is a little lower than the screen, so the page can still be moved beside it. `.scroll-page` fills the window. */
+.scroll-box { max-width: 100%; overflow-x: auto; }
+.scroll-groups { position: relative; } /* keeps hidden captions and table heads inside, else they make the page longer */
+@media (max-width: 759px) {
+  :root { --scroll-h: max(300px, calc(100dvh - 300px)); }
+}
+#main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-dossier .table-wrap, .i360-meetings, .i360-timeline, .i360-objectives, .eng-rows, .wb-lines, .pf-rules > ul) {
+  max-height: var(--scroll-h, 560px);
+  overflow: auto;
+}
+@media (min-width: 760px) {
+  #main .scroll-box { scroll-padding-top: 34px; } /* a row reached with the keyboard stops below the head, not under it */
+  #main .scroll-groups { scroll-padding-top: 64px; }
+  .rl-list { --scroll-h: max(360px, calc(100dvh - 180px)); }
+  .rv-table { --scroll-h: max(360px, calc(100dvh - 264px)); }
+  .aprj .rv-table { --scroll-h: max(360px, calc(100dvh - 334px)); } /* the project's tabs stand above it */
+  .i360-dossier, .eng-page, .wb-lines, .pf-rules > ul, .wb-page [aria-labelledby^="sc-"] { --scroll-h: 380px; } /* several of these stand under one another */
+  .scroll-page { --scroll-h: max(360px, calc(100dvh - 190px)); } /* the filter row above it is taller: with 180px the page scrolls too */
+  .scroll-page.inbox-list { --scroll-h: max(360px, calc(100dvh - 224px)); }
+  @media (max-width: 1199px) { .scroll-page { --scroll-h: max(360px, calc(100dvh - 270px)); } } /* there the filter row breaks into up to three lines */
+  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow, .i360-dossier) .table-wrap) > table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--arp-ground);
+  }
+  /* Under a search field the window keeps its height, so what stands below does not move while someone types. */
+  #main .list-search + * { height: var(--scroll-h, 560px); }
+  /* One window for a list in groups: the name of the group and its column heads stay in view while its rows pass. */
+  #main .scroll-groups :is(h2, h3) { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: 32px; margin: 0; padding: 8px 0 0; background: var(--arp-ground); }
+  #main .scroll-groups thead th { position: sticky; top: 32px; z-index: 1; background: var(--arp-ground); }
+  .scroll-groups > * + * { margin-top: 12px; }
+}
+
+/* On a phone each row of a table is an entry of a list: its name first, then the values with the words of their heads, last the
+   button. `data-label` repeats the head, `data-wide` marks what the page behind the row shows as well. */
+@media (max-width: 759px) {
+  #main table.phone-rows { display: block; width: 100%; min-width: 0; }
+  #main table.phone-rows > tbody { display: block; }
+  #main table.phone-rows > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #main table.phone-rows > tbody > tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 8px; border-bottom: 1px solid var(--arp-line); }
+  #main table.phone-rows > tbody > tr > :is(td, th) { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; height: auto; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  #main table.phone-rows > tbody > tr > :is([data-name], [colspan], :first-child:not([data-label], [data-part])) { flex: 1 0 100%; }
+  #main table.phone-rows > tbody > tr > * { background: none; }
+  #main table.phone-rows > tbody > tr:is([aria-current="true"], [aria-selected="true"]) { background: var(--arp-sel); }
+  #main table.phone-rows > tbody > tr > [data-name] { order: -1; }
+  #main table.phone-rows > tbody > tr > [data-label]::before { content: attr(data-label) " "; color: var(--arp-ink3); font-family: var(--font-sans); font-size: 13px; }
+  #main table.phone-rows > tbody > tr > [data-do] { margin-left: auto; }
+  #main table.phone-rows > tbody > tr > :is([data-wide], :empty) { display: none; }
+}
+
+/* The search above a long list (lib/useListSearch.tsx). */
+.list-search { display: flex; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+#main .list-search input { box-sizing: border-box; flex: 0 1 320px; min-width: 0; width: auto; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: 13px; }
+.list-search span { flex: none; font-size: 13px; }

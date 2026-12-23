@@ -1,0 +1,22 @@
+[
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_total_pay", "year": 2025, "value": 14945471, "unit": "USD"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_total_pay", "year": 2025, "value": 5999661, "unit": "USD"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_total_pay", "year": 2024, "value": 19024088, "unit": "USD"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_base_salary", "year": 2025, "value": 1560000, "unit": "USD"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_base_salary", "year": 2025, "value": 800000, "unit": "USD"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_component_performance_years", "year": null, "value": 3, "unit": "years"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_component_cap_pct_of_target", "year": null, "value": 200, "unit": "%"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_component_payout_pct_of_target", "year": null, "value": 130, "unit": "%"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_metric_weight_pct", "year": null, "value": 50, "unit": "%"},
+  {"company": {"company_id": "nucor", "name": "Nucor Corporation", "cik": "73309", "fiscal_year_end": "12-31"}, "field_id": "fp_safeguard_kind", "year": null, "value": "clawback", "unit": null},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_total_pay", "year": 2025, "value": 12331566, "unit": "USD"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_total_pay", "year": 2025, "value": 3922147, "unit": "USD"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_total_pay", "year": 2024, "value": 11534182, "unit": "USD"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_base_salary", "year": 2025, "value": 523077, "unit": "USD"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_exec_base_salary", "year": 2024, "value": 500000, "unit": "USD"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_component_performance_years", "year": null, "value": 3, "unit": "years"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_component_cap_pct_of_target", "year": null, "value": 150, "unit": "%"},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_component_instrument", "year": null, "value": "shares", "unit": null},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_safeguard_kind", "year": null, "value": "clawback", "unit": null},
+  {"company": {"company_id": "kmi", "name": "Kinder Morgan, Inc.", "cik": "1506307", "fiscal_year_end": "12-31"}, "field_id": "fp_safeguard_kind", "year": null, "value": "ownership_guideline", "unit": null}
+]

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useNavigate } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import Root, { AppEntry } from "../src/App";
 import { api } from "../src/api/client";
 import { ErrorBoundary } from "../src/components/ErrorBoundary";
@@ -71,6 +71,9 @@ beforeEach(() => {
       if (url.includes("/api/theme-graph")) {
         return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
       }
+      if (/\/api\/(agent\/|plans|refine\/threads)/.test(url)) {
+        return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -94,7 +97,11 @@ afterEach(() => {
 
 function NavButton({ to, label }: { to: string; label: string }) {
   const nav = useNavigate();
-  return <button onClick={() => nav(to)}>{label}</button>;
+  return <button className="nav" onClick={() => nav(to)}>{label}</button>;
+}
+function Address() {
+  const l = useLocation();
+  return <output aria-label="address">{l.pathname + l.search}</output>;
 }
 
 describe("App routing with HashRouter / MemoryRouter", () => {
@@ -107,6 +114,21 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(document.querySelector(".app-shell-start")).toBeNull();
   });
 
+  it("a phone shows the workspace pane even when it was hidden on a wide screen (S8-01)", async () => {
+    localStorage.setItem("arp.leftHidden", "1");
+    vi.stubGlobal("matchMedia", vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 759px)", media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })));
+    try {
+      renderEntry(["/companies"]);
+      await waitFor(() => expect(document.querySelector(".wb-list-wrap")).not.toBeNull());
+      expect(document.querySelector(".app-shell")?.getAttribute("data-phone")).toBe("list");
+    } finally {
+      localStorage.removeItem("arp.leftHidden");
+    }
+  });
+
   it("renders the app shell and Start page on /home and unknown routes", async () => {
     renderEntry(["/home"]);
     expect(screen.getByText("Skip to content")).toBeTruthy();
@@ -117,8 +139,8 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
-  it("the company routes: the list, one company's page, and its old facts address, which opens the data tab (research-workbench AC-25, AC-30)", async () => {
-    // Spec research-workbench slice 3: `#/companies/<ref>/facts` is the data tab, and `#/companies/<ref>` opens the overview.
+  it("the company routes: the list, one company's page, and its old facts address, which opens the ledger (company-page AC-1, AC-2)", async () => {
+    // Spec company-page: `#/companies/<ref>/facts` is the ledger, and `#/companies/<ref>` opens the overview.
     const fetchBefore = fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
@@ -131,8 +153,8 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     cleanup();
 
     renderEntry(["/companies/c-1/facts"]);
-    expect(await screen.findByRole("heading", { name: "Ledger", level: 2 })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Data and documents" }).getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByRole("searchbox", { name: "Search the ledger" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Ledger" }).getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     renderEntry(["/companies/c-1"]);
@@ -154,18 +176,6 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Argus View"));
   });
 
-  it("R&D Lab pages carry no pinned Ask ARP window and no Ask about input: the panel's Ask tab replaces it (context-panel AC-11)", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    for (const path of ["/taxonomy", "/designStrategy", "/valueChain", "/valueChain/some-node"]) {
-      renderEntry([path]);
-      await screen.findByRole("heading", { level: 1 });
-      expect(document.querySelector("aside.ask-panel")).toBeNull();
-      expect(screen.queryByLabelText(/^Ask about/)).toBeNull();
-      cleanup();
-    }
-    vi.restoreAllMocks();
-  });
-
   it("blocks navigation when canLeave() returns false without scrolling to top", async () => {
     const guard = vi.fn(() => false);
     setLeaveGuard(guard);
@@ -177,6 +187,43 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("asks before a move inside the query too, and keeps the open screen mounted until the person agrees", async () => {
+    const guard = vi.fn(() => false);
+    renderEntry(["/proxybeacon/policy?view=backtest"], <><NavButton to="/proxybeacon/policy" label="All" /><NavButton to="/home" label="Home" /><Address /></>);
+    const open = await screen.findByText("Loading policies…").catch(() => screen.findByRole("alert"));
+    setLeaveGuard(guard);
+    for (const label of ["All", "Home"]) {
+      fireEvent.click(screen.getByText(label, { selector: "button.nav" }));
+      expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon/policy?view=backtest");
+      expect(open.isConnected).toBe(true);
+    }
+    expect(guard).toHaveBeenCalledTimes(2);
+    guard.mockReturnValue(true);
+    fireEvent.click(screen.getByText("All", { selector: "button.nav" }));
+    expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon/policy");
+  });
+
+  it("leaves a move inside the query of another screen to that screen", async () => {
+    const guard = vi.fn(() => false);
+    renderEntry(["/transition/workbench/new"], <><NavButton to="/transition/workbench/new?draft=d1" label="Draft" /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Schema Workbench"));
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Draft", { selector: "button.nav" }));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/transition/workbench/new?draft=d1"));
+    expect(guard).not.toHaveBeenCalled();
+  });
+
+  it("puts a refused address back with its query", async () => {
+    const At = () => { const { pathname, search } = useLocation(); return <output data-testid="at">{pathname + search}</output>; };
+    renderEntry(["/transition/workbench/new?theme=t1"], <><NavButton to="/home" label="Go home" /><At /></>);
+    await waitFor(() => expect(document.title).toContain("Schema Workbench"));
+    const guard = vi.fn(() => false);
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Go home"));
+    await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId("at").textContent).toBe("/transition/workbench/new?theme=t1");
+  });
+
   it("opens command palette on Ctrl+K and navigates to Agent on Ctrl+J when allowed", async () => {
     renderEntry(["/home"]);
     await waitFor(() => expect(document.title).toContain("Start"));
@@ -184,7 +231,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
 
     fireEvent.keyDown(window, { key: "j", ctrlKey: true });
-    await waitFor(() => expect(document.title).toBe("Agent · ARP"));
+    await waitFor(() => expect(document.title).toBe("Agent ARP · ARP"));
   });
 
   it("mounts default Root with HashRouter cleanly", async () => {
@@ -212,39 +259,5 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     );
     expect(screen.getByText("recovered")).toBeTruthy();
     errSpy.mockRestore();
-  });
-});
-
-describe("Taxonomy routes (theme-catalog slice 6)", () => {
-  const taxonomy = { taxonomy_id: "tax_wind", name: "Offshore wind", derivation_method: "manual", version: 1, status: "draft", ratified_by: null, source_notes: "From theme catalog tc_2", theme: { name: "Offshore wind", description: "", activities: [] } };
-
-  beforeEach(() => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [taxonomy] } as never);
-    const fallback = vi.mocked(fetch).getMockImplementation()!;
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = requestUrl(input);
-      if (url.includes("/api/theme-catalog/gaps")) return new Response(JSON.stringify({ uncovered: [], covered: 163, total: 163 }), { status: 200, headers: { "Content-Type": "application/json" } });
-      if (url.includes("/api/theme-catalog")) return new Response(JSON.stringify({ candidates: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
-      return fallback(input, init);
-    });
-  });
-
-  it("#/taxonomy/catalog opens the Theme catalog tab", async () => {
-    renderEntry(["/taxonomy/catalog"]);
-    expect(await screen.findByText("163 of 163 sectors covered")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Theme catalog" }).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("#/taxonomy/open/<id> lands on the theme stepper of that taxonomy", async () => {
-    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [taxonomy] } as never);
-    renderEntry(["/taxonomy/open/tax_wind"]);
-    expect((await screen.findByRole("heading", { level: 1, name: "Offshore wind" })).textContent).toBe("Offshore wind");
-    expect(screen.queryByRole("tablist", { name: "Steps" })).toBeNull(); // slice 6: the steps are the list pane's dot stepper
-  });
-
-  it("#/taxonomy/new is New theme (spec workbench-shell AC-24)", async () => {
-    renderEntry(["/taxonomy/new"]);
-    expect(await screen.findByRole("heading", { level: 1, name: "New theme" })).toBeTruthy();
-    expect(screen.queryByText("1. Method & theme")).toBeNull();
   });
 });

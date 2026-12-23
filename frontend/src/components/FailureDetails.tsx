@@ -20,7 +20,7 @@ export function FailureDetails({ runId }: { runId: string }) {
   }, [runId]);
 
   if (error) return <p role="alert" className="error-text">{error}</p>;
-  if (!failure) return <p className="muted">Loading…</p>;
+  if (!failure) return <p className="muted loading">Loading…</p>;
 
   const shown = failure.company_errors.slice(0, COMPANY_ERRORS_SHOWN);
   const more = failure.company_errors.length - shown.length;

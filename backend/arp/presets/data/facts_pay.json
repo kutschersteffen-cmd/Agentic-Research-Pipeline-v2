@@ -1,0 +1,436 @@
+{
+ "schema_id": "sch_facts_pay",
+ "name": "Executive pay facts",
+ "description": "Pay components, performance measures, executives and pay safeguards, one entry per object the proxy statement or remuneration report names.",
+ "sector_codes": [],
+ "doc_types": [
+  "DEF-14A",
+  "annual_report",
+  "10-K",
+  "other"
+ ],
+ "object_types": [
+  {
+   "type_id": "pay_component",
+   "name": "Pay component",
+   "standard_refs": [
+    "ESRS 2 GOV-3"
+   ],
+   "dated": true,
+   "description": "One object is the base salary, one named incentive plan, or the pension of the executives. Name it as printed, for example 'Annual Incentive Plan' or 'Performance Share Units'. Where terms differ by executive, state those of the chief executive.",
+   "search_queries": [
+    "elements of executive compensation base salary annual incentive long-term incentive",
+    "target award percentage of base salary",
+    "maximum payout percent of target cap",
+    "performance period vesting period years",
+    "payout percent of target achieved for the year"
+   ],
+   "counter_queries": [
+    "no annual incentive was paid",
+    "does not grant equity awards"
+   ],
+   "features": [
+    {
+     "id": "fp_component_kind",
+     "name": "Kind of component",
+     "type": "enum",
+     "definition": "base: fixed salary. short_term: an incentive measured over one year or less. long_term: an incentive measured or vesting over more than one year. pension: retirement benefits. other: anything else.",
+     "values": [
+      "base",
+      "short_term",
+      "long_term",
+      "pension",
+      "other"
+     ],
+     "keywords": [
+      "base salary",
+      "annual incentive",
+      "long-term incentive",
+      "pension"
+     ]
+    },
+    {
+     "id": "fp_component_instrument",
+     "name": "Paid in",
+     "type": "enum",
+     "definition": "cash; shares: shares, share units or phantom shares; options: options or appreciation rights; mixed: more than one of these.",
+     "values": [
+      "cash",
+      "shares",
+      "options",
+      "mixed"
+     ],
+     "keywords": [
+      "cash",
+      "shares",
+      "stock units",
+      "options"
+     ]
+    },
+    {
+     "id": "fp_component_target_pct_of_base",
+     "name": "Target award, share of base salary",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The award at target performance in percent of base salary. Give the unit as '%' for such a share, and as printed for a share of anything else.",
+     "not_to_use": "The maximum award, or a share of total pay.",
+     "range": [
+      0,
+      5000
+     ],
+     "keywords": [
+      "target",
+      "percent of base salary",
+      "% of salary"
+     ]
+    },
+    {
+     "id": "fp_component_cap_pct_of_target",
+     "name": "Cap, share of target",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The highest possible payout in percent of the target award. Give the unit as '%' for such a share, and as printed for a share of anything else.",
+     "not_to_use": "A cap in percent of base salary, or the cap of one measure alone.",
+     "range": [
+      0,
+      1000
+     ],
+     "keywords": [
+      "maximum",
+      "cap",
+      "200% of target"
+     ]
+    },
+    {
+     "id": "fp_component_performance_years",
+     "name": "Performance period in years",
+     "type": "number",
+     "unit": "years",
+     "definition": "Length of the period over which performance is measured, in years. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
+     "not_to_use": "The vesting period, when it differs.",
+     "range": [
+      0,
+      20
+     ],
+     "keywords": [
+      "performance period",
+      "three-year"
+     ]
+    },
+    {
+     "id": "fp_component_vesting_years",
+     "name": "Vesting period in years",
+     "type": "number",
+     "unit": "years",
+     "definition": "Time from the grant until the award is fully vested, in years. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
+     "not_to_use": "A holding period after vesting.",
+     "range": [
+      0,
+      20
+     ],
+     "keywords": [
+      "vest",
+      "vesting"
+     ]
+    },
+    {
+     "id": "fp_component_payout_pct_of_target",
+     "name": "Payout, share of target",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "What was paid or earned for the year in percent of the target award. Give the unit as '%' for such a share, and as printed for a share of anything else.",
+     "not_to_use": "The payout of one measure alone, or a possible payout.",
+     "range": [
+      0,
+      1000
+     ],
+     "keywords": [
+      "payout",
+      "achieved",
+      "earned",
+      "percent of target"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "pay_metric",
+   "name": "Performance measure",
+   "standard_refs": [
+    "ESRS 2 GOV-3",
+    "ESRS E1.GOV-3"
+   ],
+   "dated": true,
+   "description": "One object is one performance measure in one incentive plan. Name it by the measure and the plan as printed, for example 'Relative TSR (Performance Share Units)'; the same measure in two plans is two objects.",
+   "search_queries": [
+    "performance measures weighting annual incentive",
+    "relative total shareholder return modifier",
+    "climate emissions reduction metric executive compensation",
+    "sustainability safety metric incentive plan weight",
+    "payout multiplier range threshold maximum"
+   ],
+   "counter_queries": [
+    "climate considerations are not part of remuneration",
+    "no ESG metrics in executive compensation"
+   ],
+   "features": [
+    {
+     "id": "fp_metric_class",
+     "name": "Class of measure",
+     "type": "enum",
+     "definition": "financial: earnings, returns, cash flow, growth. share_price: total shareholder return or the share price. climate: greenhouse gas emissions, energy or the climate transition. other_esg: safety, people, diversity, other environment, governance. strategic: operational or strategic goals and personal goals.",
+     "values": [
+      "financial",
+      "share_price",
+      "climate",
+      "other_esg",
+      "strategic"
+     ],
+     "keywords": [
+      "measure",
+      "metric",
+      "TSR",
+      "EBITDA",
+      "emissions",
+      "safety"
+     ]
+    },
+    {
+     "id": "fp_metric_integration",
+     "name": "How it counts",
+     "type": "enum",
+     "definition": "weight: it has a share of the award. multiplier: it moves the award up or down afterwards. underpin: a gate or minimum the award depends on.",
+     "values": [
+      "weight",
+      "multiplier",
+      "underpin"
+     ],
+     "keywords": [
+      "weight",
+      "multiplier",
+      "modifier",
+      "gate",
+      "underpin"
+     ]
+    },
+    {
+     "id": "fp_metric_weight_pct",
+     "name": "Weight",
+     "type": "percentage",
+     "unit": "%",
+     "definition": "The measure's share of the plan's award at target.",
+     "not_to_use": "The weight of a group of measures.",
+     "range": [
+      0,
+      100
+     ],
+     "keywords": [
+      "weight",
+      "weighting"
+     ]
+    },
+    {
+     "id": "fp_metric_multiplier_min",
+     "name": "Lowest multiplier",
+     "type": "number",
+     "definition": "The lowest factor the measure can apply to the award; a cut of 20 % is stated as printed, for example 0.8 or 80 %.",
+     "not_to_use": "A payout range of a weighted measure.",
+     "keywords": [
+      "multiplier",
+      "modifier"
+     ]
+    },
+    {
+     "id": "fp_metric_multiplier_max",
+     "name": "Highest multiplier",
+     "type": "number",
+     "definition": "The highest factor the measure can apply to the award, as printed, for example 1.2 or 120 %.",
+     "not_to_use": "A payout range of a weighted measure.",
+     "keywords": [
+      "multiplier",
+      "modifier"
+     ]
+    },
+    {
+     "id": "fp_metric_target_level",
+     "name": "What the goal is tied to",
+     "type": "enum",
+     "definition": "group_target: the measure uses a published target of the group, for example its 2030 emissions target. milestone: a step or project to complete. operational: any other yearly or plan-period goal.",
+     "values": [
+      "group_target",
+      "milestone",
+      "operational"
+     ],
+     "keywords": [
+      "target",
+      "goal",
+      "milestone"
+     ]
+    },
+    {
+     "id": "fp_metric_quantified",
+     "name": "Goal is a number",
+     "type": "boolean",
+     "definition": "Whether the report gives the measure's goal as a number. True for a stated threshold, target or maximum; false when it says that the goal is qualitative or not disclosed.",
+     "keywords": [
+      "threshold",
+      "target",
+      "maximum",
+      "goal"
+     ]
+    },
+    {
+     "id": "fp_metric_method_published",
+     "name": "Method is described",
+     "type": "boolean",
+     "definition": "Whether the report describes how the measure is calculated, or says where that is published. False only when it says that the method is not disclosed.",
+     "keywords": [
+      "defined as",
+      "calculated",
+      "definition",
+      "methodology"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "executive",
+   "name": "Executive",
+   "standard_refs": [],
+   "dated": true,
+   "description": "One object is one named member of the executive management whose pay the report states. Name the person as printed in the summary compensation table.",
+   "search_queries": [
+    "summary compensation table total named executive officers",
+    "base salary chief executive officer chief financial officer",
+    "total remuneration members of the managing board",
+    "stock ownership multiple of base salary"
+   ],
+   "counter_queries": [
+    "individual remuneration is not disclosed"
+   ],
+   "features": [
+    {
+     "id": "fp_exec_role",
+     "name": "Role",
+     "type": "enum",
+     "definition": "ceo: chief executive or chair of the management board. cfo: chief financial officer. other: any other executive.",
+     "values": [
+      "ceo",
+      "cfo",
+      "other"
+     ],
+     "keywords": [
+      "chief executive",
+      "chief financial",
+      "CEO",
+      "CFO",
+      "president"
+     ]
+    },
+    {
+     "id": "fp_exec_total_pay",
+     "name": "Total pay",
+     "type": "currency_amount",
+     "definition": "Total pay of the year as the report's main pay table states it (US: 'Total' of the summary compensation table).",
+     "not_to_use": "Compensation actually paid under pay versus performance, realised pay, or target pay.",
+     "keywords": [
+      "total",
+      "total compensation",
+      "total remuneration"
+     ]
+    },
+    {
+     "id": "fp_exec_base_salary",
+     "name": "Base salary",
+     "type": "currency_amount",
+     "definition": "Fixed salary of the year as the report's main pay table states it.",
+     "not_to_use": "A salary rate that applies only from a date within the year.",
+     "keywords": [
+      "salary",
+      "base salary",
+      "fixed remuneration"
+     ]
+    },
+    {
+     "id": "fp_exec_ownership_multiple",
+     "name": "Shares held, multiple of salary",
+     "type": "number",
+     "definition": "Value of the shares the person holds, as a multiple of base salary.",
+     "not_to_use": "The multiple the guideline requires.",
+     "keywords": [
+      "times base salary",
+      "multiple of salary",
+      "ownership"
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": "pay_safeguard",
+   "name": "Pay safeguard",
+   "standard_refs": [],
+   "dated": false,
+   "description": "One object is one rule that limits or takes back executive pay: malus, clawback, a limit on severance pay, or a share ownership guideline. Name it as printed, for example 'Compensation Recoupment Policy'.",
+   "search_queries": [
+    "clawback policy recoupment of incentive compensation",
+    "malus reduction of unvested awards",
+    "severance limit multiple of base salary change in control",
+    "stock ownership guidelines executives multiple of salary"
+   ],
+   "counter_queries": [
+    "no clawback policy",
+    "does not have severance agreements"
+   ],
+   "features": [
+    {
+     "id": "fp_safeguard_kind",
+     "name": "Kind of safeguard",
+     "type": "enum",
+     "definition": "malus: unpaid or unvested pay can be cut. clawback: paid amounts can be taken back. severance_cap: a limit on severance pay. ownership_guideline: executives must hold a minimum of shares.",
+     "values": [
+      "malus",
+      "clawback",
+      "severance_cap",
+      "ownership_guideline"
+     ],
+     "keywords": [
+      "malus",
+      "clawback",
+      "recoupment",
+      "severance",
+      "ownership guidelines"
+     ]
+    },
+    {
+     "id": "fp_safeguard_applies",
+     "name": "In force",
+     "type": "boolean",
+     "definition": "Whether the rule applies to the executives. False when the report says that the company does not have it.",
+     "keywords": [
+      "policy",
+      "adopted",
+      "applies",
+      "subject to"
+     ]
+    },
+    {
+     "id": "fp_safeguard_limit_years",
+     "name": "Limit in years",
+     "type": "number",
+     "unit": "years",
+     "definition": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
+     "not_to_use": "A multiple of salary that is not stated in years.",
+     "range": [
+      0,
+      20
+     ],
+     "keywords": [
+      "years",
+      "three completed fiscal years",
+      "within five years"
+     ]
+    }
+   ]
+  }
+ ]
+}

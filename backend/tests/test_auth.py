@@ -75,8 +75,17 @@ def test_dev_bypass_only_from_loopback(users_file, tmp_path):
     app = make_app(Settings(auth_mode="dev", users_file=users_file, runs_dir=tmp_path / "runs"))
     local = TestClient(app, client=("127.0.0.1", 5000)).post("/approve")
     assert local.status_code == 200
-    assert Principal(**local.json()) == Principal(user_id="dev", name="dev", role="approver", roles=list(GRANTS))
+    assert Principal(**local.json()) == Principal(user_id="dev", name="dev", role="approver", roles=list(GRANTS), approves_own=True)
     assert TestClient(app, client=("10.0.0.5", 5000)).post("/approve").status_code == 401
+
+
+def test_only_the_dev_sign_in_approves_its_own_work(tmp_path):
+    path = tmp_path / "users.json"
+    path.write_text('{"users": [{"token": "tp", "user_id": "pat", "name": "Pat", "role": "approver", "approves_own": true}]}')
+    app = make_app(Settings(auth_mode="dev", users_file=path, runs_dir=tmp_path / "runs"))
+    here = TestClient(app, client=("127.0.0.1", 5000))
+    assert here.post("/approve").json()["approves_own"] is True
+    assert here.post("/approve", headers=bearer("tp")).json()["approves_own"] is False  # a signed-in user never, whatever the users file says
 
 
 def test_missing_users_file_raises(tmp_path):
@@ -151,7 +160,7 @@ def test_health_open_and_me_returns_principal(real_client):
     assert real_client.get("/api/me").status_code == 401
     r = real_client.get("/api/me", headers=bearer("ta"))
     assert r.json() == {"user_id": "u_a", "name": "A", "role": "analyst", "roles": [],
-                        "entitled_sources": None, "wall_id": None}
+                        "entitled_sources": None, "wall_id": None, "approves_own": False}
 
 
 def test_invalid_row_error_never_leaks_the_token(tmp_path):
@@ -337,4 +346,5 @@ def test_e2e_users_file_maps_the_test_tokens():
         "t_viewer1": ("viewer1", "viewer"),
         "t_monitor1": ("monitor1", "analyst"),  # design-studio-redesign slice 3: holds the holdings_reader grant
     }
-    assert users["t_monitor1"].roles == ["holdings_reader"]
+    # The demo presenter signs in as an approver and opens the portfolio screens; analyst1 stays without the grant (AC-56, AC-73).
+    assert {t for t, u in users.items() if u.roles == ["holdings_reader"]} == {"t_approver1", "t_approver2", "t_monitor1"}

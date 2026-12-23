@@ -42,7 +42,6 @@
 .argus-detail-crumb { flex: 1; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 .argus-detail-crumb strong { color: var(--text); font-weight: 500; }
 .argus-detail-bar button { width: 32px; height: 32px; min-height: 0; padding: 0; }
-.argus-detail-link { font-size: var(--text-sm); }
 
 /* Each value and its passage are one card: the value on the left, a strip to move the split, the passage on the right. */
 :root { --pair-ground: var(--well); }
@@ -57,7 +56,6 @@
   .pair { grid-template-columns: minmax(0, 1fr); }
 }
 /* Argus detail, final layout: a compact bar instead of the flow title and step bar, a one-line review dock, a paged source panel. */
-.argus-flow-detail { padding-top: 0; }
 .app-main:has(> .argus-flow-detail) { padding-top: var(--s-3); }
 .argus-detail-bar { gap: var(--s-3); min-height: 44px; padding: 0 var(--s-1); }
 .argus-detail-sep { color: var(--panel-border-strong); }

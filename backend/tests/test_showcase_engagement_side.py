@@ -21,6 +21,7 @@ from arp.schemas.engagement import (
     Contact,
     EngagementIssue,
     EngagementRecord,
+    IssueStatus,
     MilestoneStage,
     OutreachLetterDraft,
     TriggerSource,
@@ -75,6 +76,16 @@ def _verify(client, company, issue_id, body):
     return client.post(f"/api/engagement/records/{company}/issues/{issue_id}/verify-commitment", json=body)
 
 
+def test_an_unknown_company_or_issue_is_404(store):
+    client = _client(store)
+    client.post("/api/engagement/records", json={"company_id": "O404", "name": "O404"})
+    for company in ("nope", "O404"):
+        base = f"/api/engagement/records/{company}/issues/nope"
+        assert client.post(f"{base}/log-outreach-sent", json={"summary": "s"}).status_code == 404
+        assert client.post(f"{base}/log-meeting-summary-validated", json={"summary": "s"}).status_code == 404
+        assert _verify(client, company, "nope", {"commitment_id": "c", "evidence": "e"}).status_code == 404
+
+
 # --- G5: evidence on verify (AC-72..79) ---
 
 
@@ -105,7 +116,7 @@ def test_evidence_is_stored_on_verify(store):  # AC-77
     assert (c["status"], c["evidence"]) == ("verified", "Board minutes 2026-11-01, p. 3")
 
 
-@pytest.mark.parametrize("target_date", [None, YESTERDAY])
+@pytest.mark.parametrize("target_date", [None, YESTERDAY], ids=["undated", "due"])
 def test_missing_evidence_passes_when_due_or_undated(store, target_date):  # AC-78, 79 (must not change)
     client = _client(store)
     issue_id, cid = _issue_with_commitment(client, store, "C78", target_date)
@@ -121,8 +132,7 @@ def test_resolved_or_closed_issue_cannot_be_escalated(store, status):  # AC-88, 
     client = _client(store)
     company = f"E{status}"
     issue_id, _ = _issue_with_commitment(client, store, company)
-    close = {"company_id": company, "issue_id": issue_id, "status": status, "outcome": "x"}
-    assert client.post("/api/stewardship/close", json=close).status_code == 200
+    store.set_issue_status(company, issue_id, IssueStatus(status))
     before = _issue(client, company, issue_id)
     res = client.post(
         f"/api/engagement/records/{company}/issues/{issue_id}/escalate",

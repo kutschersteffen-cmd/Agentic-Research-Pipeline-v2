@@ -1,3 +1,4 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { valueLabel } from "../lib/fieldValue";
 import { ConfidenceBadge, VerdictBadge } from "./ConfidenceBadge";
 import { CitationList } from "./CitationList";
@@ -22,6 +23,8 @@ const SUBMIT_FNS: Partial<Record<ReviewableRunKind, (runId: string, body: unknow
   theme: api.submitThemeReview,
   transition_plan: api.submitTransitionPlanReview,
 };
+
+const THEME_TIERS = ["High", "Medium", "Low", "None"]; // what the theme review route takes as a corrected tier
 
 // Kinds without a per-item history endpoint get no History button.
 const HISTORY_FNS: Partial<Record<ReviewableRunKind, (runId: string, itemKey: string) => Promise<unknown>>> = {
@@ -80,7 +83,7 @@ export function ReviewItemFields({ item, onOpenSource, reviewKind }: { item: Rec
       )}
       {field?.field_name && (
         <p>
-          {field.field_name}: <strong>{valueLabel(field as ExtractedField)}</strong>
+          {fieldTitle(field.field_name)}: <strong>{valueLabel(field as ExtractedField)}</strong>
           {"period_end" in field && <span className="muted"> · {field.period_end ?? "period unspecified"}</span>}
         </p>
       )}
@@ -136,6 +139,7 @@ export function ItemControls({ q, current, reviewer, onOpenSource, onDone }: {
       reviewer={reviewer}
       submitFn={SUBMIT_FNS[q.kind]}
       historyFn={HISTORY_FNS[q.kind] ?? null}
+      valueOptions={q.kind === "theme" ? THEME_TIERS : undefined}
       item={q.review.kind === "other" && q.kind !== "extraction" ? undefined : q.review}
       onOpenSource={onOpenSource}
       onDone={onDone}

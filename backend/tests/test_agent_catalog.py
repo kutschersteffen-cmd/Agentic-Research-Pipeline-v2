@@ -21,8 +21,7 @@ from arp.themes.dossiers import Dossier, DossierStore
 
 SANDBOX = ["aggregate_holdings", "describe_ontology", "driver_impact", "ontology_context", "query_facts", "query_operations",
            "query_stewardship", "query_stewardship_brief", "query_stewardship_policy", "query_theme_graph", "query_themes",
-           "query_vds_benchmarks", "query_vds_voting", "query_voice_ledger",
-           "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
+           "query_voice_ledger", "query_votes", "resolve_entities", "search_metrics", "search_sections", "traverse_relations"]
 PLAN = ["document_discovery", "extraction", "identity_resolution", "report_render", "universe_build", "xbrl_facts"]
 ROUTER = ["query_transition_plan"]
 
@@ -34,9 +33,9 @@ def _python(code: str) -> subprocess.CompletedProcess:
 def test_the_route_lists_20_capabilities_sandbox_then_plan_then_router_lane():  # AC-1, AC-2, AC-3; agent-turn-router AC-1
     body = TestClient(app).get("/api/capabilities").json()
     assert [c["id"] for c in body] == SANDBOX + PLAN + ROUTER
-    assert {(c["lane"], c["effect"], c["domain"]) for c in body[:19]} == {("sandbox", "read", "platform")}
-    assert {(c["lane"], c["effect"], c["domain"]) for c in body[19:25]} == {("plan", "run", "platform")}
-    assert (body[25]["lane"], body[25]["effect"], body[25]["domain"]) == ("router", "read", "transition")
+    assert {(c["lane"], c["effect"], c["domain"]) for c in body[:17]} == {("sandbox", "read", "platform")}
+    assert {(c["lane"], c["effect"], c["domain"]) for c in body[17:23]} == {("plan", "run", "platform")}
+    assert (body[23]["lane"], body[23]["effect"], body[23]["domain"]) == ("router", "read", "transition")
 
 
 def test_the_old_catalog_module_is_gone():  # AC-4
@@ -47,7 +46,7 @@ def test_the_old_catalog_module_is_gone():  # AC-4
 def test_wire_registers_the_20_once():  # AC-5
     result = _python("from arp.runtime.container import wire; from arp.platform.agent import catalog\n"
                      "wire(); wire(); print(len(catalog.catalog()))")
-    assert result.stdout.strip() == "26", result.stderr
+    assert result.stdout.strip() == "24", result.stderr
 
 
 def test_the_catalog_is_empty_before_wire():  # AC-12c
@@ -60,7 +59,7 @@ def test_registering_a_known_id_raises_naming_it():  # AC-6
     facts = next(c for c in cat.catalog() if c.id == "query_facts")
     with pytest.raises(ValueError, match="query_facts"):
         cat.register(replace(facts))
-    assert len(cat.catalog()) == 26
+    assert len(cat.catalog()) == 24
 
 
 def test_the_openapi_schema_has_domain_and_the_propose_effect():  # AC-7

@@ -28,7 +28,7 @@ you hand-edit only `backend/.env`, never commit, and stop and report when a step
 - A PR that implements a spec says `Spec: <slug>` in its body. The Holdout acceptance job then runs hidden tests
   from the private `holdout` repo and prints only `AC-n pass|fail`. Never attach `holdout` to a session that
   implements; the tests are written by a separate test-writer session.
-- A PR that adds or changes a file in `backend/migrations/versions/` must contain the current `origin/main`.
+- A PR that adds or changes a file in `backend/migrations/versions/` must contain every migration that `origin/main` has.
   Other PRs need not be up to date.
 - **Before you merge, arm auto-merge or decide who may merge, read `docs/agents/merging.md`** (merge queue, who
   merges which PR, holdout and spec PRs).
@@ -97,7 +97,7 @@ Rules:
   new API calls through `src/api/typedClient.ts` and TanStack Query, never new `request<T>()` calls in
   `src/api/client.ts` or fetches inside effects. Memoise values passed into `App` state (`useContextSelection`).
 - **Hygiene.** Ruff `C901` max complexity 15 with no `noqa`; oxlint for the frontend; vulture and knip in CI.
-- **Removed in v2, don't bring back:** Superset BI, Projects, Decision Studio, Index Builder, Strategy
+- **Removed in v2, don't bring back:** Superset BI, the old Projects page, Decision Studio, Index Builder, Strategy
   Replication, Signal Lab, the XBRL Facts page, OpenSearch (use Postgres full-text search), pageindex,
   S3/object storage, snapshots, proxy-voting execution, most Stewardship workflow screens, Arcade, the retired
   Argus presets.

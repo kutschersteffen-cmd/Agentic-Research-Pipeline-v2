@@ -7,6 +7,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field, ValidationError
 
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field, format_evidence
+from arp.extraction.page_evidence import image_option
 from arp.job_runtime.review_queue import same_value
 from arp.normalise.value import TypedValue, typed_value
 from arp.platform.llm.base import LLMClient, LLMUsage
@@ -77,12 +78,12 @@ async def verify_extraction(
         f"Company: {company_name}\n\n"
         f"Field: {field.name}\n"
         f"Description: {field.description}\n"
-        f"Extraction instructions: {field.extraction_instructions}\n\n"
+        f"Extraction instructions: {field.model_instructions}\n\n"
         f"Evidence:\n{format_evidence(chunks)}\n\n"
         f"Extracted values to verify (values[0] first):\n{format_values(draft)}\n"
         f"Extractor's stated confidence: {draft.confidence}"
     )
-    return await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=VerifierOutput)
+    return await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=VerifierOutput, **image_option(chunks))
 
 
 def _power_of_ten_apart(a, b) -> bool:

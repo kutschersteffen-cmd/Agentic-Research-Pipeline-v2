@@ -7,6 +7,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 from arp.schemas.common import new_id, now_iso
 
 AssetClass = Literal["equity", "corporate_bond", "government_bond", "fund", "etf", "derivative", "cash", "other"]
+NOT_A_COMPANY: tuple[AssetClass, ...] = ("cash", "fund", "derivative")  # the company list has entries for some of them, with a country
 AggregationMetric = Literal["market_value_sum", "weighted_avg_datapoint", "count"]
 DataPointObservationSource = Literal["internal_api", "extracted", "catalogue", "estimated_proxy", "simulated"]
 
@@ -186,22 +187,6 @@ class AggregationResult(BaseModel):
 class TrendPoint(BaseModel):
     as_of: str
     result: AggregationResult
-
-
-class PivotSpec(BaseModel):
-    """A two-dimension permutation of the same primitives AnalyticSpec uses --
-    e.g. sector (rows) x asset_class (columns), or company_id (rows) x
-    portfolio_id (columns) to see one exposure figure broken out across
-    every portfolio at once. Point-in-time only (no trend mode)."""
-
-    name: str = ""
-    portfolio_filter: list[str] = Field(default_factory=list)
-    security_filter: dict[str, str] = Field(default_factory=dict)
-    row_dim: str
-    col_dim: str
-    metric: AggregationMetric
-    data_point_field_id: str | None = None
-    as_of: str | None = None
 
 
 class PivotCell(BaseModel):

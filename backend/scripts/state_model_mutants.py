@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Plants one bug at a time in a copy of backend/ and checks that the state-model tests catch it (spec state-model-tests).
 
-A rule counts only once it has caught a bug. For each entry of BUGS the script copies backend/ to a temporary
+A rule counts only once it has caught a bug. The bugs are listed in BUGS below and per model in
+tests/state_models/mutants/<model>.py. For each of them the script copies backend/ to a temporary
 folder (the working tree is never touched), applies the one text edit there, and runs the named test file against
 the copy. Prints one line per bug: `<id>: caught`, `<id>: missed`, `<id>: skipped (known broken)` or `<id>: bad find`.
 
@@ -22,32 +23,14 @@ import tempfile
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parent.parent
-BATCH, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW = (
-    f"tests/state_models/test_{name}.py"
-    for name in (
-        "batch_runs", "review_item", "plan_steps", "run_review_suggestions", "profile_tests",
-        "theme_node_codes", "frameworks", "schema_draft", "vote_recommendation", "screen_rules", "vote_shadow",
-    )
-)
-DRIVER_LINKS, DRIVERS = "tests/state_models/test_driver_links.py", "arp/domains/rd_lab/drivers.py"
-WORKSPACE, WS_STORE = "tests/state_models/test_theme_workspace.py", "arp/domains/rd_lab/workspace_store.py"
-ARGUS_FLOW, FLOWS = "tests/state_models/test_argus_flow.py", "arp/argus/flows.py"
-FW_RULES, FW_STORE = "arp/domains/transition/frameworks.py", "arp/domains/transition/framework_store.py"
-SR_RULES = "arp/domains/transition/screen_rules.py"
+BATCH, REVIEW, PLAN = (f"tests/state_models/test_{name}.py" for name in ("batch_runs", "review_item", "plan_steps"))
 JOB_MANAGER, JOBS = "arp/job_runtime/job_manager.py", "arp/job_runtime/jobs.py"
 JOBM = "tests/state_models/test_jobs.py"
-RR_STORE, RR_AGENT = "arp/run_review/store.py", "arp/run_review/agent.py"
 REVIEW_STATE, DECIDE, EXECUTOR = "arp/core/review_state.py", "arp/review/decide.py", "arp/orchestration/plan_executor.py"
-GRAPH_CODES, GRAPH_REVIEW = "arp/domains/rd_lab/theme_graph_codes.py", "arp/domains/rd_lab/theme_graph_review.py"
-VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
-VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
-DRAFTS = "arp/extraction/schema_drafts.py"
 
-PROFILE_TEST = "arp/argus_bench/profile_test.py"
-POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
-TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
-
-# One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
+# One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it. Only the first four models are listed here;
+# every other model keeps its bugs in tests/state_models/mutants/<model>.py (see load_mutant_files), so two PRs that
+# add rules to different models do not touch the same lines.
 # fmt: off
 BUGS: list[dict] = [
     {"id": "B1-1", "file": JOBS, "find": "AND b.status IN ('queued', 'running')))", "replace": "AND b.status IN ('queued')))", "test": BATCH},
@@ -73,80 +56,17 @@ BUGS: list[dict] = [
     {"id": "R5-1", "file": DECIDE, "find": "if not approver:", "replace": "if False:", "test": REVIEW},
     {"id": "R6-1", "file": DECIDE, "find": 'if s.state == "pending" and s.escalated and not approver:', "replace": "if False:", "test": REVIEW},
     {"id": "R7-1", "file": DECIDE, "find": 'return "second"', "replace": 's.second = {}; return "second"', "test": REVIEW},
+    {"id": "R8-1", "file": REVIEW_STATE, "find": "            live.pop()", "replace": "            live.pop(0)", "test": REVIEW},
     {"id": "P1-1", "file": EXECUTOR, "find": 'store.set_status(plan_id, "done")', "replace": 'store.set_status(plan_id, "finished")', "test": PLAN},
     {"id": "P2-1", "file": EXECUTOR, "find": 'if same and old["status"] == "done":', "replace": "if False:", "test": PLAN},
     {"id": "P3-1", "file": EXECUTOR, "find": 'if same and old["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
     {"id": "P4-1", "file": EXECUTOR, "find": '_STARTABLE = {"approved", "failed"}', "replace": '_STARTABLE = {"approved", "failed", "cancelled"}', "test": PLAN},
     {"id": "P5-1", "file": EXECUTOR, "find": 'if c["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
-    {"id": "PT1-1", "file": PROFILE_TEST, "find": 'if test.status != "running":', "replace": "if False:", "test": PROFILE},
-    {"id": "PT2-1", "file": PROFILE_TEST, "find": 'if cur is not None and ProfileTest.model_validate(cur).status == "running":', "replace": "if False:", "test": PROFILE},
-    {"id": "PT3-1", "file": PROFILE_TEST, "find": "if cur is None:\n                raise _Dropped", "replace": 'if cur is None:\n                cur = {"profile": name, "status": "running", "started_at": started_at}', "test": PROFILE},
-    {"id": "PT4-1", "file": PROFILE_TEST, "find": 'INTERRUPTED = "The test was interrupted."', "replace": 'INTERRUPTED = "interrupted"', "test": PROFILE},
-    {"id": "PT4-2", "file": PROFILE_TEST, "find": 'if cur is not None and ProfileTest.model_validate(cur).status == "running":', "replace": 'if cur is not None and ProfileTest.model_validate(cur).status != "failed":', "test": PROFILE},
-    {"id": "PT5-1", "file": PROFILE_TEST, "find": "if test.started_at != started_at:", "replace": "if False:", "test": PROFILE},
-    {"id": "PT5-2", "file": PROFILE_TEST, "find": '"status": "failed" if error else "done"', "replace": '"status": "done"', "test": PROFILE},
     {"id": "P7-1", "file": JOBS, "find": 'if "uq_jobs_active_plan" in str(exc):', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
-    {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
-    {"id": "V1-2", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "approved":', "replace": "if False:", "test": VOTE},
-    {"id": "V2-1", "file": VOTE_FLOW, "find": 'authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]', "replace": 'authors = [rec["override_by"] or ""]', "test": VOTE},
-    {"id": "V2-2", "file": VOTE_FLOW, "find": 'authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]', "replace": 'authors = [rec["evaluated_by"] or ""]', "test": VOTE},
-    {"id": "V3-1", "file": VOTE_FLOW, "find": '"prev_hash": prev["hash"] if prev else GENESIS', "replace": '"prev_hash": GENESIS', "test": VOTE},
-    {"id": "V3-2", "file": VOTE_FLOW, "find": 'return {**event, "hash": event_digest(event)}', "replace": 'return {**event, "hash": event_digest({**event, "actor": "x"})}', "test": VOTE},
-    {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
-    {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
-    {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
-    {"id": "F1-1", "file": VOTE_SEASON, "find": '    if is_frozen(latest):\n        raise VoteRefused(409, "Meeting is frozen")', "replace": '    if False:\n        raise VoteRefused(409, "Meeting is frozen")', "test": SHADOW},
-    {"id": "F1-2", "file": VOTE_SEASON, "find": '"sha256": snapshot_sha256(snapshot),', "replace": '"sha256": snapshot_sha256(snapshot[:-1]),', "test": SHADOW},
-    {"id": "F1-3", "file": VOTE_SEASON, "find": 'return {**latest, "reopened_at": now,', "replace": 'return {**latest, "snapshot": [], "reopened_at": now,', "test": SHADOW},
-    {"id": "F1-4", "file": VOTE_SEASON, "find": '    if not is_frozen(latest):\n        raise VoteRefused(409, "Meeting is not frozen")', "replace": '    if latest is None:\n        raise VoteRefused(409, "Meeting is not frozen")', "test": SHADOW},
-    {"id": "F1-5", "file": VOTE_SEASON, "find": '    if is_frozen(latest):\n        raise VoteRefused(409, "Meeting is already frozen")', "replace": '    if False:\n        raise VoteRefused(409, "Meeting is already frozen")', "test": SHADOW},
-    {"id": "F2-1", "file": VOTE_SEASON, "find": '    if row["decided_class"]:\n        raise VoteRefused(409, "Disagreement class already decided")', "replace": "", "test": SHADOW},
-    {"id": "F3-1", "file": VOTE_SEASON, "find": 'authors=[row["proposed_by"]] if row else []', "replace": "authors=[]", "test": SHADOW},
-    {"id": "F4-1", "file": VOTE_SEASON, "find": '"version": latest["version"] + 1 if latest else 1,', "replace": '"version": latest["version"] if latest else 1,', "test": SHADOW},
-    {"id": "TW1-1", "file": WS_STORE, "find": "return ThemeWorkspace.model_validate(raw)", "replace": 'return ThemeWorkspace.model_validate({**raw, "thesis_text": ""})', "test": WORKSPACE},
-    {"id": "TW2-1", "file": WS_STORE, "find": "if current_version != update.expected_version:", "replace": "if False:", "test": WORKSPACE},
-    {"id": "TW3-1", "file": WS_STORE, "find": "version=current_version + 1,", "replace": "version=1,", "test": WORKSPACE},
-    {"id": "TW4-1", "file": WS_STORE, "find": "raw = self._repo.get(taxonomy_id)", "replace": 'raw = self._repo.get(taxonomy_id) or self._repo.get(taxonomy_id.replace("tax_b", "tax_a"))', "test": WORKSPACE},
-    {"id": "TW5-1", "file": WS_STORE, "find": 'update.model_dump(exclude={"expected_version"})', "replace": 'update.model_dump(exclude={"expected_version", "scope_overrides"})', "test": WORKSPACE},
-    {"id": "AF1-1", "file": FLOWS, "find": '            return flow.model_dump(mode="json")\n\n        try:', "replace": '            return flow.model_dump(mode="json", exclude={"decisions"})\n\n        try:', "test": ARGUS_FLOW},
-    {"id": "AF2-1", "file": FLOWS, "find": "return not (flow.run_id or in_use)", "replace": "return not in_use", "test": ARGUS_FLOW},
-    {"id": "AF3-1", "file": FLOWS, "find": "in_use = flow.companies or flow.step > 1 if only_empty else is_starting(flow)", "replace": "in_use = False if only_empty else is_starting(flow)", "test": ARGUS_FLOW},
-    {"id": "AF4-1", "file": FLOWS, "find": "return flow.starting and datetime.now(UTC) - began < timedelta(seconds=60)", "replace": "return flow.starting", "test": ARGUS_FLOW},
-    {"id": "AF5-1", "file": FLOWS, "find": "if payload is None:\n                raise _NoSuchFlow", "replace": 'if payload is None:\n                payload = {"flow_id": key, "created_at": now_iso(), "updated_at": now_iso(), "started_by": "x", "started_by_name": "x"}', "test": ARGUS_FLOW},
-    {"id": "AF6-1", "file": FLOWS, "find": "return self._repo.delete_if(key, may_go)", "replace": "return self._repo.exists(key) and may_go(self._repo.get(key))", "test": ARGUS_FLOW},
-    {"id": "FW1-1", "file": FW_STORE, "find": 'if other["status"] == "live":', "replace": "if False:", "test": FRAMEWORKS},
-    {"id": "FW2-1", "file": FW_RULES, "find": 'if newest["status"] in ("draft", "to_ratify"):', "replace": "if False:", "test": FRAMEWORKS},
-    {"id": "FW3-1", "file": FW_RULES, "find": 'if doc["status"] != "draft":\n        raise Conflict(f"Only a draft can be {_PAST[verb]}.")', "replace": "if False:\n        raise Conflict()", "test": FRAMEWORKS},
-    {"id": "FW6-1", "file": FW_RULES, "find": '    check_scored(doc["scoring"])\n    return {**doc, "status": "to_ratify"', "replace": '    return {**doc, "status": "to_ratify"', "test": FRAMEWORKS},
-    {"id": "FW5-1", "file": FW_RULES, "find": 'newest["version"] + 1, user.user_id, newest["project_id"])', "replace": 'newest["version"] + 1, user.user_id, "prj_other")', "test": FRAMEWORKS},
-    {"id": "FW8-1", "file": FW_RULES, "find": "if s_max <= s_min:", "replace": "if False:", "test": FRAMEWORKS},
-    {"id": "FW8-2", "file": FW_RULES, "find": "abs(mins[-1] - s_min) > 1e-6", "replace": "False", "test": FRAMEWORKS},
-    {"id": "FW7-1", "file": FW_RULES, "find": "fields = {k: copy.deepcopy(newest.get(k, defaults[k])) for k in EDITABLE}",
-     "replace": 'fields = {k: copy.deepcopy(defaults[k] if k == "indicators" else newest.get(k, defaults[k])) for k in EDITABLE}', "test": FRAMEWORKS},
-    {"id": "FW4-1", "file": FW_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": FRAMEWORKS},
-    {"id": "RS1-1", "file": RR_STORE, "find": 'if hit.state != "open":', "replace": "if False:", "test": RUN_REVIEW},
-    {"id": "RS2-1", "file": RR_AGENT, "find": "MAX_SUGGESTIONS = 5", "replace": "MAX_SUGGESTIONS = 6", "test": RUN_REVIEW},
-    {"id": "RS3-1", "file": RR_STORE, "find": 'if current is not None and StoredReview.model_validate(current).status == "running":', "replace": 'if current is not None and StoredReview.model_validate(current).status == "never":', "test": RUN_REVIEW},
-    {"id": "RS4-1", "file": RR_STORE, "find": '"status": "failed", "error": INTERRUPTED, "finished_at": now_iso()', "replace": '"status": "running", "error": INTERRUPTED, "finished_at": now_iso()', "test": RUN_REVIEW},
-    {"id": "C1-1", "file": GRAPH_REVIEW, "find": 'if status == "rejected" or status == _RESULT_STATUS[decision]:', "replace": "if status == _RESULT_STATUS[decision]:", "test": CODES},
-    {"id": "C2-1", "file": GRAPH_CODES, "find": "            elif key in linked:", "replace": "            elif False:", "test": CODES},
-    {"id": "C3-1", "file": GRAPH_CODES, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": CODES},
-    {"id": "D1-1", "file": GRAPH_REVIEW, "find": 'if status == "rejected" or status == _RESULT_STATUS[decision]:', "replace": "if status == _RESULT_STATUS[decision]:", "test": DRIVER_LINKS},
-    {"id": "D2-1", "file": DRIVERS, "find": '        if _live_link(session, driver_id, body):\n            raise Conflict("link exists")\n        session.add(row)\n        try:\n            session.flush()\n        except IntegrityError as e:  # the same link proposed a moment after our check\n            raise Conflict("link exists") from e\n', "replace": "        session.add(row)\n        session.flush()\n", "test": DRIVER_LINKS},
-    {"id": "D3-1", "file": DRIVERS, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": DRIVER_LINKS},
-    {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
-    {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
-    {"id": "SR1-1", "file": SR_RULES, "find": 'return doc["status"] == "draft"', "replace": "return True", "test": SCREEN},
-    {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
-    {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
-    {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
-    {"id": "SR2-1", "file": SR_RULES, "find": 'if doc["author"] == user.user_id:\n        raise Forbidden("A second person', "replace": 'if False:\n        raise Forbidden("A second person', "test": SCREEN},
-    {"id": "T1-1", "file": TURN_STORE, "find": ', Turn.body["status"].astext == "running")\n', "replace": ")\n", "test": TURNS},
-    {"id": "T2-1", "file": TURN_STORE, "find": '"AND t.created_at < now() - make_interval(mins => :age) "', "replace": '"AND t.created_at > now() - make_interval(mins => :age) "', "test": TURNS},
-    {"id": "T2-2", "file": TURN_STORE, "find": "t.body->>'route' IN ({routes})", "replace": "t.body->>'route' NOT IN ({routes})", "test": TURNS},
 ]
 # fmt: on
+MUTANT_FILES = Path(__file__).resolve().parent.parent / "tests" / "state_models" / "mutants"
 
 
 def constant(test_file: str, name: str, default=None):
@@ -158,23 +78,46 @@ def constant(test_file: str, name: str, default=None):
     return default
 
 
+def load_mutant_files() -> list[dict]:
+    """The bugs of `tests/state_models/mutants/<model>.py` (its literal MUTANTS list), each for the test file
+    `tests/state_models/test_<model>.py`. A file without that list stops the script: its bugs would otherwise
+    go missing without a sound."""
+    found: list[dict] = []
+    for path in sorted(MUTANT_FILES.glob("*.py")):
+        relative = str(path.relative_to(BACKEND))
+        bugs = constant(relative, "MUTANTS")
+        if bugs is None:
+            sys.exit(f"{relative}: no literal MUTANTS list")
+        found += [{**bug, "test": f"tests/state_models/test_{path.stem}.py"} for bug in bugs]
+    return found
+
+
+BUGS += load_mutant_files()
+
+
 def known_broken(test_file: str) -> dict[str, str]:
     return constant(test_file, "KNOWN_BROKEN", {})
 
 
+def models_with_sync() -> list[str]:
+    tests = sorted((BACKEND / "tests" / "state_models").glob("test_*.py"))
+    return [f"tests/state_models/{p.name}" for p in tests if constant(f"tests/state_models/{p.name}", "SYNC")]
+
+
 def stale() -> int:
-    found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, FRAMEWORKS, DRAFT, VOTE, SCREEN, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, TURNS):
+    found = unknown = False
+    for model in models_with_sync():
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
         if run.returncode:
             print(f"{Path(model).stem}: SYNC {sync} is not in this clone's history (fetch with full depth)")
-            return 2
+            unknown = True
+            continue
         changed = sorted(set(run.stdout.split()))
         found |= bool(changed)
         print(f"{Path(model).stem}: " + (f"stale ({', '.join(changed)})" if changed else "in sync"))
-    return 1 if found else 0
+    return 2 if unknown else 1 if found else 0
 
 
 def check_finds() -> bool:

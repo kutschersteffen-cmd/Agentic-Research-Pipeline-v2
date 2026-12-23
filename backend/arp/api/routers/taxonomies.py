@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
@@ -16,6 +15,7 @@ from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.discovery.site_finder import SearchReport, build_web_search_client
 from arp.domains.rd_lab import public as rd_lab
+from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.activity_generator import build_theme, build_theme_industry_anchored
 from arp.research.indirect_exposure.factory import NO_MODEL, resolve_indirect_exposure_model
@@ -218,10 +218,15 @@ class NewVersionRequest(BaseModel):
 
 @router.post("/{taxonomy_id}/versions", response_model=Taxonomy)
 def new_taxonomy_version(
-    taxonomy_id: str, req: NewVersionRequest, store: TaxonomyStore = Depends(get_taxonomy_store)
+    taxonomy_id: str, req: NewVersionRequest, store: TaxonomyStore = Depends(get_taxonomy_store), settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
     try:
-        return store.new_version(taxonomy_id, req.theme, None, req.source_notes)
+        before = store.get(taxonomy_id)
+        created = store.new_version(taxonomy_id, req.theme, None, req.source_notes)
+        if before and before.status == TaxonomyStatus.RATIFIED and created.theme.kind == "activity":
+            # It would take the place of an approved theme, so Theme Lab's second person approves it, not `ratify`.
+            BuilderStore(settings.postgres_dsn).change(taxonomy_id, created.version, lambda _: None)
+        return created
     except ValueError as exc:
         if OLD_FORMAT_MESSAGE in str(exc):
             raise
@@ -240,6 +245,9 @@ def ratify_taxonomy(
     principal: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
+    builder = BuilderStore(settings.postgres_dsn)
+    if any(builder.has(taxonomy_id, v.version) for v in store.list_versions(taxonomy_id)):  # also a version made from one of Theme Lab's
+        raise HTTPException(409, "This theme is approved by a second person in Theme Lab, on the step Activities.")
     draft = store.get(taxonomy_id, req.version)
     open_items = rd_lab.open_proposal_count(draft) if draft else 0
     if open_items:
@@ -268,15 +276,6 @@ def _ratified_version(store: TaxonomyStore, taxonomy_id: str, version: int) -> T
     return taxonomy
 
 
-def _graph_words(taxonomy: Taxonomy) -> dict[str, list[str]]:
-    """The approved theme graph's search words per activity; none when the version has no graph."""
-    try:
-        graph = rd_lab.read_graph(taxonomy)
-    except rd_lab.ThemeGraphError:
-        return {}
-    return rd_lab.activity_words(graph, taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())
-
-
 @router.post("/{taxonomy_id}/versions/{version}/schema", response_model=DataPointSchema)
 def generate_taxonomy_schema(
     taxonomy_id: str, version: int, store: TaxonomyStore = Depends(get_taxonomy_store),
@@ -288,7 +287,7 @@ def generate_taxonomy_schema(
     registry = SchemaRegistry(settings.postgres_dsn)
     if not graph_terms:
         return registry.save(build_taxonomy_schema(taxonomy))
-    built = build_taxonomy_schema(taxonomy, _graph_words(taxonomy))
+    built = build_taxonomy_schema(taxonomy, rd_lab.graph_words(taxonomy))
     try:
         latest = registry.get(built.schema_id)
     except KeyError:

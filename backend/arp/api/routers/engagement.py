@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_llm_client, get_registry, settings_dep
 from arp.config import Settings
+from arp.db import company_view as view
+from arp.db.models import Company
+from arp.db.session import require_dsn, transaction
+from arp.domains.stewardiq import war_room
 from arp.domains.stewardiq.agents.drafting_agent import draft_meeting_summary, draft_outreach_letter, draft_talking_points
 from arp.domains.stewardiq.agents.orchestrator import decide_next_action
 from arp.domains.stewardiq.agents.reporting_agent import compile_report
@@ -24,9 +31,12 @@ from arp.domains.stewardiq.agents.triggers import (
     run_trigger_screen,
     scan_for_stalled_issues,
 )
+from arp.domains.stewardiq.desk import legal_gate
+from arp.domains.stewardiq.desk.engagements import open_on_named_theme
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import Contact, EscalationStage, IssueSeverity, IssueStatus, TriggerSource
+from arp.stewardship.drafting import LEGAL_FIRST
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 router = APIRouter(prefix="/api/engagement", tags=["engagement"])
@@ -97,6 +107,53 @@ def open_issue(company_id: str, req: OpenIssueRequest, name: str, store: Engagem
         company_id, name, theme=req.theme, severity=req.severity, source=TriggerSource.ANALYST_RAISED, source_detail=req.source_detail, sector=req.sector
     )
     return {"record": record.model_dump(mode="json"), "issue_id": issue.issue_id}
+
+
+class StartEngagementRequest(BaseModel):
+    theme: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    reason: str = ""
+    severity: IssueSeverity = IssueSeverity.MEDIUM
+
+
+class StartedEngagement(BaseModel):
+    engagement_id: str
+
+
+@dataclass(frozen=True)
+class RegistryCompany:
+    registry_id: UUID
+    name: str
+    sector: str | None
+    stewardship_id: str  # the stewardship company that stands for it, stored or not yet
+
+
+def registry_company(settings: Settings, ref: str) -> RegistryCompany:
+    """The registry company behind any ref the ledger takes; 404 for an unknown one."""
+    with transaction(require_dsn(settings)) as session:
+        registry_id = view.resolve_ref(session, ref)
+        if registry_id is None:
+            raise HTTPException(404, "Company not found")
+        company = session.get(Company, registry_id)
+        return RegistryCompany(registry_id, company.name, company.sector, war_room.stewardship_company_id(session, registry_id))
+
+
+def open_engagement(store: EngagementStore, company: RegistryCompany, req: StartEngagementRequest) -> str:
+    _, issue = store.open_issue(
+        company.stewardship_id, company.name, theme=req.theme, severity=req.severity, source=TriggerSource.ANALYST_RAISED,
+        source_detail=req.reason.strip(), sector=company.sector, company_uuid=company.registry_id)
+    return issue.issue_id
+
+
+@router.post("/companies/{ref}/issues", status_code=201)
+def start_engagement(
+    ref: str, req: StartEngagementRequest, settings: Settings = Depends(settings_dep), store: EngagementStore = Depends(get_engagement_store),
+) -> StartedEngagement:
+    """Starts an engagement with a registry company (any ref the ledger takes) from its company page; one per desk theme."""
+    company = registry_company(settings, ref)
+    with store.lock(company.stewardship_id) as session:
+        if open_on_named_theme(session, str(company.registry_id), req.theme):
+            raise HTTPException(409, f"There is already an open engagement on {req.theme}.")
+        return StartedEngagement(engagement_id=open_engagement(store, company, req))
 
 
 @router.get("/records/{company_id}/issues/{issue_id}/next-action")
@@ -256,6 +313,9 @@ def log_outreach_sent_endpoint(
     store: EngagementStore = Depends(get_engagement_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
+    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
+    if legal_gate.is_needed(store.dsn, issue_id):
+        raise HTTPException(409, LEGAL_FIRST)
     return log_outreach_sent(store, company_id, issue_id, req.summary, principal.name, req.doc_ref).model_dump(mode="json")
 
 
@@ -275,6 +335,7 @@ def log_meeting_summary_validated_endpoint(
     """The non-negotiable meeting-notes-validation checkpoint: only after a
     human confirms the drafted summary is accurate does it get logged as
     correspondence and any stated commitments recorded."""
+    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
     return log_meeting_summary_validated(store, company_id, issue_id, req.summary, req.commitments, principal.name).model_dump(mode="json")
 
 
@@ -291,6 +352,7 @@ def verify_commitment_endpoint(
     store: EngagementStore = Depends(get_engagement_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
+    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
     try:
         record = log_commitment_verified(store, company_id, issue_id, req.commitment_id, principal.name, req.evidence)
     except MissingEvidence as exc:

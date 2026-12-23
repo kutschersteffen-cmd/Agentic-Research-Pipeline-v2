@@ -67,7 +67,7 @@ function useFileUrl(url: string | null): { src: string | null; safe: boolean; er
 export function FileFrame({ url, title, className }: { url: string; title: string; className: string }) {
   const { src, safe, error } = useFileUrl(url);
   if (error) return <p className="error-text">{error}</p>;
-  if (!src) return <p className="muted">Loading…</p>;
+  if (!src) return <p className="muted loading">Loading…</p>;
   return <iframe className={className} src={src} title={title} sandbox={safe ? undefined : ""} />;
 }
 

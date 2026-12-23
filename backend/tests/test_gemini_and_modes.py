@@ -123,6 +123,14 @@ async def test_extractor_clients_think_low_and_verifiers_keep_the_default(tmp_pa
     assert _Scripted(tmp_path, []).thinking_level is None
 
 
+async def test_minimal_thinking_is_sent_as_low(tmp_path):
+    """Every Gemini model ARP uses answers 400 to MINIMAL (checked against the live API, 2026-12-22)."""
+    client = _Scripted(tmp_path, [_response('{"value": 1}')])
+    client.thinking_level = "minimal"
+    await client.complete_structured(system="s", prompt="p", output_model=Answer)
+    assert client.sent[0][1].thinking_config.thinking_level == types.ThinkingLevel.LOW
+
+
 async def test_a_repeated_call_comes_from_the_disk_cache_at_no_cost(tmp_path):
     client = _Scripted(tmp_path, [_response('{"value": 7}')])
     await client.complete_structured(system="s", prompt="p", output_model=Answer)
@@ -187,4 +195,4 @@ def test_router_llm_client_uses_gemini_4_hydrogen(tmp_path):
     client = build_router_llm_client(s)
     assert isinstance(client, GeminiClient)
     assert client.model == "gemini-4-hydrogen"
-    assert client.thinking_level == "minimal"
+    assert client.thinking_level == "low"

@@ -1,3 +1,4 @@
+import "./definitions.css";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../api/client";
@@ -5,11 +6,10 @@ import { apiMessage } from "../../../lib/apiError";
 import { DocumentFields } from "./DocumentFields";
 import { NO_DOCUMENT } from "./schemaEdit";
 
-/** The form of a `Draft from a document` dialog: schema name, document, kind, focus. It starts the draft (remembering
- * `frameworkId` when given) and hands the new draft to `onStarted`; an error from there is shown in the form. */
-export function SchemaDraftForm({ name, frameworkId, onStarted, onCancel }: {
+/** The form of a `Draft from a document` dialog: schema name, document, kind, focus. It starts the draft
+ * and hands the new draft to `onStarted`; an error from there is shown in the form. */
+export function SchemaDraftForm({ name, onStarted, onCancel }: {
   name: string;
-  frameworkId?: string;
   onStarted: (draft: { draftId: string; title: string }) => void | Promise<void>;
   onCancel: () => void;
 }) {
@@ -25,7 +25,7 @@ export function SchemaDraftForm({ name, frameworkId, onStarted, onCancel }: {
     setBusy(true);
     setError(null);
     try {
-      const draft = await api.startSchemaDraft({ file: input.file, name: schemaName.trim(), kind: input.kind, focus: input.focus.trim() || undefined, framework_id: frameworkId });
+      const draft = await api.startSchemaDraft({ file: input.file, name: schemaName.trim(), kind: input.kind, focus: input.focus.trim() || undefined });
       await onStarted({ draftId: draft.draft_id, title: input.file.name.replace(/\.[^.]+$/, "") });
       void client.invalidateQueries({ queryKey: ["schema-drafts"] });
     } catch (err) {
@@ -44,7 +44,7 @@ export function SchemaDraftForm({ name, frameworkId, onStarted, onCancel }: {
       <DocumentFields value={input} onChange={setInput} />
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        <button type="submit" disabled={busy || !input.file || !schemaName.trim()}>Draft</button>
+        <button type="submit" disabled={busy || !input.file || !schemaName.trim()} aria-busy={busy}>Draft</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>

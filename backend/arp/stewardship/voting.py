@@ -11,16 +11,25 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-COMPANY_FACT_KEYS = (
-    "board_independence_pct", "controlled_company", "audit_committee_independence_pct", "women_on_board_pct",
-    "ceo_pay_peer_percentile", "prior_say_on_pay_support_pct", "auditor_tenure_years", "non_audit_to_audit_fee_ratio",
-    "issuance_without_preemption_pct",
-)  # fmt: skip
-DIRECTOR_FACT_KEYS = ("independent", "is_executive", "mandates", "attendance_pct", "roles")
-FEE_FACT_KEYS = ("audit_fees", "non_audit_fees")  # company facts that need a fiscal period (amendment A5)
-FACT_KEYS = COMPANY_FACT_KEYS + DIRECTOR_FACT_KEYS + FEE_FACT_KEYS
-BOOL_FACT_KEYS = ("controlled_company", "independent", "is_executive")
-TEXT_FACT_KEYS = ("roles",)
+from arp.stewardship.style import load
+
+ROLES = ("board_chair", "nomination_committee_chair", "compensation_committee_chair", "audit_committee_member")
+# Every fact key lives once in `data/vote_fact_catalogue.json` (spec voting-rules-engine); the tuples below are derived.
+CATALOGUE: dict[str, dict] = {e["key"]: e for e in load("vote_fact_catalogue.json")}
+_POSTED_BY_HAND = ("DEF 14A", "10-K", "8-K", "analyst")  # a key with none of these sources is computed or read from context
+
+
+def _keys(level: str, *, period: bool) -> tuple[str, ...]:
+    return tuple(k for k, e in CATALOGUE.items() if e["level"] == level and bool(e["period_field"]) == period
+                 and any(s in _POSTED_BY_HAND for s in e["sources"]))  # fmt: skip
+
+
+COMPANY_FACT_KEYS = _keys("company", period=False)
+DIRECTOR_FACT_KEYS = _keys("director", period=False)
+PERIOD_FACT_KEYS = _keys("company", period=True)  # company facts that need a fiscal period (amendment A5)
+FACT_KEYS = COMPANY_FACT_KEYS + DIRECTOR_FACT_KEYS + PERIOD_FACT_KEYS
+BOOL_FACT_KEYS = tuple(k for k in FACT_KEYS if CATALOGUE[k]["type"] == "bool")
+TEXT_FACT_KEYS = tuple(k for k in FACT_KEYS if CATALOGUE[k]["type"] == "text")
 ESCALATION_STAGES = ("vote_against_management", "file_or_cofile_resolution", "public_statement")
 DIRECTIONS = ("for", "against", "abstain", "withhold")
 PILOT_KINDS = ("director_election", "auditor_ratification")  # the only kinds with an automatic direction (A1)

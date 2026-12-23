@@ -1,10 +1,19 @@
-"""Pure GICS CSV reference and company-code loaders."""
+"""Pure GICS CSV reference and company-code loaders, and the GICS name of a stored sector."""
 
 from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
 from pathlib import Path
+
+# The classification of the older company list names some GICS sectors differently from the rest.
+_SECTOR_ALIASES = {"tech": "Information Technology", "technology": "Information Technology",
+                   "telecommunications": "Communication Services", "unknown": "Unclassified"}
+
+
+def sector_name(sector: str | None) -> str:
+    """The GICS name of a stored sector; `Unclassified` when there is none."""
+    return _SECTOR_ALIASES.get((sector or "").lower(), sector) or "Unclassified"
 
 
 @dataclass

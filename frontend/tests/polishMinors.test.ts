@@ -10,11 +10,6 @@ const rule = (sel: string) => {
   return css.slice(i, css.indexOf("}", i));
 };
 
-test("minor_dashboard_grid_frame_not_doubled", () => {
-  // The translucent dark border must not sit over the grid's own translucent background.
-  assert.match(rule(".dashboard-grid"), /background-clip: padding-box/);
-});
-
 test("minor_company_facts_frame_steps_back_on_phone", () => {
   assert.match(css, /@media \(max-width: 560px\) \{ \.company-page \.split-review-main > \.table-wrap:has\(> \.data-table\.stack-on-phone\) \{ padding: 0; border: 0; \} \}/);
 });

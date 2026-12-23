@@ -31,7 +31,7 @@ def page():
 
 def test_argus_view_has_one_start_control_and_the_runs_table(page):  # spec research-workbench, slice 5 (AC-36)
     page.goto(URL + "/#/argus")
-    page.get_by_role("heading", level=1, name="Argus View").wait_for()
+    page.get_by_role("heading", level=1, name="Overview").wait_for()
     start = page.locator("main#main").get_by_role("link", name="Start extraction")
     assert start.count() == 1 and start.get_attribute("href") == "#/argus/new"
     assert page.get_by_role("region", name="Runs").get_by_role("table").count() == 1
@@ -42,7 +42,7 @@ def test_argus_view_has_one_start_control_and_the_runs_table(page):  # spec rese
 
 def _row(run_id, status, review_count=0, done=0):
     return {"run_id": run_id, "batch_id": None, "batch_index": None, "status": status, "created_at": "2026-10-01T10:00:00Z",
-            "schema_name": "Green capex", "company_count": 4, "completed_count": done, "failed_count": 0, "review_count": review_count,
+            "params": {"schema_name": f"Schema {run_id}"}, "company_count": 4, "completed_count": done, "failed_count": 0, "review_count": review_count,
             "run_type": "extraction"}
 
 
@@ -51,15 +51,15 @@ def test_runs_table_lists_the_running_run_first_and_shows_it_in_the_panel(page):
     page.route("**/api/runs*", lambda route: route.fulfill(json={"runs": rows}) if route.request.method == "GET" else route.continue_())
     page.goto(URL + "/#/argus")
     box = page.get_by_role("region", name="Runs")
-    box.get_by_text("r-done").wait_for()
-    assert box.locator("tbody tr td:first-child").first.inner_text() == "r-run"  # running first
+    box.get_by_text("Schema r-done").wait_for()  # a run is named by its schema, the id is its tooltip
+    assert box.locator("tbody tr td:first-child").first.inner_text() == "Schema r-run"  # running first
     assert "50%" in box.locator("tr", has_text="r-run").inner_text()
-    assert box.get_by_role("link", name="Open run r-run").get_attribute("href") == "#/argus/run/r-run"
+    assert box.get_by_role("link", name="Open run Schema r-run").get_attribute("href") == "#/argus/run/r-run"
     panel = page.locator("aside.ctx-panel")  # closed until a pick (Steffen 2026-12-15, PR 725)
     assert panel.count() == 0
     box.locator("tr", has_text="r-done").click()
     page.wait_for_function("() => location.hash === '#/argus?run=r-done'")
     panel.get_by_role("tab", name="Run").wait_for()
     assert panel.locator("ol.dot-stepper").count() == 1  # the picked run is the one shown
-    assert box.locator("tr[aria-selected=true]").inner_text().startswith("r-done")
+    assert box.locator("tr[aria-selected=true]").inner_text().startswith("Schema r-done")
     assert [e for e in page.console_errors if "Failed to load resource" not in e] == []  # the stubbed runs have no detail to fetch

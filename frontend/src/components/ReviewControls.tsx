@@ -18,6 +18,7 @@ import { rowWalkthroughHref } from "../lib/walkthrough";
 import { when } from "../lib/runs";
 import { docTypeLabel } from "../lib/argusFlow";
 import { decodeEntities } from "../lib/entities";
+import { WorkButton } from "./WorkButton";
 
 function decisionBadgeClass(decision: string): string {
   if (decision === "approve") return "badge badge-high";
@@ -56,6 +57,7 @@ export function ReviewControls({
   compact,
   note,
   pick,
+  valueOptions,
 }: {
   runId: string;
   itemKey: string;
@@ -79,6 +81,8 @@ export function ReviewControls({
   start?: Decision;
   /** With `item`: only the decision buttons and what a chosen decision needs; no status tag, no Review/History row (the review dock shows the checks). */
   compact?: boolean;
+  /** Without `item`: the values an override may take (a theme match: its four tiers), offered as a list instead of free text. */
+  valueOptions?: string[];
   /** With `item`: a note typed elsewhere on the page; it travels as the decision's comment when none is typed here. */
   note?: string;
   /** With `item` and `start` "correct": the passage picked on the source page, already the correction's source. */
@@ -164,13 +168,22 @@ export function ReviewControls({
       </DecisionBar>
       {showOverrideInput && (
         <div className="inline-fields">
-          <input
-            aria-label="Corrected value"
-            placeholder="Corrected value"
-            value={overrideValue}
-            onChange={(e) => setOverrideValue(e.target.value)}
-          />
-          <button onClick={() => submit("edit")} disabled={busy || !overrideValue}>
+          {valueOptions ? (
+            <select aria-label="Corrected value" value={overrideValue} onChange={(e) => setOverrideValue(e.target.value)}>
+              <option value="">Pick a tier…</option>
+              {valueOptions.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          ) : (
+            <input
+              aria-label="Corrected value"
+              placeholder="Corrected value"
+              value={overrideValue}
+              onChange={(e) => setOverrideValue(e.target.value)}
+            />
+          )}
+          <button onClick={() => submit("edit")} disabled={busy || !overrideValue} aria-busy={busy}>
             Submit override
           </button>
         </div>
@@ -200,11 +213,11 @@ const DECIDED: Record<Decision, string> = { approve: "Accepted", correct: "Corre
 const shown = (v: unknown): string => (v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const dated = (iso: string) => when(iso);
 
-function ItemStatus({ item, first }: { item: Pick<ReviewItem, "state" | "escalated" | "decision">; first?: ReviewDecision }) {
+function ItemStatus({ item, first, alone }: { item: Pick<ReviewItem, "state" | "escalated" | "decision">; first?: ReviewDecision; alone?: boolean }) {
   if (item.state === "first_done")
     return (
       <span className="muted">
-        Awaiting a second review{first ? ` · first review: ${decisionLabel(first)}${first.role ? ` by ${first.role}` : ""}${first.mine ? " (you)" : ""}` : ""}
+        {alone ? "Awaiting your decision" : "Awaiting a second review"}{first ? ` · first review: ${decisionLabel(first)}${first.role ? ` by ${first.role}` : ""}${first.mine ? " (you)" : ""}` : ""}
       </span>
     );
   if (item.state === "disagreed") return <span className="muted">Reviewers disagree — approver decides</span>;
@@ -372,7 +385,7 @@ function ItemDecision({
           ? !!correctedValue?.value && comment.trim() !== ""
         : !!correctedValue?.value && (!needsCitation(kind) || quote !== null));
   const canSubmit = !!ctx && !!decision && !!reason && correctionReady && !block && !busy;
-  const agree = ctx && !block ? agreeBody(kind, item.state, ctx) : null;
+  const agree = ctx && !block ? agreeBody(kind, item.state, ctx, me?.approves_own) : null;
   const first = item.state === "first_done" && ctx && !ctx.blind ? ctx.decisions[ctx.decisions.length - 1] : undefined;
 
   /** `agreed`: the first correction resubmitted as is (the Agree action). */
@@ -429,10 +442,10 @@ function ItemDecision({
 
   return (
     <div className={`review-controls${compact ? " review-controls-compact" : ""}`}>
-      {!compact && <ItemStatus item={item} first={first} />}
+      {!compact && <ItemStatus item={item} first={first} alone={me?.approves_own} />}
       <div className="toolbar decision-bar">
         {agree && (
-          <button onClick={() => void submit(agree)} disabled={busy}>
+          <button onClick={() => void submit(agree)} disabled={busy} aria-busy={busy}>
             Agree
           </button>
         )}
@@ -444,7 +457,7 @@ function ItemDecision({
             className={d === "approve" ? undefined : d === "reject" ? "danger-outline" : "secondary"}
             data-decision={d}
             onClick={() => choose(d)}
-            disabled={!!block || busy}
+            disabled={!!block || busy} aria-busy={busy}
             aria-pressed={decision === d}
           >
             {agree && d === "approve" ? "Accept original value" : labels?.[d] ?? DECISION_BUTTON[d]}
@@ -606,9 +619,9 @@ function ItemDecision({
             ) : (
               input("value", "Corrected value")
             ))}
-          <button onClick={() => void submit()} disabled={!canSubmit}>
+          <WorkButton onClick={() => submit()} disabled={!canSubmit}>
             Submit
-          </button>
+          </WorkButton>
         </div>
       )}
       {decision === "correct" && needsCitation(kind) && (
@@ -634,9 +647,9 @@ function ItemDecision({
       {stale && (
         <p className="error-text" role="alert">
           {stale}{" "}
-          <button className="secondary" onClick={() => void loadContext()}>
+          <WorkButton className="secondary" onClick={() => loadContext()}>
             Reload
-          </button>
+          </WorkButton>
         </p>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}

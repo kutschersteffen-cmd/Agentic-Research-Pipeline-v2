@@ -208,6 +208,7 @@ def _demo_pack(monkeypatch, tmp_path, builtins):
     monkeypatch.setattr(demo_pack, "_psql", lambda _dsn, sql: "0" if "information_schema" in sql else "1")
     monkeypatch.setattr(demo_pack, "_index_stale", lambda _settings: True)  # needs a database; test_document_index_pg covers it
     monkeypatch.setattr(demo_pack, "_restore_esef_packages", lambda _settings: 0)  # needs a database; test_demo_pack_pg covers it
+    monkeypatch.setattr(demo_pack.vote_cube, "screen_data", lambda _dsn: None)  # needs a database; test_demo_pack_pg covers it
     monkeypatch.setattr(demo_pack.shutil, "which", lambda _name: "/usr/bin/psql")
     monkeypatch.setattr(demo_pack.subprocess, "run", run)
     monkeypatch.setattr(sys, "executable", "python")
@@ -221,7 +222,7 @@ def test_the_demo_pack_import_installs_the_builtins(monkeypatch, tmp_path, capsy
     demo_pack, ran = _demo_pack(monkeypatch, tmp_path, ok)
     assert demo_pack.import_pack(Settings(anthropic_api_key="unused", postgres_dsn="postgresql://x/y"), tmp_path / "pack.tgz") == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[-1] == "ok builtins: 7 schemas" and out[-2].startswith("ok companies")
+    assert out[-1] == "ok builtins: 15 schemas" and out[-2].startswith("ok companies")
     assert ["python", "-m", "arp", "extract", "presets", "install-builtins"] in ran
 
 
