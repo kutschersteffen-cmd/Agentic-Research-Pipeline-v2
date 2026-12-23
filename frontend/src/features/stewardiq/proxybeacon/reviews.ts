@@ -53,7 +53,7 @@ export const CAUSE: Record<Cause, string> = {
   fact_wrong: "Fact is wrong", fact_missing: "Fact is missing", rule_misfit: "Rule does not fit", rule_missing: "Rule is missing", judgement: "Judgement",
 };
 export const CAUSES = Object.keys(CAUSE) as Cause[];
-export const STATUS: Record<string, string> = { new: "New", sent_to_argus: "Sent to Argus", in_draft: "In a policy draft" };
+export const STATUS: Record<string, string> = { new: "New", sent_to_argus: "Sent to Argus", in_draft: "In policy draft" };
 
 export const FACT: Record<string, string> = {
   attendance_pct: "Meeting attendance", independent: "Independent", mandates: "Board seats, this company included", roles: "Roles on the board",

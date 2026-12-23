@@ -4,6 +4,7 @@ run, unclear assignments, corrections, export and hand-over. Real Postgres; the 
 from __future__ import annotations
 
 import asyncio
+import os
 from types import SimpleNamespace
 from uuid import UUID
 
@@ -446,6 +447,24 @@ def test_ratings_that_are_all_none_cannot_be_submitted_and_the_reason_says_so(en
     state = env.approved_theme()
     env.finished_run(state, {"NEL": ("none", False)})
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "Every company is rated None, so there is nothing to submit."
+
+
+def test_an_uploaded_report_shows_in_the_row_before_a_run_has_stored_it(env, monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "documents_dir", tmp_path)
+    _store_document(env.dsn, "GHS", "Annual report 2019")
+    state = env.approved_theme()
+    env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
+
+    def filing() -> str:
+        return next(r["filing"] for r in env.call("GET", f"{at(state)}/companies")["rows"] if r["company_id"] == "GHS")
+
+    upload = tmp_path / "GHS" / "10-K" / "annual-report-2025.pdf"
+    upload.parent.mkdir(parents=True)
+    upload.write_bytes(b"%PDF")
+    os.utime(upload, (0, 0))  # the file the stored report came from is older than its entry
+    assert filing() == "Annual report 2019"
+    os.utime(upload)
+    assert filing() == "annual-report-2025.pdf"
 
 
 def test_a_company_known_only_by_its_id_is_found_at_the_sec_and_a_proxy_statement_is_no_report(env, monkeypatch):

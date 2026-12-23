@@ -111,6 +111,24 @@ def test_what_saving_refuses(ruled):  # AC-41
     assert len(policies()) == 1
 
 
+def test_a_save_from_an_outdated_version_is_refused(ruled):  # AC-41a
+    attendance, seats = ({"limits": {"board.attendance": {"min_attendance_pct": 90}}}, {"limits": {"board.overboarding": {"max_mandates_non_executive": 3}}})
+    assert save("Strict").json() == {"version": 2}
+    assert save("Strict", source=2, user="approver1", **seats).json() == {"version": 3}
+    r = save("strict", source=2, **attendance)
+    assert r.status_code == 409 and r.json()["detail"].startswith("Version 3 of this policy was saved after you opened version 2")
+    assert save("Strict", source=3, **attendance).json() == {"version": 4}
+    assert {c["value"] for c in policies()[1]["changed_limits"]} == {3, 90}
+    assert save("Another", source=2).status_code == 201  # a copy may start from any version
+
+
+def test_of_two_saves_at_once_one_is_refused(ruled):  # AC-41a
+    save("Strict")
+    with ThreadPoolExecutor(2) as pool:
+        codes = [f.result().status_code for f in [pool.submit(save, "Strict", 2, user) for user in ("analyst1", "approver1")]]
+    assert sorted(codes) == [201, 409]
+
+
 def test_the_tests_of_a_rule_move_with_its_limit(ruled):
     save("Strict", limits={"board.attendance": {"min_attendance_pct": 90}, "board.gender_diversity": {"markets_with_higher_threshold.EU": 45}})
     before, after = content(1), content(2)

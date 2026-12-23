@@ -110,7 +110,8 @@ counter go to `/ballots`, because people sign off there; every other `#/proxybea
 - `POST /policies` with `{"name", "from_version", "limits"?, "content"?}` saves an own policy (name 1 to 80 characters; the name
   `House policy` is refused with 422 `This name is reserved`). `limits` is `{issue_id: {parameter: value}}`; the rule tests that
   give a number for the fact compared with a changed limit move by the same amount, so a rule tested just above its
-  limit still is. `content` replaces the whole content (rule form). The route also starts a comparison with the active version.
+  limit still is. `content` replaces the whole content (rule form). A save from an older
+  version of the same policy, when a newer one exists, is refused with 409, so that nobody's changes are lost. The route also starts a comparison with the active version.
 - An activated own policy is listed only as the house policy.
 - `POST /policies/{version}/release` (404 for a version without a `name`) marks an own policy as `waiting` in `app_documents`, namespace `vote_policy_releases`, key
   version, with `by` and `at`, and starts a backtest of it against the active
@@ -134,7 +135,7 @@ counter go to `/ballots`, because people sign off there; every other `#/proxybea
   exactly as `would_change` does; two that give one fact opposite values are both left out and counted in `left_out`. Without
   `provider` the only loaded one is used; several loaded and none named → 422 `Name the provider`, none loaded → 422 `No provider file is loaded`.
 - `POST /provider-file` (analyst, multipart, at most 20 MB): the file of `arp voting load-provider`, same checks and
-  message. When the meeting is stored twice, from our voting platform and from the research, the row goes to the researched one.
+  message. When the meeting is stored twice, once from our own votes (`vds`), the row goes to the other one.
 - Answers (all under `/api/stewardship/voting`): `GET /policies` `{"policies": [{version, name, status, author, created_at,
   changed_limits: [{issue_id, parameter, house, value}], numbers}]}`; `POST /policies` 201 `{"version"}`; `POST
   /policies/{version}/release` 202 `{"backtest_id"}`, or 422 when no meeting has finished research; `POST /comparisons` 202
@@ -233,6 +234,7 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-38 | F-rules, Evaluated | analyst1 opens `#/proxybeacon?meeting=M1&item=M1-3`, reloads | the middle column shows the headings Research, Recommendation, What the house policy checked and Your rating in this order; the house policy says Against; the CEO pay check shows 95 and the limit 90; after the reload item 3 is still open with the same recommendation | holdout |
 | AC-40 | F-rules | analyst1 posts a policy `Strict board` from version 1 | 201; `GET /policies` lists the active version first and `Strict board` with `status` `own` | holdout |
 | AC-41 | AC-40 | post a policy named ` house POLICY ` | 422 `This name is reserved` | holdout |
+| AC-41a | version 2 and a newer version 3 of `Strict board` | post `Strict board` from version 2 | 409 naming version 3, nothing is saved; from version 3 it is saved | unit |
 | AC-42 | AC-40 | post `strict board` again | `GET /policies` has one entry of that name, with the newer version | holdout |
 | AC-43 | AC-40 | `GET /api/stewardship/review-queue` before and after `POST /policies/{version}/release` | before: no entry for the version; after: one entry `guideline_version` | holdout |
 | AC-44 | AC-40, released | analyst1 activates it | 403 `Requires role 'approver' for activate voting guidelines`; the active version is unchanged | holdout |
@@ -249,6 +251,7 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-60 | F-rules | analyst1 opens Policies, chooses "New policy", names it, changes one limit, chooses "Backtest", reloads | the policy is listed with "1" changed limit; the backtest shows both policies item by item | holdout |
 | AC-61 | AC-60 | "Save and send for release", confirm | the policy shows "Waiting for a second person" | holdout |
 | AC-61a | a `rule_misfit` correction | "Add to a policy draft", then open Policies | "House policy, draft" is listed with 1 changed limit; the correction shows "In policy draft" after a reload | holdout |
+| AC-61c | a changed limit, not saved | leave by a tab, the menu, a link on the page or the back button, choose "Cancel" | the policy stays open with the changed limit | unit |
 | AC-61b | no provider file | "Load provider file" on an item, choose F-provider's file | the line "Voting provider" shows the file's recommendation, also after a reload | holdout |
 | AC-62 | the prototype | compare the screens named in slice 4 in dark and light | same layout, order and wording, apart from real data | evaluator |
 | AC-70 | F-meeting, F-facts, F-rules, Evaluated; the model cannot be reached | analyst1 opens item 3 in Verify research, chooses "Write the analysis", reloads | "The model could not be reached" stands under "Analysis" and the recommendation is unchanged | holdout |

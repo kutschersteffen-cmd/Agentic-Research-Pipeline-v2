@@ -8,14 +8,14 @@ const MAX_TERMS = 40; // what the endpoint takes
 const SAMPLE_CHARS = 300; // what the endpoint cuts a sample to
 
 /** `Preview hits` next to a field's search terms: how many indexed passages of the version's proposed trial sample
- * those terms (as typed, unsaved) hit. `version` is undefined for a draft that is not saved yet. */
+ * those terms (as typed, unsaved) hit. */
 export function PreviewHitsButton({ schemaId, version, keywords, docTypes, exclude = [] }: {
-  schemaId: string; version: number | undefined; keywords: string[]; docTypes: string[]; exclude?: string[];
+  schemaId: string; version: number; keywords: string[]; docTypes: string[]; exclude?: string[];
 }) {
   const [hits, setHits] = useState<{ result: PreviewHits; of: number; terms: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const sample = useQuery({ queryKey: ["schema-trial-sample", schemaId, version], queryFn: () => api.trialSample(schemaId, version ?? 1), enabled: version !== undefined, staleTime: 300_000 });
+  const sample = useQuery({ queryKey: ["schema-trial-sample", schemaId, version], queryFn: () => api.trialSample(schemaId, version), staleTime: 300_000 });
   const ids = (sample.data?.companies ?? []).map((c) => c.company_id);
   const names = new Map((sample.data?.companies ?? []).map((c) => [c.company_id, c.name]));
 
@@ -35,14 +35,12 @@ export function PreviewHitsButton({ schemaId, version, keywords, docTypes, exclu
     }
   }
 
-  const none = version === undefined ? "Save this draft as a version to preview hits."
-    : keywords.length === 0 ? "Add a search term to preview hits."
+  const none = keywords.length === 0 ? "Add a search term to preview hits."
     : sample.isSuccess && ids.length === 0 ? "No indexed companies to preview." : null;
   const shown = hits?.terms === terms ? hits : null; // a result belongs to the terms it was run with
   return (
     <section className="defs-preview" aria-label="Search-term preview">
-      <h4>Check the search terms</h4>
-      <button type="button" className="secondary" disabled={busy || none !== null || !sample.isSuccess} onClick={() => void run()}>Preview hits</button>
+      <button type="button" className="link-button" disabled={busy || none !== null || !sample.isSuccess} onClick={() => void run()}>Preview hits</button>
       {none && <span className="muted">{none}</span>}
       {keywords.length > MAX_TERMS && <span className="muted">Previewing the first {MAX_TERMS} of {keywords.length} search terms.</span>}
       {error && <p className="error-text" role="alert">{error}</p>}

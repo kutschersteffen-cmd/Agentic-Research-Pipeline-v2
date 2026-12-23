@@ -17,17 +17,16 @@ describe("Design Studio sidebar", () => {
     expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
-      "#/transition/workbench → Schema Workbench (new)",
-      "#/definitions/extraction → Schemas & Indicators",
+      "#/transition/workbench → Schema Workbench",
       "#/transitionBarrier → Transition Barriers",
       "#/transition/plans → Plan Assessments",
+      "#/transition/benchmarks → Benchmarks",
     ]);
   });
 
-  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
-    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/reference", "#/transition/evidence", "#/argus/new/transition_plan"])
+  it("every Design Studio route shows it (AC-3)", () => {
+    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/reference", "#/transition/workbench/sch_a", "#/transition/benchmarks", "#/transition/evidence", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {
@@ -46,7 +45,7 @@ describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
     expect(studio.purpose).toBe("Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.");
     expect(studio.screens).toEqual([
-      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ]);

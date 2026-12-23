@@ -12,7 +12,7 @@ from arp.checks.field_rules import SchemaRule
 from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
-from arp.db.fields import SchemaRegistry, UnreleasedFieldError
+from arp.db.fields import SchemaRegistry, SchemaVersionConflict, UnreleasedFieldError
 from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
 from arp.extraction.computed import add_computed_rows, latest_past
@@ -142,9 +142,19 @@ def _published_values(settings: Settings, issuer_key_: str) -> dict[str, tuple[f
     return {x.item_key: (x.canonical_value, x.canonical_unit) for x in facts if x.canonical_value is not None}
 
 
+def _reading_settings(settings: Settings) -> dict:
+    """What a person can change about finding the passages, only where it differs from the app's default: values stored
+    before these settings counted keep their hash."""
+    names = ["pdf_parser", "evidence_max_chunks", "evidence_profile", "rerank_enabled"]
+    if settings.rerank_enabled or settings.evidence_profile == "rerank":
+        names += ["rerank_model", "evidence_rerank_top"]
+    return {n: getattr(settings, n) for n in names if getattr(settings, n) != Settings.model_fields[n].default}
+
+
 def input_settings(settings: Settings) -> dict:
     """The settings that go into a field's input hash."""
     return {
+        **_reading_settings(settings),
         "llm_model": settings.llm_model,
         "llm_verifier_model": settings.llm_verifier_model,
         # only when they differ from the verifier's model, which they follow by default: a resume restates them
@@ -179,6 +189,13 @@ def _moved_from(row: dict) -> str | None:
     """The field R4 moved this stored row from, or None."""
     return next((c.get("original") for c in row.get("corrections", [])
                  if c.get("rule") == "planned_move" and c.get("attribute") == "field_id"), None)
+
+
+def _explain_what_stands(traces: dict | None, read_twice: dict, fields: list[ExtractedField]) -> None:
+    """The walkthrough explains the second reading of a field where that one was kept."""
+    for f in fields if traces is not None else []:
+        if f.second_reading and f.second_reading.used and f.field_id in read_twice:
+            traces["fields"][f.field_id] = read_twice[f.field_id]
 
 
 def _record_skipped(traces: dict | None, field_id: str, reason: str, not_found_reason: str | None = None) -> None:
@@ -654,8 +671,10 @@ async def _extract_company(
             return rows
         return apply_corrections(schema, rows, documents_by_id=documents_by_id, fiscal_year_end=company.fiscal_year_end, input_hashes=input_hashes)
 
+    read_twice: dict = {}  # the walkthrough entries of the second readings
+
     async def _second_reading(field: FieldDefinition) -> list[ExtractedField]:
-        rows, field_usages = await _read(field, input_hashes[field.field_id])
+        rows, field_usages = await _read(field, input_hashes[field.field_id], trace_sink=None if traces is None else read_twice)
         usages.extend(field_usages)
         return [r for r in _corrected(rows) if r.field_id == field.field_id]
 
@@ -664,6 +683,7 @@ async def _extract_company(
         fields = await read_again(
             CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
             {f.field_id: f for f, _, _ in todo if route_documents(f, kept)}, _second_reading)
+        _explain_what_stands(traces, read_twice, fields)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)
@@ -765,6 +785,11 @@ def create_extraction_run(
     run_store.put_input(manifest.run_id, "schema", used.model_dump(mode="json"))
     # What the run executes with, whoever created it: a resume keeps these settings (arp.orchestration.resume).
     run_store.put_input(manifest.run_id, "step_settings", StepSettings.effective(settings).model_dump(mode="json"))
+    if already_registered and SchemaRegistry(settings.postgres_dsn).changed_since(registered):
+        # A draft is replaced until a run uses it, and this one was between reading it and the run's row; now it no longer can be.
+        message = f"{registered.name} was changed while the run was starting. Start it again."
+        job_manager.finish_run(manifest.run_id, error=message)
+        raise SchemaVersionConflict(message)
     return manifest.run_id
 
 

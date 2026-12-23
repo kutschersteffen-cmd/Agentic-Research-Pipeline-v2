@@ -337,7 +337,7 @@ function OwnRules({ project, schemaRef: ref, disabled }: { project: Project; sch
         <p>{draft.name} <span className="mono aprj-version">Rules version {ref.version}</span></p>
         <FieldsTable schema={draft} disabled={disabled} onField={(id, next) => { touch(); setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === id ? next(f) : f)) }); }} />
       </section>
-      <RulesList schema={draft} waiting={[]} busy={false} disabled={disabled} onChange={(c) => { touch(); setDraft(c.schema); }} />
+      <RulesList schema={draft} disabled={disabled} onChange={(next) => { touch(); setDraft(next); }} />
       <ReviewSection fields={draft.fields} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
       <ReadinessSection project={project} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
       <div className="row-actions aprj-save">

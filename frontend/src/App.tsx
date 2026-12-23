@@ -40,6 +40,7 @@ import { useRunBeat } from "./lib/runList";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
+import { WORKBENCH } from "./lib/schemaAddress";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
@@ -68,7 +69,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -103,7 +104,6 @@ const TABS = [
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
-  { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
@@ -119,7 +119,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
   { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
-  { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
+  { label: "Schema Workbench", hint: "Design Studio", href: `#${WORKBENCH}` },
+  { label: "Benchmarks", hint: "Design Studio", href: "#/transition/benchmarks" },
 ];
 
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
@@ -144,7 +145,7 @@ function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
   const initialTarget = redirectHash(`#${location.pathname}${location.search}`);
-  const initialPath = initialTarget ? initialTarget.slice(1).split("?")[0] : location.pathname;
+  const [initialPath, initialQuery] = initialTarget ? initialTarget.slice(1).split("?") : [location.pathname, location.search.slice(1)];
   const [route, setRoute] = useState(() => parsePath(initialPath));
   const active = route.tab;
   const queryClient = useQueryClient();
@@ -152,26 +153,26 @@ function App() {
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
-  // The address last shown, so a navigation the open screen refuses can be put back.
+  // The address last shown, so a navigation the open screen refuses can be put back. ProxyDesk has its views in the
+  // query and keeps unsaved work: it gets the query of `shown`, not the router's, and stays mounted until the person has agreed to leave.
   const shownPath = useRef(initialPath);
-  const [shown, setShown] = useState({ pathname: initialPath, search: location.search });
+  const [shown, setShown] = useState({ pathname: initialPath, search: initialQuery ? `?${initialQuery}` : "" });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) {
-      setShown((s) => (s.search === location.search ? s : { pathname: location.pathname, search: location.search }));
-      return;
-    }
-    // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
-    if (!canLeave()) {
+    if (location.pathname === shownPath.current && location.search === shown.search) return;
+    // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
+    // asks by itself before a move inside its query.
+    if ((location.pathname !== shownPath.current || active === "proxybeacon") && !canLeave()) {
       routerNavigate(shownPath.current + shown.search, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
+    setShown({ pathname: location.pathname, search: location.search });
+    if (location.pathname === shownPath.current) return;
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
-    setShown({ pathname: location.pathname, search: location.search });
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, routerNavigate, shown.search]);
+  }, [location.pathname, location.search, shown.search, active, routerNavigate]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -448,7 +449,6 @@ function App() {
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "results" && <ThemeBuilder key={route.params[1]} initialRunId={route.params[1]} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={null} onPendingTaxonomyTaken={() => undefined} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -480,7 +480,7 @@ function App() {
         {active === "library" && <DataLibrary />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
-        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}
         {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>

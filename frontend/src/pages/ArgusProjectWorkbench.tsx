@@ -277,7 +277,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
             {rulesChanged && <p role="status">Candidate changes rules for {Object.keys(rules).length} {Object.keys(rules).length === 1 ? "field" : "fields"}: {Object.keys(rules).map((fid) => draft.fields.find((f) => f.field_id === fid)?.name ?? fid).join(", ")}.</p>}
             <FieldsTable schema={draft} disabled={!canEdit || working}
               onField={(fid, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === fid ? next(f) : f)) })} />
-            <RulesList schema={draft} waiting={[]} busy={false} disabled={!canEdit || working} onChange={(c) => setDraft(c.schema)} />
+            <RulesList schema={draft} disabled={!canEdit || working} onChange={setDraft} />
           </section>
         )}
 

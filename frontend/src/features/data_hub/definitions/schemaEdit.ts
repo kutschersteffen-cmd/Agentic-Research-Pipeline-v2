@@ -1,9 +1,9 @@
-import type { DataPointSchema, FieldDefinition, FieldRule, SchemaDraft, SchemaDraftKind } from "../../../types";
+import type { DataPointSchema, FieldDefinition, FieldRule, SchemaDraftKind } from "../../../types";
 
 /** The transition rule book's mirror in the register: shown, never edited here. */
 export const RULEBOOK_SCHEMA_ID = "sch_transition_rulebook";
 
-// Pure helpers of the Schema Workbench: what changed between two versions, what a save sends, and how a new schema is made.
+// Pure helpers of the Schema Workbench: what changed between two versions, and how a new schema is made.
 
 /** The attributes that say where a field is in its life, not what it says (so they never count as a change). */
 const LIFECYCLE = new Set(["status", "version", "effective_from"]);
@@ -47,36 +47,6 @@ export function fieldTags(changes: SchemaChanges): Map<string, "new" | "changed"
     ...changes.added.map((f) => [f.field_id, "new"] as const),
     ...changes.changed.map(({ field }) => [field.field_id, "changed"] as const),
   ]);
-}
-
-/** Identifies one graph term of one field, for the set of terms the editor left out. */
-export const termKey = (fieldId: string, term: string) => `${fieldId}\u0000${term}`;
-
-/** The search terms a field is previewed with: its seed and graph keywords, less the graph terms left out. */
-export function searchTerms(field: FieldDefinition, leftOut: Set<string>): string[] {
-  return [...new Set([...field.seed_keywords, ...(field.graph_keywords ?? [])])].filter((t) => !leftOut.has(termKey(field.field_id, t)));
-}
-
-function withoutLeftOut(field: FieldDefinition, leftOut: Set<string>): FieldDefinition {
-  const keep = (term: string) => !leftOut.has(termKey(field.field_id, term));
-  const seed_keywords = field.seed_keywords.filter(keep);
-  return field.graph_keywords
-    ? { ...field, seed_keywords, graph_keywords: field.graph_keywords.filter((t) => keep(t) && seed_keywords.includes(t)) }
-    : { ...field, seed_keywords };
-}
-
-/** What a save sends: the terms left out are gone, a field that differs from the same field in `latest` is that field's next
- * version (a draft), one that does not keeps its version and status, a field `latest` does not have starts at version 1. */
-export function prepareSave(draft: DataPointSchema, latest: DataPointSchema | null, leftOut: Set<string>): DataPointSchema {
-  const before = new Map((latest?.fields ?? []).map((f) => [f.field_id, f]));
-  const fields = draft.fields.map((f): FieldDefinition => {
-    const field = withoutLeftOut(f, leftOut);
-    const was = before.get(f.field_id);
-    if (!was) return latest ? { ...field, version: 1, status: "draft" } : field;
-    if (!differingAttributes(was, field).length) return { ...field, version: was.version ?? 1, status: was.status };
-    return { ...field, version: (was.version ?? 1) + 1, status: "draft" };
-  });
-  return { ...draft, fields };
 }
 
 /** `sch_` and the name lower-cased, every run of other characters one `_`, trimmed of `_`. */
@@ -131,9 +101,7 @@ export function copySchema(source: DataPointSchema, schemaId: string, name: stri
   };
 }
 
-// Schema from a document (spec schema-from-document): addresses and the report line of a draft.
-
-export const draftHref = (draftId: string) => `#/definitions/extraction?draft=${encodeURIComponent(draftId)}`;
+// Schema from a document (spec schema-from-document): where a draft goes back to, and what its form holds.
 
 /** The hash address to go to after a draft is saved: `returnTo` with `schema` and `draft` added to its query, or null when
  * there is no `returnTo` or it is not an address inside this app. */
@@ -145,12 +113,6 @@ export function returnAddress(returnTo: string | null, schemaId: string, draftId
   params.set("schema", schemaId);
   params.set("draft", draftId);
   return `${cut < 0 ? address : address.slice(0, cut)}?${params}`;
-}
-
-/** The line above a draft's fields: how many fields, from how many parts, and what the checks left out. */
-export function reportLine(report: NonNullable<SchemaDraft["report"]>): string {
-  const base = `${report.fields} fields from ${report.windows} parts; ${report.merged} merged, ${report.dropped_unverified} dropped without a matching quote`;
-  return report.truncated ? `${base}; cut at 300 fields` : base;
 }
 
 /** The file, kind and focus typed into the `From a document` fields. */
