@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import statistics
 import uuid
 from datetime import UTC, date, datetime
@@ -97,7 +98,7 @@ _OPEN_STATUSES = ", ".join(repr(s) for s in wf.OPEN_STATUSES)
 _OPEN = f"(r.rec_id IS NULL OR r.status IN ({_OPEN_STATUSES}))"
 _MEETINGS = f"""
 SELECT * FROM (
-  SELECT m.meeting_id, m.company_uuid, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
+  SELECT m.meeting_id, m.source, m.company_uuid, COALESCE(c.name, m.issuer_name) AS company_name, m.meeting_date,
     (SELECT f.frozen_at FROM vote_meeting_freezes f
        WHERE f.meeting_id = m.meeting_id AND f.reopened_at IS NULL ORDER BY f.version DESC LIMIT 1) AS frozen_at,
     m.record_date, m.cutoff_at, m.market_tz,
@@ -116,7 +117,8 @@ SELECT * FROM (
       + (SELECT count(*) FROM vote_recommendations r WHERE r.meeting_id = m.meeting_id) AS touched
   FROM vote_meetings m LEFT JOIN stw_companies c ON c.company_id = m.company_id
 ) t
-WHERE (:all OR (touched > 0 AND open_items > 0)){{company_filter}}{{since_filter}}
+WHERE (:all OR (touched > 0 AND open_items > 0))
+  AND (source <> 'npx_urth_demo' OR touched > 0 OR NOT EXISTS (SELECT 1 FROM vote_meetings WHERE source = 'vds')){{company_filter}}{{since_filter}}
 ORDER BY meeting_date DESC NULLS LAST, meeting_id
 LIMIT :limit
 """
@@ -125,7 +127,7 @@ LIMIT :limit
 def list_meetings(
     s: Session, status: str, limit: int, company_uuid: uuid.UUID | None = None, since: date | None = None
 ) -> list[dict]:
-    """Newest first. `since`: only meetings dated on or after it (undated ones drop out)."""
+    """Newest first, without the meetings of the index fund's filing once our own votes are stored. `since`: only meetings dated on or after it (undated ones drop out)."""
     out = []
     only = " AND company_uuid = :company_uuid" if company_uuid else ""
     from_date = " AND meeting_date >= :since" if since else ""
@@ -133,7 +135,7 @@ def list_meetings(
               **({"since": since} if since else {})}  # fmt: skip
     sql = _MEETINGS.replace("{company_filter}", only).replace("{since_filter}", from_date)
     for r in s.execute(text(sql), params).mappings():
-        row = {k: v for k, v in r.items() if k != "touched"}
+        row = {k: v for k, v in r.items() if k not in ("touched", "source")}
         cutoff = utc(row["cutoff_at"])
         out.append({**row, "frozen_at": utc(row["frozen_at"]), "cutoff_at": cutoff,
                     "ready_by": vote_season.ready_by(cutoff, row["market_tz"]) if cutoff else None})  # fmt: skip
@@ -171,9 +173,10 @@ def _benchmarks(s: Session, meeting: VoteMeetingModel, sector: str | None, facts
     return out
 
 
-def _item_sort(item: dict) -> tuple[int, int, str]:
-    number = item["item_number"] or ""
-    return (0, int(number), number) if number.isdigit() else (1, 0, number)
+def _item_sort(item: dict) -> list[tuple]:
+    """Item numbers in natural order: `1.2`, `1.10`, `2`, `10`; an item without a number last."""
+    parts = re.findall(r"[0-9]+|[^0-9]+", item["item_number"] or "")
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in parts] or [(2, 0, "")]
 
 
 def meeting_detail(s: Session, meeting_id: str) -> dict:

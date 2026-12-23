@@ -134,7 +134,7 @@ class PostgresStewardshipSource:
                     "target_date": c.target_date, "evidence": _clip(c.evidence, 300),
                 })
         if include_votes and company_keys:
-            for v in s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_id.in_(company_keys))
+            for v in s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_id.in_(company_keys), VoteMeetingModel.source != FILING_SOURCE)
                                .order_by(VoteMeetingModel.meeting_date, VoteMeetingModel.meeting_id)):
                 out["meetings"][v.company_id].append({
                     "meeting_id": v.meeting_id, "meeting_date": _iso(v.meeting_date), "meeting_type": v.meeting_type,

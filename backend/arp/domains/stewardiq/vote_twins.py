@@ -3,16 +3,23 @@ the provider's recommendation. Our votes (`vds`) are meetings of their own, foun
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import UTC, date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel, VoteProviderRecommendationModel
+from arp.db.postgres_models import (
+    VoteDecisionModel,
+    VoteItemModel,
+    VoteMeetingModel,
+    VoteNpxRowModel,
+    VoteProviderRecommendationModel,
+)
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_store import _meeting, item_text
 from arp.stewardship import voting_rules
+from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 
 EARLIER_YEARS = 2
 
@@ -47,6 +54,40 @@ def _own_meetings(s: Session, meeting: VoteMeetingModel) -> dict[date, str]:
     ours = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.isin == meeting.isin, VoteMeetingModel.source == HOUSE_SOURCE)).all()
     days = Counter(_day(m) for m in ours)
     return {_day(m): m.meeting_id for m in ours if _day(m) and _day(m) <= day and days[_day(m)] == 1}
+
+
+def _unique_names(items: list[VoteItemModel]) -> dict[tuple, str]:
+    """name -> item id; a name that two items share names neither."""
+    named = [(name, item.item_id) for item in items for name in _names(item)]
+    count = Counter(name for name, _ in named)
+    return {name: item_id for name, item_id in named if count[name] == 1}
+
+
+def filing_votes(s: Session, meeting_ids: list[str]) -> dict[str, list[str]]:
+    """Per item of our own meetings among these, what the index fund voted on it: its filed meeting has the same ISIN and day,
+    and the item goes by the same name. A day with two filed meetings of the company is left out."""
+    ours = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.meeting_id.in_(meeting_ids), VoteMeetingModel.source == HOUSE_SOURCE)).all()
+    filed: dict[tuple, list[str]] = defaultdict(list)
+    for m in s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.source == FILING_SOURCE, VoteMeetingModel.isin.in_({m.isin for m in ours if m.isin}))):
+        filed[m.isin, _day(m)].append(m.meeting_id)
+    pairs = {m.meeting_id: found[0] for m in ours if _day(m) and len(found := filed.get((m.isin, _day(m)), [])) == 1}
+    items: dict[str, list[VoteItemModel]] = defaultdict(list)
+    for item in s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id.in_([*pairs, *pairs.values()]))):
+        items[item.meeting_id].append(item)
+    quarantined = select(VoteNpxRowModel.decision_id).where(VoteNpxRowModel.status == "quarantined", VoteNpxRowModel.decision_id.is_not(None))
+    votes: dict[str, list[str]] = defaultdict(list)
+    for item_id, vote in s.execute(
+        select(VoteDecisionModel.item_id, VoteDecisionModel.vote).join(VoteItemModel, VoteItemModel.item_id == VoteDecisionModel.item_id)
+        .where(VoteItemModel.meeting_id.in_(pairs.values()), VoteDecisionModel.decision_id.not_in(quarantined))
+    ):  # fmt: skip
+        votes[item_id].append(vote)
+    out = {}
+    for own_id, filed_id in pairs.items():
+        theirs = _unique_names(items[filed_id])
+        for name, item_id in _unique_names(items[own_id]).items():
+            if name in theirs and theirs[name] in votes:
+                out.setdefault(item_id, votes[theirs[name]])
+    return out
 
 
 def others(s: Session, meeting_id: str) -> dict[str, dict]:
