@@ -7,6 +7,10 @@
 .pf-filters .pf-field { flex: 1 1 88px; max-width: 160px; }
 @media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } }
 
+/* On a phone the buttons of a widget stand together below its title. */
+@container (max-width: 480px) { .pf-page .wg-head > div { flex-basis: calc(100% - 60px); } }
+@media (max-width: 480px) { .pf-page .wg-head > div { flex-basis: calc(100% - 60px); } }
+
 .pf-loading { height: 120px; margin: 14px 0; border-radius: 6px; background: var(--arp-band); }
 .pf-loading:last-of-type { width: 60%; height: 40px; }
 

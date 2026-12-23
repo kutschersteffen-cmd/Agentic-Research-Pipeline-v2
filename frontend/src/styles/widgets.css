@@ -75,6 +75,3 @@
   .wg-cell[data-drop]::before, .wg-cell[data-drop="after"]::before { top: -17px; bottom: auto; left: 0; right: 0; width: auto; height: 3px; }
   .wg-cell[data-drop="after"]::before { top: auto; bottom: -17px; }
 }
-/* On a phone the buttons of a widget stand together below its title. */
-@container (max-width: 480px) { .wg-head > div { flex-basis: calc(100% - 60px); } }
-@media (max-width: 480px) { .wg-head > div { flex-basis: calc(100% - 60px); } }
