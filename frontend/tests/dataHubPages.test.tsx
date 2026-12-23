@@ -126,6 +126,12 @@ describe("the Overview", () => {
     expect(typed.GET).not.toHaveBeenCalled();
   });
 
+  it("opens the point its address names, as the Release page links it", async () => {
+    show(<DataHubOverview />, "/dataHub?point=sum_off%3AP1");
+    await screen.findByRole("heading", { level: 3, name: "What it means" });
+    expect(panel().getByRole("button", { name: "Accept with a reason" })).toBeTruthy();
+  });
+
   it("accepts a point with a reason and opens it again (AC-106)", async () => {
     show(<DataHubOverview />);
     await press("P1 adds up to 99.8 %");
