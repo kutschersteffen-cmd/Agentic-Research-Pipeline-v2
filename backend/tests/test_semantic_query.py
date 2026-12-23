@@ -380,6 +380,9 @@ def test_typed_ids_resolve_and_unresolved_ones_are_reported(pg, client):
                                    "field_ids": ["t_capex"], "include_citations": True, "include_names": True}).json()
     assert [(r["company_id"], r["company_name"]) for r in body["rows"]] == [(a, "A")]
     assert body["provenance"]["unmapped_keys"] == ["ISIN:XX0000000000"] and body["provenance"]["missing_count"] == 1
+    b = _company(pg, "comp_b", "B")
+    body = _post(client, "facts", {"company_ids": [a, b, "ISIN:XX0000000000"], "field_ids": ["t_capex"], "include_names": True}).json()
+    assert body["companies_without_value"] == ["B", "ISIN:XX0000000000"]
 
 
 # --- aggregate_holdings (AC-7 to AC-10, AC-39, AC-56, AC-57, AC-68) -------------------------------------------

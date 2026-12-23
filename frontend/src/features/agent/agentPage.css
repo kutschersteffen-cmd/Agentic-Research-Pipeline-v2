@@ -26,6 +26,7 @@
 .ag-conv :is(article, .ag-doc) > p:first-child, .ag-doc > :first-child { margin-top: 0; }
 .ag-lead { margin: 0 0 12px; color: var(--arp-ink2); }
 .ag-work { color: var(--arp-run); }
+.ag-fig-note { margin: 8px 0 0; color: var(--arp-ink2); font-size: 14px; }
 .ag-check, .ag-disclosure { color: var(--arp-ink2); font-size: 14px; }
 .ag-check { padding-left: 22px; background: radial-gradient(circle, var(--arp-amberDot) 0 4px, #0000 4.5px) 2px 0.35em / 10px 10px no-repeat; }
 .ag-read { margin: 0 0 12px; }

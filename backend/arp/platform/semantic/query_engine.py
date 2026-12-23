@@ -151,6 +151,7 @@ class FactRow(BaseModel):
 
 class QueryFactsResponse(BaseModel):
     rows: list[FactRow]
+    companies_without_value: list[str] = []  # with include_names: the companies asked for that have no row
     provenance: ProvenanceEnvelope
 
 
@@ -637,7 +638,8 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
-    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if req.include_names else {}
+    found = {r.company_id for r in rows}
+    named = registry.get("EntityResolver").describe(sorted(found | set(uuids or []))) if req.include_names else {}
     rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0
     if uuids is not None:
@@ -647,7 +649,8 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     involved = uuids if uuids is not None else [r.company_id for r in rows]
     envelope = picked.envelope(req.trust_floor, req.as_of, missing_count=missing, unmapped_keys=unmapped,
                                restricted_issuers=_restricted(involved))
-    return QueryFactsResponse(rows=rows, provenance=envelope)
+    without = [named[c].name for c in uuids or [] if c in named and c not in found] + (unmapped if req.include_names else [])
+    return QueryFactsResponse(rows=rows, companies_without_value=without, provenance=envelope)
 
 
 # --- aggregate_holdings ----------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // What Agent ARP shows of a stored turn: figure, sources, steps, plan steps (features/agent/answer.ts) and the rows of its tables and files. Vitest, because these modules import without file endings.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { exportedTurn, figureNumber, figureOf, figuresOf, figureValue, hasChart, longDate, planStepDetail, planStepText, singleValue, sourcesOf, stepsOf } from "../src/features/agent/answer";
+import { exportedTurn, figureNumber, figureOf, figuresOf, figureValue, hasChart, longDate, missingText, planStepDetail, planStepText, singleValue, sourcesOf, stepsOf } from "../src/features/agent/answer";
 import { plainResult, plainRows } from "../src/lib/turnExport";
 
 const holdings = (over = {}) => ({
@@ -83,6 +83,17 @@ test("assessments of several companies are one comparison: chart, steps, source 
   assert.deepEqual([file.earlier_reads, (file.result as { rows: { company: string }[] }).rows.map((r) => r.company)], [[], ["RWE AG", "E.ON SE", "BASF SE"]]);
   assert.deepEqual(figuresOf(reads.slice(0, 1)), [null]);
   assert.equal(sourcesOf(reads.slice(0, 1))[0].rows?.length, 2); // one assessment opens as its own figures
+});
+
+test("a figure names who has no value, on the page and in the comparison's file", () => {
+  assert.deepEqual(figureOf("query_facts", { rows: [fact(2025, 2), fact(2024, 3)], companies_without_value: ["E.ON SE"] })!.missing, ["E.ON SE"]);
+  const groups = [...holdings().groups, { key: "k3", label: "Utilities", value: null }];
+  assert.deepEqual(figureOf("aggregate_holdings", holdings({ groups }))!.missing, ["Utilities"]);
+  const reads = [assessment("RWE AG", 38.2), assessment("E.ON SE", 38.2), assessment("BASF SE", null as unknown as number)];
+  assert.deepEqual(figuresOf(reads)[2]!.missing, ["BASF SE"]);
+  const file = exportedTurn({ route: "read", capability: "query_transition_plan", result: reads[2].result, earlier_reads: reads.slice(0, 2) } as unknown as Parameters<typeof exportedTurn>[0]);
+  assert.deepEqual((file.result as { rows: unknown[] }).rows[2], { company: "BASF SE", share_of_indicators_backed_by_action_pct: null });
+  assert.deepEqual([missingText([]), missingText(["A"]), missingText(["A", "B", "C", "D", "E", "F", "G"])], [null, "No value for A.", "No value for A, B, C, D, E and 2 more."]);
 });
 
 test("two values under one name are told apart by their basis, or there is no figure", () => {

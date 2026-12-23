@@ -24466,6 +24466,11 @@ export interface components {
         };
         /** QueryFactsResponse */
         QueryFactsResponse: {
+            /**
+             * Companies Without Value
+             * @default []
+             */
+            companies_without_value: string[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /** Rows */
             rows: components["schemas"]["FactRow"][];

@@ -36248,6 +36248,14 @@
    },
    "QueryFactsResponse": {
     "properties": {
+     "companies_without_value": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies Without Value",
+      "type": "array"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      },
