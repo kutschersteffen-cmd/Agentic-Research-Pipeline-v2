@@ -380,19 +380,20 @@ def propose_driver_link(store: TaxonomyStore, driver_id: str, body: DriverLinkIn
         return _link_record(session, row)
 
 
-def review_driver_link(body: DriverLinkReviewIn, reviewer: str) -> DriverLink:
+def review_driver_link(body: DriverLinkReviewIn, reviewer: str, approves_own: bool = False) -> DriverLink:
     """Approve or reject one link; `reviewer` is the authenticated approver, checked by the router."""
     with transaction() as session:
         row = session.get(DriverLinkModel, body.link_id, with_for_update=True)
         if row is None:
             raise NotFound("unknown link")
-        if row.proposed_by == reviewer:
+        own = row.proposed_by == reviewer
+        if own and not approves_own:
             raise Conflict("a proposer cannot review their own link")
         _check_transition(row.status, body.decision)
         if body.decision == "reject" and not body.reason.strip():
             raise Invalid("reject needs a reason")
-        row.status, row.reviewed_by, row.reviewed_at, row.review_reason = (
-            "approved" if body.decision == "approve" else "rejected", reviewer, datetime.now(UTC), body.reason)
+        row.status, row.reviewed_by, row.reviewed_at, row.review_reason, row.self_approved = (
+            "approved" if body.decision == "approve" else "rejected", reviewer, datetime.now(UTC), body.reason, own and body.decision == "approve")
         session.flush()
         return _link_record(session, row)
 

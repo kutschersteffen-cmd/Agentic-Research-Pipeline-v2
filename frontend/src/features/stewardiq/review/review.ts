@@ -31,21 +31,18 @@ export const VERBS: Record<ReviewItem["kind"], Verb[]> = {
   triage_item: ["Ratify"],
 };
 
-/** The server refuses a triage item ratified by its author, for two kinds even in the database, so there the dev sign-in needs a second person too. */
-const ownTriage = (item: ReviewItem, me: Me): Me => (item.kind === "triage_item" ? { ...me, approves_own: false } : me);
-
 /** Which buttons the signed-in person may press. Everything needs an approver who is not an author of the item,
  * except a vote override's `Reject`, which only the person who requested the override may not press. */
 export function mayPress(item: ReviewItem, verb: Verb, me: Me | null): boolean {
   if (me?.role !== "approver") return false;
   if (item.kind === "vote_override" && verb === "Reject") return !needsOther(me, [item.staged_by]);
-  return !needsOther(ownTriage(item, me), item.authors);
+  return !needsOther(me, item.authors);
 }
 
 /** The sentence under a row whose main decision the signed-in person may not take, else null. */
 export function needsLine(item: ReviewItem, me: Me | null): string | null {
   if (mayPress(item, VERBS[item.kind][0], me)) return null;
-  return me && needsOther(ownTriage(item, me), item.authors) ? `Needs an approver other than ${me.user_id}` : "Needs an approver";
+  return me && needsOther(me, item.authors) ? `Needs an approver other than ${me.user_id}` : "Needs an approver";
 }
 
 /** "<kind label> · <company>" over the title. */
