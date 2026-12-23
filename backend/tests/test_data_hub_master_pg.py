@@ -450,7 +450,9 @@ def test_all_companies_filters_pages_and_exports(db, client, twins):  # noqa: F8
     assert [r["company_id"] for r in _get(client, "/companies", sector="Energy")["rows"]] == [twins["beta_us"]]
     csv = client.get(f"{MASTER}/companies.csv", params={"country": "Sweden"})
     assert csv.headers["content-type"].startswith("text/csv")
-    assert csv.text.splitlines() == ["name,country,sector,isin,lei,cik,ticker", "'=Sum,Sweden,,,,,", f"Beta,Sweden,Financials,{SAP},,,"]
+    header, *lines = csv.text.splitlines()
+    assert header == "name,country,sector,isin,lei,cik,ticker"
+    assert sorted(lines) == ["'=Sum,Sweden,,,,,", f"Beta,Sweden,Financials,{SAP},,,"]  # where `=` sorts depends on the database
 
 
 def test_a_merged_company_opens_the_one_it_went_into(client, twins):
