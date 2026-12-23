@@ -48,10 +48,11 @@ beforeEach(() => {
     if (pathname.endsWith("/desk/today")) return json({ ...today, scope: searchParams.get("scope") });
     if (pathname.endsWith("/desk/model")) return json({ ready });
     if (pathname.endsWith("/desk/search")) return json({ companies: [], people: [{ name: "R. Lind", company_uuid: "c-a", company: "Alpha Steel" }], contacts: [{ contact_id: "c1", company_uuid: "c-a", company: "Alpha Steel", title: "Call", date: "2026-05-01" }] });
-    if (pathname.includes("/desk/lists/")) return json({ year: YEAR, version: 1, holdings_as_of: null, held_companies: null, history: [], companies: [{ company_uuid: "c-a", themes: ["ai"], individual_theme: null, lead: "Ben" }] });
+    if (pathname.includes("/desk/lists/")) return json({ year: YEAR, version: 1, holdings_as_of: null, held_companies: null, history: [], companies: [{ company_uuid: "c-a", themes: ["ai", ...sent.flatMap((s) => (s.body.add_to_list as { themes: string[] } | null)?.themes ?? [])], individual_theme: null, lead: "Ben" }] });
     if (pathname.endsWith("/ledger")) return json({ head: { id: "c-a", name: "Alpha Steel" }, tab: "profile", content: {} });
     if (pathname.endsWith("/meetings")) return json({ meetings: [] });
     if (pathname.endsWith("/stewardship")) return json({ programmes: [], engagements, contacts: [CONTACT] });
+    if (pathname === "/api/companies") return json([{ id: "c-a", name: "Alpha Steel", identifiers: [] }]);
     if (pathname === "/api/companies/c-a") return json({ id: "c-a", name: "Alpha Steel", identifiers: [] });
     return json({}, 404);
   });
@@ -130,6 +131,29 @@ describe("Log contact", () => {
     fireEvent.click(screen.getByRole("link", { name: "Log another contact" }));
     expect((await screen.findByLabelText("Notes") as HTMLTextAreaElement).value).toBe("");
   });
+  it("keeps what was typed when the company or the kind changes", async () => {
+    open("/stewardiq/log");
+    type("Notes", (await screen.findByLabelText("Notes")) && "They named the budget.");
+    type("Company", "Alpha");
+    fireEvent.click(await screen.findByRole("button", { name: /Alpha Steel/ }));
+    fireEvent.click(screen.getByLabelText("E-mail or letter"));
+    expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("They named the budget.");
+    fireEvent.click(screen.getByLabelText("Shareholder meeting"));
+    type("Our questions", "Who checks?");
+    fireEvent.click(screen.getByRole("button", { name: "Choose another" }));
+    expect((screen.getByLabelText("Our questions") as HTMLTextAreaElement).value).toBe("Who checks?");
+  });
+  it("ends the step the contact was logged for, unless the person says otherwise", async () => {
+    [engagements, answer] = [[{ ...OPEN, next_step: { text: "Ask again", due: "2026-01-02" } }], { "/contacts": { contact_id: "c9" } }];
+    open(LOG);
+    await press("Fill in by hand");
+    const done = await screen.findByLabelText(/^Ask again, .* is done$/) as HTMLInputElement;
+    expect(done.checked).toBe(true);
+    type("What was said", "They called back.");
+    await press("Save");
+    expect(await screen.findByText(/^Ask again, /)).toBeTruthy();
+    expect(lastBody()).toMatchObject({ next_step: null, next_step_done: true });
+  });
   it("counts a letter only once the company answered", async () => { // AC-80
     answer = { "/contacts": { contact_id: "c9" } };
     open(LOG);
@@ -195,6 +219,7 @@ describe("a shareholder meeting", () => {
     type("Reason", "Raised at the meeting");
     await press("Save");
     expect(await screen.findByRole("heading", { name: "Saved" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("Added to the list").nextSibling?.textContent).toBe("Nature"));
     expect(lastBody()).toMatchObject({
       themes: ["nature", "ai"], add_to_list: { themes: ["nature"], reason: "Raised at the meeting" }, next_step: null,
       questions: [{ question: "A?", theme_id: "ai", answer: "Yes" }, { question: "B?", theme_id: "ai", answer: null }, { question: "C?", theme_id: "nature", answer: null }],

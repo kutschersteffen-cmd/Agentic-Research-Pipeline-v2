@@ -15,7 +15,7 @@ from arp.argus.flows import ArgusFlow
 from arp.core.auth import Principal
 from arp.db.models import Company, CompanyIdentifier
 from arp.db.runs import RunStore
-from arp.job_runtime.review_queue import effective_decisions
+from arp.job_runtime.review_queue import effective_decisions, latest_decisions
 from arp.review.items import list_open_items
 from arp.schemas.common import RunManifest
 from arp.schemas.review import results_field_key
@@ -77,7 +77,7 @@ def _prior_runs(run_store: RunStore, last_runs: dict[str, str], principal: Princ
         if m is None:
             continue
         decisions = effective_decisions(run_store, run_id)
-        decided_keys = {d["item_key"] for d in run_store.read_decisions(run_id)}
+        decided_keys = set(latest_decisions(run_store, run_id))
         open_items = list_open_items(run_store, principal, run_id=run_id)
         open_keys = {i.item_key for i in open_items}
         results = run_store.read_results(run_id)

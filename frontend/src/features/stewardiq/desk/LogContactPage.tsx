@@ -9,7 +9,7 @@ import { Choice } from "./Choice";
 import { groupOf, GROUPS, type Group } from "./contacts";
 import { Field } from "./DeskForm";
 import { Frame } from "./DeskPage";
-import { MeetingForm } from "./MeetingForm";
+import { MeetingForm, NO_TEXTS } from "./MeetingForm";
 import { ContactNotes } from "./ContactNotes";
 
 export type Company = { id: string; name: string };
@@ -20,6 +20,8 @@ function Log({ start, engagementId, kind, stored, onStored }: Props) {
   const [company, setCompany] = useState(start);
   const [group, setGroup] = useState<Group>(groupOf(kind));
   const [date, setDate] = useState(today());
+  const [notes, setNotes] = useState(""); // both texts outlive another company or kind, what is read from them does not
+  const [texts, setTexts] = useState(NO_TEXTS);
   const shared = { company, date, onStored };
   return (
     <div className="dk-add">
@@ -32,7 +34,7 @@ function Log({ start, engagementId, kind, stored, onStored }: Props) {
           <Field label="Date"><input type="date" required max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         </>
       )}
-      {group === "shareholder" ? <MeetingForm key={company?.id} {...shared} /> : <ContactNotes key={`${company?.id} ${group}`} {...shared} group={group} engagementId={engagementId} startKind={kind} stored={stored} />}
+      {group === "shareholder" ? <MeetingForm key={company?.id} {...shared} texts={texts} setTexts={setTexts} /> : <ContactNotes key={`${company?.id} ${group}`} {...shared} notes={notes} setNotes={setNotes} group={group} engagementId={engagementId} startKind={kind} stored={stored} />}
     </div>
   );
 }

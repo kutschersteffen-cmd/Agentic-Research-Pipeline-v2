@@ -125,6 +125,7 @@ class RfpAssigneeIn(BaseModel):
 
 class RfpApproveIn(BaseModel):
     confirmed_flags: list[str] = Field(default_factory=list)
+    seen_answer: str | None = None  # the answer the approver read; 409 when the question has another one by now
 
 
 class RfpApproveUnchangedIn(BaseModel):

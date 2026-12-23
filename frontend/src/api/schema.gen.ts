@@ -6354,6 +6354,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Inbox
+         * @description The tasks the viewer has to look at (`you`), and their own work a second person has to decide (`waiting`).
+         */
+        get: operations["get_inbox_api_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Decision
+         * @description Decide one part. `etag` is the one of the part as it was read.
+         */
+        post: operations["post_decision_api_inbox_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Done
+         * @description The viewer's own decisions that still count, newest first.
+         */
+        get: operations["get_done_api_inbox_done_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/part": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Part
+         * @description One part as the panel shows it, with the buttons the viewer has.
+         */
+        get: operations["get_part_api_inbox_part_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Reopen
+         * @description Take the viewer's own last decision on a part back.
+         */
+        post: operations["post_reopen_api_inbox_reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/task": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Task
+         * @description One task with all its parts, the decided ones too.
+         */
+        get: operations["get_task_api_inbox_task_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Withdraw
+         * @description Take back what of the viewer's own work still waits for a second person.
+         */
+        post: operations["post_withdraw_api_inbox_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/issues": {
         parameters: {
             query?: never;
@@ -15383,6 +15523,8 @@ export interface components {
              * @default
              */
             note: string;
+            /** Seen Text */
+            seen_text?: string | null;
         };
         /**
          * ApproveIn
@@ -17238,6 +17380,23 @@ export interface components {
             /** Item Key */
             item_key: string;
         };
+        /** Button */
+        Button: {
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @default false
+             */
+            reason: boolean;
+            /** Value */
+            value?: string | null;
+            /**
+             * Verb
+             * @enum {string}
+             */
+            verb: "approve" | "change" | "reject" | "send_back" | "retry" | "dismiss" | "got_it";
+        };
         /** Calibration */
         Calibration: {
             /** Calibration Id */
@@ -17780,6 +17939,38 @@ export interface components {
             code: string;
             /** Region */
             region: string;
+        };
+        /** Change */
+        Change: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choice" | "text";
+            /** Label */
+            label: string;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
+            /**
+             * Quote
+             * @default false
+             */
+            quote: boolean;
+            /**
+             * Share
+             * @default false
+             */
+            share: boolean;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
         };
         /** ChangedFigureDashboard */
         ChangedFigureDashboard: {
@@ -19252,6 +19443,11 @@ export interface components {
             /** Minutes */
             minutes?: number | null;
             next_step?: components["schemas"]["DatedText"] | null;
+            /**
+             * Next Step Done
+             * @default false
+             */
+            next_step_done: boolean;
             /** Notes */
             notes?: string | null;
             /** Our Side */
@@ -19833,6 +20029,20 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** Decided */
+        Decided: {
+            /** At */
+            at: string;
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Reopen */
+            reopen: boolean;
+        };
         /** DecisionCounts */
         DecisionCounts: {
             /** Approved */
@@ -19842,24 +20052,42 @@ export interface components {
             /** Rejected */
             rejected: number;
         };
+        /** DecisionIn */
+        DecisionIn: {
+            /**
+             * Etag
+             * @default
+             */
+            etag: string;
+            /**
+             * Key
+             * @default -
+             */
+            key: string;
+            /** Quote */
+            quote?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Share */
+            share?: string | null;
+            /** Task */
+            task: string;
+            /** Value */
+            value?: string | null;
+            /**
+             * Verb
+             * @enum {string}
+             */
+            verb: "approve" | "change" | "reject" | "send_back" | "retry" | "dismiss" | "got_it";
+        };
         /**
          * DecisionKind
          * @enum {string}
          */
         DecisionKind: "approve" | "edit" | "correct" | "reject" | "escalate" | "hold";
-        /** DecisionOut */
-        DecisionOut: {
-            /** Comment */
-            comment: string | null;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            decision: components["schemas"]["DecisionKind"] | null;
-            /** Reviewer */
-            reviewer: string | null;
-        };
         /**
          * DecisionReason
          * @enum {string}
@@ -20566,6 +20794,35 @@ export interface components {
             role: string;
             /** Section Id */
             section_id: string;
+        };
+        /** DoneRow */
+        DoneRow: {
+            /** At */
+            at: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note?: string | null;
+            /** Reason */
+            reason: string;
+            /** Reopen */
+            reopen: boolean;
+            /** Task */
+            task: string;
+            /** Title */
+            title: string;
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "Argus View" | "Theme Lab" | "StewardIQ" | "Design Studio" | "Data Hub" | "Agent ARP";
+        };
+        /** DoneRows */
+        DoneRows: {
+            /** Rows */
+            rows: components["schemas"]["DoneRow"][];
         };
         /** Dossier */
         Dossier: {
@@ -22813,7 +23070,7 @@ export interface components {
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
             /** Decisions */
-            decisions: components["schemas"]["DecisionOut"][];
+            decisions: components["schemas"]["arp__db__company_view__DecisionOut"][];
             /** Fact Id */
             fact_id: number;
             load: components["schemas"]["LoadOut"] | null;
@@ -24563,6 +24820,13 @@ export interface components {
             companies?: components["schemas"]["CompanyRef"][] | null;
             /** Universe Path */
             universe_path?: string | null;
+        };
+        /** Inbox */
+        Inbox: {
+            /** Waiting */
+            waiting: components["schemas"]["Task"][];
+            /** You */
+            you: components["schemas"]["Task"][];
         };
         /** InboxRow */
         InboxRow: {
@@ -27255,6 +27519,54 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Part */
+        Part: {
+            /**
+             * Buttons
+             * @default []
+             */
+            buttons: components["schemas"]["Button"][];
+            change?: components["schemas"]["Change"] | null;
+            decided?: components["schemas"]["Decided"] | null;
+            /**
+             * Etag
+             * @default
+             */
+            etag: string;
+            /**
+             * Facts
+             * @default []
+             */
+            facts: components["schemas"]["PartFact"][];
+            /** Href */
+            href: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Quotes
+             * @default []
+             */
+            quotes: components["schemas"]["Quote"][];
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /**
+             * Sections
+             * @default []
+             */
+            sections: components["schemas"]["Section"][];
+            /** Title */
+            title: string;
+        };
+        /** PartFact */
+        PartFact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** Passage */
         Passage: {
             /** Char End */
@@ -29706,6 +30018,16 @@ export interface components {
              */
             item_type: "node" | "edge" | "entry";
         };
+        /** Quote */
+        Quote: {
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            /** Text */
+            text: string;
+        };
         /**
          * RDExposureResult
          * @description A company's R&D-spend-intensity + news-mention-based exposure to one
@@ -30614,11 +30936,6 @@ export interface components {
             /** @description The version as the page shows it; 409 when other content is stored. */
             expected?: components["schemas"]["DataPointSchema"] | null;
         };
-        /** ReopenIn */
-        ReopenIn: {
-            /** Reason */
-            reason: string;
-        };
         /** Repeat */
         Repeat: {
             /** Area */
@@ -31223,6 +31540,8 @@ export interface components {
         RfpApproveIn: {
             /** Confirmed Flags */
             confirmed_flags?: string[];
+            /** Seen Answer */
+            seen_answer?: string | null;
         };
         /** RfpApproveUnchangedIn */
         RfpApproveUnchangedIn: {
@@ -32787,6 +33106,13 @@ export interface components {
              */
             unmapped_ids: string[];
         };
+        /** Section */
+        Section: {
+            /** Lines */
+            lines: string[];
+            /** Title */
+            title: string;
+        };
         /** SectionHit */
         SectionHit: {
             /** Chunk Id */
@@ -34162,6 +34488,87 @@ export interface components {
             score: number;
             /** Text */
             text: string;
+        };
+        /** Task */
+        Task: {
+            /**
+             * Can Decide
+             * @default false
+             */
+            can_decide: boolean;
+            /** Due */
+            due?: string | null;
+            /** Href */
+            href: string;
+            /** Id */
+            id: string;
+            /** Open */
+            open: number;
+            /** Since */
+            since?: string | null;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit?: [
+                string,
+                string
+            ] | null;
+            /** Waits For */
+            waits_for?: string | null;
+            /** Why */
+            why: string;
+            /**
+             * Withdraw
+             * @default false
+             */
+            withdraw: boolean;
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "Argus View" | "Theme Lab" | "StewardIQ" | "Design Studio" | "Data Hub" | "Agent ARP";
+        };
+        /** TaskDetail */
+        TaskDetail: {
+            /** Columns */
+            columns: string[];
+            /** Href */
+            href: string;
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: components["schemas"]["TaskPart"][];
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: [
+                string,
+                string
+            ] | null;
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "Argus View" | "Theme Lab" | "StewardIQ" | "Design Studio" | "Data Hub" | "Agent ARP";
+        };
+        /** TaskPart */
+        TaskPart: {
+            /** Cells */
+            cells: string[];
+            /** Key */
+            key: string;
+            /** Label */
+            label?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "waiting" | "done";
+        };
+        /** TaskRef */
+        TaskRef: {
+            /** Task */
+            task: string;
         };
         /**
          * Taxonomy
@@ -37488,6 +37895,37 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** DecisionOut */
+        arp__api__inbox__model__DecisionOut: {
+            /**
+             * At
+             * @default
+             */
+            at: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note?: string | null;
+            /** Reopen */
+            reopen: boolean;
+            /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
+        };
+        /** ReopenIn */
+        arp__api__inbox__model__ReopenIn: {
+            /** At */
+            at?: string | null;
+            /**
+             * Key
+             * @default -
+             */
+            key: string;
+            /** Task */
+            task: string;
+        };
         /** RunRequest */
         arp__api__routers__benchmarks__RunRequest: {
             /** Reporting Year */
@@ -37577,6 +38015,11 @@ export interface components {
             /** Title */
             title: string | null;
         };
+        /** ReopenIn */
+        arp__api__routers__stewardship_voting__ReopenIn: {
+            /** Reason */
+            reason: string;
+        };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
             /**
@@ -37665,6 +38108,19 @@ export interface components {
             rows: components["schemas"]["CompanyListRow"][];
             /** Total */
             total: number;
+        };
+        /** DecisionOut */
+        arp__db__company_view__DecisionOut: {
+            /** Comment */
+            comment: string | null;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            decision: components["schemas"]["DecisionKind"] | null;
+            /** Reviewer */
+            reviewer: string | null;
         };
         /**
          * CompanyList
@@ -49891,6 +50347,204 @@ export interface operations {
             };
         };
     };
+    get_inbox_api_inbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
+                };
+            };
+        };
+    };
+    post_decision_api_inbox_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["arp__api__inbox__model__DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_done_api_inbox_done_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneRows"];
+                };
+            };
+        };
+    };
+    get_part_api_inbox_part_get: {
+        parameters: {
+            query: {
+                task: string;
+                key?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Part"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_reopen_api_inbox_reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__api__inbox__model__ReopenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_api_inbox_task_get: {
+        parameters: {
+            query: {
+                id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_withdraw_api_inbox_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_issues_api_issues_get: {
         parameters: {
             query?: never;
@@ -58962,7 +59616,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReopenIn"];
+                "application/json": components["schemas"]["arp__api__routers__stewardship_voting__ReopenIn"];
             };
         };
         responses: {

@@ -132,6 +132,7 @@ def update_draft(
 
 class ApproveDraftRequest(BaseModel):
     note: str = ""
+    seen_text: str | None = None  # the text the approver read; 409 when the draft has another one by now
 
 
 @router.post("/drafts/{draft_id}/approve", responses={403: {"description": "Not allowed to approve"}})
@@ -145,7 +146,8 @@ def approve_draft(
     with _refusals():
         draft = _second_person(streams, draft_id, principal)
         return drafting.approve(
-            _drafts(streams), draft_id, principal.user_id, body.note, principal.approves_own, needs_legal=_needs_legal(draft))
+            _drafts(streams), draft_id, principal.user_id, body.note, principal.approves_own, seen_text=body.seen_text,
+            needs_legal=_needs_legal(draft))
 
 
 class SendBackRequest(BaseModel):

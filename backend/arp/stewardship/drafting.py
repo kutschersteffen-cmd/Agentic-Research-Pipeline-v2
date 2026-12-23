@@ -225,14 +225,18 @@ def _refuse_without_legal(draft: dict, needs_legal: bool) -> None:
 
 
 def approve(
-    store: DraftStore, draft_id: str, approved_by: str, note: str = "", approves_own: bool = False, *, needs_legal: bool = False
+    store: DraftStore, draft_id: str, approved_by: str, note: str = "", approves_own: bool = False, *,
+    seen_text: str | None = None, needs_legal: bool = False,
 ) -> dict:
+    """`seen_text`: the text the approver read; DraftConflict when it is another one by now."""
     if not approved_by.strip():
         raise ValueError("Approving needs approved_by")
 
     def apply(draft: dict) -> None:
         if draft["status"] != "draft":
             raise ValueError(f"Only a draft can be approved (this one is {draft['status']})")
+        if seen_text is not None and draft["text"] != seen_text:
+            raise DraftConflict("This changed in the meantime. Check it again.")
         if not approves_own and approved_by.strip().lower() in {a.strip().lower() for a in authors_of(draft)}:
             raise ValueError("Four-eyes rule: outreach is approved by someone who did not write or edit it")
         _refuse_without_legal(draft, needs_legal)
@@ -242,6 +246,21 @@ def approve(
             )
         draft |= {"status": "approved", "approved_by": approved_by, "sent_back": None}
         _log(draft, approved_by, "approved", note=note)
+
+    return store.change(draft_id, None, apply)
+
+
+def reopen(store: DraftStore, draft_id: str, by: str, approved_until: str) -> dict:
+    """Takes back `by`'s own approval, given no later than `approved_until`, of a draft that is not sent yet. ValueError when
+    anything happened to the draft since."""
+
+    def apply(draft: dict) -> None:
+        last = draft["history"][-1]
+        if draft["status"] != "approved" or (last["action"], last["by"]) != ("approved", by) or last["at"] > approved_until:
+            raise ValueError("The draft changed after this approval")
+        draft["status"] = "draft"
+        draft.pop("approved_by")
+        _log(draft, by, "reopened")
 
     return store.change(draft_id, None, apply)
 
