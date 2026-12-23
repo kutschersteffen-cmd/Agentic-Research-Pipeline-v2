@@ -553,6 +553,24 @@ describe("step 5, Results", () => {
     await press("Exposed 2"); expect(names()).toEqual(["Alpha", "Beta"]);
     await press("Excluded 2"); expect(names()).toEqual(["Gamma", "Delta"]);
   });
+  it("keeps a long list in a window with a search, and a short one without", async () => {
+    answers[`GET ${T}/ratings`] = Array.from({ length: 11 }, (_, i) => ({ ...RATING, company_id: `c${i}`, name: `Company ${i}`, rating: i ? "High" : "None" }));
+    open("#/rdLab/results/t1/1");
+    const find = await screen.findByRole("searchbox", { name: "Find a company" });
+    const names = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent);
+    const fixed = () => screen.getByRole("table", { name: "Ratings" }).parentElement!.dataset.long;
+    expect([names().length, fixed()]).toEqual([11, "true"]);
+    fireEvent.change(find, { target: { value: " company 1" } });
+    expect(names()).toEqual(["Company 1", "Company 10"]);
+    await press("Excluded 1"); // the window stays, also when nothing is left
+    expect(screen.getByText("Nothing found for “company 1”.")).toBeTruthy();
+    expect(fixed()).toBe("true");
+    cleanup();
+    answers[`GET ${T}/ratings`] = [RATING];
+    open("#/rdLab/results/t1/1");
+    await screen.findByRole("table", { name: "Ratings" });
+    expect([screen.queryByRole("searchbox"), fixed()]).toEqual([null, "false"]);
+  });
   it("does not show a company that no model read as a model's rating", async () => {
     answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0, source: null, not_read: "no_search_word", rationale: "Searched for: electrolyser, 水電解." }];
     open("#/rdLab/results/t1/1");

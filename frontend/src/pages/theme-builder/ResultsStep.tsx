@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Field, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, Field, ListWindow, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
 import { EXPOSURE, RatingCells, RatingHeads, ReviewTag, TIERS, notRead, ratingCounts } from "./RatingCells";
 import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
@@ -64,7 +64,6 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const correct = useThemeAction(({ id, ...body }: Correction) => correctRating(ref, id, body), (_, c) => { setSaved(c.reason === UNDONE ? null : c.id); close(); });
 
   const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
-  const leftOut = rows.filter((r) => r.decision === "left_out");
   const listed = rows.filter((r) => r.decision !== "left_out");
   const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
   const unrated = listed.filter((r) => r.decision === "belongs" && r.rating === "None");
@@ -99,14 +98,13 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       {state === "approved" && <Export theme={theme} />}
       <p className="muted">{ratingCounts(rows)}</p>
       {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}
-      <div className="tb-seg tb-shows" role="group" aria-label="Which companies">
+      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="tb-seg" role="group" aria-label="Which companies">
         {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
-      </div>
-      <div className="tb-table-wrap tb-long">
+      </div>}>{(found) => (
         <table className="tb-table" aria-label="Ratings">
           <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Review</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
-            {shown.map((r) => (
+            {found.map((r) => (
               <tr key={r.company_id} aria-selected={row === r}>
                 <td><strong>{r.name}</strong></td>
                 <RatingCells of={r} />
@@ -121,7 +119,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
             ))}
           </tbody>
         </table>
-      </div>
+      )}</ListWindow>
       {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}

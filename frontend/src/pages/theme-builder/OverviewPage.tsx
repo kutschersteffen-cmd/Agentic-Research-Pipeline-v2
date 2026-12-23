@@ -2,7 +2,7 @@ import { useThemeGraph } from "../../lib/useThemeGraph";
 import { STEPS, overviewHref, stepHref, type Step } from "./address";
 import { Activities, SourceTable, activitiesOf } from "./DescribeTheme";
 import { ApprovedGraph } from "./GraphStep";
-import { Failure, Loading, Section, StatusPill, StepPage, count } from "./parts";
+import { Failure, ListWindow, Loading, Section, StatusPill, StepPage, count } from "./parts";
 import { RatingCells, RatingHeads, ReviewTag, TIERS, ratingCounts } from "./RatingCells";
 import { byActivity, splitName } from "./SchemaStep";
 import { refOf, useCompanyList, useCompanySources, useRatings, useSchema, useThemes, type CompanyRating, type ThemeState } from "./themeApi";
@@ -76,24 +76,25 @@ function Companies({ theme }: { theme: ThemeState }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const rows = ratings.data ?? [];
   const order = (r: CompanyRating) => TIERS.indexOf(r.rating);
+  const sorted = [...rows].sort((a, b) => order(a) - order(b) || b.confidence - a.confidence);
   return (
     <Section title="Companies and ratings">
       <Failure of={ratings.error} />
       {ratings.isPending && <Loading />}
       {rows.length > 0 && <p className="muted">{ratingCounts(rows)}</p>}
       {rows.length > 0 && (
-        <div className="tb-table-wrap tb-ten">
+        <ListWindow rows={sorted} name={(r) => r.name} find="Find a company">{(shown) => (
           <table className="tb-table" aria-label="Companies and ratings">
             <thead><tr><th>Company</th><th>Activity</th><RatingHeads /><th className="tb-w-review">Review</th></tr></thead>
             <tbody>
-              {[...rows].sort((a, b) => order(a) - order(b) || b.confidence - a.confidence).map((r) => (
+              {shown.map((r) => (
                 <tr key={r.company_id}>
                   <td>{r.name}</td><td>{r.activity}</td><RatingCells of={r} /><td><ReviewTag of={r} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        )}</ListWindow>
       )}
     </Section>
   );
@@ -115,16 +116,16 @@ function Sources({ theme }: { theme: ThemeState }) {
       {theme.sources.length > 0 && <SourceTable label="Added documents" rows={theme.sources} />}
       {boxes.size === 0 && theme.sources.length === 0 && <p className="muted">No sources yet.</p>}
       {boxes.size > 0 && (
-        <div className="tb-table-wrap">
+        <ListWindow rows={[...boxes]} name={([title, { names }]) => `${title} ${[...names].join(" ")}`} find="Find a source">{(shown) => (
           <table className="tb-table" aria-label="Sources of the graph">
             <thead><tr><th>Quoted in the graph</th><th>For</th></tr></thead>
             <tbody>
-              {[...boxes].map(([title, { url, names }]) => (
+              {shown.map(([title, { url, names }]) => (
                 <tr key={title}><td>{url ? <a href={url} target="_blank" rel="noreferrer">{title}</a> : title}</td><td>{[...names].join(", ")}</td></tr>
               ))}
             </tbody>
           </table>
-        </div>
+        )}</ListWindow>
       )}
     </Section>
   );

@@ -7,7 +7,7 @@ import { go, graphHref, stepHref, type StepAddress, type ThemeRef } from "./addr
 import { BoxPanel } from "./BoxPanel";
 import { DescribeTheme, DescriptionView } from "./DescribeTheme";
 import { GraphDrawing } from "./GraphDrawing";
-import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
+import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, isLong, usePick, useRights } from "./parts";
 import { extendTheme, refOf, startVersion, useThemeAction, useThemes, type ThemeState } from "./themeApi";
 
 const TITLE = "Theme Graph";
@@ -72,7 +72,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
       {themes.data && approved.length === 0 && <p className="muted">There is no approved graph yet. Build the first one.</p>}
       {approved.length > 0 && found.length === 0 && <p className="muted">No graph has “{text.trim()}”.</p>}
       {found.length > 0 && (
-        <div className="tb-table-wrap">
+        <div className="tb-table-wrap" data-long={isLong(approved.length)}>
           <table className="tb-table" aria-label="Graphs">
             <thead><tr><th>Graph</th><th className="tb-w-status">Status</th><th className="tb-w-number">Boxes</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>

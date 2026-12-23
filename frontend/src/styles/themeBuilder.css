@@ -64,8 +64,9 @@
 
 /* Tables: a long one scrolls inside, its head stays. */
 .tb-table-wrap { max-width: 100%; overflow-x: auto; }
-@media (min-width: 760px) { .tb-long { max-height: max(360px, calc(100dvh - 320px)); overflow-y: auto; } }
-.tb-ten { max-height: 392px; overflow-y: auto; }
+.tb-table-wrap[data-long="true"] { height: clamp(360px, 100dvh - 440px, 640px); overflow-y: auto; }
+.tb-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.tb-page .tb-list-head > input { box-sizing: border-box; width: 260px; max-width: 100%; height: 32px; min-height: 0; margin: 0 0 0 auto; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
 .tb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tb-table :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: middle; }
 .tb-table th { position: sticky; z-index: 1; top: 0; background: var(--arp-ground); color: var(--arp-ink2); font: 400 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
@@ -154,10 +155,11 @@
   .tb-seg { height: 44px; }
   .tb-page .tb-seg button { padding: 0 9px; }
   .tb-page .tb-graph-head :is(input, select) { height: 44px; }
+  .tb-page .tb-list-head > input { width: 100%; height: 44px; }
 }
 .tb-w-verdict { width: 92px; }
 .tb-w-exposure { width: 150px; }
 .tb-w-confidence { width: 104px; }
 .tb-w-review { width: 150px; }
-.tb-shows { width: fit-content; }
 .tb-table .proposed-tag { margin: 0; vertical-align: middle; }
+.tb-table-wrap > .muted { margin: 12px 0 0; }

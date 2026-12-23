@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, ListWindow, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "./RatingCells";
 import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "./themeApi";
 import { RatingEvidence } from "./RatingEvidence";
@@ -94,11 +94,11 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
   label: string; rows: Row[]; ratings: Map<string, CompanyRating>; picked: string | null; decidable: boolean; busy: boolean; onPick: (id: string) => void; onUndo?: (id: string) => void;
 }) {
   return (
-    <div className="tb-table-wrap tb-long">
+    <ListWindow rows={rows} name={(r) => r.name} find="Find a company">{(shown) => (
       <table className="tb-table" aria-label={label}>
         <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
         <tbody>
-          {rows.map((r) => (
+          {shown.map((r) => (
             <tr key={r.company_id} aria-selected={picked === r.company_id}>
               <td>{r.name}</td>
               {FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
@@ -111,7 +111,7 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
           ))}
         </tbody>
       </table>
-    </div>
+    )}</ListWindow>
   );
 }
 
