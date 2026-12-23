@@ -557,6 +557,20 @@
   min-width: 0;
 }
 
+/* Three narrow columns: what the search found stands on its own line, so the field keeps its width. */
+.aprj-three .list-search {
+  flex-wrap: wrap;
+}
+
+#main .aprj-three .list-search input {
+  flex: 1 0 100%;
+}
+
+.aprj-three .list-search span {
+  min-height: 20px;
+  line-height: 20px;
+}
+
 .aprj-ticks .mono {
   text-align: right;
 }
