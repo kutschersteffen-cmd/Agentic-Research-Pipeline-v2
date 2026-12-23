@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Modal } from "../../../components/Modal";
 import { errorDetail } from "../../../lib/barrier";
 import { MAX_ADDONS, projectApi, projectHref } from "../../../lib/argusProjects";
 import { ReleasedSelect, refOf } from "../../../pages/ArgusProjectRules";
@@ -26,14 +27,26 @@ function CopySchema({ project, disabled, onCopied }: { project: Project; disable
   );
 }
 
+/** An added schema. Removing it saves at once, so it asks first. */
 function AddonRow({ project, addon, fields, disabled, onRemoved }: { project: Project; addon: Addon; fields: number | undefined; disabled: boolean; onRemoved: (p: Project) => void }) {
   const remove = useMutation({ mutationFn: () => projectApi.removeAddon(project.project_id, addon.addon_id), onSuccess: onRemoved });
+  const [asking, setAsking] = useState(false);
   return (
     <tr>
       <td>{addon.label}{remove.isError && <span className="error-text" role="alert"> {errorDetail(remove.error)}</span>}</td>
       <td>Version <span className="mono">{addon.schema_ref.version}</span></td>
       <td className="mono">{fields ?? ""}</td>
-      <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate()}>Remove</button>}</td>
+      <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => setAsking(true)}>Remove</button>}
+        {asking && (
+          <Modal title={`Remove ${addon.label}?`} compact noClose onClose={() => setAsking(false)}>
+            <p className="muted">This project no longer runs this schema or shows its values. Its runs stay stored.</p>
+            <div className="toolbar">
+              <button type="button" onClick={() => { setAsking(false); remove.mutate(); }}>Remove</button>
+              <button type="button" className="secondary" onClick={() => setAsking(false)}>Keep</button>
+            </div>
+          </Modal>
+        )}
+      </td>
     </tr>
   );
 }

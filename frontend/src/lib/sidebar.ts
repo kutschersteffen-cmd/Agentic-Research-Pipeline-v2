@@ -91,6 +91,7 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
   {
     title: "StewardIQ",
     links: [
+      ["#/stewardiq", "Today"],
       ["#/stewardiq/companies", "Companies"],
       ["#/engagements", "Engagements"],
       ["#/stewardiq/reports/figures", "Reports"],
