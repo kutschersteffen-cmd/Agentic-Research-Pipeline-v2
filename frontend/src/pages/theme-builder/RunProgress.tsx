@@ -23,11 +23,12 @@ const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out
 const ORDER: Row["status"][][] = [["unclear", "belongs", "left_out"], ["failed"], ["no_report"], ["stopped", "waiting"], ["done"]];
 const rank = (r: Row) => ORDER.findIndex((group) => group.includes(r.status));
 
-function introOf(run: RunView, unclear: number) {
+function introOf(run: RunView, nothingRead: boolean, unclear: number) {
   if (run.state === "running") return "ARP reads the filings now. You can leave this page, ARP goes on.";
   if (run.state === "stopping") return "The run stops as soon as the filing it reads now is finished.";
   if (run.state === "stopped") return "The run was stopped. What was finished is kept.";
   if (run.state === "failed") return "The run ended before every filing was read. What was finished is kept.";
+  if (nothingRead) return "The run ended, but no company was read. There are no results yet.";
   return unclear ? "The run is finished." : "The run is finished and every assignment is decided.";
 }
 
@@ -48,6 +49,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   });
   const going = run.state === "running" || run.state === "stopping";
   const finished = run.rows.filter((r) => FINISHED.has(r.status)).length;
+  const nothingRead = run.state === "finished" && finished === 0 && theme.ratings.rated === 0;
   const rows = going ? run.rows : [...run.rows].sort((a, b) => rank(a) - rank(b));
   const failed = run.state === "finished" ? run.rows.filter((r) => r.status === "failed") : [];
   const missing = run.rows.filter((r) => r.status === "no_report").length;
@@ -55,11 +57,11 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   const editable = canEdit && theme.ratings.state !== "in_review" && theme.ratings.state !== "approved";
   const company = run.rows.find((r) => r.company_id === picked);
   return (
-    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, unclear.length)} actions={<>
-      {!going && canEdit && <button type="button" className="secondary" onClick={onChoose}>Choose companies</button>}
+    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, nothingRead, unclear.length)} actions={<>
+      {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
       {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>{run.state === "stopping" ? "Stopping…" : "Stop run"}</button>}
       {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
-      {run.state === "finished" && (unclear.length > 0
+      {run.state === "finished" && (unclear.length > 0 || nothingRead
         ? <button type="button" disabled>Next: Results</button>
         : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
     </>}>

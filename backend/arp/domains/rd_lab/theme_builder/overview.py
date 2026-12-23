@@ -81,7 +81,7 @@ def _next_of_draft(s: dict, record: BuilderRecord) -> tuple[Step, str]:
     return "activities", "Submit the theme"
 
 
-def _next_of_approved(run: RunManifest | None, ratings: RatingsSummary, new_filings: int) -> tuple[Step, str]:
+def _next_of_approved(run: RunManifest | None, ratings: RatingsSummary, new_filings: int, has_result: bool) -> tuple[Step, str]:
     if run is None:
         return "companies", "Choose companies"
     if run.status in (JobStatus.RUNNING, JobStatus.PENDING):
@@ -92,6 +92,8 @@ def _next_of_approved(run: RunManifest | None, ratings: RatingsSummary, new_fili
         return "companies", f"Decide {_count(ratings.unclear, 'company', 'companies')}"
     if new_filings:
         return "companies", f"{_count(new_filings, 'new filing', 'new filings')}: check the list again"
+    if not has_result:
+        return "companies", "No company was read: choose companies with a report"
     if ratings.state == "in_review":
         return "results", "A second person approves the ratings"
     if ratings.state == "sent_back":
@@ -112,7 +114,7 @@ def theme_state(
         "status": "approved" if approved else record.sign_off.state, "boxes": boxes[0], "boxes_open": boxes[1],
         "new_filings": new_filing_count(rows) if approved and rows else 0,
     }
-    step, text = _next_of_approved(run, ratings, state["new_filings"]) if approved else _next_of_draft(state, record)
+    step, text = _next_of_approved(run, ratings, state["new_filings"], bool(rows)) if approved else _next_of_draft(state, record)
     return ThemeState(
         taxonomy_id=taxonomy.taxonomy_id, version=taxonomy.version, name=taxonomy.name, description=taxonomy.theme.description,
         submitted_by=record.sign_off.submitted_by, submission=record.sign_off.submission, approved_by=taxonomy.ratified_by, reason=record.sign_off.reason, build=record.build,

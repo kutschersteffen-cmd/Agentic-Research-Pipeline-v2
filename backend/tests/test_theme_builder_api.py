@@ -461,6 +461,13 @@ def test_a_company_without_a_report_is_not_read_and_has_no_rating(env):
     assert [r["company_id"] for r in env.call("GET", f"{at(state)}/ratings")] == ["NEL"]
 
 
+def test_a_run_that_read_no_company_leads_back_to_the_companies(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"SAP": ("no_documents", False)})
+    told = env.call("GET", at(state))
+    assert (told["next_step"], told["next_text"]) == ("companies", "No company was read: choose companies with a report")
+
+
 # --- step 5 ------------------------------------------------------------------------------------------------------
 
 
