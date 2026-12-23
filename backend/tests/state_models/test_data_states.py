@@ -27,7 +27,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/domains/data_hub/states/steps.py", "arp/domains/data_hub/states/store.py", "arp/domains/data_hub/states/loads.py")
-SYNC = "5252029b5"
+SYNC = "dc08dd115"
 
 CARL = Principal(user_id="u_carl", name="Carl", role="approver", roles=["holdings_reader"])
 PEOPLE = st.sampled_from([APPROVER, CARL, ALONE])
