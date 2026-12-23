@@ -80,7 +80,11 @@ most are page references and marks, but a real "1 888 737" among them now goes t
 - In a report that sets thousands apart by plain spaces, a mark one plain space before or after a number can still be read
   as part of it ("100 114" as 100114). The same goes for a label ("Scope 3 700 t" as 3700) and for table cells one plain
   space apart ("300 400 500"). Sending every such number to a person would send every number from 1,000 up there.
-- A short text whose only number is "EUR 100 114" counts as one that writes thousands with plain spaces.
+- A short text whose only number is "EUR 100 114" counts as one that writes thousands with plain spaces. This includes
+  short web pages stored as transition-barrier sources.
+- Section numbers like "2.1" count as decimals with a point. In a text with more of them than thousands like "4.210",
+  those thousands are ignored, and one plain-space group is enough to read "EUR 100 114" as 100114.
+- Web pages: `extract_html_text` drops the `<sup>` tag without a gap, so "100<sup>114</sup>" still becomes 100114.
 - In a report with comma thousands, a real "1 888 737" is refused, but its last group 737 still passes.
 - Citations stored before slice 3 keep their passage until they are grounded again.
 - The hybrid reader asks PyMuPDF for plain text only when PyMuPDF4LLM returns nothing for a page. That path stays as it is.
