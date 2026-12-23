@@ -24,6 +24,15 @@ test("valueLabel drops the unit from a category value", () => {
   assert.equal(valueLabel(f({ value_state: "zero", value: null, unit: "tCO2e" })), "0 tCO2e");
 });
 
+test("valueLabel separates thousands and keeps years and decimals", () => {
+  const found = (value: unknown, unit?: string) => valueLabel(f({ value_state: "found", value, unit }));
+  assert.equal(found(1596, "million €"), "1,596 million €");
+  assert.equal(found("-1234567.8912", "EUR"), "-1,234,567.8912 EUR");
+  assert.equal(found(2038), "2038");
+  assert.equal(found(2038, "tCO2e"), "2,038 tCO2e");
+  assert.equal(found(12000), "12,000");
+});
+
 test("valueLabel legacy field without value_state", () => {
   assert.equal(valueLabel(f({})), "not disclosed");
   assert.equal(valueLabel(f({ value: 42 })), "42");
