@@ -13,7 +13,8 @@ from arp.normalise.locale import detect_language
 from arp.schemas.common import SourceDocument
 
 # Plain replacements: on a report of a million characters several times faster than a regex or a translation table.
-_ONE_SPELLING = [("-\n", ""), ("\u2010\n", ""), ("\u00ad", ""), *((dash, " ") for dash in "-\u2010\u2011\u2012\u2013\u2014"), ("z", "s")]
+_ONE_SPELLING = [("-\n", ""), ("\u2010\n", ""), ("\u00ad", ""), *((dash, " ") for dash in "-\u2010\u2011\u2012\u2013\u2014"), ("z", "s"),
+                 ("aluminium", "aluminum"), ("fibre", "fiber"), ("centre", "center")]
 _PLAIN_LENGTH = 4
 _LONG_LENGTH = 6  # a word this long also counts inside another one ("electrolysers", "Wasserelektrolyse")
 _LANGUAGE_SAMPLE = 200_000
@@ -33,7 +34,7 @@ def _is_plain(word: str) -> bool:
 
 def _in(text: str, word: str) -> bool:
     if len(word) >= _LONG_LENGTH:
-        return word.removesuffix("s") in text
+        return re.sub(r"(ies|y|s)$", "", word) in text  # "batteries" also finds "battery"
     return word in text and re.search(rf"\b{re.escape(word)}(?:e?s)?\b", text) is not None
 
 

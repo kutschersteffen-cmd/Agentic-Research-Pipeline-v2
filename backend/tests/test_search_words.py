@@ -31,6 +31,15 @@ def test_a_report_with_any_search_word_is_read(text):
     assert words_not_found([_doc("We sell shoes."), _doc(text)], WORDS, ("iridium",)) == []
 
 
+@pytest.mark.parametrize(("word", "text"), [
+    ("batteries", "electric vehicle battery assembly"), ("battery", "We recycle batteries."),
+    ("aluminium", "We roll aluminum."), ("carbon fibre", "We spin carbon fibers."), ("data centre", "We run data centers."),
+])
+def test_singular_plural_and_british_or_american_spelling_find_each_other(word, text):
+    assert words_not_found([_doc(text)], [word, "electrolyser"]) == []
+    assert words_not_found([_doc("We sell shoes.")], [word, "electrolyser"]) == [word, "electrolyser"]
+
+
 def test_an_acronym_counts_only_as_a_whole_word():
     assert words_not_found([_doc("A socio-economic SOECIAL note.")], WORDS) == WORDS
 
