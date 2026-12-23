@@ -121,7 +121,7 @@ def portfolio_emissions(dsn: str, as_of: str | None = None) -> dict[str, Portfol
     for snapshot, lines in held.items():
         positions, simulated = positions_of(lines, book, snapshot.as_of)
         if (tco2e := financed_emissions(positions)) is not None:
-            factors = {p.key: p.financed_12 for p in positions if p.financed_12 is not None}
+            factors = {p.key: factor for p in positions if (factor := p.financed_12) is not None}
             found[snapshot.portfolio_id] = PortfolioEmissions(snapshot.as_of, tco2e, factors, simulated)
     return found
 
