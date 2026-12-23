@@ -23,6 +23,7 @@ from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
+from arp.rfp.stewardship_bridge import cites_live
 from arp.rfp.text import has_figures, normalise, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
@@ -361,7 +362,12 @@ def take_back_approval(project_id: int, qid: int, before: dict, by: str) -> bool
     with transaction() as s:
         q = _question(s, project_id, qid, lock=True)
         e, renewed = store.library_match(s, q), before["renewed"]
-        if q.status != APPROVED or (q.answer, q.last_editor) != (before["answer"], before["last_editor"]) or e is None or e.owner != by:
+        if q.status != APPROVED or (q.answer, q.last_editor) != (before["answer"], before["last_editor"]):
+            return False
+        if cites_live(q.sources):  # its approval made no library entry
+            q.status = before["status"]
+            return True
+        if e is None or e.owner != by:
             return False
         if renewed and renewed["id"] == e.id:
             e.approved_on, e.review_by, e.owner = date.fromisoformat(renewed["approved_on"]), date.fromisoformat(renewed["review_by"]), renewed["owner"]
