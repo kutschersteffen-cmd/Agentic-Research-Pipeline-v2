@@ -17,7 +17,7 @@ export function EscalateForm({ page, onJoint, onDone }: { page: OnePage; onJoint
   const steps = nextEscalations(page.escalation);
   const pick = (id: EscalationStep) => (id === "join_investors" ? onJoint() : setStep(id));
   return (
-    <DeskForm title="Escalate" save="Save" pending={save.isPending} error={save.error} onCancel={onDone}
+    <DeskForm title="Escalate" save={steps.length ? "Save" : undefined} pending={save.isPending} error={save.error} onCancel={onDone}
       onSave={() => step && save.mutate(() => actions.escalate(page.engagement_id, { ...form, step, next_step_due: form.next_step_due || null }), { onSuccess: onDone })}>
       {steps.length === 0 ? <p>The strongest step is taken already.</p> : (
         <>

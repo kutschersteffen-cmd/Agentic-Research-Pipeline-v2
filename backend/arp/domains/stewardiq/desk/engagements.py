@@ -93,6 +93,7 @@ class Promise(BaseModel):
     made_at: str | None
     due: str | None
     status: Literal["open", "verified", "missed"]
+    partly: bool  # verified, but only a part of it; the rest is a promise of its own
     evidence: str | None
     contact_id: str | None
 
@@ -186,6 +187,9 @@ OF_THESE = {
         SELECT activity_id, engagement_id, source, occurred_at, type, activity_type, summary, logged_by,
                extension_metadata -> 'contact' AS contact
         FROM stw_activities WHERE engagement_id IN :ids ORDER BY occurred_at DESC NULLS LAST, activity_id DESC""",
+    "promises": """
+        SELECT commitment_id, engagement_id, text, made_at, target_date, status, evidence, source_activity_id
+        FROM stw_commitments WHERE engagement_id IN :ids ORDER BY made_at NULLS LAST, commitment_id""",
     "closings": """
         SELECT detail ->> 'issue_id' AS engagement_id, MAX(at) AS at FROM stw_events
         WHERE event_type = 'issue_status_changed' AND detail ->> 'status' IN ('resolved', 'closed')
@@ -258,7 +262,7 @@ def _shown(e: dict, found: dict[str, list[dict]]) -> dict:
     return {
         "engagement_id": e["engagement_id"], "company_uuid": e["company_uuid"], "company": e["name"] or e["stored_name"],
         "goal": goal and goal["description"], "purpose": purpose, "theme": THEMES[theme_id].name, "theme_id": theme_id,
-        "step": step, "steps": step_dates(step, found["transitions"], found["objectives"]) if step else [],
+        "step": step, "steps": step_dates(step, found["transitions"], found["objectives"], found["promises"]) if step else [],
         "next_step": more.get("next_step"), "lead": e["lead_engager"],
         "result": None if is_open else _result(result, found["objectives"], e["status"]),
         "our_part": None if is_open or not result else result["our_part"],
@@ -276,9 +280,6 @@ def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> Engage
         if not rows:
             raise DeskError(404, "Engagement not found")
         found = _children(session, rows)[engagement_id]
-        promises = _rows(session, """
-            SELECT commitment_id, text, made_at, target_date, status, evidence, source_activity_id
-            FROM stw_commitments WHERE engagement_id = :id ORDER BY made_at NULLS LAST, commitment_id""", id=engagement_id)
         done = _rows(session, """
             SELECT at, detail FROM stw_events WHERE company_id = :c AND event_type = :desk AND detail ->> 'issue_id' = :id
             ORDER BY event_id DESC""", c=rows[0]["company_id"], desk=DESK_EVENT, id=engagement_id)
@@ -289,7 +290,7 @@ def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> Engage
         **row, company_id=rows[0]["company_id"], question=more.get("question"),
         objective=goal and GoalOut(objective_id=goal["objective_id"], description=goal["description"],
                                    target_date=_day(goal["target_date"]), measured_by=goal["proof_statement"]),
-        promises=[_promise(p) for p in promises], events=_events(found["contacts"], done),
+        promises=[_promise(p, more.get("partly_kept") or []) for p in found["promises"]], events=_events(found["contacts"], done),
         open_questions=[
             OpenQuestion(question=p["question"], asked_on=_day(c["occurred_at"]))
             for c in found["contacts"] for p in (c["contact"] or {}).get("points") or [] if not p.get("answer")],
@@ -297,10 +298,10 @@ def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> Engage
         held_eur=mine.held_eur if mine else None, portfolios=mine.portfolios if mine else None)
 
 
-def _promise(p: dict) -> Promise:
+def _promise(p: dict, partly_kept: list[str]) -> Promise:
     status = "open" if p["status"] in OPEN_COMMITMENT else "verified" if p["status"] in VERIFIED_COMMITMENT else "missed"
     return Promise(commitment_id=p["commitment_id"], text=p["text"], made_at=_day(p["made_at"]), due=_day(p["target_date"]),
-                   status=status, evidence=p["evidence"], contact_id=p["source_activity_id"])
+                   status=status, partly=p["commitment_id"] in partly_kept, evidence=p["evidence"], contact_id=p["source_activity_id"])
 
 
 def _events(contacts: list[dict], done: list[dict]) -> list[Happened]:

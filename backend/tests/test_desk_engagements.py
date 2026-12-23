@@ -49,9 +49,9 @@ def _stored(dsn: str, engagement_id: str):
         return conn.execute(text("SELECT * FROM stw_engagements WHERE engagement_id = :e"), {"e": engagement_id}).mappings().one()
 
 
-def _promise(client, company: str, engagement_id: str, words: str, kind="call") -> None:  # noqa: F811
+def _promise(client, company: str, engagement_id: str, words: str, kind="call", on=TODAY) -> None:  # noqa: F811
     r = client.post(f"/api/engagement/companies/{company}/contacts", headers={"Authorization": "Bearer t_monitor1"}, json={
-        "engagement_id": engagement_id, "kind": kind, "date": TODAY.isoformat(), "title": "Talk", "summary": "S", "promise": {"text": words}})
+        "engagement_id": engagement_id, "kind": kind, "date": on.isoformat(), "title": "Talk", "summary": "S", "promise": {"text": words}})
     assert r.status_code == 201, r.text
 
 
@@ -166,10 +166,13 @@ def test_a_joint_engagement_starts_with_the_check(db, one):  # noqa: F811  # AC-
         one("POST", "/joint/check", 422, **{**check, **wrong})
     assert one("POST", "/joint/check", **check)["joint"] == {**joined, "state": "active", "check": check}
     assert stored() == ("Collaborative", "Investor A", "Lead Engager")
+    assert [(s["step"], s["reason"]) for s in one()["escalation"]] == [("join_investors", "With Investor A")]
     more = one("POST", "/joint", investors=[investor, {"name": "Investor B", "role": "lead"}], our_role="supports")["joint"]
     assert (more["state"], more["check"]) == ("waiting", None) and stored() == alone
     one("POST", "/joint/check", **check)
     assert stored() == ("Collaborative", "Investor A, Investor B", "Active Participant")
+    assert len(one()["escalation"]) == 1  # joining is one step, however often the group changes
+    one("POST", "/escalate", 409, step="letter_to_chair", reason="R")
 
 
 @needs_pg
@@ -191,7 +194,8 @@ def test_a_promise_kept_in_part_leaves_the_rest_open(db, client, one, x):  # noq
     path = f"/promises/{one()['promises'][0]['commitment_id']}/check"
     one("POST", path, 422, kept="partly", evidence="31 are there")
     page = one("POST", path, kept="partly", evidence="31 are there", rest="9 audits", rest_due=UNTIL)
-    assert {(p["text"], p["status"], p["due"]) for p in page["promises"]} == {("40 audits", "verified", None), ("9 audits", "open", UNTIL)}
+    assert {(p["text"], p["status"], p["partly"], p["due"]) for p in page["promises"]} == {
+        ("40 audits", "verified", True, None), ("9 audits", "open", False, UNTIL)}
     assert page["step"] == "Promised"
 
 
@@ -211,6 +215,16 @@ def test_a_promise_not_kept_takes_the_step_back(db, client, one, x):  # noqa: F8
     assert _date_of(one(), "Promised") == TODAY.isoformat()
     page = one("POST", f"/promises/{one()['promises'][0]['commitment_id']}/check", kept="no", evidence="Nothing published")
     assert (page["promises"][0]["status"], page["step"], _date_of(page, "Promised")) == ("missed", "Acknowledged", None)
+
+
+@needs_pg
+def test_the_steps_keep_their_days_after_a_promise_not_kept(db, client, one, x):  # noqa: F811
+    called, promised = TODAY - timedelta(days=40), TODAY - timedelta(days=10)
+    _promise(client, x, one.id, "First", on=called)
+    page = one("POST", f"/promises/{one()['promises'][0]['commitment_id']}/check", kept="no", evidence="Nothing published")
+    assert _date_of(page, "Acknowledged") == called.isoformat()
+    _promise(client, x, one.id, "Second", on=promised)
+    assert (_date_of(one(), "Acknowledged"), _date_of(one(), "Promised")) == (called.isoformat(), promised.isoformat())
 
 
 @needs_pg
@@ -236,6 +250,9 @@ def test_closing_and_opening_again(db, call, one):  # noqa: F811  # AC-43 to 46
     assert [e["kind"] for e in opened["events"]] == ["reopened", "closed", "started"]
     assert [(o[0], o[1], o[3]) for o in objectives()] == [("in_progress", None, None)] * 2
     one("POST", "/reopen", 409, reason="R")
+    assert [(o[2], o[4]) for o in objectives()] == [(None, None)] * 2
+    one("POST", "/close", result="not_reached", what_changed="Nothing", our_part="not_known")
+    assert objectives() == [("closed", "not_achieved", "2", "Nothing", None)] * 2  # nothing left of the first closing
 
 
 @needs_pg

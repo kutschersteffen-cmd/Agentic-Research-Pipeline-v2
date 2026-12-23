@@ -70,13 +70,15 @@ def _is_active(objective: dict) -> bool:
     return not (ended or objective["closed_at"] or objective["result"])
 
 
-def step_dates(step: str, transitions: list[dict], objectives: list[dict]) -> list[dict]:
+def step_dates(step: str, transitions: list[dict], objectives: list[dict], commitments: list[dict]) -> list[dict]:
     """The five steps with the day each was reached first, none after the current `step`: a promise not kept takes it back.
-    `transitions` come oldest first."""
+    `transitions` come oldest first. A promise not kept no longer counts for `Promised`: the oldest other one does."""
     dates: dict[str, str | None] = {}
     for t in transitions:
         if t["stage"] in STEP_OF_STAGE:
             dates.setdefault(STEP_OF_STAGE[t["stage"]], _day(t["changed_at"]))
+    if any(c["status"] == "missed" for c in commitments):
+        dates["Promised"] = min((_day(c["made_at"]) for c in commitments if c["status"] != "missed" and c["made_at"]), default=None)
     dates["Goal set"] = min((_day(o["started_at"]) for o in objectives if o["started_at"]), default=None)
     reached = STEPS[: STEPS.index(step) + 1]
     return [{"name": s, "date": dates.get(s) if s in reached else None} for s in STEPS]
@@ -95,7 +97,7 @@ def _engagement(e: dict, objectives: list[dict], commitments: list[dict], transi
         "open": is_open, "simulated": e["source"] in EXAMPLE_SOURCES,
         "lead": e["lead_engager"], "reason": e["source_detail"], "started_at": _day(e["started_at"]),
         "step": step,
-        "steps": step_dates(step, transitions, objectives),
+        "steps": step_dates(step, transitions, objectives, commitments),
         "next_step": {"text": next_step["text"], "due": next_step.get("due")} if next_step else None,
         "objectives": [
             {"objective_id": o["objective_id"], "description": o["description"], "target_date": _day(o["target_date"]),
