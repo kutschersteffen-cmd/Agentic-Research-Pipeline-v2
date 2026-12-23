@@ -8,19 +8,19 @@ import { queryKeys } from "./queryClient";
 export function useStopRun(run: RunManifest | null | undefined) {
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ runId: string; message: string } | null>(null);
   async function stop() {
     if (!run) return;
     setAsking(true);
-    setError("");
+    setError(null);
     try {
       await api.cancelRun(run.run_id);
       await queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     } catch (e) {
-      setError((e as Error).message);
+      setError({ runId: run.run_id, message: (e as Error).message });
     } finally {
       setAsking(false);
     }
   }
-  return { stopping: asking || !!run?.cancel_requested, error, stop };
+  return { stopping: asking || !!run?.cancel_requested, error: error?.runId === run?.run_id ? error?.message : undefined, stop };
 }
