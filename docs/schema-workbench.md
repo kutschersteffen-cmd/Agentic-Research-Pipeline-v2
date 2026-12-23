@@ -19,8 +19,9 @@ With an order, only the first document type a company has is read; without one, 
 Every rule applies during or after extraction. Four kinds are filled in as a form; the tab **Formula** takes one line of text, for example `about([Total emissions], [Scope 1] + [Scope 2] + [Scope 3], 2 %)`.
 
 - Typing `[` lists the fields. **What a formula can do** lists the functions, among them last year's value, the sum of the parts that were found, all rows of a field and a trend over years.
-- A formula can also come from a sentence (**Write the formula**, one or two model calls) or from one of 13 ready-made rules. ARP says in words what the formula means before it is added.
+- A formula can also come from a sentence (**Write the formula**, one or two model calls) or from one of 15 ready-made rules. ARP says in words what the formula means before it is added.
 - A missing value never counts as kept or broken: the result is **Not checked** with the reason. Units are compared too, so EUR never meets tCO2e.
+- `answer("Is the coal exit a firm commitment?")` asks the company's report a yes or no question, one model call each time the answer decides the rule. ARP takes only an answer with a quote it finds in the report; otherwise the rule says “Not checked”. Such a rule applies after extraction, and holds at most three questions. **Rules in this test** and Review show question, answer, quote and page.
 - **Try it** checks examples. A version can be released once every formula has a fitting example that is kept and one that is broken.
 - A broken rule sends the value to Review, or only leaves a note at it. The value itself never changes.
 

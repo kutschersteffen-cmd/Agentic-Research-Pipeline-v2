@@ -24,6 +24,7 @@ const FUNCTIONS: [call: string, meaning: string][] = [
   ["rises([Field], 5)", "the last of 5 years is higher than the first"],
   ["found([Field])", "the report gives this value"],
   ["abs(a - b)", "the size of a difference, without the sign"],
+  ['answer("question")', "the report says yes to a question"],
 ];
 
 /** The tab `Formula`: a rule as one line of text, for a new rule or for `old`. The server reads it while it is typed. */
@@ -72,7 +73,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   };
   const submit = () => {
     const ready = rule.rule(typedId(old, randomId()));
-    if (ready) onRule(withTyped(fields, rule.holder, ready, form.during, old));
+    if (ready) onRule(withTyped(fields, rule.holder, ready, form.during && !rule.asks, old));
   };
   return (
     <RuleFrame {...frame} ready={rule.complete} onSubmit={submit}>
@@ -135,7 +136,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
           <option value="review">Send the value to Review</option>
           <option value="note">Only show a note at the value</option>
         </select></label>
-      <AppliesChoice during={form.during} onlyAfter={onlyAfter({ ...form, field: rule.holder }, fields)} onChange={(during) => onForm({ ...form, during })} />
+      <AppliesChoice during={form.during} asks={rule.asks} onlyAfter={onlyAfter({ ...form, field: rule.holder }, fields)} onChange={(during) => onForm({ ...form, during })} />
       {(rule.problem || rule.error) && <p className="error-text" role="alert">{rule.problem ?? apiMessage(rule.error)}</p>}
     </RuleFrame>
   );

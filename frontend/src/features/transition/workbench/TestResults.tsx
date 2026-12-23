@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { ReportAnswers } from "../../../components/ReportAnswers";
 import type { DataPointSchema } from "../../../types";
-import { isNoteOnly, ruleIdOf } from "../../../lib/fieldRules";
+import { isNoteOnly, mayApplyDuring, ruleIdOf } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
 import { Entry } from "./FieldDetails";
 import { ResultTable, type Cell, type ResultRow } from "./ResultTable";
@@ -43,7 +44,7 @@ function AnswerDetails({ schema, fieldId, answer, state }: { schema: DataPointSc
   );
 }
 
-function OutcomeDetails({ outcome, during, noteOnly, state }: { outcome: Outcome; during: boolean; noteOnly: boolean; state: Answers["state"] }) {
+function OutcomeDetails({ outcome, canBeEarlier, noteOnly, state }: { outcome: Outcome; canBeEarlier: boolean; noteOnly: boolean; state: Answers["state"] }) {
   const [text, tone] = outcomeState(outcome, state);
   return (
     <>
@@ -51,11 +52,12 @@ function OutcomeDetails({ outcome, during, noteOnly, state }: { outcome: Outcome
       {outcome.values?.map((v) => <Entry key={v.name} label={v.name} wide>{readingText(v)}</Entry>)}
       {outcome.first && <Entry label="First reading" wide>{readingText(outcome.first)}</Entry>}
       {outcome.second && <Entry label="Second reading" wide>{readingText(outcome.second)}</Entry>}
+      {outcome.answers.length > 0 && <Entry label="Questions to the report" wide><ReportAnswers answers={outcome.answers} /></Entry>}
       {outcome.outcome === "no_answer" && <Entry label="Why" wide>{outcome.detail ?? "A field of this rule has no answer, so there was nothing to check."}</Entry>}
       {outcome.outcome === "broken" && (
         <>
           <Entry label="What happens in a real run" wide>{noteOnly ? NOTE_ONLY : "The value is kept and marked. It waits in Review with this reason."}</Entry>
-          <Entry label="What you can do" wide>{during ? "Improve the extraction instructions." : "Improve the extraction instructions, or let the rule apply during extraction."}</Entry>
+          <Entry label="What you can do" wide>{canBeEarlier ? "Improve the extraction instructions, or let the rule apply during extraction." : "Improve the extraction instructions."}</Entry>
         </>
       )}
       {outcome.outcome === "kept" && outcome.read_twice && <Entry label="If the second reading breaks it too" wide>The value is kept, marked and sent to Review.</Entry>}
@@ -103,7 +105,7 @@ export function TestResults({ schema, answers, mayEdit, children }: { schema: Da
             <p className="swb-line">{companies[chosen.column].name}</p>
             <dl className="swb-details">
               {rule
-                ? <OutcomeDetails outcome={rule.outcomes[chosen.column]} during={rule.applies === "during"} noteOnly={isNoteOnly(rule, schema.fields)} state={state} />
+                ? <OutcomeDetails outcome={rule.outcomes[chosen.column]} canBeEarlier={rule.applies === "after" && mayApplyDuring(rule, schema.fields)} noteOnly={isNoteOnly(rule, schema.fields)} state={state} />
                 : <AnswerDetails schema={schema} fieldId={fields[chosen.row].field_id} answer={fields[chosen.row].answers[chosen.column]} state={state} />}
             </dl>
           </>

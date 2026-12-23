@@ -1,4 +1,5 @@
 import type { FieldDefinition } from "../types";
+import { asksReport } from "./formulaSentence.ts";
 import { ruleInputs, ruleSentence } from "./ruleSentence.ts";
 
 // Mirrors backend/arp/checks/field_rules.py: the rules of a schema as one list; both are tested on
@@ -26,6 +27,12 @@ export const typedRule = (field: FieldDefinition | undefined, key: string) => fi
 export function isNoteOnly(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): boolean {
   const typed = typedRule(fields.find((f) => f.field_id === rule.field_id), rule.key);
   return typed?.kind === "formula" && typed.if_broken === "note";
+}
+
+/** Whether a rule that applies after extraction could apply during it: not with a question to the report. */
+export function mayApplyDuring(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): boolean {
+  const typed = typedRule(fields.find((f) => f.field_id === rule.field_id), rule.key);
+  return !(typed?.kind === "formula" && asksReport(typed));
 }
 
 /** The field types a rule can calculate with. */

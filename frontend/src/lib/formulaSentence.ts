@@ -12,6 +12,12 @@ export function formulaInputs({ test, only_if }: FormulaRule): string[] {
   return [...new Set([only_if, test].flatMap((tree) => (tree ? idsOf(tree) : [])))];
 }
 
+/** Whether the formula or its condition puts a question to the report. */
+export function asksReport({ test, only_if }: FormulaRule): boolean {
+  const asks = (node: FormulaTree): boolean => node.question !== undefined || partsOf(node).some(asks);
+  return asks(test) || (!!only_if && asks(only_if));
+}
+
 /** The rule with other field ids, in its trees and in the keys of its examples (`<id>`, `<id>@-1`, `<id>@all`; `?<question>` stays). */
 export function renameFormula(rule: FormulaRule, rename: (id: string) => string): FormulaRule {
   const renamed = (tree: FormulaTree): FormulaTree =>

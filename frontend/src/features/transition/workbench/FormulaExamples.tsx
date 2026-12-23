@@ -5,8 +5,8 @@ import { unitOf } from "../../../lib/fieldRules";
 const EXPECTS: Expect[] = ["kept", "broken", "not_checked"];
 const TONES: Partial<Record<Checked["results"][number]["outcome"], string>> = { kept: "done", broken: "failed" };
 
-function ValueInput({ field, label, value, wrong, onChange }: { field: FieldDefinition | undefined; label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
-  const options = field?.data_type === "boolean" ? [["yes", "Yes"], ["no", "No"]] : field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => [v, v]) : null;
+function ValueInput({ field, yesNo, label, value, wrong, onChange }: { field: FieldDefinition | undefined; yesNo: boolean; label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
+  const options = yesNo ? [["yes", "Yes"], ["no", "No"]] : field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => [v, v]) : null;
   if (!options) return <input aria-label={label} aria-invalid={wrong || undefined} value={value} onChange={(e) => onChange(e.target.value)} />;
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -46,7 +46,7 @@ export function FormulaExamples({ checked, results, examples, fields, onChange }
                     {examples.map((e, i) => {
                       const value = e.values[read.key] ?? "";
                       return (
-                        <td key={i}><ValueInput field={field} label={`${name}, example ${i + 1}`} value={value} wrong={valueOf(read.key, value, fields) === null}
+                        <td key={i}><ValueInput field={field} yesNo={!!read.question || field?.data_type === "boolean"} label={`${name}, example ${i + 1}`} value={value} wrong={valueOf(read.key, value, fields) === null}
                           onChange={(v) => set(i, ({ values }) => ({ values: { ...values, [read.key]: v } }))} /></td>
                       );
                     })}

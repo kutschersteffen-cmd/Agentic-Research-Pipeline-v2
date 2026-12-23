@@ -56,8 +56,10 @@ export function matching(typed: string, fields: FieldDefinition[]): FieldDefinit
 
 // --- examples ----------------------------------------------------------------------------------------------------
 
-/** `s1@-1` is the field `s1`, a year earlier. */
-const splitKey = (key: string): [base: string, rest: string] => { const [base] = key.split("@"); return [base, key.slice(base.length)]; };
+/** `?Is it firm?` is a question to the report, any other key a field. */
+const isQuestion = (key: string) => key.startsWith("?");
+/** `s1@-1` is the field `s1`, a year earlier; a question has no such part. */
+const splitKey = (key: string): [base: string, rest: string] => { const base = isQuestion(key) ? key : key.split("@")[0]; return [base, key.slice(base.length)]; };
 const renameKeys = (values: Example["values"], rename: (base: string) => string) =>
   Object.fromEntries(Object.entries(values).map(([key, v]) => { const [base, rest] = splitKey(key); return [rename(base) + rest, v]; }));
 
@@ -70,8 +72,8 @@ const numberOf = (text: string) => (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)
 export function valueOf(key: string, text: string, fields: FieldDefinition[]): RuleScalar | number[] | null | undefined {
   const [base, rest] = splitKey(key);
   const field = fields.find((f) => f.field_id === base);
-  if (!text.trim() || !field) return undefined;
-  if (field.data_type === "boolean") return text === "yes";
+  if (!text.trim() || !(field || isQuestion(key))) return undefined;
+  if (!field || field.data_type === "boolean") return text === "yes";
   if (field.data_type === "string" || field.data_type === "enum") return text;
   const numbers = (rest === "@all" ? text.split(/(?<![eE])\+/) : [text]).map((t) => numberOf(t.trim()));
   if (!numbers.every(Number.isFinite)) return null;
@@ -165,8 +167,9 @@ export function ruleOf(input: FormulaInput, checked: Checked, fields: FieldDefin
   };
 }
 
-/** `Scope 1`, `Scope 1 2 years earlier`, `Segment revenue, all rows`: one value a rule reads. */
+/** `Scope 1`, `Scope 1 2 years earlier`, `Segment revenue, all rows`, `“Is it firm?”`: one value a rule reads. */
 export function readName(read: Checked["reads"][number], fields: FieldDefinition[]): string {
+  if (read.question) return `“${read.question}”`;
   const name = fields.find((f) => f.field_id === read.field_id)?.name ?? read.key;
   if (read.list) return `${name}, all rows`;
   if (!read.years_back) return name;
