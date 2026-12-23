@@ -46,6 +46,7 @@ WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
 POLICY_TEST, POLICIES = "tests/state_models/test_policy_versions.py", "arp/stewardship/config_store.py"
 BACKTEST_TEST, BACKTESTS = "tests/state_models/test_backtests.py", "arp/stewardship/voting_backtest.py"
+RELEASE_TEST, RELEASES = "tests/state_models/test_policy_release.py", "arp/stewardship/voting_policies.py"
 GAP_TEST, GAPS = "tests/state_models/test_gap_searches.py", "arp/stewardship/voting_gaps.py"
 ANALYSIS_TEST, ANALYSES = "tests/state_models/test_analyses.py", "arp/stewardship/voting_analysis.py"
 REVIEWS_TEST, REVIEWS = "tests/state_models/test_vote_reviews.py", "arp/domains/stewardiq/vote_reviews.py"
@@ -151,8 +152,11 @@ BUGS: list[dict] = [
     {"id": "PV5-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_rules_tests.gate_message(content)", "test": POLICY_TEST},
     {"id": "PV5-2", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and not total.get("conflicts"):', "test": POLICY_TEST},
     {"id": "PV5-3", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and total.get("items", 0) >= 1:', "test": POLICY_TEST},
-    {"id": "BT1-1", "file": BACKTESTS, "find": 'return _move(dsn, backtest_id, ("running",), {"status": "done", "result": result})', "replace": 'return _move(dsn, backtest_id, ("running", "done"), {"status": "done", "result": result})', "test": BACKTEST_TEST},
-    {"id": "BT2-1", "file": BACKTESTS, "find": '_move(dsn, backtest_id, ("queued", "running"), {"status": "running"})', "replace": '_move(dsn, backtest_id, ("queued", "running", "failed"), {"status": "running"})', "test": BACKTEST_TEST},
+    {"id": "BT1-1", "file": BACKTESTS, "find": 'return _move(dsn, backtest_id, ("running",), {"status": "done", "result": result}, namespace)', "replace": 'return _move(dsn, backtest_id, ("running", "done"), {"status": "done", "result": result}, namespace)', "test": BACKTEST_TEST},
+    {"id": "BT2-1", "file": BACKTESTS, "find": '_move(dsn, backtest_id, ("queued", "running"), {"status": "running"}, namespace)', "replace": '_move(dsn, backtest_id, ("queued", "running", "failed"), {"status": "running"}, namespace)', "test": BACKTEST_TEST},
+    {"id": "VP1-1", "file": POLICIES, "find": "if refusal := voting_policies.gate_message(self.dsn, content, version):", "replace": "if refusal := None:", "test": RELEASE_TEST},
+    {"id": "VP2-1", "file": RELEASES, "find": "    if not _releases(dsn).put_if_absent(str(version), {", "replace": "    if _releases(dsn).put(str(version), {", "test": RELEASE_TEST},
+    {"id": "VP3-1", "file": RELEASES, "find": "not _releases(dsn).exists(str(version))", "replace": "not _releases(dsn).list_keys()", "test": RELEASE_TEST},
     {"id": "GF1-1", "file": GAPS, "find": 'if doc is not None and doc["status"] in ACTIVE:\n            raise AlreadyRunning', "replace": 'if False:\n            raise AlreadyRunning', "test": GAP_TEST},
     {"id": "GF1-2", "file": GAPS, "find": 'ACTIVE = ("queued", "running")', "replace": 'ACTIVE = ("queued",)', "test": GAP_TEST},
     {"id": "GF1-3", "file": GAPS, "find": '"results": old.get("results", {}), "documents": []', "replace": '"results": {}, "documents": []', "test": GAP_TEST},
@@ -211,7 +215,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

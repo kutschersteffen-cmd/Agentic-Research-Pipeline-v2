@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from arp.db.postgres_models import StwCompanyModel, VoteItemModel, VoteMeetingModel, VoteRecommendationModel
 from arp.domains.stewardiq import triage
 from arp.domains.stewardiq.vote_store import ballots_waiting
+from arp.stewardship import voting_policies
 from arp.stewardship.config_store import PolicyStore
 
 GUIDELINES = "voting_guidelines"
@@ -59,14 +60,19 @@ def _overrides(s: Session) -> list[dict]:
 
 
 def _guidelines(store: PolicyStore) -> list[dict]:
-    active = store.active_version(GUIDELINES)
+    """Versions nobody has activated: those above the active one, and an own policy only once it was sent for release."""
+    active, names, sent = store.active_version(GUIDELINES), store.names(GUIDELINES), voting_policies.released(store.dsn)
     activated = {a["version"] for a in store.activations(GUIDELINES)}
     return [
-        _item("guideline_version", str(v["version"]), f"Voting guidelines version {v['version']}", None, v["created_by"],
+        _item("guideline_version", str(v["version"]), _guideline_title(v["version"], names), None, v["created_by"],
               v["created_at"], [v["created_by"]])  # fmt: skip
         for v in store.versions(GUIDELINES)
-        if v["version"] > active and v["version"] not in activated
+        if v["version"] not in activated and (v["version"] in sent if v["version"] in names else v["version"] > active)
     ]
+
+
+def _guideline_title(version: int, names: dict[int, str]) -> str:
+    return f"Voting guidelines version {version}" + (f": {names[version]}" if version in names else "")
 
 
 def _exceptions(pending: list[dict]) -> list[dict]:
