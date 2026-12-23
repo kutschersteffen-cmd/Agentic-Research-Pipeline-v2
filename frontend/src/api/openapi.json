@@ -46005,6 +46005,15 @@
    },
    "RuleOutcome": {
     "properties": {
+     "answers": {
+      "default": [],
+      "description": "Formula rules only: what the report answered to the rule's questions.",
+      "items": {
+       "$ref": "#/components/schemas/RuleQuestionAnswer"
+      },
+      "title": "Answers",
+      "type": "array"
+     },
      "company_id": {
       "title": "Company Id",
       "type": "string"
@@ -46093,6 +46102,51 @@
      "outcome"
     ],
     "title": "RuleOutcome",
+    "type": "object"
+   },
+   "RuleQuestionAnswer": {
+    "description": "What the report says to a question a formula rule asks.",
+    "properties": {
+     "answer": {
+      "enum": [
+       "yes",
+       "no"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "document": {
+      "description": "The title of the document the quote stands in.",
+      "title": "Document",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "answer",
+     "quote",
+     "document"
+    ],
+    "title": "RuleQuestionAnswer",
     "type": "object"
    },
    "RuleSuggestion": {

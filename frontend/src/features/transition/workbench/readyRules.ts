@@ -1,7 +1,7 @@
-// The ready-made rules of the formula editor (spec rule-formulas, "The 15 ready-made rules"; the two that ask the report come with
-// slice 3). Fields stand by name, because every schema has its own ids.
+// The ready-made rules of the formula editor (spec rule-formulas, "The 15 ready-made rules"). Fields stand by name, because every
+// schema has its own ids.
 
-/** Values by field name; `@-1` is a year earlier, `@all` every row of the field. */
+/** Values by field name; `@-1` is a year earlier, `@all` every row of the field, `?question` the answer to a question. */
 type Values = Record<string, number | boolean | number[]>;
 export interface ReadyRule {
   name: string;
@@ -16,6 +16,8 @@ export interface ReadyRule {
 }
 
 const PER_MWH = "Emissions per MWh";
+const EXPLAINED = "Does the report explain the change by a restatement or an acquisition?";
+const FIRM = "Is the coal exit a firm commitment, not an ambition?";
 const lastFive = (values: number[]): Values => Object.fromEntries(values.map((v, i) => [i < 4 ? `${PER_MWH}@-${4 - i}` : PER_MWH, v]));
 
 export const READY_RULES: ReadyRule[] = [
@@ -24,6 +26,15 @@ export const READY_RULES: ReadyRule[] = [
     examples: [
       ["kept", { "Total emissions": 111_200_000, "Scope 1": 16_500_000, "Scope 2": 1_800_000, "Scope 3": 92_900_000 }],
       ["broken", { "Total emissions": 90_000_000, "Scope 1": 16_500_000, "Scope 2": 1_800_000, "Scope 3": 92_900_000 }],
+    ],
+  },
+  {
+    name: "Jump against last year, unless explained", at: "Scope 1",
+    formula: `abs([Scope 1] - year_before([Scope 1])) <= 0.5 * year_before([Scope 1]) or answer("${EXPLAINED}")`,
+    examples: [
+      ["broken", { "Scope 1": 25_000_000, "Scope 1@-1": 10_000_000, [`?${EXPLAINED}`]: false }],
+      ["kept", { "Scope 1": 25_000_000, "Scope 1@-1": 10_000_000, [`?${EXPLAINED}`]: true }],
+      ["kept", { "Scope 1": 11_000_000, "Scope 1@-1": 10_000_000 }],
     ],
   },
   {
@@ -71,6 +82,14 @@ export const READY_RULES: ReadyRule[] = [
     examples: [
       ["kept", { "Segment revenue@all": [60_000_000_000, 40_500_000_000], Revenue: 100_000_000_000 }],
       ["broken", { "Segment revenue@all": [60_000_000_000], Revenue: 100_000_000_000 }],
+    ],
+  },
+  {
+    name: "Coal exit is promised, not only an aim", at: "Coal exit year", formula: `[Coal exit year] <= 2030 and answer("${FIRM}")`, onlyIf: "[Claims a coal exit] = yes",
+    examples: [
+      ["kept", { "Claims a coal exit": true, "Coal exit year": 2030, [`?${FIRM}`]: true }],
+      ["broken", { "Claims a coal exit": true, "Coal exit year": 2030, [`?${FIRM}`]: false }],
+      ["broken", { "Claims a coal exit": true, "Coal exit year": 2038 }],
     ],
   },
   {

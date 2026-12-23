@@ -256,7 +256,7 @@ export type SuggestedRule =
 export interface FormulaTree {
   field?: string; value?: RuleScalar; calc?: string; args?: FormulaTree[];
   left?: FormulaTree; op?: string; right?: FormulaTree; all?: FormulaTree[]; any?: FormulaTree[]; not?: FormulaTree;
-  call?: string; years?: number; pct?: number; abs?: number;
+  call?: string; years?: number; pct?: number; abs?: number; question?: string;
 }
 export type FormulaRule = {
   rule_id: string; when?: null; kind: "formula"; test: FormulaTree; only_if?: FormulaTree | null; sectors?: string[];
@@ -433,6 +433,8 @@ export interface CheckResult {
   severity: "info" | "warn" | "block";
   detail: string;
   threshold_ref?: string | null;
+  /** Only for a formula rule with questions to the report. */
+  answers?: S["RuleQuestionAnswer"][];
 }
 
 interface HeldDocument {

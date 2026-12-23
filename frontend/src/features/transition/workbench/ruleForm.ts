@@ -1,4 +1,5 @@
 import { NUMERIC, ruleIdOf, schemaRules, typedRule, unitOf, type SchemaRule } from "../../../lib/fieldRules";
+import { asksReport } from "../../../lib/formulaSentence";
 import { fractionToPercent, percentToFraction } from "../../../lib/monitoringLabels";
 import type { FieldDefinition, FieldRule, RuleSuggestion } from "../../../types";
 import type { FormulaInput } from "./formulaForm";
@@ -130,6 +131,19 @@ export function checkForm(form: RuleForm, fields: FieldDefinition[], old: Schema
   return { ok: true, problem: null };
 }
 
+/** Why a rule cannot apply during extraction. */
+export const NOT_DURING = {
+  made: "Not for a field that is made from other fields: ARP does not read it.",
+  asks: "Not possible here: a rule with a question to the report applies after extraction.",
+};
+const asks = (rule: FieldRule | undefined) => rule?.kind === "formula" && asksReport(rule);
+
+/** Whether a rule of the schema could apply during extraction. */
+export function mayApplyDuring(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): boolean {
+  const holder = fields.find((f) => f.field_id === rule.field_id);
+  return !!holder && !isMade(holder) && !asks(typedRule(holder, rule.key));
+}
+
 /** A field that is made from other fields is never read, so the rules it holds can only apply afterwards. `rule` is one without a form. */
 export function onlyAfter(form: RuleForm, fields: FieldDefinition[], rule?: SchemaRule | null): boolean {
   const holder = rule ? rule.field_id : placeOf(form).holder;
@@ -188,7 +202,7 @@ function placed(
 
 /** `fields` with a typed rule at `holder`, in the place of `old` when it changes that one, and the `ruleIdOf` that rule. */
 export function withTyped(fields: FieldDefinition[], holder: string, rule: FieldRule, during: boolean, old: SchemaRule | null) {
-  return placed(fields, { holder, key: `rule:${rule.rule_id}` }, during, old, (f, oldKey) => ({ rules: put(f.rules ?? [], oldKey ? typedRule(f, oldKey) : undefined, rule) }));
+  return placed(fields, { holder, key: `rule:${rule.rule_id}` }, during && !asks(rule), old, (f, oldKey) => ({ rules: put(f.rules ?? [], oldKey ? typedRule(f, oldKey) : undefined, rule) }));
 }
 
 /** `fields` with the rule of the form, in the place of `old` when it changes that one, and the `ruleIdOf` that rule.

@@ -77,13 +77,13 @@ def check_formula(body: FormulaCheck, _: Principal = Depends(require_role("analy
     try:
         test = parse(formula, fields, limit=limit)
         part = "only_if"
-        only_if = parse(condition, fields, limit=limit) if condition.strip() else None
+        only_if = parse(condition, fields, limit=limit, beside=test) if condition.strip() else None
     except FormulaError as exc:
         return FormulaChecked(error=FormulaProblem(part=part, message=exc.message, start=exc.start, end=exc.end, unknown=exc.unknown))
     rule = FormulaRule(rule_id="", kind="formula", test=test, only_if=only_if, sectors=sectors)
     return FormulaChecked(
         test=test, only_if=only_if, formula=write(test, fields), only_if_text=only_if and write(only_if, fields), sentence=rule.sentence(fields),
-        reads=[FormulaReads(key=r.key, field_id=r.field_id, years_back=r.years_back, list=r.all_rows) for r in rule.reads()],
+        reads=[FormulaReads(key=r.key, field_id=r.field_id, years_back=r.years_back, list=r.all_rows, question=r.question) for r in rule.reads()],
         results=[ExampleResult.model_validate(rule.try_example(e.values, fields), from_attributes=True) for e in examples])
 
 
