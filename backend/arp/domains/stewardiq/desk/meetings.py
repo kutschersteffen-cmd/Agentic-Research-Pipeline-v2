@@ -12,7 +12,8 @@ from typing import Annotated
 from pydantic import BaseModel, Field, model_validator
 
 from arp.db.postgres_models import StwEngagementModel
-from arp.domains.stewardiq.contact_log import ContactIn, DatedText, OptionalText, PointIn, Text, log_contact
+from arp.domains.stewardiq.case_studies.store import CaseStudies
+from arp.domains.stewardiq.contact_log import ContactIn, DatedText, OptionalText, PointIn, Text, store_contact
 from arp.domains.stewardiq.desk.engagement_actions import Desk, LockedCompany
 from arp.domains.stewardiq.desk.engagements import open_on_theme, today
 from arp.domains.stewardiq.desk.lists import Change, DeskError, EngagementLists, entry_of, this_year
@@ -147,6 +148,8 @@ def save_meeting(desk: Desk, body: MeetingIn) -> list[StoredTheme]:
         if body.add_to_list:
             change = Change(by=desk.by, reason=body.add_to_list.reason)
             EngagementLists(desk.store.dsn).add_themes(company.session, this_year(), str(body.company_uuid), body.add_to_list.themes, change)
+    for contact in stored:
+        CaseStudies(desk.store.dsn, desk.store).after_change(contact.engagement_id, body.title)
     return stored
 
 
@@ -162,4 +165,4 @@ def _store(desk: Desk, company: LockedCompany, body: MeetingIn, theme_id: ThemeI
         points=points, answered=any(p.answer for p in points), sent_text=body.statement, shared_id=shared_id,
         next_step=body.next_step if theme_id == body.themes[0] else None)  # one step, so it waits once
     company_id = company.session.get(StwEngagementModel, engagement_id).company_id
-    return StoredTheme(theme_id=theme_id, engagement_id=engagement_id, contact_id=log_contact(desk.store, company_id, contact, desk.by))
+    return StoredTheme(theme_id=theme_id, engagement_id=engagement_id, contact_id=store_contact(desk.store, company_id, contact, desk.by))

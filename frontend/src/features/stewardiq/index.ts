@@ -11,6 +11,7 @@ export const WhatIf = lazy(() => import("./proxybeacon/WhatIf").then((x) => ({ d
 export const DeskToday = lazy(() => import("./desk/TodayPage").then((x) => ({ default: x.TodayPage })));
 export const DeskLogContact = lazy(() => import("./desk/LogContactPage").then((x) => ({ default: x.LogContactPage })));
 export const EngagementCompanies = lazy(() => import("./desk/CompaniesPage").then((x) => ({ default: x.CompaniesPage })));
+export const EngagementCaseStudies = lazy(() => import("./case_studies/CaseStudiesPage").then((x) => ({ default: x.CaseStudiesPage })));
 export const EngagementFigures = lazy(() => import("./desk/figures/FiguresPage").then((x) => ({ default: x.FiguresPage })));
 export const DeskStandards = lazy(() => import("./desk/StandardsPage").then((x) => ({ default: x.StandardsPage })));
 export const DeskSettings = lazy(() => import("./desk/SettingsPage").then((x) => ({ default: x.SettingsPage })));
