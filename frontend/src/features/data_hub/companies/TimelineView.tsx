@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { dayMonth } from "../../../lib/issuer360";
 import { useListSearch } from "../../../lib/useListSearch";
 import { stageText } from "../../stewardiq/desk/engagements";
-import { EXPECTED_WORDS, FILTERS, timelineOf, voteCounts, voteWord, type Data360, type Filter, type Icon, type TimelineEvent } from "./company360";
+import { EXPECTED_WORDS, FILTERS, timelineOf, voteCounts, voteWord, type Data360, type Filter, type Icon, type TimelineEvent, type Vote } from "./company360";
 import { meetingTypeName } from "./companyStewardship";
 import { Details } from "./Details";
 import { contactPath, kindText, type Page } from "./stewardshipPage";
@@ -23,7 +23,9 @@ const Glyph = ({ icon }: { icon: Icon }) => (
 /** `24 Sep`: the year stands in the heading above. */
 const dayText = (date: string | null): string => (date ? dayMonth(date).replace(/ \d{4}$/, "") : "");
 
-function EventDetails({ event, companyRef }: { event: TimelineEvent; companyRef: string }) {
+type Acknowledge = { label: string; onAcknowledge: (vote: Vote) => void };
+
+function EventDetails({ event, companyRef, acknowledge }: { event: TimelineEvent; companyRef: string; acknowledge?: Acknowledge }) {
   const d = event.detail;
   switch (d.kind) {
     case "contact": return (
@@ -34,10 +36,13 @@ function EventDetails({ event, companyRef }: { event: TimelineEvent; companyRef:
     );
     case "escalation": return <Details rows={[["Stage", stageText(d.entry.step)], ["Topic", d.theme], ["Reason", d.entry.reason ?? "No reason stored"], ["Owner", d.entry.owner], ["Agreed with", d.entry.agreed_with], ["Meeting", d.entry.meeting && `${meetingTypeName(d.entry.meeting.meeting_type)}${d.entry.meeting.date ? `, ${dayMonth(d.entry.meeting.date)}` : ""}`]]} />;
     case "vote": return (
+      <>
       <Details rows={[
         ["Item", d.vote.item_number], ["Meeting", `${dayMonth(d.vote.date)}, ${meetingTypeName(d.vote.meeting_type)}`], ["Our vote", voteWord(d.vote.vote)], ["Reason", d.vote.rationale ?? "No reason stored"],
         ["Linked topics", d.topics.join(", ")], ["Gap", d.vote.link === "gap" && d.vote.gap_reason], ["Reviewed", d.vote.reviewed && `Reviewed on ${dayMonth(d.vote.reviewed.on)}: ${d.vote.reviewed.reason}`],
       ]} />
+      {acknowledge && d.vote.link === "gap" && <p><button type="button" className="secondary" onClick={() => acknowledge.onAcknowledge(d.vote)}>{acknowledge.label}</button></p>}
+      </>
     );
     case "votes": return <ul className="c3-plain">{d.votes.map((v) => <li key={v.item_id}>{v.item_number && <span className="muted">{v.item_number} · </span>}{v.description ?? "No description"} · {voteWord(v.vote)}</li>)}</ul>;
     case "coming": return (
@@ -49,7 +54,7 @@ function EventDetails({ event, companyRef }: { event: TimelineEvent; companyRef:
   }
 }
 
-function Event({ event, open, onToggle, companyRef }: { event: TimelineEvent; open: boolean; onToggle: () => void; companyRef: string }) {
+function Event({ event, open, onToggle, companyRef, acknowledge }: { event: TimelineEvent; open: boolean; onToggle: () => void; companyRef: string; acknowledge?: Acknowledge }) {
   return (
     <li className="c3-event" data-large={event.large || undefined}>
       <button type="button" aria-expanded={open} onClick={onToggle}>
@@ -61,17 +66,17 @@ function Event({ event, open, onToggle, companyRef }: { event: TimelineEvent; op
           {event.large && event.first && <span className="c3-first">{event.first}</span>}
         </span>
       </button>
-      {open && <div className="c3-detail"><EventDetails event={event} companyRef={companyRef} /></div>}
+      {open && <div className="c3-detail"><EventDetails event={event} companyRef={companyRef} acknowledge={acknowledge} /></div>}
     </li>
   );
 }
 
 const countLine = (n: number, one: string, many: string): ReactNode => <span>{n} {n === 1 ? one : many}</span>;
 
-type Props = { page: Page; data: Data360; companyRef: string };
+type Props = { page: Page; data: Data360; companyRef: string; onAcknowledge?: (vote: Vote) => void };
 
 /** Contacts, escalations, our votes and what is coming, on one list. */
-export function TimelineView({ page, data, companyRef }: Props) {
+export function TimelineView({ page, data, companyRef, onAcknowledge }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const sections = timelineOf(page, data);
@@ -81,6 +86,8 @@ export function TimelineView({ page, data, companyRef }: Props) {
   const { shown: found, search } = useListSearch(all, (e) => `${e.headline} ${e.sub} ${e.first ?? ""} ${e.text}`, "Search the timeline", true);
   const ids = new Set(found.filter((e) => filter === "all" || e.tags.includes(filter)).map((e) => e.id));
   const visible = sections.map((s) => ({ ...s, events: s.events.filter((e) => ids.has(e.id)) })).filter((s) => s.events.length > 0);
+  const next = data.next_meeting;
+  const acknowledge = onAcknowledge && { onAcknowledge, label: next && next.items.length > 0 ? `Acknowledge & link to ${next.date.slice(0, 4)} AGM` : "Acknowledge" };
   const label = (id: Filter, text: string) => (id === "gaps" ? `${text} (${counts.gaps})` : text);
   return (
     <section aria-label="Engagement & voting timeline">
@@ -98,7 +105,7 @@ export function TimelineView({ page, data, companyRef }: Props) {
           {visible.map((s) => (
             <div key={s.heading}>
               <h3>{s.heading}</h3>
-              <ol className="c3-events">{s.events.map((e) => <Event key={e.id} event={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} companyRef={companyRef} />)}</ol>
+              <ol className="c3-events">{s.events.map((e) => <Event key={e.id} event={e} open={openId === e.id} onToggle={() => setOpenId(openId === e.id ? null : e.id)} companyRef={companyRef} acknowledge={acknowledge} />)}</ol>
             </div>
           ))}
         </div>

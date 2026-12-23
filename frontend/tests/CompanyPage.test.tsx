@@ -102,6 +102,8 @@ beforeEach(() => {
         return json({ engagement_id: "E9", objective_id: "o1" }, 201);
       }
       if (p.endsWith("/contacts")) return json({ contact_id: "a9" }, 201);
+      if (p.endsWith("/escalate")) return json({});
+      if (p.endsWith("/vote-gaps")) return json({ item_id: posts.at(-1)![1].item_id }, 201);
       warRoom = { ...WARROOM, engagements: [{ engagement_id: "E9", theme: "Board elections", status: "open", started_at: "2020-01-01T00:00:00+00:00", reason: "r", stage: null, priority: "high" }, ...((warRoom as typeof WARROOM).engagements)] };
       stewardship = { ...stewardship, engagements: [{ engagement_id: "E9", company_id: "acme", theme: "Board elections", open: true, simulated: false, lead: null, reason: "r", started_at: "2020-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [], purpose: "change", escalation_stage: "private_engagement", escalation: [], commitments: [] }] };
       return json({ engagement_id: "E9" }, 201);
@@ -470,7 +472,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     stewardship = { ...stewardship, engagements: [engagement("E9", "Pay")] };
     renderPage("stewardship");
     await screen.findByText("No objective yet");
-    expect(screen.queryByRole("button", { name: /engagement|Log |Set objective|Export/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /engagement|Log |Set objective|Export|Document escalation|Acknowledge/ })).toBeNull();
   });
 
   it("sets an objective on the engagement of its line and shows it at once", async () => {
@@ -507,7 +509,7 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     };
     renderPage("stewardship");
     await press("Log engagement");
-    expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay"]);
+    expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay", "New topic"]);
     expect(field("Date").value).toBe(field("Date").max);
     expect(screen.queryByLabelText("The company answered")).toBeNull();
     type("Title", "Call with IR");
@@ -567,11 +569,88 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
   });
 
-  it("asks for an engagement first when none is open", async () => {
+  it("without an open topic the form starts on a new one, saves its goal first, and a refused contact does not make a second topic", async () => {
     signIn("analyst");
     renderPage("stewardship");
     await press("Log engagement");
-    await screen.findByText("Start an engagement first.");
+    expect((await screen.findByLabelText<HTMLSelectElement>("Theme")).value).toBe("new");
+    expect([...screen.getByLabelText<HTMLSelectElement>("New theme").options].map((o) => o.text)).toContain("Nature");
+    type("New theme", "Nature");
+    type("Goal", "Publish water use");
+    type("Target date", "2027-12-31");
+    type("Title", "Call with IR");
+    type("Summary", "They answered.");
+    failing = /\/contacts$/;
+    await press("Save");
+    expect((await screen.findByRole("alert")).textContent).toContain("broken");
+    failing = null;
+    await press("Save");
+    await waitFor(() => expect(window.location.hash).toBe("#/companies/c-rwe/stewardship/a9"));
+    expect(posts.map(([path]) => path)).toEqual(["/api/engagement/companies/c-rwe/objectives", "/api/engagement/companies/c-rwe/contacts"]);
+    expect(posts[0][1]).toMatchObject({ theme: "Nature", description: "Publish water use", target_date: "2027-12-31" });
+    expect(posts[1][1]).toMatchObject({ engagement_id: "E9", title: "Call with IR" });
+  });
+
+  it("documents an escalation: stages at or below the current one are disabled, the items show their forecast, and it is recorded on the topic", async () => {
+    signIn("analyst");
+    stewardship = {
+      programmes: [], contacts: [],
+      engagements: [engagement("E1", "Pay", { escalation_stage: "escalation_to_chair", lead: "M. Test", objectives: [{ objective_id: "o1", description: "Tie pay", target_date: "2030-01-01", measured_by: null }] })],
+    };
+    company360 = {
+      ...company360, next_meeting: { meeting_id: "m9", date: "2027-05-07", meeting_type: "Annual", cutoff: null, items: [
+        { item_id: "i1", item_number: "1", description: "Elect the chair", proponent: "issuer", expected: "for", because: "guidelines", reason: null, rule: null, recommendation: "for", engagement_ids: [] },
+        { item_id: "i2", item_number: "2", description: "Approve pay", proponent: null, expected: null, because: null, reason: null, rule: null, recommendation: null, engagement_ids: [] },
+        { item_id: "i3", item_number: "3", description: "Shareholder proposal", proponent: "Shareholder", expected: null, because: null, reason: null, rule: null, recommendation: null, engagement_ids: [] },
+      ] },
+    };
+    renderPage("stewardship");
+    await press("Document escalation");
+    const stage = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+    expect(["Stage 1 · Private Engagement", "Stage 3 · Escalation to Chair"].map((n) => stage(n).disabled)).toEqual([true, true]);
+    expect(stage("Stage 4 · Vote Against Management").checked).toBe(true);
+    expect(field("Steward owner").value).toBe("M. Test");
+    expect(screen.getByText("ARP recommends a vote, it never casts one.")).toBeTruthy();
+    expect(screen.getByText("No change.")).toBeTruthy();
+    expect(screen.queryByLabelText(/Shareholder proposal/)).toBeNull(); // not the company's own item
+    fireEvent.click(screen.getByLabelText("Item 1 · Elect the chair"));
+    fireEvent.click(screen.getByLabelText("Item 2 · Approve pay"));
+    expect(screen.getByText("Item 1 · For → Against")).toBeTruthy();
+    expect(screen.getByText("Item 2 · Not evaluated yet → Against")).toBeTruthy();
+    type("Documented rationale & evidence", "No plan for 2030");
+    await press("Record escalation");
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual(["/api/engagement/desk/engagements/E1/escalate", { step: "vote_against_management", reason: "No plan for 2030", owner: "M. Test", meeting_id: "m9", against_item_ids: ["i1", "i2"] }]);
+    await waitFor(() => expect(document.querySelector(".ctx-panel")).toBeNull());
+  });
+
+  it("an information talk, a topic at the last stage and a viewer have no Document escalation", async () => {
+    signIn("analyst");
+    stewardship = { programmes: [], contacts: [], engagements: [engagement("E1", "Pay", { purpose: "information" }), engagement("E2", "Water", { escalation_stage: "public_statement" })] };
+    renderPage("stewardship");
+    await screen.findByRole("article", { name: "Pay" });
+    expect(screen.queryByRole("button", { name: "Document escalation" })).toBeNull();
+  });
+
+  it("acknowledges a gap with a reason, linked to an item of the next meeting", async () => {
+    signIn("analyst");
+    stewardship = { programmes: [], contacts: [], engagements: [engagement("E1", "Pay")] };
+    company360 = {
+      ...company360,
+      next_meeting: { meeting_id: "m9", date: "2027-05-07", meeting_type: "Annual", cutoff: null, items: [
+        { item_id: "i9", item_number: "9", description: "Climate report", proponent: "issuer", expected: null, because: null, reason: null, rule: null, recommendation: null, engagement_ids: [] },
+      ] },
+      votes: [{ item_id: "v1", meeting_id: "m1", date: "2026-05-07", meeting_type: "Annual", item_number: "1", description: "Approve pay", vote: "for", against_management: false, rationale: null, link: "gap", engagement_ids: ["E1"], gap_engagement_ids: ["E1"], gap_reason: "Promise overdue since 31 Dec 2025", reviewed: null }],
+    };
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/companies/c-rwe/stewardship?view=timeline"]}><PanelHost show={() => undefined}><div id="main"><CompanyPage companyRef="c-rwe" tab="stewardship" /></div></PanelHost></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: /Approve pay/ }));
+    await press("Acknowledge & link to 2027 AGM");
+    expect(screen.queryByLabelText("Topic")).toBeNull(); // one topic only
+    type("Link to 2027 AGM", "i9");
+    type("Reason", "Plan was announced");
+    await press("Save");
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual(["/api/engagement/companies/c-rwe/vote-gaps", { item_id: "v1", engagement_id: "E1", reason: "Plan was announced", next_item_id: "i9" }]);
   });
 });
 
