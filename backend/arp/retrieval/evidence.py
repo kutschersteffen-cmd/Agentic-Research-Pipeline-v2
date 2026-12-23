@@ -159,10 +159,12 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         order = _vector_and_fuse(dsn, req, found, stages, fallbacks)
         if profile == "rerank" and "fuse" in stages:
             order = _rerank(dsn, req, order, stages, fallbacks, settings)
-    gap = req.context_chars // 3 if req.spread else 0  # 0 keeps every chunk
-    picked, near = _select(_spread(order, gap), ranked, req.k)
+    if req.spread:
+        order = _spread(order, req.context_chars // 3)
+    tables = _best_tables(dsn, req, order)[:max(0, req.k - 1)] if req.tables else []  # at least one passage of the ranking stays
+    picked, near = _select(order, ranked, req.k - len(tables))
     if req.tables:
-        picked, near = _with_tables(picked, near, _best_tables(dsn, req, order), gap, req.k)
+        picked, near = _with_tables(picked, near, tables, req)
         stages.append("tables")
     passages = _passages(dsn, req.context_chars, picked + near)
     return EvidencePackage(
@@ -700,7 +702,7 @@ def _table_key(of) -> str:
     return f"{of.doc_id}/{of.section_id}"  # two documents with the same bytes share their sections
 
 
-@lru_cache(maxsize=1024)  # every field of a company scores the same tables
+@lru_cache(maxsize=TOKEN_CACHE_CHUNKS)  # every field of a company scores the same tables: up to 500 a report
 def _table_words(heading: str, text: str) -> str:
     return f"{heading}\n" * TABLE_HEADING_WEIGHT + CELLS_WITHOUT_WORDS.sub("", text)
 
@@ -715,15 +717,16 @@ def _rank_tables(tables: list[_Table], weights: dict[str, float]) -> list[_Match
     return _bm25(named, weights, doc_freq, len(tables))
 
 
-def _with_tables(
-    picked: list[_Match], near: list[_Match], tables: list[_Match], gap: int, k: int,
-) -> tuple[list[_Match], list[_Match]]:
-    """`picked` with a table after each of its first passages, still at most k: the passages pushed out lead the near misses."""
+def _with_tables(picked: list[_Match], near: list[_Match], tables: list[_Match], req: EvidenceRequest) -> tuple[list[_Match], list[_Match]]:
+    """`picked` with a table after each of its first passages, at most k in all. A table that shows the same text as a
+    passage leaves its place to the first near miss."""
     mixed = list(picked)
     for i, table in enumerate(tables):
         mixed.insert(2 * i + 1, table)
-    once = {m.chunk_id: m for m in mixed + near}  # a table's chunk may be among the passages already
-    return _select(_spread(list(once.values()), gap), None, k)
+    mixed = list({m.chunk_id: m for m in mixed + near}.values())
+    if req.spread:
+        mixed = _spread(mixed, req.context_chars // 3)
+    return mixed[:req.k], mixed[req.k:]
 
 
 # --- the answer ---------------------------------------------------------------------------------------------------------

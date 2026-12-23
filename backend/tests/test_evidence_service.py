@@ -341,6 +341,18 @@ def test_a_table_is_found_when_no_chunk_holds_the_keyword(settings):
     assert any("Chemicals" in p.text for p in pkg.passages)
 
 
+def test_tables_never_push_out_the_best_passage_outside_the_ranked_sections(settings):
+    text = with_tables("d1").full_text + f"# Segments 2024\n\n{SEGMENTS}\n" + sectioned("Outlook", ["Segments " * 60 + "pad " * 60 + "."])
+    indexed(settings, source("d1", text).model_copy(update={"table_spans": extract_markdown_table_spans(text)}))
+    with transaction(settings.postgres_dsn) as session:
+        session.add(SectionHitModel(field_id="F", doc_type=DocType.ANNUAL_REPORT_10K.value, role="business", doc_id="d1", section_id="x"))
+    ask = {**ASK_SEGMENTS, "section_map": True, "field_id": "F", "k": 8}
+    without, pkg = search(settings, **ask), search(settings, **ask, tables=2)
+    top = max(without.passages, key=lambda p: p.scores.fulltext)
+    assert top.role == "outlook" and top.chunk_id in {p.chunk_id for p in pkg.passages}
+    assert any("Chemicals" in p.text for p in pkg.passages) and len(pkg.passages) == 8
+
+
 def test_a_table_named_by_no_keyword_takes_no_place(settings):
     indexed(settings, with_tables("d1"))
     ask = {**ASK_SEGMENTS, "keywords": ["quartz"]}
