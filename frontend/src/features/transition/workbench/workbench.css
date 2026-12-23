@@ -1,7 +1,7 @@
 /* Schema Workbench (spec schema-workbench-a, variant A): no boxes around content, only hairlines, spacing and the chosen row.
    Inputs, buttons and keyword tags keep their frames. The page bar and the scrollbars are the app's own. */
 .swb { display: flex; flex-direction: column; min-width: 0; }
-.swb h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 26px; overflow-wrap: anywhere; }
+.swb h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 26px; overflow-wrap: anywhere; }
 .swb .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .swb .toolbar > button { margin: 0; }
 .swb-top { display: flex; gap: 10px; margin-bottom: 8px; }
@@ -11,7 +11,7 @@
 /* Tables: the app's plain table with a chosen row over its full width. */
 .swb .plain-table { table-layout: fixed; border-collapse: separate; }
 .swb .plain-table :is(th, td) { box-sizing: border-box; padding: 0 10px; vertical-align: middle; }
-.swb .plain-table thead th { height: 32px; font: 400 13px var(--font-sans); letter-spacing: 0; }
+.swb .plain-table thead th { height: 32px; }
 .swb .plain-table tbody tr[tabindex]:hover > td { background: var(--arp-hover); }
 .swb .plain-table tbody tr[aria-selected="true"] > td { background: var(--arp-sel); font-weight: 400; }
 .swb-window td { overflow: hidden; text-overflow: ellipsis; }

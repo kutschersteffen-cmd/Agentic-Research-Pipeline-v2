@@ -5,7 +5,7 @@
 .drv-page.scr-page .table-wrap { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; max-height: none; }
 .drv-page .data-table thead th { background: var(--arp-ground); }
 .drv-section { margin: 32px 0 0; }
-.drv-section > h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 18px; font-weight: 600; color: var(--arp-ink); }
+.drv-section > h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 16px; font-weight: 600; color: var(--arp-ink); }
 .drv-section > h3 { margin: 24px 0 8px; font-family: var(--font-display); font-size: 14px; font-weight: 500; color: var(--arp-ink2); }
 .drv-source { margin: 0 0 8px; max-width: 72ch; }
 .drv-quote { margin: 0; padding: 0 0 0 12px; border-left: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; line-height: 1.5; }
