@@ -19207,6 +19207,11 @@ export interface components {
             description: string;
             document_routing?: components["schemas"]["DocumentRouting"] | null;
             /**
+             * During Extraction
+             * @description The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.
+             */
+            during_extraction?: string[];
+            /**
              * Effective From
              * @description ISO date the definition took effect.
              */
@@ -25260,8 +25265,11 @@ export interface components {
         };
         /** RequiresRule */
         RequiresRule: {
-            /** Equals */
-            equals: boolean | string | number;
+            /**
+             * Equals
+             * @description The value the field must have; empty = any found answer will do.
+             */
+            equals?: boolean | string | number | null;
             /** Field */
             field: string;
             /**
