@@ -59,6 +59,8 @@ class Source(BaseModel):
     label: str = ""
     company_ids: list[str] = Field(default_factory=list, description="Registry company ids; empty for a `list`, whose companies are looked up.")
     ratings: list[ThemeRating] = Field(default_factory=list, description="`theme` only.")
+    schema_ref: SchemaRef | None = Field(default=None, exclude_if=lambda v: v is None, description="`theme` only: the theme's schema; the project copies it when it takes the theme.")
+    sent_at: str | None = Field(default=None, exclude_if=lambda v: v is None, description="`theme` only: when Theme Lab sent it.")
 
 
 class SetupPatch(BaseModel):

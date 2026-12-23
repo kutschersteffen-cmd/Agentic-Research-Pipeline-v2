@@ -34,6 +34,8 @@ from arp.domains.argus.projects import (
     schema_compare,
     setup,
     store,
+    theme_views,
+    themes,
 )
 from arp.domains.argus.projects import results as project_results
 from arp.domains.argus.projects.documents import StoredDocument, register_upload
@@ -105,6 +107,26 @@ async def resolve_company_file(
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
     return await asyncio.to_thread(setup.resolve_file, project_id, file.filename or "", data)
+
+
+@router.get("/{project_id}/themes")
+async def list_themes(
+    project_id: str, run_store: RunStore = Depends(get_run_store), principal: Principal = Depends(current_user),
+) -> theme_views.ProjectThemes:
+    """The themes Theme Lab sent to the project, taken or not, with their companies as they were rated."""
+    return await asyncio.to_thread(lambda: theme_views.project_themes(store.get_project(project_id), run_store, principal))
+
+
+@router.post("/{project_id}/themes/{theme_id}/take")
+async def take_theme(project_id: str, theme_id: str, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    """The theme's companies and schema join the project; every other version of the theme leaves."""
+    return await asyncio.to_thread(themes.take_theme, project_id, theme_id, principal.user_id)
+
+
+@router.post("/{project_id}/themes/{theme_id}/drop")
+async def drop_theme(project_id: str, theme_id: str, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    """Removes a theme that waits; the version taken before stays."""
+    return await asyncio.to_thread(themes.drop_theme, project_id, theme_id, principal.user_id)
 
 
 @router.post("/{project_id}/documents", status_code=201)
