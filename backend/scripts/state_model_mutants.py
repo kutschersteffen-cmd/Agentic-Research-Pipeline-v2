@@ -53,6 +53,7 @@ ANALYSIS_TEST, ANALYSES = "tests/state_models/test_analyses.py", "arp/stewardshi
 REVIEWS_TEST, REVIEWS = "tests/state_models/test_vote_reviews.py", "arp/domains/stewardiq/vote_reviews.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
+THEMES_TEST, THEMES = "tests/state_models/test_project_themes.py", "arp/domains/argus/projects/themes.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
 COMPUTED_TEST, CANDIDATES, COMPUTED_INPUTS = (
     "tests/state_models/test_computed_fields.py", "arp/publish/candidates.py", "arp/core/computed_inputs.py")
@@ -104,6 +105,8 @@ BUGS: list[dict] = [
     {"id": "PJ1-1", "file": PROJECT_STORE, "find": "        if changed:\n            row.rev += 1", "replace": "        if True:\n            row.rev += 1", "test": PROJECTS},
     {"id": "PJ1-2", "file": PROJECT_STORE, "find": "            changed |= settings != _project(row).settings.model_dump(mode=\"json\")\n", "replace": "", "test": PROJECTS},
     {"id": "PJ1-3", "file": PROJECT_STORE, "find": "            changed |= rules != row.review\n", "replace": "", "test": PROJECTS},
+    {"id": "T1-3", "file": THEMES, "find": "if s.kind != \"theme\" or s.id not in others],\n", "replace": "],\n", "test": THEMES_TEST},
+    {"id": "T1-4", "file": THEMES, "find": "t for t in stored.themes_taken if t not in others", "replace": "t for t in stored.themes_taken", "test": THEMES_TEST},
     {"id": "P7-1", "file": JOBS, "find": 'if "uq_jobs_active_plan" in str(exc):', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
     {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
@@ -233,7 +236,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST, LIST_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, THEMES_TEST, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST, LIST_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

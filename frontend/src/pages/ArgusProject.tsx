@@ -41,7 +41,7 @@ function ProjectPage({ project, tab, page, search }: { project: Project; tab: st
   const parts = partsOf(project.project_id);
   const { Results, Review, Calibration } = parts;
   switch (tab) {
-    case "": return <ProjectOverview project={project} summary={summary} parts={parts} />;
+    case "": return <ProjectOverview project={project} summary={summary} search={search} parts={parts} />;
     case "setup": return <ProjectSetup project={project} page={page} own={parts.setup} />;
     case "workbench": return <ArgusProjectWorkbench project={project} search={search} />;
     case "runs": return <ProjectRuns project={project} search={search} />;
