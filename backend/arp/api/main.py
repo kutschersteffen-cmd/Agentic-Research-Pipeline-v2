@@ -57,6 +57,7 @@ from arp.api.routers import (
     overlap,
     plans,
     portfolio,
+    portfolio_workspace,
     presentations,
     preview_hits,
     publish,
@@ -100,6 +101,7 @@ from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
+from arp.domains.data_hub.public import UnknownPortfolio
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
 from arp.platform.semantic import openapi_sdk
@@ -242,6 +244,7 @@ app.include_router(rfp.router, dependencies=[Depends(authorize)])
 app.include_router(refine.router, dependencies=[Depends(current_user)])  # own role check: a viewer's 403 names the page
 app.include_router(desk.router)  # every endpoint requires an analyst
 app.include_router(portfolio.router, dependencies=[Depends(authorize)])
+app.include_router(portfolio_workspace.router, dependencies=[Depends(authorize)])
 app.include_router(climate.router, dependencies=[Depends(authorize)])
 app.include_router(search.router, dependencies=[Depends(authorize)])
 app.include_router(emerging_themes.router, dependencies=[Depends(authorize)])
@@ -283,6 +286,11 @@ async def project_error_handler(request: Request, exc: ProjectError) -> JSONResp
 @app.exception_handler(ThemeGraphError)
 async def theme_graph_error_handler(request: Request, exc: ThemeGraphError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(UnknownPortfolio)
+async def unknown_portfolio_handler(request: Request, exc: UnknownPortfolio) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
 
 
 @app.exception_handler(ClientInputError)
