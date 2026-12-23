@@ -63,10 +63,7 @@
 [data-box] { box-shadow: none; }
 [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); padding: 14px 16px; }
 .ds-page .proposed { border: 0; background: none; }
-.ds-page .pm-kpis { gap: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
-.ds-page .metric-tile { border: 0; border-radius: 0; padding: 14px 20px; }
-.ds-page .metric-tile + .metric-tile { border-left: 1px solid var(--arp-line); }
-.ds-page :is(.ti-cap-row, .ti-gates, .ti-final, .ti-fs) { border: 0; padding-left: 0; padding-right: 0; }
+.ds-page :is(.ti-cap-row, .ti-gates, .ti-final) { border: 0; padding-left: 0; padding-right: 0; }
 .ds-page .ti-cohort { border-width: 1px 0; border-color: var(--arp-line); padding-inline: 0; }
 
 /* Screens with no box frames (spec legacy-screens-linear): a section is its title, its content and hairlines between rows.

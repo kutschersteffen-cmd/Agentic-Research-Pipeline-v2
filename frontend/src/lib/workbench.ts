@@ -26,9 +26,8 @@ export const RAIL_WORKSPACES: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "t
 const OBJECTS = new Set<string>(RAIL_OBJECTS.map((o) => o.id));
 
 // First segments that belong to an area although the workspace screen lists (processes.ts) do not name them; keep this to what
-// workspaceOfRoute cannot say. `portfolio-monitoring` still opens Holdings Intake and the alert rules, which Portfolios does not replace.
+// workspaceOfRoute cannot say.
 const TAB_AREA: Record<string, AreaId> = {
-  "portfolio-monitoring": "portfolios",
   reports: "agent",
   argus: "argus", backgroundAgents: "argus",
   rdLab: "rdLab", themes: "rdLab", emergingThemes: "rdLab", taxonomy: "rdLab", theme: "rdLab",

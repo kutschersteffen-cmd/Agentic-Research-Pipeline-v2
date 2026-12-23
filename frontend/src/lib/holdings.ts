@@ -32,4 +32,4 @@ export function previousMonth(today: Date): string {
 /** The empty row of Security Master's unmatched table. Without a master nothing was matched at all: saying
  * "every held security is matched" would read as a result. */
 export const unmatchedEmptyText = (masterIssuers: number): string =>
-  masterIssuers === 0 ? "No holdings have been loaded through Holdings Intake yet." : "Every held security is matched.";
+  masterIssuers === 0 ? "No holdings have been loaded yet." : "Every held security is matched.";

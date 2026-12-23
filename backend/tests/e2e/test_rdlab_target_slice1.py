@@ -20,18 +20,19 @@ HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy/library", "/#/designStrategy", "
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
 
 
-def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Proposal D Theme Lab Left Panel screens, in order
-    _open(page, "/#/rdLab")
-    got = page.get_by_role("complementary", name=SIDEBAR).get_by_role("button").all_inner_texts()
-    screens = ["Themes & Radar", "Theme Builder", "Research", "Glasbox Batch", "Review & Overrides", "Portfolios & Export"]
-    assert [t for t in got if t in screens] == screens
-    assert not {"Themes", "Build a thematic universe"} & set(got)
+def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar and the five steps, in order, on every page of the workspace
+    screens = ["Themes & Radar", "Theme Graph", "Activities", "Schema", "Companies", "Results"]
+    for path in ("/#/rdLab", "/#/emergingThemes"):
+        page.goto("about:blank")  # a hash-only goto keeps the old page
+        _open(page, path)
+        links = page.locator(".wb-list a")
+        links.first.wait_for()
+        assert [t.split(",")[0].strip() for t in links.all_inner_texts()] == screens, path
 
 
 def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
     _open(page, "/#/rdLab")
-    nav = page.get_by_role("complementary", name=SIDEBAR)
-    assert nav.locator("button[aria-current=page]").all_inner_texts() == ["Themes & Radar"]
+    assert page.locator(".wb-list a[aria-current=page]").all_inner_texts() == ["Themes & Radar"]
     assert page.locator("main h1").first.inner_text() == "Themes & Radar"
     _open(page, "/#/themes")
     expect(page.locator("main h1").first).to_have_text("Theme dossiers")  # a hash-only goto does not reload: wait for the new page
@@ -76,10 +77,11 @@ def test_no_panel_on_sub_views(page, path):  # noqa: F811  AC-13
 
 
 def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
-    _open(page, "/#/rdLab")  # app-a1b-layout slice 2: the head's button opens the Ask tab, which stays open across pages
+    _open(page, "/#/rdLab")  # the panel stays open across pages
     assert page.get_by_role("complementary", name="Context").count() == 0
-    page.get_by_role("button", name="Ask about Theme Lab").click()
+    page.get_by_role("button", name="Ask ARP").click()  # the header holds only the title since 2026-12-22, so the rail opens the Ask tab
     panel = page.get_by_role("complementary", name="Context")
+    panel.wait_for()
     assert panel.count() == 1
     assert page.get_by_label("Question").bounding_box()["y"] + 38 <= 900
     _open(page, "/#/argus")

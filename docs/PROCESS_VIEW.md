@@ -64,7 +64,7 @@ amounts) get a pointer instead of a guess.
 | **Client reporting** | Quarterly | Steward · Client program → Client policy → Reporting → Reports | A client report of house activity plus the points where the client's policy differed |
 | **Extract and score** | Per universe | Universe → Companies → Identify → Documents → Schema (custom only) → Extract → Review → Score (optional) → Template in Decision Studio (optional); Universe is the landing page (`#/argusUniverse`) and the next five are the Extraction screen's own tabs (`#/extraction/<step>`) | Every company resolved and documented, every figure cited and reviewed; tiers from a ratified template |
 | **XBRL facts** | Per universe | Universe → Fetch → Facts → Verify; Facts hands over to Verify by hand (dashed) | Every company routed to the SEC or ESEF index or marked `no_source` / `unrouted`; filed facts stored and checked against an extraction run |
-| **Monthly monitoring** | Monthly | Holdings Intake → Monitoring & Alerts → Dashboards → Steward · Monitoring | Every breach and controversy on a holding is an alert with an owner |
+| **Monthly monitoring** | Monthly | Load holdings → Alerts → Steward · Monitoring | Every breach and controversy on a holding is an alert with an owner |
 | **Climate transition review** | Annual, plus ad hoc before committees | Risk Monitoring → Transition Barriers → Transition Plan → Decision Studio → Steward · Selection → Reports | A tiered list of issuers to engage, each with a walk-vs-talk verdict and sector context |
 | **Launch a thematic product** | Per product idea | Emerging Themes → Taxonomy Library → Thematic Universe → Review Queue → Decision Studio → Index Construction → Reports | A ratified theme, a reviewed universe and an effective-dated index calibration |
 | **Research a strategy** | Per paper or idea | Strategy Replication → Decision Studio → Index Construction → Reports | Tested out of sample, compared with alternatives, and built as an index if it holds |
@@ -92,7 +92,7 @@ routing, and a CIK from the master counts like one on the row.
 **Data Hub · Feeds** (`#/feeds`, `GET /api/feeds`) lists every input feed (security master, portfolio holdings,
 index constituents, ESG data, news) with its data date, last load and whether it is behind: its latest good load
 is older than last month end, or nothing is loaded. It only reads the existing load records; loading stays on
-Holdings Intake and the Security Master screen. "Pull now" fetches from the API for API-fed holders, ESG and news
+the Load holdings page and the Security Master screen. "Pull now" fetches from the API for API-fed holders, ESG and news
 (`POST /api/feeds/esg/pull`, `POST /api/feeds/news/pull`). News articles are tied to issuers through the security
 master only (ISIN or LEI); an article it cannot match is stored without a company. The news and ESG vendors' formats
 are assumed until known.

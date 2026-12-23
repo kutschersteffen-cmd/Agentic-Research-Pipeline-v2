@@ -121,6 +121,8 @@ class JobManager:
 
     def finish_run(self, run_id: str, error: str | None = None) -> RunManifest:
         def fn(manifest: RunManifest) -> None:
+            if manifest.status == JobStatus.CANCELLED:  # `mark_cancelled` ended it while this call was in flight
+                return
             manifest.batch_wait = None  # nothing is waited on any more, even after a hard kill
             if error:
                 manifest.status = JobStatus.FAILED

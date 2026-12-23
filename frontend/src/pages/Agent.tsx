@@ -6,13 +6,14 @@ import { AskCard } from "../components/AskCards";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { PanelHost, PanelPortal } from "../components/PanelHost";
-import { EMPTY_DRAFT, PresentOptions, PresentStage, PresentStream, usePresent, type PresentDraft } from "../components/PresentThread";
+import { EMPTY_DRAFT, PresentOptions, usePresent, type PresentDraft } from "../components/PresentThread";
 import { RefinePicker, RefineStage, RefineStream, useRefine } from "../components/RefineThread";
 import { ScreenHead } from "../components/ScreenHead";
 import { readsOf, cleanQuestion, explorationSteps, sourcesOf, stepsOf, type Source, type Step } from "../features/agent/answer";
 import { Calculation, ChatView, Question, turnOfExploration, useExploration, type NextStep } from "../features/agent/ChatView";
 import { Composer } from "../features/agent/Composer";
 import { PlanRecord, Fold } from "../features/agent/PlanRecord";
+import { PresentRecord, presentSources, PresentView } from "../features/agent/PresentView";
 import { PlanView, planSteps, type PlanChange } from "../features/agent/PlanView";
 import { SourceView } from "../features/agent/SourceView";
 import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
@@ -171,7 +172,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const byHand = changed !== null && changing?.how === "hand";
   useFocusAfter(byHand, "agent-brief"); // the box was closed meanwhile
   const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
-  const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
+  const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.kind ?? "storyline"] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
   const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
   const loading = chatId !== null && threadId !== chatId;
@@ -290,7 +291,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : document === "rfp" ? <RfpAnswers projectId={rfpId(query.get("project") ?? undefined)} onOpen={(id) => onSearch(id === null ? "?mode=rfp" : `?mode=rfp&project=${id}`)} onSelection={setPageSel} />
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
-    : presentId !== null ? <PresentStream p={present} canEdit={canAsk} />
+    : presentId !== null ? <PresentView key={presentId} p={present} canEdit={canAsk} onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
     : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null ? changing!.how : null}
         onChanging={(how) => { setChanging(how ? { id: shownPlan.id, how } : null); if (how !== "hand") input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead" role="status">Loading the plan…</p>)
     : explorationId !== null ? (shownExploration ? (
@@ -339,10 +340,10 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, steps: [], earlier_reads: chat.streamReads }),
     { mark: "run", text: chat.streamStatus ?? "Write the answer" },
   ] : [{ mark: "run", text: "Read the question" }];
-  const sources = shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
+  const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
   const calculation = shownExploration ?? lastExploration;
   const steps = refineId !== null ? (refineId ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" /> : <p className="ag-lead">Pick a document to see it here.</p>)
-    : presentId !== null ? <PresentStage p={present} canEdit={canAsk} idPrefix="agent-stage" onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
+    : presentId !== null ? <PresentRecord p={present} canEdit={canAsk} onPick={() => { if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel(); }} />
     : document ? <p className="ag-lead">{document === "rfp" ? "Pick a question to see its answer here." : "Pick a presentation to see its slides here."}</p>
     : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
     : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
@@ -367,7 +368,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
         )}
       </>
     ) : <NoSteps />;
-  const ownStage = refineId !== null || presentId !== null;
+  const ownStage = refineId !== null;
   const selection = useMemo<PanelSelection>(() => {
     if (document && pageSel) return pageSel;
     const pane = (id: string, label: string) => ({ id, label, content: <PanelHost id={`agent-${id}`} className="ag-pane" /> });

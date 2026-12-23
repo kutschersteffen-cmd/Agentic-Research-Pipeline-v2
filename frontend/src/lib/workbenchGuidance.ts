@@ -13,11 +13,6 @@ const SCREEN_META: Record<string, string> = {
   "#/argus/desk": "grounded Q&A",
   "#/argus/docs": "parsed · raw PDFs",
   "#/argus/ledger": "company values",
-  "#/rdLab": "themes · candidates",
-  "#/rdLab/new": "scope · taxonomy",
-  "#/rdLab/match": "funnel · scoring",
-  "#/rdLab/graph": "supply-chain map",
-  "#/rdLab/radar": "emerging signals",
   "#/stewardship": "votes · engagements",
   "#/stewardship/review": "four-eyes queue",
   "#/stewardship/engagements": "dialogues · milestones",
@@ -28,7 +23,6 @@ const SCREEN_META: Record<string, string> = {
   "#/stewardiq/reporting": "disclosures · exports",
   "#/transition": "overview · pillars",
   "#/transition/drivers": "sector drivers",
-  "#/definitions": "schemas · rules",
   "#/data": "feeds · security master",
 };
 

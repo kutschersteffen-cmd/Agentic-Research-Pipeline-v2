@@ -150,20 +150,19 @@ def test_portfolios(walk):
         w.go("#/portfolios/portfolio_msci_world")
         return w.text()[:120]
 
-    @w.step("click a holding row")
+    @w.step("show the top holdings as a table")
     def _():
-        row = page.locator("main#main table tbody tr").first
-        name = row.inner_text().split("\n")[0]
-        row.click()
-        page.wait_for_timeout(2000)
-        return f'"{name}" -> {page.url.split("#")[1]}'
+        widget = page.get_by_role("region", name="Top holdings")
+        widget.get_by_role("button", name="Table").click()
+        name = widget.locator("tbody tr").first.inner_text().split("\n")[0]
+        return f'"{name}"'
 
     w.finish()
 
 
-def _seed_theme_run(taxonomy_id: str, names: list[str]) -> None:
-    """Theme Lab shows only stored runs, and the demo pack has none: store one per theme, as a finished run (no model call)."""
-    matches = [{"company_id": f"journey_{taxonomy_id}_{i}", "name": n, "exposure_estimate": "significant", "flagged_for_review": True}
+def _seed_theme_run(taxonomy_id: str, names: list[str], tag: int) -> None:
+    """Store a finished run of the theme that waits for decisions (no model call); the demo pack's own runs are decided by no journey."""
+    matches = [{"company_id": f"journey_{taxonomy_id}_{tag}_{i}", "name": n, "exposure_estimate": "significant", "flagged_for_review": True}
                for i, n in enumerate(names)]
     backend = Path(__file__).resolve().parents[3]
     subprocess.run([sys.executable, "scripts/e2e_theme_lab_seed.py", "--taxonomy-id", taxonomy_id, "--spec", "-"],
@@ -171,108 +170,81 @@ def _seed_theme_run(taxonomy_id: str, names: list[str]) -> None:
 
 
 def test_themelab(walk, tmp_path):
-    """Theme switch changes the issuers; upload -> Save -> reload shows it -> Save again keeps it; decision -> reload (F4-06, F4-07)."""
+    """Another theme shows its own companies; a decision survives a reload; a new theme goes from the form with an uploaded source to the approval (F4-06, F4-07)."""
     w = walk("themelab")
     page = w.page
     note = tmp_path / "authority-note.txt"
     note.write_text("Journey test authority note.\n")
-    state = {"a": "", "b": "", "pending": 0}
+    state: dict = {}
 
-    def issuers() -> str:
-        found = re.findall(r"(?:[A-Z][A-Za-z&.]+ ){1,3}(?:AG|SA|ASA|plc|Inc\.?|Corp\.?|SE|NV)\b", w.text())
-        return ", ".join(found[:6])
+    run_table = page.get_by_role("table", name="Run")  # the companies of earlier runs are in another table
 
-    def stored_sources() -> list[str]:
-        return [s.get("title", "") for s in api(f"/api/rd-lab/workspaces/{state['a']}").get("authority_sources", [])]
+    def companies() -> list[str]:
+        run_table.wait_for()
+        return sorted(run_table.locator("tbody tr td:first-child").all_inner_texts())
 
-    def save_draft():  # Save draft is an item of the Save / Publish menu
-        page.get_by_role("button", name="Save / Publish").click()
-        page.get_by_role("menuitem", name="Save draft").click()
+    def draft() -> dict:
+        return api(f"/api/theme-builder/themes/{state['draft']}")
 
-    def open_screen(screen: str):
-        """The address names the theme and the screen; on a phone `#/rdLab` alone shows the overview, not the Builder."""
-        w.go(f"#/rdLab?theme={state['a']}&screen={screen}")
-        page.wait_for_load_state("networkidle")  # the saved workspace arrives after the screen; a click before it is undone
-
-    def open_define():
-        open_screen("builder&step=1")
-
-    @w.step("open Theme Lab")
+    @w.step("open Themes & Radar")
     def _():
-        w.go("#/rdLab?screen=builder&step=1")  # Themes & Radar has no theme picker
-        select = page.get_by_label("Active theme")
-        state["a"] = select.input_value()
-        values = select.locator("option").evaluate_all("os => os.map(o => o.value)")
-        state["b"] = next(v for v in values if v and v != state["a"])
-        _seed_theme_run(state["a"], ["Journey Alpha AG", "Journey Beta SA"])
-        _seed_theme_run(state["b"], ["Journey Gamma plc", "Journey Delta ASA"])
+        approved = [t for t in api("/api/theme-builder/themes") if t["status"] == "approved"]
+        state["a"], state["b"] = [f"{t['taxonomy_id']}/{t['version']}" for t in approved[:2]]
+        _seed_theme_run(approved[0]["taxonomy_id"], ["Journey Alpha AG", "Journey Beta SA"], w.width)
+        _seed_theme_run(approved[1]["taxonomy_id"], ["Journey Gamma plc", "Journey Delta ASA"], w.width)
+        w.go("#/rdLab")
+        if w.phone:  # the phone starts on the list of screens
+            page.get_by_role("link", name="Themes & Radar").click()
+        page.get_by_role("table", name="Themes").get_by_role("link", name=approved[0]["name"]).first.wait_for()
+        return w.text()[:120]
+
+    @w.step("Companies lists the run of theme A, and of theme B its own")
+    def _():
+        w.go(f"#/rdLab/companies/{state['a']}")
+        assert companies() == ["Journey Alpha AG", "Journey Beta SA"]
+        w.go(f"#/rdLab/companies/{state['b']}")
+        run_table.get_by_text("Journey Gamma plc").wait_for()
+        assert companies() == ["Journey Delta ASA", "Journey Gamma plc"]
+
+    @w.step("decide a company; the decision is there after a reload")
+    def _():
+        run_table.get_by_role("button", name="Decide Journey Gamma plc").click()
+        page.get_by_role("button", name="It belongs").click()
+        run_table.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
         w.reload()
-        return f"active {state['a']}, other {state['b']}; {' | '.join(select.locator('option').all_inner_texts())}"
+        run_table.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
+        rows = api(f"/api/theme-builder/themes/{state['b']}/run")["rows"]
+        assert {r["name"]: r["status"] for r in rows} == {"Journey Gamma plc": "belongs", "Journey Delta ASA": "unclear"}, rows
 
-    @w.step("Review & Overrides shows the issuers of theme A's run")  # Builder step 3 lists the saved universe, the same for every theme
+    @w.step("describe a new theme with an uploaded source and build its graph", fresh=True)
     def _():
-        open_screen("review")
-        return issuers()
+        w.go("#/rdLab/graph/new")
+        page.get_by_label("Name", exact=True).fill(f"Journey theme {w.width}")
+        page.get_by_label("What is this theme about?").fill("Companies that make machines which split water.")
+        page.get_by_role("button", name="Upload PDF").click()
+        page.locator(".tb-drop input").set_input_files(str(note))
+        page.get_by_role("button", name="Add source").click()
+        page.get_by_label("Activity", exact=True).fill("Makes electrolysers")
+        page.get_by_role("button", name="Add activity").click()
+        page.get_by_role("button", name="Build the graph").click()
+        page.get_by_role("link", name="Next: Activities").wait_for(timeout=40_000)
+        state["draft"] = page.url.split("/graph/")[1]
+        assert [s["title"].startswith("authority-note") for s in draft()["sources"]] == [True], draft()["sources"]
+        return f"{draft()['boxes']} boxes"
 
-    @w.step("switch theme: the issuers follow")
+    @w.step("check every box, then submit the theme")
     def _():
-        select = page.get_by_label("Active theme")
-        before = issuers()
-        select.select_option(state["b"])
-        page.wait_for_timeout(2500)
-        after = issuers()
-        assert before != after, f"same issuers for {state['a']} and {state['b']}: {after}"
-        return after
-
-    @w.step("upload an authority file on theme A", fresh=True)
-    def _():
-        open_define()
-        page.get_by_label("Upload authority PDF").set_input_files(str(note))
-        page.get_by_text("authority-note").first.wait_for()
-        return w.text(".tl-pd-toast")
-
-    @w.step("Save Draft stores it")
-    def _():
-        with page.expect_response(lambda r: "/api/rd-lab/workspaces/" in r.url and r.request.method == "PUT") as put:
-            save_draft()
-        page.wait_for_timeout(1200)
-        assert put.value.status < 300, f"Save Draft answered {put.value.status}"
-        assert any("authority-note" in t for t in stored_sources()), f"not stored: {stored_sources()}"
-        return w.text(".tl-pd-toast")
-
-    @w.step("reload: the saved upload is shown")
-    def _():
+        page.get_by_role("link", name="Next: Activities").click()
+        for _ in range(draft()["boxes_open"]):
+            open_before = draft()["boxes_open"]
+            page.locator(".tb-box[data-open=true]").first.click()
+            page.get_by_role("button", name="Approve", exact=True).click()
+            page.get_by_text(re.compile(rf"^{open_before - 1} of ")).or_(page.get_by_text("Every box is checked.")).first.wait_for()
+        page.get_by_role("button", name="Submit theme").click()
+        page.get_by_text("Waiting for approval.").wait_for()
+        assert page.get_by_role("button", name="Approve theme").count() == 0, "the submitter could approve their own theme"
         w.reload()
-        open_define()
-        assert "authority-note" in w.text(), "the uploaded authority source is missing after the reload"
-        return "shown"
-
-    @w.step("Save Draft again keeps it")
-    def _():
-        save_draft()
-        page.wait_for_timeout(1500)
-        w.reload()
-        assert any("authority-note" in t for t in stored_sources()), f"the next Save Draft dropped the upload: {stored_sources()}"
-        return "kept"
-
-    @w.step("Review & Overrides: decide a row")
-    def _():
-        open_screen("review")
-        card = (re.search(r"([A-Z][A-Za-z ]+) Pending", w.text()) or ["", ""])[1].strip()
-        state["pending"] = int((re.search(r"Review Queue \((\d+) pending\)", w.text()) or [0, 0])[1])
-        page.get_by_placeholder(re.compile("Explain approval")).fill("Journey test: approve as cited.")
-        page.locator("main#main").get_by_role("button", name="Approve", exact=True).first.click()
-        page.wait_for_timeout(1500)
-        return f'approved "{card}" | {w.text(".tl-pd-toast")}'
-
-    @w.step("reload: the decision is kept")
-    def _():
-        w.reload()
-        open_screen("review")
-        text = w.text()
-        queue = re.search(r"Review Queue \((\d+) pending\)", text)
-        assert queue and int(queue[1]) < state["pending"], f'the queue is back to "{queue and queue[0]}" (was {state["pending"]} pending) after the reload: the approval was client-only'
-        return queue[0] if queue else text[:120]
+        assert draft()["status"] == "in_review"
 
     w.finish()
 

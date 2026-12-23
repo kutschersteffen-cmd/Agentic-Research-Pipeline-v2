@@ -4,6 +4,9 @@
    {
     "key": "00000000-0000-0000-0000-000000000001",
     "company_id": "00000000-0000-0000-0000-000000000001",
+    "universe_keys": [
+     "alpha"
+    ],
     "name": "Alpha Power",
     "sector": "Utilities",
     "country": "Germany",
@@ -29,6 +32,9 @@
    {
     "key": "00000000-0000-0000-0000-000000000002",
     "company_id": "00000000-0000-0000-0000-000000000002",
+    "universe_keys": [
+     "beta"
+    ],
     "name": "Beta Steel",
     "sector": "Materials",
     "country": "France",
@@ -54,6 +60,7 @@
    {
     "key": "cash",
     "company_id": null,
+    "universe_keys": [],
     "name": "Cash, funds and derivatives",
     "sector": "Cash and other",
     "country": "Not linked",
@@ -81,6 +88,9 @@
    {
     "key": "00000000-0000-0000-0000-000000000003",
     "company_id": "00000000-0000-0000-0000-000000000003",
+    "universe_keys": [
+     "gamma"
+    ],
     "name": "Gamma Soft",
     "sector": "Information Technology",
     "country": "United States",
@@ -106,6 +116,9 @@
    {
     "key": "00000000-0000-0000-0000-000000000001",
     "company_id": "00000000-0000-0000-0000-000000000001",
+    "universe_keys": [
+     "alpha"
+    ],
     "name": "Alpha Power",
     "sector": "Utilities",
     "country": "Germany",

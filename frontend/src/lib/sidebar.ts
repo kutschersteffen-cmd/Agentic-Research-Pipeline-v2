@@ -47,14 +47,17 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Theme Lab: three consolidated workbenches (Taxonomy Library, Authority, Dossiers, Universe & Drivers live as in-page tabs). */
+/** Theme Lab: the overview and the five steps from a theme graph to approved ratings (Steffen 2026-12-22). */
 export const RD_LAB_GROUPS: SidebarGroup[] = [
+  { title: "Workflow", links: [["#/rdLab", "Themes & Radar"]] },
   {
-    title: "Theme Lab",
+    title: "Theme Builder",
     links: [
-      ["#/rdLab", "Themes & Radar"],
-      ["#/rdLab/match", "Match & Universe"],
-      ["#/valueChain", "Value Chain & Drivers"],
+      ["#/rdLab/graph", "Theme Graph"],
+      ["#/rdLab/activities", "Activities"],
+      ["#/rdLab/schema", "Schema"],
+      ["#/rdLab/companies", "Companies"],
+      ["#/rdLab/results", "Results"],
     ],
   },
 ];
@@ -73,10 +76,10 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
     title: "Design Studio",
     links: [
       ["#/transition/reference", "Reference Library"],
-      ["#/transition/workbench", "Schema Workbench (new)"],
-      ["#/definitions/extraction", "Schemas & Indicators"],
+      ["#/transition/workbench", "Schema Workbench"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/plans", "Plan Assessments"],
+      ["#/transition/benchmarks", "Benchmarks"],
     ],
   },
 ];
@@ -125,12 +128,11 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "run", "runs", "inspector", "review", "run-review", "projects"]);
 
-/** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
+/** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
   if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
-  if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

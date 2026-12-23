@@ -183,6 +183,16 @@ def test_universe_maps_registry_ids_and_reports_the_ones_without_a_universe_id(a
     assert (none.status_code, none.json()["detail"]) == (422, "None of these companies has a universe id.")
 
 
+def test_a_company_that_the_registry_does_not_know_is_sent_by_its_universe_id(api, world, monkeypatch):
+    _house(monkeypatch, "comp_a", "comp_b")
+    monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: {"path": f"/u/{name}", "company_count": len(refs)})
+    ids = [world["a"], "comp_b", "comp_nope"]
+    saved = api.post(f"{URL}/universe", json={"company_ids": ids, "name": "mine"}).json()
+    assert (saved["company_count"], saved["skipped"]) == (2, ["comp_nope"])
+    sent = api.post(f"{URL}/handoff", json={"company_ids": ids, "programme_name": "By universe id"}).json()
+    assert (sent["added"], sent["skipped"]) == (["comp_a", "comp_b"], ["comp_nope"])
+
+
 def test_handoff_proposes_members_once_and_reports_the_rest(api, world, monkeypatch):
     _house(monkeypatch, "comp_a", "comp_b")
     stray = "00000000-0000-0000-0000-000000000001"

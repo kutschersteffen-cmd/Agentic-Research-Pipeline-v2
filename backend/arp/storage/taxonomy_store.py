@@ -28,6 +28,10 @@ class TaxonomyVersionConflict(NotConfigured):
     the right response."""
 
 
+class VersionExists(ValueError):
+    """The version that a new one should follow is not the latest."""
+
+
 class TaxonomyStore:
     """Persistence for the taxonomy library in Postgres `app_documents`, enforcing version immutability via
     `put_if_absent` / `ON CONFLICT DO NOTHING`."""
@@ -83,9 +87,11 @@ class TaxonomyStore:
         theme: ThemeDefinition,
         derivation_method: DerivationMethod | None,
         source_notes: str = "",
+        after: int | None = None,
     ) -> Taxonomy:
         """Appends a new version based on whatever is currently latest.
         `derivation_method=None` keeps the latest version's method (read under the same lock).
+        `after` refuses with `VersionExists` when that version is not the latest any more.
 
         The whole read-current-then-write-next cycle is locked, so two
         concurrent edits produce v2 and v3 rather than both writing v2 and
@@ -98,6 +104,8 @@ class TaxonomyStore:
                 current = self.get(taxonomy_id)
                 if current is None:
                     raise ValueError(f"Unknown taxonomy_id: {taxonomy_id}")
+                if after is not None and current.version != after:
+                    raise VersionExists(f"{taxonomy_id} v{after} has a newer version already")
                 updated = Taxonomy(
                     taxonomy_id=taxonomy_id,
                     name=current.name,
@@ -155,6 +163,31 @@ class TaxonomyStore:
                 latest.append(taxonomy)
         return latest
 
+    def all_versions(self) -> list[Taxonomy]:
+        """Every readable version of every taxonomy, in one read."""
+        versions = []
+        for _, payload in self._versions_repo.list_items():
+            try:
+                versions.append(Taxonomy.model_validate(payload))
+            except ValueError as exc:
+                if OLD_FORMAT_MESSAGE in str(exc):
+                    raise
+        return sorted(versions, key=lambda t: (t.taxonomy_id, t.version))
+
+    def replace_draft(self, taxonomy_id: str, version: int, name: str, theme: ThemeDefinition) -> Taxonomy:
+        """Rewrites a draft version in place (the Theme Builder edits one draft until it is approved). A ratified version never changes."""
+
+        def updater(stored: dict | None) -> dict:
+            if stored is None:
+                raise ValueError(f"Unknown taxonomy_id/version: {taxonomy_id} v{version}")
+            draft = Taxonomy.model_validate(stored)
+            if draft.status == TaxonomyStatus.RATIFIED:
+                raise ValueError(f"{taxonomy_id} v{version} is ratified and cannot change")
+            return draft.model_copy(update={"name": name, "theme": theme}).model_dump(mode="json")
+
+        with self.lock(taxonomy_id):
+            return Taxonomy.model_validate(self._versions_repo.update(self._version_key(taxonomy_id, version), updater))
+
     def ratify(self, taxonomy_id: str, version: int, ratified_by: str) -> Taxonomy:
         """Marks a specific version as ratified in place -- this is a status
         change on an already-existing, already-immutable version record,
@@ -167,7 +200,7 @@ class TaxonomyStore:
             ratified = taxonomy.model_copy(
                 update={"status": TaxonomyStatus.RATIFIED, "ratified_by": ratified_by, "ratified_at": now_iso()}
             )
-            # The one write in this store that legitimately replaces an existing version record.
+            # Besides `replace_draft`, the one write that replaces an existing version record.
             self._versions_repo.put(self._version_key(taxonomy_id, version), ratified.model_dump(mode="json"))
         return ratified
 

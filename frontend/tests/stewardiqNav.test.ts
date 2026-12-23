@@ -68,7 +68,7 @@ test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7
 
 test("the Client overlay addresses land on Policy and backtest, whatever follows (slice 5, AC-75)", () => {
   for (const from of ["#/stewardship/mandates", "#/stewardiq/overlay", "#/stewardship/mandates/nordic", "#/stewardiq/overlay/nordic"])
-    assert.equal(redirectHash(from), "#/proxybeacon/policy", from);
+    assert.equal(redirectHash(from), "#/proxybeacon/policy?view=guidelines", from);
   assert.ok(!steward.screens.some(([h]) => h.includes("mandates")) && !STAGE_IDS.has("mandates"));
 });
 
