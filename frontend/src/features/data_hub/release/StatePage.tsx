@@ -9,7 +9,7 @@ import { approveGoingBack, askToGoBack, compareQuery, neverGoesBack, refusalOf, 
 import { dayText } from "./format";
 import { HubPage, NotRead, Section } from "./parts";
 import { ReasonPanel } from "./ReasonPanel";
-import { StateComparison, newestBefore } from "./StateComparison";
+import { StateComparison, datesBefore } from "./StateComparison";
 
 /** `#/release/states/<id>`: one released state, and the way back to the one before it. */
 export function StatePage({ id }: { id: string }) {
@@ -28,7 +28,7 @@ function useDateBefore(id: string): string {
   const states = useQuery(statesQuery).data ?? [];
   const compared = useQuery(compareQuery(id)).data;
   const before = states[states.findIndex((state) => state.state_id === id) + 1];
-  const day = before?.as_of ?? (compared ? newestBefore(compared) : null);
+  const day = before?.as_of ?? (compared && datesBefore(compared)[0]);
   return day ? dayText(day) : "the state before";
 }
 

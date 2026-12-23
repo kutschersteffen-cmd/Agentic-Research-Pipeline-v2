@@ -7,7 +7,7 @@ import { compareQuery, exportPositions, positionsPage, refusalOf, type HubState,
 import { dayText, percent } from "./format";
 import { HubPage, NotRead } from "./parts";
 import { useShownState } from "./useShownState";
-import { newestBefore } from "./StateComparison";
+import { datesBefore } from "./StateComparison";
 
 const KINDS: Record<PositionKind, string> = { new: "New", sold: "Sold", changed: "Changed" };
 const SEARCH_DELAY_MS = 250;
@@ -45,7 +45,7 @@ function Positions({ state }: { state: HubState }) {
   });
   const rows = list.data?.pages.flatMap((page) => page.rows) ?? [];
   const total = list.data?.pages[0].total ?? 0;
-  const before = comparison && newestBefore(comparison);
+  const [before, ...otherDates] = comparison ? datesBefore(comparison) : [];
   return (
     <>
       <div className="pf-filters">
@@ -71,9 +71,9 @@ function Positions({ state }: { state: HubState }) {
         <>
           <p className="muted" role="status">{total === 0 ? "No position matches." : `${formatCount(rows.length)} of ${formatCount(total)} positions`}</p>
           {total > 0 && (
-            <div className="table-wrap scroll-page" aria-busy={list.isPlaceholderData}>
+            <div className="table-wrap scroll-page dr-positions" aria-busy={list.isPlaceholderData}>
               <table className="data-table pf-table pf-figures">
-                <thead><tr><th>Company</th><th>Portfolio</th><th className="r">{before ? dayText(before) : "Before"}</th><th className="r">{dayText(state.as_of)}</th><th>Change</th></tr></thead>
+                <thead><tr><th>Company</th><th>Portfolio</th><th className="r">{before && otherDates.length === 0 ? dayText(before) : "Before"}</th><th className="r">{dayText(state.as_of)}</th><th>Change</th></tr></thead>
                 <tbody>
                   {rows.map((row, i) => (
                     <tr key={`${row.portfolio}/${row.company}/${i}`}><td>{row.company}</td><td>{row.portfolio}</td><td className="r">{percent(row.before_pct)}</td><td className="r">{percent(row.now_pct)}</td><td>{KINDS[row.kind]}</td></tr>

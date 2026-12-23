@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess } from "../portfolios/queries";
+import { useListSearch } from "../../../lib/useListSearch";
+import type { S } from "../../../types";
 import { WorkButton } from "../../../components/WorkButton";
 
 /** The frame of every Release page: the fixed bar with only the title, then the page. */
@@ -18,6 +20,24 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
       <div className="dr-head"><h2>{title}</h2>{aside}</div>
       {children}
     </section>
+  );
+}
+
+/** Points as a list in a scroll window, a long one with a search; `actions` stand at the end of a row. */
+export function PointList({ points, actions }: { points: S["HubPoint"][]; actions?: (point: S["HubPoint"]) => ReactNode }) {
+  const { shown, search } = useListSearch(points, (point) => `${point.title} ${point.detail}`, "Search points");
+  return (
+    <>
+      {search}
+      <ul className="dr-list scroll-box">
+        {shown.map((point) => (
+          <li key={point.point_id} data-needs-you={!!actions || undefined}>
+            <span>{point.title}{point.detail && <small>{point.detail}</small>}</span>
+            {actions?.(point)}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

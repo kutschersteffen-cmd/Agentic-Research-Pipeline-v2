@@ -6,7 +6,7 @@ import type { S } from "../../../types";
 import { formatCount, formatVolume } from "../portfolios/format";
 import { compareQuery, type HubState } from "./api";
 import { change, dayText, difference } from "./format";
-import { NotRead, Section } from "./parts";
+import { NotRead, PointList, Section } from "./parts";
 
 type Comparison = S["StateComparison"];
 
@@ -15,12 +15,13 @@ type Comparison = S["StateComparison"];
 export function StateComparison({ state, preview = false }: { state: HubState; preview?: boolean }) {
   const query = useQuery(compareQuery(state.state_id));
   if (!query.data) return <NotRead read={query} failed="The comparison could not be loaded. Nothing has changed." />;
+  const [before, ...otherDates] = datesBefore(query.data);
   const { positions, companies, esg_companies, accepted, undecided, checks } = query.data;
   return (
     <>
       <KeyFigures
         figures={[
-          { label: "Data as of", value: dayText(state.as_of), note: dateBefore(query.data) },
+          { label: "Data as of", value: dayText(state.as_of), note: before && (otherDates.length ? "was on several dates" : `was ${dayText(before)}`) },
           { label: "Positions", value: formatCount(positions.now), note: difference(positions) },
           { label: "Companies held", value: formatCount(companies.now), note: difference(companies) },
           { label: "With ESG data", value: formatCount(esg_companies.now), note: difference(esg_companies) },
@@ -50,21 +51,16 @@ export function StateComparison({ state, preview = false }: { state: HubState; p
       )}
       {undecided.length > 0 && (
         <Section title="Still undecided">
-          <ul className="dr-list">{undecided.map((point) => <li key={point.point_id}><span>{point.title}{point.detail && <small>{point.detail}</small>}</span></li>)}</ul>
+          <PointList points={undecided} />
         </Section>
       )}
     </>
   );
 }
 
-/** The newest date the portfolios had before; nothing when there were none. */
-export function newestBefore({ portfolios }: Pick<Comparison, "portfolios">): string | null {
-  return portfolios.reduce<string | null>((newest, { as_of_before: day }) => (day && (!newest || day > newest) ? day : newest), null);
-}
-function dateBefore(comparison: Comparison): string | undefined {
-  const day = newestBefore(comparison);
-  return day ? `was ${dayText(day)}` : undefined;
-}
+/** The dates the portfolios had before, newest first, each once. */
+export const datesBefore = ({ portfolios }: Pick<Comparison, "portfolios">): string[] =>
+  [...new Set(portfolios.flatMap((p) => p.as_of_before ?? []))].sort().reverse();
 
 function Portfolios({ stateId, comparison, preview }: { stateId: string; comparison: Comparison; preview: boolean }) {
   const { portfolios, position_counts: counts } = comparison;

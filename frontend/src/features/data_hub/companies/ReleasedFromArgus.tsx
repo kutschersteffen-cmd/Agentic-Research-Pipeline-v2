@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { reviewHref } from "../../../lib/argusFlow";
 import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
+import { lacksHoldingsAccess } from "../portfolios/queries";
 import { releasedValuesQuery } from "../release/api";
 import type { OpenSource } from "./CompanyPage";
 import { valueText } from "./ledgerFormat";
@@ -17,7 +18,7 @@ export function ReleasedFromArgus({ company, name, openSource }: { company: stri
   const query = useQuery(releasedValuesQuery({ company }));
   const values = query.data ?? [];
   const { shown, search } = useListSearch(values, (v) => `${v.project} ${v.field} ${v.year}`, "Search released values");
-  if (!query.isError && values.length === 0) return null;
+  if (lacksHoldingsAccess(query.error) || (!query.isError && values.length === 0)) return null;
   return (
     <section className="wb-section" aria-label="Released from Argus">
       <h2>Released from Argus</h2>
@@ -25,7 +26,7 @@ export function ReleasedFromArgus({ company, name, openSource }: { company: stri
         <>
           {search}
           <div className="table-wrap">
-            <table className="data-table pf-table pf-figures">
+            <table className="data-table pf-table pf-figures released-table">
               <thead><tr><th>Field</th><th>Project</th><th>Year</th><th className="r">Value</th><th className="r">Page</th></tr></thead>
               <tbody>
                 {shown.map((v) => (

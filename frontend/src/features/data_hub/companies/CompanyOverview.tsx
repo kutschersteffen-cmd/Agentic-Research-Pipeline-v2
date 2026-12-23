@@ -12,7 +12,8 @@ import { useCompanyRatings, useGaps, useHolders, useLedgerTab, useRiskFactors, u
 import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
 import type { OpenFact } from "./Marks";
 import { filingText, industryOf, risksByTheme, valueText, weightText } from "./ledgerFormat";
-import { HoldingsLine } from "./HoldingsLine";
+import { dayText } from "../release/format";
+import { HoldingsLine, sharedDate } from "./HoldingsLine";
 import { ReleasedFromArgus } from "./ReleasedFromArgus";
 import { useFactTrail } from "./useFactTrail";
 import "./companyOverview.css";
@@ -105,7 +106,13 @@ function HeldIn({ company }: { company: string }) {
   const { holders, error } = useHolders(company);
   if (error) return <Section title="Held in"><p className="error-text">The portfolios could not be loaded.</p></Section>;
   if (!holders.length) return null;
-  return <Section title="Held in"><HoldingsLine holders={holders} /><Facts counts rows={holders.map((h) => [h.name, weightText(h.weight_pct)])} /></Section>;
+  const oneDate = sharedDate(holders) !== null;
+  return (
+    <Section title="Held in">
+      <HoldingsLine holders={holders} />
+      <Facts counts rows={holders.map((h) => [h.name, oneDate || !h.as_of_date ? weightText(h.weight_pct) : `${weightText(h.weight_pct)}, ${dayText(h.as_of_date)}`])} />
+    </Section>
+  );
 }
 
 /** The Overview tab (spec company-page, slice 1): the company on one page, key figures first. A stored figure opens its source in the panel. */

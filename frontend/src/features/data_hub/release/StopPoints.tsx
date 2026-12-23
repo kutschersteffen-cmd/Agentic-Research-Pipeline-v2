@@ -1,5 +1,6 @@
 import type { S } from "../../../types";
 import type { HubState } from "./api";
+import { PointList } from "./parts";
 
 type Point = S["HubPoint"];
 
@@ -19,14 +20,9 @@ export function StopPoints({ points, state, mayPrepare }: { points: Point[]; sta
   return (
     <section className="wb-section" aria-label="What stops the release">
       <h2>{points.length === 1 ? "1 point stops the release" : `${points.length} points stop the release`}</h2>
-      <ul className="dr-list">
-        {points.map((point) => (
-          <li key={point.point_id} data-needs-you={mayPrepare || undefined}>
-            <span>{point.title}{point.detail && <small>{point.detail}</small>}</span>
-            {mayPrepare && <span className="wg-actions">{solutionsOf(point, state).map(([label, href]) => <a key={label} className="button-link secondary" href={href}>{label}</a>)}</span>}
-          </li>
-        ))}
-      </ul>
+      <PointList points={points} actions={mayPrepare ? (point) => (
+        <span className="wg-actions">{solutionsOf(point, state).map(([label, href]) => <a key={label} className="button-link secondary" href={href}>{label}</a>)}</span>
+      ) : undefined} />
     </section>
   );
 }

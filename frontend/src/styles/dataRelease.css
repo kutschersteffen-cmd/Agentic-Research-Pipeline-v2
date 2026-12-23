@@ -40,3 +40,12 @@
 .dr-bar { display: block; width: calc(50% * var(--share)); height: 8px; margin-left: 50%; background: var(--cat-1); }
 .dr-bar[data-down] { margin-left: calc(50% - 50% * var(--share)); background: var(--cat-2); }
 @media (max-width: 720px) { .wb-page.dr-page .dr-bar-cell { display: none; } }
+
+/* Several lists stand under one another; the positions stand alone and fill what the filters leave of the window. */
+.dr-page .dr-list { --scroll-h: 380px; }
+.dr-page .dr-positions { --scroll-h: max(360px, calc(100dvh - 300px)); }
+@media (max-width: 760px) {
+  .wb-page.pf-page.dr-page .key-figures { gap: 8px 16px; }
+  .wb-page.dr-page .dr-positions :is(th, td) { padding-inline: 4px; }
+  .wb-page.dr-page .dr-positions :is(th, td:nth-child(-n+2)) { min-width: 0; white-space: normal; }
+}

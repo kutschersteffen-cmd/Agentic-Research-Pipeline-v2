@@ -17,12 +17,13 @@ export const difference = ({ before, now }: S["BeforeNow"]) => (now === before ?
 
 type ReleasedState = Pick<HubState, "as_of" | "released_at" | "released_by"> & { loads: Pick<S["HubLoad"], "feed" | "source_id" | "as_of" | "status">[] };
 
-/** `Holdings of 30 Nov 2026, released 22 Dec 2026 by A. Keller`. The release is the newest one that brought these holdings of one of
- * the portfolios (any portfolio without a list); holdings older than the first release have none. */
+/** `Holdings of 30 Nov 2026, released 22 Dec 2026 by A. Keller`. A release is named only when it brought these holdings of every one of
+ * the portfolios (without a list: of any portfolio); holdings older than the first release have none. */
 export function holdingsText(states: ReleasedState[], asOf: string, portfolios?: string[]): string {
-  const brought = states.find((state) => state.loads.some((load) =>
-    load.feed === "holdings" && load.as_of === asOf && (load.status === "in_use" || load.status === "earlier") && (!portfolios || portfolios.includes(load.source_id))));
+  const broughtBy = (portfolio?: string) => states.find((state) => state.loads.some((load) =>
+    load.feed === "holdings" && load.as_of === asOf && (load.status === "in_use" || load.status === "earlier") && (!portfolio || load.source_id === portfolio)));
+  const [release, ...others] = portfolios ? portfolios.map(broughtBy) : [broughtBy()];
   const what = `Holdings of ${dayText(asOf)}`;
-  if (!brought?.released_at) return what;
-  return `${what}, released ${dateText(brought.released_at)}${brought.released_by ? ` by ${brought.released_by}` : ""}`;
+  if (!release?.released_at || others.some((other) => other !== release)) return what;
+  return `${what}, released ${dateText(release.released_at)}${release.released_by ? ` by ${release.released_by}` : ""}`;
 }

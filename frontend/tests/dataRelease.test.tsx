@@ -206,6 +206,25 @@ describe("New state", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/^Needs holdings access\./);
   });
 
+  it("puts a search over a long list of points", async () => {
+    hub.points = Array.from({ length: 12 }, (_, i) => ({ ...UNMATCHED, point_id: `unmatched:${i}`, title: `Security ${i + 1} has no company` }));
+    open();
+    await heading("12 points stop the release");
+    fireEvent.change(screen.getByLabelText("Search points"), { target: { value: "security 12" } });
+    expect(screen.getAllByText(/^Security/).map((e) => e.textContent)).toEqual(["Security 12 has no company"]);
+  });
+
+  it("names no single date before when the portfolios had several", async () => {
+    const [one, two] = COMPARISON.portfolios;
+    COMPARISON.portfolios = [one, { ...two, as_of_before: "2026-11-12" }];
+    open();
+    expect(await screen.findByText("was on several dates")).toBeTruthy();
+    cleanup();
+    open("positions");
+    expect(await screen.findByRole("columnheader", { name: "Before" })).toBeTruthy();
+    COMPARISON.portfolios = [one, two];
+  });
+
   it("offers to read a failed page again", async () => {
     refusals["/state"] = "500: down";
     open();
@@ -332,11 +351,17 @@ describe("data as of", () => {
     expect(holdingsText([{ ...released, released_by: null }], "2026-11-30")).toBe("Holdings of 30 Nov 2026, released 22 Dec 2026");
   });
 
-  it("stands above the portfolios that hold a company, with the newest date", async () => {
+  it("stands above the portfolios that hold a company when they share one date", async () => {
     states = [RELEASED];
-    const holder = (holder_id: string, as_of_date: string) => ({ holder_id, as_of_date, kind: "portfolio", name: holder_id, weight_pct: 1 });
-    show(<HoldingsLine holders={[holder("P2", "2026-10-31"), holder("P1", "2026-11-30")] as Parameters<typeof HoldingsLine>[0]["holders"]} />);
+    const line = (...holders: [string, string][]) => show(<HoldingsLine holders={holders.map(([holder_id, as_of_date]) => ({ holder_id, as_of_date, kind: "portfolio", name: holder_id, weight_pct: 1 })) as Parameters<typeof HoldingsLine>[0]["holders"]} />);
+    line(["P1", "2026-11-30"]);
     expect(await screen.findByText("Holdings of 30 Nov 2026, released 22 Dec 2026 by A. Keller")).toBeTruthy();
+    cleanup();
+    line(["P1", "2026-11-30"], ["P2", "2026-11-30"]); // the release did not bring P2
+    expect(await screen.findByText("Holdings of 30 Nov 2026")).toBeTruthy();
+    cleanup();
+    line(["P2", "2026-10-31"], ["P1", "2026-11-30"]);
+    expect(screen.queryByText(/^Holdings of/)).toBeNull();
   });
 });
 
