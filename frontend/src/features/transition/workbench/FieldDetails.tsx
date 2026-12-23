@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { FieldDefinition } from "../../../types";
 import { docTypesOf, docTypesText, TYPE_NAMES } from "./fieldForm";
 
-function Entry({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+/** One line of a details list: what it is, and its content. */
+export function Entry({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return <div className={wide ? "swb-wide" : undefined}><dt>{label}</dt><dd>{children}</dd></div>;
 }
 

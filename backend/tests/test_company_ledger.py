@@ -130,7 +130,7 @@ def test_head_of_the_profile_tab(ledger_fixture):  # AC-96
     assert (head["revenue"]["value"], head["capex_pct"], head["latest_filing"]["doc_type"]) == (1000, 10.0, "10-K")
     assert head["ticker"] == "AAA" and head["parent"] is None
     assert {i["scheme"] for i in head["identifiers"]} >= {"ISIN", "TICKER", "CIK"}
-    assert body["content"] == {"risks": [], "risk_count": 0, "concentration": {"top_segment": None}}
+    assert body["content"] == {"risks": [], "risk_count": 0, "concentration": {"top_segment": None}, "description": None, "employees": None}
 
 
 def test_unknown_company_and_tab(ledger_fixture):  # AC-97, AC-98
@@ -163,7 +163,7 @@ def test_activities_tab(ledger_fixture):  # AC-100
 def test_segments_tab(ledger_fixture):  # AC-101
     content = _tab(ledger_fixture, DELTA, "segments")
     assert content["fy"] == 2025
-    assert content["axes"] == [{"axis": "segment", "items": [
+    assert content["axes"] == [{"axis": "segment", "fy": 2025, "items": [
         {"name": "Grid", "value": 300, "share_pct": 75.0}, {"name": "Drives", "value": 100, "share_pct": 25.0}]}]
     assert _tab(ledger_fixture, ALPHA, "segments") == {"fy": None, "axes": []}
 

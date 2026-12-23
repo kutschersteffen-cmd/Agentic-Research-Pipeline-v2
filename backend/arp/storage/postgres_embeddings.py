@@ -45,5 +45,5 @@ class PgVectorEmbeddingsStore:
         ]
         # An embedding is a pure function of the chunk text, so a row another field stored first is the same row.
         with self._Session(self._engine) as session:
-            session.execute(insert(ChunkEmbeddingModel).values(rows).on_conflict_do_nothing())
+            session.execute(insert(ChunkEmbeddingModel).on_conflict_do_nothing(), rows)
             session.commit()

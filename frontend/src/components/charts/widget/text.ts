@@ -13,14 +13,21 @@ export function cut(text: string, max: number): string {
   return `${kept.trim()}…`;
 }
 
-/** The text on one line, or on two when it is too long, each cut to `max`. */
-export function twoLines(text: string, max: number): string[] {
-  if (textWidth(text) <= max) return [text];
-  const words = text.split(" ");
-  let n = 1;
-  while (n < words.length && textWidth(words.slice(0, n + 1).join(" ")) <= max) n += 1;
-  return [words.slice(0, n).join(" "), words.slice(n).join(" ")].filter(Boolean).map((line) => cut(line, max));
+/** The text on as few lines as it needs, at most `most`; what does not fit is cut at the end of the last one. */
+export function wrapped(text: string, max: number, most: number): string[] {
+  const lines: string[] = [];
+  let words = text.split(/\s+/).filter(Boolean);
+  while (words.length && lines.length < most) {
+    let n = lines.length === most - 1 ? words.length : 1;
+    if (n === 1) while (n < words.length && textWidth(words.slice(0, n + 1).join(" ")) <= max) n += 1;
+    lines.push(cut(words.slice(0, n).join(" "), max));
+    words = words.slice(n);
+  }
+  return lines;
 }
+
+/** The text on one line, or on two when it is too long, each cut to `max`. */
+export const twoLines = (text: string, max: number): string[] => (textWidth(text) <= max ? [text] : wrapped(text, max, 2));
 
 export const isCut = (text: string, max: number) => twoLines(text, max).some((line) => line.endsWith("…"));
 

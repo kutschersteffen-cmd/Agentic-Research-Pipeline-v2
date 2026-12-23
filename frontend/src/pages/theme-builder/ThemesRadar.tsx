@@ -1,0 +1,67 @@
+import { errorDetail } from "../../lib/themeLayers";
+import { flaggedFirst } from "../../lib/themeLab";
+import { useRadar } from "../../lib/useRadar";
+import { ScreenHead } from "../../components/ScreenHead";
+import { graphHref, stepHref } from "./address";
+import { Failure, Loading, Section, StatusPill } from "./parts";
+import { refOf, useThemes, type ThemeState } from "./themeApi";
+
+/** A theme's name with its version, where the list holds more than one of it. */
+const nameIn = (themes: ThemeState[], t: ThemeState) => (themes.filter((x) => x.taxonomy_id === t.taxonomy_id).length > 1 ? `${t.name}, version ${t.version}` : t.name);
+
+/** Themes & Radar: every theme with its next step, and the signals a new theme can start from. */
+export function ThemesRadar() {
+  const themes = useThemes();
+  const radar = useRadar();
+  const signals = flaggedFirst(radar.data?.themes ?? []);
+  return (
+    <div className="tb-page">
+      <ScreenHead
+        title="Themes & Radar"
+        lead="Open a theme by its name. ARP takes you to the step that is next. An approved theme opens at Companies."
+        aside={<a className="button-link" href={graphHref("choose")}>New theme</a>}
+      />
+      <Section title="Themes">
+        <Failure of={themes.error} />
+        {themes.isPending && <Loading />}
+        {themes.data?.length === 0 && <p className="muted">No themes yet. New theme starts the first one.</p>}
+        {!!themes.data?.length && (
+          <div className="tb-table-wrap">
+            <table className="tb-table" aria-label="Themes">
+              <thead><tr><th>Theme</th><th className="tb-w-status">Status</th><th className="tb-w-next">Next step</th></tr></thead>
+              <tbody>
+                {themes.data.map((t) => (
+                  <tr key={`${t.taxonomy_id}/${t.version}`}>
+                    <td><a href={stepHref(t.next_step, refOf(t))}>{nameIn(themes.data, t)}</a></td>
+                    <td><StatusPill theme={t} /></td>
+                    <td className={t.new_filings ? "tb-warn" : undefined}>{t.next_text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+      <Section title="Emerging radar signals" actions={<a className="button-link secondary" href="#/emergingThemes">Schedules &amp; Signal Health</a>}>
+        {radar.isError && <p className="tb-failure" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>}
+        {radar.data && signals.length === 0 && <p className="muted">No signals yet. Start a radar scan under Schedules &amp; Signal Health.</p>}
+        {signals.length > 0 && (
+          <div className="tb-table-wrap">
+            <table className="tb-table" aria-label="Emerging radar signals">
+              <thead><tr><th>Signal</th><th className="tb-w-number">Burst</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
+              <tbody>
+                {signals.map((s) => (
+                  <tr key={s.radar_id}>
+                    <td>{s.label}</td>
+                    <td className="tb-number">{Number.isFinite(s.burst) ? `+${s.burst.toFixed(1)}σ` : "new"}</td>
+                    <td><a className="button-link secondary" href={graphHref("choose", { signal: s.radar_id })} aria-label={`New theme from ${s.label}`}>New theme</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}

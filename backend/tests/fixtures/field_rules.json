@@ -1,0 +1,34 @@
+{
+ "schema": {"name": "Rules", "fields": [
+  {"field_id": "total", "name": "Total capex", "description": "Total capex", "data_type": "currency_amount", "unit": "EUR millions", "extraction_instructions": "Find it.", "check_config": {"sum_of": ["green", "other"], "sum_tolerance": 0.02, "min_value": 0, "non_negative": true}, "during_extraction": ["sum_of"]},
+  {"field_id": "green", "name": "Green capex", "description": "Green capex", "data_type": "currency_amount", "unit": "EUR millions", "extraction_instructions": "Find it.", "check_config": {"le_of": ["total", "budget"], "part_of": "total"}, "during_extraction": ["le_of:total", "rule:r1"], "rules": [{"rule_id": "r1", "kind": "requires", "field": "total"}, {"rule_id": "r2", "kind": "threshold", "conditions": [{"field": "share", "op": ">=", "value": 12.5}]}]},
+  {"field_id": "other", "name": "Other capex", "description": "Other capex", "data_type": "currency_amount", "unit": "EUR millions", "extraction_instructions": "Find it.", "check_config": {"max_value": 1500.5}},
+  {"field_id": "budget", "name": "Capex budget", "description": "Capex budget", "data_type": "currency_amount", "unit": "EUR millions", "extraction_instructions": "Find it."},
+  {"field_id": "share", "name": "Green share", "description": "Green share", "data_type": "percentage", "unit": null, "extraction_instructions": "Find it.", "check_config": {"min_value": 0, "max_value": 100, "ratio_of": ["green", "total"]}},
+  {"field_id": "s1", "name": "Share of wind", "description": "Share of wind", "data_type": "percentage", "unit": "%", "extraction_instructions": "Find it.", "check_config": {}},
+  {"field_id": "s2", "name": "Share of solar", "description": "Share of solar", "data_type": "percentage", "unit": "%", "extraction_instructions": "Find it.", "check_config": {"sum_of": ["s1"], "sum_target": 100}},
+  {"field_id": "s3", "name": "Share of gas", "description": "Share of gas", "data_type": "percentage", "unit": "%", "extraction_instructions": "Find it.", "check_config": {"sum_of": ["s1", "s2"], "sum_target_field": "share", "max_value": 40}},
+  {"field_id": "sites", "name": "Sites", "description": "Sites", "data_type": "number", "unit": "", "extraction_instructions": "Find it.", "check_config": {"min_value": 1}},
+  {"field_id": "nz", "name": "Net-zero target", "description": "Net-zero target", "data_type": "boolean", "unit": null, "extraction_instructions": "Find it.", "rules": [{"rule_id": "r3", "kind": "requires", "when": true, "field": "sites"}, {"rule_id": "r4", "kind": "requires", "when": true, "field": "plan", "equals": true}]},
+  {"field_id": "plan", "name": "Transition plan", "description": "Transition plan", "data_type": "boolean", "unit": null, "extraction_instructions": "Find it."}
+ ]},
+ "rules": [
+  {"key": "sum_of", "field_id": "total", "sentence": "Green capex + Other capex add up to Total capex", "reads": ["green", "other"], "during": true},
+  {"key": "range", "field_id": "total", "sentence": "Total capex is at least 0 EUR millions", "reads": [], "during": false},
+  {"key": "non_negative", "field_id": "total", "sentence": "Total capex is not negative", "reads": [], "during": false},
+  {"key": "le_of:total", "field_id": "green", "sentence": "Green capex is not larger than Total capex", "reads": ["total"], "during": true},
+  {"key": "le_of:budget", "field_id": "green", "sentence": "Green capex is not larger than Capex budget", "reads": ["budget"], "during": false},
+  {"key": "part_of", "field_id": "green", "sentence": "Green capex is not larger than Total capex", "reads": ["total"], "during": false},
+  {"key": "rule:r1", "field_id": "green", "sentence": "Green capex needs Total capex", "reads": ["total"], "during": true},
+  {"key": "rule:r2", "field_id": "green", "sentence": "Needs Green share >= 12.5.", "reads": ["share"], "during": false},
+  {"key": "range", "field_id": "other", "sentence": "Other capex is at most 1500.5 EUR millions", "reads": [], "during": false},
+  {"key": "range", "field_id": "share", "sentence": "Green share is between 0 and 100 %", "reads": [], "during": false},
+  {"key": "ratio_of", "field_id": "share", "sentence": "Green share is Green capex as a share of Total capex", "reads": ["green", "total"], "during": false},
+  {"key": "sum_target", "field_id": "s2", "sentence": "Share of wind and Share of solar add up to 100 %", "reads": ["s1"], "during": false},
+  {"key": "range", "field_id": "s3", "sentence": "Share of gas is at most 40 %", "reads": [], "during": false},
+  {"key": "sum_target", "field_id": "s3", "sentence": "Share of wind, Share of solar and Share of gas add up to Green share", "reads": ["s1", "s2", "share"], "during": false},
+  {"key": "range", "field_id": "sites", "sentence": "Sites is at least 1", "reads": [], "during": false},
+  {"key": "rule:r3", "field_id": "nz", "sentence": "When Net-zero target is YES: needs Sites.", "reads": ["sites"], "during": false},
+  {"key": "rule:r4", "field_id": "nz", "sentence": "When Net-zero target is YES: needs Transition plan to be YES.", "reads": ["plan"], "during": false}
+ ]
+}

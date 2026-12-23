@@ -3,8 +3,9 @@ slice 2). It only reads: the schema register and the taxonomy are not touched; t
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
+from arp.domains.rd_lab.theme_graph import read_graph_or_empty
 from arp.domains.rd_lab.theme_graph_models import (
     Graph,
     GraphNode,
@@ -15,6 +16,7 @@ from arp.domains.rd_lab.theme_graph_models import (
 )
 from arp.domains.rd_lab.theme_graph_query import select_items
 from arp.research.taxonomy_schema import activity_field_set
+from arp.schemas.taxonomy import Taxonomy
 from arp.schemas.thematic import ActivityDefinition
 
 MAX_WORDS = 40
@@ -67,3 +69,8 @@ def activity_words(graph: Graph, taxonomy_id: str, version: int, today: date) ->
     for activity in preview_schema(graph, taxonomy_id, version, today).activities:
         words.setdefault(activity_of[activity.node_id], activity.words)
     return words
+
+
+def graph_words(taxonomy: Taxonomy) -> dict[str, list[str]]:
+    """`activity_words` of the version's graph as of today; none when the version has no graph."""
+    return activity_words(read_graph_or_empty(taxonomy), taxonomy.taxonomy_id, taxonomy.version, datetime.now(UTC).date())

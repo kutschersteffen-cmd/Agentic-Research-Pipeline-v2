@@ -51,7 +51,7 @@ def test_inventory_overview(page, ws):  # noqa: F811  research-workbench slice 9
 def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F811  AC-47, AC-51; the context panel replaced the drawer (context-panel AC-4, AC-8)
     _open(page, "/#/rdLab", 1100, 900)  # below 1280 px the panel lies over the page and Esc closes it
     assert page.get_by_role("complementary", name="Context").count() == 0
-    page.get_by_role("button", name="Ask about Theme Lab").click()
+    page.keyboard.press("Control+Alt+b")  # the header holds only the title since 2026-12-22
     panel = page.get_by_role("complementary", name="Context")
     panel.wait_for()
     field = panel.get_by_role("textbox").bounding_box()

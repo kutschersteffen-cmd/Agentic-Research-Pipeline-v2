@@ -32,5 +32,5 @@ class RunRules(BaseModel):
 
     def apply(self, schema: DataPointSchema) -> DataPointSchema:
         """`schema` with these rules; ids and versions stay, so the values still belong to the saved fields."""
-        fields = [f.model_copy(update=dict(self.fields[f.field_id])) if f.field_id in self.fields else f for f in schema.fields]
+        fields = [f.with_rules_replaced(**dict(self.fields[f.field_id])) if f.field_id in self.fields else f for f in schema.fields]
         return schema.model_copy(update={"fields": fields})
