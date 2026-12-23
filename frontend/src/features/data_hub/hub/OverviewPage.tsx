@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { WorkButton } from "../../../components/WorkButton";
 import { useListSearch } from "../../../lib/useListSearch";
 import { useHubAccess } from "../release/access";
@@ -11,14 +12,14 @@ import { feedHref, isCurrent, isEmpty, wayOf, wizardHref } from "./hubText";
 import { NextStep, NoRole, WithOverview } from "./parts";
 import { PointPanel } from "./PointPanel";
 
-/** `#/dataHub` (spec data-hub, decision 38): what to do next, how current the data is, and every open point with its decision. */
+/** `#/dataHub` (spec data-hub, decision 38): what to do next, how current the data is, and every open point with its decision. `?point=` opens one. */
 export function OverviewPage() {
   return <WithOverview title="Overview">{(overview) => <Content overview={overview} />}</WithOverview>;
 }
 
 function Content({ overview }: { overview: Overview }) {
   const { mayPrepare } = useHubAccess();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState(useSearchParams()[0].get("point"));
   const open = overview.points.find((p) => p.point_id === openId);
   const reader = !mayPrepare && <NoRole />;
   if (isEmpty(overview)) return <>{reader}<FirstLoads mayPrepare={mayPrepare} /></>;

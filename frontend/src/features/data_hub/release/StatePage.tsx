@@ -41,7 +41,7 @@ function State({ state }: { state: HubState }) {
       <div className="dr-status">
         <div>
           <h2>{inUse ? "In use" : "Not in use"}</h2>
-          <p>{[state.released_at && `Released ${dateText(state.released_at)}${state.released_by ? ` by ${state.released_by}` : ""}`, state.prepared_by && `prepared by ${state.prepared_by}`].filter(Boolean).join(", ")}</p>
+          <p>{[state.released_at && `Released ${dateText(state.released_at)}${state.released_by ? ` by ${state.released_by}` : ""}`, state.prepared_by && `${state.released_at ? "prepared" : "Prepared"} by ${state.prepared_by}`].filter(Boolean).join(", ")}</p>
         </div>
         {inUse && mayPrepare && !state.going_back && <span className="wg-actions"><button type="button" onClick={() => setAsking(true)}>{`Go back to ${before}`}</button></span>}
       </div>

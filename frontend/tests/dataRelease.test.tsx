@@ -117,6 +117,7 @@ describe("New state", () => {
     expect((screen.getByRole("button", { name: "Send for release" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Fund Two has no holdings for 30 Nov 2026")).toBeTruthy();
     expect(href("Load file")).toBe("#/feeds/load/holdings?source=P2&date=2026-11-30");
+    expect(href("Accept with a reason")).toBe("#/dataHub?point=missing_holdings%3AP2");
     expect(href("Match")).toBe("#/securityMaster");
   });
 

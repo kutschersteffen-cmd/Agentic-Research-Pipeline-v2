@@ -75,11 +75,6 @@ td .dh-axis::before { content: ""; position: absolute; inset: 50% 0 auto; border
 .dh-columns select { width: 100%; max-width: 300px; }
 .dh-monthly { margin-top: 32px; }
 
-/* the left pane */
-.dh-count { color: var(--arp-ink2); font-variant-numeric: tabular-nums; }
-.dh-in-use { margin: 16px 0 0; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
-.dh-in-use span { display: block; color: var(--arp-ink2); }
-
 /* Here long lists scroll in a window of their own on a phone too (decision 42); elsewhere the page scrolls (scroll.css). */
 @media (max-width: 759px) { :is(#main .dr-page, #root .dh-panel) .scroll-box { max-height: 70dvh; overflow: auto; } }
 

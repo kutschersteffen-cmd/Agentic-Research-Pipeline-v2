@@ -1,3 +1,4 @@
+import "./pane.css";
 import { currentHref, DATA_HUB_GROUPS } from "../../../lib/sidebar";
 import type { Overview } from "./api";
 import { dayText } from "../release/format";
