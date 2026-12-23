@@ -18,8 +18,8 @@ from arp.domains.stewardiq.tracker.remote import Remote, RemoteError
 from arp.domains.stewardiq.tracker.store import TrackerStore
 from tests.test_desk_engagements import call, one  # noqa: F401
 from tests.test_desk_standards import APPROVER
-from tests.test_desk_today import _contact, api  # noqa: F401
-from tests.test_engagement_list import ANALYST, VIEWER, desk, x, y  # noqa: F401
+from tests.test_desk_today import _contact, _event, _ics, api  # noqa: F401
+from tests.test_engagement_list import ANALYST, ISIN_X, VIEWER, desk, x, y  # noqa: F401
 from tests.test_stewardiq_war_room import _sql, client, db, needs_pg  # noqa: F401
 from tests.tracker_stand_in import StandIn, event, note
 
@@ -133,10 +133,10 @@ def test_nothing_is_sent_while_it_is_off_or_a_system_cannot_be_read(control, sta
         stand.down = {system}
         errors = {c["name"]: c["reading"]["error"] for c in control.check()["connections"]}
         assert errors[name] == f"{name} answered with an error (HTTP 500)." and stand.mails == []
-    stand.down = {"mail"}
+    stand.down, stand.refuses = set(), {"mail"}
     [m] = control.check()["meetings"]
     assert [r["state"] for r in m["reminders"]] == ["failed"] and m["next_mail"]["step"] == 1
-    stand.down = set()
+    stand.refuses = set()
     control.check()
     control.check()
     assert len(stand.mails) == 1
@@ -168,20 +168,120 @@ def test_an_entry_is_created_in_aladdin_once(control, stand, api, one, x):  # no
     _contact(api, x, one.id, date=(ON - timedelta(days=5)).isoformat(), summary="They will publish the plan.")
     ahead = control.check()["meetings"][1]
     [m] = control.of("missing")
-    assert control("GET", f"/meetings/{m['id']}/draft") == {"subject": "Climate call with Company X", "text": "They will publish the plan."}
-    stand.down = {"create"}
+    assert control("GET", f"/meetings/{m['id']}/draft") == {"subject": "Climate call with Company X", "text": "They will publish the plan.", "company_code": ISIN_X}
+    stand.refuses = {"create"}
     failed = control("POST", f"/meetings/{m['id']}/entry", 502, json={"subject": "S", "text": "T"})
-    assert failed == {"detail": "Aladdin answered with an error (HTTP 500)."}
-    stand.down = set()
+    assert failed == {"detail": "Aladdin does not allow this app to do that (HTTP 403)."}
+    stand.refuses = set()
     control("POST", f"/meetings/{m['id']}/entry", 403, json={"subject": "S", "text": "T"}, user=VIEWER)
     control("POST", f"/meetings/{m['id']}/entry", 201, json={"subject": "Climate call", "text": "They will publish the plan."})
     control("POST", f"/meetings/{m['id']}/entry", 409, json={"subject": "S", "text": "T"})
     control("POST", f"/meetings/{ahead['id']}/entry", 409, json={"subject": "S", "text": "T"})
     sent = stand.notes[1:]
-    assert [(n["subject"], n["note"], n["entities"]) for n in sent] == [("Climate call", "They will publish the plan.", [{"issuer": "XCO"}])]
+    assert [(n["subject"], n["note"], n["entities"]) for n in sent] == [("Climate call", "They will publish the plan.", [{"assetId": ISIN_X}])]
     [done] = control.of("in_tracker")
     assert (done["entry"]["id"], done["entry"]["linked_by"]) == ("N-2", "monitor1")
     assert stand.scopes[-1].endswith("ResearchNote%3Awrite")
+
+
+@needs_pg
+def test_a_lost_answer_of_aladdin_makes_no_second_entry(control, stand):  # TC-30
+    stand.events = [event("a", -5, "Company X, climate", US, THEM)]
+    control.check()
+    [m] = control.of("missing")
+    path, body = f"/meetings/{m['id']}/entry", {"subject": "S", "text": "T"}
+    stand.lost = {"create"}
+    failed = control("POST", path, 502, json=body)
+    assert failed["detail"].endswith("The entry may be in Aladdin already. Look there first.")
+    stand.lost = set()
+    assert control.of("missing")[0]["create_unsure"] is True
+    control("POST", path, 409, json=body)
+    assert len(stand.notes) == 1
+    stand.notes = []  # a person looked: it is not there
+    control("POST", path, 201, json={**body, "looked": True})
+    [done] = control.of("in_tracker")
+    assert len(stand.notes) == 1 and done["create_unsure"] is False
+
+
+@needs_pg
+def test_an_entry_whose_answer_was_lost_is_found_by_the_next_check(control, stand):  # TC-30
+    stand.events, stand.lost = [event("a", -5, "Company X, climate", US, THEM)], {"create"}
+    control.check()
+    [m] = control.of("missing")
+    control("POST", f"/meetings/{m['id']}/entry", 502, json={"subject": "S", "text": "T"})
+    assert [m["state"] for m in control.check()["meetings"]] == ["in_tracker"]
+    control("POST", f"/meetings/{m['id']}/entry", 409, json={"subject": "S", "text": "T", "looked": True})
+    assert len(stand.notes) == 1
+
+
+@needs_pg
+def test_a_mail_whose_answer_was_lost_is_not_sent_again(control, stand):  # TC-31
+    stand.events, stand.lost = [event("a", -8, "Company X", US, THEM)], {"mail"}
+    control.on()
+    for _ in range(3):
+        control.check()
+    assert len(stand.mails) == 1 and [r["state"] for r in control.of("missing")[0]["reminders"]] == ["sending"]
+
+
+@needs_pg
+def test_a_new_lead_gets_the_reminders_before_their_line_manager_is_told(control, stand):  # TC-32
+    stand.events = [event("a", -6, "Company X, climate", US, THEM)]
+    new = {"name": "N. New", "email": "n.new@invest.example", "manager_name": "O. Other", "manager_email": "o.other@invest.example"}
+    control.on(team=[*TEAM, new])
+    for later in range(20):
+        control.check(later)
+    [m] = control.of("missing")
+    control("POST", f"/meetings/{m['id']}/assign", json={"lead": "N. New"})
+    for later in range(20, 50):
+        if later == 34:
+            stand.lost = {"mail"}  # the third one: nobody knows whether it arrived
+        control.check(later)
+        stand.lost = set()
+    to = [m["toRecipients"][0]["emailAddress"]["address"] for m in stand.mails]
+    assert to == [LEAD] * 3 + ["n.new@invest.example"] * 3 + ["o.other@invest.example"]
+    assert "(2 reminders sent to N. New)" in stand.mails[-1]["body"]["content"]
+
+
+@needs_pg
+def test_one_lead_gets_one_mail_about_all_their_meetings(control, stand):  # TC-33
+    stand.events = [event("a", -8, "Company X, one", US, THEM), event("b", -9, "Company X, two", US, THEM)]
+    control.on()
+    control.check()
+    [mail] = stand.mails
+    assert mail["subject"] == "Reminder: 2 engagements are not in Aladdin"
+    assert all(title in mail["body"]["content"] for title in ("Company X, one", "Company X, two"))
+    assert [len(m["reminders"]) for m in control.of("missing")] == [1, 1]
+
+
+@needs_pg
+def test_a_code_is_never_taken_from_a_note_about_another_company(control, stand):  # TC-34
+    _sql(control.dsn, "UPDATE stw_engagements SET company_uuid = (SELECT id FROM companies WHERE name = 'Company X')")
+    _sql(control.dsn, f"DELETE FROM company_identifiers WHERE value = '{ISIN_X}'")
+    stand.events = [event("a", -5, "Company X, climate", US, THEM)]
+    stand.notes = [note("N1", -50, "Peer review against Company X", entities=[{"issuer": "OTHERCO"}])]
+    control.check()
+    [m] = control.of("missing")
+    assert control("GET", f"/meetings/{m['id']}/draft")["company_code"] is None
+    control("POST", f"/meetings/{m['id']}/entry", 422, json={"subject": "S", "text": "T"})
+    stand.notes.append(note("N2", -51, "Company X: before", entities=[{"issuer": "XCO"}]))
+    control.check()
+    assert control("GET", f"/meetings/{m['id']}/draft")["company_code"] == "XCO"
+
+
+@needs_pg
+def test_a_past_meeting_made_private_or_cancelled_goes(control, stand):  # TC-35
+    stand.events = [event("a", -8, "Company X, one", US, THEM), event("b", -8, "Company X, two", US, THEM)]
+    control.check()
+    control.on()
+    stand.events = [event("a", -8, "Company X, one", US, THEM, sensitivity="private"), event("b", -8, "Company X, two", US, THEM, isCancelled=True)]
+    assert control.check()["meetings"] == [] and stand.mails == []
+
+
+@needs_pg
+def test_every_domain_of_the_team_is_ours(control, stand):  # TC-36
+    stand.events = [event("a", -8, "Prepare Company X", US, "a.b@invest-europe.example")]
+    control.on(team=[*TEAM, {"name": "A. B", "email": "c.d@invest-europe.example"}])
+    assert [m["state"] for m in control.check()["meetings"]] == ["to_check"] and stand.mails == []
 
 
 @needs_pg
@@ -249,6 +349,16 @@ def test_today_names_what_is_missing_and_what_comes(control, stand, api, one):  
         ("not_in_tracker", "Company X, climate", "Not in Aladdin yet", 5, "Open"), ("meeting", "Company X again", None, 4, "Prepare")]
 
 
+@needs_pg
+def test_a_settled_meeting_does_not_come_back_from_a_loaded_file(control, stand, api, one):  # noqa: F811  # TC-37
+    stand.events = [event("a", -5, "Company X, climate", US, THEM)]
+    control.check()
+    [m] = control.of("missing")
+    api("POST", "/calendar", files={"file": ("a.ics", _ics(_event("a", -5, "Company X")))})
+    control("POST", f"/meetings/{m['id']}/dismiss", json={"reason": "A site visit"})
+    assert [w for w in api("GET", "/today")["waiting"] if w["category"] == "meetings"] == []
+
+
 # --- the two connections
 
 
@@ -259,7 +369,7 @@ def _aladdin(stand: StandIn, **more) -> Aladdin:
 def test_the_calendar_is_read_page_by_page(stand):  # TC-21
     stand.events = [event(str(n), n, f"M{n}", US) for n in range(5)]
     outlook = Outlook(Settings(**CONNECTED), Remote("Outlook", stand.client()))
-    assert [e.title for e in outlook.events(ON, ON + timedelta(days=9))] == [f"M{n}" for n in range(5)]
+    assert [e.title for e in outlook.events(ON, ON + timedelta(days=9)).events] == [f"M{n}" for n in range(5)]
     assert {r.headers["authorization"] for r in stand.requests} == {"Bearer t"} and stand.scopes == ["https%3A%2F%2Fstand.in%2F.default"]
 
 
@@ -308,8 +418,8 @@ def test_errors_name_no_secret_and_no_answer(stand):  # TC-24
 
 def test_a_control_that_starts_late_still_sends_three_reminders():  # TC-7
     held = Event(id="a", day="2026-10-01", start="", end="", title="", people=[])
-    sent = [Reminder(step=n, at=f"2026-12-{d}T08:00:00", to="", state="sent") for n, d in ((1, "01"), (2, "08"), (3, "15"))]
-    assert [next_step(Meeting(event=held, reminders=sent[:n]), 28) for n in range(4)] == [
+    sent = [Reminder(step=n, at=f"2026-12-{d}T08:00:00", to="", lead=LEAD, state="sent") for n, d in ((1, "01"), (2, "08"), (3, "15"))]
+    assert [next_step(Meeting(event=held, reminders=sent[:n]), 28, LEAD) for n in range(4)] == [
         (1, date(2026, 10, 8)), (2, date(2026, 12, 8)), (3, date(2026, 12, 15)), (4, date(2026, 12, 22))]
 
 

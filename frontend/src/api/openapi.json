@@ -9297,6 +9297,11 @@
    },
    "TrackerEntryIn": {
     "properties": {
+     "looked": {
+      "default": false,
+      "title": "Looked",
+      "type": "boolean"
+     },
      "subject": {
       "maxLength": 500,
       "minLength": 1,
@@ -48866,6 +48871,17 @@
    "EntryDraft": {
     "description": "What the form for a new entry starts with.",
     "properties": {
+     "company_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Code"
+     },
      "subject": {
       "title": "Subject",
       "type": "string"
@@ -48877,7 +48893,8 @@
     },
     "required": [
      "subject",
-     "text"
+     "text",
+     "company_code"
     ],
     "title": "EntryDraft",
     "type": "object"
@@ -48952,6 +48969,10 @@
        }
       ],
       "title": "Company Uuid"
+     },
+     "create_unsure": {
+      "title": "Create Unsure",
+      "type": "boolean"
      },
      "day": {
       "title": "Day",
@@ -49106,7 +49127,8 @@
      "free_entries",
      "dismissed",
      "reminders",
-     "next_mail"
+     "next_mail",
+     "create_unsure"
     ],
     "title": "MeetingOut",
     "type": "object"

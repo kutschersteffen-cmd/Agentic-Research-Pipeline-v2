@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import date, timedelta
+from typing import NamedTuple
 
 from arp.domains.stewardiq.desk.today_lines import WaitingLine
 from arp.domains.stewardiq.desk.today_meetings import PREPARE_DAYS
@@ -13,15 +14,21 @@ from arp.domains.stewardiq.tracker.meetings import Judged, Known, judged
 from arp.domains.stewardiq.tracker.store import TrackerStore
 
 
-def tracker_lines(dsn: str, on: date, lead: str | None) -> list[WaitingLine]:
-    """`lead` keeps the meetings of one person."""
+class Watched(NamedTuple):
+    lines: list[WaitingLine]
+    known: set[tuple[str, str]]  # company and day of every watched meeting, also of the settled ones and those of others
+
+
+def watched_meetings(dsn: str, on: date, lead: str | None) -> Watched:
+    """`lead` keeps the lines of one person."""
     store = TrackerStore(dsn)
     meetings = store.meetings()
     if not meetings:
-        return []
+        return Watched([], set())
     ours = known(store, meetings)
-    found = {key: j for key, j in judged(meetings, ours, on).items() if j.company_uuid and (not lead or (j.lead or "").lower() == lead.lower())}
-    return list(_lines(found, ours, on))
+    found = {key: j for key, j in judged(meetings, ours, on).items() if j.company_uuid}
+    own = {key: j for key, j in found.items() if not lead or (j.lead or "").lower() == lead.lower()}
+    return Watched(list(_lines(own, ours, on)), {(j.company_uuid, j.meeting.event.day) for j in found.values()})
 
 
 def _lines(found: dict[str, Judged], ours: Known, on: date) -> Iterator[WaitingLine]:

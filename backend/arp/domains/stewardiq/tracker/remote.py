@@ -13,9 +13,10 @@ TIMEOUT_S = 60
 class RemoteError(Exception):
     """A call that failed; the text is fit for the page."""
 
-    def __init__(self, text: str, status: int | None = None) -> None:
+    def __init__(self, text: str, status: int | None = None, refused: bool = False) -> None:
         super().__init__(text)
         self.status = status  # of the answer, when there was one
+        self.refused = refused  # True: surely nothing was done. False: it may have been done and only the answer was lost
 
 
 class Login(NamedTuple):
@@ -46,9 +47,12 @@ class Remote:
 
     def token(self, login: Login) -> str:
         form = {"grant_type": "client_credentials", "client_id": login.client_id, "client_secret": login.client_secret, "scope": login.scope}
-        token = self._send("POST", login.url, data=form).get("access_token")
+        try:
+            token = self._send("POST", login.url, data=form).get("access_token")
+        except RemoteError as exc:
+            raise RemoteError(str(exc), exc.status, refused=True) from None  # the call itself never went out
         if not token:
-            raise RemoteError(f"{self.name} gave no access token.")
+            raise RemoteError(f"{self.name} gave no access token.", refused=True)
         return token
 
     def call(self, method: str, url: str, **kwargs: Any) -> dict:
@@ -58,9 +62,9 @@ class Remote:
         try:
             r = self._http.request(method, url, **kwargs)
         except httpx.HTTPError as exc:
-            raise RemoteError(f"{self.name} cannot be reached ({type(exc).__name__}).") from None
+            raise RemoteError(f"{self.name} cannot be reached ({type(exc).__name__}).", refused=isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout))) from None
         if r.status_code >= 300:
-            raise RemoteError(f"{self.name} {_explained(r.status_code)} (HTTP {r.status_code}).", r.status_code)
+            raise RemoteError(f"{self.name} {_explained(r.status_code)} (HTTP {r.status_code}).", r.status_code, refused=r.status_code < 500 and r.status_code != 408)
         if not r.content:
             return {}
         try:

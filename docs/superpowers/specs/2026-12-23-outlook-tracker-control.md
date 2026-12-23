@@ -12,14 +12,16 @@ the line manager is told. People can create the entry in Aladdin from ARP. Set-u
 
 ## Decisions
 
-1. **Five states.** `missing`, `to_check` (company not recognised, or nobody from outside invited), `upcoming` (next 90 days), `in_tracker`, `dismissed`.
+1. **Five states.** `missing`, `to_check` (company not recognised, or nobody from outside invited: every domain of the watched mailbox and of the team is ours), `upcoming` (next 90 days), `in_tracker`, `dismissed`.
 2. **An entry belongs to a meeting** of the same company within 7 days. When only the day it was published is known: up to 30 days after the meeting. One entry stands for one meeting.
-3. **Mails** go to the lead after 7, 14 and 21 days and to the line manager, with the lead in copy, after 28 days (setting, 22 to 90). Two mails are at least 7 days apart, so a control that starts late still sends three reminders first. None on weekends.
+3. **Mails** go to the lead after 7, 14 and 21 days and to the line manager, with the lead in copy, after 28 days (setting, 22 to 90). Two mails are at least 7 days apart, so a control that starts late still sends three reminders first. None on weekends. One mail per lead and check, with all their meetings. A new lead starts with the first reminder; the line manager hears only of reminders known to be sent.
 4. **No false alarm.** Mails go out only when Outlook and Aladdin were both read in the same check. `to_check` gets none.
-5. **No mail twice.** Each is written down before it is sent. If the worker stops in between, the page says that it is not known if it was sent.
+5. **Nothing twice.** A mail and an entry are written down before they go out. When the answer is lost, the page says that it is not known if it worked:
+   the mail is not sent again, and the entry is created again only after a person says that they looked in Aladdin. Only a clear refusal frees both.
 6. **The lead** is the one of the open engagement, else of the engagement list, else the first person of the team invited. A person can pick another.
-7. **Data kept:** of an event its title, times, attendees and link; of an entry its id, title, author, day and company codes. Never the text. Private events are skipped.
-8. **On Today** missing and upcoming meetings stand under `Meetings`; the watched mailbox wins over a loaded calendar file.
+7. **Data kept:** of an event its title, times, attendees and link; of an entry its id, title, author, day and company codes. Never the text. Private and cancelled events are skipped, and removed when they become so later.
+8. **The company of a new entry** is its ISIN (CUSIP in the US and Canada), else the code of earlier entries whose title starts with its name. The form shows it.
+9. **On Today** missing and upcoming meetings stand under `Meetings`; the watched mailbox wins over a loaded calendar file, also for a settled meeting.
 
 Supersedes the non-goal "no e-mail and calendar connection" of `engagement-desk`.
 
@@ -58,3 +60,11 @@ Not part of it: writing to the calendar, changing or deleting an entry in Aladdi
 | TC-27 | same | leave out, pick a company, pick a lead | reason, company and lead are sent | unit |
 | TC-28 | not connected; a viewer | open the page | the missing settings are named; a viewer sees no buttons | unit |
 | TC-29 | the settings page | approver saves; analyst opens | switch, days and people are stored; the analyst cannot change them | unit |
+| TC-30 | Aladdin creates the entry but its answer is lost | `Create entry` again | 409 until `I looked in Aladdin` is ticked; Aladdin holds one note; the next check links it | unit |
+| TC-31 | Outlook sends a mail but its answer is lost | three checks | one mail; the page says that it is not known if it was sent | unit |
+| TC-32 | three reminders to one lead, then another lead | checks on the days after | three reminders to the new lead, then a mail to their line manager that counts only reminders known to be sent | unit |
+| TC-33 | two missing meetings of one lead, reminders switched on | check | one mail that names both | unit |
+| TC-34 | a company without ISIN; a note `Peer review against <company>` with another company's code | open the draft, create | no code, 422; the code of a note whose title starts with the company is taken | unit |
+| TC-35 | a past missing meeting is made private or cancelled | check | it is gone; no mail | unit |
+| TC-36 | a colleague with another domain that is in the team list | check | the meeting is `to_check`; no mail | unit |
+| TC-37 | a dismissed meeting that is also in a loaded calendar file | `GET /desk/today` | it is not listed | unit |

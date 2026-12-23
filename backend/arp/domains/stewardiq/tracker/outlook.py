@@ -8,6 +8,7 @@ Both can be limited to these mailboxes in Exchange Online (RBAC for Applications
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import NamedTuple
 from urllib.parse import quote, urlsplit
 
 from pydantic import BaseModel
@@ -36,6 +37,11 @@ class Event(BaseModel):
     web_link: str | None = None
 
 
+class CalendarRead(NamedTuple):
+    events: list[Event]
+    withdrawn: list[str]  # the ids of cancelled and private ones; nothing else of them is kept
+
+
 class Mail(BaseModel):
     to: str
     cc: list[str] = []
@@ -59,17 +65,21 @@ class Outlook:
             self._headers = {"Authorization": f"Bearer {self._remote.token(self._login)}"}
         return self._remote.call(method, url, headers={**self._headers, "Prefer": 'IdType="ImmutableId"'}, **kwargs)
 
-    def events(self, first: date, last: date) -> list[Event]:
-        """Every meeting from `first` to `last`, each date of a series by itself, without cancelled and private ones."""
+    def events(self, first: date, last: date) -> CalendarRead:
+        """Every meeting from `first` to `last`, each date of a series by itself."""
         url = f"{self._base}/users/{quote(self._mailbox)}/calendar/calendarView"
         params = {"startDateTime": f"{first}T00:00:00Z", "endDateTime": f"{last + timedelta(days=1)}T00:00:00Z", "$top": "100", "$select": FIELDS}
-        found: list[Event] = []
+        read = CalendarRead([], [])
         for _ in range(MAX_PAGES):
             page = self._call("GET", url, params=params)
-            found += [event for raw in page.get("value", []) if (event := _event(raw))]
+            for raw in page.get("value", []):
+                if raw.get("isCancelled") or raw.get("sensitivity") in _PRIVATE:
+                    read.withdrawn.append(raw.get("id") or "")
+                else:
+                    read.events.append(_event(raw))
             url, params = page.get("@odata.nextLink"), None  # the link holds the parameters
             if not url:
-                return found
+                return read
             if urlsplit(url).netloc != urlsplit(self._base).netloc:  # the token goes to no other host
                 raise RemoteError("Outlook named another address for the next page.")
         raise RemoteError("The calendar has too many entries to read.")
@@ -91,9 +101,7 @@ def _person(raw: dict | None) -> Person | None:
     return Person(name=address.get("name") or address["address"], email=(address.get("address") or "").lower())
 
 
-def _event(raw: dict) -> Event | None:
-    if raw.get("isCancelled") or raw.get("sensitivity") in _PRIVATE:
-        return None
+def _event(raw: dict) -> Event:
     try:
         start, end = raw["start"]["dateTime"], raw["end"]["dateTime"]
         people = [p for p in (_person(raw.get("organizer")), *map(_person, raw.get("attendees") or [])) if p]

@@ -110,6 +110,12 @@ def company_in(text: str, names: list[tuple[str, str]]) -> str | None:
     return next((uuid for name, uuid in names if name in words), None)
 
 
+def company_first_in(text: str, names: list[tuple[str, str]]) -> str | None:
+    """The company whose name a text starts with."""
+    words = _words(text)
+    return next((uuid for name, uuid in names if words.startswith(name)), None)
+
+
 def match(events: list[RawEvent], companies: dict[str, str], on: date) -> list[CalendarEvent]:
     """The events from 60 days ago to a year ahead that name one of these companies in the title or among the people. When
     several are named the longest name counts."""

@@ -37,6 +37,7 @@ class SettingsIn(ControlSettings):
 class TrackerEntryIn(BaseModel):
     subject: Annotated[Text, Field(max_length=500)]
     text: Annotated[Text, Field(max_length=100_000)]
+    looked: bool = False  # after a try that may have worked: the person looked in Aladdin and the entry is not there
 
 
 class LinkIn(BaseModel):
@@ -85,7 +86,7 @@ def get_draft(meeting_id: str, who: Actor = Depends(actor)) -> EntryDraft:
 
 @router.post("/meetings/{meeting_id}/entry", status_code=201)
 def create_entry(meeting_id: str, body: TrackerEntryIn, who: Actor = Depends(actor)) -> TrackerPage:
-    page.create_entry(who, meeting_id, EntryDraft(subject=body.subject, text=body.text))
+    page.create_entry(who, meeting_id, body.subject, body.text, body.looked)
     return page.tracker_page(who.settings, who.store)
 
 

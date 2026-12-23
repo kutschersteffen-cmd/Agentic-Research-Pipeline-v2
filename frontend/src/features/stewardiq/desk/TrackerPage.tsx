@@ -35,6 +35,7 @@ function Standing({ m, page, open, mayChange }: { m: Meeting; page: S["TrackerPa
     <>
       {m.topics.length > 0 && m.state !== "to_check" && <small>Open topics: {m.topics.join(", ")}</small>}
       {m.problem && <small>{m.problem}{m.state === "missing" && mayChange && <> · {page.team.length > 0 ? <button type="button" className="link-button" onClick={() => open("lead", m)}>Choose lead</button> : <a href={REMINDERS_PAGE}>Set up the team</a>}</>}</small>}
+      {m.state === "missing" && m.create_unsure && <small className="dk-amber">Not known if the entry was created. Look in Aladdin.</small>}
       {mail && <small>{mail}</small>}
     </>
   );

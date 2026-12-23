@@ -9,7 +9,7 @@ from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
 
-from arp.domains.stewardiq.desk.calendars import company_in, names_to_find
+from arp.domains.stewardiq.desk.calendars import company_first_in, company_in, names_to_find
 from arp.domains.stewardiq.desk.our_companies import OurCompanies
 from arp.domains.stewardiq.tracker.aladdin import Code, Entry
 from arp.domains.stewardiq.tracker.outlook import Event, Person
@@ -26,7 +26,8 @@ class Reminder(BaseModel):
     step: int  # 1 to 3 remind the lead, 4 tells the line manager
     at: str
     to: str
-    state: Literal["sending", "sent", "failed"]  # `sending` that stays: the worker stopped, the mail may be out
+    lead: str = ""  # the address of who led the meeting then; a new lead starts with the first reminder
+    state: Literal["sending", "sent", "failed"]  # `sending` that stays: the worker stopped or the answer was lost, the mail may be out
 
 
 class Dismissal(BaseModel):
@@ -45,6 +46,7 @@ class Meeting(BaseModel):
     entry_id: str | None = None  # linked by a person or created by ARP
     entry_by: str | None = None
     creating_since: str | None = None
+    create_unsure: bool = False  # a create call went out and nobody knows whether Aladdin has the entry
     dismissed: Dismissal | None = None
     reminders: list[Reminder] = []
 
@@ -71,7 +73,7 @@ class Known(NamedTuple):
     ours: OurCompanies
     entries: list[Entry]
     team: list[TeamMember]
-    own_domain: str  # of the watched mailbox
+    own_domains: set[str]  # of the watched mailbox and of the team
 
 
 def member(team: list[TeamMember], name: str | None) -> TeamMember | None:
@@ -91,7 +93,7 @@ def _judge(m: Meeting, company: str | None, entry: Entry | None, known: Known, o
     problem = None
     if not company:
         problem = "No company recognised"
-    elif not m.confirmed_by and not any(_outside(p, known.own_domain) for p in m.event.people):
+    elif not m.confirmed_by and not any(_outside(p, known.own_domains) for p in m.event.people):
         problem = "Nobody from outside is invited"
     if m.dismissed:
         state: State = "dismissed"
@@ -108,8 +110,12 @@ def _judge(m: Meeting, company: str | None, entry: Entry | None, known: Known, o
     return Judged(m, state, company, entry, lead, problem)
 
 
-def _outside(p: Person, own_domain: str) -> bool:
-    return bool(p.email) and p.email.rpartition("@")[2] != own_domain
+def domain_of(email: str) -> str:
+    return email.rpartition("@")[2].lower()
+
+
+def _outside(p: Person, own_domains: set[str]) -> bool:
+    return bool(p.email) and domain_of(p.email) not in own_domains
 
 
 def _lead(m: Meeting, company: str | None, known: Known) -> str | None:
@@ -123,31 +129,34 @@ def _lead(m: Meeting, company: str | None, known: Known) -> str | None:
 # --- meetings and entries
 
 
-def codes_of(entries: list[Entry], names: list[tuple[str, str]]) -> dict[str, Code]:
-    """The code Aladdin uses for a company, learned from the entries whose title names it and that are about one company only."""
+def _isin_codes(ours: OurCompanies) -> dict[str, str]:
+    """The company of each ISIN and of the CUSIP or national number inside it."""
+    return {code: company for company, row in ours.rows.items() if row["isin"] for code in (row["isin"], row["isin"][2:11])}
+
+
+def codes_of(entries: list[Entry], ours: OurCompanies) -> dict[str, Code]:
+    """The code Aladdin uses for a company, learned from the entries whose title starts with its name and that are about one company
+    only. A name further on in a title says little: a "Peer review against Company X" is about another company."""
+    names, by_isin = names_to_find(ours.names), _isin_codes(ours)
     seen: dict[str, Counter] = {}
     for e in entries:
-        company = company_in(e.subject, names)
-        if company and len(e.codes) == 1:
+        company = company_first_in(e.subject, names)
+        if company and len(e.codes) == 1 and by_isin.get(e.codes[0].value, company) == company:
             seen.setdefault(company, Counter())[e.codes[0].kind, e.codes[0].value] += 1
     return {company: Code(kind=kind, value=value) for company, counts in seen.items() for (kind, value), _ in counts.most_common(1)}
 
 
 def code_for(company: str, known: Known) -> Code | None:
-    """The learned code, else the CUSIP inside a US or Canadian ISIN, else the ISIN."""
-    if learned := codes_of(known.entries, names_to_find(known.ours.names)).get(company):
-        return learned
-    isin = (known.ours.rows.get(company) or {}).get("isin")
-    return isin and Code(kind="assetId", value=isin[2:11] if isin[:2] in ("US", "CA") else isin)
+    """The CUSIP inside a US or Canadian ISIN, else the ISIN, else the learned code. A person sees it before the entry is created."""
+    if isin := (known.ours.rows.get(company) or {}).get("isin"):
+        return Code(kind="assetId", value=isin[2:11] if isin[:2] in ("US", "CA") else isin)
+    return codes_of(known.entries, known.ours).get(company)
 
 
 def companies_of(entries: list[Entry], ours: OurCompanies) -> dict[str, str]:
     """The company of each entry, by its code or else by the name in its title."""
     names = names_to_find(ours.names)
-    by_code = {code.value: company for company, code in codes_of(entries, names).items()}
-    for company, row in ours.rows.items():
-        if row["isin"]:
-            by_code.update({row["isin"]: company, row["isin"][2:11]: company})
+    by_code = {code.value: company for company, code in codes_of(entries, ours).items()} | _isin_codes(ours)
     found = {e.id: next((by_code[c.value] for c in e.codes if c.value in by_code), None) or company_in(e.subject, names) for e in entries}
     return {entry_id: company for entry_id, company in found.items() if company}
 
@@ -184,10 +193,10 @@ class Due(NamedTuple):
     on: date
 
 
-def next_step(m: Meeting, escalate_after: int) -> Due | None:
-    """The next mail for a meeting without an entry and its day. Each comes a week after the one before at the earliest, so that a
+def next_step(m: Meeting, escalate_after: int, lead: str) -> Due | None:
+    """The next mail for a meeting without an entry and its day; `lead` is the address of who leads it now. Each comes a week after the one before at the earliest, so that a
     control that starts late still sends three reminders before it goes to the line manager."""
-    out = [r for r in m.reminders if r.state != "failed"]
+    out = [r for r in m.reminders if r.state != "failed" and r.lead == lead]
     step = len(out) + 1
     days = (*REMINDERS, escalate_after)
     if step > len(days):

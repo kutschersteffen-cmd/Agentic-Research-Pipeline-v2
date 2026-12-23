@@ -23,7 +23,7 @@ from arp.domains.stewardiq.desk.record import records_of
 from arp.domains.stewardiq.desk.today_approvals import letter_lines, report_lines
 from arp.domains.stewardiq.desk.today_lines import WaitingLine, in_order, lines_of
 from arp.domains.stewardiq.desk.today_meetings import shareholder_lines, talk_lines, talks_of
-from arp.domains.stewardiq.desk.today_tracker import tracker_lines
+from arp.domains.stewardiq.desk.today_tracker import watched_meetings
 from arp.domains.stewardiq.war_room import _rows
 
 NEXT_SHOWN = 5
@@ -82,8 +82,7 @@ def today_page(dsn: str, viewer: Viewer) -> Today:
 
 def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[WaitingLine]:
     on = today()
-    watched = tracker_lines(dsn, on, viewer.name if viewer.mine else None)
-    known = {(w.company_uuid, w.due) for w in watched}  # the watched mailbox wins over a loaded file
+    watched, known = watched_meetings(dsn, on, viewer.name if viewer.mine else None)  # the watched mailbox wins over a loaded file
     events = [e for c in calendars for e in c.events if (e.company_uuid, e.day) not in known]
     with transaction(dsn) as session:
         everyones = open_engagements(session)
@@ -98,8 +97,8 @@ def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[Waitin
     talk_days = defaultdict(list)
     for t in talks:
         talk_days[t.company_uuid].append(t.day)
-    for company, day in known:
-        talk_days[company].append(day)
+    for w in watched:
+        talk_days[w.company_uuid].append(w.due)
     return in_order([
         *(line for e in engagements for line in lines_of(e, on, stalled_days, talk_days[e.company_uuid])), *shareholder, *watched,
         *talk_lines(talks, {company: {c.day for c in r.contacts} for company, r in records.items()}, on),

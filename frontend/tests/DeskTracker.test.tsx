@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const MEETING: Meeting = {
   id: "m1", state: "missing", day: "2026-12-01", start: "2026-12-01T13:00:00Z", end: "2026-12-01T14:00:00Z", title: "Alpha call", people: ["R. Lind"], web_link: null,
   company_uuid: "c-a", company: "Alpha Steel", engagement_id: "e1", topics: ["Publish a plan"], lead: "Ana", problem: null, entry: null, free_entries: [], dismissed: null,
-  reminders: [{ step: 1, at: "2026-12-08T09:00:00Z", to: "a@x.example", state: "sent" }], next_mail: { step: 2, on: "2026-12-15", to: "a@x.example" },
+  reminders: [{ step: 1, at: "2026-12-08T09:00:00Z", to: "a@x.example", state: "sent" }], next_mail: { step: 2, on: "2026-12-15", to: "a@x.example" }, create_unsure: false,
 };
 const of = (id: string, state: Meeting["state"], more: Partial<Meeting> = {}): Meeting => ({ ...MEETING, id, state, reminders: [], next_mail: null, ...more });
 const ALL = [
@@ -45,7 +45,7 @@ beforeEach(() => {
       if (refuse) return json({ detail: "Aladdin has no entry with this id." }, 404);
       return json(pathname.endsWith("/settings") ? { ...(body as object), version: 2 } : { ...shown, checking: pathname.endsWith("/check") });
     }
-    if (pathname.endsWith("/draft")) return json({ subject: "Alpha call", text: "We asked for a plan." });
+    if (pathname.endsWith("/draft")) return json({ subject: "Alpha call", text: "We asked for a plan.", company_code: "DE000A1" });
     if (pathname.endsWith("/tracker/settings")) return json({ version: 1, reminders_on: false, escalate_after: 28, team: [{ name: "Ana", email: "a@x.example", manager_name: "", manager_email: "" }] });
     if (pathname.endsWith("/tracker")) return json(shown);
     if (pathname.endsWith("/desk/engagements")) return json({ engagements: [{ lead: "Ben", company_uuid: "c-a" }] });
@@ -91,7 +91,20 @@ describe("Outlook & Tracker", () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Alpha: plan" } });
     click("Create entry");
     await row("Alpha call");
-    expect(sent).toEqual([{ method: "POST", path: "/meetings/m1/entry", body: { subject: "Alpha: plan", text: "They will publish a plan." } }]);
+    expect(sent).toEqual([{ method: "POST", path: "/meetings/m1/entry", body: { subject: "Alpha: plan", text: "They will publish a plan.", looked: false } }]);
+  });
+
+  it("creates it again after a lost answer only once somebody looked in Aladdin", async () => { // TC-30
+    shown = page({ meetings: [{ ...MEETING, create_unsure: true }] });
+    open();
+    expect(await screen.findByText("Not known if the entry was created. Look in Aladdin.")).toBeTruthy();
+    click("Create entry", await row("Alpha call"));
+    expect(await screen.findByText("DE000A1")).toBeTruthy(); // TC-34
+    const looked = screen.getByLabelText(/I looked in Aladdin/) as HTMLInputElement;
+    expect(looked.required).toBe(true);
+    fireEvent.click(looked);
+    click("Create entry");
+    await waitFor(() => expect(sent[0]).toMatchObject({ path: "/meetings/m1/entry", body: { looked: true } }));
   });
 
   it("links an entry and says when Aladdin does not have it", async () => { // TC-26

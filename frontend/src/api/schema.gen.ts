@@ -18957,6 +18957,11 @@ export interface components {
         };
         /** TrackerEntryIn */
         TrackerEntryIn: {
+            /**
+             * Looked
+             * @default false
+             */
+            looked: boolean;
             /** Subject */
             subject: string;
             /** Text */
@@ -31715,6 +31720,8 @@ export interface components {
          * @description What the form for a new entry starts with.
          */
         EntryDraft: {
+            /** Company Code */
+            company_code: string | null;
             /** Subject */
             subject: string;
             /** Text */
@@ -31739,6 +31746,8 @@ export interface components {
             company: string | null;
             /** Company Uuid */
             company_uuid: string | null;
+            /** Create Unsure */
+            create_unsure: boolean;
             /** Day */
             day: string;
             dismissed: components["schemas"]["Dismissal"] | null;

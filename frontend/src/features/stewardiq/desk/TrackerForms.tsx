@@ -13,15 +13,22 @@ type Props = { meeting: Meeting; onDone: () => void };
 function EntryForm({ meeting, draft, onDone }: Props & { draft: S["EntryDraft"] }) {
   const [subject, setSubject] = useState(draft.subject);
   const [text, setText] = useState(draft.text);
+  const [looked, setLooked] = useState(false);
   const send = useTrackerChange();
   return (
     <DeskForm title="Create entry in Aladdin" save="Create entry" onCancel={onDone} pending={send.isPending} error={send.error}
-      onSave={() => send.mutate(() => tracker.create(meeting.id, { subject, text }), { onSuccess: onDone })}>
+      onSave={() => send.mutate(() => tracker.create(meeting.id, { subject, text, looked }), { onSuccess: onDone })}>
       <div className="dk-row"><span>Company</span><p>{meeting.company}</p></div>
+      <div className="dk-row"><span>Code in Aladdin</span><p>{draft.company_code ?? "None known, so the entry cannot be created from here"}</p></div>
       <div className="dk-row"><span>Day of the meeting</span><p>{dayMonth(meeting.day)}</p></div>
       {meeting.topics.length > 0 && <div className="dk-row"><span>Open topics</span><p>{meeting.topics.join(", ")}</p></div>}
       <Field label="Title"><input required maxLength={500} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
       <Field label="Note" note={draft.text ? "From the contact logged in ARP. The whole firm may read it in Aladdin, as its permissions say." : "Who has access to the entry in Aladdin reads it."}><textarea required rows={10} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      {meeting.create_unsure && (
+        <div className="dk-row"><span>Second try</span>
+          <div className="dk-choice"><div><label><input type="checkbox" required checked={looked} onChange={(e) => setLooked(e.target.checked)} />I looked in Aladdin: the entry is not there</label><small>The first try got no answer, so the entry may exist already.</small></div></div>
+        </div>
+      )}
     </DeskForm>
   );
 }

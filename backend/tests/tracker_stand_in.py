@@ -38,6 +38,8 @@ class StandIn:
         self.page = 2  # entries per page of the calendar
         self.cap = 100  # the most rows Aladdin gives at once
         self.down: set[str] = set()  # `outlook`, `mail`, `aladdin`, `create`
+        self.refuses: set[str] = set()  # the same, with a clear no
+        self.lost: set[str] = set()  # `mail`, `create`: done, but the answer does not arrive
         self.app = self._app()
 
     def client(self) -> httpx.Client:
@@ -49,6 +51,12 @@ class StandIn:
     def _check(self, what: str) -> None:
         if what in self.down:
             raise HTTPException(500, "secret detail of the other side")
+        if what in self.refuses:
+            raise HTTPException(403)
+
+    def _answer(self, what: str) -> None:
+        if what in self.lost:
+            raise HTTPException(504)
 
     def _app(self) -> FastAPI:
         app = FastAPI()
@@ -84,6 +92,7 @@ class StandIn:
     async def _mail(self, mailbox: str, request: Request) -> Response:
         self._check("mail")
         self.mails.append({"from": mailbox, **json.loads(await request.body())["message"]})
+        self._answer("mail")
         return Response(status_code=202)
 
     async def _filter(self, request: Request) -> dict:
@@ -101,6 +110,7 @@ class StandIn:
         self.requests.append(request)
         note = {**json.loads(await request.body()), "id": f"N-{len(self.notes) + 1}", "publishTime": datetime.now(UTC).isoformat()}
         self.notes.append(note)
+        self._answer("create")
         return note
 
     async def _one(self, note_id: str) -> dict:

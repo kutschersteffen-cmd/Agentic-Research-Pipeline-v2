@@ -177,5 +177,5 @@ class Aladdin:
         body = self._call("POST", self._api.create, self._api.body(new), "write")
         entry_id = body.get(self._api.one, body).get("id")
         if not entry_id:
-            raise RemoteError("Aladdin took the entry but gave no id. Look there before you try again.")
+            raise RemoteError("Aladdin took the entry but gave no id.")
         return entry_id

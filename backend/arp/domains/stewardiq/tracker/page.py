@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from arp.config import Settings
 from arp.db.session import transaction
+from arp.domains.stewardiq.desk.calendars import company_in, names_to_find
 from arp.domains.stewardiq.desk.engagements import OpenEngagement
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.tracker import aladdin, control, outlook
@@ -23,6 +24,7 @@ from arp.domains.stewardiq.tracker.meetings import (
     State,
     code_for,
     companies_of,
+    domain_of,
     judged,
     member,
     next_step,
@@ -32,6 +34,7 @@ from arp.domains.stewardiq.tracker.store import LastReading, TrackerStore
 from arp.domains.stewardiq.war_room import _rows
 from arp.schemas.common import now_iso
 
+MAY_BE_THERE = "The entry may be in Aladdin already. Look there first."
 CREATING = timedelta(minutes=5)  # so long another click waits for the answer of Aladdin
 SETTLED_SHOWN = timedelta(days=90)
 CHECK_RUNS = timedelta(minutes=15)
@@ -84,6 +87,7 @@ class MeetingOut(BaseModel):
     dismissed: Dismissal | None
     reminders: list[ReminderOut]
     next_mail: NextMail | None
+    create_unsure: bool  # a try to create the entry may have reached Aladdin
 
 
 class TrackerPage(BaseModel):
@@ -100,6 +104,7 @@ class EntryDraft(BaseModel):
 
     subject: str
     text: str
+    company_code: str | None  # what Aladdin will file the entry under
 
 
 class Actor(NamedTuple):
@@ -156,23 +161,31 @@ def _shown(key: str, j: Judged, ours: Known, free: dict[str, list[EntryOut]], es
     entry = _entry(j.entry, m.entry_by) if j.entry else None
     if m.entry_id and not entry:  # linked, but not among the entries that were read
         entry = EntryOut(id=m.entry_id, subject="", day=event.day, author=None, linked_by=m.entry_by)
-    due = next_step(m, escalate_after) if j.state == "missing" else None
     lead = member(ours.team, j.lead)
+    due = next_step(m, escalate_after, lead.email if lead else "") if j.state == "missing" else None
     return MeetingOut(
         id=key, state=j.state, problem=j.problem, day=event.day, start=event.start, end=event.end, title=event.title, people=[p.name for p in event.people],
         web_link=event.web_link, company_uuid=j.company_uuid, company=ours.ours.names.get(j.company_uuid or ""),
         engagement_id=engaged[0].engagement_id if engaged else None, topics=list(dict.fromkeys(e.goal or e.theme for e in engaged)), lead=j.lead,
         entry=entry, free_entries=free.get(j.company_uuid or "", []) if j.state == "missing" else [], dismissed=m.dismissed,
         reminders=[ReminderOut(**r.model_dump()) for r in m.reminders],
-        next_mail=due and NextMail(step=due.step, on=due.on.isoformat(), to=((lead.email if due.step < 4 else lead.manager_email) or None) if lead else None))
+        next_mail=due and NextMail(step=due.step, on=due.on.isoformat(), to=((lead.email if due.step < 4 else lead.manager_email) or None) if lead else None),
+        create_unsure=m.create_unsure and not _creating(m))
 
 
 # --- what a person does
 
 
+SETTLED = "Somebody has settled this meeting already."
+
+
 def _open(m: Meeting) -> None:
     if m.entry_id or m.dismissed:
-        raise DeskError(409, "Somebody has settled this meeting already.")
+        raise DeskError(409, SETTLED)
+
+
+def _creating(m: Meeting) -> bool:
+    return bool(m.creating_since) and datetime.fromisoformat(m.creating_since) > datetime.now(UTC) - CREATING
 
 
 def dismiss(who: Actor, key: str, reason: str) -> None:
@@ -236,40 +249,49 @@ def link(who: Actor, key: str, entry_id: str, tracker: Aladdin | None = None) ->
     who.store.change(key, change)
 
 
-def create_entry(who: Actor, key: str, draft: EntryDraft, tracker: Aladdin | None = None) -> str:
-    """Writes the entry into Aladdin and links it. A second click while the first is under way is refused."""
+def create_entry(who: Actor, key: str, subject: str, text: str, looked: bool = False, tracker: Aladdin | None = None) -> str:
+    """Writes the entry into Aladdin and links it. A second click while the first is under way is refused. So is one after a try
+    whose answer was lost, until a person says that they `looked` in Aladdin and the entry is not there."""
     tracker = tracker or _tracker(who.settings)
     j, ours = _judged_one(who, key)
+    if j.entry:  # found by the control since the page was opened
+        raise DeskError(409, SETTLED)
     code = j.company_uuid and code_for(j.company_uuid, ours)
     if not code:
         raise DeskError(422, "Aladdin needs a code for the company, and this one has neither an entry there nor an ISIN here.")
 
     def claim(m: Meeting) -> None:
         _open(m)
-        if m.creating_since and datetime.fromisoformat(m.creating_since) > datetime.now(UTC) - CREATING:
+        if _creating(m):
             raise DeskError(409, "This entry is being created already.")
-        m.creating_since = now_iso()
+        if m.create_unsure and not looked:
+            raise DeskError(409, MAY_BE_THERE)
+        m.creating_since, m.create_unsure = now_iso(), True
 
     who.store.change(key, claim)
-    people, own = j.meeting.event.people, ours.own_domain
-    new = NewEntry(subject=draft.subject, text=draft.text, day=date.fromisoformat(j.meeting.event.day), code=code,
+    people = j.meeting.event.people
+    new = NewEntry(subject=subject, text=text, day=date.fromisoformat(j.meeting.event.day), code=code,
                    topics=[e.theme for e in _engagements(ours, j.company_uuid)],
-                   ours=[p for p in people if p.email.endswith(f"@{own}")], others=[p for p in people if not p.email.endswith(f"@{own}")])
+                   ours=[p for p in people if domain_of(p.email) in ours.own_domains], others=[p for p in people if domain_of(p.email) not in ours.own_domains])
     try:
         entry_id = tracker.create(new)
     except RemoteError as exc:
-        who.store.change(key, _not_created)
-        raise DeskError(502, str(exc)) from None
+        who.store.change(key, _not_created if exc.refused else _maybe_created)
+        raise DeskError(502, str(exc) if exc.refused else f"{exc} {MAY_BE_THERE}") from None
     who.store.add_entry(Entry(id=entry_id, subject=new.subject, author=who.name, day=new.day.isoformat(), day_of_meeting=True, codes=[code]))
 
     def created(m: Meeting) -> None:
-        m.entry_id, m.entry_by, m.creating_since = entry_id, who.name, None
+        m.entry_id, m.entry_by, m.creating_since, m.create_unsure = entry_id, who.name, None, False
 
     who.store.change(key, created)
     return entry_id
 
 
 def _not_created(m: Meeting) -> None:
+    m.creating_since, m.create_unsure = None, False
+
+
+def _maybe_created(m: Meeting) -> None:
     m.creating_since = None
 
 
@@ -286,11 +308,12 @@ def _judged_one(who: Actor, key: str) -> tuple[Judged, Known]:
 def draft(who: Actor, key: str) -> EntryDraft:
     """The contact logged in ARP around that day, when there is one, so that nobody writes it twice."""
     j, ours = _judged_one(who, key)
-    company = ours.ours.names.get(j.company_uuid or "")
+    company, code = ours.ours.names.get(j.company_uuid or ""), j.company_uuid and code_for(j.company_uuid, ours)
     with transaction(who.store.dsn) as session:
         logged = _logged(session, [e.engagement_id for e in _engagements(ours, j.company_uuid)], date.fromisoformat(j.meeting.event.day))
     title = j.meeting.event.title
-    return EntryDraft(subject=title if not company or company.lower() in title.lower() else f"{company}: {title}", text="\n\n".join(logged))
+    named = not company or company_in(title, names_to_find({j.company_uuid: company}))
+    return EntryDraft(subject=title if named else f"{company}: {title}", text="\n\n".join(logged), company_code=code.value if code else None)
 
 
 def _logged(session: Session, engagements: list[str], day: date) -> list[str]:

@@ -13,7 +13,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
 from arp.domains.stewardiq.tracker.aladdin import Entry
 from arp.domains.stewardiq.tracker.meetings import Meeting, TeamMember
-from arp.domains.stewardiq.tracker.outlook import Event
+from arp.domains.stewardiq.tracker.outlook import CalendarRead, Event
 
 MEETINGS, CONTROL = "tracker_meetings", "tracker_control"
 
@@ -37,7 +37,7 @@ class LastCheck(BaseModel):
     finished_at: str | None = None
     outlook: LastReading = LastReading()
     aladdin: LastReading = LastReading()
-    own_domain: str = ""  # of the watched mailbox; who writes from another one is from outside
+    own_domain: str = ""  # of the watched mailbox
 
 
 class TrackerStore:
@@ -51,15 +51,15 @@ class TrackerStore:
     def meetings(self) -> dict[str, Meeting]:
         return {key: Meeting.model_validate(doc) for key, doc in self._meetings.list_items()}
 
-    def put_events(self, events: list[Event], first: date, on: date) -> None:
-        """The calendar as it is now. A coming meeting that is gone was called off. A past one stays, also when somebody took it out
-        of the calendar: it may have been held. A meeting moved to another day starts its reminders again."""
-        stored, found = self.meetings(), {_key(e): e for e in events}
+    def put_events(self, read: CalendarRead, first: date, on: date) -> None:
+        """The calendar as it is now. A meeting that was cancelled or made private goes. So does a coming one that is gone from the
+        calendar; a past one that is gone stays, as it may have been held. A meeting moved to another day starts its reminders again."""
+        stored, found, withdrawn = self.meetings(), {_key(e.id): e for e in read.events}, {_key(i) for i in read.withdrawn}
         for key, event in found.items():
             if key not in stored or stored[key].event != event:
                 self._meetings.update(key, lambda doc, event=event: _with_event(doc, event))
         for key, m in stored.items():
-            if key not in found and m.event.day >= max(first, on).isoformat():
+            if key in withdrawn or (key not in found and m.event.day >= max(first, on).isoformat()):
                 self._meetings.delete(key)
 
     def change(self, key: str, change: Callable[[Meeting], None]) -> Meeting:
@@ -109,8 +109,8 @@ class TrackerStore:
         return ControlSettings.model_validate(self._control.update("settings", updated))
 
 
-def _key(event: Event) -> str:
-    return hashlib.sha256(event.id.encode()).hexdigest()[:24]
+def _key(event_id: str) -> str:
+    return hashlib.sha256(event_id.encode()).hexdigest()[:24]
 
 
 def _with_event(doc: dict | None, event: Event) -> dict:
