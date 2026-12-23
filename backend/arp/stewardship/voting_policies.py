@@ -9,6 +9,9 @@ import copy
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.stewardship.voting_rules_check import is_number, leaves, param_value
 
@@ -20,6 +23,13 @@ NOT_RELEASED = "Send the policy for release first"
 
 class AlreadyReleased(Exception):
     """The version was sent for release before."""
+
+
+def check_name(name: Any) -> None:
+    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80:
+        raise ValueError("The name of a policy has 1 to 80 characters")
+    if name.strip().casefold() == HOUSE.casefold():
+        raise ValueError("This name is reserved")
 
 
 # --- Release -----------------------------------------------------------------------------------------------------
@@ -48,6 +58,12 @@ def gate_message(dsn: str, content: dict, version: int) -> str | None:
     return NOT_RELEASED if "name" in content and not _releases(dsn).exists(str(version)) else None
 
 
+def lock_draft(s: Session) -> None:
+    """Until the transaction of `s` ends nobody else adds to the draft: two corrections at once would each start from the
+    same version, and the newer draft would lack one of them."""
+    s.execute(text("SELECT pg_advisory_xact_lock(hashtext('vote_policy_draft'))"))
+
+
 # --- Limits ------------------------------------------------------------------------------------------------------
 
 
@@ -55,7 +71,7 @@ def with_limits(content: dict, limits: dict[str, dict[str, Any]]) -> dict:
     """The content with other limits (`{issue_id: {parameter: value}}`, a parameter inside another as `a.b`). A rule test that
     gives a number for the fact compared with a changed limit moves by the same amount: just above the limit stays just above."""
     changed = copy.deepcopy(content)
-    positions = {p["issue_id"]: p for p in changed["positions"]}
+    positions = {p["issue_id"]: p for p in changed.get("positions", [])}
     for issue_id, parameters in limits.items():
         for name, value in parameters.items():
             known, before = param_value(positions[issue_id]["parameters"], name) if issue_id in positions else (False, None)

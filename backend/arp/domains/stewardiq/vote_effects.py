@@ -15,7 +15,7 @@ from arp.db.postgres_models import StwCompanyModel, VoteGovernanceFactModel, Vot
 from arp.domains.stewardiq.vote_reviews import MAX_MEETINGS
 from arp.domains.stewardiq.vote_store import _facts, item_text, meeting_context
 from arp.stewardship import voting, voting_rules
-from arp.stewardship.voting_rules_check import is_number
+from arp.stewardship.voting_rules_check import is_number, param_value
 
 MAX_CHANGES = 100
 _NEVER = {"all": [{"fact": "contested_election", "op": "==", "value": True}, {"fact": "contested_election", "op": "==", "value": False}]}
@@ -138,16 +138,19 @@ def _corrected(case: Case, flipped: set[str], given: dict[str, bool]) -> Case:
 
 def fitting_limits(correction: dict, content: dict, cases: list[Case]) -> dict:
     """The limit with which the rule of a correction no longer fires on its item, as `{issue_id: {parameter: value}}`. Only
-    for a rule that is one `<` or `>` comparison of a number with a limit of its position; else empty."""
+    for a rule that is one `<` or `>` comparison of a number with a limit of its position; empty for any other rule, and when
+    the limit of `content` fits already, so that one correction never undoes another."""
     rule = next((r for r in content.get("rules", []) if r["rule_id"] == correction["rule_id"]), None)
     own = next((c for c in cases if c.item_id == correction["item_id"]), None)
-    test = rule["fires_if"] if rule else {}
+    test = (rule or {}).get("fires_if") or {}
     if own is None or test.get("op") not in ("<", ">") or not isinstance(test.get("value"), dict):
         return {}
     value = voting_rules.fact_value(content, own.item, own.facts, own.context, test["fact"])
-    if not is_number(value):
+    name = test["value"]["param"]
+    _, limit = param_value(next(p["parameters"] for p in content["positions"] if p["issue_id"] == rule["issue_id"]), name)
+    if not is_number(value) or not is_number(limit) or not (value < limit if test["op"] == "<" else value > limit):
         return {}
-    return {rule["issue_id"]: {test["value"]["param"]: int(value) if value == int(value) else value}}
+    return {rule["issue_id"]: {name: int(value) if value == int(value) else value}}
 
 
 def effects(corrections: list[dict], content: dict, cases: list[Case]) -> list[dict]:

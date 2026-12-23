@@ -157,8 +157,6 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
 @router.post("/policies", status_code=201, response_model=SavedVersion)
 def post_policy(body: OwnPolicyIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
     """Save an own policy and compare it with the active version."""
-    if body.name.casefold() == voting_policies.HOUSE.casefold():
-        raise HTTPException(422, "This name is reserved")
     return {"version": _save(settings, principal, body.name, body.from_version, body.limits, body.content)}
 
 
@@ -203,11 +201,16 @@ def post_draft(item_id: str, settings: Settings = Depends(settings_dep), princip
     """Put a rule correction into the own policy `House policy, draft`."""
     dsn = require_dsn(settings)
 
-    def draft(s) -> dict:
+    def read(s) -> tuple[dict, list[vote_effects.Case]]:
         correction = vote_reviews.correction(dsn, item_id)
         if correction["cause"] not in vote_reviews.RULE_CAUSES:
             raise VoteRefused(422, "Only a rule can go into a draft")
-        cases = vote_effects.researched_cases(s)
+        return correction, vote_effects.researched_cases(s)
+
+    correction, cases = _run(settings, read)
+
+    def draft(s) -> dict:
+        voting_policies.lock_draft(s)
         return vote_reviews.use(dsn, item_id, "in_draft", lambda: _add_to_draft(correction, cases, settings, principal))
 
     return _run(settings, draft)
@@ -261,6 +264,12 @@ def get_comparison(comparison_id: str, settings: Settings = Depends(settings_dep
 # --- The provider's file -----------------------------------------------------------------------------------------
 
 
+def _file_name(given: str | None) -> str:
+    """The uploaded file's own name, which keeps the rows of two files apart, short enough for the disk."""
+    name = Path(given or "").name[-60:]
+    return "provider.csv" if name in ("", ".", "..") else name
+
+
 @router.post("/provider-file", response_model=ProviderFileLoaded)
 def post_provider_file(file: UploadFile, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst"))) -> dict:
     """Load a voting provider's recommendations, as `arp voting load-provider` does."""
@@ -268,7 +277,7 @@ def post_provider_file(file: UploadFile, settings: Settings = Depends(settings_d
     if len(data) > MAX_PROVIDER_FILE:
         raise HTTPException(413, "The file is larger than 20 MB")
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / (Path(file.filename or "").name or "provider.csv")
+        path = Path(folder) / _file_name(file.filename)
         path.write_bytes(data)
         try:
             return {"message": vote_provider.load_provider(path, require_dsn(settings))}

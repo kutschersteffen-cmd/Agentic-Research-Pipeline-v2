@@ -4,8 +4,13 @@ database at head. Uses the F-meeting of test_stewardship_voting_api."""
 # ruff: noqa: F811  (the fixtures are imported from the other test files and used by name)
 from __future__ import annotations
 
+import contextlib
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from arp.config import get_settings
 from arp.domains.stewardiq import vote_compare, vote_effects, vote_reviews
@@ -99,7 +104,10 @@ def test_what_saving_refuses(ruled):  # AC-41
     assert save("Strict", limits={"nope": {"x": 1}}).json()["detail"] == "Unknown limit nope x"
     assert save("Strict", limits={"board.attendance": {"min_attendance_pct": "high"}}).status_code == 422
     assert save("Strict", content={"positions": []}, limits={"board.attendance": {"min_attendance_pct": 1}}).status_code == 422
+    assert save("Strict", content={"rules": []}).json()["detail"].startswith("A voting_guidelines version lists positions")
     assert save("Strict", user="viewer1").status_code == 403
+    for name in (None, "House Policy ", "x" * 81):  # the general route takes no name that could not be released
+        assert _as("approver1").post(VERSIONS, json={"content": {**voting_rules.starter(), "name": name}}).status_code == 422
     assert len(policies()) == 1
 
 
@@ -193,6 +201,40 @@ def test_the_next_correction_goes_into_the_same_draft(ruled):
     assert (drafted["version"], [c["parameter"] for c in drafted["changed_limits"]]) == (3, ["max_peer_percentile"])
 
 
+def test_a_rule_without_a_condition_leaves_the_draft_as_it_is(ruled):  # AC-46a
+    changed = voting_rules.starter()
+    next(r for r in changed["rules"] if r["rule_id"] == "pay.quantum").pop("fires_if")
+    assert vote_effects.fitting_limits({"item_id": "M1-3", "rule_id": "pay.quantum"}, changed, _cases(ruled)) == {}
+    assert vote_effects.fitting_limits({"item_id": "M1-3", "rule_id": "gone"}, changed, _cases(ruled)) == {}
+
+
+def _cases(engine) -> list[vote_effects.Case]:
+    with Session(engine) as s:
+        return vote_effects.researched_cases(s)
+
+
+def test_two_corrections_at_the_same_moment_both_reach_the_draft(ruled, monkeypatch):  # AC-46b
+    """Each correction raises a limit of its own; the first one waits before it saves."""
+    issue = next(r["issue_id"] for r in voting_rules.starter()["rules"] if r["rule_id"] == "pay.quantum")
+    limits = {"M1-1": {"board.attendance": {"min_attendance_pct": 60}}, "M1-3": {issue: {"max_peer_percentile": 99}}}
+    both = threading.Barrier(2)
+
+    def fitting(correction, _content, _cases):
+        with contextlib.suppress(threading.BrokenBarrierError):  # with the lock the second one never arrives here in time
+            both.wait(timeout=1)
+        return limits[correction["item_id"]]
+
+    monkeypatch.setattr(vote_effects, "fitting_limits", fitting)
+    for n in (1, 3):
+        assert rate(n, "for", cause="rule_missing", reason=REASON).status_code == 200
+    with ThreadPoolExecutor(2) as pool:
+        client = _as("analyst1")
+        done = list(pool.map(lambda n: client.post(f"{BASE}/corrections/M1-{n}/draft").status_code, (1, 3)))
+    jobs.join_in_process_jobs()
+    assert done == [200, 200]
+    assert {c["parameter"]: c["value"] for c in policies()[1]["changed_limits"]} == {"min_attendance_pct": 60, "max_peer_percentile": 99}
+
+
 def test_only_a_rule_goes_into_a_draft(ruled):
     rate(1, "for", cause="judgement", reason=REASON)
     r = draft(1)
@@ -212,6 +254,8 @@ def test_only_a_single_comparison_with_a_limit_of_its_position_moves():  # AC-46
     drafted = voting_policies.with_limits(house, limits)
     rule = next(r for r in drafted["rules"] if r["rule_id"] == wrong["rule_id"])
     assert voting_rules.rule_outcome(drafted, rule, case.item, facts, case.context) == "passed" and voting_rules_tests.gate_message(drafted) is None
+    looser = voting_policies.with_limits(house, {"board.overboarding": {"max_mandates_executive": 3}})
+    assert vote_effects.fitting_limits(wrong, looser, [case]) == {}  # AC-46b: another correction raised the limit further
     for change in ({"op": ">="}, {"value": 1}):  # another comparison, a number written into the rule
         other = voting_rules.starter()
         next(r for r in other["rules"] if r["rule_id"] == wrong["rule_id"])["fires_if"].update(change)
@@ -338,6 +382,11 @@ def test_a_provider_file_is_loaded_and_compared(ruled, monkeypatch):  # AC-49
     done = compare(versions=[1], against="provider")
     assert (done["provider"], next(i["vote"] for i in done["items"] if i["item_id"] == "M1-1")) == ("ISS", "against")
     assert upload(b"a,b\n1,2\n").json()["detail"] == "The header must be provider,isin,meeting_date,proposal_text,recommendation"
+    header = b"provider,isin,meeting_date,proposal_text,recommendation\n"
+    assert upload(header + b"ISS,US0000000001,2025-05-14,x,for\nISS,US00").json()["detail"] == "Row 3 has too few columns"
+    assert "could not be read after line 1" in upload(header + b"ISS," + b"x" * 200_000).json()["detail"]
+    for odd in ("..", "x" * 300 + ".csv"):
+        assert upload(b"a,b\n1,2\n", name=odd).status_code == 422
     assert upload(b"\xff\xfe\x00").json()["detail"] == "The file is not a UTF-8 CSV file"
     assert upload(b"x", user="viewer1").status_code == 403
     monkeypatch.setattr("arp.api.routers.stewardship_voting_policies.MAX_PROVIDER_FILE", 3)

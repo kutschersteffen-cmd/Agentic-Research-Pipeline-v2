@@ -78,6 +78,8 @@ def validate_voting_guidelines(content: dict, _sample: dict | None = None) -> No
     positions = content.get("positions") if isinstance(content, dict) else None
     if not isinstance(positions, list) or not all(isinstance(p, dict) for p in positions):
         raise ValueError("A voting_guidelines version lists positions: [{issue_id, action, vote_target, parameters, rationale}]")
+    if "name" in content:
+        voting_policies.check_name(content["name"])
     seen: set[str] = set()
     for p in positions:
         issue_id = p.get("issue_id")
