@@ -10,6 +10,7 @@ import pytest
 from docx import Document
 from openpyxl import load_workbook
 
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.desk.campaign_facts import NOTHING_PUBLISHED, CompanyFacts, Finding
 from arp.domains.stewardiq.desk.campaign_text import FindingEdit, LetterParts, letter_text
 from arp.stewardship.drafting import pressure_sentences
@@ -114,6 +115,7 @@ def test_a_letter_marked_as_sent_is_a_contact(db, call, client, letter, x):  # n
     assert page["next_step"] == {"text": "Check for a reply", "due": (TODAY + timedelta(days=60)).isoformat()}
     [contact] = [e for e in page["events"] if e["contact_id"]]
     assert (contact["kind"], contact["title"], contact["at"], page["step"]) == ("letter", "Our question", TODAY.isoformat(), "Contacted")
+    assert _causes(db, one.engagement)[-1] == "Our question"
     one("PUT", status=422, text="Changed")
 
 
@@ -243,6 +245,11 @@ def letters(call):  # noqa: F811
         return run
 
     return start
+
+
+def _causes(dsn: str, engagement: str) -> list[str]:
+    """Why each stored version of the case study was kept; read without the page, which would store a missing one."""
+    return [v["cause"] for v in (CaseStudies(dsn, None).version_repo.get(engagement) or {"versions": []})["versions"]]
 
 
 def _of(page: dict, company: str) -> dict:
@@ -415,6 +422,7 @@ def test_sending_opens_an_engagement_and_follows_the_reply(db, call, client, des
         ("transition", None, "A. Lead", "change", "Contacted"), ("ai", None, "A. Lead", "change", "Contacted")}
     listed = next(c for c in desk("GET", f"/{Y0}").json()["companies"] if c["company_uuid"] == x)
     assert (listed["state"], listed["contacts"][str(Y0)]) == ("written", 1)  # one letter on two themes is one contact
+    assert all(_causes(db, e["engagement_id"])[-1] == page["subject"] for e in mine)
     run("PUT", status=409, common_text="Late")
     run("POST", "/sent", 409, sent_on=TODAY.isoformat())
 

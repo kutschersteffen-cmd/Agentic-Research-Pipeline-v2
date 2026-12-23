@@ -55,7 +55,7 @@ function WhatFollowed({ contact: c, engagement: e, next, companyRef }: { contact
     ...(c.step_after ? [{ what: "Step", detail: c.step_before ? `${c.step_before}, now ${c.step_after}` : c.step_after, date: c.date }] : []),
     ...e.promises.filter((p) => p.contact_id === c.contact_id).map((p) => ({ what: "Promise", detail: p.due ? `${p.text}. ${dueText(p.due)}` : p.text, date: p.made_at })),
     ...(next ? [{ what: "Next contact", detail: <a href={contactPath(companyRef, next.contact_id)}>{titleOf(next)}</a>, date: next.date }] : []),
-    { what: "Case study", detail: <a href={`#/engagements/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>{e.theme}</a>, date: null },
+    { what: "Case study", detail: <a href={`#/stewardiq/reports/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>{e.theme}</a>, date: null },
   ];
   return (
     <section className="wb-section">

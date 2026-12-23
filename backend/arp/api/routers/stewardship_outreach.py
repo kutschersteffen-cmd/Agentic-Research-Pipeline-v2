@@ -16,7 +16,7 @@ from arp.db.session import transaction
 from arp.domains.stewardiq.desk import legal_gate
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
 from arp.domains.stewardiq.desk.engagement_actions import JointCheckIn, OptionalText, Text
-from arp.domains.stewardiq.public import ApprovalRefused, check_approval
+from arp.domains.stewardiq.public import ApprovalRefused, CaseStudies, check_approval
 from arp.reporting.letters import Letter, LetterFormat, letter_files, long_day
 from arp.schemas.engagement import CorrespondenceType, InteractionType
 from arp.stewardship import case_study, drafting
@@ -195,8 +195,10 @@ def mark_draft_sent(
         draft = _drafts(streams).get(draft_id)
         with transaction(get_settings().postgres_dsn) as session:
             days = desk_settings(session).no_reply_days
-        return drafting.mark_sent(
+        sent = drafting.mark_sent(
             _drafts(streams), engagements, draft_id, principal.user_id, sent_on=body.sent_on, reply_after_days=days, needs_legal=_needs_legal(draft))
+    CaseStudies(engagements.dsn, engagements).after_change(sent["issue_id"], sent.get("subject") or "Letter")
+    return sent
 
 
 @router.get("/drafts/{draft_id}/file", response_class=Response, responses={200: {"content": {MEDIA[f]: {} for f in ("docx", "pdf")}}})

@@ -3,6 +3,7 @@ import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { toggledList } from "../../../lib/toggledList";
 import { contactPath, dated } from "../../data_hub/companies/stewardshipPage";
+import { NewestVersion } from "../case_studies/NewestVersion";
 import { useEngagementList } from "./api";
 import { countsText, logPath, withDay } from "./contacts";
 import { Field } from "./DeskForm";
@@ -70,6 +71,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
           ...(added.length ? [["Added to the list", added.map((id) => names[id]).join(", ")] as [string, string]] : []),
           ...(form.nextStep.trim() ? [["Next step", withDay(form.nextStep, form.nextStepDue)] as [string, string]] : []),
           ["Engagement list", countsText("shareholder_meeting", answered > 0, date)],
+          ...save.data.map((c): [string, React.ReactNode] => [`Case study, ${names[c.theme_id]}`, <NewestVersion engagementId={c.engagement_id} />]),
         ]}
         links={[["Open the meeting", contactPath(company.id, save.data[0].contact_id)], ["Log another contact", logPath()], ["Back to Today", "#/stewardiq"]]} />
     );
