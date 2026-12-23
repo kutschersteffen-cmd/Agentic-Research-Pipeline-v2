@@ -218,10 +218,15 @@ class NewVersionRequest(BaseModel):
 
 @router.post("/{taxonomy_id}/versions", response_model=Taxonomy)
 def new_taxonomy_version(
-    taxonomy_id: str, req: NewVersionRequest, store: TaxonomyStore = Depends(get_taxonomy_store)
+    taxonomy_id: str, req: NewVersionRequest, store: TaxonomyStore = Depends(get_taxonomy_store), settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
     try:
-        return store.new_version(taxonomy_id, req.theme, None, req.source_notes)
+        before = store.get(taxonomy_id)
+        created = store.new_version(taxonomy_id, req.theme, None, req.source_notes)
+        if before and before.status == TaxonomyStatus.RATIFIED and created.theme.kind == "activity":
+            # It would take the place of an approved theme, so Theme Lab's second person approves it, not `ratify`.
+            BuilderStore(settings.postgres_dsn).change(taxonomy_id, created.version, lambda _: None)
+        return created
     except ValueError as exc:
         if OLD_FORMAT_MESSAGE in str(exc):
             raise

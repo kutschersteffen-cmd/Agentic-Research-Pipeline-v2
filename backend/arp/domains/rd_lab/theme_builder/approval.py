@@ -86,6 +86,12 @@ def submit_theme(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
 CHANGED = "It was changed and submitted again since you opened it. Check what is new, then decide."
 
 
+def require_not_in_review(builder: BuilderStore, taxonomy: Taxonomy) -> None:
+    """The graph of a theme that waits for approval stays as it was submitted, whichever route changes it."""
+    if builder.get(taxonomy.taxonomy_id, taxonomy.version).sign_off.state == "in_review":
+        raise Conflict("This theme waits for approval. Take it back before you change it.")
+
+
 def _in_review(record: BuilderRecord) -> None:
     if record.sign_off.state != "in_review":
         raise Conflict("This theme does not wait for approval.")

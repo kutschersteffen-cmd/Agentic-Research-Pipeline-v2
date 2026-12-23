@@ -153,19 +153,24 @@ function App() {
 
   // The pathname last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
+  const [shown, setShown] = useState({ pathname: initialPath, search: location.search });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) return;
+    if (location.pathname === shownPath.current) {
+      setShown((s) => (s.search === location.search ? s : { pathname: location.pathname, search: location.search }));
+      return;
+    }
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
-      routerNavigate(shownPath.current, { replace: true });
+      routerNavigate(shownPath.current + shown.search, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
+    setShown({ pathname: location.pathname, search: location.search });
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, routerNavigate]);
+  }, [location.pathname, location.search, routerNavigate, shown.search]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -424,7 +429,7 @@ function App() {
             </>}
           </ArgusMeridianShell>
         )}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab />}
+        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab shown={shown} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}

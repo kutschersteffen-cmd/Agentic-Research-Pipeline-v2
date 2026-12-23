@@ -35,7 +35,7 @@ from arp.domains.rd_lab.theme_builder.approval import CHANGED
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderStore, builder_key
 from arp.domains.rd_lab.workspace_store import ThemeWorkspace, ThemeWorkspaceStore
 from arp.job_runtime.review_queue import ESTIMATE_OF_TIER, decided_results
-from arp.schemas.common import JobStatus, RunManifest
+from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.taxonomy import Taxonomy
 
 Tier = Literal["High", "Medium", "Low", "None"]
@@ -193,6 +193,9 @@ def submit_ratings(
     still_open = sum(r.decision == "open" for r in rows)
     if still_open:
         raise GovernanceError(f"{still_open} unclear assignments are still to decide.", 409)
+    unrated = [r.name for r in rows if r.decision == "belongs" and r.rating == "None"]
+    if unrated:
+        raise GovernanceError(f"These companies belong to the theme but have no rating: {', '.join(unrated[:5])}. Correct their rating first.", 409)
     if not _rated(rows):
         raise GovernanceError("No company has a rating, so there is nothing to submit.", 409)
     submit_for_review(workspaces, workspace.taxonomy_id, SubmitReviewRequest(
@@ -244,13 +247,14 @@ def open_for_run(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonom
         builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "sent_at", None))
 
 
-def export_ratings(workspace: ThemeWorkspace, taxonomy: Taxonomy, rows: list[CompanyRating], audience: Literal["public", "internal"]) -> RedactedExportResult:
+def export_ratings(workspace: ThemeWorkspace, taxonomy: Taxonomy, rows: list[CompanyRating], refs: dict[str, CompanyRef],
+                   audience: Literal["public", "internal"]) -> RedactedExportResult:
     if workspace.lifecycle_state != "ratified":
         raise GovernanceError("The ratings are not approved yet.", 409)
     named = workspace.model_copy(update={"taxonomy_id": taxonomy.taxonomy_id, "taxonomy_version": taxonomy.version})
     return build_redacted_export(named, RedactedExportRequest(audience=audience, rows=[
         ExportRow(
-            company_id=r.company_id, name=r.name, exposure=r.rating, provenance=r.source.title if r.source else "",
+            company_id=r.company_id, name=r.name, isin=refs[r.company_id].isin or "", lei=refs[r.company_id].lei or "", exposure=r.rating, provenance=r.source.title if r.source else "",
             quote=r.source.quote if r.source else "", filing_url=(r.source.url or "") if r.source else "",
             mnpi=r.correction is not None and r.correction.non_public)
         for r in rows if r.rating != "None"]))

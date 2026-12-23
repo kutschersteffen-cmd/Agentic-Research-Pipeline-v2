@@ -36,6 +36,7 @@ function introOf(theme: ThemeState, complete: boolean, mine: boolean) {
   if (sent_at) return "This theme is done. A new filing shows up under Themes & Radar.";
   if (state === "approved") return "The ratings are approved and the list is saved. Send it to the project Themes in Argus, which keeps the numbers up to date.";
   if (state === "in_review") return mine ? "You submitted the ratings. A second person has to approve them." : "Another person submitted these ratings. Corrections are marked. Approve them or send them back.";
+  if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the ratings.";
   if (!complete) return "The run is not finished, so the list is not complete. Finish the run before you submit the ratings.";
   if (state === "sent_back") return "The approver sent the ratings back. Change them, then submit them again.";
   return "Each company has a rating for how much it does in this theme. Open the source to check it, correct it if it is wrong, then submit the ratings.";
@@ -63,6 +64,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
   const leftOut = rows.filter((r) => r.decision === "left_out");
   const listed = rows.filter((r) => r.decision !== "left_out");
+  const unrated = listed.filter((r) => r.decision === "belongs" && r.rating === "None");
   const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
@@ -71,7 +73,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   return (
     <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("companies", ref)}>Back</a>}
-      {editable && <button type="button" disabled={!complete || step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
+      {editable && <button type="button" disabled={!complete || unrated.length > 0 || step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
         <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>
@@ -84,12 +86,13 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && <Note tone="warn">Waiting for approval. Approvers find the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
+      {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
         <Note action={<button type="button" className="secondary" disabled={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}>Undo</button>}>
           Saved: {just.name} is now {just.rating}, before it was {just.correction.before}. The reason is kept.
         </Note>
       )}
-      {sent_at && <Note tone="good">Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
+      {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
       {state === "approved" && <Export theme={theme} />}
       <p className="muted">{counts(listed)}{leftOut.length > 0 && ` Left out: ${leftOut.map((r) => r.name).join(", ")}.`}</p>
       {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}

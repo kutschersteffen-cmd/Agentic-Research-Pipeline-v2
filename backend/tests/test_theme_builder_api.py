@@ -282,6 +282,27 @@ def test_a_second_person_approves_the_theme_and_its_schema_is_released(env):
     assert env.call("GET", f"{at(state)}/schema")["version"] == schema.version
 
 
+def test_the_graph_routes_do_not_change_a_theme_that_waits_for_approval(env):
+    state = env.new_theme()
+    for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
+        env.decide(state, name, "approve")
+    env.call("POST", f"{at(state)}/submit")
+    env.user = BEN
+    graph = f"/api/theme-graph/{state['taxonomy_id']}/1"
+    node = {"kind": "InputMaterial", "name": "Nickel", "definition": "A metal.", "sources": [{"title": "T", "quote": "Q"}]}
+    review = {"item": "node", "id": env.boxes(state)["Iridium"]["node_id"], "decision": "reject", "comment": "No"}
+    answers = [env.http.post(f"{graph}/{route}", json=body) for route, body in (("nodes", node), ("review", review))]
+    assert [(a.status_code, a.json()["detail"]) for a in answers] == [(409, "This theme waits for approval. Take it back before you change it.")] * 2
+
+
+def test_a_new_version_from_the_old_pages_needs_the_second_person_too(env):
+    state = env.approved_theme()
+    old = f"/api/taxonomies/{state['taxonomy_id']}"
+    theme = env.http.get(old).json()["theme"]
+    assert env.http.post(f"{old}/versions", json={"theme": theme}).json()["version"] == 2
+    assert env.http.post(f"{old}/ratify", json={"version": 2}).status_code == 409
+
+
 def test_an_approval_covers_only_the_submit_the_approver_was_shown(env):
     state = env.new_theme()
     for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
@@ -501,6 +522,16 @@ def test_ratings_are_submitted_only_through_their_step_and_after_the_run(env):
     env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
     env.call("POST", f"{at(state)}/run", {"company_ids": ["GHS"]}, 201)
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "The run is not finished, so the list is not complete."
+    assert "going already" in env.call("POST", f"{at(state)}/run", {"company_ids": ["SUN"]}, 409)["detail"]
+
+
+def test_a_company_that_belongs_needs_a_rating_before_the_submit(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False), "SAP": ("none", True)})
+    env.call("POST", f"{at(state)}/companies/SAP/assignment", {"decision": "belongs"})
+    assert "SAP. Correct their rating first." in env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"]
+    env.call("POST", f"{at(state)}/ratings/SAP/correction", {"rating": "Low", "reason": "A small line of business"})
+    assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["rated"] == 2
 
 
 def test_a_later_run_adds_to_the_list_and_opens_the_approved_ratings_again(env):

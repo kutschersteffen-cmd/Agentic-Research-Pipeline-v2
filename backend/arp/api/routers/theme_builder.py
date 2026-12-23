@@ -34,7 +34,7 @@ from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, 
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.taxonomy_schema import schema_id_for
-from arp.schemas.common import CompanyRef, RunManifest
+from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -296,6 +296,8 @@ def run(t: ThemeBench = Depends(theme_bench)) -> RunView | None:
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, company_ids: list[str]) -> RunRequest:
     """Checks the choice, builds a missing schema and opens approved ratings again."""
     taxonomy, runs = t.approved(), t.b.runs_of(t.taxonomy)
+    if runs and runs[0].status in (JobStatus.PENDING, JobStatus.RUNNING):
+        raise HTTPException(409, "A run of this theme is going already. Wait until it is done, or stop it.")
     known = {c.company_id: c for r in runs[:1] for c in t.b.runs.load_companies(r.run_id) or []}
     known |= {c.company_id: c for c in _scope_companies(t, portfolios)}
     unknown = [c for c in company_ids if c not in known]
@@ -383,9 +385,18 @@ def approve_ratings(
     return t.b.state(t.taxonomy)
 
 
+def _rated_refs(t: ThemeBench) -> dict[str, CompanyRef]:
+    """The companies of the list that have a rating, as the runs knew them."""
+    listed = {r.company_id for r in t.b.ratings(t.taxonomy) if r.rating != "None"}
+    return {c.company_id: c for run_ in t.b.runs_of(t.taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
+
+
 @router.post("/themes/{taxonomy_id}/{version}/export", response_model=rd_lab.RedactedExportResult)
 def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.RedactedExportResult:
-    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, t.b.ratings(t.taxonomy), body.audience)
+    refs = _rated_refs(t)
+    with transaction(t.b.dsn) as session:
+        known = dict(zip(refs, with_registry_ids(session, list(refs.values())), strict=True))
+    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, t.b.ratings(t.taxonomy), known, body.audience)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/send", response_model=ThemeState)
@@ -394,8 +405,7 @@ def send_to_project(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     taxonomy = t.approved()
     if ratings.workspace_of(t.b.workspaces, taxonomy).lifecycle_state != "ratified":
         raise HTTPException(409, "The ratings are not approved yet.")
-    listed = {r.company_id for r in t.b.ratings(taxonomy) if r.rating != "None"}
-    refs = {c.company_id: c for run_ in t.b.runs_of(taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
+    refs = _rated_refs(t)
     with transaction(t.b.dsn) as session:
         ids = {company_id: company_for_ref(session, ref) for company_id, ref in refs.items()}
     missing = [refs[c].name for c, registry_id in ids.items() if registry_id is None]

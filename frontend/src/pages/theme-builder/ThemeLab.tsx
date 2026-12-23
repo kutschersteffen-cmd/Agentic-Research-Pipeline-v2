@@ -12,9 +12,11 @@ import { ThemeLabNav } from "./ThemeLabNav";
 import { ThemesRadar } from "./ThemesRadar";
 import { useThemeState } from "./themeApi";
 
-/** Theme Lab: Themes & Radar and the five steps from a theme graph to approved ratings. The address says which step of which theme. */
-export function ThemeLab() {
-  const { pathname, search } = useLocation();
+/** Theme Lab: Themes & Radar and the five steps from a theme graph to approved ratings. The address says which step of which theme.
+ * `shown` is the address the app has let through: while a form with unsaved changes asks before leaving, it is still the form's. */
+export function ThemeLab({ shown }: { shown?: { pathname: string; search: string } }) {
+  const here = useLocation();
+  const { pathname, search } = shown ?? here;
   const address = parseAddress(pathname, search);
   const ref = address.screen === "start" ? null : address.theme;
   const state = useThemeState(ref);

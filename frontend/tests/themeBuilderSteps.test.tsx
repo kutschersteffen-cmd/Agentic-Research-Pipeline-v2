@@ -5,7 +5,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HashRouter } from "react-router-dom";
 import type { components } from "../src/api/schema.gen";
 import { setMe } from "../src/lib/auth";
+import { canLeave } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
+import { readThemeGraph } from "../src/lib/useThemeGraph";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
 import { graphHref, parseAddress, stepHref } from "../src/pages/theme-builder/address";
 import { layout, linkedTo, type GraphEdge, type GraphNode } from "../src/pages/theme-builder/graphLayout";
@@ -106,6 +108,12 @@ describe("the drawing of a graph", () => {
   });
 });
 
+it("reads an empty graph as no graph", async () => {
+  await expect(readThemeGraph("t1", 1)).resolves.toMatchObject({ nodes: NODES });
+  answers["GET /api/theme-graph/t1/1"] = { nodes: [], edges: [], entries: [] };
+  await expect(readThemeGraph("t1", 1)).rejects.toThrow("no graph");
+});
+
 describe("Themes & Radar", () => {
   it("opens a theme at its next step and starts a new theme from a signal", async () => {
     answers["GET /api/theme-builder/themes"] = [approved({ next_step: "companies", next_text: "Choose companies" }), theme({ version: 2, next_step: "activities", next_text: "Check 2 boxes" })];
@@ -156,6 +164,20 @@ describe("step 1, Theme Graph", () => {
       activities: [{ name: "Makes electrolysers", belongs: true }, { name: "Buys electrolysers", belongs: false }],
     });
     await waitFor(() => expect(window.location.hash).toBe("#/rdLab/graph/t1/1"));
+  });
+  it("asks before unsaved changes are lost, and not after they are saved", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    answers[`GET ${T}`] = theme({ boxes: 3 });
+    answers[`PUT ${T}`] = theme({ boxes: 3 });
+    open("#/rdLab/graph/t1/1");
+    await button("Build the graph again");
+    expect(canLeave()).toBe(true);
+    type("What is this theme about?", "Something else.");
+    expect(canLeave()).toBe(false);
+    expect(confirm).toHaveBeenCalledOnce();
+    await press("Build the graph again");
+    await sent(`PUT ${T}`);
+    await waitFor(() => expect(canLeave()).toBe(true));
   });
   it("keeps an uploaded PDF as a source", async () => {
     let uploaded = () => undefined as void;
@@ -334,8 +356,21 @@ describe("step 4, Companies", () => {
     expect(await screen.findByText(/We make stacks/)).toBeTruthy();
     await press("It belongs");
     expect(await sent(`POST ${T}/companies/c1/assignment`)).toEqual({ decision: "belongs" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "It belongs" })).toBeNull()); // no other company is open
     await press("Undo the decision on Company 3");
     expect(await sent(`POST ${T}/companies/c3/assignment`)).toEqual({ decision: "open" });
+  });
+  it("goes on to the next unclear company, and lists what needs a person first", async () => {
+    answers[`GET ${T}`] = finished({ ratings: { unclear: 2 } });
+    answers[`GET ${T}/run`] = run("finished", [{}, { status: "no_report", rating: null }, { status: "unclear" }, { status: "unclear" }]);
+    answers[`GET ${T}/ratings`] = [];
+    answers[`POST ${T}/companies/c2/assignment`] = () => { answers[`GET ${T}/run`] = run("finished", [{}, { status: "no_report", rating: null }, { status: "left_out" }, { status: "unclear" }]); return finished(); };
+    open("#/rdLab/companies/t1/1");
+    const names = async () => (await screen.findAllByRole("row")).slice(1).map((r) => r.querySelector("td")!.textContent);
+    expect(await names()).toEqual(["Company 2", "Company 3", "Company 1", "Company 0"]);
+    await press("Decide Company 2"); await press("Leave out");
+    expect(await screen.findByRole("heading", { name: "Company 3" })).toBeTruthy();
+    expect(await names()).toEqual(["Company 2", "Company 3", "Company 1", "Company 0"]);
   });
   it("stops, continues and repeats a run", async () => {
     answers[`GET ${T}`] = finished({ run_status: "running" });

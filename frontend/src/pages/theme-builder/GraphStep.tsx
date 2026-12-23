@@ -12,7 +12,9 @@ const TITLE = "Theme Graph";
 
 /** Step 1: which graph the theme starts from, or, for a theme that exists, what its graph is built from. */
 export function GraphStep({ address, theme }: { address: StepAddress; theme: ThemeState | null }) {
-  const signal = useRadar().data?.themes.find((t) => t.radar_id === address.signal);
+  const radar = useRadar();
+  const signal = radar.data?.themes.find((t) => t.radar_id === address.signal);
+  if (address.signal && radar.isPending) return <StepPage title={TITLE}><Loading /></StepPage>; // the form starts with the signal's name
   if (address.from === "new") return <DescribeTheme key={signal?.radar_id ?? "new"} theme={null} signal={signal ?? null} />;
   if (!theme) return <ChooseGraph signal={signal} />;
   if (address.from === "extend") return <ExtendGraph base={theme} signalName={signal?.label} />;

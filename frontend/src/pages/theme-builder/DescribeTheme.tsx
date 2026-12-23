@@ -1,7 +1,8 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
+import { setLeaveGuard } from "../../lib/leaveGuard";
 import { go, graphHref, stepHref } from "./address";
 import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
@@ -27,11 +28,21 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
   const uploading = useIsMutating({ mutationKey: UPLOAD }) > 0; // a graph built now would miss the source
   const build = useThemeAction(
     (body: Description) => saveDescription(theme && refOf(theme), body),
-    (t) => go(stepHref("graph", refOf(t))),
+    (t) => { setLeaveGuard(null); go(stepHref("graph", refOf(t))); },
   );
   const addSource = (s: Source) => setSources((all) => (all.some((x) => x.title === s.title && x.url === s.url) ? all : [...all, s]));
   const built = theme !== null && theme.boxes > 0;
   const waiting = theme?.status === "in_review";
+  const form = JSON.stringify([name, description, sources, all]);
+  const [opened] = useState(form);
+  const changed = form !== opened;
+  useEffect(() => {
+    if (!changed) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    setLeaveGuard(() => window.confirm("Your changes are not saved yet: they are saved when you build the graph. Leave without them?"));
+    return () => { window.removeEventListener("beforeunload", warn); setLeaveGuard(null); };
+  }, [changed]);
   const ready = canEdit && !waiting && name.trim() && description.trim() && all.some((a) => a.belongs);
   return (
     <StepPage
@@ -40,7 +51,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
       actions={<>
         {!theme && <a className="button-link secondary" href={graphHref("choose", { signal: signal?.radar_id })}>Back</a>}
         <button
-          type="button" className={built ? "secondary" : undefined} disabled={!ready || uploading || build.isPending}
+          type="button" className={built && !changed ? "secondary" : undefined} disabled={!ready || uploading || build.isPending}
           onClick={() => build.mutate({ name: name.trim(), description: description.trim(), sources, activities: all, signal_id: theme?.signal_id ?? signal?.radar_id ?? null })}
         >
           {built ? "Build the graph again" : "Build the graph"}
