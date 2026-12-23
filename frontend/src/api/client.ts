@@ -29,7 +29,6 @@ import type {
   InteractionType,
   OutreachDraft,
   StyleFlag,
-  ResearchDossier,
   StewardPolicyId,
   StewardPolicyInfo,
   HolderStatus,
@@ -54,7 +53,6 @@ import type {
   ProgrammeList,
   ProgrammeDetail,
   WorkProgramme,
-  Worklist,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
 import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, ObjectFields, SimulatedObservation, Taxonomy } from "../types";
@@ -910,7 +908,6 @@ export const api = {
       method: "POST",
     }),
   // The stewardship workbench (spec stewardship-priority-worklist)
-  getWorklist: (scope: string) => request<Worklist>(`/api/stewardship/worklist${buildQuery({ scope })}`),
   listProgrammes: () => request<ProgrammeList>("/api/stewardship/programmes"),
   createProgramme: (name: string) => request<WorkProgramme>("/api/stewardship/programmes", jsonBody("POST", { name })),
   addProgrammeMembers: (programmeId: string, add: string[]) =>
@@ -922,60 +919,6 @@ export const api = {
     request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
   getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
   listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
-  getEngagementRecord: (companyId: string) => request(`/api/engagement/records/${encodeURIComponent(companyId)}`),
-  addEngagementContact: (companyId: string, body: unknown) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/contacts`, { method: "POST", body: JSON.stringify(body) }),
-  openEngagementIssue: (companyId: string, name: string, body: { theme: string; severity?: string; source_detail?: string; sector?: string | null }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues?name=${encodeURIComponent(name)}`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  getEngagementNextAction: (companyId: string, issueId: string) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/next-action`),
-  escalateEngagementIssue: (companyId: string, issueId: string, body: { stage: string; reason?: string }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/escalate`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  draftDossier: (companyId: string, issueId: string, company: unknown) =>
-    request<{ dossier: ResearchDossier; needs_review: boolean }>(
-      `/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/dossier`,
-      { method: "POST", body: JSON.stringify(company) },
-    ),
-  draftOutreachLetter: (companyId: string, issueId: string, body: { company_name: string; recipient: string; dossier: unknown; house_style_notes?: string }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/outreach-letter`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  draftTalkingPoints: (companyId: string, issueId: string, body: { company_name: string; dossier: unknown }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/talking-points`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  draftMeetingSummary: (companyId: string, issueId: string, body: { company_name: string; notes_or_transcript: string }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/meeting-summary`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  logOutreachSent: (companyId: string, issueId: string, body: { summary: string; doc_ref?: string | null }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/log-outreach-sent`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  logMeetingSummaryValidated: (
-    companyId: string,
-    issueId: string,
-    body: { summary: string; commitments?: string[] },
-  ) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/log-meeting-summary-validated`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  verifyCommitment: (companyId: string, issueId: string, body: { commitment_id: string; evidence?: string }) =>
-    request(`/api/engagement/records/${encodeURIComponent(companyId)}/issues/${encodeURIComponent(issueId)}/verify-commitment`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
 
   // Portfolio risk & exposure monitoring
   listPortfolios: () => request<PortfolioSummary[]>("/api/portfolio/portfolios"),

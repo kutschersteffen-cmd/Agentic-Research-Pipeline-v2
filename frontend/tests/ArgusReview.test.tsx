@@ -92,6 +92,15 @@ describe("Review pills and rows", () => {
     expect(rows()).toHaveLength(5);
   });
 
+  it("the panel shows what the report said to the questions of a rule, each once", async () => { // spec rule-formulas, AC-67c
+    const said = { question: "Is it firm?", answer: "no", quote: "We aim to exit coal.", page: 12, document: "Annual report 2025" };
+    const check = (id: string) => ({ check_id: id, layer: 0, outcome: "fail", severity: "warn", detail: "", answers: [said] });
+    stub(ITEMS, (i) => ({ ...context(i), value: { value: 61.4, citations: [], checks: [check("rule.r1"), check("rule.r2"), { ...check("rule.r3"), answers: undefined }] } }));
+    mount();
+    await ready();
+    expect((await screen.findByRole("region", { name: "Questions to the report" })).textContent).toBe("Questions to the reportIs it firm? NoWe aim to exit coal.Annual report 2025, page 12");
+  });
+
   it("a decided row says what was decided and that a second person confirms it", async () => {
     stub();
     mount();

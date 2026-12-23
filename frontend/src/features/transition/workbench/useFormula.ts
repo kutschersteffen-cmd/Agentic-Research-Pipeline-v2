@@ -27,12 +27,14 @@ export function useFormula(schema: DataPointSchema, changed: FormulaInput | unde
 
   const offered = holders(checked, fields);
   if (stored && !offered.some((f) => f.field_id === stored.at)) offered.push(...fields.filter((f) => f.field_id === stored.at));
-  const chosen = offered.find((f) => f.field_id === input?.holder) ?? (checked?.reads.length ? offered[0] : undefined);
+  const chosen = offered.find((f) => f.field_id === input?.holder) ?? (checked?.reads.some((r) => r.field_id) ? offered[0] : undefined);
   const problem = input && checked?.test ? inputProblem(input, checked.reads.map((r) => r.key), fields) : null;
   const right = !!checked?.test && !!chosen && !problem;
   const complete = current && right;
   return {
     input, checked, current, readable, offered, problem, holder: chosen?.field_id ?? "",
+    /** A question to the report is asked after the values are read, so the rule cannot apply while they are. */
+    asks: !!readable?.reads.some((r) => r.question),
     error: written.error ?? check.error,
     /** The rule as it can be stored, or null while something is missing or wrong. */
     rule: (id: string) => (complete ? ruleOf(input!, checked, fields, id) : null),

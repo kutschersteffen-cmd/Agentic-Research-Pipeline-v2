@@ -173,6 +173,20 @@ class EngagementLists:
 
         return EngagementList.model_validate(self._repo.update(str(year), updated))
 
+    def hand_over(self, year: int, company_uuid: str, before: str, lead: str, by: str) -> None:
+        """The company's entry gets the new lead when it still has the one before, whatever else changed on the list."""
+
+        def updated(doc: dict | None) -> dict:
+            lst = EngagementList.model_validate(doc or {})
+            entry = lst.entry(company_uuid)
+            if entry and entry.lead == before:
+                edit(lst, company_uuid, {"lead": lead}, Change(by=by, reason="Handed over"))
+                lst.version += 1
+            return lst.model_dump()
+
+        if self.get(year).entry(company_uuid):
+            self._repo.update(str(year), updated)
+
 
 def entry_of(session: Session, year: int, company_uuid: str) -> Entry | None:
     """One company's entry, read in the caller's session."""

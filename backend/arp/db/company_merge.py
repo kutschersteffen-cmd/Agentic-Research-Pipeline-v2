@@ -26,7 +26,7 @@ TEXT_ID_COLUMNS = (
     ("ontology_action_logs", "company_id"),
 )
 ENGAGEMENT_LISTS = "engagement_lists"
-JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS)  # app_documents namespaces whose payload names companies by UUID
+JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS, "engagement_expectations")  # app_documents namespaces whose payload names companies by UUID
 
 
 def merged_into(session: Session, company_id: UUID) -> UUID | None:

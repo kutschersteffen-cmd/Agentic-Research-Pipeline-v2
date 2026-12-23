@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import type { List } from "./engagementList";
 
 export type Scope = "list" | "held";
-const DESK = ["stewardiq", "desk"] as const;
+export const DESK = ["stewardiq", "desk"] as const;
 const listKey = (year: number, scope: Scope) => [...DESK, "list", year, scope];
 const at = (year: number) => ({ params: { path: { year } } });
 const company = (year: number, company_uuid: string) => ({ params: { path: { year, company_uuid } } });
@@ -35,6 +35,10 @@ async function send(year: number, version: number, change: Change): Promise<List
   return unwrap(await typedApi.PUT("/api/engagement/desk/lists/{year}/companies/{company_uuid}/not-engaged", { ...to, body }));
 }
 
+/** Everything that shows engagements asks again, except what the call just brought. */
+export const refreshOthers = (cache: QueryClient, answered?: readonly unknown[]) =>
+  cache.invalidateQueries({ queryKey: ["stewardiq"], predicate: (q) => q.queryKey.join() !== answered?.join() });
+
 /** Stores a change of the list with the version the page shows. The answer is the new list; everything else that reads it asks again. */
 export function useListChange(year: number) {
   const cache = useQueryClient();
@@ -42,8 +46,7 @@ export function useListChange(year: number) {
     mutationFn: (change: Change) => send(year, cache.getQueryData<List>(listKey(year, "list"))?.version ?? 0, change),
     onSuccess: (list) => {
       cache.setQueryData(listKey(year, "list"), list);
-      const answered = listKey(year, "list").join();
-      void cache.invalidateQueries({ queryKey: ["stewardiq"], predicate: (q) => q.queryKey.join() !== answered });
+      void refreshOthers(cache, listKey(year, "list"));
     },
     // Someone else may have changed the list: show what is stored now, so that the next try starts from it.
     onError: () => cache.invalidateQueries({ queryKey: [...DESK, "list", year] }),

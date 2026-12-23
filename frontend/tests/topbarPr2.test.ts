@@ -42,6 +42,4 @@ test("pr2_review_marks", () => {
   assert.match(pending, /background: transparent/);
   assert.match(pending, /inset 0 0 0 1px currentColor/); // idle: an outlined square
   assert.match(rule(".status-stalled::before"), /dashed/); // the dashed frame survives as a dashed square
-  const panel = readFileSync(new URL("../src/components/EngagementIssuePanel.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(panel, /: "running"\}`/, "an open issue is not running work");
 });

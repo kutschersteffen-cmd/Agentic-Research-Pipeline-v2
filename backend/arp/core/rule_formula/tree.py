@@ -12,7 +12,7 @@ MAX_TREE_DEPTH = 100  # nodes inside nodes; what is deeper could not be sent as 
 MAX_NODES = 2000  # `a <= b <= c` holds `b` twice, so chains inside chains would double without an end
 TOO_LONG = "The formula is too long. Split it into two rules."
 COMPARE = ("<=", "<", ">=", ">", "=", "!=")
-YES_NO_CALLS = {"about", "falls", "rises", "found"}  # the other functions give a value
+YES_NO_CALLS = {"about", "falls", "rises", "found", "answer"}  # the other functions give a value
 
 
 @dataclass(frozen=True)
@@ -66,23 +66,30 @@ def walk(node: Tree) -> Iterator[Tree]:
 
 @dataclass(frozen=True)
 class Read:
-    """One value a formula needs; `key` names it in the examples of a rule."""
+    """One value a formula needs: a field's, or the report's answer to a question. `key` names it in the examples of a rule."""
 
-    field_id: str
+    field_id: str | None
     years_back: int = 0
     all_rows: bool = False
+    question: str | None = None
 
     @property
     def key(self) -> str:
+        if self.question:
+            return f"?{self.question}"
         return f"{self.field_id}@all" if self.all_rows else f"{self.field_id}@-{self.years_back}" if self.years_back else self.field_id
 
     def label(self, name: str) -> str:
+        if self.question:
+            return f"“{self.question}”"
         if self.all_rows:
             return f"{name}, all rows"
         return name if not self.years_back else f"{name} a year earlier" if self.years_back == 1 else f"{name} {self.years_back} years earlier"
 
 
 def reads_of(node: Tree) -> list[Read]:
+    if "question" in node:
+        return [Read(None, question=node["question"])]
     if "field" not in node:
         return []
     call, field_id = node.get("call"), node["field"]
@@ -108,5 +115,7 @@ def rename_fields(tree: Tree, new: Callable[[str], str]) -> Tree:
 
 def rename_key(key: str, new: Callable[[str], str]) -> str:
     """An example's key (`Read.key`) with another field id."""
+    if key.startswith("?"):
+        return key
     field_id, at, rest = key.partition("@")
     return new(field_id) + at + rest

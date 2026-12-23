@@ -175,9 +175,33 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/engagement/desk/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/engagements": {
+    "flat": true,
+    "max_sql": 3
+  },
+  "GET /api/engagement/desk/facts": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/guidelines": {
+    "flat": true,
+    "max_sql": 7
+  },
   "GET /api/engagement/desk/lists": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/engagement/desk/settings": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/themes": {
+    "flat": true,
+    "max_sql": 4
   },
   "GET /api/engagement/records": {
     "flat": true,

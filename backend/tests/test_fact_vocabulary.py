@@ -14,7 +14,7 @@ from arp.checks.plausibility import check_percentage
 from arp.cli import golden_set as cli
 from arp.config import Settings, get_settings
 from arp.db.runs import RunStore
-from arp.golden_set.fact_sample import COLUMNS
+from arp.golden_set.fact_sample import COLUMNS, score_sample, write_sample
 from arp.golden_set.facts import case_problems
 from arp.normalise.value import typed_value
 from arp.presets.registry import PRESETS
@@ -63,6 +63,35 @@ def test_heat_per_tonne_is_read_in_megajoules():  # AC-50a
 def test_a_percentage_may_pass_100_only_where_the_field_allows_it(field_id, value, outcome):
     row = ExtractedField(field_id=field_id, field_name="x", value=value, confidence=1, grounded=True)
     assert check_percentage(_field(field_id), row, None)[0].outcome == outcome
+
+
+@pytest.mark.parametrize(("field_id", "value", "unit", "canonical"), [
+    ("fp_component_cap_pct_of_target", 200, "%", 200),
+    ("fp_component_cap_pct_of_target", 300, "% of base salary", None),  # the printed base gives a mix-up away: a person looks
+    ("fp_component_target_pct_of_base", 200, "% of target", None),
+    ("fp_component_vesting_years", 18, "months", 1.5),
+    ("fp_component_performance_years", 3, "year", 3),
+    ("fc_project_abatement_t", 400_000, "t CO2", 400_000),
+    ("fc_project_abatement_t", 400_000, "t CO2 per year", None),  # the reading is told to leave such words out
+])
+def test_units_as_reports_print_them(field_id, value, unit, canonical):
+    typed = typed_value(_field(field_id), PeriodValue(value=value, unit_text=unit), fiscal_year_end=None)
+    assert typed.canonical_value == (canonical if canonical is None else pytest.approx(canonical))
+
+
+@pytest.mark.parametrize(("field_id", "raw", "value", "canonical"), [
+    ("fp_metric_weight_pct", "over 3 years 45%", 45, 45),  # the time stands beside the value
+    ("fp_component_performance_years", "3 years", 3, 3),  # here it is the value
+])
+def test_a_time_in_the_printed_text_is_the_unit_only_of_a_period(field_id, raw, value, canonical):
+    typed = typed_value(_field(field_id), PeriodValue(value=value, raw_value_text=raw), fiscal_year_end=None)
+    assert typed.canonical_value == canonical
+
+
+def test_a_target_year_takes_no_scale_from_its_sentence():
+    pv = PeriodValue(value=2030, unit_text="year", raw_value_text="cut emissions by 5 million metric tons by 2030")
+    typed = typed_value(_field("fc_target_year"), pv, fiscal_year_end=None)
+    assert (typed.canonical_value, typed.canonical_unit) == (2030, "year")
 
 
 async def test_a_target_has_the_period_of_the_report(pg):  # AC-42a
@@ -153,6 +182,20 @@ def test_the_score_has_the_lower_bound(tmp_path):  # AC-55
 def test_an_unanswered_row_is_named(tmp_path, answer):  # AC-56
     code, output = _cli("fact-sample", "--score", _checked(tmp_path / "s.csv", ["yes", answer]))
     assert code == 1 and "key1" in output
+
+
+def test_a_sheet_saved_by_a_german_excel_is_read(tmp_path):
+    path = tmp_path / "checked.csv"
+    _checked(path, ["yes", "no"])
+    path.write_text("\ufeff" + path.read_text().replace(",", ";"))
+    assert score_sample(path)[:2] == (1, 2)
+
+
+def test_a_quote_never_runs_as_a_formula(tmp_path):
+    path = tmp_path / "sample.csv"
+    write_sample([dict.fromkeys(COLUMNS, "") | {"quote": "=1+1", "value": -5.0}], path)
+    row = next(csv.DictReader(path.open()))
+    assert (row["quote"], row["value"]) == ("'=1+1", "-5.0")
 
 
 def test_a_sample_needs_a_run_or_a_file(store, tmp_path):

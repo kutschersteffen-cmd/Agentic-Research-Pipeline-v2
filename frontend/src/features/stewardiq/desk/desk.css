@@ -15,6 +15,8 @@
 .dk-lead b { font-weight: 600; }
 .dk-lead > .wg-switch { margin-left: auto; }
 .dk-notice { display: inline-flex; gap: 10px; min-width: 0; }
+/* The notice takes the place of the line about the holdings; on a phone it lies at the bottom and the line stays. */
+@media (min-width: 760px) { .dk-notice + .dk-basis { display: none; } }
 
 .co-table.dk-table { font-size: 13px; }
 .dk-table th { white-space: nowrap; }
@@ -47,7 +49,7 @@
 .dk-add { display: grid; gap: 14px; max-width: 900px; font-size: 14px; }
 .dk-add > :is(.dk-row, label, fieldset) { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 4px 16px; align-items: start; margin: 0; padding: 0; border: 0; color: var(--arp-ink2); font-size: 14px; }
 .dk-add :is(p, dl) { margin: 0; color: var(--arp-ink); }
-.page.dk-page .dk-add :is(input:not([type="checkbox"]), textarea) { width: 100%; max-width: none; margin: 0; }
+.page.dk-page .dk-add :is(input:not([type="checkbox"], [type="radio"]), textarea) { width: 100%; max-width: none; margin: 0; }
 .dk-themes { margin: 0; padding: 0; border: 0; }
 .dk-themes label { display: flex; margin: 0; align-items: center; gap: 8px; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-themes input { height: auto; min-height: 0; margin: 0; }
@@ -112,3 +114,62 @@
 .dk-votes ul, .dk-changes { margin: 6px 0 0; padding: 0; list-style: none; }
 .dk-votes li, .dk-changes li { padding: 6px 0; border-top: 1px solid var(--arp-line); overflow-wrap: anywhere; }
 .dk-changes .muted { display: block; font-size: 13px; }
+
+/* Engagements (slice 2) */
+.dk-tabs { display: flex; gap: 20px; margin: 0 0 14px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
+.dk-tabs a { margin-bottom: -1px; padding: 8px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
+.dk-tabs a[aria-current="page"] { border-bottom-color: var(--arp-teal); color: var(--arp-ink); font-weight: 500; }
+.dk-table td a { color: var(--arp-ink); text-decoration: none; }
+.dk-table td a:is(:hover, :focus-visible) { text-decoration: underline; }
+.dk-goal-cell { min-width: 180px; }
+.dk-day { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dk-table small, .dk-next small, .dk-log small, .dk-add small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dk-next small.dk-amber { color: var(--arp-amber); }
+.dk-plain tbody tr { cursor: default; }
+.wb-page .dk-plain tbody tr:hover { background: none; }
+
+.dk-engagement { container: stewardship / inline-size; display: grid; gap: 22px; margin-top: 18px; font-size: 14px; }
+.dk-engagement p { margin: 0; overflow-wrap: anywhere; }
+.dk-engagement section { display: grid; justify-items: start; gap: 8px; }
+.dk-engagement section > :is(table, ol, form, .list-search) { width: 100%; }
+.dk-page :is(.dk-engagement section, .dk-brief) h2, .dk-page .dk-add h2 { margin: 0; color: var(--arp-ink); font: 600 15px/1.4 var(--font-sans); }
+.dk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
+.dk-head > div { min-width: 0; }
+.dk-page h2.dk-goal { margin: 0 0 4px; color: var(--arp-ink); font: 500 20px/1.35 var(--font-display); text-wrap: pretty; }
+.dk-page .wg-actions { flex: none; }
+.dk-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
+.dk-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
+.dk-next + .dk-next { margin-top: -23px; }
+.dk-next b { font-weight: 600; }
+.dk-log { margin: 0; padding: 0; list-style: none; }
+.dk-log li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--arp-line); }
+.dk-log li > span { font-variant-numeric: tabular-nums; }
+.dk-log b { font-weight: 500; }
+.dk-log p { color: var(--arp-ink2); }
+.dk-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.dk-inline .field-label { margin: 0; }
+.dk-inline .dk-grow { flex: 1 1 220px; }
+.page.dk-page .dk-inline input { width: 100%; margin: 0; }
+.dk-links { display: flex; gap: 16px; }
+.dk-profile .row-actions { justify-content: flex-start; margin-top: 10px; }
+
+.dk-choice { display: grid; gap: 8px; color: var(--arp-ink); }
+.dk-choice label { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font-size: 14px; }
+.page.dk-page .dk-choice input { flex: none; height: auto; min-height: 0; margin: 0; }
+.dk-field { display: grid; gap: 4px; }
+.dk-offers { display: grid; justify-items: start; gap: 6px; }
+.wb-page.pf-page .dk-offers .link-button { text-align: left; white-space: normal; }
+.dk-choice small { margin-left: 22px; }
+.dk-row > label { margin: 0; color: inherit; font-size: inherit; }
+.dk-investors { display: grid; justify-items: start; gap: 8px; }
+.dk-investors p { display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; align-items: center; gap: 10px; width: 100%; }
+.dk-add > .dk-row > table { width: 100%; }
+.dk-brief { max-width: 72ch; font-size: 14px; line-height: 1.55; }
+.page.dk-page .dk-brief h2 { margin-top: 20px; }
+.dk-brief :is(p, ul) { margin: 6px 0 0; }
+.dk-brief ul { padding-left: 18px; }
+@media (max-width: 720px) {
+  .dk-head { flex-direction: column; }
+  .dk-log li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .dk-investors p { grid-template-columns: minmax(0, 1fr) auto; }
+}

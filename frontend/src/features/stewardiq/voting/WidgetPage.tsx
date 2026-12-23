@@ -14,7 +14,6 @@ import { OWN, fold, narrowed, select, type Votes } from "./cube";
 import { DetailsPanel } from "./Details";
 import { EditPanel } from "./EditPanel";
 import { saveFile, scopeText, type FileFormat, type Sheet } from "./files";
-import { FileStage } from "./FileStage";
 import { Chips, FundMenu, YearSwitch } from "./FilterBar";
 import { FiltersPanel } from "./FiltersPanel";
 import { filtersOf, withFilters, type Filters } from "./filters";
@@ -27,6 +26,7 @@ import { ProposalFilters } from "./Proposals";
 import { MOST_WIDGETS, useLayout } from "./useLayout";
 import { useAddress } from "./useAddress";
 import { PANEL, useRightPanel } from "./useRightPanel";
+import { VotesFile } from "./VotesFile";
 import { useToast } from "./useToast";
 import type { ChartStyle } from "./useChartStyle";
 import type { NameOf } from "./names";
@@ -171,7 +171,7 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
             }} />
         )}
       </PanelPortal>
-      {file && !file.read && <FileStage widgets={file.widgets} format={file.format} aboutOf={aboutOf} palette={style.palette} lookOf={lookOf} onDrawn={(sheets) => void sendFile(sheets)} onFailed={endFile}
+      {file && !file.read && <VotesFile widgets={file.widgets} format={file.format} aboutOf={aboutOf} palette={style.palette} lookOf={lookOf} onDrawn={(sheets) => void sendFile(sheets)} onFailed={endFile}
         votes={votes} selected={current} filters={filters} names={names} values={style.values} company={company} comparing={comparing} />}
       <div className="va-toast" role="status" data-shown={said !== null || undefined}>{said?.text}{said?.undo && said.of === draft.key && <button type="button" onClick={said.undo}>Undo</button>}</div>
     </div>

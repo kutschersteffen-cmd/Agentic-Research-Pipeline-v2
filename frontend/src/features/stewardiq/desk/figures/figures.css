@@ -1,0 +1,27 @@
+/* The engagement figures (features/stewardiq/desk/figures/). Widgets are in widgets.css, menus and tables in voting.css. */
+/* The line below a title takes the whole width, so that the buttons stay beside the title in a narrow widget. */
+.fg-board .wg-head > div { display: contents; }
+.fg-board .wg-head h2 { flex: 1 1 90px; min-width: 0; }
+.fg-board .wg-head p { order: 1; flex: 1 0 100%; }
+
+.fg-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 24px; margin: 0; }
+.fg-key > div { display: grid; align-content: start; }
+.fg-key dt { color: var(--arp-ink2); font: 400 14px/1.4 var(--font-sans); }
+.fg-key dd { margin: 0; color: var(--arp-ink); font: 600 26px/1.25 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.fg-key dd.fg-hint { color: var(--arp-ink2); font: 400 13px/1.4 var(--font-sans); letter-spacing: normal; }
+.fg-choice { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.page.dk-page .fg-choice select { flex: none; width: auto; margin: 0; }
+.fg-example { margin: 24px 0 0; }
+
+.fg-kinds { display: grid; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.fg-kinds li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.fg-kinds small { margin-left: 8px; color: var(--arp-ink3); font-size: 13px; }
+.fg-target { display: grid; justify-items: start; gap: 8px; }
+.fg-target fieldset { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; }
+.fg-target legend { padding: 0 0 6px; color: var(--arp-ink2); font-size: 13px; }
+.fg-target p { margin: 0; }
+.fg-behind { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.fg-behind h3 { margin: 0 0 8px; color: var(--arp-ink); font: 600 14px/1.3 var(--font-sans); letter-spacing: normal; text-transform: none; }
+.fg-behind .va-table :is(th, td) { padding: 0 8px 0 0; }
+.fg-behind .va-table td:first-child { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fg-behind .va-table td:nth-child(2):not(:last-child) { min-width: 96px; white-space: normal; }
