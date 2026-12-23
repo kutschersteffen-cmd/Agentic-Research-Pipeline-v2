@@ -129,7 +129,9 @@ def _ratio(text: str) -> tuple[_Side, _Side] | None:
         return None
     text = _clean(text)
     num, den = _side(text[: m.start()]), _side(text[m.end() :], prefix=True)
-    return (num, den) if num is not None and den is not None else None
+    if num is None or den is None or den.info.dimension == "duration":  # a yearly rate ("t per year") is no unit of the table
+        return None
+    return num, den
 
 
 def is_known(text: str) -> bool:

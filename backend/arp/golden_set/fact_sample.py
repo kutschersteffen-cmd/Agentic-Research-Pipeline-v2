@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
+from arp.core.csv_safe import csv_row
 from arp.core.stats import wilson
 from arp.schemas.object_types import DISTINGUISH
 from arp.schemas.review import results_field_key
@@ -41,15 +42,17 @@ def _sample_row(record: dict, f: dict) -> dict:
 
 def write_sample(rows: list[dict], path: Path) -> None:
     with path.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, COLUMNS)
-        writer.writeheader()
-        writer.writerows(rows)
+        writer = csv.writer(file)
+        writer.writerow(COLUMNS)
+        writer.writerows(csv_row(row[c] for c in COLUMNS) for row in rows)
 
 
 def score_sample(path: Path) -> SampleScore:
     """Counts the answers in `right`; raises ValueError naming the first row that is neither yes nor no."""
     with path.open(encoding="utf-8-sig", newline="") as file:
-        rows = list(csv.DictReader(file))
+        header = file.readline()
+        file.seek(0)
+        rows = list(csv.DictReader(file, delimiter=";" if ";" in header else ","))  # a German Excel saves with semicolons
     if not rows:
         raise ValueError("the file has no rows")
     for number, row in enumerate(rows, start=2):  # line 1 is the header

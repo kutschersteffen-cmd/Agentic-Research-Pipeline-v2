@@ -105,6 +105,7 @@
      "id": "fp_component_performance_years",
      "name": "Performance period in years",
      "type": "number",
+     "unit": "years",
      "definition": "Length of the period over which performance is measured, in years.",
      "not_to_use": "The vesting period, when it differs.",
      "range": [
@@ -120,6 +121,7 @@
      "id": "fp_component_vesting_years",
      "name": "Vesting period in years",
      "type": "number",
+     "unit": "years",
      "definition": "Time from the grant until the award is fully vested, in years.",
      "not_to_use": "A holding period after vesting.",
      "range": [
@@ -415,6 +417,7 @@
      "id": "fp_safeguard_limit_years",
      "name": "Limit in years",
      "type": "number",
+     "unit": "years",
      "definition": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline.",
      "not_to_use": "A multiple of salary that is not stated in years.",
      "range": [
