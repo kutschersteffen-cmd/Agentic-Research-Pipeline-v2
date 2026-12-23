@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import { apiMessage } from "../../../lib/apiError";
 import type { Line } from "./api";
 import { meetingsOf, type MeetingVotes } from "./company";
 import type { Votes } from "./cube";
-import { DataTable, VoteDot, type Column, type Row } from "./DataTable";
-import { useDetails, type Detail } from "./openDetails";
-import { dateText, voteText, type NameOf } from "./names";
+import { DataTable, OurVote, VoteDot, type Column, type Row } from "./DataTable";
+import { useDetails, useOpenPage, type Detail } from "./openDetails";
+import { categoriesText, dateText, dayText, voteText, type NameOf } from "./names";
 import { useVotesOf } from "./useVotesOf";
 
 /** One vote, one meeting or one reason in the right panel. The other votes of the company come from the same request as its page. */
@@ -12,11 +13,12 @@ import { useVotesOf } from "./useVotesOf";
 type Props = { votes: Votes; names: NameOf };
 type Facts = [string, ReactNode][];
 
-export function DetailsPanel({ detail, company, votes, names }: Props & { detail: Detail; company: Parameters<typeof useVotesOf>[0] }) {
+/** `company`: whose votes stand beside this one. `elsewhere`: the panel is open on another page than that of the company. */
+export function DetailsPanel({ detail, company, elsewhere, votes, names }: Props & { detail: Detail; elsewhere: boolean; company: Parameters<typeof useVotesOf>[0] }) {
   const { lines, error } = useVotesOf(company);
   const meetings = meetingsOf(lines ?? []);
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (detail.kind === "vote") return <VoteDetails line={detail.line} meetings={meetings} votes={votes} names={names} />;
+  if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
+  if (detail.kind === "vote") return <VoteDetails line={detail.line} meetings={meetings} elsewhere={elsewhere} votes={votes} names={names} />;
   if (!lines) return <p className="wg-note" role="status">Loading votes…</p>;
   if (detail.kind === "reason") return <ReasonDetails {...detail} meetings={meetings} names={names} />;
   const meeting = meetings.find((m) => m.id === detail.id);
@@ -35,19 +37,15 @@ function VoteTable({ label, lines, first, firstName, names }: { label: string; l
   return <DataTable label={label} columns={columns} rows={rows} />;
 }
 
-function OurVote({ line, names }: { line: Line; names: NameOf }) {
-  return <span><VoteDot against={line.against_management} name={line.against_management ? "Against management" : undefined} />{line.vote ? names("vote", line.vote) : "–"}</span>;
-}
-
-const dateOf = (line: Line) => (line.meeting_date ? dateText(line.meeting_date) : "–");
 /** The funds that voted at the meeting of a line. */
 const fundsAt = (votes: Votes, source: string, date: string | null, company: string) => {
   const meeting = votes.meetings.find((m) => m.source === source && m.date === date && votes.companies[m.company].names.includes(company));
   return meeting?.funds.map((f) => votes.funds[f].name).join(", ") || "Not in the data";
 };
 
-function VoteDetails({ line, meetings, votes, names }: Props & { line: Line; meetings: MeetingVotes[] }) {
+function VoteDetails({ line, meetings, elsewhere, votes, names }: Props & { line: Line; meetings: MeetingVotes[]; elsewhere: boolean }) {
   const open = useDetails();
+  const openPage = useOpenPage();
   const all = meetings.flatMap((m) => m.lines);
   const others = all.filter((l) => l.issue === line.issue && l.meeting_id !== line.meeting_id);
   const ids = line.guidelines.map((g) => g.id);
@@ -61,19 +59,22 @@ function VoteDetails({ line, meetings, votes, names }: Props & { line: Line; mee
         ["Our vote", <><VoteDot against={line.against_management} />{voteText(line, names)}</>],
         ["Management advised", line.management_recommendation ? names("vote", line.management_recommendation) : "Not in the data"],
         ["Company", line.company],
-        ["Meeting", [dateOf(line), line.meeting_type].filter(Boolean).join(", ")],
+        ["Meeting", [dayText(line), line.meeting_type].filter(Boolean).join(", ")],
         ["Market and sector", [names("country", line.country), sector].filter((x) => x && x !== "Unknown").join(", ") || "Not in the data"],
-        ["Proposal category", line.categories.map((c) => names("category", c)).join(", ") || "Other"],
+        ["Proposal category", categoriesText(line, names) || "Other"],
         ["E, S or G", names("pillar", line.pillar)],
         ["Proposed by", line.proponent === "shareholder" ? "Shareholder" : "Management"],
         ["Funds that voted", fundsAt(votes, line.source, line.meeting_date, line.company)],
       ]} />
       <section>
         <h3>The same item at other meetings</h3>
-        {others.length ? <VoteTable label="The same item at other meetings" lines={others} first={dateOf} firstName="Meeting" names={names} /> : <p className="wg-note">No other meeting with this item is in the data.</p>}
+        {others.length ? <VoteTable label="The same item at other meetings" lines={others} first={dayText} firstName="Meeting" names={names} /> : <p className="wg-note">No other meeting with this item is in the data.</p>}
       </section>
-      {sameReason.length > 0 && <section><h3>Voted against for the same reason</h3><VoteTable label="Voted against for the same reason" lines={sameReason} first={dateOf} firstName="Meeting" names={names} /></section>}
-      <div className="va-actions"><button type="button" className="va-button" onClick={() => open({ kind: "meeting", id: line.meeting_id })}>Open the meeting</button></div>
+      {sameReason.length > 0 && <section><h3>Voted against for the same reason</h3><VoteTable label="Voted against for the same reason" lines={sameReason} first={dayText} firstName="Meeting" names={names} /></section>}
+      <div className="va-actions">
+        <button type="button" className="va-button" onClick={() => open({ kind: "meeting", id: line.meeting_id })}>Open the meeting</button>
+        {elsewhere && <button type="button" className="va-button" onClick={() => openPage("company", { company: [line.isin ?? line.company] })}>Open the company page</button>}
+      </div>
     </div>
   );
 }

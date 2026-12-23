@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { companyKey, fold, select, type Dimension, type Votes } from "./cube";
 import type { Change } from "./FilterBar";
-import type { Filters } from "./filters";
+import { cleared, type Filters } from "./filters";
 import type { NameOf } from "./names";
 
 const CHOICES: { key: Exclude<Dimension, "source">; label: string; all: string }[] = [
@@ -18,29 +18,36 @@ const CHOICES: { key: Exclude<Dimension, "source">; label: string; all: string }
   { key: "guideline", label: "Policy guideline", all: "All guidelines" },
 ];
 
-/** The filters of the whole page, in the right panel. */
-export function FiltersPanel({ votes, filters, names, onChange, onDone }: { votes: Votes; filters: Filters; names: NameOf; onChange: Change; onDone: () => void }) {
+type ChoiceKey = (typeof CHOICES)[number]["key"];
+
+/** One list per filter, the most frequent value first. `keys`: only these. */
+export function FilterSelects({ votes, filters, names, onChange, keys }: { votes: Votes; filters: Filters; names: NameOf; onChange: Change; keys?: readonly ChoiceKey[] }) {
   const { source } = filters;
   const options = useMemo(() => {
     const all = select(votes, { source });
     return new Map(CHOICES.map(({ key }) => [key, fold(all, [key]).sort((a, b) => b.counts.items - a.counts.items).map((g) => g.keys[0])]));
   }, [votes, source]);
+  return CHOICES.filter(({ key }) => !keys || keys.includes(key)).map(({ key, label, all }) => (
+    <label key={key} className="va-field">{label}
+      <select value={filters[key]?.[0] ?? ""} disabled={!options.get(key)!.length} onChange={(e) => onChange({ ...filters, [key]: e.target.value ? [e.target.value] : undefined })}>
+        <option value="">{all}</option>
+        {options.get(key)!.map((value) => <option key={value} value={value}>{names(key, value)}</option>)}
+      </select>
+    </label>
+  ));
+}
+
+/** The filters of the whole page, in the right panel. */
+export function FiltersPanel({ votes, filters, names, onChange, onDone }: { votes: Votes; filters: Filters; names: NameOf; onChange: Change; onDone: () => void }) {
   return (
     <div className="va-panel">
       <p>The filters apply to every widget of this page.</p>
       <CompanyField votes={votes} chosen={filters.company ?? []} onChange={(company) => onChange({ ...filters, company })} />
-      {CHOICES.map(({ key, label, all }) => (
-        <label key={key} className="va-field">{label}
-          <select value={filters[key]?.[0] ?? ""} disabled={!options.get(key)!.length} onChange={(e) => onChange({ ...filters, [key]: e.target.value ? [e.target.value] : undefined })}>
-            <option value="">{all}</option>
-            {options.get(key)!.map((value) => <option key={value} value={value}>{names(key, value)}</option>)}
-          </select>
-        </label>
-      ))}
+      <FilterSelects votes={votes} filters={filters} names={names} onChange={onChange} />
       <label className="va-check"><input type="checkbox" checked={!!filters.against_only} onChange={(e) => onChange({ ...filters, against_only: e.target.checked || undefined })} />Against management only</label>
       <div className="va-actions">
         <button type="button" className="va-button va-main" onClick={onDone}>Done</button>
-        <button type="button" className="va-button" onClick={() => onChange({ year: filters.year, fund: filters.fund, legal_entity: filters.legal_entity, source })}>Clear all</button>
+        <button type="button" className="va-button" onClick={() => onChange(cleared(filters))}>Clear all</button>
       </div>
     </div>
   );

@@ -16,7 +16,7 @@
 :root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(1.08); }
 :root:root .va-button:disabled { opacity: 0.45; }
 :root:root .va-button.va-wide { width: 100%; }
-.va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 300px; }
+.va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 360px; }
 .va-wide b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; line-height: 1.4; }
 .va-wide small { color: var(--arp-ink3); font-size: 13px; }
 .va-caret { flex: none; margin-left: auto; color: var(--arp-ink3); }
@@ -95,13 +95,15 @@
   .va-bar .va-pop { position: static; } /* a box as wide as its content would leave the screen on the left */
   .va-bar .va-menu { top: 100%; right: 0; left: 0; }
   .va-space { display: none; }
+  .va .wg-head:has(> .wg-switch) > div { flex-basis: calc(100% - 44px); } /* the buttons share the line below the title */
   .va-pop:has(> .va-wide) { flex-basis: 100%; max-width: none; }
   .va-menu { max-width: calc(100vw - 32px); }
   .va-menu small { white-space: normal; }
+  .scr-page.st-meridian .va-pages button { min-height: 36px; } /* large enough for a finger */
 }
 
 /* The company page: search, head, timeline, details. */
-.va-search { position: relative; flex: 100 1 130px; max-width: 380px; }
+.va-search { position: relative; flex: 60 1 130px; max-width: 380px; }
 .va-search + .va-pop:has(> .va-wide) { flex-basis: 110px; }
 .va-search input { width: 100%; height: 34px; margin: 0; padding: 0 12px; font-size: 14px; }
 .va-search .va-menu { width: 100%; max-height: 330px; }
@@ -135,7 +137,7 @@
 .va-cards section > p { margin: 0 0 4px; color: var(--arp-ink2); font-size: 14px; }
 :root:root .va-cards section > .va-link { justify-self: start; padding: 0; color: var(--arp-ink); font-weight: 500; }
 .va-cards-list { display: grid; grid-auto-rows: max-content; gap: 8px; max-height: 440px; overflow: auto; }
-:root:root .va-card { display: grid; gap: 4px; height: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: transparent; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
+:root:root .va-card { display: grid; justify-content: stretch; gap: 4px; height: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: transparent; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); text-align: left; }
 :root:root .va-card:hover { background: var(--arp-hover); }
 .va-card b { font-weight: 500; }
 .va-card :is(small, span) { color: var(--arp-ink2); font-size: 13px; }
@@ -170,3 +172,40 @@
   .va-switches .wg-switch { flex: 0 1 auto; flex-wrap: wrap; }
   .va-switches .wg-switch button { flex: 1 0 auto; }
 }
+
+/* Proposals: the lists of filters, the sorted columns. */
+.va-filters:has(+ .va-selects), .va-filters:has(+ .va-lead-only) { margin-bottom: 0; }
+.va-selects { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; margin-bottom: 24px; padding: 16px 0; border-bottom: 1px solid var(--arp-line); }
+.va-selects .va-field { align-content: start; }
+.va-find { grid-column: span 2; }
+.va-find small { color: var(--arp-ink3); font-size: 13px; }
+.va-filters .va-check { padding: 0; }
+:root:root .va-table th > button { display: inline-flex; gap: 6px; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
+:root:root .va-table th > button:hover { color: var(--arp-ink); text-decoration: underline; text-underline-offset: 4px; }
+.va-table { container-type: inline-size; }
+@container (max-width: 1159px) { .va-table [data-extra] { display: none; } }
+.va-under { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+
+/* Benchmark: what is compared, the gap chart. */
+.va-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--arp-ink2); font-size: 14px; }
+.va-inline select { width: auto; max-width: 100%; height: 34px; margin: 0; padding: 0 10px; font-size: 14px; }
+.va-lead-only { padding-top: 20px; }
+.va-company.va-lead-only p.va-lead { margin: 0; }
+.va-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px; }
+:root:root .va-how h3 { margin: 0 0 4px; color: var(--arp-ink); font: 600 15px/1.3 var(--font-sans); text-transform: none; letter-spacing: normal; }
+.va-how p { margin: 0; color: var(--arp-ink2); font-size: 14px; line-height: 1.5; }
+/* Ten rows of 40 px; the axis above them stays. */
+.va-gaps { max-height: 402px; overflow: hidden auto; }
+.va-round .wg-legend i { border-radius: 50%; }
+.va-gap-line { stroke: var(--arp-ghostEdge); stroke-width: 2; }
+.va-gap-other { fill: var(--arp-ground); stroke-width: 2.5; }
+
+@media (max-width: 1099px) { .va-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 759px) { .va-inline { width: 100%; } .va-inline select { flex: 1 1 120px; } }
+
+/* Widgets drawn for a file, beside the visible page. */
+.va-file { position: fixed; top: 0; left: -10000px; }
+.va-file-chart { width: 640px; background: #fff; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
+.va-file-chart[data-wide] { width: 1000px; }
+.va-file-chart :is(.va-timeline, .va-timeline-body, .va-cards, .va-cards-list) { overflow: visible; max-height: none; }
+.va-file-chart :is(.wg-note, .va-say) { display: none; } /* they stand in the text of the file */

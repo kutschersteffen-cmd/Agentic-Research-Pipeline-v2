@@ -5,7 +5,7 @@ import { API_BASE, downloadFile, type ReportMiss } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { projectApi } from "../../../lib/argusProjects";
 import { companyListPage, companyLedger } from "../../data_hub/companies/api";
-import { votingStatsApi } from "../proxybeacon/votingStats";
+import { votingApi } from "../voting/api";
 
 const FORMATS = [["pptx", "PowerPoint"], ["docx", "Word"], ["pdf", "PDF"], ["xlsx", "Excel"]] as const;
 type Format = (typeof FORMATS)[number][0];
@@ -33,7 +33,7 @@ function CompanyField({ label, value, onChange }: { label: string; value: string
 }
 
 function Field({ name, label, value, onChange }: { name: string; label: string; value: string; onChange: (v: string) => void }) {
-  const funds = useQuery({ queryKey: ["reports", "funds"], enabled: name === "fund", queryFn: votingStatsApi.funds });
+  const funds = useQuery({ queryKey: ["reports", "funds"], enabled: name === "fund", queryFn: votingApi.funds });
   const projects = useQuery({ queryKey: ["reports", "projects"], enabled: name === "project", queryFn: projectApi.list });
   if (name === "company") return <CompanyField label={label} value={value} onChange={onChange} />;
   if (name === "year") return <label className="field-label">{label}<input type="number" min={1990} max={2100} value={value} onChange={(e) => onChange(e.target.value)} /></label>;
