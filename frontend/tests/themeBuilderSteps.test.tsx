@@ -264,6 +264,10 @@ describe("step 2, Activities", () => {
   });
   it("the dev sign-in approves its own theme", async () => {
     setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
+    answers[`GET ${T}`] = checking({ boxes_open: 0 });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByText(/Submit the theme and approve it/)).toBeTruthy();
+    cleanup();
     answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "dev", submission: "s1" });
     open("#/rdLab/activities/t1/1");
     expect(await screen.findByRole("button", { name: /^Approve/ })).toBeTruthy();
