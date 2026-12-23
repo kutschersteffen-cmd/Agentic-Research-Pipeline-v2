@@ -31,7 +31,7 @@ function cellOf(cell: Element): Cell {
   if (dot) return !text ? dot : text === "Against" ? text : `${text} (${dot.toLowerCase()})`;
   if (text === "–" || text === "") return null;
   if (cell.querySelector("em")) return `${text} (derived)`;
-  return cell.matches("[data-number], .va-figures *") && /^\d[\d,]*$/.test(text) ? Number(text.replaceAll(",", "")) : text;
+  return cell.matches("[data-number], .va-figures *, .fg-key *") && /^\d[\d,]*$/.test(text) ? Number(text.replaceAll(",", "")) : text;
 }
 
 const texts = (place: Element, selector: string) => Array.from(place.querySelectorAll(selector), textOf);

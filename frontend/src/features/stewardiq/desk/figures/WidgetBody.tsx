@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { ChartPlace, WidgetChart } from "../../../../components/charts/widget/WidgetChart";
 import { DataTable } from "../../voting/DataTable";
+import { dayMonth } from "../../../../lib/issuer360";
 import { contentOf, keyFigures, needsHoldings, percent, tableOf, type Figures, type Kind, type Shown } from "./content";
 import { EmissionsBands } from "./EmissionsBands";
 import type { BoardWidget } from "./useDraft";
@@ -26,7 +27,7 @@ export const WidgetBody = memo(function WidgetBody({ widget: { kind, table, char
           </ChartPlace>
         ) : <WidgetChart type={chart} figure={figure} values={values} />}
       {note && <p className="wg-note">{note}</p>}
-      {needsHoldings(kind) && chosen.emissions && <EmissionsNote year={chosen.year} emissions={chosen.emissions} fromList={shown.counts === "list"} />}
+      {needsHoldings(kind) && chosen.emissions && <EmissionsNote year={chosen.year} emissions={chosen.emissions} bands={!table && !!bands} fromList={shown.counts === "list"} />}
     </>
   );
 });
@@ -36,8 +37,8 @@ function FigureRows({ content, title }: { content: ReturnType<typeof contentOf>;
   return <DataTable label={title} columns={columns.map((name, i) => ({ name, number: i > 0 }))} rows={rows} />;
 }
 
-function EmissionsNote({ year, emissions, fromList }: { year: number; emissions: NonNullable<Figures["emissions"]>; fromList: boolean }) {
-  const values = emissions.coverage_pct === null ? "No holdings with an emission value." : `Values for ${percent(emissions.coverage_pct)} of the volume.`;
+function EmissionsNote({ year, emissions, bands, fromList }: { year: number; bands: boolean; emissions: NonNullable<Figures["emissions"]>; fromList: boolean }) {
+  const values = emissions.coverage_pct === null ? "No holdings with an emission value." : `${bands ? "The bands use the holdings of" : "Holdings of"} ${dayMonth(emissions.as_of)}, with values for ${percent(emissions.coverage_pct)} of the volume.`;
   return <p className="wg-note">{values} <a data-screen href={`#/stewardiq/reports/figures/companies?year=${year}${fromList ? "&from=companies" : ""}`}>Companies and calculation</a></p>;
 }
 

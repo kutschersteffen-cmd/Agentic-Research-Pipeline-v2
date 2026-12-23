@@ -6,7 +6,8 @@ import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { CompaniesPage } from "../src/features/stewardiq/desk/CompaniesPage";
-import { bandsOf, contentOf, keyFigures, tableOf, targetOfMonths, type Shown } from "../src/features/stewardiq/desk/figures/content";
+import { EmissionsBands } from "../src/features/stewardiq/desk/figures/EmissionsBands";
+import { bandsOf, contentOf, coveredFrom, keyFigures, tableOf, targetOfMonths, type Shown } from "../src/features/stewardiq/desk/figures/content";
 import { FiguresPage, figureYears } from "../src/features/stewardiq/desk/figures/FiguresPage";
 import { engagement, figuresOf } from "./engagementFigures.fixture";
 import { PanelHost } from "./PanelHost";
@@ -42,6 +43,25 @@ describe("the figures", () => {
     const empty = figuresOf(2024);
     empty.emissions!.points.forEach((p) => { p.covered_pct = null; });
     expect(contentOf("emissions", { years: [figuresOf(2025), empty], counts: "engagements" }, NOW).note).toBe("No holdings are stored for 2024.");
+  });
+
+  it("draws no band before the first holdings of the year, and says so", async () => {
+    const late = figuresOf(2025);
+    late.emissions!.points.slice(0, 5).forEach((p) => { p.covered_pct = null; });
+    expect(coveredFrom(late.emissions)).toBe("2025-06-30");
+    expect(coveredFrom(figuresOf(2025).emissions)).toBeUndefined();
+    expect(contentOf("emissions", { years: [late], counts: "engagements" }, NOW).note).toBe("Holdings are stored from Jun 2025 on.");
+    const left = (year: typeof late) => {
+      const { container } = render(<EmissionsBands emissions={year.emissions!} target={[5, 20, 45, 50]} year={2025} width={600} values title="Emissions" />);
+      const xs = Array.from(container.querySelectorAll("rect[data-tip]")).map((b) => Number(b.getAttribute("x")));
+      const label = Number(screen.getByText("Target 5 %").getAttribute("y"));
+      cleanup();
+      return { xs, label };
+    };
+    const [all, clipped] = [left(figuresOf(2025)), left(late)];
+    expect(clipped.xs[0]).toBeGreaterThan(all.xs[0]);
+    expect(clipped.xs[0]).toBe(clipped.xs[1]);
+    expect(all.label).toBeLessThan(clipped.label); // above the bands that start in February
   });
 
   it("splits by sector and theme, and compares years", () => {

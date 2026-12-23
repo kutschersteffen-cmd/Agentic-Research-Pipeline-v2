@@ -121,8 +121,16 @@ def test_a_past_year_shows_what_was_reached_then(db, call, held):  # noqa: F811
 
 def test_the_step_of_a_day():
     moved = [{"stage": "contacted", "changed_at": "2025-03-01"}, {"stage": "commitment_made", "changed_at": "2025-06-01"}]
-    assert [step_on("Promised", moved, day) for day in ("2025-02-01", "2025-03-01", "2025-06-01")] == ["Goal set", "Contacted", "Promised"]
-    assert step_on("Delivered", [], "2025-02-01") == "Delivered"
+    assert [step_on(day, "Promised", moved, []) for day in ("2025-02-01", "2025-03-01", "2025-06-01")] == ["Goal set", "Contacted", "Promised"]
+    assert step_on("2025-02-01", "Delivered", [], []) == "Delivered"
+
+
+def test_a_promise_not_kept_leaves_no_step_behind():
+    moved = [{"stage": s, "changed_at": d} for s, d in (  # the step back stands under the day of the call
+        ("dialogue_opened", "2025-06-01"), ("dialogue_opened", "2025-06-01"), ("commitment_made", "2025-07-01"), ("commitment_made", "2026-02-01"))]
+    broken, second = {"status": "missed", "made_at": "2025-07-01"}, {"status": "pending", "made_at": "2026-02-01"}
+    assert step_on("2025-12-31", "Acknowledged", moved[:3], [broken]) == "Acknowledged"
+    assert [step_on(day, "Promised", moved, [broken, second]) for day in ("2025-12-31", "2026-12-31")] == ["Acknowledged", "Promised"]
 
 
 def test_the_days_of_a_year():

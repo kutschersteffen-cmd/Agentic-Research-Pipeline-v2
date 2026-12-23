@@ -16,7 +16,7 @@ from arp.core.gics import sector_name
 from arp.core.regions import region_of
 from arp.db.session import transaction
 from arp.domains.data_hub.public import HeldOn, held_companies
-from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE, STEPS, _day
+from arp.domains.stewardiq.company_stewardship import STEPS, step_dates
 from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS, OF_THESE, Escalation, Purpose, today
 from arp.domains.stewardiq.desk.list_view import registry_rows
 from arp.domains.stewardiq.desk.lists import EngagementLists, Entry
@@ -121,6 +121,7 @@ class _Answered(NamedTuple):
     on: str
     objectives: list[Objective]
     transitions: list[dict]
+    promises: list[dict]
 
 
 def figures(dsn: str, year: int, sees_holdings: bool) -> EngagementFigures:
@@ -162,10 +163,10 @@ def _answered(session: Session, year: int, rows: list[dict], contacts: dict[str,
     ids = [r["engagement_id"] for r in counted]
     objectives = objectives_of(session, ids)
     closed = {r["engagement_id"]: r["at"] for r in _rows(session, OF_THESE["closings"], ids=ids)}
-    transitions = _rows(session, OF_THESE["transitions"], ids=ids)
+    transitions, promises = (_rows(session, OF_THESE[kind], ids=ids) for kind in ("transitions", "promises"))
     return [
         _Answered(r, _of_record(r, closed.get(r["engagement_id"])), first[r["engagement_id"]], objectives[r["engagement_id"]],
-                  [t for t in transitions if t["engagement_id"] == r["engagement_id"]])
+                  *([x for x in rows_of if x["engagement_id"] == r["engagement_id"]] for rows_of in (transitions, promises)))
         for r in counted]
 
 
@@ -193,19 +194,19 @@ def _engagement(a: _Answered, registry: dict[str, dict], year: int) -> FigureEng
     return FigureEngagement(
         engagement_id=a.engagement.engagement_id, company_uuid=a.row["company_uuid"], company=a.row["name"] or a.row["stored_name"],
         theme_id=a.engagement.theme_id, purpose=a.engagement.purpose, answered_on=a.on,
-        step=step_on(a.engagement.step, a.transitions, last) if a.engagement.purpose == "change" else None,
+        step=step_on(last, a.engagement.step, a.transitions, a.promises) if a.engagement.purpose == "change" else None,
         escalation=[e for e in more.get("escalation") or [] if e["at"][:10] <= last],
         result=result_in(CompanyRecord([a.engagement], [], a.objectives), year),
         joint=(more.get("joint") or {}).get("state"), **_place(registry.get(a.row["company_uuid"])))
 
 
-def step_on(now: str, transitions: list[dict], day: str) -> str:
-    """The step at the end of `day`. `transitions` come oldest first; without any, older data, it is the one of today."""
-    dated = [t for t in transitions if t["changed_at"] and t["stage"] in STEP_OF_STAGE]
-    until = [t for t in dated if _day(t["changed_at"]) <= day]
-    if len(until) == len(dated):
+def step_on(day: str, now: str, transitions: list[dict], promises: list[dict]) -> str:
+    """The step at the end of `day`, by the days of the five steps that the engagement's own page shows. Without days, older
+    data, it is the one of today."""
+    days = {s["name"]: s["date"] for s in step_dates(now, transitions, [], promises) if s["date"]}
+    if all(on <= day for on in days.values()):
         return now
-    return STEP_OF_STAGE[until[-1]["stage"]] if until else STEPS[0]
+    return next((name for name in reversed(STEPS) if days.get(name, "9") <= day), STEPS[0])
 
 
 def _counts(contacts: list[Contact], year: int) -> ContactCounts:

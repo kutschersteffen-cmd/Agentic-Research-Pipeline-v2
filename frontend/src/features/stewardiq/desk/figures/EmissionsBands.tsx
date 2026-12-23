@@ -1,7 +1,7 @@
 import { Svg, Value } from "../../../../components/charts/widget/marks";
 import { cut, textWidth } from "../../../../components/charts/widget/text";
 import { dayMonth } from "../../../../lib/issuer360";
-import { bandsOf, percent, type Band, type Figures } from "./content";
+import { bandsOf, coveredFrom, percent, type Band, type Figures } from "./content";
 
 /** Covered financed emissions of one year: each company adds its share as a band from the day of its first answer. The axis is
  * all financed emissions, so it ends at 100 %; the dashes are the target path. */
@@ -23,6 +23,10 @@ export function EmissionsBands({ emissions, target, year, width, values, title, 
   const at = (day: string) => LEFT + (plot * (Date.parse(day) - Date.UTC(year, 0, 1))) / (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1));
   const last = emissions.points.at(-1);
   const bands = last ? bandsOf(emissions) : [];
+  const from = coveredFrom(emissions); // nothing is drawn before the first holdings
+  const startOf = (b: Band) => at(from && from > b.since ? from : b.since);
+  /** How high the bands stand left of `x`. */
+  const heightAt = (x: number) => bands.findLast((b) => startOf(b) < x)?.to ?? 0;
   const end = last ? at(last.date) + plot / 365 : LEFT; // the end of the last day
   const total = bands.at(-1)?.to ?? 0;
   const above = y(Math.max(total, target?.[3] ?? 0)); // names stand above everything that is drawn
@@ -38,7 +42,7 @@ export function EmissionsBands({ emissions, target, year, width, values, title, 
       ))}
       {MONTHS.map((label, i) => i % (month < 34 ? 2 : 1) === 0 && <text key={label} x={LEFT + month * (i + 0.5)} y={HEIGHT - 10} textAnchor="middle">{label}</text>)}
       {bands.map((b) => {
-        const [x, top, thick] = [at(b.since), y(b.to), y(b.from) - y(b.to)];
+        const [x, top, thick] = [startOf(b), y(b.to), y(b.from) - y(b.to)];
         const share = percent(b.to - b.from);
         const open = onOpen && (() => onOpen(b));
         return (
@@ -49,8 +53,8 @@ export function EmissionsBands({ emissions, target, year, width, values, title, 
           </g>
         );
       })}
-      {named.map((b, i) => <BandName key={b.company.company_uuid} band={b} x={at(b.since)} base={above - 26 - (named.length - 1 - i) * NAME_ROW} width={width} />)}
-      {target && <TargetPath target={target} x={(quarter) => LEFT + (plot * quarter) / 4} narrow={width < 420} />}
+      {named.map((b, i) => <BandName key={b.company.company_uuid} band={b} x={startOf(b)} base={above - 26 - (named.length - 1 - i) * NAME_ROW} width={width} />)}
+      {target && <TargetPath target={target} x={(quarter) => LEFT + (plot * quarter) / 4} narrow={width < 420} heightAt={heightAt} />}
       {last && <Value x={end + 6} y={y(total) + (target && Math.abs(target[3] - total) < 7 && end > width - RIGHT - 30 ? 18 : 5)}>{percent(total)}</Value>}
     </Svg>
   );
@@ -69,14 +73,17 @@ function BandName({ band, x, base, width }: { band: Band; x: number; base: numbe
 }
 
 /** Level through the first quarter, then straight from quarter end to quarter end. */
-function TargetPath({ target, x, narrow }: { target: number[]; x: (quarter: number) => number; narrow: boolean }) {
+function TargetPath({ target, x, narrow, heightAt }: { target: number[]; x: (quarter: number) => number; narrow: boolean; heightAt: (x: number) => number }) {
+  const first = `Target ${percent(target[0])}`;
+  /** A number stands above the path, and above the bands where they are higher. */
+  const above = (pct: number, right: number) => y(Math.max(pct, heightAt(right))) - 9;
   const ends = target.map((pct, i) => ({ x: x(i + 1), y: y(pct), pct }));
   return (
     <>
       <path d={`M${x(0)},${y(target[0])}${ends.map((e) => `L${e.x},${e.y}`).join("")}`} fill="none" stroke="var(--arp-ink)" strokeWidth={2} strokeDasharray="6 5" />
       {ends.map((e, i) => <circle key={i} cx={e.x} cy={e.y} r={4} fill="var(--arp-ground)" stroke="var(--arp-ink)" strokeWidth={2} data-tip={`Target, end of ${MONTHS[i * 3 + 2]}\n${percent(e.pct)}`} />)}
-      <text className="wg-name" x={x(0) + 6} y={ends[0].y - 10}>{`Target ${percent(target[0])}`}</text>
-      {!narrow && [1, 2].map((i) => <text key={i} className="wg-name" x={ends[i].x - 8} y={ends[i].y - 8} textAnchor="end">{percent(target[i])}</text>)}
+      <text className="wg-name" x={x(0) + 6} y={above(target[0], x(0) + 6 + textWidth(first))}>{first}</text>
+      {!narrow && [1, 2].map((i) => <text key={i} className="wg-name" x={ends[i].x - 8} y={above(target[i], ends[i].x)} textAnchor="end">{percent(target[i])}</text>)}
       <text className="wg-name" x={ends[3].x + 8} y={ends[3].y + 5}>{percent(target[3])}</text>
     </>
   );

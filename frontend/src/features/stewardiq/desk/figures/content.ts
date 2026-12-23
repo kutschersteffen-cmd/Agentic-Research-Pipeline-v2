@@ -85,13 +85,14 @@ function emissions({ years }: Shown): Content {
   const coveredBy = years.map((y) => new Map(y.emissions?.points.map((p) => [monthOf(p.date), p.covered_pct])));
   const target = chosen.target && targetOfMonths(chosen.target, chosen.year);
   const own = years.length > 1 ? yearSeries(years) : [{ name: COVERED, color: TEAL }];
+  const from = coveredFrom(chosen.emissions);
   const without = years.filter((y) => y.emissions && y.emissions.points.every((p) => p.covered_pct === null)).map((y) => y.year);
   return content("Financed emissions under Transition engagement", {
     rows: MONTHS.map((label, m) => ({ key: label, label, values: [...coveredBy.map((months) => months.get(m) ?? null).reverse(), ...(target ? [target[m]] : [])] })),
     series: [...own.reverse(), ...(target ? [{ name: "Target", color: TARGET, dashed: true }] : [])],
     format: percent, overTime: true, ordered: true, share: true, max: 100, rowName: "Month",
     subtitle: years.length > 1 ? "100 % = all financed emissions, Scope 1 + 2" : `100 % = all financed emissions, Scope 1 + 2. One band per company.`,
-    note: without.length ? `No holdings are stored for ${without.reverse().join(" and ")}.` : undefined,
+    note: without.length ? `No holdings are stored for ${without.reverse().join(" and ")}.` : from && `Holdings are stored from ${MONTHS[monthOf(from)]} ${chosen.year} on.`,
   });
 }
 
@@ -244,6 +245,10 @@ export function keyFigures(y: Figures): KeyFigure[] {
     { name: "Goals reached", value: count(ended("reached")), hint: [ended("partly") && `${ended("partly")} partly`, ended("not_reached") && `${ended("not_reached")} not`].filter(Boolean).join(", ") },
   ];
 }
+
+/** The first day of the year with holdings, when the year began without them. */
+export const coveredFrom = (emissions: Figures["emissions"]): string | undefined =>
+  emissions?.points[0]?.covered_pct == null ? emissions?.points.find((p) => p.covered_pct !== null)?.date : undefined;
 
 export type Band = { company: Emitter; since: string; from: number; to: number };
 /** The covered companies on top of each other, the first engaged at the bottom. */
