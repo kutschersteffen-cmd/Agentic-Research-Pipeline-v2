@@ -85,7 +85,7 @@ def _exceptions(pending: list[dict]) -> list[dict]:
 
 def _triage(s: Session) -> list[dict]:
     return [
-        _item("triage_item", t["id"], t["title"], t["issuer_name"], t["proposed_by"], None, [t["proposed_by"] or ""],
+        _item("triage_item", t["id"], t["title"], t["issuer_name"], t["proposed_by"], None, [a for a in (t["proposed_by"], t["declared_by"]) if a] or [""],
               category_label=t["category_label"])  # fmt: skip
         for t in triage.queue(s, "pending")["items"]
     ]
