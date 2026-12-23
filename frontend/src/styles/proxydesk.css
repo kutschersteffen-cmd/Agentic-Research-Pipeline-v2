@@ -1,16 +1,9 @@
 /* Proxy Desk (spec proxy-desk): Verify research, Corrections and Policies. Colours only through the --arp-* tokens; amber only where a person must act. */
 .pd-tabs { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0 0 4px; border-bottom: 1px solid var(--arp-line); }
 .pd-tabs > a.pd-whatif { margin-left: auto; }
-.pd-tabs > a, .pd-more > summary { flex: none; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--arp-ink2); font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.pd-tabs > a:hover, .pd-more > summary:hover { color: var(--arp-ink); }
-.pd-tabs > a[aria-current], .pd-more > summary[aria-current] { border-color: var(--arp-ink); color: var(--arp-ink); font-weight: 500; }
-.pd-more { position: relative; }
-.pd-more > summary { list-style: none; }
-.pd-more > summary::-webkit-details-marker { display: none; }
-.pd-more > summary::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.pd-more > div { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; min-width: 210px; padding: 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-ground); box-shadow: var(--arp-shadow); }
-.pd-more > div a { padding: 8px 10px; border-radius: 4px; color: var(--arp-ink); font-size: 14px; text-decoration: none; }
-.pd-more > div a:hover, .pd-more > div a[aria-current] { background: var(--arp-hover); }
+.pd-tabs > a { flex: none; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--arp-ink2); font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.pd-tabs > a:hover { color: var(--arp-ink); }
+.pd-tabs > a[aria-current] { border-color: var(--arp-ink); color: var(--arp-ink); font-weight: 500; }
 
 .pd-page { container-type: inline-size; font-size: 15px; line-height: 1.45; }
 .scr-page.st-meridian .pd-page :is(h2, h3, p, dl, dd) { margin: 0; }
@@ -18,6 +11,8 @@
 .pd-page button { margin: 0; white-space: nowrap; }
 .scr-page.st-meridian .pd-page .pd-say { max-width: 70ch; padding: 22px 0 6px; font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; }
 .scr-page.st-meridian .pd-page .pd-lead { max-width: 80ch; margin-bottom: 18px; color: var(--arp-ink2); }
+.pd-leadrow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 24px; margin-bottom: 18px; }
+.scr-page.st-meridian .pd-page .pd-leadrow .pd-lead { flex: 1 1 320px; margin-bottom: 0; }
 .pd-quiet { color: var(--arp-ink3); font-size: 13px; }
 .pd-line { display: block; }
 .pd-need { color: var(--arp-amber); }
@@ -92,6 +87,11 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 
 .pd-detail { display: grid; gap: 14px; font-size: 14px; }
 .pd-detail :is(p, h3, dl, dd) { margin: 0; }
+.pd-find { display: grid; gap: 5px; color: var(--arp-ink2); font-size: 14px; }
+.pd-find input { width: 100%; }
+.pd-status { min-height: 1.45em; color: var(--arp-ink2); }
+.pd-loadable { height: 540px; max-height: 60vh; }
+.pd-loadable button { margin: 0; }
 .pd-detail h3 { font-size: 15px; font-weight: 600; }
 .pd-detail dl { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 .pd-detail dt { color: var(--arp-ink3); font-size: 13px; }
@@ -141,3 +141,9 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 }
 @media (max-width: 760px) { .pd-dock { bottom: 56px; } } /* above the navigation bar */
 @media (max-width: 700px) { .pd-tabs { gap: 0 20px; } }
+
+/* The analysis: a question, its answer and the quote behind it. */
+.scr-page.st-meridian .pd-page .pd-answers { display: grid; gap: 12px; margin: 0 0 12px; }
+.pd-answers dt { font-weight: 500; }
+.pd-answers dd { margin: 2px 0 0; }
+.pd-answers q { color: var(--arp-ink2); }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
-import { GapSearch } from "./Ballots";
+import { Analysis } from "./Analysis";
+import { GapSearch } from "./GapSearch";
 import { policiesApi } from "./policies";
 import { newDraft, RatingDock, type Draft } from "./RatingDock";
 import {
@@ -118,6 +119,7 @@ function Item({ meeting, item, reviews, blind, chosen, agenda, onNext, onClose }
           <GapSearch meeting={meeting} canWrite={canWrite} label={factName} unread="Check by hand" />
         </div>
         <div className="pd-part"><h3>Recommendation</h3><Recommended meeting={meeting} item={item} others={reviews.others[item.item_id]} hidden={blind && !rating} canWrite={canWrite} /></div>
+        {(!blind || rating) && <Analysis itemId={item.item_id} canWrite={canWrite} />}
         <RatingDock
           meetingId={meeting.meeting_id} item={item} facts={facts} missing={missing} rating={rating as VoteRating | undefined} blind={blind} canWrite={canWrite} signedIn={me != null}
           draft={draft} onDraft={setDraft} onNext={onNext} onClose={onClose}

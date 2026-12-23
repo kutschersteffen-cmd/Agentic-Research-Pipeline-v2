@@ -105,7 +105,7 @@ export function StewardReviewQueue() {
             </table>
           )}
           <p className="rq-beacon">
-            <a href="#/proxybeacon/ballots">{beaconWaiting(q.data)} {beaconWaiting(q.data) === 1 ? "recommendation waits" : "recommendations wait"} in Proxy Desk</a>
+            <a href="#/proxybeacon">{beaconWaiting(q.data)} {beaconWaiting(q.data) === 1 ? "recommendation waits" : "recommendations wait"} in Proxy Desk</a>
           </p>
         </>
       )}
