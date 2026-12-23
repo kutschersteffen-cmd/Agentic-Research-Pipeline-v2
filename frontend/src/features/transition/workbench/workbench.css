@@ -126,7 +126,7 @@
 }
 @media (max-width: 1199px) {
   .swb-fields :is(th, td):nth-child(2) { width: 84px; }
-  .swb-fields :is(th, td):nth-child(3) { width: 60px; }
+  .swb-fields :is(th, td):nth-child(3) { width: 72px; }
 }
 @media (max-width: 759px) {
   .swb-window :is(th, td):nth-child(4) { width: 96px; }
