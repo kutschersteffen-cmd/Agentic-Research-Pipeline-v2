@@ -352,7 +352,8 @@ def test_a_newer_version_takes_the_place_of_the_older_one_in_the_project(env):
         copy = SchemaRegistry(env.dsn).save(schema.model_copy(update={"schema_id": f"sch_other_{name}"}))
         SchemaRegistry(env.dsn).release(copy.schema_id, copy.version)
         refs[name] = SchemaRef(schema_id=copy.schema_id, version=copy.version)
-        argus.add_to_project("themes", [], refs[name], name, "ben", replaces=[refs["v1"].schema_id] if name == "v2" else [])
+        theme = argus.ProjectSource(kind="theme", id=f"tax_{name}:1", label=name)
+        argus.add_to_project("themes", theme, refs[name], "ben", replaces=[refs["v1"].schema_id] if name == "v2" else [])
     project = get_project("themes")
     assert (project.source_schema_ref, [a.source_schema_ref for a in project.addons]) == (refs["main"], [refs["v2"]])
 
@@ -620,6 +621,9 @@ def test_ratings_go_through_correction_four_eyes_export_and_the_project(env):
     project = get_project("themes")
     assert (state["ratings"]["sent_count"], state["next_text"], set(project.universe)) == (2, "Done", ids) and all(UUID(i) for i in ids)
     assert project.source_schema_ref.schema_id == schema_id_for(state["taxonomy_id"], 1)
+    [source] = project.setup.sources  # argus-project-screens AC-29
+    assert (source.kind, source.id, project.setup.themes_taken) == ("theme", f"{state['taxonomy_id']}:1", [f"{state['taxonomy_id']}:1"])
+    assert set(source.company_ids) == ids == {r.company_id for r in source.ratings} and all(r.rated_at for r in source.ratings)
     env.call("POST", f"{at(state)}/send")  # a second time adds nothing
     again = get_project("themes")
     assert (again.universe, again.addons) == (project.universe, [])

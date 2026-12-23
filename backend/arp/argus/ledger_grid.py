@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Literal, NamedTuple
 from weakref import WeakKeyDictionary
@@ -174,6 +175,31 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key)
 
 
+def busiest_year(years: Iterable[int]) -> int | None:
+    """The year with the most cells, the newer on a tie; `years` has one entry per cell."""
+    per_year = Counter(years)
+    return max(per_year, key=lambda y: (per_year[y], y), default=None)
+
+
+def _is_settled(c: _Candidate) -> bool:
+    """A person decided it for good: a value or "not disclosed"."""
+    return c.state is not None and _decided_cell(c)[0] != "needs_you"
+
+
+def cells_keeping_decided(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> list[GridCell]:
+    """The winning cell of every company, field and year, where a value a person decided is never replaced by a later one
+    nobody has decided (an Argus project's rule; the ledger's newest value wins). `companies`: keys in lower case."""
+    winners: dict[tuple[str, str, int], tuple[tuple[bool, datetime], _Candidate]] = {}
+    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
+        for c in candidates:
+            if c.dropped or c.field["field_id"] not in fields or c.company_id.lower() not in companies:
+                continue
+            slot, rank = (c.company_id.lower(), c.field["field_id"], c.year), (_is_settled(c), c.time)
+            if slot not in winners or rank > winners[slot][0]:
+                winners[slot] = rank, c
+    return [_cell(c, c.company_id) for _, c in winners.values()]
+
+
 def _csv_list(raw: str | None) -> set[str]:
     return {p.strip().lower() for p in (raw or "").split(",") if p.strip()}
 
@@ -198,9 +224,8 @@ def build_grid(run_store: RunStore, flow_years: dict[str, int], *, year: int | N
             if not c.dropped and (slot not in winners or c.time > winners[slot].time):
                 winners[slot] = c
     years = sorted({y for _, _, y in winners}, reverse=True)
-    if year is None and years:
-        per_year = Counter(y for _, _, y in winners)
-        year = max(years, key=lambda y: (per_year[y], y))
+    if year is None:
+        year = busiest_year(y for _, _, y in winners)
     in_year = [c for (_, _, y), c in winners.items() if y == year]
     by_name = sorted({c.company_id.lower() for c in in_year}, key=lambda k: names[k].lower())
     keep = set(by_name[:limit])
