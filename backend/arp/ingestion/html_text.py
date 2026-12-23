@@ -6,9 +6,9 @@ from arp.ingestion.esef import RAISED_STYLE, parse_ixbrl
 
 _IXBRL_NS = "http://www.xbrl.org/2013/inlineXBRL"
 _GAP = "\ufffc"  # stands for two spaces until the text is extracted: trafilatura keeps one space and drops private characters
-_INLINE = r"(?:\s|</?(?:span|font|a|b|i|u|em|strong|small)\b[^>]*>)*"
+_INLINE = r"(?:\s|&(?:nbsp|thinsp|#160|#xa0|#8201|#x2009);|<!--[^<>]*-->|</?(?:span|font|a|b|i|u|em|strong|small)\b[^<>]*>)*"
 # A digit, then a raised digit (footnote mark), and the other way round.
-_BEFORE_MARK = re.compile(rf"(\d)({_INLINE}<(?:sup\b|\w+\b[^>]*(?:{RAISED_STYLE}))[^>]*>{_INLINE})(?=\d)", re.I)
+_BEFORE_MARK = re.compile(rf"(\d)({_INLINE}<(?:sup\b|\w+\b[^<>]*(?:{RAISED_STYLE}))[^<>]*>{_INLINE})(?=\d)", re.I)
 _AFTER_MARK = re.compile(rf"(\d{_INLINE}</sup>)(?={_INLINE}\d)", re.I)
 
 

@@ -79,7 +79,7 @@ most are page references and marks, but a real "1 888 737" among them now goes t
     it. Raised means `<sup>`, `vertical-align: super`, or `position: relative` with a negative `top`, as filing agents
     write it.
 12. **Stored filings.** The EDGAR and ESEF parser versions go up by one, so a filing is read again at its next fetch. When
-    SEC gives no answer, the filing stored by the older version is still used.
+    SEC gives no answer or refuses the download, the filing stored by the older version is still used.
 
 Measured: of the two original 10-Ks at hand, Bloom Energy's had 9 years joined to a mark ("due June 20291", "September
 30, 202410"), Plug Power's none. Texts of the 13 US filings stored in the demo data show no year or comma-grouped number
@@ -98,7 +98,8 @@ No stored demo value or citation carries the fault.
 - Section numbers like "2.1" count as decimals with a point. In a text with more of them than thousands like "4.210",
   those thousands are ignored, and one plain-space group is enough to read "EUR 100 114" as 100114.
 - Web pages: a mark before a number is only seen in inline XBRL filings or as `<sup>`; other pages that raise it by style
-  keep it joined. Web pages read as local files keep the text stored earlier, because their parser version is shared with
+  keep it joined. Not seen anywhere: a mark raised by a CSS class, `bottom`, a length or `text-top` in `vertical-align`, or
+  a `top` that does not directly follow `position: relative`. Web pages read as local files keep the text stored earlier, because their parser version is shared with
   the PDF readers and a new one would read every PDF again.
 - In a report with comma thousands, a real "1 888 737" is refused, but its last group 737 still passes.
 - Citations stored before slice 3 keep their passage until they are grounded again.
@@ -106,6 +107,7 @@ No stored demo value or citation carries the fault.
 - Some fonts have their own small raised digits (OpenType superiors). They are drawn at full size on the normal baseline,
   so size and position do not show them. How often reports use them is not measured.
 - A mark that pypdf already sets apart by one space is left alone.
+- PDFs and web pages: a full stop or comma between number and mark ("592.^18") reads as 592.18.
 
 ## Acceptance
 

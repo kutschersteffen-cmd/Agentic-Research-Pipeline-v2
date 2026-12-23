@@ -443,3 +443,16 @@ async def test_a_filing_parsed_by_an_older_version_is_read_when_sec_cannot_be_re
     monkeypatch.setattr(edgar_module.httpx, "AsyncClient", _FailingClient)
 
     assert [(d.full_text, d.parser_version) for d in await source.fetch(APPLE)] == [("Text of the older parser.", "logic=3|trafilatura=2.3.1")]
+
+
+async def test_a_listed_filing_whose_download_is_refused_is_read_from_the_store(tmp_path, monkeypatch):
+    """The filing list is still cached, SEC refuses the document, and only the older parser's text is stored."""
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = EdgarDocumentSource(user_agent="test-agent test@example.com", cache_dir=tmp_path / "cache", content_store=store)
+    _write_submissions_cache(tmp_path / "cache", "0000320193", _SUBMISSIONS)
+    _store_filing(store, _ACCESSION, "Text of the older parser.", parser_version="logic=3|trafilatura=2.3.1")
+    monkeypatch.setattr(edgar_module.httpx, "AsyncClient", type("C", (_BlockPageClient,), {"status": 403}))
+
+    for strict in (False, True):
+        docs = await source.fetch(APPLE, [DocType.ANNUAL_REPORT_10K], strict=strict)
+        assert [(d.full_text, d.parser_version) for d in docs] == [("Text of the older parser.", "logic=3|trafilatura=2.3.1")]

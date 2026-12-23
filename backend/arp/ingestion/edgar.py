@@ -186,6 +186,8 @@ class EdgarDocumentSource(DocumentSource):
                 if not text or not text.strip():
                     if strict:
                         raise httpx.HTTPError(f"The {forms[idx]} filed {filing_date} is listed but could not be loaded")
+                    # the text an older parser version made is better than no filing
+                    docs += [d for d in self._stored_filings(company, [_FORM_TO_DOCTYPE[form]], filed_by) if d.content_key == content_key]
                     continue
 
                 doc_type = _FORM_TO_DOCTYPE[form]
