@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { dateText, errorDetail, voteKeys, votesApi, type ClientException, type Position } from "./votes";
 
 const DIRECTIONS = ["for", "against", "abstain"] as const;
@@ -14,6 +15,9 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
   const list = mandates.data ?? [];
   const rules = useQueries({ queries: list.map((m) => ({ queryKey: voteKeys.rules(m.mandate_id), queryFn: () => votesApi.votingRules(m.mandate_id) })) });
   const [adding, setAdding] = useState<string | null>(null);
+  const withRules = list.map((m, n) => ({ ...m, rules: rules[n]?.data ?? [] }));
+  const { shown, search } = useListSearch(withRules, (m) => m.label, "Search mandates");
+  const rows = withRules.filter((m) => shown.includes(m) || m.mandate_id === adding); // a rule someone is typing stays, whatever the search says
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   const title = (id: string | null) => (id && titles.get(id)) || id || "";
@@ -22,15 +26,15 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
       <h2>Client mandates and split voting</h2>
       {mandates.isError && <p className="error-text" role="alert">The mandates could not be loaded: {errorDetail(mandates.error)}</p>}
       {mandates.isSuccess && list.length === 0 && <p className="muted">No client mandates yet. Tag a portfolio with client:&lt;id&gt; to add one.</p>}
+      {search}
       {list.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap scroll-box" tabIndex={0} role="region" aria-label="Client mandates">
           <table className="pb-table pb-mandates">
             <thead><tr><th>Mandate</th><th>Voting rules</th><th>Split items</th><th /></tr></thead>
             <tbody>
-              {list.map((m, n) => {
-                const all = rules[n]?.data ?? [];
-                const adopted = all.filter((e) => e.decision === "adopt");
-                const pending = all.filter((e) => e.decision === "pending");
+              {rows.map((m) => {
+                const adopted = m.rules.filter((e) => e.decision === "adopt");
+                const pending = m.rules.filter((e) => e.decision === "pending");
                 return (
                   <MandateRows key={m.mandate_id} label={m.label} mandateId={m.mandate_id} open={adding === m.mandate_id} canAdd={canWrite} positions={positions} titles={titles}
                     splitItems={summary.data?.mandates.find((x) => x.mandate_id === m.mandate_id)?.split_items ?? 0}
@@ -136,7 +140,7 @@ function SplitMatrix({ meetingParam }: { meetingParam: string | null }) {
       </div>
       {matrix.isError && <p className="error-text" role="alert">{errorDetail(matrix.error)}</p>}
       {matrix.data && (
-        <div className="table-wrap">
+        <div className="table-wrap scroll-box" tabIndex={0} role="region" aria-label="Split decisions of the meeting">
           <table className="pb-table" aria-label="Split decisions">
             <thead><tr><th>Item</th><th>House</th>{matrix.data.mandates.map((m) => <th key={m.mandate_id}>{m.label}</th>)}</tr></thead>
             <tbody>
