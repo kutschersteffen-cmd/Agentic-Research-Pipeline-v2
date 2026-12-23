@@ -369,12 +369,17 @@ def name_variants(names: tuple[str, ...]) -> list[str]:
     return sorted(out, key=lambda n: (-len(n), n))
 
 
-def _anonymiser(inp: Inputs):
+def _name_patterns(inp: Inputs) -> list[re.Pattern]:
     patterns = []
     for name in name_variants(inp.names):
         patterns.append(_whole(name, ignore_case=len(name) >= 4))
     for ident in sorted({i.strip() for i in inp.identifiers if len(i.strip()) >= 3}, key=lambda i: (-len(i), i)):
         patterns.append(_whole(ident, ignore_case=len(ident) >= 4))
+    return patterns
+
+
+def _anonymiser(inp: Inputs):
+    patterns = _name_patterns(inp)
 
     def anonymise(text: str) -> str:
         for pattern in patterns:
@@ -399,6 +404,13 @@ def names_in(text: str, inp: Inputs) -> list[str]:
     """What of the company's names and identifiers still stands in `text` (a file's text, for instance)."""
     found = [p["value"] for p in _name_problems({"file": text}, inp, sector_of(inp))]
     return found + (["name"] if not found and _anonymiser(inp)(text) != text else [])
+
+
+def mention(text: str, inp: Inputs) -> str | None:
+    """The company's full name or an identifier as `text` writes it. A single word in small letters is taken for the
+    ordinary word: a target is not the company Target."""
+    found = (m[0] for pattern in _name_patterns(inp) for m in pattern.finditer(text))
+    return next((name for name in found if " " in name or not name[0].islower()), None)
 
 
 # ---- the version ----------------------------------------------------------------------------------------------------

@@ -15,3 +15,4 @@ export const EngagementCaseStudies = lazy(() => import("./case_studies/CaseStudi
 export const EngagementFigures = lazy(() => import("./desk/figures/FiguresPage").then((x) => ({ default: x.FiguresPage })));
 export const DeskStandards = lazy(() => import("./desk/StandardsPage").then((x) => ({ default: x.StandardsPage })));
 export const DeskSettings = lazy(() => import("./desk/SettingsPage").then((x) => ({ default: x.SettingsPage })));
+export const DeskReports = lazy(() => import("./desk/reports/ReportsPage").then((x) => ({ default: x.ReportsPage })));

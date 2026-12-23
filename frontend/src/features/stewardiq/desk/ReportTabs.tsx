@@ -1,4 +1,4 @@
-const TABS = [["figures", "#/stewardiq/reports/figures", "Figures"], ["case-studies", "#/stewardiq/reports/case-studies", "Case studies"], ["standard", "#/stewardship/reporting", "Standard reports"]] as const;
+const TABS = [["reports", "#/stewardiq/reports/reports", "Reports"], ["figures", "#/stewardiq/reports/figures", "Figures"], ["case-studies", "#/stewardiq/reports/case-studies", "Case studies"]] as const;
 
 /** The tabs of `Reports`. */
 export function ReportTabs({ current }: { current: (typeof TABS)[number][0] }) {

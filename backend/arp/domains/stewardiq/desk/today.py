@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator
 from datetime import date, timedelta
+from itertools import chain
 from typing import Literal
 
 from pydantic import BaseModel
@@ -16,29 +17,34 @@ from arp.domains.stewardiq.desk.engagements import OpenEngagement, open_engageme
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.list_view import list_view
 from arp.domains.stewardiq.desk.lists import EngagementLists, this_year
+from arp.domains.stewardiq.desk.reports import Reports
 from arp.domains.stewardiq.desk.today_letters import WaitingLetter, letters_waiting
 from arp.domains.stewardiq.war_room import _rows
 
 PLANNED_DAYS = 7
 NEXT_SHOWN = 5
 
-WaitingKind = Literal["next_step", "promise", "no_reply", "letter", "joint_check", "legal_check"]
+WaitingKind = Literal["next_step", "promise", "no_reply", "letter", "joint_check", "legal_check", "report"]
 ACTIONS: dict[WaitingKind, str] = {
     "next_step": "Log contact", "promise": "Check", "no_reply": "Decide", "letter": "Read letter",
-    "joint_check": "Record check", "legal_check": "Record check",
+    "joint_check": "Record check", "legal_check": "Record check", "report": "Finish",
 }
 
 
 class Line(BaseModel):
     company_uuid: str | None  # null when the engagement belongs to no registry company
     company: str
-    engagement_id: str | None  # null for letters to many companies
+    engagement_id: str
     text: str
     due: str | None
 
 
 class WaitingLine(Line):
-    campaign_id: str | None = None  # of letters to many companies; `company` is then their name
+    """A report and letters to many companies stand under their own name and belong to no engagement."""
+
+    engagement_id: str | None
+    campaign_id: str | None = None
+    report_id: str | None = None
     kind: WaitingKind
     action: str
 
@@ -69,14 +75,19 @@ class Today(BaseModel):
     setup: Setup | None  # only while there is no list for any year
 
 
-def today_page(dsn: str, actor: Actor, mine: bool, held: Callable[[], HeldOn | None]) -> Today:
-    """`mine` keeps the engagements this person leads and the letters they may read. `held` reads all holdings, so it is asked only when needed."""
+def today_page(dsn: str, actor: Actor, mine: bool, sees_holdings: bool, held: Callable[[], HeldOn | None]) -> Today:
+    """`mine` keeps the engagements this person leads, the letters they may read and the reports they wrote on. `held` reads all holdings,
+    so it is asked only when needed."""
     on = today()
     with transaction(dsn) as session:
         everyone = open_engagements(session)
     engagements = [e for e in everyone if not mine or (e.lead or "").lower() == actor.name.lower()]
     letters = [w for w in letters_waiting(dsn, everyone, actor) if w.kind == "letter" or w.about in engagements]
-    waiting = _by_due([*(line for e in engagements for line in _waiting(e, on.isoformat())), *map(_letter_line, letters)])
+    waiting = _by_due(chain(
+        (line for e in engagements for line in _waiting(e, on.isoformat())),
+        map(_letter_line, letters),
+        _unfinished(dsn, actor.name if mine else None, sees_holdings),
+    ))
     lists = EngagementLists(dsn)
     listed = bool(lists.all())
     return Today(
@@ -114,6 +125,14 @@ def _letter_line(waiting: WaitingLetter) -> WaitingLine:
     if isinstance(about, Campaign):
         return WaitingLine(company_uuid=None, company=about.name, engagement_id=None, campaign_id=about.id, text=text, due=None, kind=kind, action=ACTIONS[kind])
     return _line(about, text, None, WaitingLine, kind=kind, action=ACTIONS[kind])
+
+
+def _unfinished(dsn: str, author: str | None, sees_holdings: bool) -> Iterator[WaitingLine]:
+    """The drafts of reports with open points; `author` keeps what this person wrote on."""
+    for r in Reports(dsn, sees_holdings).all():
+        if r.open_points and (author is None or author in r.authors):
+            text = "1 point is open" if r.open_points == 1 else f"{r.open_points} points are open"
+            yield WaitingLine(company_uuid=None, company=r.title, engagement_id=None, report_id=r.id, text=text, due=r.due, kind="report", action=ACTIONS["report"])
 
 
 def _planned(e: OpenEngagement, on: date) -> Iterator[Line]:

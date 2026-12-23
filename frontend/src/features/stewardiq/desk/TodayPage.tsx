@@ -11,13 +11,20 @@ import { Frame, Waiting } from "./DeskPage";
 import { themeName } from "./engagementList";
 import { engagementPath } from "./engagements";
 import { campaignPath } from "./letters";
+import { reportPath } from "./reports/reports";
 import { useThemeNames } from "./standardsApi";
 import { useToday, type Scope } from "./todayApi";
 
-type Line = S["Line"];
+type Line = S["Line"] | S["WaitingLine"];
 
 type Column<T> = { name: string; cell: (line: T) => ReactNode; className?: string };
-const COMPANY: Column<Line> = { name: "Company", cell: (l) => (l.engagement_id ? <a href={engagementPath(l.engagement_id)}>{l.company}</a> : l.company), className: "dk-company" };
+/** The page of the engagement, the letters or the report a line is about. */
+function pageOf(l: Line): string {
+  if (l.engagement_id) return engagementPath(l.engagement_id);
+  if ("campaign_id" in l && l.campaign_id) return campaignPath(l.campaign_id);
+  return reportPath("report_id" in l ? l.report_id! : "");
+}
+const COMPANY: Column<Line> = { name: "Company", cell: (l) => <a href={pageOf(l)}>{l.company}</a>, className: "dk-company" };
 const due = (l: Line) => <span className={isLate(l.due) ? "dk-amber" : undefined}>{l.due ? dayMonth(l.due) : "—"}</span>;
 
 type PartProps<T> = { title: string; find: string; rows: T[]; columns: Column<T>[]; none: ReactNode };
@@ -41,10 +48,11 @@ function Part<T extends Line>({ title, find, rows, columns, none }: PartProps<T>
   );
 }
 
-function actHref({ kind, company_uuid, engagement_id, campaign_id }: S["WaitingLine"]): string {
-  if (campaign_id) return campaignPath(campaign_id);
+function actHref(line: S["WaitingLine"]): string {
+  const { kind, company_uuid, engagement_id } = line;
+  if (!engagement_id) return pageOf(line);
   if (kind === "next_step") return logPath({ company: company_uuid, engagement: engagement_id });
-  return engagementPath(engagement_id!, kind === "letter" || kind === "legal_check" ? "letter" : undefined);
+  return engagementPath(engagement_id, kind === "letter" || kind === "legal_check" ? "letter" : undefined);
 }
 
 /** The button of a waiting line leads to where it is done; the engagement's page holds everything but the contact form. */
