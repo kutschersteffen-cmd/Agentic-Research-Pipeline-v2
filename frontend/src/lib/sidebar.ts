@@ -86,16 +86,18 @@ export const DATA_HUB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** StewardIQ: the engagement list of the year and four consolidated stewardship workbenches. */
+/** StewardIQ: the pages of the Engagement Desk and the consolidated stewardship workbenches. */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   {
     title: "StewardIQ",
     links: [
       ["#/stewardiq/companies", "Companies"],
       ["#/engagements", "Engagements"],
+      ["#/stewardiq/reports/figures", "Reports"],
+      ["#/stewardiq/standards", "Standards"],
       ["#/proxybeacon", "Proxy Desk"],
       ["#/stewardship/review", "Review Queue"],
-      ["#/stewardship/reporting", "Reporting"],
+      ["#/stewardiq/settings", "Settings"],
     ],
   },
 ];
@@ -117,5 +119,6 @@ export function currentHref(hash: string, hrefs: string[]): string | null {
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
   if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
+  if (tab === "stewardship" && second === "reporting" && hrefs.includes("#/stewardiq/reports/figures")) return "#/stewardiq/reports/figures"; // Standard reports, a tab of Reports
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

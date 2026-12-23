@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from arp.core.review_state import live_rows
 from arp.db import models as m
 from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import not_merged_away
@@ -288,7 +289,7 @@ def summary(session: Session, company_id: UUID, *, today: date, store=None, docu
     )
 
 
-def primary_citations(session: Session, observation_ids: list[int]) -> dict[int, tuple[m.ValueCitation, str]]:
+def _primary_citations(session: Session, observation_ids: list[int]) -> dict[int, tuple[m.ValueCitation, str]]:
     out: dict[int, tuple[m.ValueCitation, str]] = {}
     rows = session.execute(
         select(m.ValueCitation, m.Document.title)
@@ -332,7 +333,7 @@ def facts(
     if kind:
         query = query.where(m.Field.kind == kind)
     rows = session.execute(query).all()
-    cites = primary_citations(session, [r[2].id for r in rows])
+    cites = _primary_citations(session, [r[2].id for r in rows])
     out = []
     for fact, fkind, obs, source, fetched_at in rows:
         doc_id = page = None
@@ -387,13 +388,15 @@ def trail(session: Session, fact_id: int) -> FactTrail:
                 .join(m.SourceLoad, m.SourceLoad.source_id == m.DataSource.source_id)
                 .where(m.SourceLoad.load_id == obs.load_id)).one()
             load = LoadOut(source_name=shown_source(row[0], row[1]), fetched_at=row[2], payload_uri=row[3])
-        decisions = [
+        logged = session.scalars(
+            select(m.ReviewDecision)
+            .join(m.ReviewItemObservation, m.ReviewItemObservation.review_item_id == m.ReviewDecision.review_item_id)
+            .where(m.ReviewItemObservation.observation_id == obs.id)
+            .order_by(m.ReviewDecision.decided_at, m.ReviewDecision.id)).all()
+        live = {id(row) for item in {d.review_item_id for d in logged} for row in live_rows([d.row for d in logged if d.review_item_id == item])}
+        decisions = [  # without the ones that were taken back
             DecisionOut(decision=d.decision, reviewer=d.reviewer, decided_at=d.decided_at, comment=d.comment)
-            for d in session.scalars(
-                select(m.ReviewDecision)
-                .join(m.ReviewItemObservation, m.ReviewItemObservation.review_item_id == m.ReviewDecision.review_item_id)
-                .where(m.ReviewItemObservation.observation_id == obs.id)
-                .order_by(m.ReviewDecision.decided_at, m.ReviewDecision.id))
+            for d in logged if id(d.row) in live
         ]
         out.append(FactVersion(
             fact_id=v.id, status=v.status, value=v.value, valid_from=v.valid_from, valid_to=v.valid_to,
@@ -492,7 +495,7 @@ def risk_factors(session: Session, company_id: UUID) -> CompanyRiskFactors:
     mitigations: dict[str, list[m.CompanyFact]] = {}
     for x in sorted((x for x in facts_ if x.field_id == "risk_mitigation"), key=lambda x: _risk_number(x.basis)):
         mitigations.setdefault(x.basis.split(".")[0], []).append(x)
-    cites = primary_citations(session, [x.observation_id for x in risks])
+    cites = _primary_citations(session, [x.observation_id for x in risks])
     out = []
     for x in risks:
         location = cites[x.observation_id][0].location if x.observation_id in cites else None

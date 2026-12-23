@@ -1,0 +1,69 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { API_BASE, downloadFile } from "../../../api/client";
+import { typedApi, unwrap } from "../../../api/typedClient";
+import type { S } from "../../../types";
+import { DESK, refreshOthers } from "./api";
+import { AlreadyOpen, type OnePage, type State } from "./engagements";
+
+const pageKey = (id: string) => [...DESK, "engagement", id];
+const at = (engagement_id: string) => ({ params: { path: { engagement_id } } });
+
+export const useEngagements = (state: State) =>
+  useQuery({
+    queryKey: [...DESK, "engagements", state],
+    queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/engagements", { params: { query: { state } } })).engagements,
+  });
+
+export const useEngagement = (id: string) =>
+  useQuery({ queryKey: pageKey(id), queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/engagements/{engagement_id}", at(id))) });
+
+/** What a person does to one engagement; every answer is the engagement as it is now. */
+export const actions = {
+  goal: async (id: string, body: S["GoalIn"]) => unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/goal", { ...at(id), body })),
+  wait: async (id: string, days: number) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/wait", { ...at(id), body: { days } })),
+  escalate: async (id: string, body: S["EscalateIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/escalate", { ...at(id), body })),
+  joint: async (id: string, body: S["JointIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/joint", { ...at(id), body })),
+  jointCheck: async (id: string, body: S["JointCheckIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/joint/check", { ...at(id), body })),
+  askView: async (id: string, body: S["AskViewIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/investment-view", { ...at(id), body })),
+  answerView: async (id: string, body: S["AnswerViewIn"]) => unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/investment-view", { ...at(id), body })),
+  handOver: async (id: string, body: S["HandOverIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/hand-over", { ...at(id), body })),
+  check: async (engagement_id: string, commitment_id: string, body: S["CheckIn"]) =>
+    unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/promises/{commitment_id}/check", { params: { path: { engagement_id, commitment_id } }, body })),
+  close: async (id: string, body: S["CloseIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/close", { ...at(id), body })),
+  reopen: async (id: string, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/reopen", { ...at(id), body: { reason } })),
+};
+
+/** Everything else that shows engagements asks again; `answered` holds what the call just brought. */
+function useRefresh() {
+  const cache = useQueryClient();
+  return (answered?: string[]) => {
+    void refreshOthers(cache, answered);
+    void cache.invalidateQueries({ queryKey: ["ledger"] });
+  };
+}
+
+/** Runs one of `actions` and shows its answer. */
+export function useEngagementChange(id: string) {
+  const cache = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (send: () => Promise<OnePage>) => send(),
+    onSuccess: (page) => { cache.setQueryData(pageKey(id), page); refresh(pageKey(id)); },
+  });
+}
+
+/** Answers with the id of the new engagement; `AlreadyOpen` when the company has one on the theme. */
+export function useStart() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (body: S["StartIn"]) => {
+      const result = await typedApi.POST("/api/engagement/desk/engagements", { body });
+      if (result.response.status === 409 && result.error && "engagement_id" in result.error) throw new AlreadyOpen(result.error.detail, result.error.engagement_id);
+      return unwrap(result).engagement_id;
+    },
+    onSuccess: () => refresh(),
+  });
+}
+
+export const downloadBrief = (id: string, format: "docx" | "pdf") =>
+  downloadFile(`${API_BASE}/api/engagement/desk/engagements/${encodeURIComponent(id)}/brief?format=${format}`, `brief.${format}`);

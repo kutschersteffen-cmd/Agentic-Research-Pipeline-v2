@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from arp.core.safe_path import file_inside
 from arp.db import models as m
-from arp.db.company_view import primary_citations
+from arp.db.company_view import _primary_citations
 from arp.db.index_state import current_parser
 from arp.db.postgres_models import DocumentChunkModel as Chunk
 from arp.db.strata_dataset import shown_source
@@ -163,7 +163,7 @@ def value_page(session: Session, fact_id: int) -> LibraryValuePage | None:
     if fact is None:
         return None
     obs, f = session.get(m.FieldObservation, fact.observation_id), m.CompanyFact
-    cite = primary_citations(session, [obs.id]).get(obs.id)
+    cite = _primary_citations(session, [obs.id]).get(obs.id)
     current = None if fact.valid_to is None else session.scalar(select(f.id).where(
         f.company_id == fact.company_id, f.field_id == fact.field_id, f.basis == fact.basis,
         f.period_end.is_not_distinct_from(fact.period_end), f.valid_to.is_(None)))

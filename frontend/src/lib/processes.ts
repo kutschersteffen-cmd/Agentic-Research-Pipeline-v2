@@ -1,5 +1,5 @@
 // The one registry of workspaces and the business processes they run. The
-// start page, the workspace pages and the process bar all read it, so a
+// start page, the workspace pages and the navigation all read it, so a
 // process changes in one place. A step links to the screen that does the
 // work (often in another workspace: processes cross boxes) and names what it
 // hands to the next step; `carried: false` marks a handoff re-entered by hand.

@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy import Text, bindparam, select, text
 
 from arp.db import models as m
-from arp.db.company_view import primary_citations
+from arp.db.company_view import _primary_citations
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import StwCompanyModel
 from arp.db.session import transaction
@@ -44,7 +44,7 @@ def _fact_views(session, uuids: set[UUID], fields: set[str]) -> dict[tuple[UUID,
         .where(f.company_id.in_(uuids), f.field_id.in_(fields), f.valid_to.is_(None), f.period_end.is_not(None))
         .order_by(f.period_end)
     ).all()
-    titles = primary_citations(session, [obs.id for _, obs, _ in rows])
+    titles = _primary_citations(session, [obs.id for _, obs, _ in rows])
     out = {}
     for fact, obs, source in rows:  # ordered by period end: the latest in a year overwrites
         title = titles[obs.id][1] if obs.id in titles else None

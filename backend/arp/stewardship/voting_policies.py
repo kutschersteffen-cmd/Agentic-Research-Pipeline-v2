@@ -39,18 +39,24 @@ def _releases(dsn: str) -> JsonDocumentRepo:
     return JsonDocumentRepo(dsn, RELEASES)
 
 
-def release(dsn: str, version: int, actor: str) -> None:
-    if not _releases(dsn).put_if_absent(str(version), {"by": actor, "at": datetime.now(UTC).isoformat()}):
+def release(dsn: str, version: int, actor: str, at: str | None = None) -> None:
+    """`at`: the time of a release that was taken back and is put back."""
+    if not _releases(dsn).put_if_absent(str(version), {"by": actor, "at": at or datetime.now(UTC).isoformat()}):
         raise AlreadyReleased(version)
 
 
 def take_back(dsn: str, version: int) -> None:
-    """Undo a release whose backtest could not be started."""
+    """The version is no longer waiting for release: its backtest could not be started, or a person sent it back or withdrew it."""
     _releases(dsn).delete(str(version))
 
 
 def released(dsn: str) -> set[int]:
     return {int(key) for key in _releases(dsn).list_keys()}
+
+
+def release_of(dsn: str, version: int) -> dict | None:
+    """Who sent the version for release (`by`) and when (`at`)."""
+    return _releases(dsn).get(str(version))
 
 
 def gate_message(dsn: str, content: dict, version: int) -> str | None:

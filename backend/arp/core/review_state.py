@@ -21,6 +21,8 @@ PUBLIC_KEYS = (
     "edited_value",
 )
 
+REOPEN = "reopen"  # the `step` of a row that takes a decision back; it is stored as an `escalate`, which changes no fact
+
 LEGACY_COSIGN = {"extraction": {"edit"}}
 
 
@@ -35,7 +37,7 @@ class ItemState:
     first: dict | None = None
     second: dict | None = None
     effective: dict | None = None
-    rows: list[dict] = field(default_factory=list)  # every row of the item, oldest first
+    rows: list[dict] = field(default_factory=list)  # the item's live rows, oldest first
 
 
 def _num(v) -> float | None:
@@ -68,9 +70,21 @@ def agrees(first: dict, second: dict) -> bool:
     return _kind(first) != "correct" or same_value(_value(first), _value(second))
 
 
+def live_rows(rows: list[dict]) -> list[dict]:
+    """One item's decision rows, oldest first, without those a person took back: a `reopen` row takes back the last live row before it."""
+    live: list[dict] = []
+    for row in rows:
+        if row.get("step") != REOPEN:
+            live.append(row)
+        elif live:
+            live.pop()
+    return live
+
+
 def item_state(rows: list[dict], *, cosigned_at: set[str], cosign_required: set[str]) -> ItemState:
     """Fold one item's decision rows, oldest first, into its review state."""
-    s = ItemState(rows=list(rows))
+    rows = live_rows(rows)
+    s = ItemState(rows=rows)
     for row in rows:
         step, decision = row.get("step"), row.get("decision")
         if step == "second":

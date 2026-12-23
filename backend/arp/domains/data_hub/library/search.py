@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
-from arp.db.company_view import primary_citations
+from arp.db.company_view import _primary_citations
 from arp.domains.data_hub.library.hidden import hidden_ids
 
 HIDDEN = "Hidden"
@@ -122,7 +122,7 @@ def field_names(session: Session, field_ids: Iterable[str]) -> dict[str, str]:
 def value_rows(session: Session, facts: list[tuple[m.CompanyFact, m.FieldObservation]]) -> list[LibraryValue]:
     names = names_of(session, (f.company_id for f, _ in facts))
     fields = field_names(session, (f.field_id for f, _ in facts))
-    cites = primary_citations(session, [o.id for _, o in facts])
+    cites = _primary_citations(session, [o.id for _, o in facts])
     out = []
     for f, o in facts:
         cite, title = cites.get(o.id, (None, None))

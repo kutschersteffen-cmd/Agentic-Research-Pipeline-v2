@@ -442,7 +442,6 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Compact sidebar:** 641–1279px, 64px wide, icons only, a tooltip with the name on hover and focus, counts become 6px dots.
 - **Phone bar:** 640px and less, a 52px bar with an `Open navigation` button (44 × 44px), the workspace and the current screen; the button opens the sidebar as a 240px drawer over `--arp-scrim`, links 44px high; Escape, a backdrop click or a link closes it.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line and the buttons: primary, ghost and the `Ask about <workspace>` ghost button.
-- **Process flow** (workspace pages): one band per process (title, cadence chip, Run button, a "Done when" line), then its steps as numbered steps in a row divided by hairlines (a step that waits on you is a `data-box="decision"`); each step is a link to its screen with a status line in `--arp-amber` and an amber edge when it waits on you, in `--run` (`--arp-run`) while it runs, in `--arp-red` when it failed; a planned step is `--arp-ink3`, not a link and without shadow. The header's `Ask about <workspace>` button carries `aria-expanded` and opens the ask popover.
 
 ## Do's and Don'ts
 

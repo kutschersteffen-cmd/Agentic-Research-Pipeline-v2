@@ -35,15 +35,21 @@ _BY_FIR_THEME = {fir: theme_id for theme_id, t in THEMES.items() for fir in t.fi
 _BY_STORED_THEME = {stored: theme_id for theme_id, t in THEMES.items() for stored in t.stored_themes}
 
 
-def theme_named(text: str) -> str | None:
+def _named(text: str, names: dict[str, str] | None) -> str | None:
+    """The theme with this default name, or with this name today; `names` is `theme_texts.current_names`."""
+    wanted = " ".join(text.split()).lower()
+    return _BY_NAME.get(wanted) or next((theme_id for theme_id, name in (names or {}).items() if name.lower() == wanted), None)
+
+
+def theme_named(text: str, names: dict[str, str] | None = None) -> str | None:
     """The theme a person means by `text`: its name or its id, whatever the case."""
     cleaned = " ".join(text.split()).lower()
-    return _BY_NAME.get(cleaned) or (cleaned if cleaned in THEMES else None)
+    return _named(text, names) or (cleaned if cleaned in THEMES else None)
 
 
-def theme_of(theme_id: str | None, theme: str | None, fir_theme: str | None) -> str:
+def theme_of(theme_id: str | None, theme: str | None, fir_theme: str | None, names: dict[str, str] | None = None) -> str:
     """The theme of an engagement. Everything unknown is `individual`, so ask `theme_id` alone for a real one of those."""
     if theme_id in THEMES:
         return theme_id
     stored = (theme or "").strip().lower()
-    return _BY_NAME.get(stored) or _BY_FIR_THEME.get(fir_theme or "") or _BY_STORED_THEME.get(stored) or INDIVIDUAL
+    return _named(stored, names) or _BY_FIR_THEME.get(fir_theme or "") or _BY_STORED_THEME.get(stored) or INDIVIDUAL

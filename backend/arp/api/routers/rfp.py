@@ -334,6 +334,8 @@ def approve(project_id: int, qid: int, body: RfpApproveIn, user: Principal = Dep
         q = _question(s, project_id, qid, lock=True)  # two approvers at once: the second waits, then sees `approved`
         if q.status not in (DRAFTED, EDITED):
             raise HTTPException(409, f"Only a drafted or edited answer can be approved; this one is {q.status}.")
+        if body.seen_answer is not None and q.answer != body.seen_answer:
+            raise HTTPException(409, "This changed in the meantime. Check it again.")
         if not q.answer.strip():
             raise HTTPException(409, "An empty answer cannot be approved.")
         missing = [f for f in q.flags if f not in body.confirmed_flags]
@@ -343,6 +345,30 @@ def approve(project_id: int, qid: int, body: RfpApproveIn, user: Principal = Dep
             raise HTTPException(403, "You edited this answer last; another approver must approve it.")
         store.approve_question(s, project_id, q, user.user_id)
         return store.project_out(s, _project(s, project_id))
+
+
+def before_approval(project_id: int, qid: int) -> dict:
+    """What `take_back_approval` puts back: the question, and the library entry its approval would renew."""
+    with transaction() as s:
+        q = _question(s, project_id, qid)
+        e = store.library_match(s, q)
+        renewed = None if e is None else {"id": e.id, "approved_on": e.approved_on.isoformat(), "review_by": e.review_by.isoformat(), "owner": e.owner}
+        return {"status": q.status, "answer": q.answer, "last_editor": q.last_editor, "renewed": renewed}
+
+
+def take_back_approval(project_id: int, qid: int, before: dict, by: str) -> bool:
+    """Puts an answer `by` approved back to the state it had `before` that. False when it was edited or approved by somebody else since."""
+    with transaction() as s:
+        q = _question(s, project_id, qid, lock=True)
+        e, renewed = store.library_match(s, q), before["renewed"]
+        if q.status != APPROVED or (q.answer, q.last_editor) != (before["answer"], before["last_editor"]) or e is None or e.owner != by:
+            return False
+        if renewed and renewed["id"] == e.id:
+            e.approved_on, e.review_by, e.owner = date.fromisoformat(renewed["approved_on"]), date.fromisoformat(renewed["review_by"]), renewed["owner"]
+        else:
+            _retire_approved_entry(s, project_id, q)
+        q.status = before["status"]
+        return True
 
 
 @router.post("/projects/{project_id}/approve-unchanged", response_model=RfpApproveUnchangedOut)

@@ -119,7 +119,9 @@ def unit_from_raw(raw: str | None, *, duration: bool = False) -> str | None:
 def _stated_scale(unit_text: str | None, raw_text: str | None) -> tuple[float, str | None]:
     """The scale word's factor and the unit without it ("$ billion" -> 1e9, "$"); raises _CheckFailed when unclear."""
     unit_scale, unit_amb, base = _split(unit_text) if unit_text else (1.0, False, None)
-    raw = _raw_scale(raw_text)
+    info = lookup_unit(base) if base else None
+    bare = info is not None and info.dimension in ("percent", "duration")  # "cut 5 million tonnes or 15 percent"
+    raw = None if bare else _raw_scale(raw_text)
     if unit_scale != 1.0 and raw and raw[0] != unit_scale:
         raise _CheckFailed("scale stated twice and differs")
     scale, amb = (unit_scale, unit_amb) if unit_scale != 1.0 else (raw or (1.0, False))
