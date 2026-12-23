@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from copy import deepcopy
 from typing import TYPE_CHECKING
 from weakref import WeakKeyDictionary
 
@@ -180,7 +181,7 @@ def states_from_rows(run_type: str, decisions: list[dict], cosigns: list[dict]) 
     return {k: item_state(v, cosigned_at=signed[k], cosign_required=cosign_required) for k, v in rows.items()}
 
 
-_states: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, dict[str, ItemState]]]] = WeakKeyDictionary()  # store -> run id -> (stamp, states)
+_states: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, dict[str, ItemState]]]] = WeakKeyDictionary()  # store -> run id -> (stamp, states); about 3 kB a decision
 
 
 def states_of_runs(run_store: RunStore, runs: list[RunManifest]) -> dict[str, dict[str, ItemState]]:
@@ -214,8 +215,8 @@ def append_decision(run_store: RunStore, run_id: str, d: ReviewDecision) -> None
 
 
 def public_decision(row: dict, principal: Principal | None) -> dict:
-    """What clients may see of a decision row: never `user_id`, never `reviewer`."""
-    return {k: row.get(k) for k in PUBLIC_KEYS} | {"mine": principal is not None and row.get("user_id") == principal.user_id}
+    """What clients may see of a decision row: never `user_id`, never `reviewer`. A copy: the row may be a shared one."""
+    return {k: deepcopy(row.get(k)) for k in PUBLIC_KEYS} | {"mine": principal is not None and row.get("user_id") == principal.user_id}
 
 
 def blind_for(s: ItemState, principal: Principal, *, high_risk: bool) -> bool:

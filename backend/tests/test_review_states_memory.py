@@ -6,9 +6,12 @@ from __future__ import annotations
 import random
 
 import pytest
+from sqlalchemy.orm import Session
 
 from arp.config import Settings
 from arp.core.auth import Principal
+from arp.db.engine import get_engine
+from arp.db.models import ReviewDecision
 from arp.db.runs import RunStore
 from arp.job_runtime.review_queue import item_states, states_of_runs
 from arp.review.decide import reopen
@@ -82,6 +85,30 @@ def test_only_a_run_with_a_new_decision_is_read_again(stores, monkeypatch):
     _open(here)
     _open(here)
     assert [ids for ids in asked if ids] == [["r2"]]
+
+
+def test_a_decision_with_a_lower_id_that_is_saved_later_shows(stores, pg):
+    """Two people decide at the same time: the first row written is the last one committed."""
+    here, _ = stores
+    row = {"decision": "approve", "step": "first", "user_id": "u_bob", "decided_at": "2026-01-01T00:00:00+00:00"}
+    with Session(get_engine(pg)) as slow, Session(get_engine(pg)) as quick:
+        for session, key in ((slow, "k1"), (quick, "k2")):
+            session.add(ReviewDecision(run_id="r1", row={"item_key": key, **row}))
+            session.flush()
+        quick.commit()
+        assert _open(here) == ["r1/k1", "r2/k1", "r2/k2"]
+        slow.commit()
+    assert _open(here) == ["r2/k1", "r2/k2"]
+
+
+def test_changing_a_listed_decision_does_not_change_the_next_list(stores):
+    here, _ = stores
+    _decide(here, "k1", decision="correct", second_required=True, corrected_value={"value": 5})
+
+    def corrected() -> dict:
+        return next(i for i in list_open_items(here, CARL) if i.decision).decision["corrected_value"]
+    corrected()["value"] = 999
+    assert corrected() == {"value": 5}
 
 
 def test_a_decision_made_while_the_rows_are_read_is_not_lost(stores, monkeypatch):

@@ -519,6 +519,8 @@ class RunStore:
     def read_decision_rows(self, run_ids: list[str]) -> dict[str, tuple[list[dict], list[dict]]]:
         """`read_decisions` and `read_cosigns` of many runs, in two statements."""
         out: dict[str, tuple[list[dict], list[dict]]] = {r: ([], []) for r in run_ids}
+        if not run_ids:
+            return out
         with transaction(self.dsn) as s:
             for n, table in enumerate((ReviewDecision, ReviewCosign)):
                 for run_id, row in s.execute(select(table.run_id, table.row).where(table.run_id.in_(run_ids)).order_by(table.id)):
