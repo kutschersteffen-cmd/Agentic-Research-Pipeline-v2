@@ -1349,6 +1349,14 @@
       "title": "Status",
       "type": "string"
      },
+     "steps": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TurnStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -1461,6 +1469,17 @@
       "title": "Key",
       "type": "string"
      },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      },
@@ -1555,6 +1574,11 @@
       ],
       "title": "Group By"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "metric_id": {
       "title": "Metric Id",
       "type": "string"
@@ -1572,6 +1596,19 @@
        }
       ],
       "title": "Portfolio Ids"
+     },
+     "top_n": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top N"
      },
      "trust_floor": {
       "default": "accepted",
@@ -1609,6 +1646,17 @@
       ],
       "title": "Denominator Count"
      },
+     "group_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group Count"
+     },
      "groups": {
       "anyOf": [
        {
@@ -1627,6 +1675,17 @@
       "title": "Metric Id",
       "type": "string"
      },
+     "metric_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metric Name"
+     },
      "numerator_count": {
       "anyOf": [
        {
@@ -1638,8 +1697,38 @@
       ],
       "title": "Numerator Count"
      },
+     "portfolio_names": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Names",
+      "type": "array"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "top_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
      },
      "value": {
       "anyOf": [
@@ -19951,9 +20040,31 @@
       "title": "Company Id",
       "type": "string"
      },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
      "field_id": {
       "title": "Field Id",
       "type": "string"
+     },
+     "field_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Name"
      },
      "period_end": {
       "anyOf": [
@@ -36117,6 +36228,11 @@
       "title": "Include Citations",
       "type": "boolean"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "limit": {
       "default": 500,
       "maximum": 5000.0,
@@ -51469,8 +51585,65 @@
     "title": "TurnExportRequest",
     "type": "object"
    },
+   "TurnStep": {
+    "description": "What ARP did for the answer, in order, for the Steps tab of Agent ARP.",
+    "properties": {
+     "args": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Args",
+      "type": "object"
+     },
+     "capability": {
+      "title": "Capability",
+      "type": "string"
+     },
+     "kind": {
+      "const": "read",
+      "title": "Kind",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     }
+    },
+    "required": [
+     "kind",
+     "capability"
+    ],
+    "title": "TurnStep",
+    "type": "object"
+   },
    "TurnThread": {
     "properties": {
+     "exploration_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Exploration Ids",
+      "type": "array"
+     },
+     "plan_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Plan Ids",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -51497,7 +51670,8 @@
      "title",
      "workspace",
      "updated_at",
-     "turns"
+     "turns",
+     "status"
     ],
     "title": "TurnThread",
     "type": "object"
@@ -57232,6 +57406,49 @@
     ]
    }
   },
+  "/api/agent/explorations/{exploration_id}/discard": {
+   "post": {
+    "description": "A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.",
+    "operationId": "discard_exploration_api_agent_explorations__exploration_id__discard_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "exploration_id",
+      "required": true,
+      "schema": {
+       "title": "Exploration Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Exploration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discard Exploration",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/explorations/{exploration_id}/miniapp": {
    "post": {
     "description": "\"Show as mini-app\" (and \"Regenerate mini-app\"): one model call writes a script-free page and follow-up questions\nfor the done exploration's result, cleaned and stored on it.",
@@ -57746,6 +57963,49 @@
      }
     },
     "summary": "Get Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/stop": {
+   "post": {
+    "description": "The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.",
+    "operationId": "stop_agent_turn_api_agent_turns__turn_id__stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Agent Turn",
     "tags": [
      "agent"
     ]
