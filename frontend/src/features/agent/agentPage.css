@@ -32,7 +32,6 @@
 .ag-read { margin: 0 0 12px; }
 .ag-result { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .ag-result small { display: block; color: var(--arp-ink2); font-size: 14px; font-weight: 400; }
-.ag-page .present-head { margin-bottom: 16px; }
 .ag-read .ask-csv-btn { height: 30px; min-height: 30px; margin: 0; border-radius: 6px; background: none; color: var(--arp-ink); font-size: 13px; }
 .ag-read :is(.ask-kpi span, .ask-footnote) { font-size: 13px; }
 
@@ -101,6 +100,19 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-plan-failed { color: var(--arp-red); }
 .ag-edit label { display: block; margin-bottom: 4px; color: var(--arp-ink2); font-size: 14px; }
 .ag-edit textarea { box-sizing: border-box; width: 100%; height: min(300px, 30dvh); margin-bottom: 12px; field-sizing: fixed; resize: none; }
+
+/* A storyline: each line is its slide's message, changed in place. */
+.ag-turn .ag-lines li { align-items: center; }
+.ag-lines textarea, .ag-lines textarea:focus { box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: none; box-shadow: none; color: var(--arp-ink); font-size: 15px; line-height: 1.45; field-sizing: content; resize: none; }
+.ag-lines textarea:hover:not(:disabled) { border-color: var(--arp-ghostEdge); }
+.ag-lines textarea:focus { border-color: var(--arp-navy); outline: 0; }
+.ag-lines .ag-btn { height: 30px; min-height: 30px; }
+.ag-lines small { padding-left: 9px; }
+.ag-change { margin-bottom: 14px; }
+.ag-change > p:not(.ag-q) { margin: 0 0 6px; }
+.ag-deck { margin-bottom: 14px; }
+.ag-turn .ag-deck li { max-width: none; }
+.ag-deck + .ag-dec, .ag-dec + .ag-dec { margin-bottom: 10px; }
 
 /* The chat box. */
 .ag-foot { position: relative; margin-inline: calc(-1 * var(--pad-x)); border-top: 1px solid var(--arp-line); }

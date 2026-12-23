@@ -44,7 +44,7 @@ const STORYLINE = {
   slides: [{ headline: "A and B compared", purpose: "compare", kicker: "" }, { headline: "How it works", purpose: "", kicker: "" }],
 };
 const SOURCES = {
-  run_refs: ["run_1"], datasets: [{ dataset_id: "d1", name: "d1", rows: 2 }], notes: "Source: ask a1\nScope 1 fell 12%",
+  brief: "Slides on Q3 for the committee", run_refs: ["run_1"], datasets: [{ dataset_id: "d1", name: "d1", rows: 2 }], notes: "Source: ask a1\nScope 1 fell 12%",
   images: ["logo"], theme: "light",
 };
 const DECK_HTML = '<html><head></head><body><section class="slide" data-slide="0">One</section><section class="slide" data-slide="1">Two</section></body></html>';
@@ -94,11 +94,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The document is the first pane of the side panel (PanelHost shows every published pane). */
-const stage = () => screen.getByRole("tabpanel", { name: "Document" });
+const pane = (name: string) => within(screen.getByRole("tabpanel", { name }));
+/** One line of the storyline. */
+const line = (n: number) => screen.findByRole("textbox", { name: `Slide ${n}` });
 /** The composer's form: the Presentation page's report builder has fields of the same names above it. */
 const composer = () => within(screen.getByRole("form", { name: "Chat box" }));
-const tab = (name: string) => fireEvent.click(within(stage()).getByRole("tab", { name }));
 
 describe("Present mode", () => {
   it("sends the brief with its settings and attachments, then opens the new thread (AC-1)", async () => {
@@ -130,7 +130,7 @@ describe("Present mode", () => {
       run_refs: [{ kind: "run", ref_id: "run_9" }], datasets: [{ dataset_id: "q3", name: "q3", columns: [], rows: [] }],
       images: [{ image_id: "img_1", name: "my-logo", alt: "" }],
     });
-    expect(await screen.findByText("Gathering sources and drafting the storyline…")).toBeTruthy();
+    expect(await screen.findByText("ARP is reading the sources and drafting the storyline.")).toBeTruthy();
   });
 
   it("clears attachments, and a viewer gets the chat box switched off", async () => {
@@ -149,8 +149,14 @@ describe("Present mode", () => {
   });
 });
 
-describe("a Present thread", () => {
-  it("in storyline_ready: rail chip, tokens, storyline, sources, a storyline turn and Approve & Build (AC-2, AC-24b)", async () => {
+describe("a presentation", () => {
+  const fold = (name: string | RegExp) => fireEvent.click(pane("Steps").getByText(name));
+  const send = (name: string, text: string) => {
+    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name }));
+  };
+
+  it("with a storyline: its lines, steps and sources, a change in words, undo and the approval (AC-2, AC-24b)", async () => {
     let status = "storyline_ready";
     const calls = routeFetch(agentRoutes({
       [`GET /api/reports/${R}`]: () => manifest({ status }),
@@ -163,36 +169,72 @@ describe("a Present thread", () => {
       [`POST /api/reports/${R}/storyline/approve`]: () => { status = "completed"; return manifest({ status }); },
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
-    expect(await screen.findByText("1,320 tokens")).toBeTruthy();
+    expect(await screen.findByText("Slides on Q3 for the committee")).toBeTruthy(); // the brief
     const inList = within(screen.getByRole("complementary", { name: "Agent ARP" })).getByRole("link", { name: /Q3 climate update/ });
     expect(within(inList).getByRole("img", { name: "Waiting for you" })).toBeTruthy();
-    expect(await within(stage()).findByText("A and B compared")).toBeTruthy();
-    expect(within(stage()).getByText("How it works")).toBeTruthy();
-    expect(within(stage()).getByText("B leads A.")).toBeTruthy();
+    expect(await line(1)).toHaveProperty("value", "A and B compared");
+    expect(await line(2)).toHaveProperty("value", "How it works");
+    expect(screen.getByText("B leads A.")).toBeTruthy();
     expect(screen.getByText("Changed: Slide 2")).toBeTruthy();
     expect(screen.getByText("Not changed: Slide 7 (No slide 7)")).toBeTruthy();
-    tab("Sources");
-    expect(await within(stage()).findByText("d1 (2 rows)")).toBeTruthy();
-    expect(within(stage()).getByText("run_1")).toBeTruthy();
-    expect(within(stage()).getByText(/Source: ask a1/)).toBeTruthy();
-    expect(within(stage()).getByText("logo")).toBeTruthy();
-    tab("Deck");
-    expect(within(stage()).getByText("The deck shows here once you approve the storyline.")).toBeTruthy();
-    tab("Findings");
-    expect(within(stage()).getByText("Findings show here once the deck is built.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "sharpen slide 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(pane("Steps").getByText("Your approval")).toBeTruthy();
+    fold("Record");
+    expect(await pane("Steps").findByText("1,320 tokens")).toBeTruthy();
+    for (const title of ["run_1", "d1", "logo", "What ARP read for the slides"]) expect(pane("Sources").getByText(title)).toBeTruthy();
+    expect(pane("Sources").getByText("Table, 2 rows")).toBeTruthy();
+    fireEvent.click(pane("Sources").getByText("What ARP read for the slides"));
+    expect(pane("Sources").getByText(/Source: ask a1/)).toBeTruthy();
+    send("Change storyline", "sharpen slide 2");
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/refine/storyline/${R}/turns`)).toBe(true));
     expect(calls.find((c) => c.key === `POST /api/refine/storyline/${R}/turns`)!.body).toEqual({
       message: "sharpen slide 2", history: [{ message: "m1", reply: "Done" }],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Undo last turn" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo last change" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "Undo last change" }));
     expect(await screen.findByText("Nothing to undo.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Approve & Build" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/reports/${R}/storyline/approve`)).toBe(true));
   });
 
-  it("with a deck: findings open the slide, Ask agent to fix fills the composer, re-render and downloads (AC-22, AC-23, AC-29)", async () => {
+  it("saves a line changed in place, a new and a removed slide, and builds only what is saved", async () => {
+    let stored: { slides: { headline: string }[] } = STORYLINE;
+    let refuse = false;
+    const calls = routeFetch(agentRoutes({
+      [`GET /api/reports/${R}`]: () => manifest(),
+      [`GET /api/reports/${R}/storyline`]: () => stored,
+      [`GET /api/agent/presentations/${R}`]: () => SOURCES,
+      "GET /api/refine/*": () => [],
+      [`PUT /api/reports/${R}/storyline`]: (body) => (refuse ? json({ detail: "Storyline: too long" }, 422) : (stored = body as typeof stored)),
+      [`POST /api/reports/${R}/storyline/approve`]: () => manifest({ status: "rendering" }),
+    }));
+    const puts = () => calls.filter((c) => c.key.startsWith("PUT ")).map((c) => (c.body as typeof stored).slides.map((s) => s.headline));
+    render(<Screen initial={{ kind: "presentation", id: R }} />);
+    fireEvent.change(await line(1), { target: { value: "B leads A by 10" } });
+    fireEvent.blur(await line(1));
+    await waitFor(() => expect(puts()).toEqual([["B leads A by 10", "How it works"]]));
+    fireEvent.blur(await line(1)); // nothing new, nothing sent
+    fireEvent.click(screen.getByRole("button", { name: "Add a slide" }));
+    fireEvent.change(await line(3), { target: { value: "Next steps" } });
+    fireEvent.blur(await line(3));
+    await waitFor(() => expect(puts().at(-1)).toEqual(["B leads A by 10", "How it works", "Next steps"]));
+    fireEvent.click(screen.getByRole("button", { name: "Remove slide 2" }));
+    await waitFor(() => expect(puts().at(-1)).toEqual(["B leads A by 10", "Next steps"]));
+    expect(puts()).toHaveLength(3);
+    expect(screen.getByText("Build these 2 slides?")).toBeTruthy();
+    refuse = true;
+    fireEvent.change(await line(2), { target: { value: "Next" } });
+    fireEvent.blur(await line(2));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
+    expect(await screen.findByText(/Your last change to the storyline was not saved/)).toBeTruthy();
+    expect(calls.some((c) => c.key.endsWith("/approve"))).toBe(false);
+    refuse = false;
+    fireEvent.blur(await line(2));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
+    await waitFor(() => expect(calls.some((c) => c.key.endsWith("/approve"))).toBe(true));
+    expect(puts().at(-1)).toEqual(["B leads A by 10", "Next"]);
+  });
+
+  it("with slides: a remark opens its slide, Ask ARP to fix it fills the chat box, files and undo (AC-22, AC-23, AC-29)", async () => {
     let edited = true;
     const calls = routeFetch(agentRoutes({
       "GET /api/agent/presentations": () => [row("completed")],
@@ -202,7 +244,7 @@ describe("a Present thread", () => {
       [`GET /api/reports/${R}/findings`]: () => ({ findings: [{ slide: 1, stage: "lint", rule: "exclamation", message: "No exclamation marks" }, { slide: 0, stage: "qa", rule: "x", message: "Tight" }] }),
       [`GET /api/agent/presentations/${R}`]: () => SOURCES,
       [`GET /api/refine/storyline/${R}/turns`]: () => [turn(1)],
-      [`GET /api/refine/deck/${R}/turns`]: () => [turn(2, { changed: [2], check_figures: [2] }), turn(3, { status: "failed", error: "Model down" }), turn(4, { status: "undone" })],
+      [`GET /api/refine/deck/${R}/turns`]: () => [turn(2, { changed: [1], check_figures: [2] }), turn(3, { status: "failed", error: "Model down" }), turn(4, { status: "undone" })],
       [`POST /api/reports/${R}/render`]: () => { edited = false; return manifest({ status: "completed", has_deck: true }); },
       [`GET /api/reports/${R}/download?file=output.pptx`]: () => json({ detail: "Slide 2 needs review" }, 409),
       [`POST /api/reports/${R}/slides/2/approve`]: () => ({}),
@@ -211,31 +253,33 @@ describe("a Present thread", () => {
     }));
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
-    expect(await within(stage()).findByRole("button", { name: "Download PPTX" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Download PowerPoint" })).toBeTruthy();
     expect(screen.getByText("Check figures: Slide 2")).toBeTruthy();
     expect(screen.getByText("Model down")).toBeTruthy();
-    expect(screen.getByText("undone")).toBeTruthy();
-    expect(within(stage()).getByRole("link", { name: "Open in Report Builder" }).getAttribute("href")).toBe(`#/agent?mode=presentation&id=${R}`);
-    tab("Findings");
-    expect(within(stage()).getByRole("heading", { name: "lint" })).toBeTruthy();
-    fireEvent.click(within(stage()).getAllByRole("button", { name: "Slide 2" })[0]);
-    expect(within(stage()).getByRole("tab", { name: "Deck" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(within(stage()).getByRole("button", { name: "Ask agent to fix" }));
+    expect(screen.getByText("You undid this change.")).toBeTruthy();
+    fold("Record");
+    expect((await pane("Steps").findByRole("link", { name: "Open in Report Builder" })).getAttribute("href")).toBe(`#/agent?mode=presentation&id=${R}`);
+    fold("Remarks on the slides (2)");
+    expect(await pane("Steps").findByRole("heading", { name: "Wording" })).toBeTruthy();
+    fireEvent.click(pane("Steps").getByRole("button", { name: "Slide 2" }));
+    expect((await screen.findByRole("button", { name: "Slide 2", current: true }))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ask ARP to fix it" }));
     expect((screen.getByLabelText("Instruction") as HTMLTextAreaElement).value).toBe("Fix slide 2: No exclamation marks");
-    fireEvent.click(within(stage()).getByRole("button", { name: "Download PPTX" }));
-    fireEvent.click(await within(stage()).findByRole("button", { name: "Approve slide 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download PowerPoint" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept slide 2" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/reports/${R}/slides/2/approve`)).toBe(true));
-    fireEvent.click(within(stage()).getByRole("button", { name: "Download PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
     await waitFor(() => expect(calls.some((c) => c.key === `GET /api/reports/${R}/download?file=output.pdf`)).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Re-render PPTX & PDF" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Re-render PPTX & PDF" })).toBeNull());
-    fireEvent.click(within(stage()).getByRole("button", { name: "Re-render" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update the files" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Update the files" })).toBeNull());
+    fireEvent.click(pane("Steps").getByRole("button", { name: "Build the files again" }));
     await waitFor(() => expect(calls.filter((c) => c.key === `POST /api/reports/${R}/render`).length).toBe(2));
-    fireEvent.click(screen.getByRole("button", { name: "Undo last turn" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo last change" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "Undo last change" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/refine/deck/${R}/undo`)).toBe(true));
   });
 
-  it("shows a failed report's error, and a turn the API refuses", async () => {
+  it("shows a failed report's error, and a closed chat box", async () => {
     routeFetch(agentRoutes({
       "GET /api/agent/presentations": () => json({ detail: "down" }, 500),
       [`GET /api/reports/${R}`]: () => manifest({ status: "failed", error: "Gathering failed" }),
@@ -244,10 +288,10 @@ describe("a Present thread", () => {
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText("Gathering failed")).toBeTruthy();
-    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement; // closed, not "Sending…"
-    expect(send.disabled).toBe(true);
+    const button = screen.getByRole("button", { name: "Change storyline" }) as HTMLButtonElement; // closed, not "Changing…"
+    expect(button.disabled).toBe(true);
     expect(await screen.findByText(/Some chats could not be loaded/)).toBeTruthy();
-    expect(within(stage()).getByText("The storyline shows here once the sources are gathered.")).toBeTruthy();
+    expect(pane("Steps").getByText("No presentation")).toBeTruthy();
   });
 
   it("refuses a storyline turn with the API's detail", async () => {
@@ -259,11 +303,9 @@ describe("a Present thread", () => {
       [`POST /api/refine/storyline/${R}/turns`]: () => json({ detail: "A change is already running on this document." }, 409),
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
-    await within(stage()).findByText("A and B compared");
-    tab("Sources");
-    expect(within(stage()).getByText("The sources show here once they are gathered.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await line(1);
+    expect(pane("Sources").getByText("No sources yet. They appear with the answer.")).toBeTruthy();
+    send("Change storyline", "x");
     expect(await screen.findByText("A change is already running on this document.")).toBeTruthy();
   });
 });

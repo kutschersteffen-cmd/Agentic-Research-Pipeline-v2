@@ -174,6 +174,7 @@ def test_run_refs_load_their_datasets(env, tmp_path):  # AC-4
     rid = env.create(run_refs=[{"kind": "run", "ref_id": "run_1"}])
     assert env.wait(rid)["status"] == "storyline_ready"
     got = env.sources(rid)
+    assert got["brief"] == env.reports.load_request(rid).goal != ""
     assert got["run_refs"] == ["run_1"] and sorted(d["dataset_id"] for d in got["datasets"]) == ["d1", "run_run_1"]
 
 
