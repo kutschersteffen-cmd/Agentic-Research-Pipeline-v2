@@ -4,7 +4,6 @@ import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
-import { ProcessBar } from "./pages/ProcessHub";
 import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
 import { projectKeys } from "./lib/argusProjects";
@@ -50,6 +49,9 @@ import {
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
+  EngagementFigures,
+  DeskStandards,
+  DeskSettings,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -390,7 +392,6 @@ function App() {
         rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
-        <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
@@ -419,7 +420,8 @@ function App() {
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
-        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : <StewardCockpit />)}
+        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
+          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? <EngagementFigures view={route.params[2]} /> : <StewardCockpit />)}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

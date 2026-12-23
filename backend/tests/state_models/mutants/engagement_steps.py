@@ -7,5 +7,9 @@ MUTANTS = [
     {"id": "E2-1", "file": "arp/domains/stewardiq/contact_log.py", "find": "MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED", "replace": "MilestoneStage.RESPONSE_RECEIVED"},
     {"id": "E3-1", "file": "arp/domains/stewardiq/contact_log.py", "find": "if not store.is_open(company_id, engagement_id):", "replace": "if False:"},
     {"id": "E4-1", "file": "arp/domains/stewardiq/contact_log.py", "find": "    with store.lock(company_id):\n        before =", "replace": "    store.set_next_step(company_id, engagement_id, body.title, None) if body.next_step else None\n    with store.lock(company_id):\n        before ="},
+    {"id": 'E5-1', "file": 'arp/domains/stewardiq/desk/engagement_actions.py', "find": 'if taken and _LADDER.index(body.step) <=', "replace": 'if False and _LADDER.index(body.step) <='},
+    {"id": 'E6-1', "file": 'arp/domains/stewardiq/desk/engagement_actions.py', "find": 'if (engagement.row.status in OPEN_ENGAGEMENT) == closed:', "replace": 'if False:'},
+    {"id": 'E7-1', "file": 'arp/domains/stewardiq/desk/engagement_actions.py', "find": '"state": "waiting", "check": None}', "replace": '"state": (e.details.get("joint") or {}).get("state", "waiting"), "check": None}'},
+    {"id": 'E8-1', "file": 'arp/domains/stewardiq/desk/engagement_results.py', "find": 'if promise["status"] not in OPEN_COMMITMENT:', "replace": 'if False:'},
 ]
 # fmt: on

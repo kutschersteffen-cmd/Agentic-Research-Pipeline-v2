@@ -13,7 +13,7 @@ export type Picked = { id: string; name: string; isin: string | null };
 const EMPTY: ThemesForm = { themes: [], individual_theme: "", reason: "" };
 
 /** Finds a company of the registry by name, ISIN or LEI. */
-function FindCompany({ onPick }: { onPick: (company: Picked) => void }) {
+export function FindCompany({ onPick }: { onPick: (company: Picked) => void }) {
   const [typed, setTyped] = useState("");
   const q = useDebounced(typed.trim(), SEARCH_DELAY_MS);
   const hits = useQuery({ queryKey: ["companies", "search", q], queryFn: () => api.searchCompanies(q), enabled: q.length > 1 });

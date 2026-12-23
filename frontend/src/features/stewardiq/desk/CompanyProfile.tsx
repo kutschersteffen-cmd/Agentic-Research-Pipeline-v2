@@ -7,7 +7,9 @@ import { meetingName } from "../../data_hub/companies/companyStewardship";
 import { useStewardshipPage } from "../../data_hub/companies/companyQueries";
 import { byYear, contactPath, isTalk, kindText, lastContact, ownMeetings, summaryOf, titleOf, votesText, type Contact, type Page } from "../../data_hub/companies/stewardshipPage";
 import { emissions, historyText, isPastYear, millions, themesText, type List, type Listed } from "./engagementList";
+import { newEngagementPath } from "./engagements";
 import { StageDots } from "./StageDots";
+import { useThemeNames } from "./standardsApi";
 
 type Meeting = S["IssuerMeeting"];
 const MEETINGS_SHOWN = 3;
@@ -102,7 +104,7 @@ function LastVotes({ meetings }: { meetings: Meeting[] }) {
   );
 }
 
-function Record({ companyId }: { companyId: string }) {
+function Record({ companyId, mayChange }: { companyId: string; mayChange: boolean }) {
   const { page, meetings } = useStewardshipPage(companyId);
   const error = page.error ?? meetings.error;
   if (error) return <p className="error-text" role="alert">{detailOf(error)}</p>;
@@ -113,6 +115,7 @@ function Record({ companyId }: { companyId: string }) {
   return (
     <>
       {latest ? <Latest companyId={companyId} contact={latest} page={page.data} /> : <p className="muted">No contact yet.</p>}
+      {mayChange && !page.data.engagements.some((e) => e.open) && <a className="wg-button" href={newEngagementPath(companyId)}>New engagement</a>}
       {earlier.length > 0 && <Earlier companyId={companyId} contacts={earlier} />}
       {held.length > 0 && <LastVotes meetings={held} />}
     </>
@@ -120,11 +123,12 @@ function Record({ companyId }: { companyId: string }) {
 }
 
 function Changes({ history }: { history: List["history"] }) {
+  const names = useThemeNames();
   return (
     <section>
       <h3>Changes</h3>
       <ul className="dk-changes">
-        {history.map((h, i) => <li key={i}><span className="muted">{dayMonth(h.at)}, {h.by}</span>{historyText(h)}<small>{h.reason}</small></li>)}
+        {history.map((h, i) => <li key={i}><span className="muted">{dayMonth(h.at)}, {h.by}</span>{historyText(h, names)}<small>{h.reason}</small></li>)}
       </ul>
     </section>
   );
@@ -138,6 +142,7 @@ type Props = {
 
 /** Everything we know of one company, newest first (spec engagement-desk, slice 1). */
 export function CompanyProfile({ company: c, list, mayChange, onClose, onChangeThemes, onAdd, takeOff }: Props) {
+  const names = useThemeNames();
   const history = list.history.filter((h) => h.company_uuid === c.company_uuid);
   const editable = mayChange && !isPastYear(list.year);
   const listed = c.themes.length > 0;
@@ -145,10 +150,10 @@ export function CompanyProfile({ company: c, list, mayChange, onClose, onChangeT
     <SidePanel title={c.name} tab="Profile" onClose={onClose}>
       <div className="dk-profile">
         <Head company={c} />
-        <Record companyId={c.company_uuid} />
+        <Record companyId={c.company_uuid} mayChange={mayChange} />
         <section>
           <h3>Themes</h3>
-          <p>{listed ? themesText(c) : `Not on the engagement list ${list.year}.`}</p>
+          <p>{listed ? themesText(c, names) : `Not on the engagement list ${list.year}.`}</p>
           {c.why && <p className="muted">{c.why}</p>}
           {editable && (listed
             ? <button type="button" className="secondary" onClick={onChangeThemes}>Change themes</button>

@@ -8,21 +8,21 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from arp.api.auth import Principal, current_user
+from arp.api.auth import ROLE_RANK, Principal, current_user
 from arp.api.deps import read_capped, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.desk import list_file, lists
+from arp.domains.stewardiq.desk.engagement_actions import OptionalText, Text
 from arp.domains.stewardiq.desk.list_view import EngagementListOut, ListYear, held_today, list_view, registry_rows, years
+from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import ThemeId
 
 router = APIRouter(prefix="/api/engagement/desk", tags=["engagement"])
 
 Year = Annotated[int, Path(ge=2000, le=2100)]
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-OptionalText = Annotated[str | None, AfterValidator(lambda text: (text or "").strip() or None)]
 Themes = Annotated[list[ThemeId], Field(min_length=1)]
 Scope = Literal["list", "held"]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -80,6 +80,7 @@ class DeskUser:
     def __init__(self, settings: Settings = Depends(settings_dep), principal: Principal = Depends(current_user)) -> None:
         self.dsn = require_dsn(settings)
         self.name = principal.name
+        self.may_approve = ROLE_RANK[principal.role] >= ROLE_RANK["approver"]
         self.sees_holdings = "holdings_reader" in principal.roles
 
     def held(self):
@@ -158,8 +159,9 @@ def _check(year: int, data: bytes, file_name: str, user: DeskUser) -> list_file.
     with transaction(user.dsn) as session:
         matched = list_file.match(session, rows)
         listed = registry_rows(session, [e.company_uuid for e in lst.entries])
+        themes = current_names(session)
     held = user.held()
-    names = {company: row["name"] for company, row in listed.items()}
+    names = list_file.Names({company: row["name"] for company, row in listed.items()}, themes)
     return list_file.compare(rows, matched, lst, set(held.companies) if held else None, names)
 
 
@@ -191,5 +193,7 @@ def _values(value: list[str] | str | None) -> set[str]:
 @router.get("/lists/{year}/file", response_class=Response, responses={200: {"content": {XLSX: {}}}})
 def get_list_file(year: Year, scope: Scope = "list", shown: RowsShown = Depends(), user: DeskUser = Depends()) -> Response:
     companies = [c.model_dump() for c in user.stored(year, scope).companies]
-    content = list_file.list_xlsx(year, [c for c in companies if shown.keeps(c)], user.sees_holdings)
+    with transaction(user.dsn) as session:
+        themes = current_names(session)
+    content = list_file.list_xlsx(year, [c for c in companies if shown.keeps(c)], user.sees_holdings, themes)
     return Response(content, media_type=XLSX, headers={"Content-Disposition": f'attachment; filename="engagement-list-{year}.xlsx"'})
