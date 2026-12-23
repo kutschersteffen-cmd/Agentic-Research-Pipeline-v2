@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from arp.config import Settings
-from arp.extraction import page_evidence
+from arp.extraction import field_graph, page_evidence, pipeline
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDraft, PeriodValue
 from arp.extraction.field_graph import extract_one_field, reading_evidence
@@ -172,6 +172,18 @@ async def test_passages_stay_the_default(fake_llm, pdf_doc):  # AC-19
     await _extract(llm, [pdf_doc], Settings(evidence_profile="fulltext"))
     assert not any(b.startswith("page:") for b in _blocks(llm.prompts[0]))
     assert llm.images == [None, None] and "image" not in llm.prompts[0]
+
+
+async def test_a_run_with_passages_never_reaches_the_page_reading(fake_llm, pdf_doc, monkeypatch):  # AC-19
+    def fail(*_):
+        raise AssertionError("page reading is switched off")
+
+    for module, name in ((field_graph, "ranked_pages"), (field_graph, "with_images"), (pipeline, "with_images"),
+                         (page_evidence, "render_page")):
+        monkeypatch.setattr(module, name, fail)
+    llm = fake_llm({"ExtractionDraft": [_draft()], "VerifierOutput": [_AGREE]})
+    row, _ = await _extract(llm, [pdf_doc], Settings(evidence_profile="fulltext"))
+    assert row.value == 104 and llm.calls == ["ExtractionDraft", "VerifierOutput"]
 
 
 def test_input_settings_name_the_reading_only_for_pages():  # AC-19, AC-20
