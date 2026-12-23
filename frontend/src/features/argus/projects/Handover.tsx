@@ -107,6 +107,7 @@ export function Handover({ project }: { project: Project }) {
             <div className="row-actions">
               <button type="button" className="primary-button" disabled={nothing || create.isPending} aria-busy={create.isPending} onClick={() => create.mutate()}>Hand over</button>
               <span className="muted">{nothing ? "No approved value yet." : `This becomes version ${next}.`}</span>
+              {create.data && <span role="status">{create.data.data_hub ? <>In the Data Hub's new state. It counts after the release. <a href="#/release">Open the new state</a></> : "Stored here, but the Data Hub did not take it in."}</span>}
               {create.isError && <span className="error-text" role="alert">{errorDetail(create.error)}</span>}
             </div>
           )}

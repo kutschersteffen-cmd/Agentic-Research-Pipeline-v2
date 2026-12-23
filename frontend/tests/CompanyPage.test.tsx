@@ -127,6 +127,8 @@ beforeEach(() => {
       return json({ head: HEAD, tab, content: content[tab] ?? {} });
     }
     if (p === "/api/companies/c-rwe/gaps") return json(gaps);
+    if (p === "/api/data-hub/states") return json({ states: [] });
+    if (p === "/api/data-hub/datasets/values") return json({ values: [] });
     if (p === "/api/ratings/by-company/isin_DE0007037129") return json([{ rating_id: "rt1", name: "Transition rating", version: 2, letter: "BB", score: 55, provisional: false }]);
     if (p === "/api/companies/c-rwe/risk-factors") return json({ filing: null, risks: ["market", "cyber_security", "cyber_security", "other", "geopolitical"].map((theme, i) => ({ risk_id: `r${i}`, heading: `Risk ${i}`, theme, category: null, mitigations: [] })) });
     if (p === "/api/portfolio/portfolios") return json([{ portfolio_id: "pf_1", name: "Test Fund" }]);
