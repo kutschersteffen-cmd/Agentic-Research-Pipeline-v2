@@ -5,7 +5,6 @@ import { PanelHideContext, PanelShowContext, PANEL_DOCKED, useContextSelection, 
 import { queryKeys } from "../lib/queryClient";
 import { useNeedsYouCount } from "../lib/useInbox";
 import { AgentBoard } from "../components/AgentBoard";
-import { AgentMark } from "../components/AgentMark";
 import { AskCard } from "../components/AskCards";
 import { ExplorationCard } from "../components/ExplorationCard";
 import { MiniAppFrame } from "../components/MiniAppFrame";
@@ -575,10 +574,7 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   const head = (
     <ScreenHead
       className="agent-head"
-      workspace={["Home", "#/home"]}
-      crumbs={[[headTitle]]}
       title={headTitle}
-      icon={<AgentMark size={56} named working={asking !== null} />}
       aside={ownsPanel ? undefined : (
         <button type="button" className="secondary" disabled={!hasTrace} onClick={() => showPanel("thread")}>Stage</button>
       )}

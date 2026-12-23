@@ -77,6 +77,24 @@ def test_four_projects_listed_and_one_read(client):  # AC-1, AC-2, AC-3
     assert client.get(f"{PROJECTS}/nope").status_code == 404
 
 
+def test_a_person_adds_a_project(client, settings):
+    r = client.post(PROJECTS, json={"name": "  Water & Risk "})
+    assert r.status_code == 201
+    assert (r.json()["project_id"], r.json()["name"], r.json()["universe"], r.json()["schema_ref"], r.json()["rev"]) == ("water-risk", "Water & Risk", [], None, 1)
+    assert client.get(f"{PROJECTS}/water-risk").json() == r.json()
+    assert client.post(PROJECTS, json={"name": "water & risk"}).status_code == 409  # the same name again
+    assert client.post(PROJECTS, json={"name": "Water / Risk"}).json()["project_id"] == "water-risk-2"  # another name, the same id
+    assert client.post(PROJECTS, json={"name": "New"}).json()["project_id"] == "new-2"  # `new` is the form's address
+    assert client.post(PROJECTS, json={"name": "水"}).json()["project_id"] == "project"
+    assert [p["name"] for p in client.get(PROJECTS).json()["projects"]] == [
+        "Proxy USA", "ESG", "Green Bonds", "Themes", "New", "Water & Risk", "Water / Risk", "水"]
+    for bad in ({"name": "   "}, {"name": "x" * 61}, {}, {"name": "A", "universe": []}):
+        assert client.post(PROJECTS, json=bad).status_code == 422
+    source = _source(settings)
+    copied = _copy(client, source, "water-risk")  # an added project works like the first four
+    assert copied.status_code == 200 and copied.json()["schema_ref"]["schema_id"].startswith("water-risk__")
+
+
 def test_patch_replaces_settings_whole_and_validates(client):  # AC-4..6, AC-8, AC-9
     a, b = _company("Alpha"), _company("Beta")
     r = client.patch(f"{PROJECTS}/esg", json={"universe": [a, b], "document_kinds": ["10-K", "DEF-14A"]})
@@ -203,6 +221,14 @@ def test_runs_and_review_items_filter_by_project(client, run_store):  # AC-20, A
 
 def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None, review: dict | None = None):
     """A flow with one kept file started through `POST /flows/{id}/start`; returns the params the run is created with."""
+    response, seen = start_flow(client, settings, tmp_path, monkeypatch, project=project, addon=addon, review=review)
+    assert response.status_code == 200
+    return seen[0]
+
+
+def start_flow(client, settings, tmp_path, monkeypatch, *, project: bool = False, addon: str | None = None,
+               review: dict | None = None, profile: str = "Standard", overrides: dict | None = None):
+    """The answer of `POST /flows/{id}/start` for a flow with one kept file, and the params of each run created."""
     from arp.api.routers import extraction
     from tests.pdf_fixtures import FILLER, make_pdf
 
@@ -229,14 +255,15 @@ def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: s
     store = FlowStore(settings.postgres_dsn, settings.runs_dir / "argus_flows")
 
     def mark(f) -> None:
-        f.settings.profile, f.settings.overrides.cost_limit_usd = "Standard", 10
+        f.settings.profile, f.settings.overrides.cost_limit_usd = profile, 10
+        for key, value in (overrides or {}).items():
+            setattr(f.settings.overrides, key, value)
         if project:
             f.project_id, f.project_rev, f.project_review = "esg", 4, review or {"sample_pct": 5, "always_review_fields": []}
             f.project_addon = addon
 
     store.update(fid, mark)
-    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
-    return seen[0]
+    return client.post(f"/api/argus/flows/{fid}/start"), seen
 
 
 def test_start_records_the_project_in_the_run_params(client, settings, tmp_path, monkeypatch):  # AC-18

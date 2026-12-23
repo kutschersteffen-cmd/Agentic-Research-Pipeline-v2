@@ -68,7 +68,7 @@ export function StewardCockpit() {
         clearOnEscape: () => setPicked(null),
         actions: (
           <>
-            <a className="btn-primary" href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>
+            <a className="btn-primary" href={`#/proxybeacon/ballots?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>
             <button
               type="button"
               className="secondary"
@@ -137,7 +137,7 @@ export function StewardCockpit() {
 
   return (
     <section className="page scr scr-page sc-page st-meridian">
-      <ArgusScreenHead screen="StewardIQ" crumbs="Overview">
+      <ArgusScreenHead title="Overview">
         <a className="st-ghost" href="#/proxybeacon/analytics">Open ProxyDesk</a>
       </ArgusScreenHead>
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}

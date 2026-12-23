@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   SCALES, addField, addThreshold, awaitingThresholds, blocker, findMetric, flipBetter, fromApi, hitsOf, mapMetric, moveMetric, moveTargets, movedBetween,
-  moveThreshold, newDraft, newRule, previewBody, removeMetric, ruleComplete, setSplit, snapTo, stepFor, sumsOk, pendingRatingName, setPendingRatingName,
+  moveThreshold, newDraft, newRule, previewBody, removeMetric, ruleComplete, setSplit, snapTo, stepFor, sumsOk,
   letterFill, completeIndex, toApi, usedFields, weightSum, withField, type Draft, type PreviewResult, type RatingField, type RuleBlock,
 } from "../src/lib/ratingBoard.ts";
 
@@ -255,10 +255,3 @@ test("a rule's number among the complete rules skips the ones the preview never 
   assert.deepEqual([0, 1, 2].map((i) => completeIndex(rules, i)), [0, null, 1]);
 });
 
-test("the name typed on New rating stays until the board is saved", () => {
-  setPendingRatingName("Climate");
-  assert.equal(pendingRatingName(), "Climate");
-  assert.equal(pendingRatingName(), "Climate");
-  setPendingRatingName("");
-  assert.equal(pendingRatingName(), "Untitled rating");
-});

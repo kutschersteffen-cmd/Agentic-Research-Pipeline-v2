@@ -19,4 +19,3 @@ export const pendingActionsQuery = queryOptions({
   queryFn: () => api.listOntologyActions("PENDING_APPROVAL").catch(() => []),
   staleTime: 15_000,
 });
-export const ratingListQuery = queryOptions({ queryKey: queryKeys.ratings, queryFn: () => api.listRatings(), staleTime: Infinity });

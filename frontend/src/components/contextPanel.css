@@ -4,11 +4,14 @@
 /* The panel's own buttons start bare; the buttons a page puts in its head and tabs keep their own look. */
 .ctx-close, .ctx-tabs button, .ask-tab button { margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 
-.ctx-head { display: flex; flex: none; flex-wrap: wrap; align-items: flex-start; max-height: 60%; overflow-y: auto; gap: 12px; padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--arp-line); }
-.ctx-head > div { flex: 1; min-width: 0; }
-.ctx-head h2 { margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
-.ctx-head p { margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.ctx-head > .ctx-actions, .ctx-head > .ctx-chart { flex: 1 1 100%; min-width: 0; }
+/* Its first row is the app's page bar (pageBar.css): same height, same title size, so one line crosses all panes and stays put.
+   What the page adds (a detail, buttons, a chart) comes below the line. */
+.ctx-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; max-height: 60%; overflow-y: auto; gap: 0 4px; padding: 0 12px 0 16px;
+  background: linear-gradient(var(--arp-line), var(--arp-line)) 0 calc(var(--topbar-h) - 1px) / 100% 1px no-repeat; }
+.ctx-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font: 600 14.5px/var(--topbar-h) var(--font-sans); letter-spacing: -0.015em; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-head p { margin: 0; color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.ctx-head > :is(p, .ctx-actions, .ctx-chart) { order: 1; flex: 1 1 100%; min-width: 0; padding: 10px 0 0; }
+.ctx-head:has(> :is(p, .ctx-actions, .ctx-chart)) { padding-bottom: 10px; }
 .ctx-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .ctx-close:hover { background: var(--arp-hover); color: var(--text); }
@@ -19,6 +22,13 @@
 .ctx-tabs button[aria-selected="true"] { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
 
 .ctx-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
+
+/* Content and the decision on it as one frame: the tabs on top, the content scrolling, the decision always in sight at the foot. */
+.ctx-plain { display: contents; }
+.ctx-unit { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 12px; border: 1px solid var(--arp-line); border-radius: 8px; overflow: hidden; container: ctx-unit / inline-size; }
+.ctx-unit .ctx-tabs { padding: 0 12px; }
+.ctx-foot { flex: none; container: ctx-unit / inline-size; max-height: 50%; overflow-y: auto; border-top: 1px solid var(--arp-line); }
+.ctx-panel .ctx-foot [data-box="decision"] { padding: 12px; border: 0; border-radius: 0; }
 
 /* Below 1101 px the panel lies over the page, as wide as the person set it; on a phone as wide as the window. */
 @media (max-width: 1100px) {

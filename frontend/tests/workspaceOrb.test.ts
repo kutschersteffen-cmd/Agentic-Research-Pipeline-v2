@@ -49,8 +49,9 @@ test("eo_ac56_sends_trimmed", () => {
 });
 
 test("eo_ac57_58_agent_orb", () => {
-  // spec orb-drawn, slice 2: the title carries the agent mark, not the live Orb
-  assert.match(agent, /className="agent-head"[^>]*?icon=\{<AgentMark size=\{56\} named working=\{asking !== null\} \/>\}/s);
+  // the head holds its title only (Steffen 2026-12-22): neither the agent mark nor the live Orb
+  assert.match(agent, /className="agent-head"\s*title=\{headTitle\}/);
+  assert.doesNotMatch(agent, /<AgentMark /);
   assert.doesNotMatch(agent, /<Orb /);
   assert.doesNotMatch(css, /\.agent-head > \.orb/);
 });

@@ -970,49 +970,51 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
           </div>
         )}
 
-        <table className="tl-pd-table" aria-label="Issuer Scope and Filings">
-          <thead>
-            <tr>
-              <th>Issuer</th>
-              <th>Region / Sector</th>
-              <th>Scope</th>
-              <th>Filing Document</th>
-            </tr>
-          </thead>
-          <tbody>
-            {scope.rows.map((co, index) => {
-              const isIn = scope.inScopeIds.has(co.id);
-              return (
-                <tr key={co.id} data-company-id={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
-                  <td>
-                    <div style={{ fontWeight: 600 }}>{co.name}</div>
-                    <div className="muted" style={{ fontSize: 11 }}>
-                      {co.id}
-                      {co.mcapM != null ? ` · $${co.mcapM.toLocaleString()}M` : ""}
-                    </div>
-                  </td>
-                  <td>
-                    <div>{co.region}</div>
-                    <div className="muted" style={{ fontSize: 11 }}>{co.sector}</div>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="tl-pd-btn"
-                      disabled={readOnly}
-                      onClick={() => onToggleScopeOverride(co.id, isIn)}
-                    >
-                      {isIn ? "In Scope" : `Out (${scope.excludedReasons[co.id] || "Manual"})`}
-                    </button>
-                  </td>
-                  <td>
-                    <ThemeLabFilingCell companyId={co.id} name={co.name} readOnly={readOnly} lookUp={index < FILING_LOOKUPS} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="scroll-box">
+          <table className="tl-pd-table" aria-label="Issuer Scope and Filings">
+            <thead>
+              <tr>
+                <th>Issuer</th>
+                <th>Region / Sector</th>
+                <th>Scope</th>
+                <th>Filing Document</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scope.rows.map((co, index) => {
+                const isIn = scope.inScopeIds.has(co.id);
+                return (
+                  <tr key={co.id} data-company-id={co.id} style={{ opacity: isIn ? 1 : 0.6 }}>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{co.name}</div>
+                      <div className="muted" style={{ fontSize: 11 }}>
+                        {co.id}
+                        {co.mcapM != null ? ` · $${co.mcapM.toLocaleString()}M` : ""}
+                      </div>
+                    </td>
+                    <td>
+                      <div>{co.region}</div>
+                      <div className="muted" style={{ fontSize: 11 }}>{co.sector}</div>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="tl-pd-btn"
+                        disabled={readOnly}
+                        onClick={() => onToggleScopeOverride(co.id, isIn)}
+                      >
+                        {isIn ? "In Scope" : `Out (${scope.excludedReasons[co.id] || "Manual"})`}
+                      </button>
+                    </td>
+                    <td>
+                      <ThemeLabFilingCell companyId={co.id} name={co.name} readOnly={readOnly} lookUp={index < FILING_LOOKUPS} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         {activeTheme && (
           <PreFlightCheck
@@ -1078,7 +1080,7 @@ export function ThemeLabBuilderSteps(props: ThemeLabBuilderStepsProps) {
       </div>
 
       {step4View === "table" ? (
-        <div style={{ overflowX: "auto" }}>
+        <div className="scroll-box">
         <table className="tl-pd-table" aria-label="Analytics Exposure Table">
           <thead>
             <tr>

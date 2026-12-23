@@ -83,7 +83,7 @@ export function MatchRun({ runId }: { runId: string }) {
 
   return (
     <div className="page scr-page tl-page">
-      <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} workspace={["Theme Lab", "#/rdLab"]} actions={<SetupButton />} />
+      <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} actions={<SetupButton />} />
       {manifest.data && <p className="muted" role="status">{manifest.data.status}{running(manifest.data) ? `: ${manifest.data.completed_count} of ${manifest.data.company_count} read` : ""}</p>}
       <div className="toolbar">
         {running(manifest.data) && <button type="button" className="danger-outline" onClick={() => void onCancel()}>Cancel run</button>}
@@ -167,7 +167,7 @@ export function MatchReview({ runId }: { runId: string }) {
 
   return (
     <div className="page scr-page tl-page">
-      <RdLabHead title="Match review" purpose={`Run ${runId}: every assessed company. Keep or drop each one.`} workspace={["Theme Lab", "#/rdLab"]} />
+      <RdLabHead title="Match review" purpose={`Run ${runId}: every assessed company. Keep or drop each one.`} />
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {errorDetail(results.error)}</p>}
       <div className="toolbar">
         <div role="tablist" aria-label="Step 4 view" className="tg-seg">
@@ -188,26 +188,28 @@ export function MatchReview({ runId }: { runId: string }) {
         </label>
       </div>
       {view === "table" ? (
-        <table className="tl-table" aria-label="Assessed companies">
-          <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Tier</th><th>Confidence</th><th>Review</th></tr></thead>
-          <tbody>
-            {rows.map((m) => {
-              const k = matchKey(m);
-              return (
-                <tr key={k} data-selected={k === selectedKey || undefined} aria-selected={k === selectedKey} className="clickable-row" {...activatable(() => { setSelectedKey(k); setSource(null); showPanel(); })}>
-                  <td>{m.name}{m.ticker && <span className="muted"> ({m.ticker})</span>}</td>
-                  <td>{m.activity_name}</td>
-                  <td>{VERDICT[m.verdict] ?? m.verdict}</td>
-                  <td>{EXPOSURE[m.exposure_estimate] ?? m.exposure_estimate}</td>
-                  <td>{tierForMatch(m, buckets)}</td>
-                  <td className="mono">{Math.round((m.calibrated_confidence ?? m.confidence) * 100)}%</td>
-                  <td>{decided[k] ? (decided[k] === "approve" ? "Kept" : "Dropped") : m.flagged_for_review ? "Waits" : "Auto-accepted"}</td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && <tr><td colSpan={7} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
-          </tbody>
-        </table>
+        <div className="scroll-box scroll-page">
+          <table className="tl-table" aria-label="Assessed companies">
+            <thead><tr><th>Company</th><th>Activity</th><th>Verdict</th><th>Exposure</th><th>Tier</th><th>Confidence</th><th>Review</th></tr></thead>
+            <tbody>
+              {rows.map((m) => {
+                const k = matchKey(m);
+                return (
+                  <tr key={k} data-selected={k === selectedKey || undefined} aria-selected={k === selectedKey} className="clickable-row" {...activatable(() => { setSelectedKey(k); setSource(null); showPanel(); })}>
+                    <td>{m.name}{m.ticker && <span className="muted"> ({m.ticker})</span>}</td>
+                    <td>{m.activity_name}</td>
+                    <td>{VERDICT[m.verdict] ?? m.verdict}</td>
+                    <td>{EXPOSURE[m.exposure_estimate] ?? m.exposure_estimate}</td>
+                    <td>{tierForMatch(m, buckets)}</td>
+                    <td className="mono">{Math.round((m.calibrated_confidence ?? m.confidence) * 100)}%</td>
+                    <td>{decided[k] ? (decided[k] === "approve" ? "Kept" : "Dropped") : m.flagged_for_review ? "Waits" : "Auto-accepted"}</td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && <tr><td colSpan={7} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <section aria-label="Value-chain coverage">
           {coverage.length === 0 ? (

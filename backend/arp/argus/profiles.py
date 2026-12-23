@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
+from arp.core.fixed_model import refuse_latest
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.steps import MODES, StepSettings
 
@@ -97,13 +98,23 @@ class Profile(BaseModel):
     settings: ProfileSettings
 
 
+def check_models(s: ProfileSettings | ProfileOverrides) -> ProfileSettings | ProfileOverrides:
+    """Every model the settings name is a fixed version."""
+    refuse_latest((s.model, s.verifier_model, s.adjudicator_model))
+    return s
+
+
+# Only for what a person saves now: ProfileSettings itself still loads a profile stored before the rule.
+NewSettings = Annotated[ProfileSettings, AfterValidator(check_models)]
+
+
 class ProfileCreate(BaseModel):
     name: Name
-    settings: ProfileSettings
+    settings: NewSettings
 
 
 class ProfileUpdate(BaseModel):
-    settings: ProfileSettings
+    settings: NewSettings
 
 
 class ProfileList(BaseModel):
@@ -240,6 +251,7 @@ def resolve(store: ProfileStore, name: str, overrides: ProfileOverrides) -> tupl
     if profile is None:
         raise ProfileMissing(name)
     used = effective(profile.settings, overrides)
+    check_models(used)
     check_extractor(used)  # an override (a quality, a model) can make a valid profile invalid
     check_search(used)
     return used, f"{name} (changed)" if changed(profile.settings, overrides) else name

@@ -17,7 +17,7 @@ import { useNarrow } from "../lib/useNarrow";
 import type { ItemContext, ItemDecisionBody } from "../types";
 import "../styles/inbox.css";
 
-const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Rating", "Action", "Fields", "Runs", "Stewardship"];
+const CHIPS: ("All" | InboxKind)[] = ["All", "Classification", "Document", "Action", "Fields", "Runs", "Stewardship"];
 
 /** The chip `?kind=<Kind>` names; an unknown kind is All. */
 const chipFromSearch = (search: string): "All" | InboxKind => {
@@ -25,12 +25,11 @@ const chipFromSearch = (search: string): "All" | InboxKind => {
   return CHIPS.find((c) => c === kind) ?? "All";
 };
 
-/** The row `?item=<run>/<key>` or `?rating=<id>/<version>` names, as its key. */
+/** The row `?item=<run>/<key>` or `?action=<id>` names, as its key. */
 function keyFromSearch(search: string): string | null {
   const q = new URLSearchParams(search);
-  const rating = q.get("rating");
   const action = q.get("action");
-  return q.get("item") ?? (rating ? `rating/${rating}` : action ? `action/${action}` : null);
+  return q.get("item") ?? (action ? `action/${action}` : null);
 }
 
 function ActionSource({ row }: { row: InboxRow }) {
@@ -45,27 +44,7 @@ function ActionSource({ row }: { row: InboxRow }) {
   );
 }
 
-function RatingSource({ id, version }: { id: string; version: number }) {
-  const results = useQuery({ queryKey: ["ratings", "results", id, version], queryFn: () => api.ratingResults(id, version) });
-  if (results.isError) return <p className="rv-error" role="alert">Could not load the results.</p>;
-  if (!results.data) return <p className="rv-empty" role="status">Loading…</p>;
-  const companies = results.data.companies;
-  return (
-    <div className="inbox-results">
-      <p>{companies.length} {companies.length === 1 ? "company" : "companies"} rated. <a href={`#/argus/ratings/${encodeURIComponent(id)}/v/${version}`}>Open the rating</a></p>
-      <table>
-        <thead><tr><th>Company</th><th>Letter</th><th>Score</th></tr></thead>
-        <tbody>
-          {companies.slice(0, 15).map((c) => (
-            <tr key={c.issuer_ref}><td>{c.company ?? c.issuer_ref}</td><td>{c.letter ?? "—"}</td><td>{c.score === null ? "—" : c.score.toFixed(1)}</td></tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** The decisions of one row in the panel: Approve, Override and Reject for a review item (the ones its kind allows), Ratify for a rating. */
+/** The decisions of one row in the panel: Approve, Override and Reject for a review item (the ones its kind allows), Approve and Reject for an action. */
 function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   const queryClient = useQueryClient();
   const me = useMe();
@@ -110,17 +89,6 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
       </div>
     );
   }
-  if (row.rating) {
-    const { id, version } = row.rating;
-    return (
-      <div data-box="decision" className="inbox-decision">
-        <div className="rv-actions">
-          <button type="button" data-act="approve" disabled={busy} onClick={() => void run(() => api.ratifyRating(id, version), "Ratified")}>Ratify</button>
-        </div>
-        {error && <p className="rv-error" role="alert">{error}</p>}
-      </div>
-    );
-  }
   if (choices.length === 0) {
     // The legacy kinds decide through their own run's endpoint: today's controls.
     const q = fromReviewItem(item!);
@@ -147,7 +115,7 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   );
 }
 
-/** `#/inbox`: everything that waits for a person, one table. A classification, document or rating row is chosen into the panel and
+/** `#/inbox`: everything that waits for a person, one table. A classification, document or action row is chosen into the panel and
  * decided there (Action rows are pending ontology action proposals); a Fields, Runs or Stewardship row opens the page that decides it. */
 export function Inbox({ search }: { search: string }) {
   const { rows: all, loaded, failed } = useInboxRows();
@@ -200,9 +168,7 @@ export function Inbox({ search }: { search: string }) {
     if (!chosen) return null;
     const tabs: PanelSelection["tabs"] = chosen.action
       ? { source: <ActionSource key={chosen.key} row={chosen} /> }
-      : chosen.rating
-        ? { source: <RatingSource key={chosen.key} id={chosen.rating.id} version={chosen.rating.version} /> }
-        : itemTabs(chosen.review!, context.data, context.isError, false);
+      : itemTabs(chosen.review!, context.data, context.isError, false);
     return {
       title: chosen.item,
       detail: `${chosen.kind} · ${chosen.subject} · ${age(chosen.since, new Date())}`,
@@ -224,7 +190,7 @@ export function Inbox({ search }: { search: string }) {
     showRef.current();
   };
 
-  // J K move the selection; A, O and R press the panel's Approve (or Ratify), Override and Reject when the row has them.
+  // J K move the selection; A, O and R press the panel's Approve, Override and Reject when the row has them.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!plainKey(e)) return;
@@ -254,8 +220,8 @@ export function Inbox({ search }: { search: string }) {
 
   return (
     <section className="inbox" aria-label="Inbox">
-      <header className="inbox-head">
-        <h1>Inbox</h1>
+      <header>
+        <div className="page-bar"><h1>Inbox</h1></div>
         <div className="inbox-chips">
           {CHIPS.map((k) => (
             <button key={k} type="button" aria-pressed={chip === k} onClick={() => pressChip(k)}>{k} <span aria-hidden="true">{count(k)}</span></button>

@@ -65,13 +65,13 @@ const open = (title: string) => {
 describe("Review Queue page", () => {
   it("lists the rows with the head, the count and the ProxyBeacon line, and opens one in the panel", async () => {
     mount(as("approver2", "approver"));
-    expect(await screen.findByRole("heading", { name: /StewardIQ \/ Review Queue/i, level: 1 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Review Queue", level: 1 })).toBeTruthy();
     expect(await screen.findByText("Awaiting review (5)")).toBeTruthy();
     expect(screen.getByText("Vote override")).toBeTruthy();
     expect(screen.getByText("Item 6 Approve Reverse Stock Split: refer → against")).toBeTruthy();
     expect(screen.getByText("Alpha AG")).toBeTruthy();
     expect(screen.getByText("Broken commitment")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "3 recommendations wait in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon");
+    expect(screen.getByRole("link", { name: "3 recommendations wait in ProxyBeacon" }).getAttribute("href")).toBe("#/proxybeacon/ballots");
     expect(screen.queryByRole("link", { name: "Open in Drafting" })).toBeNull();
     const panel = open("letter on climate");
     expect(panel.getByRole("link", { name: "Open in Drafting" }).getAttribute("href")).toBe("#/stewardship/drafting");

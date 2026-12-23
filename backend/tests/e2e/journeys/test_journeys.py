@@ -97,7 +97,7 @@ def test_glasbox(walk):
         if w.phone:  # the Argus pane sits behind the bar's Workspace pane button on a phone
             page.get_by_role("button", name="Workspace pane").first.click()
         # since #748 the Glasbox link lives in the Argus pane; with this run active it opens the run's Glasbox
-        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Glasbox", exact=True)
+        row = page.get_by_role("complementary", name="Argus View").get_by_role("link", name="Progress", exact=True)
         assert row.get_attribute("href") == f"#/argus/glasbox/{RUN}"
         row.click()
         page.wait_for_timeout(3000)
@@ -320,7 +320,7 @@ def test_ledger_rwe(walk):
     """Company ledger of RWE: the four page tabs, the Value column is on screen, a value opens its source (F4-11)."""
     w = walk("ledger-rwe")
     page = w.page
-    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Data and documents": "data"}
+    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Ledger": "ledger"}
 
     @w.step("open #/argus/ledger/RWE")
     def _():
@@ -414,11 +414,9 @@ def _prepare_extraction(w):
         w.close_panel()
         return page.url.split("#")[1]
 
-    @w.step("add one company with its ISIN")
+    @w.step("add one company with its ISIN from a file")
     def _():
-        page.locator("#argus-one-name").fill("RWE AG")
-        page.locator("#argus-one-isin").fill("DE0007037129")
-        page.get_by_role("button", name="Add", exact=True).click()
+        page.locator('.stp-rail input[type="file"]').set_input_files({"name": "rwe.csv", "mimeType": "text/csv", "buffer": b"name,isin\nRWE AG,DE0007037129\n"})
         table = page.get_by_role("table", name="Companies")
         table.get_by_text("RWE").first.wait_for(timeout=15_000)
         page.wait_for_timeout(2000)
@@ -426,10 +424,8 @@ def _prepare_extraction(w):
 
     @w.step("upload the annual report and keep it")
     def _():
-        page.get_by_label("I upload them").click()
-        page.wait_for_timeout(1200)
-        inputs = page.locator('input[type="file"]')
-        inputs.nth(inputs.count() - 1).set_input_files(str(pdf))
+        page.get_by_role("button", name="Confirm 1 company").click()  # the documents follow once the list is confirmed
+        page.get_by_label("RWE AG", exact=True).set_input_files(str(pdf), timeout=30_000)
         files = page.get_by_role("table", name="Files")
         files.get_by_text(pdf.name).first.wait_for(timeout=120_000)
         page.wait_for_timeout(3000)
@@ -443,12 +439,12 @@ def _prepare_extraction(w):
     def _():
         w.reload()
         w.close_panel()
-        assert page.get_by_role("button", name="Continue to profile").is_enabled(), "Continue to profile is disabled after the reload"
-        return "Continue to profile is enabled"
+        assert page.get_by_role("button", name="Continue to extraction profile").is_enabled(), "Continue to extraction profile is disabled after the reload"
+        return "Continue to extraction profile is enabled"
 
     @w.step("profile: pick the saved schema")
     def _():
-        page.get_by_role("button", name="Continue to profile").click()
+        page.get_by_role("button", name="Continue to extraction profile").click()
         page.wait_for_url(re.compile(r"/3$"))
         page.wait_for_timeout(1200)
         select = page.locator("#argus-saved-schema")
@@ -468,7 +464,7 @@ def _prepare_extraction(w):
         page.wait_for_url(re.compile(r"/check$"))
         page.wait_for_timeout(2500)
         text = w.text()
-        return text[text.rfind("What will happen"):][:220]
+        return text[text.rfind("Ready to start"):][:220]
 
 
 def _start_and_finish_run(w):

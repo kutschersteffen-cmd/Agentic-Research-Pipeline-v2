@@ -1,7 +1,6 @@
 """Argus step 3 Schema (#/argus/<flow_id>/3) against the running app."""
 
 import os
-import re
 from uuid import uuid4
 
 import pytest
@@ -57,19 +56,15 @@ def _open_step_3(page, tmp_path):
     _ok(api.post(API + "/api/extraction/schemas", data={"schema_id": f"sch_e2e_{TAG}", "name": SCHEMA, "fields": fields}))
 
     page.goto(f"{URL}/#/argus/{fid}/3")
-    pick = page.get_by_role("region", name="What to extract")
-    for heading in ("Saved schemas", "Templates", "Describe it in words"):
-        pick.get_by_role("heading", name=heading).wait_for()
-    for name in ("Transition plan",):
-        options = page.locator("#argus-template option").filter(has_text=re.compile(name, re.I))
-        page.wait_for_function("() => document.querySelectorAll('#argus-template option').length > 3")  # the template list loads after the headings
-        assert options.count() >= 1  # AC-25
+    pick = page.get_by_role("region", name="What to extract")  # a schema is only chosen here; it is made in the Schema Workbench
+    pick.get_by_role("heading", name="Schema").wait_for()
+    assert pick.get_by_role("link", name="Create a new schema").get_attribute("href") == "#/definitions/extraction"
     saved = page.locator("#argus-saved-schema")
     saved.select_option(label=saved.locator("option").filter(has_text=SCHEMA).first.inner_text())
     table = page.get_by_role("table", name="Fields to extract")
     table.get_by_text("Meaning 3").wait_for()
     headers = table.locator("thead th").all_inner_texts()
-    assert [h.strip().lower() for h in headers] == ["field", "type", "unit", "what it means", "look in"]  # AC-26
+    assert [h.strip().lower() for h in headers] == ["field", "definition and instructions", "search terms", "where to look", "checks"]  # AC-26
     assert table.locator("tbody tr").count() == 4
     page.get_by_role("complementary", name="Settings").get_by_label("Mode").wait_for()  # the settings stand beside the schema
     page.get_by_role("button", name="Continue to check").click()

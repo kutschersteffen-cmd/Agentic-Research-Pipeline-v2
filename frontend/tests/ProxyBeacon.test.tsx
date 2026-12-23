@@ -40,7 +40,7 @@ const row = (open_items: number) => ({
 const ME = { user_id: "approver2", name: "approver2", role: "approver" as const };
 const gaps = (over = {}) => ({ meeting_id: "M1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, results: [], documents: [], ...over });
 
-function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, route = "/proxybeacon", sub?: string, byId?: Record<string, MeetingDetail>) {
+function setup(m: MeetingDetail, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, route = "/proxybeacon/ballots", sub = "ballots", byId?: Record<string, MeetingDetail>) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meetings").mockResolvedValue([row(m.items.filter((i) => !i.recommendation || i.recommendation.status !== "approved").length)]);
   vi.spyOn(votesApi, "meeting").mockImplementation((id) => Promise.resolve(byId?.[id] ?? m));
@@ -106,7 +106,7 @@ describe("votes helpers", () => {
 describe("Ballots and grounding", () => {
   it("lists the meeting, counts the tabs and opens an item with its trace and the quote of a fact", async () => {
     setup(meeting());
-    expect(await screen.findByRole("heading", { name: /ProxyDesk/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Ballots and grounding" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ballots and grounding" }).getAttribute("aria-current")).toBe("page");
     expect(await screen.findByText("14 May 2025 · 3 items")).toBeTruthy();
     expect(screen.getByText(/Needs you/).textContent).toContain("3");
@@ -244,7 +244,7 @@ describe("Ballots and grounding", () => {
   });
 
   it("shows the frozen line and no evaluate or freeze buttons on a frozen meeting", async () => {
-    setup(meeting({ frozen_at: "2025-05-01T09:30:00Z" }), ME, "/proxybeacon?meeting=M1");
+    setup(meeting({ frozen_at: "2025-05-01T09:30:00Z" }), ME, "/proxybeacon/ballots?meeting=M1");
     vi.spyOn(votesApi, "freeze").mockResolvedValue({ meeting_id: "M1", frozen_at: "2025-05-01T09:30:00Z", frozen_by: "analyst1", policy_version: 1, sha256: "abcd".padEnd(64, "0") + "", snapshot: [], valid: true, version: 1, change_reason: null, reopened_at: null, reopened_by: null, versions: [] });
     expect(await screen.findByText(/Frozen 1 May 2025, 09:30 UTC by analyst1 · SHA-256 abcd…0000/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Evaluate meeting" })).toBeNull();
@@ -254,7 +254,7 @@ describe("Ballots and grounding", () => {
   });
 
   it("sets the dates", async () => {
-    setup(meeting({ market_tz: "America/New_York" }), ME, "/proxybeacon?meeting=M1");
+    setup(meeting({ market_tz: "America/New_York" }), ME, "/proxybeacon/ballots?meeting=M1");
     const put = vi.spyOn(votesApi, "setDates").mockResolvedValue(meeting({ record_date: "2025-03-17", cutoff_at: "2025-05-12T16:00:00Z", ready_by: "2025-05-08T16:00:00Z", market_tz: "America/New_York" }));
     fireEvent.click(await screen.findByRole("button", { name: "Set dates" }));
     const tz = screen.getByPlaceholderText("e.g. America/New_York") as HTMLInputElement;
@@ -302,7 +302,7 @@ describe("Ballots and grounding", () => {
   });
 
   it("filters by tab and keeps a meeting named in the address that is not open", async () => {
-    setup(meeting(), ME, "/proxybeacon?meeting=M9", undefined, { M9: meeting({ meeting_id: "M9", company_name: "Other Co" }) });
+    setup(meeting(), ME, "/proxybeacon/ballots?meeting=M9", undefined, { M9: meeting({ meeting_id: "M9", company_name: "Other Co" }) });
     expect((await screen.findAllByText("Other Co")).length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByText("Elect Director Anna Berg"));
     fireEvent.click(screen.getByRole("button", { name: /^Against/ }));
