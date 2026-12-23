@@ -135,11 +135,16 @@ class CampaignDesk:
         self.campaigns.add(campaign)
         return campaign.id
 
-    def edit(self, campaign_id: str, body: EditCampaign) -> None:
-        """Any change brings the campaign back to draft, where the letters follow the record again."""
+    def edit(self, campaign_id: str, body: EditCampaign) -> set[str] | None:
+        """Any change brings the campaign back to draft, where the letters follow the record again. Gives the companies whose
+        letters it can have changed; None: all."""
+        named = {change.company_uuid for change in body.letters}
+        whole = body.common_text is not None or bool(body.passages)
 
         def apply(letters: Letters) -> None:
+            nonlocal whole
             campaign = letters.campaign
+            whole = whole or campaign.state != "draft"
             need_state(campaign, "draft", "in_review", "approved")
             before = campaign.model_dump()
             campaign.name = body.name or campaign.name
@@ -152,23 +157,28 @@ class CampaignDesk:
                 return
             if self.actor.user_id not in campaign.authors:
                 campaign.authors.append(self.actor.user_id)
-            self._back_to_draft(campaign)
+            self._back_to_draft(letters)
 
-        self.campaigns.change(campaign_id, body.version, apply)
+        self.campaigns.change(campaign_id, body.version, apply, None if whole else named)
+        return None if whole else named
 
-    def _back_to_draft(self, campaign: Campaign) -> None:
-        campaign.state = "draft"
-        for letter in campaign.letters.values():
-            letter.fixed = None
-        self.campaigns.letters(campaign).drop_outdated_marks()
+    def _back_to_draft(self, letters: Letters) -> None:
+        campaign = letters.campaign
+        if campaign.state != "draft":
+            campaign.state = "draft"
+            for letter in campaign.letters.values():
+                letter.fixed = None
+            letters = self.campaigns.letters(campaign)
+        letters.drop_outdated_marks()
 
-    def record_check(self, campaign_id: str, body: CompanyLegalCheck) -> None:
+    def record_check(self, campaign_id: str, body: CompanyLegalCheck) -> set[str]:
         def apply(letters: Letters) -> None:
             need_state(letters.campaign, "draft", "in_review", "approved")
             _letter(letters, body.company_uuid).legal_check = StoredCheck(
                 checked_by=body.checked_by, checked_on=body.checked_on.isoformat(), note=body.note, of=letters.words_for_legal(body.company_uuid))
 
-        self.campaigns.change(campaign_id, body.version, apply)
+        self.campaigns.change(campaign_id, body.version, apply, {body.company_uuid})
+        return {body.company_uuid}
 
     def send_for_reading(self, campaign_id: str, version: int, held: HeldOn | None) -> None:
         """From here on every letter keeps the facts it has now, so nobody approves something else than what was read."""
@@ -186,14 +196,15 @@ class CampaignDesk:
 
         self.campaigns.change(campaign_id, version, apply)
 
-    def read(self, campaign_id: str, body: ReadIn) -> None:
+    def read(self, campaign_id: str, body: ReadIn) -> set[str]:
         def apply(letters: Letters) -> None:
             _need_second_person(letters.campaign, self.actor)
             need_state(letters.campaign, "in_review")
             for part in body.parts:
                 _tick(letters, part, self.actor.name)
 
-        self.campaigns.change(campaign_id, body.version, apply)
+        self.campaigns.change(campaign_id, body.version, apply, {*body.parts})
+        return {*body.parts}
 
     def approve(self, campaign_id: str, version: int) -> None:
         def apply(letters: Letters) -> None:
@@ -211,7 +222,7 @@ class CampaignDesk:
             _need_second_person(letters.campaign, self.actor)
             need_state(letters.campaign, "in_review")
             letters.campaign.send_back_reason = body.reason
-            self._back_to_draft(letters.campaign)
+            self._back_to_draft(letters)
 
         self.campaigns.change(campaign_id, None, apply)
 

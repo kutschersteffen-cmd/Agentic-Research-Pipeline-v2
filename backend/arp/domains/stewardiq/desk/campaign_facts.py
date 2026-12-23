@@ -77,9 +77,10 @@ class PassageText(BaseModel):
 # --- after votes against ---
 
 
-def votes_against(session: Session, year: int) -> dict[str, list[Finding]]:
-    """Per registry company our own votes against management at the meetings of the year, in agenda order."""
-    rows = _rows(session, """
+def votes_against(session: Session, year: int, companies: list[str] | None = None) -> dict[str, list[Finding]]:
+    """Per registry company our own votes against management at the meetings of the year, in agenda order. None: of every company."""
+    only = "" if companies is None else "AND COALESCE(m.company_uuid, s.company_uuid, named.company_id) IN :companies"
+    rows = _rows(session, f"""
         WITH latest AS (
             SELECT DISTINCT ON (item_id) item_id, rationale FROM vote_decisions ORDER BY item_id, decision_id DESC
         ), against AS (SELECT DISTINCT item_id FROM vote_decisions WHERE against_management)
@@ -92,8 +93,9 @@ def votes_against(session: Session, year: int) -> dict[str, list[Finding]]:
             WHERE scheme = 'ISIN' AND valid_to IS NULL AND value = m.isin ORDER BY company_id LIMIT 1
         ) named ON true
         WHERE m.source != :filed AND EXTRACT(YEAR FROM m.meeting_date AT TIME ZONE 'UTC') = :year
-          AND COALESCE(m.company_uuid, s.company_uuid, named.company_id) IS NOT NULL
-        ORDER BY m.meeting_date, m.meeting_id, length(i.item_number), i.item_number, i.item_id""", filed=FILING_SOURCE, year=year)
+          AND COALESCE(m.company_uuid, s.company_uuid, named.company_id) IS NOT NULL {only}
+        ORDER BY m.meeting_date, m.meeting_id, length(i.item_number), i.item_number, i.item_id""",
+        filed=FILING_SOURCE, year=year, **({} if companies is None else {"companies": companies}))
     found: dict[str, list[Finding]] = defaultdict(list)
     for r in rows:
         found[str(r["company_uuid"])].append(_vote(r))
@@ -137,7 +139,7 @@ def facts_of(session: Session, kind: Kind, year: int, keys: dict[str, list[str]]
     """Per company what its letter rests on today; `keys` are the passages of each."""
     names = {c: row["name"] for c, row in registry_rows(session, list(keys)).items()}
     if kind == "votes":
-        against = votes_against(session, year)
+        against = votes_against(session, year, list(names))
         findings = {c: [f for f in against.get(c, []) if f.passage in keys[c]] for c in names}
         reasons = {c: list(dict.fromkeys(f.found or GUIDELINES[f.passage][0] for f in found)) for c, found in findings.items()}
     else:

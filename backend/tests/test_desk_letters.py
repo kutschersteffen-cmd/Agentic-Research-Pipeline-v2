@@ -375,6 +375,32 @@ def test_every_text_is_read_before_the_approval(db, desk, letters, x, y):  # noq
 
 
 @needs_pg
+def test_a_change_can_answer_with_the_changed_letters_only(db, call, desk, letters, us, x, y):  # noqa: F811
+    """Taken into what the page had before, the answer gives the whole campaign as it is now."""
+    for n, company in enumerate((us, x, y)):
+        _add(desk, company, version=n)
+    run = letters("themes")
+    page = run("PUT", common_text="Dear {company}", letters=[{"company_uuid": c, "recipient": "Chair", "own_text": "Hello."} for c in (us, x, y)])
+
+    def change(method: str, sub: str, companies: list[str], user=MONITOR, **body) -> None:
+        nonlocal page
+        answer = run(method, f"{sub}?changed_only=true", user=user, **body)
+        assert sorted(letter["company_uuid"] for letter in answer["letters"]) == sorted(companies)
+        now = {letter["company_uuid"]: letter for letter in answer["letters"]}
+        page = answer | {"letters": [now.get(letter["company_uuid"], letter) for letter in page["letters"]]}
+        whole = run(user=user)
+        assert page | {"letters": sorted(page["letters"], key=str)} == whole | {"letters": sorted(whole["letters"], key=str)}
+
+    change("PUT", "", [x], letters=[{"company_uuid": x, "recipient": "Board"}])
+    change("PUT", "", [], name="Second letters")
+    change("PUT", "", [us, x, y], passages=[{"key": page["passages"][0]["key"], "text": "We expect a plan."}])
+    change("POST", "/legal-check", [us], company_uuid=us, checked_by="Legal", checked_on=f"{Y0}-01-05", note="Fine")
+    change("POST", "/review", [us, x, y])
+    change("POST", "/read", [y], APPROVER, parts=["common", y])
+    change("PUT", "", [us, x, y], letters=[{"company_uuid": x, "recipient": "Chair"}])  # back to draft: all follow the record again
+
+
+@needs_pg
 def test_an_approver_who_changed_a_text_does_not_approve(db, desk, letters, x):  # noqa: F811
     _add(desk, x)
     run = letters("themes")

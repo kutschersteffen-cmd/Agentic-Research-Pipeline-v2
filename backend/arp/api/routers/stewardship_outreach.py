@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, get_stream_store
+from arp.api.inbox.records import drafts_sent_back
 from arp.api.routers.standard_reports import MEDIA, download
 from arp.config import get_settings
 from arp.db.session import transaction
@@ -50,12 +51,14 @@ def post_style_check(body: StyleCheckRequest, streams: StreamStore = Depends(get
 
 @router.get("/drafts")
 def list_drafts(issue_id: str | None = None, streams: StreamStore = Depends(get_stream_store)) -> dict:
-    """With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today."""
+    """With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today,
+    and `sent_back` also says what was sent back in the Inbox."""
     drafts = [d for d in _drafts(streams).list() if issue_id in (None, d["issue_id"])]
     with transaction(get_settings().postgres_dsn) as session:
         needs = legal_gate.needs_of(session, [d["issue_id"] for d in drafts])
+    returned = drafts_sent_back(get_settings().postgres_dsn, drafts)
     return {"drafts": [
-        d | {"legal": needs.get(d["issue_id"], "not_linked"), "pressure": drafting.pressure_sentences(d["text"])} for d in drafts]}
+        d | {"sent_back": d.get("sent_back") or returned.get(d["draft_id"]), "legal": needs.get(d["issue_id"], "not_linked"), "pressure": drafting.pressure_sentences(d["text"])} for d in drafts]}
 
 
 class LetterDetails(BaseModel):

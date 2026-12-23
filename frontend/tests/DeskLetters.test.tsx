@@ -37,11 +37,12 @@ const CAMPAIGN = {
 let page: Record<string, unknown>;
 let drafts: Record<string, unknown>[];
 let campaign: Record<string, unknown>;
+let changedOnly: () => unknown = () => null; // the answer to a change, when it is not the whole campaign
 let sent: [method: string, path: string, body: unknown][];
 const signIn = (user_id: string, role: string) => setMe({ user_id, name: user_id, role, roles: [], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
 
 beforeEach(() => {
-  [page, drafts, campaign, sent] = [PAGE, [DRAFT], CAMPAIGN, []];
+  [page, drafts, campaign, sent, changedOnly] = [PAGE, [DRAFT], CAMPAIGN, [], () => null];
   signIn("ana", "analyst");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
@@ -49,6 +50,8 @@ beforeEach(() => {
     if (request.method !== "GET") {
       sent.push([request.method, pathname.replace(/.*\/(campaigns|drafts)/, ""), await request.json().catch(() => null)]);
       if (pathname.endsWith("/campaigns") || pathname.endsWith("/remind")) return json({ id: "g1" }, 201);
+      const some = request.url.includes("changed_only=true") && changedOnly();
+      if (some) return json(some);
       return json(pathname.includes("/campaigns") ? (campaign = { ...campaign, version: (campaign.version as number) + 1 }) : {});
     }
     if (pathname.endsWith("/desk/engagements/e1")) return json(page);
@@ -196,6 +199,22 @@ describe("letters to many companies", () => {
     expect((await find("Send for reading")).disabled).toBe(true);
     await press("Same recipient for the rest"); type("Recipient where none is set", "Chair of the board"); await press("Same recipient for the rest");
     await waitFor(() => expect(sent).toEqual([["PUT", "/g1", { version: 7, letters: [{ company_uuid: "c-b", recipient: "Chair of the board" }] }]]));
+  });
+
+  it("takes in the changed letters and keeps the others", async () => {
+    campaign = { ...CAMPAIGN, letters: [letter("c-a", "Alpha Steel"), letter("c-b", "Beta Power", { recipient: null, state: "recipient_missing" })] };
+    const beta = (recipient: string) => letter("c-b", "Beta Power", { recipient });
+    open("/letters/g1");
+    await press("3 Check");
+    changedOnly = () => ({ ...campaign, version: 8, letters: [beta("Chair")] });
+    leave("Recipient at Beta Power", "Chair");
+    expect(await screen.findByText("2 letters, 2 ready")).toBeTruthy();
+    // a later version than the next one: somebody else changed letters too, so the page asks for all of them
+    changedOnly = () => ({ ...campaign, version: 10, letters: [beta("Board")] });
+    campaign = { ...campaign, version: 10, letters: [letter("c-a", "Alpha Steel", { left_out: true }), beta("Board")] };
+    leave("Recipient at Beta Power", "Board");
+    expect(await screen.findByText("1 letters, 1 ready")).toBeTruthy();
+    expect((screen.getByLabelText("Recipient at Beta Power") as HTMLInputElement).value).toBe("Board");
   });
 
   it("changes a finding in one letter alone", async () => {

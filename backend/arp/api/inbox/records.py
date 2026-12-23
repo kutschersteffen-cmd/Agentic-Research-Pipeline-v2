@@ -53,6 +53,13 @@ def returned(ctx: Context) -> dict[str, Returned]:
     return {k: Returned.model_validate(v) for k, v in _repo(ctx, "inbox_returned").list_items()}
 
 
+def drafts_sent_back(dsn: str, drafts: list[dict]) -> dict[str, dict]:
+    """Draft id -> who sent the letter back in the Inbox and why, while it waits for its author with the same words."""
+    keys = {record_key(f"steward:outreach_draft:{d['draft_id']}", SINGLE): d for d in drafts if d["status"] == "draft"}
+    records = {k: Returned.model_validate(v) for k, v in JsonDocumentRepo(dsn, "inbox_returned").get_many(list(keys)).items()}
+    return {keys[k]["draft_id"]: {"reason": r.reason, "by": r.by} for k, r in records.items() if is_out(r, keys[k]["text"])}
+
+
 def is_out(record: Returned | None, content: str) -> bool:
     """Whether a part that waits is with its author: it was sent back and says the same as then."""
     return record is not None and not record.left_queue and record.content == content

@@ -88435,6 +88435,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -88486,6 +88496,16 @@
       "schema": {
        "title": "Campaign Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
       }
      }
     ],
@@ -88605,6 +88625,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -88709,6 +88739,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -88803,6 +88843,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -88854,6 +88904,16 @@
       "schema": {
        "title": "Campaign Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
       }
      }
     ],
@@ -88907,6 +88967,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -88958,6 +89028,16 @@
       "schema": {
        "title": "Campaign Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
       }
      }
     ],
@@ -105396,7 +105476,7 @@
   },
   "/api/stewardship/drafts": {
    "get": {
-    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.",
+    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today,\nand `sent_back` also says what was sent back in the Inbox.",
     "operationId": "list_drafts_api_stewardship_drafts_get",
     "parameters": [
      {

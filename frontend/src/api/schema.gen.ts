@@ -11215,7 +11215,8 @@ export interface paths {
         };
         /**
          * List Drafts
-         * @description With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.
+         * @description With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today,
+         *     and `sent_back` also says what was sent back in the Inbox.
          */
         get: operations["list_drafts_api_stewardship_drafts_get"];
         put?: never;
@@ -50683,7 +50684,9 @@ export interface operations {
     };
     edit_campaign_api_engagement_desk_campaigns__campaign_id__put: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -50718,7 +50721,9 @@ export interface operations {
     };
     approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -50790,7 +50795,9 @@ export interface operations {
     };
     record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -50857,7 +50864,9 @@ export interface operations {
     };
     tick_texts_api_engagement_desk_campaigns__campaign_id__read_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -50923,7 +50932,9 @@ export interface operations {
     };
     set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -50958,7 +50969,9 @@ export interface operations {
     };
     send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -50993,7 +51006,9 @@ export interface operations {
     };
     send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -51028,7 +51043,9 @@ export interface operations {
     };
     mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
