@@ -112,8 +112,8 @@ export function HoldingsView({ sides, holdings, onChange, values, editing, onEdi
   );
 }
 
-/** The companies that other areas know; cash and unknown securities are not among them. */
-export const sendable = (rows: WidgetRow[]) => rows.flatMap((row) => row.positions[0].company_id ?? []);
+/** The companies that other areas know, by their registry id, else by their universe id; cash and unknown securities are not among them. */
+export const sendable = (rows: WidgetRow[]) => rows.flatMap(({ positions: [p] }) => p.company_id ?? p.universe_keys[0] ?? []);
 
 function Overlap({ sides }: { sides: Side[] }) {
   const { weight, both, first, second } = useMemo(() => overlap(joinedRows(sides, "company")), [sides]);

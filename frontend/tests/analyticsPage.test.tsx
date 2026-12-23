@@ -338,6 +338,17 @@ describe("the Holdings", () => {
     expect(tableRows()[0]).toHaveLength(9);
   });
 
+  it("send a company that the registry does not know yet by its universe id", async () => {
+    const [first, ...rest] = P1.positions;
+    positions.P1 = { data: { ...P1, positions: [{ ...first, company_id: null, universe_keys: ["u1"] }, ...rest] } };
+    await holdings();
+    press("Send 2 companies to …");
+    choose("To", "universe", panel());
+    press("Send", panel());
+    await panel().findByText("Saved 2 companies as a universe.");
+    expect(typed.POST.mock.calls[0][1].body.company_ids).toContain("u1");
+  });
+
   it("send the companies that the filters show (AC-54)", async () => {
     await holdings();
     expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company
