@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../lib/contextPanel";
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
-import { needsOther } from "../../lib/reviewKeys";
 import { useMe } from "../../lib/reviewer";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 
@@ -62,7 +61,7 @@ function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDo
     }
   }
   const authors = [...new Set([d.created_by, ...d.history.filter((h) => h.action === "edited" || h.action === "created").map((h) => h.by)])];
-  const author = needsOther(me, authors);
+  const author = !me?.approves_own && authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
   const waiting = d.status === "draft";
   return (
     <>

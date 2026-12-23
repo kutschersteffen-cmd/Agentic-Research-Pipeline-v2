@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api/client";
 import { SignedInAs } from "../../components/SignedInAs";
-import { needsOther } from "../../lib/reviewKeys";
 import { useMe } from "../../lib/reviewer";
 import type { StewardPolicyId, StewardPolicyInfo } from "../../types";
 
@@ -116,6 +115,7 @@ export function VersionsPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const ownVersion = (by: string) => !me?.approves_own && by.toLowerCase() === actor.toLowerCase();
   const needName = actor ? undefined : "Sign in above first";
 
   async function save() {
@@ -199,8 +199,8 @@ export function VersionsPanel({
                       {!active && (
                         <button
                           onClick={() => activate(v.version)}
-                          disabled={!actor || busy !== null || needsOther(me, [v.created_by])}
-                          title={needName ?? (needsOther(me, [v.created_by]) ? "Four-eyes: someone other than the author must activate" : undefined)}
+                          disabled={!actor || busy !== null || ownVersion(v.created_by)}
+                          title={needName ?? (ownVersion(v.created_by) ? "Four-eyes: someone other than the author must activate" : undefined)}
                         >
                           {busy === `activate-${v.version}` ? "Activating…" : "Activate"}
                         </button>
