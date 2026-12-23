@@ -12,11 +12,12 @@ export function Stored({ rows, links }: { rows: [what: string, now: ReactNode][]
   );
 }
 
-/** Saving before a company is chosen: the button is there, and says what it waits for. */
-export function SaveLater() {
+/** The next buttons before a company is chosen: they are there, and say what they wait for. */
+export function ChooseFirst({ read }: { read: string }) {
   return (
     <div className="dk-actions">
-      <button type="button" className="btn-primary" disabled aria-describedby="dk-waits">Save</button>
+      <button type="button" className="btn-primary" disabled aria-describedby="dk-waits">{read}</button>
+      <button type="button" className="wg-button" disabled aria-describedby="dk-waits">Fill in by hand</button>
       <span id="dk-waits" className="muted">Choose a company first.</span>
     </div>
   );

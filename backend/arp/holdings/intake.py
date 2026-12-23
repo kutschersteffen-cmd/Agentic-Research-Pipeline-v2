@@ -177,16 +177,11 @@ def previous_month_end(today: date) -> str:
     return (today.replace(day=1) - timedelta(days=1)).isoformat()
 
 
-def is_stale(as_of: str | None, today: date) -> bool:
-    """Older than last month. Holdings rarely carry the month's very last day, so only the month counts."""
-    return as_of is None or as_of[:7] < previous_month_end(today)[:7]
-
-
 def holder_status(store, today: date) -> list[dict]:
     expected = previous_month_end(today)
     return [{
         "holder_id": h.holder_id, "kind": h.kind, "name": h.name, "source": h.source, "as_of": h.as_of,
         "last_pull_at": h.last_pull_at, "last_error": h.last_error, "expected_as_of": expected,
-        "stale": is_stale(h.as_of, today),
+        "stale": h.as_of is None or h.as_of < expected,
         "age_days": (today - date.fromisoformat(h.as_of)).days if h.as_of else None,
     } for h in store.list_holders()]

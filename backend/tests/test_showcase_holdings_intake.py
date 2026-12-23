@@ -49,7 +49,7 @@ def test_holders_lists_seeded_portfolios_without_storing_a_holder(env):  # AC-11
     assert row == {
         "holder_id": "sustainable_leaders", "kind": "portfolio", "name": "Sustainable Leaders Fund", "source": None,
         "as_of": latest, "last_pull_at": None, "last_error": None, "expected_as_of": previous_month_end(date.today()),
-        "stale": latest[:7] < previous_month_end(date.today())[:7], "age_days": (date.today() - date.fromisoformat(latest)).days}
+        "stale": latest < previous_month_end(date.today()), "age_days": (date.today() - date.fromisoformat(latest)).days}
     assert client.get("/api/security-master/unmatched").json()["rows"] == []
     assert [i for i in client.get("/api/issues").json()["issues"] if i["source"] == "security_master"] == []
 

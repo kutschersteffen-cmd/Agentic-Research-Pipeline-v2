@@ -3,6 +3,7 @@ import { projectHref } from "../../../../lib/argusProjects";
 import type { Project } from "../../../../types";
 import { Figure, NewestRuns, useProjectRuns } from "../ProjectOverview";
 import { SearchList } from "../SearchList";
+import { usePhone } from "../Missing";
 import { StartRun } from "../StartRun";
 import { heldText, type Followed } from "./figures";
 import { BondName, MissingReports, SchemaNeeded, Status, UseBar, UseWords } from "./shared";
@@ -72,6 +73,7 @@ function Expected({ rows }: { rows: Followed[] }) {
 
 /** `#/argus/projects/green-bonds`, once the project has values. */
 export function GreenBondsOverview({ project }: { project: Project }) {
+  const phone = usePhone();
   const { rows, hasFields, loading, error } = useGreenBonds(project);
   const { runs } = useProjectRuns(project.project_id);
   if (loading) return <p className="muted loading" role="status">Loading…</p>;
@@ -80,7 +82,7 @@ export function GreenBondsOverview({ project }: { project: Project }) {
   const missing = rows.filter((r) => r.bond.report_overdue).length;
   return (
     <div className="aprj-body">
-      <div className="page-sub"><p className="page-what">{rows.length > 0 ? heldTotal(rows) : <>No bond picked yet. <a href={projectHref(project.project_id, "setup")}>Pick bonds in Setup</a></>}</p><div className="scr-actions"><StartRun project={project} /></div></div>
+      <div className="page-sub"><p className="page-what">{rows.length > 0 ? heldTotal(rows) : <>No bond picked yet. {phone ? "Pick bonds in Setup on a computer." : <a href={projectHref(project.project_id, "setup")}>Pick bonds in Setup</a>}</>}</p><div className="scr-actions"><StartRun project={project} /></div></div>
       <dl className="aprj-figures" aria-label="Key figures">
         <Figure label="Bonds followed" value={String(rows.length)} href={projectHref(project.project_id, "results")} />
         <Figure label="Reports read" value={`${rows.filter((r) => r.readUpTo !== null).length} of ${rows.length}`} />

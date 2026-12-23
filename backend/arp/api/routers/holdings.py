@@ -16,7 +16,7 @@ from arp.config import Settings
 from arp.core.safe_path import safe_id
 from arp.domains.data_hub.public import decided_companies
 from arp.holdings.file_source import file_ref, load_mapping, read_rows, template
-from arp.holdings.intake import IntakeError, holder_status, ingest, is_stale, previous_month_end
+from arp.holdings.intake import IntakeError, holder_status, ingest, previous_month_end
 from arp.holdings.validate import validate
 from arp.schemas.common import now_iso
 from arp.schemas.portfolio import HolderConfig
@@ -100,7 +100,7 @@ def holders(store=Depends(get_portfolio_store)) -> dict:
             rows.append({
                 "holder_id": p.portfolio_id, "kind": "portfolio", "name": p.name, "source": None, "as_of": as_of,
                 "last_pull_at": None, "last_error": None, "expected_as_of": expected,
-                "stale": is_stale(as_of, today),
+                "stale": as_of is None or as_of < expected,
                 "age_days": (today - date.fromisoformat(as_of)).days if as_of else None,
             })
     return {"holders": rows}

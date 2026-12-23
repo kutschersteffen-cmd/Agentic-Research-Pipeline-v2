@@ -248,6 +248,8 @@
 .show-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .show-chips button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
 .show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
+.run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.run-tools .list-search { flex: 1 1 320px; margin: 0; }
 .wb-plain { margin: 0; padding: 0; list-style: none; }
 
 /* The run page: progress, fields, the results grid. */

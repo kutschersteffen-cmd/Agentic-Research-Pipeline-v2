@@ -164,12 +164,12 @@ describe("Log contact", () => {
     fireEvent.click(screen.getByRole("link", { name: "Log another contact" }));
     expect((await screen.findByLabelText("Notes") as HTMLTextAreaElement).value).toBe("");
   });
-  it("shows Save, not yet usable, and why while no company is chosen", async () => {
+  it("shows the next buttons, not yet usable, and why while no company is chosen", async () => {
     open("/stewardiq/log");
-    const save = await screen.findByRole("button", { name: "Save", description: "Choose a company first." });
-    expect((save as HTMLButtonElement).disabled).toBe(true);
+    const read = await screen.findByRole("button", { name: "Read notes", description: "Choose a company first." });
+    expect((read as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: /Shareholder meeting/ }));
-    expect(screen.getByRole("button", { name: "Save", description: "Choose a company first." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Read and summarize", description: "Choose a company first." })).toBeTruthy();
   });
 
   it("keeps what was typed when the company or the kind changes", async () => {

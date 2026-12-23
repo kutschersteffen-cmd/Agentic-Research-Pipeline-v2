@@ -67,7 +67,7 @@ function WhatIsLoaded({ holders, portfolios, summary }: {
       <h2>What is loaded</h2>
       {holders.isError && <p className="error-text" role="alert">{holders.error.message}</p>}
       <div className="table-wrap pf-scroll">
-        <table className="data-table pf-table pf-figures phone-rows">
+        <table className="data-table pf-table pf-figures">
           <thead>
             <tr>
               <th>Portfolio</th><th>Kind</th><th>Legal entity</th><th>Style</th><th>Holdings as of</th><th>Age</th>
@@ -82,14 +82,14 @@ function WhatIsLoaded({ holders, portfolios, summary }: {
               return (
                 <tr key={`${h.kind}/${h.holder_id}`}>
                   <td>{portfolio?.name || h.name || h.holder_id}</td>
-                  <td data-wide>{h.kind}</td>
-                  <td data-wide>{(portfolio && legalEntityOf(portfolio)) ?? "–"}</td>
-                  <td data-wide>{(portfolio && styleLabel(styleOf(portfolio))) ?? "–"}</td>
-                  <td data-label="Holdings as of">{h.as_of ?? "–"}</td>
-                  <td data-wide>{ageLabel(h.age_days)}</td>
-                  <td className="r" data-label="Holdings">{formatCount(figures?.holdings)}</td>
-                  <td data-wide>{h.source ?? "–"}</td>
-                  <td data-label="Last pull">{h.last_pull_at ? when(h.last_pull_at) : "–"}</td>
+                  <td>{h.kind}</td>
+                  <td>{(portfolio && legalEntityOf(portfolio)) ?? "–"}</td>
+                  <td>{(portfolio && styleLabel(styleOf(portfolio))) ?? "–"}</td>
+                  <td>{h.as_of ?? "–"}</td>
+                  <td>{ageLabel(h.age_days)}</td>
+                  <td className="r">{formatCount(figures?.holdings)}</td>
+                  <td>{h.source ?? "–"}</td>
+                  <td>{h.last_pull_at ? when(h.last_pull_at) : "–"}</td>
                   <td><span className={h.stale ? "badge badge-low" : "badge badge-neutral"} title={h.last_error ?? undefined}>{h.stale ? "Stale" : "Current"}</span></td>
                 </tr>
               );

@@ -58,12 +58,12 @@ export function Feeds() {
     <div className="page scr-page scr-flat">
       <DataHubHead
         title="Feeds"
-        lead="Every input the tool runs on: the security master, holdings and index constituents, ESG data and news. A feed is behind when its latest good load is older than last month (or, for the master and news, when nothing is loaded)."
+        lead="Every input the tool runs on: the security master, holdings and index constituents, ESG data and news. A feed is behind when its latest good load is older than last month end (or, for the master and news, when nothing is loaded)."
       />
       {error && <p className="error-text" role="alert">{error}</p>}
       {rows && <p role="status">{behind === 0 ? "All feeds are current." : `${behind} of ${rows.length} feeds are behind.`}</p>}
       <div className="table-wrap">
-        <table className="data-table phone-rows">
+        <table className="data-table">
           <thead>
             <tr><th>Feed</th><th>Source</th><th>Via</th><th>Data as of</th><th>Last load</th><th>Status</th><th /></tr>
           </thead>
@@ -72,10 +72,10 @@ export function Feeds() {
             {rows?.map((r) => (
               <tr key={`${r.feed}/${r.source_id}`}>
                 <td>{LABEL[r.feed]}</td>
-                <td data-label="Source">{r.source_id}</td>
-                <td data-label="Via" data-wide>{r.channel === "api" ? "API" : r.channel === "file" ? "File" : "—"}</td>
-                <td className="mono" data-label="Data as of">{r.as_of ?? "—"}</td>
-                <td data-label="Last load">
+                <td>{r.source_id}</td>
+                <td>{r.channel === "api" ? "API" : r.channel === "file" ? "File" : "—"}</td>
+                <td className="mono">{r.as_of ?? "—"}</td>
+                <td>
                   {r.last_load ? (
                     <>
                       {dateText(r.last_load.at)} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
@@ -89,7 +89,7 @@ export function Feeds() {
                   <span className={r.stale ? "badge badge-low" : "badge badge-neutral"}>{r.stale ? "Behind" : "Current"}</span>
                   {r.detail && <span className="muted"> {r.detail}</span>}
                 </td>
-                <td data-do>
+                <td>
                   {(r.feed === "news" || r.feed === "esg") && (
                     <button className="secondary" onClick={() => void pull(r)} disabled={pulling !== null} aria-busy={pulling !== null}>
                       Pull now

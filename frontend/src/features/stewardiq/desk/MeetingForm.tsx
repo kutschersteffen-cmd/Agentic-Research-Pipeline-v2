@@ -5,7 +5,7 @@ import type { S } from "../../../types";
 import { Field } from "./DeskForm";
 import type { Company } from "./LogContactPage";
 import { MeetingCheck } from "./MeetingCheck";
-import { ReadOrFill, SaveLater } from "./Stored";
+import { ChooseFirst, ReadOrFill } from "./Stored";
 import { fileText, readMeeting, splitQuestions, useModelReady } from "./todayApi";
 
 export type Proposal = { questions: string[]; read: S["MeetingRead"] };
@@ -49,7 +49,7 @@ export function MeetingForm({ company, date, texts, setTexts, onStored }: Props)
       <Source label="Answers" note="They can follow later." value={texts.answers} onChange={set("answers")} />
       {propose.isError && <p className="error-text" role="alert">{detailOf(propose.error)}</p>}
       {company ? <ReadOrFill read="Read and summarize" ready={ready} missing={!texts.questions.trim() && !texts.statement.trim()} pending={propose.isPending} onRead={() => propose.mutate(true)} onFill={() => propose.mutate(false)} />
-        : <SaveLater />}
+        : <ChooseFirst read="Read and summarize" />}
     </>
   );
 }

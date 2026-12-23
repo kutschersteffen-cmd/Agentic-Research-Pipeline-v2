@@ -12,6 +12,7 @@ html { overflow-y: scroll; }
 /* A long table or list has a fixed place on the page and scrolls inside it; its head stays in view. On a phone the
    place is a little lower than the screen, so the page can still be moved beside it. `.scroll-page` fills the window. */
 .scroll-box { max-width: 100%; overflow-x: auto; }
+.scroll-groups { position: relative; } /* keeps hidden captions and table heads inside, else they make the page longer */
 @media (max-width: 759px) {
   :root { --scroll-h: max(300px, calc(100dvh - 300px)); }
 }
@@ -40,7 +41,6 @@ html { overflow-y: scroll; }
   /* One window for a list in groups: the name of the group and its column heads stay in view while its rows pass. */
   #main .scroll-groups :is(h2, h3) { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: 32px; margin: 0; padding: 8px 0 0; background: var(--arp-ground); }
   #main .scroll-groups thead th { position: sticky; top: 32px; z-index: 1; background: var(--arp-ground); }
-  .scroll-groups { position: relative; } /* keeps the hidden captions inside, else they make the page longer */
   .scroll-groups > * + * { margin-top: 12px; }
 }
 

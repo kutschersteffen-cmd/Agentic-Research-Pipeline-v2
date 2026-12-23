@@ -130,6 +130,8 @@ describe("the run page (AC-41, AC-42)", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Find a field" }), { target: { value: name } });
     expect(within(screen.getByRole("table")).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", name]);
     expect(screen.getByText("1 of 12 fields")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a field" }), { target: { value: "zzz" } });
+    expect(screen.getByText("No field matches.")).toBeTruthy();
   });
 
   it("AC-41: counts the values found, one row per company, one column per field, no cell fill", async () => {

@@ -5,6 +5,7 @@ import { dayMonth } from "../../../../lib/issuer360";
 import { projectHref } from "../../../../lib/argusProjects";
 import { schemaHref, WORKBENCH } from "../../../../lib/schemaAddress";
 import type { Project } from "../../../../types";
+import { usePhone } from "../Missing";
 import { useCanEdit } from "../useCanEdit";
 import { percent, statusOf, type Followed, type Use } from "./figures";
 import { PRESET, usePresetState } from "./useGreenBonds";
@@ -41,6 +42,7 @@ export function UseWords({ uses }: { uses: Use[] }) {
 export function SchemaNeeded({ project, link = true }: { project: Project; link?: boolean }) {
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
+  const phone = usePhone();
   const preset = usePresetState();
   const install = useMutation({
     mutationFn: () => api.installPreset(PRESET),
@@ -48,7 +50,7 @@ export function SchemaNeeded({ project, link = true }: { project: Project; link?
   });
   return (
     <div className="gbo-needed">
-      <p>Copy the schema Green bond report to see the use of proceeds. {link && preset?.released && canEdit && <a href={projectHref(project.project_id, "setup")}>Open Setup</a>}</p>
+      <p>Copy the schema Green bond report to see the use of proceeds. {link && !phone && preset?.released && canEdit && <a href={projectHref(project.project_id, "setup")}>Open Setup</a>}</p>
       {preset && !preset.released && (
         <p>
           <span className="aprj-need">The schema Green bond report is not released yet.</span>{" "}
