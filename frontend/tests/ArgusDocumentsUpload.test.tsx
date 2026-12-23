@@ -85,6 +85,18 @@ describe("the documents of the confirmed companies", () => {
     await waitFor(() => expect(screen.queryByRole("rowgroup", { name: "Documents without a company" })).toBeNull());
   });
 
+  it("the drop area is a marked card, shows that it takes the dragged files, and sends them to the company in the name", async () => {
+    const { upload } = mount();
+    const area = screen.getByText("Drop many documents here at once").closest<HTMLElement>(".argus-drop")!;
+    expect(area.dataset.box).toBe("card");
+    expect(area.dataset.dropActive).toBeUndefined();
+    fireEvent.dragOver(area);
+    expect(area.dataset.dropActive).toBe("true");
+    fireEvent.drop(area, { dataTransfer: { files: [pdf("Beta-report-2025.pdf")] } });
+    expect(area.dataset.dropActive).toBeUndefined();
+    await waitFor(() => expect(upload.mock.calls.map((c) => c[1])).toEqual(["b"]));
+  });
+
   it("a file that fails stays listed with the reason, and the others are still added", async () => {
     const { upload } = mount();
     upload.mockRejectedValueOnce(new Error("422: This PDF cannot be read."));

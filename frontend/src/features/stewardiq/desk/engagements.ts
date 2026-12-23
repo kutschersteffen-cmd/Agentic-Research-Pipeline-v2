@@ -20,19 +20,19 @@ export const OUR_PARTS: Labels<S["CloseIn"]["our_part"]> = {
   company_confirms: "The company confirms our influence", one_of_several: "We were one of several investors", not_known: "Not known",
 };
 export const VIEWS: Labels<S["AnswerViewIn"]["answer"]> = { no_change: "No change", watching: "It matters, I am watching it", will_change: "I will change the position" };
-/** From light to strong. */
+/** The one ladder of the whole app (spec company-360, decision 1), from light to strong. */
 export const ESCALATIONS: Labels<EscalationStep> = {
-  letter_to_chair: "Letter to the chair", call_with_pm: "Call together with the portfolio manager", join_investors: "Join other investors",
-  recommend_vote_against: "Recommend a vote against", propose_reduce: "Propose to reduce or sell",
+  private_engagement: "Private Engagement", written_escalation_to_board: "Written Escalation to Board", escalation_to_chair: "Escalation to Chair",
+  vote_against_management: "Vote Against Management", file_or_cofile_resolution: "File / Co-file Resolution", public_statement: "Public Statement",
 };
-/** Who should agree to a step. */
-export const AGREES: Partial<Labels<EscalationStep>> = { recommend_vote_against: "The head of stewardship", propose_reduce: "The portfolio manager" };
+const LADDER = Object.keys(ESCALATIONS) as EscalationStep[];
+/** `Stage 3 · Escalation to Chair`. */
+export const stageText = (step: EscalationStep): string => `Stage ${LADDER.indexOf(step) + 1} · ${ESCALATIONS[step]}`;
+/** Who should agree to a stage. */
+export const AGREES: Partial<Labels<EscalationStep>> = { vote_against_management: "The head of stewardship" };
 
-/** The steps above the last one taken. */
-export function nextEscalations(taken: Row["escalation"]): EscalationStep[] {
-  const ladder = Object.keys(ESCALATIONS) as EscalationStep[];
-  return ladder.slice(taken.length ? ladder.indexOf(taken[taken.length - 1].step) + 1 : 0);
-}
+/** The stages above the current one. */
+export const nextEscalations = (current: EscalationStep): EscalationStep[] => LADDER.slice(LADDER.indexOf(current) + 1);
 
 export const engagementPath = (id: string, view?: "prepare" | "letter"): string => `#/engagements/${encodeURIComponent(id)}${view ? `/${view}` : ""}`;
 export const newEngagementPath = (companyUuid?: string): string => `#/engagements/new${companyUuid ? `?company=${encodeURIComponent(companyUuid)}` : ""}`;

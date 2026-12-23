@@ -18,6 +18,7 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import HeldOn, held_companies
 from arp.domains.stewardiq.company_stewardship import STEPS, step_dates
 from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS, OF_THESE, Escalation, Purpose, today
+from arp.domains.stewardiq.desk.escalation import logs_of
 from arp.domains.stewardiq.desk.list_view import registry_rows
 from arp.domains.stewardiq.desk.lists import EngagementLists, Entry
 from arp.domains.stewardiq.desk.record import (
@@ -123,6 +124,7 @@ class _Answered(NamedTuple):
     objectives: list[Objective]
     transitions: list[dict]
     promises: list[dict]
+    escalation: list[dict]
 
 
 def figures(dsn: str, year: int, sees_holdings: bool) -> EngagementFigures:
@@ -165,9 +167,11 @@ def _answered(session: Session, year: int, rows: list[dict], contacts: dict[str,
     objectives, names = objectives_of(session, ids), current_names(session)
     closed = {r["engagement_id"]: r["at"] for r in _rows(session, OF_THESE["closings"], ids=ids)}
     transitions, promises = (_rows(session, OF_THESE[kind], ids=ids) for kind in ("transitions", "promises"))
+    logs = logs_of(session, counted)
     return [
         _Answered(r, _of_record(r, closed.get(r["engagement_id"]), names), first[r["engagement_id"]], objectives[r["engagement_id"]],
-                  *([x for x in rows_of if x["engagement_id"] == r["engagement_id"]] for rows_of in (transitions, promises)))
+                  *([x for x in rows_of if x["engagement_id"] == r["engagement_id"]] for rows_of in (transitions, promises)),
+                  logs[r["engagement_id"]])
         for r in counted]
 
 
@@ -196,7 +200,7 @@ def _engagement(a: _Answered, registry: dict[str, dict], year: int) -> FigureEng
         engagement_id=a.engagement.engagement_id, company_uuid=a.row["company_uuid"], company=a.row["name"] or a.row["stored_name"],
         theme_id=a.engagement.theme_id, purpose=a.engagement.purpose, answered_on=a.on,
         step=step_on(last, a.engagement.step, a.transitions, a.promises) if a.engagement.purpose == "change" else None,
-        escalation=[e for e in more.get("escalation") or [] if e["at"][:10] <= last],
+        escalation=[e for e in a.escalation if (e["at"] or "")[:10] <= last],
         result=result_in(CompanyRecord([a.engagement], [], a.objectives), year),
         joint=(more.get("joint") or {}).get("state"), **_place(registry.get(a.row["company_uuid"])))
 

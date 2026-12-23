@@ -58,7 +58,6 @@
 
 /* The panel of a task: one page and its decision, no tabs and no frame around them. */
 .ctx-panel:has(.ibx-part) .ctx-tabs:not(:has(button + button)) { display: none; }
-.ctx-panel .ctx-unit:has(.ibx-part) { margin: 0; border: 0; border-radius: 0; }
 .ibx-part { display: grid; gap: 16px; font-size: 14px; }
 .ibx-part :is(h3, h4, p, dl, figure, blockquote) { margin: 0; }
 .ibx-part h3 { font: 600 18px/1.35 var(--font-sans); overflow-wrap: anywhere; }

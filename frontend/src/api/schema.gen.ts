@@ -29923,19 +29923,25 @@ export interface components {
         };
         /** EscalateIn */
         EscalateIn: {
+            /** Against Item Ids */
+            against_item_ids?: string[];
             /** Agreed With */
             agreed_with?: string | null;
+            /** Meeting Id */
+            meeting_id?: string | null;
             /** Next Step */
             next_step?: string | null;
             /** Next Step Due */
             next_step_due?: string | null;
+            /** Owner */
+            owner?: string | null;
             /** Reason */
             reason: string;
             /**
              * Step
              * @enum {string}
              */
-            step: "letter_to_chair" | "call_with_pm" | "join_investors" | "recommend_vote_against" | "propose_reduce";
+            step: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
         };
         /** GoalIn */
         GoalIn: {
@@ -30080,6 +30086,11 @@ export interface components {
             engagement_id: string;
             /** Escalation */
             escalation: components["schemas"]["Escalation"][];
+            /**
+             * Escalation Stage
+             * @enum {string}
+             */
+            escalation_stage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
             /** Goal */
             goal: string | null;
             /** Lead */
@@ -30121,6 +30132,11 @@ export interface components {
             engagement_id: string;
             /** Escalation */
             escalation: components["schemas"]["Escalation"][];
+            /**
+             * Escalation Stage
+             * @enum {string}
+             */
+            escalation_stage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
             /** Events */
             events: components["schemas"]["Happened"][];
             /** Goal */
@@ -30170,21 +30186,36 @@ export interface components {
             /** Engagements */
             engagements: components["schemas"]["DeskEngagement"][];
         };
-        /** Escalation */
+        /**
+         * Escalation
+         * @description One stage of the log of an engagement (spec `company-360`, decision 2); what is not stored is null.
+         */
         Escalation: {
             /** Agreed With */
-            agreed_with?: string | null;
+            agreed_with: string | null;
             /** At */
-            at: string;
+            at: string | null;
             /** By */
-            by: string;
+            by: string | null;
+            meeting: components["schemas"]["EscalationMeeting"] | null;
+            /** Owner */
+            owner: string | null;
             /** Reason */
-            reason: string;
+            reason: string | null;
             /**
              * Step
              * @enum {string}
              */
-            step: "letter_to_chair" | "call_with_pm" | "join_investors" | "recommend_vote_against" | "propose_reduce";
+            step: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
+        };
+        /** EscalationMeeting */
+        EscalationMeeting: {
+            /** Date */
+            date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
         };
         /** GoalOut */
         GoalOut: {

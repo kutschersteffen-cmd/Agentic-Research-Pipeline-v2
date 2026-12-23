@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from arp.domains.stewardiq import project_meetings
 from arp.domains.stewardiq.desk.calendars import BACK, CalendarEvent
 from arp.domains.stewardiq.desk.engagements import OpenEngagement
+from arp.domains.stewardiq.desk.escalation import STAGES
 from arp.domains.stewardiq.desk.today_lines import ACTIONS, AHEAD_DAYS, WaitingLine, line_of
 from arp.domains.stewardiq.vote_backtest import POLICY
 from arp.stewardship.config_store import PolicyStore
@@ -65,7 +66,7 @@ def expected_vote(meeting: dict, engagements: list[OpenEngagement]) -> str:
         return "No vote recommended yet"
     counts = [(meeting["for"], "for"), (meeting["against"], "against"), (meeting["abstain"], "abstain"), (meeting["open"], "open")]
     text = "Recommended: " + ", ".join(f"{n} {word}" for n, word in counts if n)
-    announced = any(e.escalation and e.escalation[-1].step == "recommend_vote_against" for e in engagements)
+    announced = any(STAGES.index(e.escalation_stage) >= STAGES.index("vote_against_management") for e in engagements)
     if announced and not meeting["against"] and not meeting["open"]:
         text += " · A vote against was planned here"
     return text

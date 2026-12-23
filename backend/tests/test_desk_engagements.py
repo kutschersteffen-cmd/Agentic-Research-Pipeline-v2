@@ -136,16 +136,17 @@ def test_waiting_for_a_reply(db, one):  # noqa: F811  # AC-34
 
 
 @needs_pg
-def test_escalating_only_goes_up(db, one):  # noqa: F811  # AC-35, 36, 134
-    one("POST", "/escalate", 422, step="letter_to_chair", reason=" ")
-    page = one("POST", "/escalate", step="recommend_vote_against", reason="No answer", agreed_with="H. Head", next_step="Tell the desk", next_step_due=UNTIL)
-    assert [(s["step"], s["reason"], s["agreed_with"], s["by"]) for s in page["escalation"]] == [("recommend_vote_against", "No answer", "H. Head", "monitor1")]
+def test_escalating_only_goes_up(db, one):  # noqa: F811  # AC-35, 36, 134; company-360 AC-1 to AC-5
+    one("POST", "/escalate", 422, step="letter_to_chair", reason="R")
+    one("POST", "/escalate", 422, step="written_escalation_to_board", reason=" ")
+    page = one("POST", "/escalate", step="vote_against_management", reason="No answer", agreed_with="H. Head", next_step="Tell the desk", next_step_due=UNTIL)
+    assert [(s["step"], s["reason"], s["agreed_with"], s["by"]) for s in page["escalation"]] == [("vote_against_management", "No answer", "H. Head", "monitor1")]
     assert page["next_step"] == {"text": "Tell the desk", "due": UNTIL}
     assert _stored(db, one.id)["escalation_stage"] == "vote_against_management"
-    for lower in ("letter_to_chair", "recommend_vote_against"):
+    for lower in ("private_engagement", "escalation_to_chair", "vote_against_management"):
         assert one("POST", "/escalate", 409, step=lower, reason="R")["detail"] == "This step is not above the current one."
-    one("POST", "/escalate", step="propose_reduce", reason="R")
-    assert _stored(db, one.id)["escalation_stage"] == "vote_against_management"
+    one("POST", "/escalate", step="public_statement", reason="R")
+    assert _stored(db, one.id)["escalation_stage"] == "public_statement"
 
 
 @needs_pg
@@ -166,13 +167,13 @@ def test_a_joint_engagement_starts_with_the_check(db, one):  # noqa: F811  # AC-
         one("POST", "/joint/check", 422, **{**check, **wrong})
     assert one("POST", "/joint/check", **check)["joint"] == {**joined, "state": "active", "check": check}
     assert stored() == ("Collaborative", "Investor A", "Lead Engager")
-    assert [(s["step"], s["reason"]) for s in one()["escalation"]] == [("join_investors", "With Investor A")]
+    assert one()["escalation"] == []  # joining investors is no stage of the ladder
     more = one("POST", "/joint", investors=[investor, {"name": "Investor B", "role": "lead"}], our_role="supports")["joint"]
     assert (more["state"], more["check"]) == ("waiting", None) and stored() == alone
     one("POST", "/joint/check", **check)
     assert stored() == ("Collaborative", "Investor A, Investor B", "Active Participant")
-    assert len(one()["escalation"]) == 1  # joining is one step, however often the group changes
-    one("POST", "/escalate", 409, step="letter_to_chair", reason="R")
+    assert one()["escalation"] == []
+    one("POST", "/escalate", step="escalation_to_chair", reason="R")
 
 
 @needs_pg
@@ -251,7 +252,7 @@ def test_closing_and_opening_again(db, call, one):  # noqa: F811  # AC-43 to 46
             return conn.execute(text("SELECT status, result, influence_level, outcome, evidence_url FROM stw_objectives")).all()
 
     assert objectives() == [("closed", "achieved", "3", "Target published", "https://example.com/report")] * 2
-    assert one("POST", "/escalate", 409, step="letter_to_chair", reason="R")["detail"] == "This engagement is closed."
+    assert one("POST", "/escalate", 409, step="written_escalation_to_board", reason="R")["detail"] == "This engagement is closed."
     one("POST", "/reopen", 422, reason=" ")
     opened = one("POST", "/reopen", reason="The target was withdrawn")
     assert (opened["result"], opened["closed_on"], opened["goal"]) == (None, None, GOAL)
