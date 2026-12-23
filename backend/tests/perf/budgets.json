@@ -167,6 +167,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/engagement/desk/dashboards": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/engagement/desk/engagements": {
     "flat": true,
     "max_sql": 1

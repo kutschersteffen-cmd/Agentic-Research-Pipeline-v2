@@ -165,8 +165,8 @@ def today() -> date:
 
 
 # The registry company of an engagement, as in `record._ENGAGEMENTS`, read from the other side.
-_ENGAGEMENTS = """
-    SELECT e.engagement_id, e.company_id, e.source, e.theme, e.fir_theme, e.status, e.milestone_stage, e.lead_engager,
+ENGAGEMENTS = """
+    SELECT e.engagement_id, e.company_id, e.source, e.theme, e.fir_theme, e.status, e.milestone_stage, e.started_at, e.lead_engager,
            e.extension_metadata AS more, s.name AS stored_name, c.id AS company_uuid, c.name AS name
     FROM stw_engagements e JOIN stw_companies s ON s.company_id = e.company_id
     LEFT JOIN LATERAL (
@@ -174,7 +174,7 @@ _ENGAGEMENTS = """
         WHERE scheme = 'ISIN' AND valid_to IS NULL AND 'isin_' || value = e.company_id ORDER BY company_id LIMIT 1
     ) i ON true
     LEFT JOIN companies c ON c.id = COALESCE(e.company_uuid, s.company_uuid, i.company_id)"""
-_OF_THESE = {
+OF_THESE = {
     "objectives": """
         SELECT objective_id, engagement_id, description, target_date, proof_statement, status, objective_status, result,
                started_at, closed_at
@@ -197,7 +197,7 @@ def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
     """Open ones with the earliest due step first, closed ones with the newest closing first."""
     state = "e.status IN :open" if is_open else "(e.status IS NULL OR e.status NOT IN :open)"
     with transaction(dsn) as session:
-        rows = _rows(session, f"{_ENGAGEMENTS} WHERE {state}", open=OPEN_ENGAGEMENT)
+        rows = _rows(session, f"{ENGAGEMENTS} WHERE {state}", open=OPEN_ENGAGEMENT)
         found = _children(session, rows)
     out = sorted((DeskEngagement(**_shown(r, found[r["engagement_id"]])) for r in rows), key=lambda e: (e.company.lower(), e.engagement_id))
     if is_open:
@@ -208,11 +208,11 @@ def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
 
 
 def _children(session: Session, engagements: list[dict]) -> dict[str, dict[str, list[dict]]]:
-    """Per engagement its rows of `_OF_THESE`; one query each, however many engagements."""
-    found: dict[str, dict[str, list[dict]]] = defaultdict(lambda: {name: [] for name in _OF_THESE})
+    """Per engagement its rows of `OF_THESE`; one query each, however many engagements."""
+    found: dict[str, dict[str, list[dict]]] = defaultdict(lambda: {name: [] for name in OF_THESE})
     ids = [e["engagement_id"] for e in engagements]
     closed = [e["engagement_id"] for e in engagements if e["status"] not in OPEN_ENGAGEMENT]
-    for name, sql in _OF_THESE.items():
+    for name, sql in OF_THESE.items():
         wanted = closed if name == "closings" else ids  # an open one may have been closed before; that is over
         for row in _rows(session, sql, ids=wanted) if wanted else ():
             found[row["engagement_id"]][name].append(row)
@@ -272,7 +272,7 @@ def _shown(e: dict, found: dict[str, list[dict]]) -> dict:
 def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> EngagementPage:
     """`held` is None for a user who may not see holdings."""
     with transaction(dsn) as session:
-        rows = _rows(session, f"{_ENGAGEMENTS} WHERE e.engagement_id = :id", id=engagement_id)
+        rows = _rows(session, f"{ENGAGEMENTS} WHERE e.engagement_id = :id", id=engagement_id)
         if not rows:
             raise DeskError(404, "Engagement not found")
         found = _children(session, rows)[engagement_id]
@@ -315,13 +315,13 @@ def _events(contacts: list[dict], done: list[dict]) -> list[Happened]:
 
 
 def company_uuid_of(session: Session, engagement_id: str) -> str | None:
-    return _rows(session, f"{_ENGAGEMENTS} WHERE e.engagement_id = :id", id=engagement_id)[0]["company_uuid"]
+    return _rows(session, f"{ENGAGEMENTS} WHERE e.engagement_id = :id", id=engagement_id)[0]["company_uuid"]
 
 
 def open_on_theme(session: Session, company_uuid: str, theme_id: str) -> str | None:
     """The open engagement of a registry company on a theme. `individual` is also the place for everything unknown, so
     that one is found by its stored id only."""
-    rows = _rows(session, f"{_ENGAGEMENTS} WHERE c.id = :c AND e.status IN :open ORDER BY e.started_at, e.engagement_id",
+    rows = _rows(session, f"{ENGAGEMENTS} WHERE c.id = :c AND e.status IN :open ORDER BY e.started_at, e.engagement_id",
                  c=company_uuid, open=OPEN_ENGAGEMENT)
     for r in rows:
         stored = (r["more"] or {}).get("theme_id")
