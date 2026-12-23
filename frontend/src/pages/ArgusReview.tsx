@@ -20,6 +20,7 @@ import { decidedText, itemsFor, reviewRow, valueHead, waitsForSecond, type Decid
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { AskPanelContext } from "../lib/useAskChat";
+import { useListSearch } from "../lib/useListSearch";
 import { alsoWaiting } from "../lib/workspaceCard";
 import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
 
@@ -110,16 +111,19 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   });
   const card = assist.isError || (assist.data?.issues ?? 0) <= 0 ? null : assist.data!;
   const quickKeys = useMemo(() => (quickOnly && card ? new Set(card.quick_keys) : null), [quickOnly, card]);
-  const rows: ReviewRow[] = useMemo(
+  const listed: ReviewRow[] = useMemo(
     () => itemsFor(pill === "all" ? shownAll : shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map((i) => {
       const r = rowOf(i, me);
       return done.has(r.key) ? { ...r, reason: ((d) => (d ? decidedText(d) : "Decided"))(done.get(r.key)) } : r;
     }),
     [shownAll, shown, pill, quickKeys, done, me],
   );
+  // The field stays while the reviewer works a long list down to a few rows.
+  const { shown: rows, search } = useListSearch(listed, (r) => `${r.company} ${r.field}`, "Search companies and fields", allSorted.length > 10);
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
   const chosenKey = chosen?.key;
+  useEffect(() => setOverriding(false), [chosenKey]); // a correction belongs to one value: the search can choose another while it is open
   const showPanel = useOpenPanel(!!chosen, undefined, true); // the decision box is in the panel: from 1101 px it opens with the first row, below it on the first pick
   const argusValue = !!chosen && isArgusValue(chosen.item);
 
@@ -268,10 +272,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               {needsYou.waiting && alsoWaiting(needsYou.waiting).map((a) => <p key={a.href} className="help-text"><a href={a.href}>{a.text}</a></p>)}
             </>
           )}
-          <div className="rv-pills">
-            {PILLS.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id)}`}</button>
-            ))}
+          <div className="rv-tools">
+            <div className="rv-pills">
+              {PILLS.map(([id, name]) => (
+                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id)}`}</button>
+              ))}
+            </div>
+            {search}
           </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
@@ -297,7 +304,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               </tbody>
             </table>
             {list.isPending && <p className="rv-empty loading" role="status">Loading…</p>}
-            {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
+            {list.isSuccess && listed.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
           </div>
         </div>
       </div>
