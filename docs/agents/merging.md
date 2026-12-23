@@ -52,9 +52,10 @@ disarm it or re-read the gates after any push. This changes how a PR merges, not
 
 A PR does not have to be up to date with `main` to merge, except one that adds or changes a file under
 `backend/migrations/versions/`: the `Backend (lint + tests)` check fails it (step "Migration PRs contain main",
-`.github/scripts/migration_sync.py`) while `origin/main` is not in its history, so two migrations never land side
-by side as two Alembic heads. The result is as of the run: after `main` moves, merge `origin/main` into the
-branch, or re-run the job, and read it again before merging. The `Main` ruleset's "Require branches to be up to
+`.github/scripts/migration_sync.py`) while `origin/main` has gained a migration file since the PR branched, so two
+migrations never land side by side as two Alembic heads. The result is as of the run, and the check runs on push
+only: before merging a migration PR, make sure no other migration has landed on `main` since its last green run;
+if one has, merge `origin/main` into the branch (or re-run the job) and read it again. The `Main` ruleset's "Require branches to be up to
 date" stays off.
 
 ## Holdout runs
