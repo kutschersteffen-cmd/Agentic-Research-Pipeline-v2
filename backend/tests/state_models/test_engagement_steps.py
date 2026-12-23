@@ -1,4 +1,4 @@
-"""Steps of an engagement (spec company-stewardship-page E1 to E4, spec engagement-desk E1 changed and E5 to E8): contacts
+"""Steps of an engagement (spec company-stewardship-page E1 to E4, spec engagement-desk E1 changed and E5 to E9): contacts
 of every kind, with and without an answer or a promise, objectives, checks of the promises, escalations, joint work with
 other investors, closing and reopening, in any order. The real store runs on Postgres; the model keeps its own account of
 how far the company has come."""
@@ -123,6 +123,8 @@ class EngagementMachine(RuleBasedStateMachine):
         assert len(after) <= len(before) + (stored and kept == "partly"), "E8: a check made more than one promise"
         assert all(after[i] == p for i, p in before.items() if p.status != "open"), "E8: a checked promise changed"
         if stored and kept == "no":
+            whole = any(p.status == "verified" and not p.partly for p in after.values())
+            assert whole or self.page().step != "Delivered", "E9: a promise kept only in part counts as delivered"
             self.furthest = min(self.furthest, STEPS.index(self.page().step))  # the only way back
 
     @rule(step=st.sampled_from(list(act.ESCALATION_STEPS)))

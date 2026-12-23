@@ -217,6 +217,7 @@ BUGS: list[dict] = [
     {"id": "E6-1", "file": DESK_ACTIONS, "find": "if (engagement.row.status in OPEN_ENGAGEMENT) == closed:", "replace": "if False:", "test": STEPS_TEST},
     {"id": "E7-1", "file": DESK_ACTIONS, "find": '"state": "waiting", "check": None}', "replace": '"state": (e.details.get("joint") or {}).get("state", "waiting"), "check": None}', "test": STEPS_TEST},
     {"id": "E8-1", "file": DESK_RESULTS, "find": 'if promise["status"] not in OPEN_COMMITMENT:', "replace": "if False:", "test": STEPS_TEST},
+    {"id": "E9-1", "file": DESK_RESULTS, "find": ' and p["commitment_id"] not in partly', "replace": "", "test": STEPS_TEST},
     {"id": "L1-1", "file": LISTS, "find": "    if not entry.individual_theme:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L2-1", "file": LISTS, "find": "    elif also:", "replace": "    elif False:", "test": LIST_TEST},
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},

@@ -200,6 +200,14 @@ def test_a_promise_kept_in_part_leaves_the_rest_open(db, client, one, x):  # noq
 
 
 @needs_pg
+def test_a_part_alone_is_not_delivered(db, client, one, x):  # noqa: F811  # AC-169
+    _promise(client, x, one.id, "40 audits")
+    one("POST", f"/promises/{one()['promises'][0]['commitment_id']}/check", kept="partly", evidence="31", rest="9 audits", rest_due=UNTIL)
+    rest = next(p["commitment_id"] for p in one()["promises"] if p["status"] == "open")
+    assert one("POST", f"/promises/{rest}/check", kept="no", evidence="Nothing published")["step"] == "Acknowledged"
+
+
+@needs_pg
 def test_a_delivered_step_only_goes_back_when_a_promise_is_not_kept(db, client, one, x):  # noqa: F811  # AC-51
     _promise(client, x, one.id, "P1")
     one("POST", f"/promises/{one()['promises'][0]['commitment_id']}/check", kept="yes", evidence="E")

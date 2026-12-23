@@ -23,7 +23,9 @@ def case_sources(dsn: str, engagement_ids: set[str]) -> dict[str, Source]:
     if not engagement_ids:
         return {}
     studies = CaseStudies(dsn)
-    return {i: Source(doc, inputs, (studies.version_repo.get(i) or NONE)["versions"]) for i, (doc, inputs) in studies.sources_known(sorted(engagement_ids)).items()}
+    known = studies.sources_known(sorted(engagement_ids))
+    versions = studies.version_repo.get_many(list(known))
+    return {i: Source(doc, inputs, versions.get(i, NONE)["versions"]) for i, (doc, inputs) in known.items()}
 
 
 def cases_of(report: StoredReport, sources: dict[str, Source]) -> list[ReportCase]:
