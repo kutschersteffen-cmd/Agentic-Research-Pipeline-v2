@@ -61,7 +61,7 @@ class Today(BaseModel):
     waiting: list[WaitingLine]
     planned: list[PlannedLine]
     promises: list[Line]
-    next: list[NextCompany]  # only when nothing waits
+    next: list[NextCompany]  # only when nothing waits and there is a list
     setup: Setup | None  # only while there is no list for any year
 
 
@@ -72,10 +72,11 @@ def today_page(dsn: str, lead: str | None, held: Callable[[], HeldOn | None]) ->
         engagements = [e for e in open_engagements(session) if lead is None or (e.lead or "").lower() == lead.lower()]
     waiting = _by_due(line for e in engagements for line in _waiting(e, on.isoformat()))
     lists = EngagementLists(dsn)
+    listed = bool(lists.all())
     return Today(
         waiting=waiting, planned=_by_due(line for e in engagements for line in _planned(e, on)),
         promises=_by_due(_line(e, p.text, p.due) for e in engagements for p in e.promises if p.status == "open"),
-        next=[] if waiting else _next(dsn, lists, held()), setup=None if lists.all() else _setup(dsn, held()))
+        next=_next(dsn, lists, held()) if listed and not waiting else [], setup=None if listed else _setup(dsn, held()))
 
 
 def _by_due(lines: Iterator[Line]) -> list:

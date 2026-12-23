@@ -806,7 +806,7 @@
   },
   "GET /api/engagement/desk/today": {
     "flat": true,
-    "max_sql": 10
+    "max_sql": 9
   },
   "GET /api/engagement/desk/search": {
     "flat": true,
