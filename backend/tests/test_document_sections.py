@@ -88,6 +88,23 @@ def test_token_count_is_that_of_the_embedded_string_with_special_tokens(words):
     assert chunk.token_count == len(WordTokenizer().encode(sec.embedded_string(["A > B"], chunk.text)).ids)
 
 
+def test_each_chunk_takes_every_sentence_that_still_fits(words):
+    sentences = " ".join(" ".join(["word"] * (3 + 7 * i % 41)) + "." for i in range(120))
+    doc = _doc(f"# A > B\n{sentences}\n\n   \n\nLast one. " + "word " * 300 + "\nAfter the long one. End.\n")
+    (section,), tok = sec.sections_of(doc), WordTokenizer()
+    chunks = sec.chunks_of(doc, [section])
+
+    def tokens(start: int, end: int) -> int:
+        return len(tok.encode(sec.embedded_string(section.heading_path, doc.full_text[start:end])).ids)
+
+    cuts = sec._boundaries(doc.full_text, section)
+    assert [c.token_count for c in chunks] == [tokens(c.char_start, c.char_end) for c in chunks]
+    for c in chunks:
+        following = [cut for cut in cuts if cut > c.char_end]
+        if c.char_end in cuts and following:
+            assert tokens(c.char_start, following[0]) > sec.MAX_TOKENS
+
+
 def test_a_table_is_split_at_row_boundaries(words):
     rows = "".join(f"| row {i} " + "x " * 20 + "|\n" for i in range(20))
     text = f"# T\n{rows}"
