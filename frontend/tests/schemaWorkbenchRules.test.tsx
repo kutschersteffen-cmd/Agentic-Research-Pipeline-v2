@@ -57,7 +57,9 @@ describe("the rule form", () => {
     expect(problem(form({ field: "k", other: "a", notSmaller: true }))).toBe("Capex sum is made from other fields. Choose another field.");
     expect(problem(form({ kind: "range", field: "s", min: "5", max: "1" }))).toBe("The lowest value is larger than the highest value.");
     expect(checkForm(form({ kind: "range", field: "s" }), ALL, null)).toEqual({ ok: false, problem: null });
-    expect(checkForm(form({ kind: "sum", field: "a", parts: ["b"], tolerance: "101" }), ALL, null).ok).toBe(false);
+    for (const tolerance of ["101", "-1", ""])
+      expect(problem(form({ kind: "sum", field: "a", parts: ["b", "c"], tolerance }))).toBe("The allowed difference is a number from 0 to 100.");
+    expect(problem(form({ kind: "sum", field: "a", parts: ["b"] }))).toBe("Choose at least two parts.");
   });
 
   it("stores each kind and reads it back into the same form", () => {
@@ -171,16 +173,21 @@ describe("Schema Workbench: rules", () => {
   });
 
   it("asks for parts, a range and a needed field", async () => { // AC-49 to AC-51
+    stored = schema({ fields: [A, B, C] });
     await open("v1 · draft · no rules yet");
     click("New rule");
     fireEvent.click(screen.getByRole("tab", { name: "Parts add up" }));
     set("Add a part", "b");
-    expect(screen.getByRole("button", { name: "Remove Green capex" })).toBeTruthy();
+    set("Add a part", "c");
+    screen.getByRole("button", { name: "Remove Green capex" }).focus();
+    click("Remove Green capex");
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Parts" })); // not the top of the page
+    set("Add a part", "b");
     set("Add up to", "a");
     set("Allowed difference", "2");
     click("Add rule");
     await saved();
-    expect(stored.fields[0].check_config).toMatchObject({ sum_of: ["b"], sum_tolerance: 0.02 });
+    expect(stored.fields[0].check_config).toMatchObject({ sum_of: ["c", "b"], sum_tolerance: 0.02 });
     click("New rule");
     fireEvent.click(screen.getByRole("tab", { name: "Value in a range" }));
     set("Field", "b");
@@ -194,7 +201,7 @@ describe("Schema Workbench: rules", () => {
     click("Add rule");
     await saved();
     expect(screen.getByRole("region", { name: "Rule" }).textContent).toContain("Green capex needs Total capex"); // the new rule is the chosen one
-    expect(rows()).toEqual(["Green capex add up to Total capexAfter extraction", "Green capex is at least 0 EURAfter extraction", "Green capex needs Total capexAfter extraction"]);
+    expect(rows()).toEqual(["Growth capex + Green capex add up to Total capexAfter extraction", "Green capex is at least 0 EURAfter extraction", "Green capex needs Total capexAfter extraction"]);
   });
 
   it("deletes a rule after a question, and brings it back", async () => { // AC-54

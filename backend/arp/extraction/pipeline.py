@@ -179,6 +179,13 @@ def _moved_from(row: dict) -> str | None:
                  if c.get("rule") == "planned_move" and c.get("attribute") == "field_id"), None)
 
 
+def _explain_what_stands(traces: dict | None, read_twice: dict, fields: list[ExtractedField]) -> None:
+    """The walkthrough explains the second reading of a field where that one was kept."""
+    for f in fields if traces is not None else []:
+        if f.second_reading and f.second_reading.used and f.field_id in read_twice:
+            traces["fields"][f.field_id] = read_twice[f.field_id]
+
+
 def _record_skipped(traces: dict | None, field_id: str, reason: str, not_found_reason: str | None = None) -> None:
     if traces is not None:
         traces.setdefault("fields", {})[field_id] = trace.field_entry(
@@ -640,8 +647,10 @@ async def _extract_company(
             return rows
         return apply_corrections(schema, rows, documents_by_id=documents_by_id, fiscal_year_end=company.fiscal_year_end, input_hashes=input_hashes)
 
+    read_twice: dict = {}  # the walkthrough entries of the second readings
+
     async def _second_reading(field: FieldDefinition) -> list[ExtractedField]:
-        rows, field_usages = await _read(field, input_hashes[field.field_id])
+        rows, field_usages = await _read(field, input_hashes[field.field_id], trace_sink=None if traces is None else read_twice)
         usages.extend(field_usages)
         return [r for r in _corrected(rows) if r.field_id == field.field_id]
 
@@ -650,6 +659,7 @@ async def _extract_company(
         fields = await read_again(
             CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
             {f.field_id: f for f, _, _ in todo if route_documents(f, kept)}, _second_reading)
+        _explain_what_stands(traces, read_twice, fields)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)

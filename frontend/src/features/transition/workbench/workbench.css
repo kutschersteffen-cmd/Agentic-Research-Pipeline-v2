@@ -61,7 +61,7 @@
 .swb-form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .swb-inputs { display: contents; }
 .swb-form label { display: block; margin: 0; }
-.swb-form :is(input:not([type="checkbox"]), select, textarea) { box-sizing: border-box; width: 100%; margin: 0; }
+.swb-form :is(input:not([type="checkbox"]), select, textarea) { box-sizing: border-box; width: 100%; max-width: none; margin: 0; }
 .swb-form .swb-words input { width: 150px; }
 .swb-form textarea { display: block; padding: 6px 10px; line-height: 21px; resize: vertical; }
 .swb-form-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 10px; }

@@ -9,3 +9,6 @@ export function useKeepFocus(state: unknown, on = true) {
   }, [state, on]);
   return pane;
 }
+
+/** Before a button that takes itself away: its group (with `tabIndex={-1}`) takes the focus. */
+export const keepFocusInGroup = (button: HTMLElement) => button.closest<HTMLElement>("[role=group]")?.focus({ preventScroll: true });
