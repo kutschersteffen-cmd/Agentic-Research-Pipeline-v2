@@ -40,7 +40,7 @@ export const meetingName = (m: Meeting): string => (isAgm(m) ? "Annual general m
 const VOTE_WORDS: Record<string, string> = { for: "for", against: "against", abstain: "abstained", withhold: "withheld", split: "split" };
 
 /** `11 of 22 against management`, or without such a vote `8 for, 1 abstained`. */
-export function voteSummary({ items }: Meeting): string {
+export function voteSummary({ items }: Pick<Meeting, "items">): string {
   const against = items.filter((i) => i.against_management).length;
   if (against) return `${against} of ${items.length} against management`;
   const count = (word: string) => items.filter((i) => (VOTE_WORDS[i.vote?.toLowerCase() ?? ""] ?? "other") === word).length;

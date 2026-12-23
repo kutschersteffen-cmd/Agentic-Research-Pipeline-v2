@@ -53,7 +53,7 @@ No new table and no new column. `extension_metadata` (JSONB, already on both tab
 4. **Theme name.** The label of `fir_theme` when set, else `theme` with `_` as spaces and a capital first letter. Two engagements with the same name share one line on the time line.
 5. **Programmes.** Only `enrolled` (war room) and `confirmed` (programme log) count. A member of the log counts when its `issuer_id` is the stewardship company id of X (`stewardship_company_id`). The same `programme_id` appears once, with the label of `stw_programmes`, else the log's name.
    A programme is covered by an open engagement whose `fir_theme` equals the programme's or whose theme name equals its label (case ignored). A programme that only the log knows has no `fir_theme`, so only the name is compared.
-6. **Example data.** Rows with a source in `SIMULATED_SOURCES` (`mock_voice_seed`, `voice_demo`, `cockpit_demo`) are marked: one line `Some entries are example data.` at the
+6. **Example data.** Rows with a source in `SIMULATED_SOURCES` (`mock_voice_seed`, `voice_demo`, `cockpit_demo`) or `war_room_demo` are marked: one line `Some entries are example data.` at the
    end of the page, and `Example data` in a contact's details.
 7. **Long lists** (more than ten rows) sit in the shared `.scroll-box` with the shared search `useListSearch` of PR 1011, so slice 1 merges after that PR. The search of the interactions covers title, summary, with whom and theme. The interactions always sit in the window.
 8. **Buttons.** On this tab the head shows `Start engagement`, `Log contact` and `Export` instead of the three buttons of the other tabs. A viewer sees none.
@@ -75,7 +75,7 @@ Order of the tab:
    dates; beside them `Next step` with text and `Due <date>` (none: `None set`; a date in the past: `Late since <date>` in amber) and, for each open commitment, `Promised on <date>`, its text and `Due <date>`.
    After them one line each for an open engagement without an active objective and for a programme no engagement covers: theme and `No objective yet`. None of all: `None yet.`
 4. `Since 2024`: one line per theme with at least one contact since 1 Jan 2024, the theme's name at its first point; filled point = call, meeting or shareholder meeting, ring = letter, e-mail or other; a step reached with that contact is written
-   below the point; the last line `Our votes` has one square per meeting held since 2024 with `<n> against` or `All for`; only own votes count (meeting source `vds`), not meetings from fund filings. A point has a tooltip and opens the contact. Left out when there is neither.
+   below the point; the last line `Our votes` has one square per meeting held since 2024 with `<n> against`, `All for`, or without a vote against but with other votes as in `8 for, 1 abstained`; only own votes count (meeting source `vds`), not meetings from fund filings. A point has a tooltip and opens the contact. Left out when there is neither.
 5. `Interactions`: every stored contact, also before 2024, newest first, grouped by year (without a date: last, under `No date`), filter `All, <n>`, `Calls and meetings` (call, meeting, shareholder meeting), `Letters and e-mails` (letter, e-mail). A row: day, kind and with whom, title, summary, step reached. Without a title the
    summary is the title and is not repeated. A click opens the contact. None: `None yet.`
 6. Beside them `People` (with whom, last contact; one row per distinct text of `With`, not split, with the newest date) and `Holding` (portfolio, weight). Each is left out when empty.

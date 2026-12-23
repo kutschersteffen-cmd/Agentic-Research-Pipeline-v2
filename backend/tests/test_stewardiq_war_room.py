@@ -424,7 +424,7 @@ def test_ac_42_only_get_routes():
     from arp.api.main import app
 
     paths = {p: ops for p, ops in app.openapi()["paths"].items() if p.startswith(BASE)}
-    assert len(paths) == 5
+    assert len(paths) == 6  # with `stewardship` of spec company-stewardship-page
     assert {m for ops in paths.values() for m in ops} == {"get"}
 
 

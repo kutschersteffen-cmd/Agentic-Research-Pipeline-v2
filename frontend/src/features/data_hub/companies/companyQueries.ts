@@ -3,7 +3,7 @@ import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/transitionWorkbench";
 import { portfoliosQuery } from "../portfolios/queries";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { companyGaps, companyLedger, companyRiskFactors, issuerDialogue, issuerMeetings, warRoom } from "./api";
+import { companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -19,24 +19,33 @@ export const issuerRefOf = (head: S["LedgerHead"]): string => issuerRef(head.id,
 export const useCompanyRatings = (head: S["LedgerHead"] | undefined) =>
   useQuery({ queryKey: ["ratings", "by-company", head && issuerRefOf(head)], queryFn: () => api.getRatingsByCompany(issuerRefOf(head!)), enabled: !!head, staleTime: FRESH_MS });
 
-/** The portfolios that hold the company, by name, the largest weight first. */
+/** The portfolios that hold the company, by name, the largest weight first; not `readable` for a user without the right to holdings. */
 export function useHolders(ref: string) {
   const holdings = useLedgerTab(ref, "holdings");
-  const rows = (holdings.data?.content as Partial<S["HoldingsContent"]> | undefined)?.holders ?? [];
+  const content = holdings.data?.content as Partial<S["HoldingsContent"]> | undefined;
+  const rows = content?.holders ?? [];
   const portfolios = useQuery({ ...portfoliosQuery, enabled: rows.length > 0 });
   const holders = rows
     .map((h) => ({ ...h, name: portfolios.data?.find((p) => p.portfolio_id === h.holder_id)?.name ?? h.holder_id }))
     .sort((a, b) => (b.weight_pct ?? 0) - (a.weight_pct ?? 0));
-  return { holders, isPending: holdings.isPending || (rows.length > 0 && portfolios.isPending), error: holdings.error };
+  return { holders, readable: !!content?.holders_available, isPending: holdings.isPending || (rows.length > 0 && portfolios.isPending), error: holdings.error };
 }
 
 /** Every risk factor of the company's newest filing (the ledger's profile tab stops at ten). */
 export const useRiskFactors = (ref: string) =>
   useQuery({ queryKey: ["company-risk-factors", ref], queryFn: () => companyRiskFactors(ref), staleTime: FRESH_MS });
 
+const stewardiqKey = (name: string, companyId: string | undefined) => ["stewardiq", name, companyId];
+
+/** What the Stewardship page shows: programmes, engagements, contacts, and the shareholder meetings with our votes. */
+export function useStewardshipPage(companyId: string | undefined) {
+  const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: stewardiqKey(name, companyId), queryFn: () => queryFn(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
+  return { page: useQuery(of("company-page", companyStewardship)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
+}
+
 /** The company's engagements, the contacts logged on them and its shareholder meetings with our votes. */
 export function useStewardship(companyId: string) {
-  const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: ["stewardiq", name, companyId], queryFn: () => queryFn(companyId), staleTime: FRESH_MS });
+  const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: stewardiqKey(name, companyId), queryFn: () => queryFn(companyId), staleTime: FRESH_MS });
   return { room: useQuery(of("warroom", warRoom)), dialogue: useQuery(of("dialogue", issuerDialogue)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
 }
 

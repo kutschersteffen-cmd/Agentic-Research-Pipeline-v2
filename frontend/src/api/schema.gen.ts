@@ -8299,6 +8299,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/issuers/{company_uuid}/stewardship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Company Stewardship */
+        get: operations["get_company_stewardship_api_stewardship_issuers__company_uuid__stewardship_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/issuers/{company_uuid}/warroom": {
         parameters: {
             query?: never;
@@ -12712,6 +12729,17 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ActiveObjective */
+        ActiveObjective: {
+            /** Description */
+            description: string | null;
+            /** Measured By */
+            measured_by: string | null;
+            /** Objective Id */
+            objective_id: string;
+            /** Target Date */
+            target_date: string | null;
+        };
         /** ActivitiesContent */
         ActivitiesContent: {
             /** Classifications */
@@ -16881,6 +16909,15 @@ export interface components {
             /** Sector */
             sector: string | null;
         };
+        /** CompanyStewardship */
+        CompanyStewardship: {
+            /** Contacts */
+            contacts: components["schemas"]["StewardshipContact"][];
+            /** Engagements */
+            engagements: components["schemas"]["StewardshipEngagement"][];
+            /** Programmes */
+            programmes: components["schemas"]["SelectedProgramme"][];
+        };
         /** CompanySummary */
         CompanySummary: {
             /** Country */
@@ -18135,6 +18172,13 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** DiscussedPoint */
+        DiscussedPoint: {
+            /** Answer */
+            answer?: string | null;
+            /** Question */
+            question: string;
+        };
         /**
          * DocType
          * @enum {string}
@@ -19289,6 +19333,13 @@ export interface components {
             vote_meetings: {
                 [key: string]: unknown;
             }[];
+        };
+        /** EngagementStep */
+        EngagementStep: {
+            /** Date */
+            date: string | null;
+            /** Name */
+            name: string;
         };
         /** EntityCandidate */
         EntityCandidate: {
@@ -22561,6 +22612,13 @@ export interface components {
             /** Last Meeting */
             last_meeting: string;
         };
+        /** NextStep */
+        NextStep: {
+            /** Due */
+            due: string | null;
+            /** Text */
+            text: string;
+        };
         /** NodeCode */
         NodeCode: {
             /** Code */
@@ -23003,6 +23061,19 @@ export interface components {
             source_detail: string;
             /** Theme */
             theme: string;
+        };
+        /** OpenPromise */
+        OpenPromise: {
+            /** Commitment Id */
+            commitment_id: string;
+            /** Contact Id */
+            contact_id: string | null;
+            /** Due */
+            due: string | null;
+            /** Made At */
+            made_at: string | null;
+            /** Text */
+            text: string;
         };
         /** OtherVotes */
         OtherVotes: {
@@ -28380,6 +28451,15 @@ export interface components {
              */
             status: "proposed" | "confirmed";
         };
+        /** SelectedProgramme */
+        SelectedProgramme: {
+            /** Covered */
+            covered: boolean;
+            /** Label */
+            label: string;
+            /** Programme Id */
+            programme_id: string;
+        };
         /** Selection */
         Selection: {
             /** Confirmed At */
@@ -29122,12 +29202,88 @@ export interface components {
             /** Taxonomy Version */
             taxonomy_version: number;
         };
+        /** StewardshipContact */
+        StewardshipContact: {
+            /** Answered */
+            answered: boolean;
+            /** Contact Id */
+            contact_id: string;
+            /** Date */
+            date: string | null;
+            /** Engagement Id */
+            engagement_id: string;
+            /** File */
+            file: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "call" | "meeting" | "letter" | "email" | "shareholder_meeting" | "other";
+            /** Logged By */
+            logged_by: string | null;
+            /** Minutes */
+            minutes: number | null;
+            /** Notes */
+            notes: string | null;
+            /** Objective Id */
+            objective_id: string | null;
+            /** Our Side */
+            our_side: string | null;
+            /** Place */
+            place: string | null;
+            /** Points */
+            points: components["schemas"]["DiscussedPoint"][];
+            /** Sent Text */
+            sent_text: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Step After */
+            step_after: string | null;
+            /** Step Before */
+            step_before: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Theme */
+            theme: string;
+            /** Title */
+            title: string | null;
+            /** With Whom */
+            with_whom: string | null;
+        };
         /** StewardshipContent */
         StewardshipContent: {
             /** Engagements */
             engagements: components["schemas"]["EngagementLine"][];
             /** Votes */
             votes: components["schemas"]["VoteMeetingLine"][];
+        };
+        /** StewardshipEngagement */
+        StewardshipEngagement: {
+            /** Company Id */
+            company_id: string;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Lead */
+            lead: string | null;
+            next_step: components["schemas"]["NextStep"] | null;
+            /** Objectives */
+            objectives: components["schemas"]["ActiveObjective"][];
+            /** Open */
+            open: boolean;
+            /** Promises */
+            promises: components["schemas"]["OpenPromise"][];
+            /** Reason */
+            reason: string | null;
+            /** Simulated */
+            simulated: boolean;
+            /** Started At */
+            started_at: string | null;
+            /** Step */
+            step: string;
+            /** Steps */
+            steps: components["schemas"]["EngagementStep"][];
+            /** Theme */
+            theme: string;
         };
         /** Storyline */
         Storyline: {
@@ -48277,6 +48433,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IssuerMeetings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_company_stewardship_api_stewardship_issuers__company_uuid__stewardship_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyStewardship"];
                 };
             };
             /** @description Validation Error */
