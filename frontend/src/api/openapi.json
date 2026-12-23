@@ -29557,6 +29557,11 @@
       "title": "Field Id",
       "type": "string"
      },
+     "hidden_scale": {
+      "description": "The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.",
+      "title": "Hidden Scale",
+      "type": "boolean"
+     },
      "item_key": {
       "title": "Item Key",
       "type": "string"
@@ -29632,6 +29637,7 @@
      "status",
      "run_id",
      "item_key",
+     "hidden_scale",
      "schema_version"
     ],
     "title": "MatrixCell",
@@ -29750,6 +29756,14 @@
       "title": "Fields",
       "type": "array"
      },
+     "units": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/UnitBase"
+      },
+      "description": "A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.",
+      "title": "Units",
+      "type": "object"
+     },
      "years": {
       "description": "The years that hold a value, newest first: the asked number back from `default_year`, and every later one.",
       "items": {
@@ -29764,6 +29778,7 @@
      "default_year",
      "companies",
      "fields",
+     "units",
      "cells"
     ],
     "title": "ProjectMatrix",
@@ -29991,6 +30006,24 @@
      "name"
     ],
     "title": "SectorRef",
+    "type": "object"
+   },
+   "UnitBase": {
+    "properties": {
+     "base": {
+      "title": "Base",
+      "type": "string"
+     },
+     "factor": {
+      "title": "Factor",
+      "type": "number"
+     }
+    },
+    "required": [
+     "base",
+     "factor"
+    ],
+    "title": "UnitBase",
     "type": "object"
    },
    "CalibrationStatus": {
