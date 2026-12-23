@@ -10,7 +10,7 @@ from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.db.fields import SchemaRegistry
 from arp.domains.argus.projects import store
-from arp.domains.argus.projects.model import Source, ThemeRating
+from arp.domains.argus.projects.model import ProjectSetup, Source, ThemeRating
 from arp.domains.argus.projects.runs import refresh_or_run
 from arp.domains.argus.projects.themes import receive_theme, schemas_read_by_themselves
 from arp.schemas.common import CompanyRef, RunManifest
@@ -241,3 +241,18 @@ def test_a_theme_never_shows_the_revenue_share_of_another(client, send):
     share = "themes__hydrogen_revenue_pct"
     client.put(f"{THEMES}/setup", json={"revenue_share_fields": {"hydrogen": share, "grid": share}})
     assert [bool(_views(client)[t]["revenue_share"]) for t in ("hydrogen:1", "grid:1")] == [True, False]
+
+
+def test_a_field_chosen_before_every_theme_had_its_own_stays(client, send):
+    a = _company("Alpha")
+    _take(client, send("hydrogen", 1, {a: "High"}))
+    _take(client, send("grid", 1, {a: "High"}))
+    share = "themes__a1__grid_revenue_pct"
+
+    def as_stored_before(setup: ProjectSetup) -> ProjectSetup:
+        old = setup.model_dump(exclude={"revenue_share_fields"}) | {"revenue_share_field": share}
+        return ProjectSetup.model_validate(old)
+
+    store.update_project("themes", "ben", setup=as_stored_before)
+    views = _views(client)
+    assert (views["hydrogen:1"]["revenue_share"], views["grid:1"]["revenue_share"]["field_id"]) == (None, share)
