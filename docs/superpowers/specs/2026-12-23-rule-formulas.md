@@ -2,8 +2,8 @@
 
 Status: direction approved by Steffen on 2026-12-23 (decision card, `Ja, so bauen`); this text is not approved yet.
 
-Builds on `2026-12-22-schema-workbench-a.md` ("the workbench spec", all four slices on `main`). Slice 2 starts after
-`2026-12-23-schema-workbench-more-settings.md`, which changes the same screen.
+Builds on `2026-12-22-schema-workbench-a.md` ("the workbench spec", all four slices on `main`) and on
+`2026-12-23-schema-workbench-more-settings.md` (PR 1004, on `main`).
 
 The Schema Workbench gets a fifth kind of rule: a formula that an analyst writes as one line, for example
 `about([Total emissions], [Scope 1] + [Scope 2] + [Scope 3], 2 %)`. ARP shows it back as a sentence, tries it on examples,
@@ -265,7 +265,7 @@ Fields of the fixture schema: numbers in tCO2e: Total emissions, Scope 1, Scope 
 | Slice | Content | Needs |
 |---|---|---|
 | 1 | Kind `formula`, parser, evaluator, sentence, check endpoint, release refusal, `reason` in checks and tests; formula rules can be read and deleted on every rules screen | workbench slice 4 |
-| 2 | Tab `Formula`, ready-made rules, `Write the formula`, release page | slice 1, More settings (PR 1004) |
+| 2 | Tab `Formula`, ready-made rules, `Write the formula`, release page | slice 1 |
 | 3 | Questions to the report | slice 2 |
 
 No database change. Each slice is one PR, `risk:normal`.
