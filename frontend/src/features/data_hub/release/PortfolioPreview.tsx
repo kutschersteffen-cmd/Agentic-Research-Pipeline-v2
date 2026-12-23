@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { formatCount, formatVolume } from "../portfolios/format";
-import { overviewQuery, previewQuery, type HubState } from "./api";
+import { compareQuery, previewQuery, type HubState } from "./api";
 import { dayText, percent } from "./format";
 import { HubPage, NotRead, Section } from "./parts";
 import { useShownState } from "./useShownState";
@@ -19,12 +19,14 @@ export function PortfolioPreview({ portfolio, stateId }: { portfolio: string; st
 }
 
 function Preview({ state, preview }: { state: HubState; preview: ReturnType<typeof useQuery<Awaited<ReturnType<ReturnType<typeof previewQuery>["queryFn"]>>>> }) {
-  const inUse = useQuery(overviewQuery).data?.in_use;
+  const comparison = useQuery(compareQuery(state.state_id)).data;
   if (!preview.data) return <NotRead read={preview} failed="The preview could not be loaded. The data in use has not changed." />;
-  const { value_eur, positions, as_of, largest } = preview.data;
+  const { portfolio_id, value_eur, positions, as_of, largest } = preview.data;
+  const seen = comparison?.portfolios.find((p) => p.id === portfolio_id)?.as_of_before;
+  const everyoneElse = !comparison ? "" : seen ? ` Everyone else sees ${dayText(seen)}.` : " Nobody else sees this portfolio yet.";
   return (
     <>
-      <p className="dr-preview">{state.status === "in_use" ? "This state is in use now." : `Preview. Everyone else sees ${inUse?.as_of ? dayText(inUse.as_of) : "the state in use"}.`}</p>
+      <p className="dr-preview">{state.status === "in_use" ? "This state is in use now." : `Preview.${everyoneElse}`}</p>
       <KeyFigures figures={[{ label: "Value", value: formatVolume(value_eur) }, { label: "Positions", value: formatCount(positions) }, { label: "Data as of", value: dayText(as_of) }]} />
       <Section title="Largest holdings">
         <div className="table-wrap">
