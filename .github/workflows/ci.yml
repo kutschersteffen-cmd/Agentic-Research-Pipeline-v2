@@ -408,14 +408,21 @@ jobs:
   # (no key) and no mocked API: run results -> review, Glasbox, Portfolios, Theme Lab, Design Studio, a new Argus run, the
   # RWE ledger, Ask. After every save it reloads and reads the stored state. Not a required check yet: it is red until the
   # crash and data fixes of audit bundles H1, H5, H6, H7 and H13 land. After a week green it goes into main's required checks.
-  # On a PR that touches the screens, the routers or these tests; nightly on main; by hand (Actions -> CI -> Run workflow).
+  # Not on a PR (14 min on a busy runner pool for a check nobody has to pass): after every merge to main, nightly, and by
+  # hand on any branch (Actions -> CI -> Run workflow, pick the branch). A red run opens or updates the issue "Journeys red on main".
   # The pack is the private repo arp-demo-data: the secret DEMO_DATA_TOKEN (read access to that repo) fetches it.
   journeys:
     name: Journeys (demo pack)
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.changes.outputs.journeys != 'false')) }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
     timeout-minutes: 60
+    # A red push run must not turn the whole CI run red: Main guard would propose a revert of a merge for a check that is not
+    # required. The step "Tell the owner" below opens an issue instead.
+    continue-on-error: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: read
+      issues: write
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -518,6 +525,18 @@ jobs:
       - name: Stack logs on failure
         if: failure()
         run: tail -n 50 "${TMPDIR:-/tmp}"/arp-e2e/*.log
+
+      - name: Tell the owner
+        if: ${{ failure() && github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          title="Journeys red on main"
+          body="Journeys (demo pack) failed on ${SHA:0:8} (${GITHUB_EVENT_NAME}). Failed steps: the job summary of $RUN_URL; screenshots in its artifact \`journeys\`. Close this issue when a run is green again."
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   # The sandbox's `node` backend (spec hardened-execution-sandbox, Slice 4, AC-88): the stack on a host without Deno,
   # Pyodide vendored by `node fetch_pyodide.mjs`, one Python exploration, then `down` with no worker left.
