@@ -11,33 +11,33 @@ dependencies = [
     # deliberately, verifying against the test suite, rather than removing it.
     "anthropic>=1.13,<2.0",
     "google-genai>=1.75,<2.0",  # gemini-* models (arp/llm/gemini_client.py)
-    "langchain-core>=0.3,<2.0",
-    "langgraph>=0.2,<2.0",
+    "langchain-core>=1.9.5,<2.0",
+    "langgraph>=1.3.5,<2.0",
     "llama-index-core>=0.12,<1.0",
     "bm25s>=0.3,<1.0",  # arp/retrieval/index_cache.py
-    "pystemmer>=3.0,<4.0",  # its stemmer; 3.x has Python 3.14 wheels, 2.x does not (3.x stems 66 of 355k words differently)
+    "pystemmer>=3.2.1,<4.0",  # its stemmer; 3.x has Python 3.14 wheels, 2.x does not (3.x stems 66 of 355k words differently)
     "pydantic>=2.12,<3.0",  # 2.8: smart-mode unions pick the subclass with the most fields set (value-chain material responses); 2.12: Field(exclude_if=)
-    "pydantic-settings>=2.3,<3.0",
-    "fastapi>=0.111,<1.0",
-    "uvicorn[standard]>=0.30,<1.0",
-    "typer>=0.19,<1.0",
+    "pydantic-settings>=2.16.4,<3.0",
+    "fastapi>=0.168.3,<1.0",
+    "uvicorn[standard]>=0.58.0,<1.0",
+    "typer>=0.29.5,<1.0",
     "httpx>=0.27,<1.0",
     "beautifulsoup4>=4.12,<5.0",
-    "lxml>=5.2,<6.2.1",  # 6.2.1 ships no wheels (sdist only), so it needs libxml2/libxslt headers to build
+    "lxml>=6.2.1,<6.2.2",  # 6.2.1 ships no wheels (sdist only), so it needs libxml2/libxslt headers to build
     "pypdf>=7.2.0,<8.0",
     "cryptography>=43.0,<51.0",
-    "trafilatura==2.3.1",
-    "python-multipart>=0.0.9,<1.0",
+    "trafilatura==2.4.0",
+    "python-multipart>=0.0.37,<1.0",
     "numpy>=1.26,<3.0",
     "openpyxl==3.1.5",
-    "google-auth>=2.40,<3.0",  # ID tokens for the Cloud Run compute services
+    "google-auth>=2.63.7,<3.0",  # ID tokens for the Cloud Run compute services
     # House-deck images (arp/storage/report_images.py): checks, EXIF rotation, downscaling.
     "Pillow>=13.0,<14.0",
     "python-docx>=1.1,<2.0",
     "jinja2>=3.1,<4.0",
     # Postgres is the system of record (arp/db/): runs, companies, review.
-    "sqlalchemy>=2.0,<3.0",
-    "psycopg[binary]>=3.1,<4.0",
+    "sqlalchemy>=2.1.10,<3.0",
+    "psycopg[binary]>=3.3.10,<4.0",
     "pgvector>=0.3,<1.0",
     "alembic>=1.14,<2.0",
     # Company site / report identification (arp/discovery/names.py, site checks):
@@ -45,7 +45,7 @@ dependencies = [
     "rapidfuzz>=3.14,<4.0",
     "cleanco>=2.3,<3.0",
     "tldextract>=5.4,<6.0",
-    "pyyaml>=6.0,<7.0",
+    "pyyaml>=6.0.5,<7.0",
 ]
 
 [project.optional-dependencies]
@@ -56,7 +56,7 @@ dev = [
     "pytest-timeout>=2.3,<3.0",
     "pytest-xdist>=3.6,<4.0",
     "diff-cover>=10.0,<11.0",
-    "ruff>=0.8,<1.0",
+    "ruff>=0.17.8,<1.0",
     "vulture>=2.14,<3.0",
     "hypothesis>=6.100,<7",
     "pre-commit>=3.7,<5.0",
@@ -66,10 +66,10 @@ dev = [
 postgres = []
 # Exact: the cloud parser (arp/compute/) must report the same parser_version() as a local install.
 parsing = [
-    "docling==2.144.0",
-    "docling-core==2.105.0",
-    "docling-ibm-models==4.0.5",
-    "docling-parse==7.23.0",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
+    "docling==2.159.1",
+    "docling-core==2.110.0",
+    "docling-ibm-models==4.0.6",
+    "docling-parse==7.29.1",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
     "transformers>=5.25,<6.0",  # docling's; 5.25.0 fixes CVE-2026-145808
     "pymupdf>=1.25,<2.0",
     "pymupdf4llm>=0.2,<2.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
@@ -80,7 +80,7 @@ reporting = [
     "python-pptx>=1.0,<2.0",
     "reportlab>=4.0,<5.0",
     "vl-convert-python>=1.9,<2",
-    "playwright>=1.45,<2.0",
+    "playwright>=1.66.1,<2.0",
 ]
 # Local dense retrieval embeddings (arp/retrieval/).
 embeddings = [
@@ -108,7 +108,7 @@ all = [
 # Phase 2's Louvain co-mention community detection -- declared here now
 # so Phase 2 doesn't need a second dependency change.
 emerging_themes = [
-    "umap-learn>=0.5,<1.0",
+    "umap-learn>=0.6.1,<1.0",
     "hdbscan>=0.8,<1.0",
     "scikit-learn>=1.4,<2.0",
     "networkx>=3.2,<4.0",
@@ -122,8 +122,8 @@ replication = [
 # Shared model layer (arp/models/): NLI zero-shot, fine-tuned taggers, GLiNER spans.
 models = [
     "transformers>=5.25,<6.0",
-    "torch>=2.2,<3.0",
-    "gliner>=0.2,<1.0",
+    "torch>=2.16.0,<3.0",
+    "gliner>=0.2.30,<1.0",
 ]
 
 [project.scripts]
