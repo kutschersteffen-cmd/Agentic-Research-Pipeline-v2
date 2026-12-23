@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { Handover } from "../features/argus/projects/Handover";
+import { usePhone } from "../features/argus/projects/Missing";
 import { ProjectOverview } from "../features/argus/projects/ProjectOverview";
 import { partsOf } from "../features/argus/projects/projectParts";
 import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
@@ -12,7 +13,6 @@ import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { PHONE_TABS, PROJECT_IDS, PROJECT_TABS, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
-import { useNarrow } from "../lib/useNarrow";
 import type { Project } from "../types";
 import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
@@ -97,7 +97,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
   const open = summary?.open_review ?? 0;
-  const phone = useNarrow("(max-width: 599px)");
+  const phone = usePhone();
   const signedIn = !!useMe();
   const canEdit = useCanEdit();
 
@@ -116,7 +116,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
       <ProjectHead project={p} tab={tab} open={open} phone={phone} started={summary === undefined || summary.runs > 0} />
       {signedIn && !canEdit && <p className="muted aprj-viewer">You can view this project.</p>}
       {phone && !PHONE_TABS.includes(tab)
-        ? <p className="scr-empty">Open this page on a larger screen.</p>
+        ? <p className="scr-empty">{PROJECT_TABS.find(([t]) => t === tab)?.[1] ?? "This page"} needs a computer screen. <a href={projectHref(p.project_id)}>Back to the overview</a></p>
         : <ProjectPage key={p.project_id} project={p} tab={tab} page={page} search={search} />}
     </section>
   );

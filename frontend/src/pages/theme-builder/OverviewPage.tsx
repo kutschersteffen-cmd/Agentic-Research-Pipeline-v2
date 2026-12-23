@@ -91,7 +91,7 @@ function Companies({ theme }: { theme: ThemeState }) {
       {rows.length > 0 && <p className="muted">{ratingCounts(rows)}</p>}
       {rows.length > 0 && (
         <ListWindow rows={sorted} name={(r) => r.name} find="Find a company">{(shown) => (
-          <table className="tb-table" aria-label="Companies and ratings">
+          <table className="tb-table phone-rows" aria-label="Companies and ratings">
             <thead><tr><th>Company</th><th>Activity</th><RatingHeads /><th className="tb-w-review">Review</th></tr></thead>
             <tbody>
               {shown.map((r) => (

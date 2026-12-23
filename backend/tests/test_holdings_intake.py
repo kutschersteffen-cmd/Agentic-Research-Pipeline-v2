@@ -146,6 +146,12 @@ def test_holder_status_flags_stale(env):
     assert previous_month_end(date(2026, 3, 1)) == "2026-02-28"
 
 
+@pytest.mark.parametrize(("as_of", "stale"), [("2026-11-02", False), ("2026-11-30", False), ("2026-10-31", True), (None, True)])
+def test_a_holder_is_stale_by_month_not_by_day(env, as_of, stale):
+    env[0].save_holder(HolderConfig(holder_id="IX1", kind="index", as_of=as_of))
+    assert holder_status(env[0], date(2026, 12, 23))[0]["stale"] is stale
+
+
 @pytest.mark.parametrize("as_of", ["../x", "20261031", "2026-W44-6"])
 def test_non_iso_as_of_refused(env, as_of):
     with pytest.raises(IntakeError) as e:

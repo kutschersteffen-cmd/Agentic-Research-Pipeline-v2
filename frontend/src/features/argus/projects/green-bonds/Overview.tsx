@@ -99,5 +99,5 @@ export function GreenBondsOverview({ project }: { project: Project }) {
 export function GreenBondsNotice({ project }: { project: Project }) {
   const { rows, hasFields, loading, error } = useGreenBonds(project);
   if (loading || error) return null;
-  return <>{!hasFields && <SchemaNeeded project={project} />}<NextSteps project={project} rows={rows} open={0} /></>;
+  return <>{!hasFields && <SchemaNeeded project={project} link={false} />}<NextSteps project={project} rows={rows} open={0} /></>;
 }

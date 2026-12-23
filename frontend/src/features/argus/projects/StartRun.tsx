@@ -6,6 +6,7 @@ import { missingCompanies, missingSchema, projectApi, projectHref, projectKeys, 
 import { queryKeys } from "../../../lib/queryClient";
 import { dollars } from "../../../lib/runReview";
 import type { Project, RunPlan } from "../../../types";
+import { usePhone } from "./Missing";
 import { useCanEdit } from "./useCanEdit";
 
 type Scope = "new" | "all" | "failed";
@@ -85,11 +86,12 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
 /** `Start a run` with its dialog; while something is missing the button is off and a link says what. */
 export function StartRun({ project }: { project: Project }) {
   const [open, setOpen] = useState(false);
+  const phone = usePhone();
   if (!useCanEdit()) return null;
   const missing = missingCompanies(project) ? "Choose companies first." : missingSchema(project) ? "Copy a schema first." : null;
   return (
     <div className="aprj-start">
-      {missing && <a href={projectHref(project.project_id, "setup")}>{missing}</a>}
+      {missing && (phone ? <span className="muted">{missing}</span> : <a href={projectHref(project.project_id, "setup")}>{missing}</a>)}
       <button type="button" className="primary-button" disabled={!!missing} onClick={() => setOpen(true)}>Start a run</button>
       {open && <StartRunDialog project={project} onClose={() => setOpen(false)} />}
     </div>

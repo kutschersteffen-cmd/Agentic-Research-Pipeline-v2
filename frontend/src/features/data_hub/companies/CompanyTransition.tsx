@@ -45,7 +45,7 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
       <div className="scroll-box scroll-groups">{pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
-          <table className="co-table">
+          <table className="co-table phone-rows">
             <caption className="visually-hidden">{title(p)} indicators</caption>
             <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Walk/talk</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
             <tbody>
@@ -55,10 +55,10 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
                 return (
                   <tr key={r.id} onClick={open}>
                     <td><button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); open(); }}>{r.question || r.identifier || r.id}</button></td>
-                    <td className="mono">{answerText(r.answer)}</td>
-                    <td>{r.classification ?? "—"}</td>
-                    <td className="mono">{answerText((r as { score?: unknown }).score)}</td>
-                    <td className="mono">{cited?.page ? `p. ${cited.page}` : "—"}</td>
+                    <td className="mono" data-label="Value">{answerText(r.answer)}</td>
+                    <td data-label="Walk/talk">{r.classification ?? "—"}</td>
+                    <td className="mono" data-label="Score">{answerText((r as { score?: unknown }).score)}</td>
+                    <td className="mono" data-label="Source">{cited?.page ? `p. ${cited.page}` : "—"}</td>
                   </tr>
                 );
               })}
@@ -77,16 +77,16 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   if (!matrix.data || rows.length === 0) return <p className={matrix.isPending ? "muted loading" : "muted"}>{matrix.isPending ? "Loading…" : "No sector barriers for this sector."}</p>;
   const regions = matrix.data.regions;
   return (
-    <div className="co-scroll"><table className="co-table">
+    <div className="co-scroll"><table className="co-table phone-rows">
       <caption className="visually-hidden">Sector barriers</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Pillar</th>{regions.map((r) => <th key={r} scope="col">{r}</th>)}<th scope="col">Status</th></tr></thead>
       <tbody>
         {rows.map((c) => (
           <tr key={c.code}>
             <td>{c.criterion}</td>
-            <td>{c.category}</td>
-            {regions.map((r) => <td key={r} className="mono">{matrix.data.cells[c.code]?.[r]?.rating ?? "—"}</td>)}
-            <td>{c.status}</td>
+            <td data-label="Pillar">{c.category}</td>
+            {regions.map((r) => <td key={r} className="mono" data-label={r}>{matrix.data.cells[c.code]?.[r]?.rating ?? "—"}</td>)}
+            <td data-label="Status">{c.status}</td>
           </tr>
         ))}
       </tbody>

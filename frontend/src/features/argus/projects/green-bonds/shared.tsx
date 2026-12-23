@@ -37,8 +37,8 @@ export function UseWords({ uses }: { uses: Use[] }) {
   return <span className="gbo-words">{uses.map((u) => <span key={u.id}><i data-use={u.id} aria-hidden="true" />{u.label} <span className="mono">{percent(u.share)}</span></span>)}</span>;
 }
 
-/** What the project lacks before it can show the use of proceeds: the preset's release, then the project's own copy of it. */
-export function SchemaNeeded({ project }: { project: Project }) {
+/** What the project lacks before it can show the use of proceeds: the preset's release, then the project's own copy of it. `link`: off where the page already links to Setup. */
+export function SchemaNeeded({ project, link = true }: { project: Project; link?: boolean }) {
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const preset = usePresetState();
@@ -48,7 +48,7 @@ export function SchemaNeeded({ project }: { project: Project }) {
   });
   return (
     <div className="gbo-needed">
-      <p>Copy the schema Green bond report to see the use of proceeds. {preset?.released && canEdit && <a href={projectHref(project.project_id, "setup")}>Open Setup</a>}</p>
+      <p>Copy the schema Green bond report to see the use of proceeds. {link && preset?.released && canEdit && <a href={projectHref(project.project_id, "setup")}>Open Setup</a>}</p>
       {preset && !preset.released && (
         <p>
           <span className="aprj-need">The schema Green bond report is not released yet.</span>{" "}

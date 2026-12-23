@@ -6,6 +6,7 @@ import { cellText } from "../lib/argusLedger";
 import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings } from "../lib/appSettings";
 import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
+import { lacking, Missing } from "../features/argus/projects/Missing";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { useListSearch } from "../lib/useListSearch";
 import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
@@ -224,12 +225,12 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   useEffect(() => { if (status === "done") resultRef.current?.scrollIntoView?.({ block: "start" }); }, [status]);
   const toggle = (c: string) => setChosen((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
 
+  const lack = lacking(project);
+  if (lack) return <div className="aprj-body"><Missing project={project} what={lack} /></div>;
   return (
     <div className="aprj-body">
-      {!project.schema_ref && <p className="scr-empty"><a href={projectHref(project.project_id, "setup")}>This project has no schema yet. Copy one first.</a></p>}
       <section aria-labelledby="aprj-wb-companies">
         <h2 id="aprj-wb-companies" className="aprj-sub">Companies for the dry run</h2>
-        {project.universe.length === 0 && <p className="muted">No companies yet. Choose them in <a href={projectHref(id, "setup")}>Setup</a>.</p>}
         {companies.length > 0 && <PickChips label="Companies for the dry run" items={companies} picked={chosen} disabled={!canEdit || working} onToggle={toggle} />}
         <p className="muted" role="status">{countOk ? `${chosen.length} chosen.` : `Choose ${MIN} to ${MAX} companies.`}</p>
       </section>

@@ -144,9 +144,10 @@ describe("the Calibration page", () => {
     expect(screen.queryByRole("button", { name: "Run analysis" })).toBeNull();
   });
 
-  it("without a schema the page says to copy one", async () => {
+  it("without a schema the page says so and links to Setup", async () => {
     mount(world({ current: project({ schema_ref: null }) }));
-    expect(await screen.findByText("This project has no schema yet. Copy one first.")).toBeTruthy();
+    expect(await screen.findByText(/This project has no schema yet\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Setup" })).toBeTruthy();
   });
 
   it("argus-project-screens AC-30: the tabs in their order", async () => {

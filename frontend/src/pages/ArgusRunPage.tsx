@@ -30,6 +30,7 @@ const EXCLUDED_WHY: Partial<Record<string, string>> = {
 type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
 /** Companies a page shows: a run page asks for these rows only, never the whole run. */
+const MANY_FIELDS = 8; // more columns than a screen shows get a search
 const PAGE_SIZE = 50;
 /** What a reviewer's decision on a value is called next to it. */
 const REVIEW_MARK: Record<string, string> = { approve: "approved", correct: "corrected", edit: "corrected", reject: "rejected" };
@@ -94,6 +95,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: live ? POLL_MS : false });
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
   const [page, setPage] = useState(0);
+  const [fieldSearch, setFieldSearch] = useState("");
   // undefined: nothing clicked yet, so the first cited value shows (Steffen 2026-12-15: the results page always shows the source); null: closed
   const [picked, setPicked] = useState<Picked | null | undefined>(undefined);
   const [openCompany, setOpenCompany] = useState<string | null>(null); // whose facts by object show below the grid
@@ -148,7 +150,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   }, [results.data, summary.data]);
   const { records, fields } = grid;
   const objectFields = summary.data?.object_fields ?? {};
-  const columns = fields.filter(([id]) => !(id in objectFields));
+  const allColumns = fields.filter(([id]) => !(id in objectFields));
+  const wanted = fieldSearch.trim().toLowerCase();
+  const columns = wanted ? allColumns.filter(([, name]) => name.toLowerCase().includes(wanted)) : allColumns;
   const hasObjects = (r: ExtractionRecord) => r.fields.some((f) => f.field_id in objectFields && f.value_state !== "not_applicable");
   const openRecord = records.find((r) => r.company_id === openCompany && hasObjects(r));
   const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
@@ -214,6 +218,12 @@ export function ArgusRunPage({ runId }: { runId: string }) {
           <div role="group" aria-label="Show" className="show-chips">
             {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
           </div>
+          {allColumns.length > MANY_FIELDS && (
+            <div className="list-search">
+              <input type="search" aria-label="Find a field" placeholder="Find a field" value={fieldSearch} onChange={(e) => setFieldSearch(e.target.value)} />
+              <span className="muted" role="status">{wanted ? `${columns.length} of ${allColumns.length} fields` : `${allColumns.length} fields, scroll sideways`}</span>
+            </div>
+          )}
           <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0}>
             <table className="plain-table run-grid">
               <thead>
