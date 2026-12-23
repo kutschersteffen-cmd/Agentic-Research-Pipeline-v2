@@ -214,6 +214,17 @@ describe("New state", () => {
     expect(screen.getAllByText(/^Security/).map((e) => e.textContent)).toEqual(["Security 12 has no company"]);
   });
 
+  it("shows what a state brings, also when it is only a dataset from Argus", async () => {
+    hub.in_use = { ...START, as_of: null };
+    hub.new = state({ name: "New state", as_of: null, loads: [load({ feed: "dataset", name: "ESG", as_of: "2025-12-31", file_name: null, detail: "Version 1" })] });
+    open();
+    const row = (await screen.findByRole("link", { name: "ESG" })).closest("tr")!;
+    expect(row.textContent).toContain("Argus, version 1");
+    expect(screen.getByText("Everyone else keeps seeing the data in use until it is released.")).toBeTruthy();
+    const [figure] = await screen.findAllByText("Data as of");
+    expect(figure.parentElement!.textContent).toMatch(/31 Oct 2026.*no change/);
+  });
+
   it("names no single date before when the portfolios had several", async () => {
     const [one, two] = COMPARISON.portfolios;
     COMPARISON.portfolios = [one, { ...two, as_of_before: "2026-11-12" }];

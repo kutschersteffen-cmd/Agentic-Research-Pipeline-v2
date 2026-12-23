@@ -3,6 +3,7 @@ import { when } from "../../../lib/runs";
 import { useHubAccess } from "./access";
 import { refusalOf, release, retry, sendBack, takeBack, useStep, type HubState } from "./api";
 import { dayText } from "./format";
+import { LoadedData } from "./LoadedData";
 import { ReasonPanel } from "./ReasonPanel";
 import { StateComparison } from "./StateComparison";
 
@@ -53,6 +54,7 @@ export function WaitingState({ state, next }: { state: HubState; next: HubState 
         ? <p className="muted">{`${next.name} already collects the next files. It can be sent once this one is released or taken back.`}</p>
         : <p className="muted">New files are collected for the next state until then.</p>}
       <StateComparison state={state} preview />
+      <LoadedData loads={state.loads} />
       {returning && (
         <ReasonPanel title="Send back" explanation={`The state goes back to ${state.prepared_by ?? "the person who sent it"}, who can correct it and send it again.`} action="Send back"
           onSend={(reason) => sendBack(id, reason)} onClose={() => setReturning(false)} />

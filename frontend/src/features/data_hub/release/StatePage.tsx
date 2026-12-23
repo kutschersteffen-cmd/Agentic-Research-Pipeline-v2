@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { dateText, when } from "../../../lib/runs";
-import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
-import { formatCount } from "../portfolios/format";
 import { useHubAccess } from "./access";
 import { approveGoingBack, askToGoBack, compareQuery, neverGoesBack, refusalOf, refuseGoingBack, stateQuery, statesQuery, useStep, withdrawGoingBack, type HubState } from "./api";
 import { dayText } from "./format";
-import { HubPage, NotRead, Section } from "./parts";
+import { LoadedData } from "./LoadedData";
+import { HubPage, NotRead } from "./parts";
 import { ReasonPanel } from "./ReasonPanel";
 import { StateComparison, datesBefore } from "./StateComparison";
 
@@ -48,7 +47,7 @@ function State({ state }: { state: HubState }) {
       </div>
       {inUse && state.going_back && <GoingBack state={state} request={state.going_back} before={before} />}
       <StateComparison state={state} />
-      {state.loads.length > 0 && <Loads loads={state.loads} />}
+      <LoadedData loads={state.loads} />
       {asking && (
         <ReasonPanel title={`Go back to ${before}`} action="Ask to go back" onClose={() => setAsking(false)} onSend={(reason) => askToGoBack(state.state_id, reason)}
           explanation={`Portfolios and Companies show ${before} again once an approver agrees. ${state.name} becomes the new state, so it can be corrected and released again.`} />
@@ -82,30 +81,5 @@ function GoingBack({ state, request, before }: { state: HubState; request: S["Re
       {inTheWay && <p className="error-text" role="alert">{impossible ? "Going back is not possible any more. Load the right files and release them as a new state." : <>{inTheWay} {state.error && <a href="#/securityMaster">Open the changes</a>}</>}</p>}
       {refusing && <ReasonPanel title="Refuse to go back" explanation={`${state.name} stays in use.`} action="Refuse" onSend={(reason) => refuseGoingBack(state.state_id, reason)} onClose={() => setRefusing(false)} />}
     </div>
-  );
-}
-
-function Loads({ loads }: { loads: S["HubLoad"][] }) {
-  const { shown, search } = useListSearch(loads, (load) => `${load.name} ${load.file_name ?? ""}`, "Search files");
-  return (
-    <Section title="Files">
-      {search}
-      <div className="table-wrap">
-        <table className="data-table pf-table pf-figures">
-          <thead><tr><th>Data</th><th>As of</th><th>File</th><th className="r">Rows</th><th>Loaded by</th></tr></thead>
-          <tbody>
-            {shown.map((load) => (
-              <tr key={load.load_id}>
-                <td><a href={`#/feeds/loads/${encodeURIComponent(load.load_id)}`}>{load.name}</a></td>
-                <td>{load.as_of ? dayText(load.as_of) : "–"}</td>
-                <td>{load.file_name ?? "–"}</td>
-                <td className="r">{formatCount(load.rows)}</td>
-                <td>{load.loaded_by ?? "–"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Section>
   );
 }

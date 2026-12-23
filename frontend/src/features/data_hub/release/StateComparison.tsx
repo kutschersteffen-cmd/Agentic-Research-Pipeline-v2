@@ -21,7 +21,9 @@ export function StateComparison({ state, preview = false }: { state: HubState; p
     <>
       <KeyFigures
         figures={[
-          { label: "Data as of", value: dayText(state.as_of), note: before && (otherDates.length ? "was on several dates" : `was ${dayText(before)}`) },
+          state.as_of
+            ? { label: "Data as of", value: dayText(state.as_of), note: before && (otherDates.length ? "was on several dates" : `was ${dayText(before)}`) }
+            : { label: "Data as of", value: otherDates.length ? "several dates" : dayText(before), note: before && "no change" },
           { label: "Positions", value: formatCount(positions.now), note: difference(positions) },
           { label: "Companies held", value: formatCount(companies.now), note: difference(companies) },
           { label: "With ESG data", value: formatCount(esg_companies.now), note: difference(esg_companies) },

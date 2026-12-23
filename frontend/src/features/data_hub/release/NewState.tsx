@@ -5,6 +5,7 @@ import type { S } from "../../../types";
 import { useHubAccess } from "./access";
 import { overviewQuery, type HubState } from "./api";
 import { dayText } from "./format";
+import { LoadedData } from "./LoadedData";
 import { NotRead } from "./parts";
 import { SendPanel } from "./SendPanel";
 import { StateComparison } from "./StateComparison";
@@ -58,7 +59,7 @@ function CollectingState({ state, inUse, stops }: { state: HubState; inUse: HubS
       <div className="dr-status">
         <div>
           <h2>{state.name}</h2>
-          <p>{inUse ? `Everyone else keeps seeing ${dayText(inUse.as_of)} until it is released.` : "Nobody else sees it until it is released."}</p>
+          <p>{inUse ? `Everyone else keeps seeing ${inUse.as_of ? dayText(inUse.as_of) : "the data in use"} until it is released.` : "Nobody else sees it until it is released."}</p>
           <GoingBackNote inUse={inUse} />
         </div>
         {mayPrepare && (
@@ -69,6 +70,7 @@ function CollectingState({ state, inUse, stops }: { state: HubState; inUse: HubS
       </div>
       {stops.length > 0 && <StopPoints points={stops} state={state} mayPrepare={mayPrepare} />}
       <StateComparison state={state} preview />
+      <LoadedData loads={state.loads} />
       {sending && !blocked && <SendPanel state={state} onClose={() => setSending(false)} />}
     </>
   );
