@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PANEL_DOCKED, useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { dayMonth } from "../../../lib/issuer360";
+import { useMe } from "../../../lib/reviewer";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
 import { useLedgerTab, useStewardshipPage } from "./companyQueries";
 import { Details } from "./Details";
+import { ExportStewardship } from "./ExportStewardship";
 import { ownMeetings, contactPath, dueText, kindText, SENT_TEXT, summaryOf, titleOf, type Contact, type Engagement, type Page } from "./stewardshipPage";
 import type { Meeting } from "./companyStewardship";
 import "./companyStewardship.css";
@@ -92,15 +94,23 @@ function ContactDetails({ contact: c, engagement: e }: { contact: Contact; engag
   );
 }
 
-function Loaded({ companyRef, name, page, meetings, contactId }: { companyRef: string; name: string; page: Page; meetings: Meeting[]; contactId: string }) {
+function Loaded({ companyRef, companyId, name, page, meetings, contactId }: { companyRef: string; companyId: string; name: string; page: Page; meetings: Meeting[]; contactId: string }) {
   const at = page.contacts.findIndex((c) => c.contact_id === contactId);
   const contact: Contact | undefined = page.contacts[at];
   const engagement = page.engagements.find((e) => e.engagement_id === contact?.engagement_id);
-  const selection = useMemo<PanelSelection | null>(
-    () => contact && engagement ? { title: "Details", detail: name, tabs: {}, panes: [{ id: "contact", label: "Details", content: <ContactDetails contact={contact} engagement={engagement} /> }] } : null,
-    [contact, engagement, name]);
+  const [exported, setExported] = useState<string>(); // the contact whose export is open
+  const exporting = !!contact && exported === contact.contact_id;
+  const selection = useMemo<PanelSelection | null>(() => {
+    if (!contact || !engagement) return null;
+    if (!exporting) return { title: "Details", detail: name, tabs: {}, panes: [{ id: "contact", label: "Details", content: <ContactDetails contact={contact} engagement={engagement} /> }] };
+    const done = () => setExported(undefined);
+    const content = <ExportStewardship companyId={companyId} name={name} contact={{ id: contact.contact_id, date: contact.date }} onCancel={done} />;
+    return { title: "Export", detail: name, tabs: {}, clearOnEscape: done, panes: [{ id: "export", label: "File", content }] };
+  }, [contact, engagement, exporting, companyId, name]);
   useContextSelection(selection);
   const showPanel = useShowPanel();
+  const me = useMe();
+  const mayAct = !!me && me.role !== "viewer";
   const shownId = selection && contactId;
   const openPanel = useRef(showPanel);
   openPanel.current = showPanel;
@@ -113,7 +123,7 @@ function Loaded({ companyRef, name, page, meetings, contactId }: { companyRef: s
   const summary = summaryOf(contact);
   return (
     <div className="cs-page">
-      <div className="st-head st-contact-nav">{back}<div className="scr-actions">{go("Earlier", page.contacts[at + 1])}{go("Later", page.contacts[at - 1])}</div></div>
+      <div className="st-head st-contact-nav">{back}<div className="scr-actions">{mayAct && <button type="button" className="secondary" aria-pressed={exporting} onClick={() => { setExported(contact.contact_id); showPanel(); }}>Export</button>}{go("Earlier", page.contacts[at + 1])}{go("Later", page.contacts[at - 1])}</div></div>
       <p className="muted">{[kindText(contact), contact.date && dayMonth(contact.date)].filter(Boolean).join(", ")}</p>
       <h2 className="st-title">{titleOf(contact)}</h2>
       {summary && <p className="st-summary">{summary}</p>}
@@ -139,7 +149,7 @@ export function ContactPage({ companyRef, contactId }: { companyRef: string; con
       <header className="page-bar"><h1>{head?.name ?? "Company"}</h1></header>
       {error ? <p className="error-text" role="alert">{error.message}</p>
         : !head || !page.data || !meetings.data ? <p className="muted" role="status">Loading…</p>
-        : <Loaded companyRef={companyRef} name={head.name} page={page.data} meetings={meetings.data} contactId={contactId} />}
+        : <Loaded companyRef={companyRef} companyId={head.id} name={head.name} page={page.data} meetings={meetings.data} contactId={contactId} />}
     </div>
   );
 }
