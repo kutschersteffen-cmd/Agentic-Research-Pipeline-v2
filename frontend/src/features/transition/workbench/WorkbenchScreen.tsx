@@ -13,7 +13,7 @@ import { SchemaWindow } from "./SchemaWindow";
 import { draftKey, draftRow, HOME, matching, schemaRow } from "./tables";
 import "./workbench.css";
 
-/** `#/transition/workbench[/<schema id>[/versions]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
+/** `#/transition/workbench[/<schema id>[/versions|/rules]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
  * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
 export function WorkbenchScreen({ params: [address, part] }: { params: string[] }) {
   const me = useMe();

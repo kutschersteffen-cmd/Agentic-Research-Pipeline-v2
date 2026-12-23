@@ -7,6 +7,8 @@ const OPS = [">=", "<=", ">", "<", "="] as const;
 const KINDS: FieldRule["kind"][] = ["requires", "threshold", "series", "label", "computed"];
 const TRENDS = [["none", "No trend"], ["down", "Falling"], ["up", "Rising"]] as const;
 type Option = [RuleScalar, string];
+/** A needed field without a value: any answer it has will do. */
+const ANY = "Any answer";
 
 /** A rule of `kind` with its inputs still empty; numbers start as NaN, which the editor shows as an empty box. */
 export function blankRule(kind: FieldRule["kind"], rule_id: string, when: RuleScalar | null = null): FieldRule {
@@ -90,11 +92,11 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
       <div className="inline-fields">
         <FieldSelect label="Needs field" value={rule.field} options={others()} onChange={(field) => set({ field, equals: valuesOf(byId(field))[0]?.[0] ?? "" })} />
         {choices.length ? (
-          <ValueSelect label="To be" value={rule.equals} options={choices} onChange={(v) => set({ equals: v ?? "" })} />
+          <ValueSelect label="To be" value={rule.equals} options={choices} none={rule.equals == null ? ANY : undefined} onChange={(v) => set({ equals: v })} />
         ) : other && NUMERIC.includes(other.data_type) ? (
-          <input type="number" aria-label="To be" value={num(rule.equals as number)} onChange={(e) => set({ equals: e.target.valueAsNumber })} />
+          <input type="number" aria-label="To be" placeholder={ANY} value={num(rule.equals as number)} onChange={(e) => set({ equals: e.target.valueAsNumber })} />
         ) : (
-          <input aria-label="To be" value={String(rule.equals)} onChange={(e) => set({ equals: e.target.value })} />
+          <input aria-label="To be" placeholder={ANY} value={String(rule.equals ?? "")} onChange={(e) => set({ equals: e.target.value })} />
         )}
       </div>
     );
