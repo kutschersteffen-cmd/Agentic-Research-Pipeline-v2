@@ -754,6 +754,8 @@ class LocalFileDocumentSource(DocumentSource):
     This is the convention used both by manual user uploads and by the
     discovery crawler's downloader, so anything the crawler finds is
     immediately visible to the extraction pipeline with no extra wiring.
+    A company without a folder of its own id is read from the folder its stored
+    reports are in, and its documents keep that folder's id.
     """
 
     name = "local_files"
@@ -922,9 +924,17 @@ class LocalFileDocumentSource(DocumentSource):
                 append_intake(self.documents_dir, file_path, key, result)
         return accepted
 
+    def _folders(self, company_id: str) -> list[Path]:
+        """Blocking: the company's own folder, else the ones its stored reports are in under another id of it."""
+        own = self.documents_dir / safe_id(company_id, label="company_id")
+        if own.exists() or self._content_store is None:
+            return [own] if own.exists() else []
+        kept_under = [self.documents_dir / safe_id(key, label="company_id") for key in self._content_store.folders_of(company_id)]
+        return [folder for folder in kept_under if folder.exists()]
+
     async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
         try:
-            company_dir = self.documents_dir / safe_id(company.company_id, label="company_id")
+            company_dirs = await asyncio.to_thread(self._folders, company.company_id)
         except UnsafeIdentifierError:
             # A malformed company_id (e.g. containing "..") has no local
             # documents by definition -- fail this one company closed
@@ -932,11 +942,9 @@ class LocalFileDocumentSource(DocumentSource):
             # abort the whole batch over one bad universe row.
             logger.warning("Rejected unsafe company_id in local document fetch: %r", company.company_id)
             return []
-        if not company_dir.exists():
-            return []
         wanted = set(doc_types) if doc_types else None
         file_entries: list[tuple[Path, DocType]] = []
-        for doc_type_dir in sorted(company_dir.iterdir()):
+        for doc_type_dir in sorted(d for company_dir in company_dirs for d in company_dir.iterdir()):
             if not doc_type_dir.is_dir():
                 continue
             try:
@@ -950,10 +958,11 @@ class LocalFileDocumentSource(DocumentSource):
                     file_entries.append((file_path, doc_type))
 
         async def _fetch_one(file_path: Path, doc_type: DocType) -> tuple[Path, DocType, SourceDocument] | None:
+            filed_under = file_path.parent.parent.name
             async with self._parse_sem:
                 try:
                     extra = await asyncio.to_thread(
-                        self._parse_and_identify, file_path, company.company_id, doc_type
+                        self._parse_and_identify, file_path, filed_under, doc_type
                     )
                 except Exception as exc:  # noqa: BLE001 - isolate one bad file from the whole fetch
                     logger.warning("Failed to parse %s: %s", file_path, exc)
@@ -966,7 +975,7 @@ class LocalFileDocumentSource(DocumentSource):
             doc = SourceDocument(
                 language=language,
                 decimal=decimal_for(language),
-                company_id=company.company_id,
+                company_id=filed_under,
                 doc_type=doc_type,
                 title=file_path.name,
                 local_path=str(file_path),
