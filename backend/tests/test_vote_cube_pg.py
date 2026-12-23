@@ -12,7 +12,7 @@ from arp.api.routers.stewardship_voting_stats import Cube
 from arp.db.models import Company
 from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
-from arp.domains.stewardiq import vote_dashboards
+from arp.domains.stewardiq import vote_cube, vote_dashboards, vote_index
 from tests.test_vote_lines_pg import PAY, filed, own  # noqa: F401  (fixtures)
 from tests.test_vote_stats_pg import BASE, client  # noqa: F401  (fixture)
 
@@ -133,6 +133,35 @@ def test_an_item_voted_against_twice_is_a_repeat(client, own):  # AC-60  # noqa:
 def test_an_item_voted_for_the_next_time_is_no_repeat(client, own):  # AC-125  # noqa: F811
     _john_doe(own, "2025-05-02", against=False)
     assert client.get(f"{BASE}/repeats").json() == {"again": 0, "back": 1, "items": []}
+
+
+def _restart(monkeypatch):
+    """A new server process: nothing in memory."""
+    monkeypatch.setattr(vote_cube, "_kept", vote_index.Kept())
+
+
+def test_a_restarted_server_reads_the_stored_file(client, own, monkeypatch):  # noqa: F811
+    _john_doe(own, "2023-05-02", against=True)
+    before = client.get(f"{BASE}/cube"), client.get(f"{BASE}/repeats").json()
+    _restart(monkeypatch)
+    with monkeypatch.context() as m:
+        m.setattr(vote_cube, "_build", lambda *_: pytest.fail("made again"))
+        after = client.get(f"{BASE}/cube"), client.get(f"{BASE}/repeats").json()
+    assert (after[0].content, after[0].headers["etag"], after[1]) == (before[0].content, before[0].headers["etag"], before[1])
+
+
+@pytest.mark.parametrize("changed", ["votes", "code"])
+def test_a_stored_file_of_other_votes_or_older_code_is_made_again(client, own, monkeypatch, changed):  # noqa: F811
+    client.get(f"{BASE}/cube")
+    _restart(monkeypatch)
+    if changed == "votes":
+        _john_doe(own, "2023-05-02", against=True)
+    else:
+        monkeypatch.setattr(vote_cube, "_CODE", "older")
+    made = []
+    build = vote_cube._build
+    monkeypatch.setattr(vote_cube, "_build", lambda *a: made.append(1) or build(*a))
+    assert len(_cube(client)["meetings"]) == (4 if changed == "votes" else 3) and made == [1]
 
 
 def test_a_layout_keeps_page_kind_and_size(client):  # AC-72, AC-76, AC-100  # noqa: F811

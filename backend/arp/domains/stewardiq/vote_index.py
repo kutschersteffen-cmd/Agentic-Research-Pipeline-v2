@@ -45,7 +45,7 @@ def stamp(session: Session) -> str:
     return hashlib.sha256(f"{rows}{_RULES}".encode()).hexdigest()[:32]
 
 
-def _read_labels(session: Session, _stamp: str) -> dict[str, Labels]:
+def _read_labels(session: Session) -> dict[str, Labels]:
     item, decision = VoteItemModel, VoteDecisionModel
     against = select(decision.item_id, func.bool_or(func.coalesce(decision.against_management, False)).label("against")).group_by(decision.item_id).subquery()
     latest = select(decision.item_id, decision.rationale).ext(distinct_on(decision.item_id)).order_by(decision.item_id, decision.decision_id.desc()).subquery()
@@ -62,27 +62,26 @@ def _read_labels(session: Session, _stamp: str) -> dict[str, Labels]:
 
 
 class Kept(Generic[T]):
-    """What `build(session, stamp)` makes of the stored votes, kept until the stamp changes."""
+    """What was made of the stored votes, kept until the stamp changes."""
 
-    def __init__(self, build: Callable[[Session, str], T]) -> None:
-        self._build = build
+    def __init__(self) -> None:
         self._lock = Lock()
         self._kept: tuple[str, T] | None = None
 
-    def get(self, session: Session) -> T:
+    def get(self, session: Session, make: Callable[[str], T]) -> T:
         now = stamp(session)
         with self._lock:  # the first request after a load computes, the others wait for it
             if self._kept is None or self._kept[0] != now:
-                self._kept = (now, self._build(session, now))
+                self._kept = (now, make(now))
             return self._kept[1]
 
 
-_labels = Kept(_read_labels)
+_labels: Kept[dict[str, Labels]] = Kept()
 
 
 def labels(session: Session) -> dict[str, Labels]:
     """The labels of every item, by item id."""
-    return _labels.get(session)
+    return _labels.get(session, lambda _stamp: _read_labels(session))
 
 
 def matching_items(
