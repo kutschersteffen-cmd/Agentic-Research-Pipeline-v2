@@ -1,14 +1,15 @@
 // Dates, arrows and links on the Data Hub pages and in the engagement panel read as on every other page: "1 Dec 2026", "Fix →".
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { EngagementIssuePanel } from "../src/components/EngagementIssuePanel";
 import { DataLibrary } from "../src/pages/DataLibrary";
 import { Feeds } from "../src/pages/Feeds";
 import { Issues } from "../src/pages/Issues";
 import { SecurityMaster } from "../src/pages/SecurityMaster";
-import { PortfolioPaneProvider } from "../src/context/PortfolioPaneContext";
-import { HoldingsIntake } from "../src/pages/portfolio-monitoring/HoldingsIntake";
+import { LoadHoldingsPage } from "../src/features/data_hub/portfolios/LoadHoldingsPage";
+import { createQueryClient } from "../src/lib/queryClient";
 
 const AT = "2026-12-01T12:00:00Z";
 const stub = (method: keyof typeof api, value: unknown) => vi.spyOn(api, method as never).mockResolvedValue(value as never);
@@ -56,11 +57,11 @@ describe("dates and links on the Data Hub pages", () => {
     expect((await screen.findByText(/^Last load/)).textContent).toMatch(/^Last load 1 Dec 2026, \d\d:\d\d: loaded, 2 issuers$/);
   });
 
-  it("Holdings Intake: a holder's last pull", async () => {
+  it("Load holdings: a holder's last pull", async () => {
     stub("listHolders", { holders: [{ kind: "portfolio", holder_id: "dax", name: "DAX", source: "api", as_of: "2026-11-30", age_days: 3, last_pull_at: AT, stale: false, last_error: null }] });
     stub("monthlyRunStatus", null);
-    stub("listPortfolios", { portfolios: [] });
-    render(<PortfolioPaneProvider><HoldingsIntake /></PortfolioPaneProvider>);
+    stub("listPortfolios", []);
+    render(<QueryClientProvider client={createQueryClient()}><LoadHoldingsPage /></QueryClientProvider>);
     const row = (await screen.findByRole("cell", { name: "DAX" })).closest("tr")!;
     expect(within(row).getByText(/^1 Dec 2026, \d\d:\d\d$/)).toBeTruthy();
   });
