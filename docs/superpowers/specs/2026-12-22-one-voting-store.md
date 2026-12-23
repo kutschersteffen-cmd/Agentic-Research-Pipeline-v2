@@ -241,6 +241,33 @@ Must not change: AC-9, AC-37, AC-38, AC-39.
 
 In AC-11..AC-24 and AC-41, `/votes...` means `/api/stewardship/voting/votes...`.
 
+## Amendment 23 December 2026: the index fund's filing is a benchmark only
+
+The owner decided on 23 December: the filed votes of the index fund (`npx_urth_demo`) stay, only as a benchmark. Our own
+figures, reports and research use our own votes (`vds`). `arp stewardship load-npx` stays.
+
+- **Research** (facts, recommendations, sign-off) belongs to our own meeting. `arp voting load-demo` attaches facts to the
+  `vds` meeting of the ISIN and day, and to another source's meeting only when there is no `vds` one. Provider files too.
+- **Proxy Desk lists** (`GET /meetings`, meetings to load research for) leave out filed meetings once any `vds` meeting is
+  stored, except filed meetings that still carry research in `GET /meetings`.
+- **Backtests over seasons** evaluate only our own meetings once both sources are stored.
+- **Compared with the index fund** (`npx` in the season backtest and the shadow comparison, `fund` in the policy
+  comparison): for an item of our own meeting, the vote on the item of the same name at the filed meeting of the same ISIN
+  and day. No such meeting, two of them, or a name that is not unique: the item is not compared.
+- **Previous meeting** in an item's dossier: our own, never the filed one, when the item is at a meeting of ours.
+- Where only the index fund voted, Ask and the company page's meeting list still show its votes, labelled as the fund's.
+- The voting season report, company brief, company report, fact sheet, issuer dossier and company ledger follow in the PRs
+  of the app check (#1020 and the next one).
+
+| ID | Given | When | Then | Check |
+|---|---|---|---|---|
+| AC-43 | A `vds` and an `npx_urth_demo` meeting with ISIN I on day D | `arp voting load-demo` with a fact for I and D | The fact is on the `vds` meeting; the filed one has none | holdout |
+| AC-44 | Only the `npx_urth_demo` meeting | Same | The fact is on the filed meeting | holdout |
+| AC-45 | As AC-43, no research | `GET /meetings?status=all` | Lists the `vds` meeting, not the filed one; without any `vds` meeting it lists the filed one | holdout |
+| AC-46 | As AC-43; item "Elect Director Ann Lee" voted `for` in `vds`, "DIRECTOR: Ann Lee" voted `against` in the filing; research on the `vds` meeting | `POST /comparisons` with `against: "fund"` | The item's `vote` is `against`; with `against: "own"` it is `for` | holdout |
+| AC-47 | As AC-46 | `POST /backtests` for the season with `vote_source: "npx"` | `items` counts only the `vds` items; `vs_votes` compares with `against` | holdout |
+| AC-48 | The e2e stack | Proxy Desk, research of Nucor 14 May 2026 | 10 items numbered 1.1 to 1.8, 2 and 3, with our own votes beside the recommendations | evaluator |
+
 ## Open risks
 
 1. Someone loaded VDS data and no longer has the files: slice 5 refuses to upgrade; nothing is lost, but it needs a

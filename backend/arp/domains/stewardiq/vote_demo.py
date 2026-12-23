@@ -5,7 +5,7 @@
 `<dir>/documents/<file>` (an .htm proxy statement); with `company` and `cik` the loader also makes the registry company
 (found by ISIN or CIK, else created) and sets `company_uuid` on the meetings of that ISIN that the facts name.
 `<dir>/facts.json` lists `{isin, meeting_date, file, director_name?, fact_key, value_num | value_bool | value_text, page,
-quote, fiscal_period?, record_date?}`: the meeting is the N-PX `vote_meetings` row of that ISIN and date, the document
+quote, fiscal_period?, record_date?}`: the meeting is our own `vote_meetings` row of that ISIN and date (another source's when we have none), the document
 the `file` of documents.json. A `record_date` sets that of the meeting (entries of one meeting must agree).
 Ids come from the content, so re-running loads nothing twice."""
 
@@ -63,14 +63,14 @@ def _stw_company(s, isin: str) -> str | None:
 
 
 def _meeting(s, isin: str, meeting_date: str) -> str:
-    """The filed meeting of that day; the same meeting among our own votes (`vds`) is a second row and takes no facts."""
+    """Our own meeting (`vds`) of that day, because the research belongs to our own votes; another source's only when we have none."""
     start = datetime.combine(date.fromisoformat(meeting_date), datetime.min.time(), UTC)
-    found = s.scalars(
-        select(VoteMeetingModel.meeting_id).where(
+    rows = s.execute(
+        select(VoteMeetingModel.meeting_id, VoteMeetingModel.source).where(
             VoteMeetingModel.isin == isin, VoteMeetingModel.meeting_date >= start, VoteMeetingModel.meeting_date < start + timedelta(days=1),
-            VoteMeetingModel.source != HOUSE_SOURCE,
         )
     ).all()
+    found = [r.meeting_id for r in rows if r.source == HOUSE_SOURCE] or [r.meeting_id for r in rows]
     if not found:
         raise ClientInputError(f"No meeting for {isin} {meeting_date}")
     if len(found) > 1:
