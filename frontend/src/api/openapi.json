@@ -20866,6 +20866,14 @@
       "title": "Esrs Refs",
       "type": "array"
      },
+     "exclusion_keywords": {
+      "description": "A passage that contains one of these words or phrases is never read for this field.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Exclusion Keywords",
+      "type": "array"
+     },
      "extraction_instructions": {
       "description": "Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.",
       "title": "Extraction Instructions",
@@ -31955,6 +31963,10 @@
       "title": "Companies Without Hits",
       "type": "array"
      },
+     "excluded": {
+      "title": "Excluded",
+      "type": "integer"
+     },
      "samples": {
       "items": {
        "$ref": "#/components/schemas/HitSample"
@@ -31965,6 +31977,7 @@
     },
     "required": [
      "chunks",
+     "excluded",
      "companies_with_hits",
      "companies_without_hits",
      "samples"
@@ -31990,6 +32003,16 @@
        "type": "string"
       },
       "title": "Doc Types",
+      "type": "array"
+     },
+     "exclude": {
+      "default": [],
+      "description": "Passages containing one of these are left out.",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 40,
+      "title": "Exclude",
       "type": "array"
      },
      "keywords": {

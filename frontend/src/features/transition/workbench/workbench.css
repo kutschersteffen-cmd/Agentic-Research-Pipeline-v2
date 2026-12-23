@@ -66,6 +66,8 @@
 .swb-form textarea { display: block; padding: 6px 10px; line-height: 21px; resize: vertical; }
 .swb-form-row { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 0.9fr); gap: 10px; }
 .swb-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.swb-keywords { display: grid; align-content: start; gap: 12px; }
+.swb-keywords > p { margin: -6px 0 0; }
 .swb-form [data-missing] :is(input, select, textarea) { border-color: var(--arp-red); }
 .swb-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin: 0; padding: 0; border: 0; }
 .swb-types legend { padding: 0; }

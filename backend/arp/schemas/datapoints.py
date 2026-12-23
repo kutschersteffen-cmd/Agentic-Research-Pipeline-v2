@@ -171,6 +171,9 @@ class FieldDefinition(BaseModel):
     graph_keywords: list[str] = Field(
         default_factory=list, description="The seed keywords that came from the theme graph (each is also in seed_keywords)."
     )
+    exclusion_keywords: list[str] = Field(
+        default_factory=list, description="A passage that contains one of these words or phrases is never read for this field."
+    )
     search_queries: list[str] = Field(
         default_factory=list, description="Declarative multi-query strings fused via RRF during evidence retrieval."
     )
@@ -208,10 +211,20 @@ class FieldDefinition(BaseModel):
         default=None, description="The id this field had in the schema first copied (bundled or not); empty outside a project copy."
     )
 
+    @property
+    def model_instructions(self) -> str:
+        """The extraction instructions as every model call reads them, with the words that rule a passage out."""
+        if not self.exclusion_keywords:
+            return self.extraction_instructions
+        return (f"{self.extraction_instructions}\nNever take the value from a sentence or table row that contains: "
+                f"{'; '.join(self.exclusion_keywords)}.")
+
     @model_serializer(mode="wrap")
     def _omit_unset_keys(self, handler):
         # unset keys stay out of the dump, so stored field definitions keep their content hash
         out = handler(self)
+        if not self.exclusion_keywords:
+            out.pop("exclusion_keywords", None)
         if not self.source_refs:
             out.pop("source_refs", None)
         if self.computed_from is None:
@@ -403,7 +416,7 @@ class ExtractedField(BaseModel):
         default=None, description="Which extractor/verifier model+prompt version produced this field."
     )
     value_state: ValueState = ValueState.NOT_FOUND
-    not_found_reason: Literal["no_passage", "passages_silent", "held", "extraction_failed"] | None = None
+    not_found_reason: Literal["no_passage", "all_excluded", "some_excluded", "passages_silent", "held", "extraction_failed"] | None = None
     unit: str | None = Field(default=None, description="The unit as reported.")
     canonical_value: float | None = None
     canonical_unit: str | None = None
