@@ -12,7 +12,7 @@ import { NextSteps, SchemaHead } from "./SchemaHead";
 import { choosable, countOf } from "./tables";
 import { NOTE_ONLY } from "./testTexts";
 import { useArrival } from "./useArrival";
-import { useLeaveQuestion } from "./useLeaveQuestion";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 

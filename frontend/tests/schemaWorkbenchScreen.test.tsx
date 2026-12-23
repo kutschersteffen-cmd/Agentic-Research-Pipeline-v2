@@ -339,8 +339,9 @@ describe("Schema Workbench: the next version of a released schema", () => {
     let allowed: boolean | undefined;
     await waitFor(() => { allowed ??= canLeave(); expect(screen.getByRole("dialog")).toBeTruthy(); });
     expect(allowed).toBe(false);
+    window.location.hash = "#/transition/workbench/sch_s"; // the app puts the old address back
     click("Discard");
-    await waitFor(() => expect(screen.getByTestId("path").textContent).toBe("/transition/workbench/sch_n"));
+    await waitFor(() => expect(window.location.hash).toBe("#/transition/workbench/sch_n"));
     expect(canLeave()).toBe(true);
     window.location.hash = "";
   });

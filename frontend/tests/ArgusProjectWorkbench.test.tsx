@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
+import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import type { DryRun, Project } from "../src/lib/argusProjects";
@@ -13,7 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
 const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
 const NAMES: Record<string, string> = { c1: "Acme", c2: "Beta", c3: "Gamma", c4: "Delta", c5: "Eta", c6: "Zeta" };
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2", "c3", "c4"], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: ["c1", "c2", "c3", "c4"], document_kinds: [], settings: NONE, setup: SETUP, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, rev: 1, ...over });
 const SCHEMA = { schema_id: "esg__s", name: "ESG: Climate", description: "", version: 1, release_flag: true, created_at: "2026-12-21T10:00:00Z", fields: [{ field_id: "f1", name: "Emissions", unit: "t", description: "", type: "number", check_config: { max_value: 100 }, rules: [] }] } as unknown as DataPointSchema;
 const cell = (value: number | null, route: string | null, failed: string[] = []) => ({ value, route, failed_checks: failed });
 const dryRun = (status: DryRun["status"]): DryRun => ({
@@ -38,7 +39,7 @@ function stub(w: World) {
     if (path === "/api/me") return json({ user_id: "u1", role: w.me ?? "analyst", name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [] });
     if (path === "/api/argus/projects/esg") return json(w.current);
-    if (path === "/api/argus/projects/esg/results") return json({ year: 2025, fields: [{ field_id: "f1", name: "Emissions", unit: "t" }], rows: [] });
+    if (path === "/api/argus/projects/esg/results") return json({ year: 2025, fields: [{ field_id: "f1", name: "Emissions", unit: "t" }], rows: Object.entries(NAMES).map(([company_id, name]) => ({ company_id, name, values: {} })) });
     if (path === "/api/extraction/schemas/esg__s") {
       const v = Number(url.searchParams.get("version") ?? 1);
       return json(v === 1 ? SCHEMA : ({ ...SCHEMA, version: v, fields: SCHEMA.fields.map((f) => ({ ...f, check_config: { ...f.check_config, max_value: 80 } })) } as DataPointSchema));
@@ -53,8 +54,6 @@ function stub(w: World) {
       return json(w.current);
     }
     if (path === "/api/argus/projects/esg/workbench/wb_1") return json(dryRun(w.run));
-    const company = /^\/api\/companies\/(c\d)$/.exec(path);
-    if (company) return json({ id: company[1], name: NAMES[company[1]] });
     return json({});
   }));
 }
@@ -264,6 +263,6 @@ describe("the workbench page", () => {
     setMe({ user_id: "u1", role: "viewer", name: "V" } as never);
     mount(world({ me: "viewer" }));
     expect(await screen.findByText("Only analysts can run a dry run.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Run dry run" })).toBeNull();
   });
 });

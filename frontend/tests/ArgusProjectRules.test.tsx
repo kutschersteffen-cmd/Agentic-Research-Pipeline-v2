@@ -1,8 +1,9 @@
-// Argus projects, slice 4 (spec argus-projects): the Rules page, AC-57..61.
+// Argus projects, slice 4 (spec argus-projects): the checks and review rules, AC-57..61, on the Setup page (spec argus-project-screens).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
+import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { rulesChange } from "../src/lib/argusProjects";
@@ -18,7 +19,7 @@ const field = (id: string, name: string, over: Partial<FieldDefinition> = {}): F
   auto_accept_min: 0.9, rules: [], ...over,
 });
 const schema = (version: number, fields: FieldDefinition[]): DataPointSchema => ({ schema_id: "esg__s", name: "ESG: Climate", description: "", fields, created_at: "2026-12-21T10:00:00Z", version, release_flag: true });
-const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
+const project = (over: Partial<Project> = {}): Project => ({ project_id: "esg", name: "ESG", universe: [], document_kinds: [], settings: NONE, setup: SETUP, schema_ref: { schema_id: "esg__s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1, ...over });
 
 interface World { project: Project; schemas: Record<number, DataPointSchema>; calls: { method: string; path: string; body?: any }[]; fail?: string; role?: string }
 function stub(w: World) {
@@ -49,14 +50,17 @@ function stub(w: World) {
     }
     if (path === "/api/argus/projects/esg/review-rules" && method === "PUT") { w.project = { ...w.project, review: body, rev: w.project.rev + 1 }; return json(w.project); }
     if (path === "/api/argus/projects/esg") return json(w.project);
+    if (path === "/api/argus/profiles") return json({ profiles: [] });
     return json({});
   }));
 }
 const world = (over: Partial<World> = {}): World => ({ project: project(), schemas: { 1: schema(1, [field("esg__f1", "Scope 1"), field("esg__f2", "Scope 2")]) }, calls: [], ...over });
 const mount = (w: World) => {
   stub(w);
-  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["esg", "rules"]} search="" /></PanelHost></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><PanelHost><ArgusProject params={["esg", "setup"]} search="" /></PanelHost></QueryClientProvider>);
 };
+/** The version the Schema part of Setup names. */
+const version = async (n: number) => waitFor(() => expect(screen.getByRole("cell", { name: `Version ${n}` })).toBeTruthy());
 const puts = (w: World, suffix: string) => w.calls.filter((c) => c.method === "PUT" && c.path.endsWith(suffix));
 
 afterEach(() => {
@@ -66,33 +70,33 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-describe("the Rules page", () => {
-  it("AC-57: without a schema, pick a released version and Copy schema; the page then shows Rules version 1 and a row per field", async () => {
+describe("the checks and review rules on Setup", () => {
+  it("AC-57: without a schema, pick a released version and Copy schema; the page then shows version 1 and a row per field", async () => {
     const w = world({ project: project({ schema_ref: null }) });
     mount(w);
-    await screen.findByRole("heading", { name: "Copy a schema" });
+    await screen.findByText("Copy a schema first.");
     const copy = screen.getByRole("button", { name: "Copy schema" }) as HTMLButtonElement;
     expect(copy.disabled).toBe(true);
     const select = await screen.findByLabelText("Released schema version");
     await waitFor(() => expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a schema", "Climate · version 3 · 2 fields"])); // neither the draft version 4 nor another project's copy is offered
     fireEvent.change(select, { target: { value: "src@3" } });
     fireEvent.click(copy);
-    expect(await screen.findByText("Rules version 1")).toBeTruthy();
+    await version(1);
     expect(w.calls.find((c) => c.method === "POST" && c.path === "/api/argus/projects/esg/schema")?.body).toEqual({ from: { schema_id: "src", version: 3 } });
     const table = await screen.findByRole("region", { name: "Checks per field" });
     expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Scope 1 · t", "Scope 2 · t"]);
   });
 
-  it("AC-58: a changed maximum is saved as that key alone and shown again as Rules version 2", async () => {
+  it("AC-58: a changed maximum is saved as that key alone and shown again as version 2", async () => {
     const w = world();
     mount(w);
     const max = (await screen.findByLabelText("Maximum for Scope 1")) as HTMLInputElement;
     expect(max.value).toBe("100");
-    const save = screen.getByRole("button", { name: "Save rules" }) as HTMLButtonElement;
+    const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     fireEvent.change(max, { target: { value: "80" } });
     fireEvent.click(save);
-    expect(await screen.findByText("Rules version 2")).toBeTruthy();
+    await version(2);
     expect(puts(w, "/schema/rules")[0].body).toEqual({ fields: { esg__f1: { check_config: { max_value: 80 } } } });
     await waitFor(() => expect((screen.getByLabelText("Maximum for Scope 1") as HTMLInputElement).value).toBe("80"));
   });
@@ -101,21 +105,21 @@ describe("the Rules page", () => {
     const w = world();
     mount(w);
     fireEvent.change(await screen.findByLabelText("Maximum for Scope 2"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(puts(w, "/schema/rules")).toHaveLength(1));
     expect(puts(w, "/schema/rules")[0].body).toEqual({ fields: { esg__f2: { check_config: { max_value: null } } } });
   });
 
-  it("AC-59: a rule added with the rule editor is saved with its field and shown after the save as Rules version 3", async () => {
+  it("AC-59: a rule added with the rule editor is saved with its field and shown after the save as version 3", async () => {
     const w = world({ project: project({ schema_ref: { schema_id: "esg__s", version: 2 } }), schemas: { 2: schema(2, [field("esg__f1", "Scope 1"), field("esg__f2", "Scope 2")]) } });
     mount(w);
-    await screen.findByText("Rules version 2");
-    fireEvent.click(screen.getByRole("button", { name: "+ Add a rule" }));
+    await version(2);
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add a rule" }));
     fireEvent.change(screen.getByLabelText("Condition 1 field"), { target: { value: "esg__f2" } });
     fireEvent.change(screen.getByLabelText("Condition 1 value"), { target: { value: "5" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Save" })[1]); // the rule's own
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
-    expect(await screen.findByText("Rules version 3")).toBeTruthy();
+    await version(3);
     const sent = puts(w, "/schema/rules")[0].body.fields;
     expect(Object.keys(sent)).toEqual(["esg__f1"]);
     expect(sent.esg__f1.rules).toHaveLength(1);
@@ -127,18 +131,19 @@ describe("the Rules page", () => {
     const w = world({ fail: "esg__f1: part_of names esg__zz, which the schema does not have." });
     mount(w);
     fireEvent.change(await screen.findByLabelText("Minimum for Scope 1"), { target: { value: "2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toContain("part_of names esg__zz, which the schema does not have.");
-    expect(screen.getByText("Rules version 1")).toBeTruthy();
+    await version(1);
     expect((screen.getByLabelText("Minimum for Scope 1") as HTMLInputElement).value).toBe("2"); // the edit is still there to fix
   });
 
   it("a viewer sees the rules but cannot add, edit, drop or save", async () => {
     const w = world({ role: "viewer", schemas: { 1: schema(1, [field("esg__f1", "Scope 1", { rules: [{ rule_id: "r1", when: null, kind: "threshold", conditions: [{ field: "esg__f1", op: ">=", value: 0 }] }] })]) } });
     mount(w);
-    await screen.findByText("Rules version 1");
-    for (const name of ["+ Add a rule", "Edit", "Drop", "Save rules"]) await waitFor(() => expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true));
+    await version(1);
+    for (const name of ["+ Add a rule", "Edit", "Drop"]) await waitFor(() => expect(screen.queryByRole("button", { name })).toBeNull());
     expect((screen.getByLabelText("Maximum for Scope 1") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
   it("AC-61: the sample percentage and the always-reviewed fields are saved as the review rules and shown again", async () => {
@@ -148,14 +153,14 @@ describe("the Rules page", () => {
     fireEvent.change(sample, { target: { value: "5" } });
     const group = screen.getByRole("group", { name: "Fields that are always reviewed" });
     fireEvent.click(within(group).getByRole("button", { name: "Scope 2" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(puts(w, "/review-rules")).toHaveLength(1));
     expect(puts(w, "/review-rules")[0].body).toEqual({ sample_pct: 5, always_review_fields: ["esg__f2"] });
     expect(puts(w, "/schema/rules")).toHaveLength(0); // no field changed
     await screen.findByText("Saved.");
     expect((screen.getByLabelText("Sample of automatically accepted values") as HTMLInputElement).value).toBe("5");
     expect(within(screen.getByRole("group", { name: "Fields that are always reviewed" })).getByRole("button", { name: "Scope 2" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("Rules version 1")).toBeTruthy();
+    await version(1);
   });
 });
 

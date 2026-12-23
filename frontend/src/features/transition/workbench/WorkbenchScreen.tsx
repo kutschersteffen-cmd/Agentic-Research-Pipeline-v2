@@ -11,7 +11,7 @@ import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
 import { draftKey, draftRow, matching, schemaRows, type WindowRow } from "./tables";
-import { useLeaveQuestion } from "./useLeaveQuestion";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
 import { WideSplit } from "./WideSplit";

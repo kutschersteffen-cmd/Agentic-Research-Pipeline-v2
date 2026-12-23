@@ -161,7 +161,7 @@ describe("the Profile step", () => {
     profileStep(flow({ project_id: "esg", project_review: { sample_pct: 10, always_review_fields: [] } } as never));
     const rules = await screen.findByRole("group", { name: "Rules" });
     expect(((await within(rules).findByLabelText("Maximum for Total capex")) as HTMLInputElement).disabled).toBe(true);
-    expect(within(rules).getByText("Change them in the project").getAttribute("href")).toBe("#/argus/projects/esg/rules");
+    expect(within(rules).getByText("Change them in the project").getAttribute("href")).toBe("#/argus/projects/esg/setup");
     expect(within(rules).queryByText("Save rules")).toBeNull();
     expect(rules.querySelector("summary")!.textContent).toContain("As in the project · 10% of accepted values reviewed");
   });

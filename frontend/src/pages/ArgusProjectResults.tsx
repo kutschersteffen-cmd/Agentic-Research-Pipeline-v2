@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
 import { projectApi, projectHref, projectResultsQuery } from "../lib/argusProjects";
+import { useListSearch } from "../lib/useListSearch";
 import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
@@ -11,6 +13,9 @@ type ResultCell = ProjectResults["rows"][number]["values"][string];
 const keyAddon = (key: readonly unknown[]) => (typeof key[4] === "string" && !key[4].startsWith("sector:") ? key[4] : undefined);
 
 type Picked = { company: string; field: string; cell: ResultCell };
+
+/** What the cell says; a value a person confirmed as missing is not open any more. */
+const shownText = (cell: ResultCell) => (cell.value === null && cell.status === "not_disclosed" ? "not disclosed" : cellText(cell.value, cell.unit));
 
 /** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema (or an add-on's), each cell with the schema version it was checked under. */
 export function ArgusProjectResults({ project, search = "" }: { project: Project; search?: string }) {
@@ -34,8 +39,10 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
   const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon, sector) });
   const [picked, setPicked] = useState<Picked | null>(null);
   const switchTo = (id: string | undefined) => { setPicked(null); go({ addon: id }); };
+  const canEdit = useCanEdit();
   const showPanel = useShowPanel();
   const data = results.data;
+  const { shown, search: companySearch } = useListSearch(data?.rows ?? [], (r) => r.name, "Search companies");
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
 
   const selection = useMemo<PanelSelection | null>(() => picked ? {
@@ -47,7 +54,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
       label: "Value",
       content: (
         <dl className="aprj-facts">
-          <dt>Value</dt><dd className="mono">{cellText(picked.cell.value)}{picked.cell.unit ? ` ${picked.cell.unit}` : ""}</dd>
+          <dt>Value</dt><dd className="mono">{shownText(picked.cell)}{picked.cell.unit && picked.cell.value !== null ? ` ${picked.cell.unit}` : ""}</dd>
           <dt>Schema version</dt><dd className="mono">{picked.cell.schema_version}</dd>
           <dt>Status</dt><dd>{picked.cell.needs_review ? "Needs review" : picked.cell.status.replace(/_/g, " ")}</dd>
         </dl>
@@ -79,16 +86,21 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
           </label>
         )}
         {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
-        {hasRows && <a className="btn-ghost aprj-export" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
-        {hasRows && <button type="button" className="btn-ghost aprj-export" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
+        <div className="scr-actions">
+          {hasValues && canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
+          {hasRows && <a className="btn-ghost" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
+          {hasRows && <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
+        </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {!data && !results.isError && <p className="muted loading" role="status">Loading…</p>}
-      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Settings."}</p>}
+      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Setup."}</p>}
       {data && hasRows && (
         <>
-          {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
+          {!hasValues && <p className="scr-empty">No values yet. They appear once a run has read them and a person has decided the open ones.</p>}
+          <div>
+          {companySearch}
           <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
             <table className="plain-table">
               <thead>
@@ -98,7 +110,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                 </tr>
               </thead>
               <tbody>
-                {data.rows.map((r) => (
+                {shown.map((r) => (
                   <tr key={r.company_id}>
                     <th scope="row">{r.name}</th>
                     {data.fields.map((f) => {
@@ -108,7 +120,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                       return (
                         <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
                           <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
-                            <span className="mono">{cellText(cell.value)}</span>
+                            <span className="mono">{shownText(cell)}</span>
                             {cell.unit && cell.unit !== f.unit && <small> {cell.unit}</small>}
                             {cell.needs_review && <span className="visually-hidden"> needs review</span>}
                           </button>
@@ -119,6 +131,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </>
       )}

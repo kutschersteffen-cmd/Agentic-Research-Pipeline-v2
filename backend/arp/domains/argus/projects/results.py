@@ -137,6 +137,15 @@ def _holds(c: GridCell) -> bool:
     return c.value is not None or c.status == "not_disclosed"
 
 
+def _newest_years(cells: list[GridCell], count: int, default_year: int | None) -> list[int]:
+    """`count` years with a value back from the default year, and every later one: a target for 2030 must not hide last year."""
+    held = sorted({c.year for c in cells if _holds(c)}, reverse=True)
+    if default_year is None:
+        return held[:count]
+    later = [y for y in held if y > default_year]
+    return later + [y for y in held if y <= default_year][:count]
+
+
 def _year_shown(cells: list[GridCell]) -> int | None:
     """The year with the most values, the newer on a tie."""
     return busiest_year(c.year for c in cells if _holds(c))
@@ -201,7 +210,7 @@ class MatrixCell(BaseModel):
 
 
 class ProjectMatrix(BaseModel):
-    years: list[int] = Field(description="The newest years that hold a value, newest first.")
+    years: list[int] = Field(description="The years that hold a value, newest first: the asked number back from `default_year`, and every later one.")
     default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie.")
     companies: list[MatrixCompany]
     fields: list[MatrixField]
@@ -222,18 +231,19 @@ def _sector_of_companies(universe: list[tuple[str, str, str]]) -> dict[str, str 
 
 
 def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int = 3, addon_id: str | None = None) -> ProjectMatrix:
-    """The project's values of its newest `years` years. A cell nobody has read is left out."""
+    """The project's values of `years` years back from the default year, and of later (planned) ones. A cell nobody has read is left out."""
     ref = schema_ref_of(project, addon_id)
     schema = _schema(ref)
     universe = _universe(project)
     sectors = _sector_of_companies(universe)
     cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
-    shown = sorted({c.year for c in cells if _holds(c)}, reverse=True)[:years]
+    default_year = _year_shown(cells)
+    shown = _newest_years(cells, years, default_year)
     versions: dict[str, int | None] = {}
     row = {rid: n for n, (rid, _, _) in enumerate(universe)}
     column = {f.field_id: n for n, f in enumerate(schema.fields)} if schema else {}
     return ProjectMatrix(
-        years=shown, default_year=_year_shown(cells),
+        years=shown, default_year=default_year,
         companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],
@@ -262,10 +272,11 @@ def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_i
 
 
 def _covered(project: Project, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]]) -> int:
-    """Universe companies with at least one stored value in a field of the project's schema, in any year."""
+    """Universe companies with at least one value, or one a person confirmed as not disclosed, in a field of the project's
+    schema, in any year."""
     if not universe or project.schema_ref is None:
         return 0
-    return len({c.company_id for c in _cells(project.schema_ref, run_store, flows, universe) if c.value is not None})
+    return len({c.company_id for c in _cells(project.schema_ref, run_store, flows, universe) if _holds(c)})
 
 
 def summary(project: Project, run_store: RunStore, flows: FlowStore, principal: Principal) -> ProjectSummary:
