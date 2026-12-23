@@ -27,11 +27,12 @@ export function StateComparison({ state, preview = false }: { state: HubState; p
           { label: "Accepted points", value: formatCount(accepted.length) },
         ]}
       />
+      {/* What a failed check found stands in the lists of points, so it is not repeated here. */}
       {checks.length > 0 && (
         <Section title="Checks">
           <div className="table-wrap">
             <table className="data-table pf-table dr-wrap">
-              <tbody>{checks.map((check) => <tr key={check.text}><td>{check.text}</td><td>{check.detail}</td><td className="r">{check.ok ? "Yes" : "No"}</td></tr>)}</tbody>
+              <tbody>{checks.map((check) => <tr key={check.text}><td>{check.text}</td><td className="r">{check.ok ? "Yes" : "No"}</td></tr>)}</tbody>
             </table>
           </div>
         </Section>
