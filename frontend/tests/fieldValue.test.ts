@@ -28,6 +28,7 @@ test("valueLabel separates thousands and keeps years and decimals", () => {
   const found = (value: unknown, unit?: string) => valueLabel(f({ value_state: "found", value, unit }));
   assert.equal(found(1596, "million €"), "1,596 million €");
   assert.equal(found("-1234567.8912", "EUR"), "-1,234,567.8912 EUR");
+  assert.equal(found("0000320193"), "0000320193"); // an identifier keeps its leading zeros
   assert.equal(found(2038), "2038");
   assert.equal(found(2038, "tCO2e"), "2,038 tCO2e");
   assert.equal(found(12000), "12,000");

@@ -241,7 +241,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         <div className="rv-main">
           <div className="page-sub">
             <p className="page-what rv-what">
-              <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs")} need you`}</span>
+              <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
               {runId && <RunName runId={runId} />}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
@@ -275,7 +275,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           <div className="rv-tools">
             <div className="rv-pills">
               {PILLS.map(([id, name]) => (
-                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id)}`}</button>
+                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id).toLocaleString("en-US")}`}</button>
               ))}
             </div>
             {search}

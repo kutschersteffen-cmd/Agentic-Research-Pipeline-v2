@@ -364,11 +364,11 @@ describe("the Holdings", () => {
     await holdings();
     expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company
     choose("Sector", "Materials");
-    press("Send 1 companies to …");
+    press("Send 1 company to …");
     choose("To", "universe", panel());
     choose("Name of the universe", "U 1", panel());
     press("Send", panel());
-    await panel().findByText("Saved 1 companies as a universe.");
+    await panel().findByText("Saved 1 company as a universe.");
     expect(typed.POST.mock.calls).toEqual([["/api/design-studio/universe", { body: { company_ids: [P1.positions[1].company_id], name: "U 1" } }]]);
     expect(sendUniverse).not.toHaveBeenCalled();
     choose("To", "argus", panel());
@@ -516,7 +516,7 @@ describe("the Exclusions view", () => {
     await exclusions("P1", "P2");
     choose("Rule set", "No rules");
     add("coal_above", "5");
-    expect(screen.getByRole("heading", { name: "1 companies out, 62.50% of the portfolio" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "1 company out, 62.50% of the portfolio" })).toBeTruthy();
     expect(effect().slice(0, 4)).toEqual([
       ["Holdings", "3", "2", "−33.3%", "2"],
       ["ESG score", "4.00", "6.00", "+50.0%", "6.00"],

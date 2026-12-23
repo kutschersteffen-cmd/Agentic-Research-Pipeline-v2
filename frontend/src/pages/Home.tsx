@@ -111,7 +111,7 @@ export function HomePage() {
         <>
           <div className="home-head">
             <h2>Needs your decision {tasks.length > 0 && <span className="count">{tasks.length}</span>}</h2>
-            {tasks.length > TASKS_SHOWN && <a href="#/inbox">All {tasks.length} in the Inbox</a>}
+            {tasks.length > TASKS_SHOWN && <a href="#/inbox">All {tasks.length.toLocaleString("en-US")} in the Inbox</a>}
           </div>
           {decisions()}
         </>

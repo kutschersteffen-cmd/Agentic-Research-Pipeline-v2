@@ -78,6 +78,18 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
     );
   });
   const shareOf = (r: FigureRow, j: number) => percent(r.values[j] ?? 0, totals[j]);
+  const parts = rows.filter((r) => (r.values[0] ?? 0) >= totals[0] * 0.0005); // what reads as 0.0 % draws no part
+  if (as === "donut" && !many && parts.length === 1) {
+    // One part is the whole: a full ring says nothing that its name and number do not.
+    return (
+      <Svg title={title} width={width} height={64}>
+        <RowMarks figure={figure} row={parts[0]} area={[0, 0, width, 64]}>
+          <text className="wg-only" x={0} y={26} data-tip={tip(parts[0], 0)}>{shareOf(parts[0], 0)}</text>
+          <Label x={0} y={48} text={`${parts[0].label}${share ? "" : ` · ${format(totals[0])}`}`} max={width} />
+        </RowMarks>
+      </Svg>
+    );
+  }
   const height = 2 * radius + top + 4;
   const listLeft = drawn + 30;
   if (width < listLeft + (many ? 280 : 190)) {

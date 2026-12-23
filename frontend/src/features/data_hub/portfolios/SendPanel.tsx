@@ -43,7 +43,7 @@ export function SendPanel({ companyIds, name: given, onSendUniverse, onClose }: 
       }
       const saved = await saveUniverse(companyIds, name.trim());
       if (target !== "universe") await onSendUniverse(target, saved.path);
-      return `Saved ${saved.company_count} companies as a universe.${left(saved.skipped.length, "without a universe id")}`;
+      return `Saved ${saved.company_count} ${saved.company_count === 1 ? "company" : "companies"} as a universe.${left(saved.skipped.length, "without a universe id")}`;
     },
   });
   const submit = (e: FormEvent) => {

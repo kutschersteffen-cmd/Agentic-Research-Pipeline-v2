@@ -84,6 +84,20 @@ describe("the list pane", () => {
   });
 });
 
+describe("the links between a project's pages", () => {
+  const quiet = () => within(screen.getByRole("navigation", { name: "ESG pages" })).getAllByRole("link").filter((a) => a.dataset.later !== undefined).map((a) => a.textContent);
+  it("stay quiet before the first run, except Overview and Setup", async () => {
+    mount(world({ projects: [{ ...SUMMARIES[1], runs: 0, open_review: 0 }] }), "setup");
+    await screen.findByRole("navigation", { name: "ESG pages" });
+    await waitFor(() => expect(quiet()).toEqual(["Workbench", "Runs", "Review", "Results", "Calibration"]));
+  });
+  it("are all equal once a run exists", async () => {
+    mount(world(), "setup");
+    await waitFor(() => expect(screen.getByRole("navigation", { name: "ESG pages" }).textContent).toContain("Review 3"));
+    expect(quiet()).toEqual([]);
+  });
+});
+
 describe("a new project", () => {
   const open = (w: World) => {
     stub(w);

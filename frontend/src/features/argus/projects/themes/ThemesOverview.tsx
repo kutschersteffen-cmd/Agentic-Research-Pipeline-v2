@@ -92,7 +92,7 @@ function Figures({ project, taken, summary }: { project: Project; taken: Project
       <Figure label="Themes" value={String(taken.length)} />
       <Figure label="Companies" value={String(companies.size)} href={projectHref(project.project_id, "results")} />
       <Figure label="Evidence current" value={`${companies.size - old.size} of ${companies.size}`} href={projectHref(project.project_id, "results")} />
-      <Figure label="Values needing you" value={String(summary.open_review)} href={projectHref(project.project_id, "review")} need={summary.open_review > 0} />
+      <Figure label="Values needing you" value={summary.open_review.toLocaleString("en-US")} href={projectHref(project.project_id, "review")} need={summary.open_review > 0} />
     </dl>
   );
 }
