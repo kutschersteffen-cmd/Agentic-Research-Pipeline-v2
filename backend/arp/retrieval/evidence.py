@@ -34,6 +34,7 @@ from arp.retrieval.financial_tokens import (
     financial_tokenize,
     normalize_token,
     sanitize_tsquery_phrase,
+    uk_us_variants,
 )
 from arp.retrieval.sections import CHUNKER_VERSION, extract_esrs_refs
 from arp.schemas.common import DocType, DocumentChunk
@@ -287,10 +288,11 @@ def keyword_tsquery(keywords: list[str]) -> str | None:
 
 
 def _term_weights(req: EvidenceRequest) -> dict[str, float]:
-    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle."""
+    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle. Each in
+    its UK and US spelling, as the search fetches both: else a chunk that says `electrolyzer` scores 0 for `electrolyser`."""
     syn_phrases = _matched_synonym_phrases(req)
-    keyword_tokens = {t for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k)}
-    query_tokens = {t for q in (req.query, *req.queries) for t in _fin_content_tokens(q)}
+    keyword_tokens = {v for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k) for v in uk_us_variants(t)}
+    query_tokens = {v for q in (req.query, *req.queries) for t in _fin_content_tokens(q) for v in uk_us_variants(t)}
     query_weight = QUERY_ONLY_WEIGHT if keyword_tokens else 1.0
     all_tokens = sorted(keyword_tokens | query_tokens)
     return {t: 1.0 if t in keyword_tokens else query_weight for t in all_tokens}

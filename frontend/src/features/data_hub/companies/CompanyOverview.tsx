@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
-import { portfoliosQuery } from "../../../pages/portfolios/portfolioQueries";
+import { portfoliosQuery } from "../portfolios/queries";
 import type { S } from "../../../types";
 import { commonCurrency, financialLines, financialsOf, keyFigures, type Cell, type FinancialLine } from "./companyFinancials";
 import { useCompanyRatings, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";

@@ -6,10 +6,10 @@ The labels are computed once and kept until the stamp changes: a new or changed 
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from threading import Lock
+from typing import Generic, TypeVar
 
 from sqlalchemy import BigInteger, Text, cast, func, literal_column, select, union_all
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -27,20 +27,11 @@ from arp.db.postgres_models import (
 from arp.domains.stewardiq import vote_labels
 from arp.domains.stewardiq.vote_labels import Labels
 
+T = TypeVar("T")
 _TABLES = (VoteMeetingModel, VoteItemModel, VoteDecisionModel, VoteMeetingFundModel, VoteFundModel, Company, StwCompanyModel)
 _RULES = hashlib.sha256(
     repr((sorted(vote_labels.GUIDELINES.items()), vote_labels.SECTIONS)).encode() + Path(vote_labels.__file__).read_bytes()
 ).hexdigest()
-
-
-@dataclass(frozen=True)
-class LabelIndex:
-    stamp: str
-    labels: dict[str, Labels]  # by item id
-
-
-_lock = Lock()
-_current: LabelIndex | None = None
 
 
 def stamp(session: Session) -> str:
@@ -51,7 +42,7 @@ def stamp(session: Session) -> str:
     return hashlib.sha256(f"{rows}{_RULES}".encode()).hexdigest()[:32]
 
 
-def _read_labels(session: Session) -> dict[str, Labels]:
+def _read_labels(session: Session, _stamp: str) -> dict[str, Labels]:
     item, decision = VoteItemModel, VoteDecisionModel
     against = select(decision.item_id, func.bool_or(func.coalesce(decision.against_management, False)).label("against")).group_by(decision.item_id).subquery()
     latest = select(decision.item_id, decision.rationale).ext(distinct_on(decision.item_id)).order_by(decision.item_id, decision.decision_id.desc()).subquery()
@@ -67,13 +58,28 @@ def _read_labels(session: Session) -> dict[str, Labels]:
     }
 
 
-def index(session: Session) -> LabelIndex:
-    global _current
-    now = stamp(session)
-    with _lock:  # the first request after a load computes, the others wait for it
-        if _current is None or _current.stamp != now:
-            _current = LabelIndex(now, _read_labels(session))
-        return _current
+class Kept(Generic[T]):
+    """What `build(session, stamp)` makes of the stored votes, kept until the stamp changes."""
+
+    def __init__(self, build: Callable[[Session, str], T]) -> None:
+        self._build = build
+        self._lock = Lock()
+        self._kept: tuple[str, T] | None = None
+
+    def get(self, session: Session) -> T:
+        now = stamp(session)
+        with self._lock:  # the first request after a load computes, the others wait for it
+            if self._kept is None or self._kept[0] != now:
+                self._kept = (now, self._build(session, now))
+            return self._kept[1]
+
+
+_labels = Kept(_read_labels)
+
+
+def labels(session: Session) -> dict[str, Labels]:
+    """The labels of every item, by item id."""
+    return _labels.get(session)
 
 
 def matching_items(
@@ -85,7 +91,7 @@ def matching_items(
         return None
     return [
         item_id
-        for item_id, found in index(session).labels.items()
+        for item_id, found in labels(session).items()
         if (not pillars or found.pillar in pillars)
         and (not topics or found.topic in topics)
         and (not areas or found.area in areas)
