@@ -227,6 +227,10 @@ describe("a presentation", () => {
     expect(link.getAttribute("href")).toBe("#/agent?mode=rfp&project=7");
     expect(link.getAttribute("title")).toBe("Decide 5 RFP answers: Nordic Fund");
     unmount();
+    const open = render(<Screen initial={null} search="?mode=rfp&project=7" />);
+    expect((await screen.findByRole("link", { name: /Nordic Fund/ })).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "RFP answers" }).getAttribute("aria-current")).toBeNull(); // one row is the open one
+    open.unmount();
     render(<Screen initial={null} canAsk={false} />);
     await screen.findByRole("link", { name: /Q3/ });
     expect(screen.queryByRole("link", { name: /Nordic Fund/ })).toBeNull();

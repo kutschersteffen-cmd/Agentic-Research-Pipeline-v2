@@ -71,7 +71,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
       <h3>Documents</h3>
       <ul>
         {link("#/agent?mode=presentation", "Presentations", selected === null && page === "Present")}
-        {link("#/agent?mode=rfp", "RFP answers", selected === null && page === "rfp" && !rows.some((r) => hrefOf(r) === current))}
+        {link("#/agent?mode=rfp", "RFP answers", selected === null && page === "rfp" && ![...waiting.map((w) => w.href), ...rows.map(hrefOf)].includes(current ?? ""))}
         {link("#/reports", "Standard reports", tab === "reports")}
       </ul>
     </aside>
