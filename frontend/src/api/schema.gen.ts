@@ -5745,6 +5745,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_engagement_desk_reports_get"];
+        put?: never;
+        /** Create Report */
+        post: operations["create_report_api_engagement_desk_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_engagement_desk_reports__report_id__get"];
+        /** Change Report */
+        put: operations["change_report_api_engagement_desk_reports__report_id__put"];
+        post?: never;
+        /** Delete Report */
+        delete: operations["delete_report_api_engagement_desk_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Report */
+        post: operations["approve_report_api_engagement_desk_reports__report_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report File */
+        get: operations["get_report_file_api_engagement_desk_reports__report_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/new-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New Report Version */
+        post: operations["new_report_version_api_engagement_desk_reports__report_id__new_version_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Report For Reading */
+        post: operations["send_report_for_reading_api_engagement_desk_reports__report_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Report Back */
+        post: operations["send_report_back_api_engagement_desk_reports__report_id__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/search": {
         parameters: {
             query?: never;
@@ -18128,6 +18250,16 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ReportSendBackIn */
+        ReportSendBackIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** SeenReport */
+        SeenReport: {
+            /** Version */
+            version: number;
+        };
         /** EditExpectation */
         EditExpectation: {
             manual?: components["schemas"]["ManualCheck"] | null;
@@ -30164,6 +30296,193 @@ export interface components {
              */
             theme_id: "corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual";
         };
+        /** OpenPoint */
+        OpenPoint: {
+            /** Proposal */
+            proposal?: string | null;
+            /** Question */
+            question: string;
+            /** Section */
+            section: string;
+        };
+        /**
+         * ReportCase
+         * @description A case study as the report shows it, in the version its `naming` allows.
+         */
+        ReportCase: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /** Engagement Id */
+            engagement_id: string;
+            /** Released */
+            released: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ReportFigures
+         * @description Engagements with an answered contact in the year, as everywhere on the desk.
+         */
+        ReportFigures: {
+            /** By Pillar */
+            by_pillar: {
+                [key: string]: number;
+            };
+            /** Engagements */
+            engagements: number;
+            /** Entities */
+            entities: number;
+            /** Escalated */
+            escalated: number;
+            /** Goals Reached */
+            goals_reached: number;
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+            with_goal_and_contacts: components["schemas"]["Share"];
+        };
+        /** Share */
+        Share: {
+            /** N */
+            n: number;
+            /** Of */
+            of: number;
+            /** Pct */
+            pct: number | null;
+        };
+        /**
+         * ChangedReport
+         * @description What is left out stays as it is.
+         */
+        ChangedReport: {
+            /** Case Studies */
+            case_studies?: components["schemas"]["PickedCase"][] | null;
+            /** Due */
+            due?: string | null;
+            /**
+             * Sections
+             * @default []
+             */
+            sections: components["schemas"]["SectionText"][];
+            /** Version */
+            version: number;
+        };
+        /** DeskReport */
+        DeskReport: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Audience */
+            audience: string;
+            /** Authors */
+            authors: string[];
+            /** Case Studies */
+            case_studies: components["schemas"]["ReportCase"][];
+            /** Due */
+            due: string | null;
+            figures: components["schemas"]["ReportFigures"];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "uk_code" | "icswg" | "annual";
+            /** Open Points */
+            open_points: components["schemas"]["OpenPoint"][];
+            /** Sections */
+            sections: components["schemas"]["DeskReportSection"][];
+            /** Sent Back */
+            sent_back: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "approved";
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
+        /** DeskReportSection */
+        DeskReportSection: {
+            /** From Record */
+            from_record: boolean;
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** NewReport */
+        NewReport: {
+            /** Due */
+            due?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "uk_code" | "icswg" | "annual";
+            /**
+             * Portfolio Ids
+             * @default []
+             */
+            portfolio_ids: string[];
+            /** Title */
+            title?: string | null;
+            /** Year */
+            year: number;
+        };
+        /** PickedCase */
+        PickedCase: {
+            /** Engagement Id */
+            engagement_id: string;
+        };
+        /** ReportLine */
+        ReportLine: {
+            /** Audience */
+            audience: string;
+            /** Authors */
+            authors: string[];
+            /** Due */
+            due: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "uk_code" | "icswg" | "annual";
+            /** Open Points */
+            open_points: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "approved";
+            /** Title */
+            title: string;
+            /** Year */
+            year: number;
+        };
+        /** SectionText */
+        SectionText: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+        };
         /** CompanyHit */
         CompanyHit: {
             /** Company Uuid */
@@ -30276,7 +30595,10 @@ export interface components {
             /** Waiting */
             waiting: components["schemas"]["WaitingLine"][];
         };
-        /** WaitingLine */
+        /**
+         * WaitingLine
+         * @description A report stands under its title and belongs to no engagement.
+         */
         WaitingLine: {
             /** Action */
             action: string;
@@ -30287,12 +30609,14 @@ export interface components {
             /** Due */
             due: string | null;
             /** Engagement Id */
-            engagement_id: string;
+            engagement_id: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "next_step" | "promise" | "no_reply" | "joint_check";
+            kind: "next_step" | "promise" | "no_reply" | "joint_check" | "report";
+            /** Report Id */
+            report_id?: string | null;
             /** Text */
             text: string;
         };
@@ -51101,6 +51425,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotesRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_engagement_desk_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportLine"][];
+                };
+            };
+        };
+    };
+    create_report_api_engagement_desk_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_engagement_desk_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_report_api_engagement_desk_reports__report_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_engagement_desk_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_report_api_engagement_desk_reports__report_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_file_api_engagement_desk_reports__report_id__file_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_report_version_api_engagement_desk_reports__report_id__new_version_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_report_for_reading_api_engagement_desk_reports__report_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_report_back_api_engagement_desk_reports__report_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSendBackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
                 };
             };
             /** @description Validation Error */

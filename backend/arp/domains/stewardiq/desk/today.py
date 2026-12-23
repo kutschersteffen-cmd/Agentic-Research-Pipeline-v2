@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
+from itertools import chain
 from typing import Literal
 
 from pydantic import BaseModel
@@ -15,14 +16,15 @@ from arp.domains.stewardiq.desk.engagements import OpenEngagement, open_engageme
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.list_view import list_view
 from arp.domains.stewardiq.desk.lists import EngagementLists, this_year
+from arp.domains.stewardiq.desk.reports import Reports
 from arp.domains.stewardiq.war_room import _rows
 
 PLANNED_DAYS = 7
 NEXT_SHOWN = 5
 
-WaitingKind = Literal["next_step", "promise", "no_reply", "joint_check"]
+WaitingKind = Literal["next_step", "promise", "no_reply", "joint_check", "report"]
 ACTIONS: dict[WaitingKind, str] = {
-    "next_step": "Log contact", "promise": "Check", "no_reply": "Decide", "joint_check": "Record check",
+    "next_step": "Log contact", "promise": "Check", "no_reply": "Decide", "joint_check": "Record check", "report": "Finish",
 }
 
 
@@ -35,6 +37,10 @@ class Line(BaseModel):
 
 
 class WaitingLine(Line):
+    """A report stands under its title and belongs to no engagement."""
+
+    engagement_id: str | None
+    report_id: str | None = None
     kind: WaitingKind
     action: str
 
@@ -65,12 +71,12 @@ class Today(BaseModel):
     setup: Setup | None  # only while there is no list for any year
 
 
-def today_page(dsn: str, lead: str | None, held: Callable[[], HeldOn | None]) -> Today:
+def today_page(dsn: str, lead: str | None, sees_holdings: bool, held: Callable[[], HeldOn | None]) -> Today:
     """`lead` keeps the engagements this person leads; None is the whole team. `held` reads all holdings, so it is asked only when needed."""
     on = today()
     with transaction(dsn) as session:
         engagements = [e for e in open_engagements(session) if lead is None or (e.lead or "").lower() == lead.lower()]
-    waiting = _by_due(line for e in engagements for line in _waiting(e, on.isoformat()))
+    waiting = _by_due(chain((line for e in engagements for line in _waiting(e, on.isoformat())), _unfinished(dsn, lead, sees_holdings)))
     lists = EngagementLists(dsn)
     listed = bool(lists.all())
     return Today(
@@ -81,7 +87,7 @@ def today_page(dsn: str, lead: str | None, held: Callable[[], HeldOn | None]) ->
 
 def _by_due(lines: Iterator[Line]) -> list:
     """By date, undated last."""
-    return sorted(lines, key=lambda line: (line.due or "9999", line.company.lower(), line.engagement_id))
+    return sorted(lines, key=lambda line: (line.due or "9999", line.company.lower(), line.engagement_id or ""))
 
 
 def _line(e: OpenEngagement, text: str, due: str | None, model: type[Line] = Line, **more) -> Line:
@@ -101,6 +107,14 @@ def _waiting(e: OpenEngagement, on: str) -> Iterator[Line]:
         yield line("no_reply", f"No reply for {e.no_reply_days} days")
     if e.joint and e.joint.state == "waiting":
         yield line("joint_check", "The joint engagement waits for the check by Legal and Compliance")
+
+
+def _unfinished(dsn: str, author: str | None, sees_holdings: bool) -> Iterator[Line]:
+    """The drafts of reports with open points; `author` keeps what this person wrote on."""
+    for r in Reports(dsn, sees_holdings).all():
+        if r.open_points and (author is None or author in r.authors):
+            text = "1 point is open" if r.open_points == 1 else f"{r.open_points} points are open"
+            yield WaitingLine(company_uuid=None, company=r.title, engagement_id=None, report_id=r.id, text=text, due=r.due, kind="report", action=ACTIONS["report"])
 
 
 def _planned(e: OpenEngagement, on: date) -> Iterator[Line]:
