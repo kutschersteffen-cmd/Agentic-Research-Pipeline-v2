@@ -42,8 +42,8 @@ def _right_values(node: Tree) -> bool:
     value = node.get("value", 0)
     if not isinstance(value, (bool, int, float, str)) or (isinstance(value, str) and '"' in value):
         return False
-    numbers = [v for v in (value, *(node.get(k, 0) for k in ("pct", "abs", "years"))) if not isinstance(v, (bool, str))]
-    return (all(is_number(n) and 0 <= n < math.inf for n in numbers) and isinstance(node.get("field", ""), str)
+    numbers = [node.get("pct", 0), node.get("abs", 0), *([] if isinstance(value, (bool, str)) else [value])]
+    return (all(is_number(n) and 0 <= n < math.inf for n in numbers) and type(node.get("years", 2)) is int and isinstance(node.get("field", ""), str)
             and node.get("op", "=") in COMPARE and (node.get("calc", "+") in LEVEL))
 
 
