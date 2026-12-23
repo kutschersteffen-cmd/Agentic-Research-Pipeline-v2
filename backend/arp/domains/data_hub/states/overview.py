@@ -32,11 +32,12 @@ from arp.domains.data_hub.states.store import (
 
 def read_overview(settings: Settings, today: date) -> views.HubOverview:
     with transaction(settings.postgres_dsn) as session:
-        states = {state.status: state for state in read_states(session) if state.status != "earlier"}
+        every_state, heads = read_states(session), load_heads(session)
+        states = {state.status: state for state in every_state if state.status != "earlier"}
         new, waiting = states.get("collecting"), next((states[s] for s in SENT if s in states), None)
         picture = read_picture(session, new)
         points = split_points(picture, new.accepted if new else accepted_between(session))
-        heads, loads = load_heads(session), history(session)
+        loads = history(session, every_state, heads)
         before = counts_of(picture.in_use, picture, after=False)
         now = counts_of(picture.after, picture, after=True, accepted=len(points.accepted))
         return views.HubOverview(
@@ -80,7 +81,7 @@ def state_view(state: State, heads: list[LoadHead], counts: views.StateCounts | 
     loads = [head for head in heads if head.state_id == state.state_id and head.ended is None]
     prepared_by, released_by = state.sent_by or state.created_by, state.released_by
     return views.HubState(
-        state_id=state.state_id, name=state_name(loads), as_of=state_date(loads), status=state.status, prepared_by=prepared_by.name,
+        state_id=state.state_id, name=state_name(loads, state.released_at), as_of=state_date(loads), status=state.status, prepared_by=prepared_by.name,
         released_by=released_by.name if released_by else None, counts=counts or state.counts or _NO_COUNTS, loads=[load_view(h, state.status) for h in loads],
         **state.model_dump(include={"sent_at", "sent_note", "effective_on", "released_at", "returned", "going_back", "error"}))
 

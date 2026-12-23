@@ -23,7 +23,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/db/change_journal.py", "arp/domains/data_hub/changes.py")
-SYNC = "8224d036"
+SYNC = "9a00ad8b9"
 
 ANA = Principal(user_id="ana", name="Ana", role="analyst")
 WATCHED = ("companies", "company_identifiers", "company_relations", "securities")

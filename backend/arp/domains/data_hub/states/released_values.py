@@ -21,7 +21,7 @@ from arp.domains.data_hub.states.store import (
     Person,
     changing,
     documents,
-    loads_of,
+    heads_of,
     new_id,
     state_name,
     state_with,
@@ -49,7 +49,7 @@ def take(dsn: str, handed: HandedOver, by: Person) -> tuple[list[views.HubLoad],
     with changing(dsn) as session:
         loaded = store_loads(session, [load], by, replace=True)
         state = state_with(session, "collecting")
-        return loaded, state_name(loads_of(session, state.state_id)) if state else ""
+        return loaded, state_name(heads_of(session, state.state_id)) if state else ""
 
 
 def store_dataset(session: Session, load: Load) -> None:

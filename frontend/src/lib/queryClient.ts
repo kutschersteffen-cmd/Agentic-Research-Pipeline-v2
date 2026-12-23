@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 
 export const queryKeys = {
   waiting: ["waiting"] as const,
+  inbox: ["inbox"] as const, // the task lists, each task and part, and what was decided
   allRuns: ["runs", "all"] as const,
   reviewItems: ["review", "items"] as const,
   reviewSummary: ["review", "summary"] as const,

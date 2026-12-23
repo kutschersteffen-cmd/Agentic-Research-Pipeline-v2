@@ -4,7 +4,7 @@ earlier one of its slot; and the history of every load, also of those from befor
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -32,6 +32,7 @@ from arp.domains.data_hub.states.store import (
     drop_if_empty,
     get_load,
     get_state,
+    heads_of,
     load_heads,
     loads_of,
     month_end,
@@ -39,6 +40,7 @@ from arp.domains.data_hub.states.store import (
     put_load,
     read_states,
     save_load,
+    save_rows,
     save_state,
     state_date,
     state_with,
@@ -113,7 +115,7 @@ def _keep_held_issuers(session: Session, load: Load, today: date) -> None:
 def store_loads(session: Session, loads: list[Load], by: Person, *, replace: bool) -> list[views.HubLoad]:
     """Into the new state, all of them or none."""
     state = collecting_state(session, by)
-    taken = {load.slot for load in loads_of(session, state.state_id)}
+    taken = {load.slot for load in heads_of(session, state.state_id)}
     for load in loads:
         if load.slot in taken and not replace:
             raise Refused(slot_taken(load))
@@ -121,6 +123,7 @@ def store_loads(session: Session, loads: list[Load], by: Person, *, replace: boo
     for load in loads:
         load.loaded_by, load.loaded_at = by.name, at
         put_load(session, state, load)
+        save_rows(session, load)
     return [load_view(load, state.status) for load in loads]
 
 
@@ -161,7 +164,7 @@ def _load_of_collecting_state(session: Session, load_id: str) -> tuple[Load, Sta
     state = get_state(session, load.state_id)
     if state.status == "collecting":
         return load, state
-    as_of = state_date(loads_of(session, state.state_id))
+    as_of = state_date(heads_of(session, state.state_id))
     name = f"The state of {day(as_of)}" if as_of else "The state"
     if state.status in SENT:
         raise Refused(f"{name} is already sent. Take it back first.")
@@ -209,28 +212,16 @@ def _flat(row: dict) -> dict:
 def list_loads(dsn: str, feed: views.FeedName | None, limit: int, before: str | None) -> list[views.HubLoad]:
     """Newest first: the loads of the Data Hub, and those recorded before it."""
     with transaction(dsn) as session:
-        found = history(session)
+        found = history(session, read_states(session), load_heads(session))
     kept = [load for load in found if (feed is None or load.feed == feed) and (before is None or load.loaded_at < before)]
     return kept[:limit]
 
 
-def history(session: Session) -> list[views.HubLoad]:
-    status_of = {state.state_id: state.status for state in read_states(session)}
-    ours = [load_view(head, status_of.get(head.state_id or "")) for head in load_heads(session)]
+def history(session: Session, states: list[State], heads: list[LoadHead]) -> list[views.HubLoad]:
+    status_of = {state.state_id: state.status for state in states}
+    ours = [load_view(head, status_of.get(head.state_id or "")) for head in heads]
     replaced = {(load.feed, load.source_id) for load in ours if load.status == "in_use"}
     return sorted([*ours, *_recorded_before(session, replaced)], key=lambda load: load.loaded_at, reverse=True)
-
-
-@dataclass
-class _Newest:
-    """The newest good record per feed and source: the one in use."""
-
-    seen: set[tuple[str, str]] = field(default_factory=set)
-
-    def is_newest(self, source: tuple[str, str]) -> bool:
-        new = source not in self.seen
-        self.seen.add(source)
-        return new
 
 
 _LATEST = text("""
@@ -245,14 +236,16 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
     names = {p.portfolio_id: p.name for p in store.list_portfolios()}
     held = {("index" if kind == "index" else "holdings", holder): (as_of, count) for kind, holder, as_of, count in session.execute(_LATEST)}
     events = [e for e in store.list_governance_events() if e.get("event_type") == "load_recorded" and not e.get("load_id")]
-    newest, found = _Newest(replaced), []
+    newer, found = set(replaced), []
     for number, event in reversed(list(enumerate(events))):
         source_id, holder = event["source_id"], holders.get(event["source_id"])
         is_index = event["kind"] == "holdings" and source_id not in names and holder is not None and holder.kind == "index"
         feed = "index" if is_index else _FEED_OF_RECORD[event["kind"]]
         good = event["status"] == "ok"
         as_of, rows, there = _date_and_rows(event, held.get((feed, source_id)))
-        in_use = good and there and newest.is_newest((feed, source_id))
+        in_use = good and there and (feed, source_id) not in newer
+        if in_use:
+            newer.add((feed, source_id))
         found.append(views.HubLoad(
             load_id=f"record-{number}", state_id=None, feed=feed, source_id=source_id, name=names.get(source_id) or (holder.name if holder else "") or source_id,
             as_of=as_of if feed != "security_master" else None, file_name=None, rows=rows if good else 0,

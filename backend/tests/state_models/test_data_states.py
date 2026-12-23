@@ -7,6 +7,7 @@ from __future__ import annotations
 from contextlib import suppress
 from datetime import date
 from unittest.mock import patch
+from uuid import UUID
 
 from hypothesis import Phase, settings
 from hypothesis import strategies as st
@@ -26,7 +27,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/domains/data_hub/states/steps.py", "arp/domains/data_hub/states/store.py", "arp/domains/data_hub/states/loads.py")
-SYNC = "be3287641"
+SYNC = "5252029b5"
 
 CARL = Principal(user_id="u_carl", name="Carl", role="approver", roles=["holdings_reader"])
 PEOPLE = st.sampled_from([APPROVER, CARL, ALONE])
@@ -126,7 +127,7 @@ class StatesMachine(RuleBasedStateMachine):
     @rule()
     def match_private(self):
         with transaction(self.hub.dsn) as s, recording(s, "match", "Matched Private", CARL, {"security_id": PRIVATE, "company_ids": [self.hub.sap]}) as change:
-            match(s, PRIVATE, self.hub.sap, "Carl")
+            match(s, PRIVATE, UUID(self.hub.sap), "Carl")
             self.matched.append(change.change_id)
 
     @precondition(lambda self: self.matched)

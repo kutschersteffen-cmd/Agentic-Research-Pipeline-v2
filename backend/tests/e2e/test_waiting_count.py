@@ -13,7 +13,7 @@ pytestmark = [
 BADGE = 'nav.wb-rail a[href="#/inbox"] .wb-count'  # the link's name is "Inbox 100": it carries its count
 
 
-def test_badge_reads_the_inbox_rows_not_runs(page):  # noqa: F811
+def test_badge_reads_the_inbox_tasks_not_runs(page):  # noqa: F811
     def runs(route):
         resp = route.fetch()
         body = resp.json()
@@ -22,15 +22,15 @@ def test_badge_reads_the_inbox_rows_not_runs(page):  # noqa: F811
         route.fulfill(response=resp, json=body)
 
     page.route("**/api/runs", runs)
-    page.route("**/api/review/items/summary", _long_badge)  # 100 sector-code items, each one Inbox row
+    page.route("**/api/inbox", _long_badge)  # 100 tasks
     page.route("**/api/waiting", lambda r: r.fulfill(json={"review": 7, "decisions": 15, "ballots": 3, "total": 25}))
     _open(page, "/#/stewardiq")
     assert page.locator(BADGE).inner_text() == "100"
 
 
 def test_failure_hides_the_badge(page):  # noqa: F811
-    page.route("**/api/review/items/summary", lambda r: r.fulfill(status=500, json={"detail": "boom"}))
-    with page.expect_response("**/api/review/items/summary"):
+    page.route("**/api/inbox", lambda r: r.fulfill(status=500, json={"detail": "boom"}))
+    with page.expect_response("**/api/inbox"):
         _open(page, "/#/inbox")
     page.wait_for_timeout(300)  # let the rejected promise settle before checking nothing rendered
     assert page.locator(BADGE).count() == 0

@@ -141,7 +141,7 @@ def _returned(ctx: Context) -> list[records.Returned]:
     """The parts that were sent back to the viewer, not read yet and still as they were."""
     stored = records.returned(ctx)
     read = {k for k, r in stored.items() if ctx.principal.user_id in r.read_by}
-    states = [r for r in data_state.still_returned(ctx) if records.record_key(r.task, r.key) not in read]  # the Data Hub keeps these itself
+    states = data_state.still_returned(ctx, read)  # the Data Hub keeps these itself
     mine = {k: r for k, r in stored.items() if ctx.principal.user_id in r.to and k not in read}
     if not mine:
         return states

@@ -8,9 +8,8 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
-from arp.db.models import IdScheme
 from arp.domains.data_hub.states import views
-from arp.domains.data_hub.states.companies import Registry, read_registry
+from arp.domains.data_hub.states.companies import REGISTERED, Registry, read_registry
 from arp.domains.data_hub.states.held import Snapshot
 from arp.holdings.security_master import parse_rows
 from arp.holdings.validate import RowError
@@ -19,7 +18,6 @@ from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore
 from arp.storage.issuer_sectors import IssuerSectorStore
 
 MOST_ROWS = 200
-REGISTERED = (IdScheme.LEI, IdScheme.ISIN)  # what the registry knows a company by, next to its issuer id
 
 
 def issuers_of(raw: list[dict]) -> tuple[list[dict], list[RowError]]:

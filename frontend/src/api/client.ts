@@ -7,7 +7,6 @@ import type { Board, BoardBlock } from "../lib/board";
 import { filenameFromDisposition, inlineSafe } from "../lib/files";
 import type { MeetingDetail, MeetingRow } from "../lib/issuer360";
 import type { Me } from "../lib/reviewKeys";
-import type { OntologyActionReceipt } from "../lib/inbox";
 import type {
   AgentSkill,
   AgentTurn,
@@ -53,6 +52,7 @@ import type {
   ProgrammeList,
   ProgrammeDetail,
   WorkProgramme,
+  OntologyActionReceipt,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
 import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, ObjectFields, SimulatedObservation, Taxonomy } from "../types";

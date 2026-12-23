@@ -29,7 +29,7 @@ from arp.api.inbox.model import (
 )
 from arp.db.session import transaction
 from arp.domains.data_hub.states import compare, steps, views
-from arp.domains.data_hub.states.store import START, Person, State, day, loads_of, name_in_text, read_states
+from arp.domains.data_hub.states.store import START, LoadHead, Person, State, day, get_state, heads_of, name_in_text, read_states
 from arp.platform.semantic.query_engine import HOLDINGS_GRANT
 
 PAGE = "#/release"
@@ -58,12 +58,17 @@ def _open(ctx: Context) -> list[tuple[State, str]]:
         return [(state, _title(session, state)) for state in waiting]
 
 
+def _name(session: Session, state: State) -> str:
+    return name_in_text(heads_of(session, state.state_id), state.released_at)
+
+
 def _title(session: Session, state: State) -> str:
     if not state.going_back:
-        return f"Release the data {name_in_text(loads_of(session, state.state_id))}"
+        name = _name(session, state)
+        return "Release the new data state" if name == "new state" else f"Release the data {name}"
     if state.before in (None, START):
         return "Go back to the data loaded before the first release"
-    return f"Go back to the {name_in_text(loads_of(session, state.before))}"
+    return f"Go back to the {_name(session, get_state(session, state.before))}"
 
 
 def _author(state: State) -> Person:
@@ -117,7 +122,10 @@ def _going_back(state: State, title: str) -> Part:
 def _release(ctx: Context, state: State, title: str) -> Part:
     compared = compare.read_figures(ctx.dsn, state.state_id).comparison
     facts = [("Prepared by", _author(state).name), ("Counts from", day(state.effective_on) if state.effective_on else ""), ("Note", state.sent_note or "")]
+    with transaction(ctx.dsn) as session:
+        loads = heads_of(session, state.state_id)
     sections = [
+        ("What it brings", [_load_line(load) for load in loads]),
         ("Checks", [_check_line(check) for check in compared.checks]),
         ("Value per portfolio", [_portfolio_line(portfolio) for portfolio in compared.portfolios]),
         ("Accepted", [f"{point.title}: {point.reason} ({point.by})" for point in compared.accepted]),
@@ -125,6 +133,11 @@ def _release(ctx: Context, state: State, title: str) -> Part:
     ]
     return Part(title=title, href=PAGE, facts=[PartFact(label=label, value=value) for label, value in facts if value],
                 sections=[Section(title=name, lines=lines) for name, lines in sections if lines], buttons=[Button(verb="approve", label="Release"), SEND_BACK])  # fmt: skip
+
+
+def _load_line(load: LoadHead) -> str:
+    version = f"version {load.dataset.version}" if load.dataset else ""
+    return ", ".join(filter(None, [load.name, day(load.as_of) if load.as_of else "", version, load.file_name]))
 
 
 def _check_line(check: views.ReleaseCheck) -> str:
@@ -160,17 +173,19 @@ def reopen(ctx: Context, logged: records.Logged) -> None:
 # --- sent back ---
 
 
-def still_returned(ctx: Context) -> list[records.Returned]:
-    """What an approver gave back to the viewer, here or on the page Release, until it is sent or asked for again."""
+def still_returned(ctx: Context, read: set[str]) -> list[records.Returned]:
+    """What an approver gave back to the viewer, here or on the page Release, until it is sent or asked for again; without the
+    ones in `read`."""
     me = ctx.principal.user_id
     states = _states(ctx)
     given_back = [(state, note, "", state.sent_by) for state in states if (note := state.returned)]
     given_back += [(state, note, "Go back from the ", state.refused_to) for state in states if (note := state.refused)]
-    mine = [(state, note, what) for state, note, what, to in given_back if to and to.user_id == me]
+    mine = [(state, note, what) for state, note, what, to in given_back
+            if to and to.user_id == me and records.record_key(_task_id(state), note.at) not in read]  # fmt: skip
     if not mine:
         return []
     with transaction(ctx.dsn) as session:
-        return [_record(state, note, f"{what}{name_in_text(loads_of(session, state.state_id))}", me) for state, note, what in mine]
+        return [_record(state, note, f"{what}{_name(session, state)}", me) for state, note, what in mine]
 
 
 def _record(state: State, note: views.ReturnNote, title: str, to: str) -> records.Returned:
