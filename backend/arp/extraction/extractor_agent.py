@@ -54,13 +54,13 @@ image. Read the layout of tables off the image; copy every quote from the block'
 
 def format_evidence(chunks: list[DocumentChunk], header: tuple[str, ...] = ("doc_id", "passage_id", "doc_type", "section", "unit_note")) -> str:
     """Chunks as prompt evidence, each under a `[name=value | ...]` line of
-    the `header` fields asked for, in that order; section, speaker and unit_note only when set. A page sent as an
+    the `header` fields asked for, in that order; section, speaker, unit_note and page only when set. A page sent as an
     image too (`image_option`) names its number."""
     blocks = []
     images = 0
     for c in chunks:
-        values = {"doc_id": c.doc_id, "passage_id": c.chunk_id, "doc_type": c.doc_type.value, "section": c.section, "speaker": c.speaker, "unit_note": c.unit_note}
-        fields = " | ".join(f"{name}={values[name]}" for name in header if name not in ("section", "speaker", "unit_note") or values[name])
+        values = {"doc_id": c.doc_id, "passage_id": c.chunk_id, "doc_type": c.doc_type.value, "section": c.section, "speaker": c.speaker, "unit_note": c.unit_note, "page": c.page}
+        fields = " | ".join(f"{name}={values[name]}" for name in header if name not in ("section", "speaker", "unit_note", "page") or values[name])
         if isinstance(c, PageChunk) and c.image:
             images += 1
             fields += f" | image={images}"

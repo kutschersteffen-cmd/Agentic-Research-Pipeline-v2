@@ -21,6 +21,7 @@ from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
 from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, merge_evidence, reading_evidence
 from arp.extraction.model_roles import effective_models
+from arp.extraction.object_extraction import ObjectRun, extract_object_type
 from arp.extraction.page_evidence import PageChunk, with_images
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
@@ -59,6 +60,7 @@ from arp.schemas.datapoints import (
     is_failing,
 )
 from arp.schemas.issuer import issuer_key
+from arp.schemas.object_types import ObjectType
 from arp.schemas.review import field_item_key, period_key
 from arp.schemas.segment_fields import canonical_id as segment_field
 from arp.storage.identifier_map import IdentifierMapStore
@@ -385,6 +387,24 @@ async def _extract_segment_rows(
     return usages
 
 
+async def _extract_objects(
+    run: ObjectRun,
+    object_type: ObjectType,
+    items: list[tuple[FieldDefinition, str | None, list[ExtractedField]]],
+    traces: dict | None,
+) -> list[LLMUsage]:
+    """All fields of one object type from its shared readings; no reuse, but each field is checkpointed for a resume."""
+    result = await extract_object_type(run, object_type, [f for f, _, _ in items])
+    for usage in result.usages:
+        record_call_cost(estimate_cost_usd(usage.model or run.settings.llm_model, usage))
+    if traces is not None:
+        traces.setdefault("fields", {}).update(result.traces)
+    for field, h, slot in items:
+        slot[:] = [r.model_copy(update={"input_hash": h}) for r in result.rows[field.field_id]]  # over a restored checkpoint
+        await run_trace.checkpoint_field(field.field_id, [r.model_dump(mode="json") for r in slot])
+    return result.usages
+
+
 async def _restore_checkpoints(
     company_key: str, todo: list[tuple[FieldDefinition, str | None, list[ExtractedField]]]
 ) -> list[tuple[FieldDefinition, str | None, list[ExtractedField]]]:
@@ -431,7 +451,7 @@ def _schedule_field_slots(
             slots.append(plan_slots.setdefault(field.field_id, []))  # list fields: their rows come from one call per company or document
             continue
         h = input_hashes[field.field_id] = input_hash(field, route_documents(field, kept), planned_periods, run_settings)
-        prior = history.last_rows(company_id, field.field_id) if reuse and h else []
+        prior = history.last_rows(company_id, field.field_id) if reuse and h and not field.object_type else []
         if prior and history.last_rejected(company_id, field.field_id):
             prior = []  # a human rejected the last answer: ask again rather than reuse it
         # shortcut: rows with failing non-rule checks re-extract; strip check-derived notes instead if that costs too many calls
@@ -600,6 +620,8 @@ async def _extract_company(
         reuse=reuse,
     )
     to_run = await _restore_checkpoints(company.company_id, todo)
+    unread_types = {f.object_type for f, _, _ in to_run}  # one field without a checkpoint: the whole type is read again
+    to_run = [i for i in to_run if not i[0].object_type]
     size = settings.extraction_group_size
     grouping = [size > 1 and not f.high_risk and not f.xbrl_tags for f, _, _ in to_run]
     groupable = [t for t, g in zip(to_run, grouping, strict=True) if g]
@@ -625,6 +647,11 @@ async def _extract_company(
         if segment_defs:
             pending.append(_extract_segment_rows(segment_defs, plan_slots, company=company, schema=schema, kept=kept, llm=llm,
                                                  settings=settings, limit=limit))
+    objects = ObjectRun(
+        company=company, documents=kept, planned_periods=planned_periods, schema_version=f"{schema.schema_id}:v{schema.version}",
+        settings=settings, llm=llm, verifier_llm=verifier_llm, limit=limit)
+    pending += [_extract_objects(objects, t, [i for i in todo if i[0].object_type == t.type_id], traces)
+                for t in schema.object_types if t.type_id in unread_types]
     for field_usages in await _gather_all(*pending):
         usages.extend(field_usages)
     combine_started = run_trace.now()

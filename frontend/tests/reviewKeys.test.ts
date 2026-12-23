@@ -81,6 +81,10 @@ test("fieldItemKey appends a list item's basis the way the backend's period_key 
   const r = { company_id: "company", issuer_key: "ISS" };
   assert.equal(fieldItemKey(r, { field_id: "ta_action_status", basis: "action:P1:12:1" }), "ISS:ta_action_status:unspecified|action|P1|12|1");
   assert.equal(fieldItemKey(r, { field_id: "f", period_end: "2030-12-31", basis: "region:EU" }), "ISS:f:2030-12-31|region|EU");
+  assert.equal(
+    fieldItemKey(r, { field_id: "f", period_end: "2025-12-31", basis: "object:emissions:group:net=gross" }),
+    "ISS:f:2025-12-31|object|emissions|group|net=gross",
+  );
   assert.equal(fieldItemKey(r, { field_id: "f", period_end: "2024-12-31", basis: "reported" }), "ISS:f:2024-12-31");
   assert.equal(fieldItemKey(r, { field_id: "f", basis: null }), "ISS:f:unspecified");
 });

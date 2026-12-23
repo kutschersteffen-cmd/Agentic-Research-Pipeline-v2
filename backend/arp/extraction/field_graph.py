@@ -178,14 +178,15 @@ def reading_evidence(
 
 def document_evidence(
     documents: list[SourceDocument], query: str, keywords: list[str], settings: Settings, explain: dict | None = None,
-    *, queries: tuple[str, ...] = (),
+    *, queries: tuple[str, ...] = (), esrs_refs: tuple[str, ...] = (), spread: bool = False,
 ) -> list[DocumentChunk]:
-    """The same service for a caller that has a question, not a field (the R&D Lab match graph): the documents are
+    """The same service for a caller that has a question, not a field (the R&D Lab match graph, an object type): the documents are
     indexed once, then `find_evidence` ranks their stored chunks, `settings.evidence_max_chunks` of them."""
     index_documents(documents, settings, embed=settings.evidence_profile != "fulltext")
     package = find_evidence(EvidenceRequest(
         doc_ids=[d.doc_id for d in documents], parser_versions={d.doc_id: d.parser_version or "none" for d in documents},
-        query=query, queries=list(queries), keywords=with_german(keywords), k=settings.evidence_max_chunks), settings)
+        query=query, queries=list(queries), esrs_refs=list(esrs_refs), keywords=with_german(keywords),
+        k=settings.evidence_max_chunks, spread=spread), settings)
     by_id = {d.doc_id: d for d in documents}
     if explain is not None:
         _explain_package(explain, package, package.passages, by_id)

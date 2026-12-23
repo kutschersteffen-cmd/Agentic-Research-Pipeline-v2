@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_serializer, model_validator
 
 from arp.schemas.common import Citation, DocType, ProvenanceInfo, new_id, now_iso
+from arp.schemas.object_types import ObjectType, distinguish_problem
 from arp.schemas.review import ReasonCode
 from arp.schemas.rules import ComputedFrom, ComputedRule, FieldRule, LabelRule, SeriesRule, ThresholdRule, rule_inputs
 
@@ -207,6 +208,12 @@ class FieldDefinition(BaseModel):
     source_field_id: str | None = Field(
         default=None, description="The id this field had in the schema first copied (bundled or not); empty outside a project copy."
     )
+    object_type: str | None = Field(
+        default=None, description="The object type (`type_id`) of the schema this field describes; it then has one value per object."
+    )
+    distinguish: dict[str, list[str]] = Field(
+        default_factory=dict, description="What separates two values of the field for one object, with the allowed answers."
+    )
 
     @model_serializer(mode="wrap")
     def _omit_unset_keys(self, handler):
@@ -218,6 +225,10 @@ class FieldDefinition(BaseModel):
             out.pop("computed_from", None)
         if self.source_field_id is None:
             out.pop("source_field_id", None)
+        if self.object_type is None:
+            out.pop("object_type", None)
+        if not self.distinguish:
+            out.pop("distinguish", None)
         return out
 
     @model_validator(mode="after")
@@ -253,6 +264,7 @@ class DataPointSchema(BaseModel):
     default_applicability: ApplicabilityRules | None = Field(
         default=None, description="Checked before every field's own applicability rules."
     )
+    object_types: list[ObjectType] = Field(default_factory=list, description="What the fields with an `object_type` describe.")
 
     @model_serializer(mode="wrap")
     def _omit_unset_keys(self, handler):
@@ -260,7 +272,38 @@ class DataPointSchema(BaseModel):
         out = handler(self)
         if self.default_applicability is None:
             out.pop("default_applicability", None)
+        if not self.object_types:
+            out.pop("object_types", None)
         return out
+
+    @model_validator(mode="after")
+    def _object_types_valid(self) -> DataPointSchema:
+        type_ids = [t.type_id for t in self.object_types]
+        for f in self.fields:
+            if problem := distinguish_problem(f.distinguish):
+                raise ValueError(f"{f.field_id}: {problem}")
+            if f.object_type is None:
+                continue
+            if f.object_type not in type_ids:
+                raise ValueError(f"{f.field_id}: names unknown object type {f.object_type}")
+            if unfit := self._not_for_objects(f):
+                raise ValueError(f"{f.field_id}: a field of an object type has no {unfit}")
+        used = {f.object_type for f in self.fields}
+        for type_id in type_ids:
+            if type_ids.count(type_id) > 1:
+                raise ValueError(f"object type {type_id} repeats")
+            if type_id not in used:
+                raise ValueError(f"object type {type_id} has no field")
+        return self
+
+    @staticmethod
+    def _not_for_objects(f: FieldDefinition) -> str | None:
+        """The first thing the field sets that expects one value per company and period."""
+        c = f.check_config
+        return next((name for name, value in (
+            ("rules", f.rules), ("xbrl_tags", f.xbrl_tags), ("derived_rule", f.derived_rule), ("computed_from", f.computed_from),
+            ("planned_field_id", f.planned_field_id), ("part_of", c.part_of), ("sum_of", c.sum_of), ("le_of", c.le_of),
+            ("ratio_of", c.ratio_of)) if value), None)
 
     @model_validator(mode="after")
     def _derived_inputs_valid(self) -> DataPointSchema:
@@ -426,6 +469,8 @@ class ExtractedField(BaseModel):
     computed_used: list[dict] = Field(
         default_factory=list, description="A computed row: the input rows it was made of (field_id, period_end, value)."
     )
+    object_type: str | None = Field(default=None, description="A fact about an object: the `type_id` of its object type.")
+    object_name: str | None = Field(default=None, description="The object's name as printed.")
 
     @model_validator(mode="before")
     @classmethod

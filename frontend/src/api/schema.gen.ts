@@ -16320,6 +16320,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Object Types
+             * @description What the fields with an `object_type` describe.
+             */
+            object_types?: components["schemas"]["ObjectType"][];
+            /**
              * Release Flag
              * @default false
              */
@@ -18678,6 +18683,13 @@ export interface components {
              * @description Plain-language definition of exactly what this data point means.
              */
             description: string;
+            /**
+             * Distinguish
+             * @description What separates two values of the field for one object, with the allowed answers.
+             */
+            distinguish?: {
+                [key: string]: string[];
+            };
             document_routing?: components["schemas"]["DocumentRouting"] | null;
             /**
              * Effective From
@@ -18713,6 +18725,11 @@ export interface components {
             indicator_kind?: ("walk" | "talk") | null;
             /** Name */
             name: string;
+            /**
+             * Object Type
+             * @description The object type (`type_id`) of the schema this field describes; it then has one value per object.
+             */
+            object_type?: string | null;
             /**
              * Planned Field Id
              * @description On an actual-figure field: the field_id of its planned sibling.
@@ -21876,6 +21893,46 @@ export interface components {
             quarantined: number;
             /** Rows */
             rows: number;
+        };
+        /** ObjectType */
+        ObjectType: {
+            /**
+             * Counter Queries
+             * @description How a report says that there is none.
+             */
+            counter_queries?: string[];
+            /**
+             * Dated
+             * @description False: the facts have no reporting year of their own, as for a target.
+             * @default true
+             */
+            dated: boolean;
+            /**
+             * Description
+             * @description What is one object and how it is named.
+             */
+            description: string;
+            /**
+             * Doc Types
+             * @description Document types to search; empty: all.
+             */
+            doc_types?: components["schemas"]["DocType"][];
+            /**
+             * Max Pages
+             * @default 14
+             */
+            max_pages: number;
+            /** Name */
+            name: string;
+            /** Search Queries */
+            search_queries: string[];
+            /**
+             * Standard Refs
+             * @description Disclosure standards, e.g. 'ESRS E1-6'.
+             */
+            standard_refs?: string[];
+            /** Type Id */
+            type_id: string;
         };
         /** ObservationOut */
         ObservationOut: {

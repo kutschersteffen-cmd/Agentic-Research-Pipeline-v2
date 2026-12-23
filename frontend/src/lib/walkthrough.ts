@@ -32,11 +32,12 @@ export function walkthroughHref(runId: string, companyId: string, item: string, 
 // The plan actions schema's list fields carry a basis; its "operates in" fields are plain data points (backend preset).
 const PLAN_SCHEMA = "sch_transition_plan_actions";
 // A review item knows no schema; these basis prefixes mark a list row there (the backend's review `period_key`).
-const LIST_BASIS = /^(action|region|target|phaseout):/;
+const LIST_BASIS = /^(action|region|target|phaseout|object):/;
 
-/** The basis that puts a plan list row on its own route, else null. `schemaId` undefined: a review item. */
+/** The basis that puts a list row on its own route, else null. `schemaId` undefined: a review item. */
 function planBasis(schemaId: string | undefined, field: { field_id: string; basis?: string | null }): string | null {
   const basis = field.basis ?? null;
+  if (basis?.startsWith("object:")) return basis; // one row per object, whatever the schema
   if (schemaId === undefined) return basis && LIST_BASIS.test(basis) ? basis : null;
   return schemaId === PLAN_SCHEMA && !field.field_id.startsWith("ta_operates_") ? basis : null;
 }
