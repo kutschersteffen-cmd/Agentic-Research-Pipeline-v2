@@ -2905,6 +2905,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/points/no_esg/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Companies Without Esg
+         * @description The companies of the point `no_esg`, the largest weight first.
+         */
+        get: operations["list_companies_without_esg_api_data_hub_points_no_esg_companies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/no_esg/companies.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Companies Without Esg */
+        get: operations["export_companies_without_esg_api_data_hub_points_no_esg_companies_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-hub/points/reopen": {
         parameters: {
             query?: never;
@@ -2951,7 +2988,7 @@ export interface paths {
         };
         /**
          * List States
-         * @description The released states, newest first.
+         * @description The released states: the one in use, then the earlier ones, the newest first.
          */
         get: operations["list_states_api_data_hub_states_get"];
         put?: never;
@@ -18535,6 +18572,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** CompaniesWithoutEsg */
+        CompaniesWithoutEsg: {
+            /** Companies */
+            companies: components["schemas"]["CompanyWithoutEsg"][];
+        };
         /** CompanyActivity */
         CompanyActivity: {
             /** Activity */
@@ -19126,6 +19168,19 @@ export interface components {
             runs: number;
             /** Sector */
             sector: string | null;
+        };
+        /** CompanyWithoutEsg */
+        CompanyWithoutEsg: {
+            /** Company Id */
+            company_id: string | null;
+            /** Name */
+            name: string;
+            /** Portfolios */
+            portfolios: string[];
+            /** Simulated */
+            simulated: boolean;
+            /** Weight Pct */
+            weight_pct: number;
         };
         /** CompareRequest */
         CompareRequest: {
@@ -43386,6 +43441,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_companies_without_esg_api_data_hub_points_no_esg_companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompaniesWithoutEsg"];
+                };
+            };
+        };
+    };
+    export_companies_without_esg_api_data_hub_points_no_esg_companies_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

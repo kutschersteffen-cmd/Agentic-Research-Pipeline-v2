@@ -2,77 +2,118 @@
 
 from __future__ import annotations
 
-from typing import NoReturn
+import json
+from datetime import UTC, date, datetime
+from typing import Annotated, NoReturn
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 
-from arp.api.auth import require_holdings_reader, require_role
-from arp.api.deps import Limit, Offset
-from arp.domains.data_hub.states import views
+from arp.api.auth import ROLE_RANK, Principal, current_user, require_holdings_reader, require_role
+from arp.api.deps import Limit, Offset, settings_dep
+from arp.config import Settings
+from arp.domains.data_hub.states import accept, compare, loads, overview, views
+from arp.domains.data_hub.states.files import Upload
+from arp.domains.data_hub.states.store import Person
+from arp.domains.data_hub.states.tables import table_csv
 
 router = APIRouter(prefix="/api/data-hub", tags=["data-hub"], dependencies=[Depends(require_holdings_reader)])
 datasets_router = APIRouter(prefix="/api/data-hub/datasets", tags=["data-hub"])  # what companies report, no holdings
 analyst, approver = Depends(require_role("analyst")), Depends(require_role("approver"))
 
 
+User = Annotated[Principal, Depends(current_user)]
+Config = Annotated[Settings, Depends(settings_dep)]
+
+
 def _not_built() -> NoReturn:
     raise HTTPException(501, "Not built yet.")
 
 
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _csv(content: str, name: str) -> Response:
+    return Response(content, media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+def _upload(
+    settings: Config, file: UploadFile = File(...), feed: views.FileFeed = Form(...), source_id: str | None = Form(None),
+    as_of: str | None = Form(None), columns: str | None = Form(None, description='JSON: {"<header>": "<field>" or null}'),
+) -> Upload:
+    data = file.file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    return Upload(data, file.filename or "", feed, source_id or None, as_of or None, _chosen(columns))
+
+
+def _chosen(columns: str | None) -> dict[str, str | None] | None:
+    if not columns:
+        return None
+    try:
+        chosen = json.loads(columns)
+    except ValueError:
+        chosen = None
+    if not isinstance(chosen, dict) or not all(field is None or isinstance(field, str) for field in chosen.values()):
+        raise HTTPException(422, "columns must be a JSON object: a field or null per header.")
+    return chosen
+
+
 @router.get("/state")
-def get_overview() -> views.HubOverview:
+def get_overview(settings: Config) -> views.HubOverview:
     """The state in use, the new one, the one that waits, and what is open."""
-    _not_built()
+    return overview.read_overview(settings, _today())
 
 
 # --- loads ---
 
 
 @router.post("/loads/check", dependencies=[analyst])
-def check_file(
-    file: UploadFile = File(...), feed: views.FileFeed = Form(...), source_id: str | None = Form(None), as_of: str | None = Form(None),
-    columns: str | None = Form(None, description='JSON: {"<header>": "<field>" or null}'),
-) -> views.LoadCheck:
+def check_file(settings: Config, upload: Upload = Depends(_upload)) -> views.LoadCheck:
     """What the file holds and what is wrong with it; nothing is stored."""
-    _not_built()
+    return loads.check_file(settings.postgres_dsn, upload, _today())
 
 
 @router.post("/loads", status_code=201, dependencies=[analyst])
 def load_file(
-    file: UploadFile = File(...), feed: views.FileFeed = Form(...), source_id: str | None = Form(None), as_of: str | None = Form(None),
-    columns: str | None = Form(None, description='JSON: {"<header>": "<field>" or null}'), replace: bool = Form(False),
-    remember: bool = Form(False), keep_held: bool = Form(True),
+    settings: Config, user: User, upload: Upload = Depends(_upload), replace: bool = Form(False), remember: bool = Form(False), keep_held: bool = Form(True),
 ) -> views.HubLoads:
     """Puts the file into the new state, one load per portfolio or index it holds. A Security Master file needs an approver."""
-    _not_built()
+    if upload.feed == "security_master" and ROLE_RANK[user.role] < ROLE_RANK["approver"]:
+        raise HTTPException(403, "Requires role 'approver' or higher")
+    options = loads.LoadOptions(replace=replace, remember=remember, keep_held=keep_held)
+    try:
+        return views.HubLoads(loads=loads.load_file(settings.postgres_dsn, upload, options, Person.of(user), _today()))
+    except loads.FileRejected as exc:
+        raise HTTPException(422, {"message": str(exc), "errors": [e.model_dump() for e in exc.errors]}) from None
 
 
 @router.get("/loads")
-def list_loads(feed: views.FeedName | None = None, limit: Limit = 50, before: str | None = None) -> views.HubLoads:
+def list_loads(settings: Config, feed: views.FeedName | None = None, limit: Limit = 50, before: str | None = None) -> views.HubLoads:
     """Newest first; `before` is the `loaded_at` of the last row seen."""
-    _not_built()
+    return views.HubLoads(loads=loads.list_loads(settings.postgres_dsn, feed, limit, before))
 
 
 @router.get("/loads/{load_id}.csv", response_class=Response)
-def export_load(load_id: str) -> Response:
-    _not_built()
+def export_load(load_id: str, settings: Config) -> Response:
+    return _csv(loads.load_csv(settings.postgres_dsn, load_id), f"load-{load_id}")
 
 
 @router.get("/loads/{load_id}")
-def get_load(load_id: str) -> views.HubLoadDetail:
-    _not_built()
+def get_load(load_id: str, settings: Config) -> views.HubLoadDetail:
+    return loads.read_load(settings.postgres_dsn, load_id)
 
 
 @router.post("/loads/{load_id}/undo", dependencies=[analyst])
-def undo_load(load_id: str) -> views.HubLoad:
+def undo_load(load_id: str, settings: Config) -> views.HubLoad:
     """Takes a load out of the new state."""
-    _not_built()
+    return loads.undo_load(settings.postgres_dsn, load_id)
 
 
 @router.post("/loads/{load_id}/jumps", dependencies=[analyst])
-def decide_jump(load_id: str, body: views.JumpDecision) -> views.HubLoadDetail:
+def decide_jump(load_id: str, body: views.JumpDecision, settings: Config) -> views.HubLoadDetail:
     """Keeps a value that changed a lot, or leaves it out."""
-    _not_built()
+    return loads.decide_jump(settings.postgres_dsn, load_id, body)
 
 
 @router.post("/feeds/esg/pull", status_code=201, dependencies=[analyst])
@@ -91,52 +132,71 @@ def take_dataset(body: views.TakeDataset) -> views.HubLoads:
 
 
 @router.post("/points/accept", dependencies=[analyst])
-def accept_points(body: views.AcceptPoints) -> views.HubOverview:
-    _not_built()
+def accept_points(body: views.AcceptPoints, settings: Config, user: User) -> views.HubOverview:
+    accept.accept_points(settings.postgres_dsn, body, Person.of(user))
+    return overview.read_overview(settings, _today())
 
 
 @router.post("/points/reopen", dependencies=[analyst])
-def reopen_point(body: views.ReopenPoint) -> views.HubOverview:
-    _not_built()
+def reopen_point(body: views.ReopenPoint, settings: Config) -> views.HubOverview:
+    accept.reopen_point(settings.postgres_dsn, body.point_id)
+    return overview.read_overview(settings, _today())
+
+
+@router.get("/points/no_esg/companies.csv", response_class=Response)
+def export_companies_without_esg(settings: Config) -> Response:
+    rows = [company.model_dump() for company in overview.read_companies_without_esg(settings.postgres_dsn)]
+    return _csv(table_csv(rows, views.CompanyWithoutEsg.model_fields), "companies-without-esg")
+
+
+@router.get("/points/no_esg/companies")
+def list_companies_without_esg(settings: Config) -> views.CompaniesWithoutEsg:
+    """The companies of the point `no_esg`, the largest weight first."""
+    return views.CompaniesWithoutEsg(companies=overview.read_companies_without_esg(settings.postgres_dsn))
 
 
 # --- states ---
 
 
 @router.get("/states")
-def list_states() -> views.HubStates:
-    """The released states, newest first."""
-    _not_built()
+def list_states(settings: Config) -> views.HubStates:
+    """The released states: the one in use, then the earlier ones, the newest first."""
+    return overview.read_released_states(settings.postgres_dsn)
 
 
 @router.get("/states/{state_id}")
-def get_state(state_id: str) -> views.HubState:
-    _not_built()
+def get_state(state_id: str, settings: Config) -> views.HubState:
+    return overview.read_state(settings.postgres_dsn, state_id)
 
 
 @router.get("/states/{state_id}/compare")
-def compare_state(state_id: str) -> views.StateComparison:
+def compare_state(state_id: str, settings: Config) -> views.StateComparison:
     """The state against the one in use, or a released one against the one before it."""
-    _not_built()
+    return compare.read_figures(settings.postgres_dsn, state_id).comparison
 
 
 @router.get("/states/{state_id}/positions.csv", response_class=Response)
-def export_positions(state_id: str, portfolio: str | None = None, kind: views.PositionChange | None = None, q: str = "") -> Response:
-    _not_built()
+def export_positions(
+    state_id: str, settings: Config, portfolio: str | None = None, kind: views.PositionChange | None = None, q: str = "",
+) -> Response:
+    rows = compare.changed_positions(settings.postgres_dsn, state_id, compare.PositionFilter(portfolio=portfolio, kind=kind, q=q))
+    return _csv(table_csv([row.model_dump() for row in rows], views.ChangedPosition.model_fields), f"positions-{state_id}")
 
 
 @router.get("/states/{state_id}/positions")
 def list_positions(
-    state_id: str, portfolio: str | None = None, kind: views.PositionChange | None = None, q: str = "", offset: Offset = 0, limit: Limit = 100,
+    state_id: str, settings: Config, portfolio: str | None = None, kind: views.PositionChange | None = None, q: str = "", offset: Offset = 0,
+    limit: Limit = 100,
 ) -> views.ChangedPositions:
     """Positions that are new, sold, or changed by more than 0.1 points."""
-    _not_built()
+    rows = compare.changed_positions(settings.postgres_dsn, state_id, compare.PositionFilter(portfolio=portfolio, kind=kind, q=q))
+    return views.ChangedPositions(total=len(rows), rows=rows[offset : offset + limit])
 
 
 @router.get("/states/{state_id}/preview/{portfolio}")
-def preview_portfolio(state_id: str, portfolio: str) -> views.StatePortfolio:
+def preview_portfolio(state_id: str, portfolio: str, settings: Config) -> views.StatePortfolio:
     """A portfolio as it will look once the state is released."""
-    _not_built()
+    return compare.preview(settings.postgres_dsn, state_id, portfolio)
 
 
 @router.post("/states/{state_id}/send", dependencies=[analyst])
