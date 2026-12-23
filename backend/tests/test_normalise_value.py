@@ -80,9 +80,14 @@ def test_a_glued_m_is_as_ambiguous_as_one_on_its_own(unit_text):
     ("Number of employees", FieldDataType.NUMBER, "1", 164_000.0, "in millions, except employee data"),
     ("Number of stores", FieldDataType.NUMBER, "1", 2_300.0, "Dollars in millions, except store count"),
     ("Net leverage ratio", FieldDataType.NUMBER, None, 2.1, "in millions, except ratios"),
+    ("Average realized price per barrel", FieldDataType.CURRENCY_AMOUNT, None, 71.2, "in millions, except per barrel data"),
+    ("Average revenue per user", FieldDataType.CURRENCY_AMOUNT, None, 48.1, "(in millions, except ARPU)"),
+    ("Number of employees", FieldDataType.NUMBER, "1", 164_000.0, "(Dollars in millions)"),
+    ("Number of employees", FieldDataType.NUMBER, None, 164_000.0, "(U.S. dollars in millions)"),
+    ("Net leverage ratio", FieldDataType.NUMBER, None, 2.1, "(Dollars in millions)"),
     ("Operating margin", FieldDataType.PERCENTAGE, None, 12.5, "in millions, except percentages"),
 ])
-def test_a_figure_that_a_header_may_except_goes_to_review(name, data_type, unit, value, unit_text):
+def test_a_figure_the_scale_of_the_header_may_not_apply_to_goes_to_review(name, data_type, unit, value, unit_text):
     field = _field(data_type).model_copy(update={"name": name, "unit": unit})
     tv = typed_value(field, PeriodValue(value=value, raw_value_text=f"{value:g}", unit_text=unit_text, period_text="FY2025"), fiscal_year_end="12-31")
     assert (tv.canonical_value, tv.reasons) == (None, [ReasonCode.CHECK_FAILED])
