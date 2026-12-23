@@ -48,7 +48,6 @@ import type {
   DeskChat,
   DeskChatCreated,
   DeskChatSummary,
-  DeskCompanies,
   DeskScopeItem,
   DeskStage,
   DeskTurn,
@@ -395,16 +394,12 @@ export const api = {
   createDeskChat: () => request<DeskChatCreated>("/api/desk/chats", { method: "POST", body: "{}" }),
   putDeskScope: (id: number, items: Pick<DeskScopeItem, "kind" | "ref">[]) =>
     request<{ scope: DeskScopeItem[] }>(`/api/desk/chats/${id}/scope`, { method: "PUT", body: JSON.stringify({ items }) }),
-  listDeskCompanies: (q: string, limit?: number, registry = false) =>
-    request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}${limit ? `&limit=${limit}` : ""}${registry ? "&registry=true" : ""}`),
   listDeskUploads: (chatId: number | string) => request<DeskUpload[]>(`/api/desk/chats/${chatId}/uploads`),
   uploadDeskFile: (chatId: number, file: File) => {
     const form = new FormData();
     form.append("file", file);
     return request<DeskUpload>(`/api/desk/chats/${chatId}/uploads`, { method: "POST", body: form });
   },
-  saveDeskUpload: (chatId: number | string, uploadId: number, companyId?: string) =>
-    request<DeskUpload>(`/api/desk/chats/${chatId}/uploads/${uploadId}/save`, { method: "POST", body: JSON.stringify(companyId ? { company_id: companyId } : {}) }),
   postDeskTurn: (chatId: number, question: string, mode: "quick" | "thorough") =>
     request<DeskTurnStarted>(`/api/desk/chats/${chatId}/turns`, { method: "POST", body: JSON.stringify({ question, mode }) }),
   getDeskTurn: (id: number) => request<DeskTurn>(`/api/desk/turns/${id}`),

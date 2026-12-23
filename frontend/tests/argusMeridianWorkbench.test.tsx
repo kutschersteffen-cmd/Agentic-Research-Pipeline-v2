@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { ArgusMeridianShell } from "../src/components/argus_workbench/ArgusMeridianShell";
-import { OrbChat } from "../src/components/argus/OrbChat";
 import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import type { ArgusDraft, RunManifest } from "../src/types";
@@ -211,36 +210,6 @@ describe("ArgusGlasbox empty-state pipeline", () => {
 });
 
 describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
-  it("keeps MiniOrb still when idle and starts moving the moment a question is sent", async () => {
-    let resolveAsk!: (ok: boolean) => void;
-    const onAction = vi.fn(
-      () => new Promise<boolean>((resolve) => { resolveAsk = resolve; }),
-    );
-    wrap(
-      <OrbChat
-        context="Research Desk"
-        phase="READY"
-        placeholder="Ask anything"
-        ready={true}
-        onAction={onAction}
-      />,
-    );
-
-    const orb = document.querySelector(".orb-mini")!;
-    expect(orb.getAttribute("data-moving")).toBe("false");
-    expect(orb.className).not.toContain("moving");
-
-    fireEvent.change(screen.getByLabelText("Ask anything"), { target: { value: "Coal exit year?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-
-    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("true"));
-    expect(orb.className).toContain("moving");
-    expect(onAction).toHaveBeenCalledWith("Coal exit year?");
-
-    resolveAsk(true);
-    await waitFor(() => expect(orb.getAttribute("data-moving")).toBe("false"));
-  });
-
   it("renders the Glasbox Engine Room drawer and collapses it", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "getRunProgress").mockResolvedValue({

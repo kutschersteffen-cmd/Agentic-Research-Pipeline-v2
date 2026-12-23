@@ -241,3 +241,9 @@ export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 /** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
 export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
   saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+
+/** Download any table through the answer export: `question` is its title, each row a record with the same keys. */
+export async function downloadRows(question: string, rows: Row[], name: string, fmt: TurnFileFormat): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}/api/agent/turns/export/${fmt}`, { question, route: "read", result: rows });
+  saveBlob(blob, `${name}.${fmt}`);
+}

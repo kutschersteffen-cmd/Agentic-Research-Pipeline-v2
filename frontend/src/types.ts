@@ -105,15 +105,22 @@ export type DeskChatSummary = Served<S["DeskChatListItem"]>;
 export type DeskChat = Served<S["DeskChatOut"]>;
 export type DeskChatCreated = Served<S["DeskChatCreated"]>;
 export type DeskScopeItem = Served<S["DeskScopeItem"]>;
-export type DeskCompanies = Served<S["DeskCompanies"]>;
+export type DeskQuestionScope = Served<S["DeskQuestionScope"]>;
 export type DeskUpload = Served<S["DeskUploadOut"]>;
 export type DeskTurnStarted = Served<S["DeskTurnStarted"]>;
 export type DeskStage = Served<S["DeskStage"]>;
-export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }
+export interface DeskSource { n: number; kind: string; company_id?: string | null; company_name: string | null; doc_type?: string; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }
 export interface DeskCitation { source: number; quote: string; grounded: boolean; page: number | null; source_kind?: string | null }
 export interface DeskSentence { n: number; text: string; status: "found" | "calculated" | "to_check"; citations: DeskCitation[]; calculation: string | null }
 interface DeskCalculation { id: string; display: string | null; unit: string; formula: string | null; error: string | null }
-export interface DeskAnswer { sentences: DeskSentence[]; calculations: DeskCalculation[]; check: { found: number; calculated: number; to_check: number } }
+/** A company's row of an answer; `sentences` names its sentences by `n` and is missing while the turn runs. */
+export interface DeskRow {
+  company_id: string | null; company_name: string; upload_id: number | null;
+  status: "reading" | "answered" | "not_found" | "no_report" | "unreadable" | "failed";
+  error: string | null; answer: string | null; to_check: boolean; source: number | null; page: number | null; sentences?: number[];
+}
+/** `companies` is missing on answers from before the Desk answered per company. */
+export interface DeskAnswer { sentences: DeskSentence[]; calculations: DeskCalculation[]; check: { found: number; calculated: number; to_check: number }; companies?: DeskRow[] }
 /** `GET /api/desk/turns/{id}`; the backend types `sources` and `answer` as plain dicts. */
 export type DeskTurn = Omit<Served<S["DeskTurnOut"]>, "sources" | "answer"> & { sources: DeskSource[]; answer: DeskAnswer | null };
 export type AskResponse = Served<S["AskResponse"]>;

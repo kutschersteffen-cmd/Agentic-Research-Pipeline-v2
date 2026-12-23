@@ -1,0 +1,128 @@
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
+import { api } from "../../api/client";
+import { typedApi, unwrap } from "../../api/typedClient";
+import { AskBox } from "../../components/desk/AskBox";
+import { DeskAnswer } from "../../components/desk/DeskAnswer";
+import { RecentQuestions } from "../../components/desk/RecentQuestions";
+import { ToolRow } from "../../components/desk/ToolRow";
+import { errorDetail } from "../../lib/barrier";
+import { flowScope, runScope } from "../../lib/deskOrigin";
+import { problem } from "../../lib/deskRows";
+import type { DeskQuestionScope, DeskScopeItem, DeskUpload } from "../../types";
+import "../../styles/rdLabDesk.css";
+
+type Named = DeskQuestionScope["companies"][number];
+type Item = Pick<DeskScopeItem, "kind" | "ref">;
+/** A name that fits several companies: the question waits until the person says which one is meant. */
+interface Unclear { question: string; meant: Named[]; open: DeskQuestionScope["ambiguous"] }
+
+const company = (c: Named): Item => ({ kind: "company", ref: c.company_id });
+
+/** #/argus/desk, #/argus/desk/<chatId> and #/argus/desk/recent. One question, one answer per company: the companies come from
+ * the question, and every question stands on its own. The ask box stays put while the part below it changes. */
+export function ResearchDesk({ view }: { view: string | null }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const [unclear, setUnclear] = useState<Unclear | null>(null);
+  const [readsAll, setReadsAll] = useState<{ chatId: number; total: number } | null>(null);
+  const [attached, setAttached] = useState<number | null>(null); // the chat that holds the attached report
+  const origin = useOrigin();
+  const upload = useAttached(attached);
+  const chatId = view === "recent" ? null : view;
+
+  useEffect(() => { setTrouble(null); setUnclear(null); }, [view]);
+  const asked = useQuery({ queryKey: ["desk-chat", chatId], queryFn: () => api.getDeskChat(chatId!), enabled: chatId !== null, retry: false }).data?.turns.at(-1)?.question;
+  useEffect(() => { setText(chatId === null ? "" : asked ?? ""); }, [chatId, asked]);
+
+  const reset = () => { setText(""); setTrouble(null); setUnclear(null); setAttached(null); };
+
+  const start = async (question: string, scope: Item[], total: number | null) => {
+    const own: Item[] = upload?.status === "ready" ? [{ kind: "upload", ref: String(upload.id) }] : [];
+    if (!scope.length && !own.length) return setTrouble("ARP has no report yet. Attach one and ask again.");
+    const id = own.length ? attached! : (await api.createDeskChat()).id;
+    await api.putDeskScope(id, [...scope, ...own]);
+    await api.postDeskTurn(id, question, "quick");
+    setAttached(null);
+    setReadsAll(total === null ? null : { chatId: id, total });
+    window.location.hash = `#/argus/desk/${id}`;
+  };
+  const guarded = async (job: () => Promise<void>) => {
+    setBusy(true);
+    setTrouble(null);
+    setUnclear(null);
+    await job().catch((e: Error) => setTrouble(problem(e.message)));
+    setBusy(false);
+  };
+  const ask = (question: string) => guarded(async () => {
+    const found = unwrap(await typedApi.POST("/api/desk/question-scope", { body: { question } }));
+    if (found.ambiguous.length) return setUnclear({ question, meant: found.companies, open: found.ambiguous });
+    if (found.named) return start(question, found.companies.map(company), null);
+    if (upload) return start(question, [], null); // a question that names nobody is about the attached report
+    if (origin?.scope.length) return start(question, origin.scope.map(({ kind, ref }) => ({ kind, ref })), null);
+    return start(question, found.companies.map(company), found.total);
+  });
+  const mean = ({ question, meant, open }: Unclear, c: Named) => {
+    const next = { question, meant: [...meant, c], open: open.slice(1) };
+    if (next.open.length) setUnclear(next);
+    else void guarded(() => start(question, next.meant.map(company), null));
+  };
+  const attach = (file: File) => guarded(async () => {
+    const { id } = await api.createDeskChat();
+    await api.uploadDeskFile(id, file);
+    setAttached(id);
+  });
+
+  return (
+    <div className="page desk-page scr-page">
+      <header className="scr-head page-bar"><h1>Research Desk</h1></header>
+      <AskBox text={text} onText={setText} canAsk={!busy && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} />
+      <nav className="desk-nav" aria-label="Research Desk">
+        <a className="button-link" href="#/argus/desk/recent" aria-current={view === "recent" ? "page" : undefined}>Recent questions</a>
+        <a className="button-link" href="#/argus/desk" onClick={reset}>New question</a>
+      </nav>
+      {unclear ? (
+        <Below text={`“${unclear.open[0].term}” can mean ${unclear.open[0].companies.length === 2 ? "two" : unclear.open[0].companies.length} companies. Which one?`} tone="act">
+          {unclear.open[0].companies.map((c) => <button key={c.company_id} type="button" className="secondary" onClick={() => mean(unclear, c)}>{c.name}</button>)}
+        </Below>
+      ) : trouble ? <Below text={trouble} tone="act" />
+        : busy ? <Below text="One moment" tone="work" />
+        : attached !== null ? <Attached upload={upload} onRemove={() => setAttached(null)} />
+        : view === "recent" ? <RecentQuestions />
+        : chatId ? <DeskAnswer key={chatId} chatId={chatId} readsAll={String(readsAll?.chatId) === chatId ? readsAll!.total : null} />
+        : <Below text={origin?.error ?? origin?.banner} tone={origin?.error ? "act" : undefined} />}
+    </div>
+  );
+}
+
+function Below(props: Parameters<typeof ToolRow>[0]) {
+  return <><ToolRow {...props} /><section className="desk-body" /></>;
+}
+
+function Attached({ upload, onRemove }: { upload: DeskUpload | undefined; onRemove: () => void }) {
+  const remove = <button type="button" className="secondary" onClick={onRemove}>Remove</button>;
+  if (!upload || upload.status === "reading") return <Below text={upload ? `Reading ${upload.filename}` : "Reading the report"} tone="work">{remove}</Below>;
+  if (upload.status === "failed") return <Below text={`${upload.filename} could not be used: ${upload.error ?? "it could not be read"}. Attach another file.`} tone="act">{remove}</Below>;
+  return <Below text={`${upload.detected_company_name ? `${upload.detected_company_name}, ` : ""}${upload.filename} attached`}>{remove}</Below>;
+}
+
+/** The attached report's record, read again while ARP still reads the file. */
+function useAttached(chatId: number | null): DeskUpload | undefined {
+  return useQuery({
+    queryKey: ["desk-uploads", chatId], queryFn: () => api.listDeskUploads(chatId!), enabled: chatId !== null,
+    refetchInterval: (q) => (q.state.data?.at(-1)?.status === "reading" ? 2000 : false),
+  }).data?.at(-1);
+}
+
+/** Handed over from an extraction (`?flow=`) or a run (`?run=`): a question that names no company reads theirs. */
+function useOrigin(): { scope: DeskScopeItem[]; banner?: string; error?: string } | null {
+  const query = new URLSearchParams(useLocation().search);
+  const flowId = query.get("flow");
+  const runId = query.get("run");
+  const flow = useQuery({ queryKey: ["argus-flow", flowId], queryFn: () => api.getArgusFlow(flowId!), enabled: !runId && flowId !== null, retry: false });
+  if (runId) return runScope(runId);
+  if (flow.error) return { scope: [], error: flow.error.message.startsWith("404") ? "That extraction was not found." : errorDetail(flow.error) };
+  return flow.data ? flowScope(flow.data) : null;
+}

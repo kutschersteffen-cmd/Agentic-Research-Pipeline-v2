@@ -13188,9 +13188,27 @@
    },
    "DeskChatListItem": {
     "properties": {
+     "companies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
      "id": {
       "title": "Id",
       "type": "integer"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
      },
      "title": {
       "title": "Title",
@@ -13210,7 +13228,9 @@
      "id",
      "title",
      "updated_at",
-     "turns"
+     "turns",
+     "question",
+     "companies"
     ],
     "title": "DeskChatListItem",
     "type": "object"

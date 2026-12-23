@@ -127,6 +127,14 @@ def test_ac85_chat_list_holds_20(env):
     assert len(env.client.get("/api/desk/chats").json()) == 20
 
 
+def test_the_chat_list_names_the_last_question_and_its_companies(env):
+    env.client.post("/api/desk/chats", json={})
+    cid = env.chat()
+    env.wait(env.ask(cid, "first"))
+    env.wait(env.ask(cid, "second"))
+    assert [(c["question"], c["companies"]) for c in env.client.get("/api/desk/chats").json()] == [("second", ["beta"]), (None, [])]
+
+
 def test_round_robin_passages_interleaves_dedups_and_caps():
     from types import SimpleNamespace
 
