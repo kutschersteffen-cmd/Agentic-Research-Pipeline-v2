@@ -429,15 +429,14 @@ export interface SchemaRun {
   created_at: string;
 }
 
-/** `GET .../check-report`: the latest trial of a schema version. `totals`, `fields` and `reference` come once both runs are done. */
+/** `GET .../check-report`: the latest trial of a schema version. `totals`, `fields` and `reference` come once its run is done. */
 export interface CheckReport {
   trial_id: string;
   state: "running" | "failed" | "done";
   run_id: string;
-  baseline_version: number | null;
   companies: string[];
   totals?: Omit<FieldCounts, "sample">;
-  fields?: (FieldCounts & { field_id: string; name: string; warnings: string[]; baseline: FieldCounts | null })[];
+  fields?: (FieldCounts & { field_id: string; name: string; warnings: string[] })[];
   reference?: ReferenceResult;
 }
 

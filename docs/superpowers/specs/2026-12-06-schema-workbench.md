@@ -283,6 +283,13 @@ Frontend:
   `<found>/<sample>` and a ten-cell bar, the baseline numbers as `v<b> <found>/<sample>`, warnings in amber; `Run again`
   starts a new trial on the same companies. While running: `Trial running on <n> companies.` and a refresh every 10 s.
 
+**Changed 2026-12-23: a trial runs its version only.** The second run of the released version ("baseline") is gone, because no screen has
+shown it since the Verify step was replaced (spec schema-workbench-a, slice 4) and it doubled the model cost of every test. A trial has no
+`baseline_version` and `baseline_run_id`, the check report no `baseline_version` and its fields no `baseline`; `state` follows the one run.
+`reference.matched_baseline` and `baseline_value` are always null here (`compare_reference` still compares two runs for Argus projects).
+This replaces what this slice and slice 5 say about the baseline, and AC-76, AC-77, AC-86, AC-87 and AC-109 as far as they name it.
+Stored results stay.
+
 ## Slice 5: reference cases, release from the report, in use (risk:normal)
 
 - Reference cases of a schema, `GET /api/extraction/schemas/{schema_id}/reference-cases`: (a) every field item of an
