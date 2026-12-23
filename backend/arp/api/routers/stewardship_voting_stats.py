@@ -177,8 +177,7 @@ def get_guidelines() -> list[dict]:
 @router.get("/cube", response_model=Cube)
 def get_cube(request: Request, settings: Settings = Depends(settings_dep)) -> Response:
     """All votes folded to meetings and kinds of items; the browser asks again with `If-None-Match` and gets 304 when nothing changed."""
-    with transaction(require_dsn(settings)) as session:
-        data = vote_cube.screen_data(session)
+    data = vote_cube.screen_data(require_dsn(settings))
     headers = {"ETag": data.etag, "Cache-Control": "private, no-cache"}
     if data.etag in request.headers.get("if-none-match", ""):  # also as `W/"..."`, which a proxy may make of it
         return Response(status_code=304, headers=headers)
@@ -188,8 +187,7 @@ def get_cube(request: Request, settings: Settings = Depends(settings_dep)) -> Re
 @router.get("/repeats", response_model=Repeats)
 def get_repeats(settings: Settings = Depends(settings_dep)) -> dict:
     """Items of our own votes that we voted against at two or more meetings of a company."""
-    with transaction(require_dsn(settings)) as session:
-        return vote_cube.screen_data(session).repeats
+    return vote_cube.screen_data(require_dsn(settings)).repeats
 
 
 @router.get("/funds", response_model=list[Fund])
