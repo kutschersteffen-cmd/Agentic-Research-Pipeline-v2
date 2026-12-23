@@ -177,6 +177,10 @@ describe("the graph in Theme Lab", () => {
 });
 
 describe("the overview of a theme", () => {
+  it("asks for a theme when none is open", async () => {
+    open("#/rdLab/overview");
+    expect((await screen.findByRole("link", { name: "Go to Themes & Radar" })).getAttribute("href")).toBe("#/rdLab");
+  });
   const stands = async () => within(await screen.findByRole("table", { name: "Where it stands" })).getAllByRole("row").slice(1).map((r) => r.textContent);
   it("says of a draft what has not started", async () => {
     answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2, next_step: "activities" });

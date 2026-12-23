@@ -28,7 +28,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
       <LeftPane><ThemeLabNav address={address} theme={theme} /></LeftPane>
       {address.screen === "start" ? <ThemesRadar />
         : ref && !theme ? (state.isError ? <Failure of={state.error} /> : <Loading />)
-        : address.screen === "overview" ? theme && <OverviewPage key={key} theme={theme} />
+        : address.screen === "overview" ? <OverviewPage key={key} theme={theme} />
         : address.screen === "graph" ? <GraphStep key={key} address={address} theme={theme} />
         : address.screen === "activities" ? <ActivitiesStep key={key} theme={theme} />
         : address.screen === "schema" ? <SchemaStep key={key} theme={theme} />

@@ -7,7 +7,7 @@ export type ThemeRef = { taxonomyId: string; version: number };
 export type GraphStart = "choose" | "new" | "extend" | "version";
 
 export type StepAddress = { screen: Step; theme: ThemeRef | null; from?: GraphStart; signal?: string };
-export type Address = { screen: "start" } | { screen: "overview"; theme: ThemeRef } | StepAddress;
+export type Address = { screen: "start" } | { screen: "overview"; theme: ThemeRef | null } | StepAddress;
 
 const isStep = (s: string | undefined): s is Step => STEPS.some(([id]) => id === s);
 
@@ -16,7 +16,7 @@ const isStep = (s: string | undefined): s is Step => STEPS.some(([id]) => id ===
  * signal a new theme starts from. Any other address (links from before the five steps) is Themes & Radar. */
 export function parseAddress(pathname: string, search: string): Address {
   const [, , step, ...rest] = pathname.split("/").map(decodeURIComponent);
-  if (step === "overview" && rest[0] && Number(rest[1]) > 0) return { screen: "overview", theme: { taxonomyId: rest[0], version: Number(rest[1]) } };
+  if (step === "overview") return { screen: "overview", theme: rest[0] && Number(rest[1]) > 0 ? { taxonomyId: rest[0], version: Number(rest[1]) } : null };
   if (!isStep(step)) return { screen: "start" };
   const signal = new URLSearchParams(search).get("signal") ?? undefined;
   const from = step === "graph" && (rest[0] === "new" || rest[0] === "extend" || rest[0] === "version") ? rest[0] : undefined;
@@ -26,9 +26,9 @@ export function parseAddress(pathname: string, search: string): Address {
   return { screen: "graph", theme, from: from && (from === "new" || theme) ? from : "choose", signal };
 }
 
-export const stepHref = (step: Step, theme: ThemeRef | null) => `#/rdLab/${step}${theme ? `/${encodeURIComponent(theme.taxonomyId)}/${theme.version}` : ""}`;
+export const stepHref = (step: Step | "overview", theme: ThemeRef | null) => `#/rdLab/${step}${theme ? `/${encodeURIComponent(theme.taxonomyId)}/${theme.version}` : ""}`;
 
-export const overviewHref = (t: ThemeRef) => `#/rdLab/overview/${encodeURIComponent(t.taxonomyId)}/${t.version}`;
+export const overviewHref = (theme: ThemeRef | null) => stepHref("overview", theme);
 
 export function graphHref(from: GraphStart, { theme, signal }: { theme?: ThemeRef; signal?: string } = {}) {
   const path = from === "choose" ? "graph" : `graph/${from}`;

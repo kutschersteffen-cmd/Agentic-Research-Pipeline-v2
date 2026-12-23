@@ -2,13 +2,20 @@ import { useThemeGraph } from "../../lib/useThemeGraph";
 import { STEPS, overviewHref, stepHref, type Step } from "./address";
 import { Activities, SourceTable, activitiesOf } from "./DescribeTheme";
 import { GraphWithPanel } from "./GraphStep";
-import { Failure, ListWindow, Loading, Section, StatusPill, StepPage, count } from "./parts";
+import { Failure, ListWindow, Loading, Note, Section, StatusPill, StepPage, count } from "./parts";
 import { RatingCells, RatingHeads, ReviewTag, TIERS, ratingCounts } from "./RatingCells";
 import { byActivity, splitName } from "./SchemaStep";
 import { refOf, useCompanyList, useCompanySources, useRatings, useSchema, useThemes, type CompanyRating, type ThemeState } from "./themeApi";
 
 /** Everything about one theme on one page: where it stands, its graph, what a run looks for, the companies and their ratings, and the sources. */
-export function OverviewPage({ theme }: { theme: ThemeState }) {
+export function OverviewPage({ theme }: { theme: ThemeState | null }) {
+  if (!theme) {
+    return (
+      <StepPage title="Overview" intro="Everything about one theme on one page.">
+        <Note action={<a className="button-link" href="#/rdLab">Go to Themes &amp; Radar</a>}>Choose a theme by its name to see its overview.</Note>
+      </StepPage>
+    );
+  }
   const ref = refOf(theme);
   const approved = theme.status === "approved";
   return (
