@@ -19,7 +19,7 @@ from arp.domains.data_hub.semantic.resolver import describe_companies
 from arp.platform.semantic.ports import HoldingRow
 from arp.portfolio import aggregation
 from arp.portfolio.climate.metrics import compute_financed_emissions, load_issuer_values
-from arp.schemas.portfolio import Holding, SecurityRef
+from arp.schemas.portfolio import NOT_A_COMPANY, Holding, SecurityRef
 from arp.storage.postgres_portfolio_store import portfolio_directories
 
 
@@ -103,7 +103,7 @@ class PortfolioHoldingsSource:
             cid = linked.get(h.security_id) or (uuids.get(sec.company_id) if sec and sec.company_id else None)
             company = info.get(cid) if cid else None
             # the older company list first, as the portfolio pages and the monitor read them: the registry calls Alphabet "Tech"
-            listed = companies.get(sec.company_id) if sec and sec.company_id else None
+            listed = companies.get(sec.company_id) if sec and sec.company_id and sec.asset_class not in NOT_A_COMPANY else None
             sector = (listed and listed.sector) or (company and company.sector)
             country = (listed and listed.country) or (company and company.country)
             rows.append(HoldingRow(

@@ -611,6 +611,18 @@ def test_sectors_are_named_as_the_portfolio_pages_name_them(pg, client, engine, 
     assert "Information Technology" in str(found)
 
 
+def test_cash_has_no_country_even_when_the_company_list_names_one(pg, client, engine, p1):
+    from arp.schemas.common import CompanyRef
+    from arp.schemas.portfolio import SecurityRef
+
+    engine.save_company(CompanyRef(company_id="usd", name="US DOLLAR", sector="Financials", country="United States"))
+    engine.save_security(SecurityRef(security_id="SEC_X", name="US DOLLAR", asset_class="cash", currency="USD", company_id="usd"))
+
+    for by, name in (("country", "United States"), ("sector", "Financials")):
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "group_by": by}).json()
+        assert name not in {g["key"] for g in body["groups"]}
+
+
 def test_describe_ontology_and_search_metrics(pg, client):
     _seed_fields(pg)
     full = _post(client, "describe-ontology", {}).json()
