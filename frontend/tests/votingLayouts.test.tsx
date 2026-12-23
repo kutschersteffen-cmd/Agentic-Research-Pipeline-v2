@@ -43,7 +43,7 @@ describe("a widget after a change of its settings", () => {
   });
 
   it("names itself", () => {
-    expect([suggestedTitle(newWidget()), suggestedTitle(chart("", "pillar", "bar", { measure: "against_pct" })), suggestedTitle(chart("", "fund", "bar", { measure: "meetings" })), suggestedTitle({ ...bars, kind: "breaches" })])
+    expect([suggestedTitle(newWidget("overview")), suggestedTitle(chart("", "pillar", "bar", { measure: "against_pct" })), suggestedTitle(chart("", "fund", "bar", { measure: "meetings" })), suggestedTitle({ ...bars, kind: "breaches" })])
       .toEqual(["Votes by sector", "Share against by E, S or G", "Meetings by fund", "Repeated breaches"]);
     expect(subtitle(chart("", "region", "diverging", { then_by: "vote" }))).toBe("Share of votes cast by region");
   });

@@ -13,7 +13,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-Fmt = Literal["int", "dec1", "pct1", "amount", "number"]
+Fmt = Literal["int", "dec1", "pct1", "pct2", "amount0", "amount", "amount2", "number"]
 ChartKind = Literal["bar", "column", "line"]
 MAX_ROWS = 60  # rows of a table that PowerPoint, Word and PDF show
 MAX_CELL = 90  # characters of a text cell that PowerPoint and PDF show
@@ -61,12 +61,13 @@ def _round(value: float, places: int) -> str:
     return f"{q:,.{places}f}" if q != 0 else f"{abs(q):,.{places}f}"
 
 
-_EXCEL = {"int": "#,##0", "dec1": "#,##0.0", "pct1": '0.0" %"', "amount": "#,##0.0", "number": "General"}
+_EXCEL = {"int": "#,##0", "dec1": "#,##0.0", "pct1": '0.0" %"', "pct2": '0.00" %"', "amount0": "#,##0", "amount": "#,##0.0", "amount2": "#,##0.00", "number": "General"}
+_WITH_UNIT = ("amount0", "amount", "amount2")
 
 
 def excel_format(num: Num) -> str:
     """The Excel number format that shows `num` the way `display` does (also the PowerPoint chart's label format)."""
-    return _EXCEL[num.fmt] + (f' "{num.unit}"' if num.fmt == "amount" and num.unit else "")
+    return _EXCEL[num.fmt] + (f' "{num.unit}"' if num.fmt in _WITH_UNIT and num.unit else "")
 
 
 def display(num: Num) -> str:
@@ -76,10 +77,11 @@ def display(num: Num) -> str:
         return _round(v, 0)
     if num.fmt == "dec1":
         return _round(v, 1)
-    if num.fmt == "pct1":
-        return f"{_round(v, 1)} %"
-    if num.fmt == "amount":
-        return f"{_round(v, 1)} {num.unit}".strip()
+    places = {"0": 0, "2": 2}.get(num.fmt[-1], 1)
+    if num.fmt in ("pct1", "pct2"):
+        return f"{_round(v, places)} %"
+    if num.fmt in _WITH_UNIT:
+        return f"{_round(v, places)} {num.unit}".strip()
     return f"{int(v):,}" if float(v).is_integer() else f"{v:,.10g}"  # "number": as stored
 
 
@@ -145,6 +147,7 @@ class ReportContent:
     as_of: date
     sections: tuple[Section, ...]
     closing: Sentence = field(default=())  # the last line of the file (slice 4)
+    one_page: bool = False  # drawn by `fact_sheet_files` instead of the deck and the plain Word file
 
 
 def chart_table(chart: Chart) -> Table:

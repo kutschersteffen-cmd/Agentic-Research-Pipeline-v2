@@ -108,14 +108,14 @@ def _search(object_type: ObjectType, documents: list[SourceDocument], settings: 
         return []
     first, *others = [*object_type.search_queries, *object_type.counter_queries]
     return document_evidence(documents, first, [], settings.model_copy(update={"evidence_max_chunks": passages}),
-                             queries=tuple(others), esrs_refs=tuple(object_type.standard_refs), spread=True)
+                             queries=tuple(others), esrs_refs=tuple(object_type.standard_refs), spread=True, best_first=True)
 
 
 def _feature(field: FieldDefinition) -> str:
     kind = field.data_type.value + (f" in {field.unit}" if field.unit else "")
     asked = "; ".join(f"{key}: {', '.join(answers)}" for key, answers in field.distinguish.items())
     return "\n".join(line for line in (
-        f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.extraction_instructions}",
+        f"- {field.field_id}: {field.name} ({kind})", f"  {field.description}", f"  {field.model_instructions}",
         f"  Allowed values: {', '.join(field.allowed_values)}" if field.allowed_values else "",
         f"  Distinctions: {asked}" if asked else "") if line.strip())
 

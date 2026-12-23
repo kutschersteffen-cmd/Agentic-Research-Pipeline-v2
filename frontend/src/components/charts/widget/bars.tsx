@@ -1,10 +1,10 @@
 import type { Figure } from "./figure";
-import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, present, seriesColor, tipOf, type Drawing } from "./marks";
+import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
 import { isCut, textWidth, ticks } from "./text";
 
 /** Charts with one bar, dot or line per value: ranking, lollipop, bars, line and diverging. */
 
-const widestValue = ({ rows, format }: Figure) => Math.max(...rows.flatMap((r) => present(r.values)).map((v) => textWidth(format(v))));
+const widestValue = ({ rows, ...figure }: Figure, format = figure.format) => Math.max(...rows.flatMap((r) => present(r.values)).map((v) => textWidth(format(v))));
 
 export function Ranking({ figure, width, values, dots = false }: Drawing & { dots?: boolean }) {
   const { rows, series, format, title } = figure;
@@ -26,7 +26,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
               const middle = y + barHeight / 2;
               if (v === null) return <Value key={j} x={left} y={middle + 5}>–</Value>;
               const end = left + Math.max(2, (v / max) * plot);
-              const color = seriesColor(figure, j);
+              const color = many || row.color === undefined ? seriesColor(figure, j) : partColor(row.color);
               return (
                 <g key={j}>
                   {dots ? (
@@ -90,8 +90,9 @@ export function Bars(drawing: Drawing) {
   if (!figure.overTime && (rows.length > 8 || rows.some((r) => isCut(r.label, (width - 70) / rows.length - 8)))) return <Ranking {...drawing} />;
   const at = axes(figure, width);
   const many = series.length > 1;
-  const bar = Math.min(64, at.slot * 0.72) / series.length;
-  const written = values && widestValue(figure) < (many ? bar : at.slot); // all of them or none, so none hides behind the next bar
+  const bar = Math.min(many ? 40 * series.length : 64, at.slot * 0.8) / series.length;
+  const short = figure.short ?? format;
+  const written = values && widestValue(figure, short) < (many ? bar : at.slot); // all of them or none, so none hides behind the next bar
   return (
     <>
       <SeriesLegend figure={figure} />
@@ -105,7 +106,7 @@ export function Bars(drawing: Drawing) {
               return (
                 <g key={j}>
                   <Box x={x} y={at.y(v)} width={bar - (many ? 1 : 0)} height={at.base - at.y(v)} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
-                  {written && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{format(v)}</Value>}
+                  {written && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{short(v)}</Value>}
                 </g>
               );
             })}

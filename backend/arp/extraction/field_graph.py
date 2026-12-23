@@ -160,7 +160,7 @@ def field_evidence(
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
         keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
         field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
-        best_first=best_first), settings)
+        tables=TABLE_PLACES if field.data_type in _NUMERIC_FIELD_TYPES else 0, best_first=best_first), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
@@ -191,7 +191,7 @@ def reading_evidence(
 
 def document_evidence(
     documents: list[SourceDocument], query: str, keywords: list[str], settings: Settings, explain: dict | None = None,
-    *, queries: tuple[str, ...] = (), esrs_refs: tuple[str, ...] = (), spread: bool = False,
+    *, queries: tuple[str, ...] = (), esrs_refs: tuple[str, ...] = (), spread: bool = False, best_first: bool = False,
 ) -> list[DocumentChunk]:
     """The same service for a caller that has a question, not a field (the R&D Lab match graph, an object type): the documents are
     indexed once, then `find_evidence` ranks their stored chunks, `settings.evidence_max_chunks` of them."""
@@ -199,7 +199,7 @@ def document_evidence(
     package = find_evidence(EvidenceRequest(
         doc_ids=[d.doc_id for d in documents], parser_versions={d.doc_id: d.parser_version or "none" for d in documents},
         query=query, queries=list(queries), esrs_refs=list(esrs_refs), keywords=with_german(keywords),
-        k=settings.evidence_max_chunks, spread=spread), settings)
+        k=settings.evidence_max_chunks, spread=spread, best_first=best_first), settings)
     by_id = {d.doc_id: d for d in documents}
     if explain is not None:
         _explain_package(explain, package, package.passages, by_id)
@@ -394,6 +394,7 @@ _NUMERIC_FIELD_TYPES = frozenset({
     FieldDataType.CURRENCY_AMOUNT,
     FieldDataType.PERCENTAGE,
 })
+TABLE_PLACES = 2  # of a numeric field's evidence places, how many the best tables may take; 3 found no more tables
 
 
 async def _apply_vision_checks(

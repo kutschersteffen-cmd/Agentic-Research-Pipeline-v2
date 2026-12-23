@@ -15,6 +15,7 @@ from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.grounding import ground_citations
 from arp.normalise.locale import citation_decimal
 from arp.normalise.value import NUMERIC, TypedValue, printed_amount, typed_value
+from arp.retrieval.evidence import contains_phrase
 from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import Alternative, ExtractedField, FieldDataType, FieldDefinition, PeriodValue, ValueState
 from arp.schemas.object_types import BASIS_PREFIX, DISTINGUISH, ObjectType
@@ -206,6 +207,7 @@ def _extracted(row: _Row, provenance: ProvenanceInfo) -> ExtractedField:
         (ReasonCode.UNVERIFIED_LIST_ITEM, not row.confirmed, None),
         (ReasonCode.CONFLICT, bool(row.others), None),
         (ReasonCode.NOT_GROUNDED, not fact.grounded, "The quote was not found or does not contain the value."),
+        (ReasonCode.CITES_EXCLUDED_KEYWORD, contains_phrase(fact.citation.quote, fact.field.exclusion_keywords), None),
         (ReasonCode.CHECK_FAILED, bool(fact.unanswered), f"The report does not say: {', '.join(fact.unanswered)}."),
     ]
     reasons = [code for code, applies, _ in problems if applies]

@@ -294,6 +294,21 @@ async def test_facts_of_other_fields_and_without_a_value_are_dropped(fake_llm):
     assert len(rows) == 1
 
 
+async def test_a_quote_with_an_excluded_keyword_goes_to_review(fake_llm):
+    llm = fake_llm(_script([_object(_gross(), _net())]))
+    gross, net = await _run(llm, _schema(SCOPE1.model_copy(update={"exclusion_keywords": ["net"]})))
+    assert "Never take the value from a sentence or table row that contains: net." in llm.prompts[0]
+    assert (_reasons(gross), _reasons(net)) == ([], ["cites_excluded_keyword"])
+
+
+async def test_a_rule_that_applies_during_extraction_is_named_and_starts_no_reading_of_the_field_alone(fake_llm):
+    llm = fake_llm(_script([_object(_gross())]))
+    strict = SCOPE1.model_copy(update={"check_config": CheckConfig(max_value=50), "during_extraction": ["range"]})
+    [row] = await _run(llm, _schema(strict))
+    assert "Rules this answer must keep:" in llm.prompts[0]
+    assert llm.calls == ["ObjectReading", "ObjectSecondReading"] and _reasons(row) == ["check_failed"]
+
+
 async def test_the_other_fields_of_the_schema_run_as_before(fake_llm):
     from arp.extraction.extractor_agent import ExtractionDraft
     from arp.extraction.verifier_agent import VerifierOutput

@@ -133,17 +133,18 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
     hadDeck.current = has;
   }, [manifest?.has_deck]);
 
-  /** Posts an instruction to the storyline or the deck; true once the API took it (202). */
-  async function send(message: string): Promise<boolean> {
-    if (!reportId || !turns || !kind) return false;
+  /** Posts an instruction to the storyline or the deck; null once the API took it (202), else why not. */
+  async function send(message: string): Promise<string | null> {
+    if (!reportId || !turns || !kind) return "The presentation is still loading.";
     const asked = reportId;
     setPosting(true);
     setError(null);
     const r = await api.refineWrite(`/api/refine/${kind}/${encodeURIComponent(reportId)}/turns`, { message, history: refineHistory(turns[kind]) });
-    if (r.status === 202) await reload();
-    else if (shown.current === asked) setError(refineErrorText(r.status, r.body));
+    const refused = r.status === 202 ? null : refineErrorText(r.status, r.body);
+    if (refused === null) await reload();
+    else if (shown.current === asked) setError(refused);
     setPosting(false);
-    return r.status === 202;
+    return refused;
   }
 
   async function run(what: "approve" | "render" | "undo", fn: () => Promise<unknown>) {

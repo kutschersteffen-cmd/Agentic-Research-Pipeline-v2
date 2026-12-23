@@ -13,7 +13,8 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from arp.api import report_inputs
-from arp.api.deps import get_flow_store, get_run_store, settings_dep
+from arp.api.auth import Principal, current_user
+from arp.api.deps import get_flow_store, get_portfolio_store, get_run_store, settings_dep
 from arp.argus.flows import FlowStore
 from arp.config import Settings
 from arp.db.runs import RunStore
@@ -66,6 +67,7 @@ class Scope(BaseModel):
 class Request(BaseModel):
     format: Format
     scope: Scope = Scope()
+    one_page: bool = Field(False, description="Only for `company`: the one-page fact sheet instead of the long report.")
 
 
 @router.get("")
@@ -73,45 +75,48 @@ def list_reports() -> list[ReportInfo]:
     return [ReportInfo(id=i, title=t, formats=list(MEDIA), scope=[ScopeField(name=n, label=lb, required=r) for n, lb, r in f]) for i, (t, f) in REPORTS.items()]
 
 
-def _content(report: str, scope: Scope, settings: Settings, run_store: RunStore, flows: FlowStore) -> ReportContent:
+def _content(report: str, scope: Scope, settings: Settings, run_store: RunStore, flows: FlowStore, holdings, one_page: bool) -> ReportContent:
     today, dsn = date.today(), require_dsn(settings)
     if report == "stewardship":
         return report_inputs.stewardship_report(dsn, scope.year, today)
     if report == "voting-season":
         return report_inputs.voting_report(dsn, scope.year, scope.fund or None, today)
     if report == "company":
-        return report_inputs.company_report(dsn, scope.company, today)
+        return report_inputs.company_report(dsn, scope.company, today, holdings, one_page)
     return report_inputs.project_report_content(scope.project, scope.addon or None, scope.sector or None, run_store, flows, today)
 
 
 def _render(fmt: str, content: ReportContent) -> bytes:
     """The file in `fmt`. The writers need the optional `reporting` extra (python-pptx), so they are imported when a file is asked for."""
     try:
-        from arp.reporting.standard import deck, docx, xlsx
+        from arp.reporting.standard import deck, docx, fact_sheet_files, xlsx
     except ImportError as exc:
         raise HTTPException(503, REPORTING_EXTRA) from exc
+    if content.one_page and fmt != "xlsx":  # the Excel file is one sheet either way
+        return fact_sheet_files.render(fmt, content)
     return {"pptx": deck.render_pptx, "docx": docx.render, "pdf": deck.render_pdf, "xlsx": xlsx.render}[fmt](content)
 
 
 def _misses(data: bytes, fmt: str, content: ReportContent) -> list:
     try:
-        from arp.reporting.standard.release_check import check
+        from arp.reporting.standard import fact_sheet_files, release_check
     except ImportError as exc:  # the same extra as the writers
         raise HTTPException(503, REPORTING_EXTRA) from exc
-    return check(data, fmt, content)
+    return (fact_sheet_files if content.one_page and fmt != "xlsx" else release_check).check(data, fmt, content)
 
 
 @router.post("/{report}")
 def post_report(
     report: str, body: Request, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
-    flows: FlowStore = Depends(get_flow_store),
+    flows: FlowStore = Depends(get_flow_store), portfolios=Depends(get_portfolio_store), user: Principal = Depends(current_user),
 ) -> Response:
     if report not in REPORTS:
         raise HTTPException(404, "Unknown report.")
     for name, _, required in REPORTS[report][1]:
         if required and getattr(body.scope, name) in (None, ""):
             raise HTTPException(422, f"The scope needs `{name}`.")
-    content = with_closing(prepare(_content(report, body.scope, settings, run_store, flows), body.format))
+    holdings = portfolios if "holdings_reader" in user.roles else None  # weights are holdings: no grant, no `Held in`
+    content = with_closing(prepare(_content(report, body.scope, settings, run_store, flows, holdings, body.one_page), body.format))
     data = _render(body.format, content)
     if misses := _misses(data, body.format, content):  # nothing is sent that the data does not say
         log.error("standard report %s as %s not released: %d misses, first %s", report, body.format, len(misses), misses[:MAX_MISSES])

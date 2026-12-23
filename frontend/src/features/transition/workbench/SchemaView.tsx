@@ -1,21 +1,21 @@
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
-import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton";
-import { fieldTags, RULEBOOK_SCHEMA_ID, schemaChanges } from "../../data_hub/definitions/schemaEdit";
+import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
 import { FieldDetails } from "./FieldDetails";
 import { FieldEditor } from "./FieldEditor";
 import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField, type FieldForm } from "./fieldForm";
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useLatest } from "./queries";
-import { SchemaHead } from "./SchemaHead";
-import { HOME, MADE, schemaPath } from "./tables";
+import { NextSteps, SchemaHead } from "./SchemaHead";
+import { SchemaRules } from "./SchemaRules";
+import { countOf, HOME, MADE, schemaPath } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useKeepFocus } from "./useKeepFocus";
 import { useLeaveQuestion } from "./useLeaveQuestion";
-import { useSchemaWork } from "./useSchemaWork";
+import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 
 /** What the right side shows: the chosen field, its form, the form of a new field, or the question before a field is deleted. */
@@ -31,6 +31,7 @@ function workNote(latest: DataPointSchema, from: number | undefined): string {
 /** One schema: its fields on the left, the chosen field or its form on the right. With `part` `versions` its versions instead. */
 export function SchemaView({ schemaId, part, row }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const latest = useLatest(schemaId);
+  if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} />;
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
@@ -38,7 +39,6 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
 }
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
-  const me = useMe();
   const navigate = useNavigate();
   const [latest, setLatest] = useState(stored);
   const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest);
@@ -51,7 +51,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
 
-  const mayEdit = !!me && me.role !== "viewer" && latest.schema_id !== RULEBOOK_SCHEMA_ID;
+  const mayEdit = useMayEdit(latest.schema_id);
   const field = shown.fields.find((f) => f.field_id === fieldId) ?? shown.fields[0];
   const before = useEarlier(latest.schema_id, latest.release_flag ? null : (latest.version ?? 1) - 1).data;
   const compared = latest.release_flag ? work && latest : before;
@@ -111,11 +111,22 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   return (
     <div className="swb-split">
       <section className="swb-left" aria-label="Schema" ref={left} tabIndex={-1}>
-        <SchemaHead
-          latest={latest} row={row} message={message} mayEdit={mayEdit} busy={busy}
-          work={work && { savable, onSave: () => void saveWork(), onCancel: () => (unsaved ? ask(dropWork) : dropWork()) }}
-          onEdit={() => startWork(latest)} onAddField={() => leaveForm(() => show("new"))}
-        />
+        <SchemaHead latest={latest} row={row} holds={countOf(latest.fields.length, "field")} hint={latest.description} message={message}>
+          {mayEdit && (work || !latest.release_flag) && <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("new"))}>Add field</button>}
+          {work ? (
+            <>
+              <button type="button" disabled={busy || !savable} onClick={() => void saveWork()}>Save draft</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => (unsaved ? ask(dropWork) : dropWork())}>Cancel</button>
+            </>
+          ) : (
+            <>
+              {mayEdit && latest.release_flag && <button type="button" className="secondary" onClick={() => startWork(latest)}>Edit</button>}
+              <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/rules`)}>Rules</button>
+              {mayEdit && <NextSteps latest={latest} />}
+              <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/versions`)}>Versions and use</button>
+            </>
+          )}
+        </SchemaHead>
         {error && !formOpen && <p className="error-text" role="alert">{error}</p>}
         <FieldTable
           fields={shown.fields} chosen={side === "new" ? undefined : field?.field_id} tags={tags}
