@@ -16644,6 +16644,8 @@ export interface components {
             decision?: ("open" | "belongs" | "left_out") | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks") | null;
             /** Rated At */
             rated_at: string;
             /**
@@ -27401,6 +27403,8 @@ export interface components {
             error?: string | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks") | null;
             /** Rating */
             rating?: string | null;
             /**

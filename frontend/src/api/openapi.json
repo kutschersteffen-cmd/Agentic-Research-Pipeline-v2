@@ -11517,6 +11517,21 @@
       "title": "Name",
       "type": "string"
      },
+     "not_read": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_search_word",
+         "no_matching_chunks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Read"
+     },
      "rated_at": {
       "title": "Rated At",
       "type": "string"
@@ -42783,6 +42798,21 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "not_read": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_search_word",
+         "no_matching_chunks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Read"
      },
      "rating": {
       "anyOf": [
