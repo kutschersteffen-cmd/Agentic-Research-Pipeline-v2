@@ -4,19 +4,20 @@ same filtered lines. The queries are in `arp.domains.stewardiq.vote_stats`."""
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_funds, vote_stats, votes_xlsx_report
+from arp.domains.stewardiq import vote_export, vote_funds, vote_index, vote_labels, vote_stats, votes_xlsx_report
 from arp.domains.stewardiq.vote_stats import VoteFilter
 
 router = APIRouter(prefix="/api/stewardship/voting/votes", tags=["stewardship"], dependencies=[Depends(current_user)])
+ALL_SOURCES = "all"
 
 
 class Figures(BaseModel):
@@ -49,11 +50,25 @@ class Stats(BaseModel):
     rows: list[StatsRow]
 
 
+class LineGuideline(BaseModel):
+    id: str
+    section: str | None  # None: derived from the type of the item
+    expects: str
+
+
+class Guideline(BaseModel):
+    id: str
+    name: str
+    expects: str
+
+
 class VoteLine(BaseModel):
     meeting_id: str
     meeting_date: date | None
     company: str
+    isin: str | None
     country: str
+    meeting_type: str | None
     item_id: str
     item_number: str | None
     description: str | None
@@ -64,6 +79,11 @@ class VoteLine(BaseModel):
     against_management: bool
     rationale: str | None
     source: str
+    pillar: Literal["E", "S", "G"]
+    topic: str | None
+    issue: str
+    area: str | None
+    guidelines: list[LineGuideline]
 
 
 class VoteLines(BaseModel):
@@ -71,18 +91,35 @@ class VoteLines(BaseModel):
     items: list[VoteLine]
 
 
+Month = Annotated[int, Field(ge=1, le=12)]
+
+
 def vote_filter(
     year: list[int] = Query(default=[]), company: list[str] = Query(default=[]), category: list[str] = Query(default=[]),
     country: list[str] = Query(default=[]), region: list[str] = Query(default=[]), sector: list[str] = Query(default=[]),
     source: list[str] = Query(default=[]), proponent: list[str] = Query(default=[]), fund: list[str] = Query(default=[]),
     legal_entity: list[str] = Query(default=[]), against_only: bool = False, q: str | None = None,
+    month: list[Month] = Query(default=[]), vote: list[str] = Query(default=[]), meeting_type: list[str] = Query(default=[]),
+    pillar: list[Literal["E", "S", "G"]] = Query(default=[]), topic: list[str] = Query(default=[]),
+    area: list[str] = Query(default=[]), guideline: list[str] = Query(default=[]),
     settings: Settings = Depends(settings_dep),
-) -> VoteFilter:
-    if fund:
-        with transaction(require_dsn(settings)) as session:
-            if missing := vote_funds.unknown(session, fund):
-                raise HTTPException(422, f"Unknown fund: {', '.join(missing)}")
-    return VoteFilter(year, company, category, country, region, sector, source, proponent, fund, legal_entity, against_only, q or None)
+) -> VoteFilter:  # fmt: skip
+    """Without `source` the filed votes of the index fund are left out once our own votes are stored; `source=all` reads both."""
+    with transaction(require_dsn(settings)) as session:
+        if fund and (missing := vote_funds.unknown(session, fund)):
+            raise HTTPException(422, f"Unknown fund: {', '.join(missing)}")
+        without_filing = not source and vote_stats.both_sources_stored(session)
+        item_ids = vote_index.matching_items(session, pillar=pillar, topic=topic, area=area, guideline=guideline)
+    return VoteFilter(
+        year, company, category, country, region, sector, [] if ALL_SOURCES in source else source, proponent, fund, legal_entity,
+        against_only, q or None, month=month, vote=vote, meeting_type=meeting_type, item_ids=item_ids, without_filing=without_filing,
+    )  # fmt: skip
+
+
+@router.get("/guidelines", response_model=list[Guideline])
+def get_guidelines() -> list[dict]:
+    """Every guideline a vote can refer to, in our own words."""
+    return vote_labels.catalogue()
 
 
 @router.get("/funds", response_model=list[Fund])
@@ -134,10 +171,14 @@ def get_stats(
 @router.get("", response_model=VoteLines)
 def get_votes(
     limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+    sort: Literal["date", "company", "item", "category", "vote"] = "date", desc: bool | None = None,
     flt: VoteFilter = Depends(vote_filter), settings: Settings = Depends(settings_dep),
 ) -> dict:  # fmt: skip
+    """`desc` is true by default for the date, false for the other columns."""
+    newest_first = sort == "date" if desc is None else desc
     with transaction(require_dsn(settings)) as session:
-        return {"total": vote_stats.count_items(session, flt), "items": vote_stats.lines(session, flt, limit=limit, offset=offset)}
+        found = vote_stats.lines(session, flt, limit=limit, offset=offset, sort=sort, desc=newest_first)
+        return {"total": vote_stats.count_items(session, flt), "items": found}
 
 
 @router.get("/export")
@@ -147,11 +188,11 @@ def get_export(
     with transaction(require_dsn(settings)) as session:
         if vote_stats.count_items(session, flt) > vote_stats.EXPORT_LIMIT:
             raise HTTPException(422, "Too many rows to export; narrow the filters.")
-        rows = vote_stats.export_rows(session, flt)
+        rows = vote_export.rows(vote_stats.lines(session, flt))
     if format == "csv":
-        return Response(vote_stats.to_csv(rows), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="votes.csv"'})
+        return Response(vote_export.to_csv(rows), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="votes.csv"'})
     return Response(
-        vote_stats.to_xlsx(rows),
+        vote_export.to_xlsx(rows),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="votes.xlsx"'},
     )

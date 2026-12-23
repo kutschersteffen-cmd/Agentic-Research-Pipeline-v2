@@ -57,6 +57,25 @@ def test_in_span_value_adjacent_to_digit_tokens(q, value, raw):
     assert _run(check_number_in_span, _spec(), q, q, value=value, raw=raw).outcome == "pass"
 
 
+@pytest.mark.parametrize("q,joined", [  # spec pdf-raised-digits, AC-16
+    ("emissions fell in 2023 89 by", 202389.0),
+    ("a target of 592 18 GW", 59218.0),
+    ("World total 7 3,700,000 t", 73700000.0),
+    ("Scope 1 4,210 tCO2e", 14210.0),
+    ("a penalty of EUR 100  114 per tonne", 100114.0),
+])
+def test_a_number_joined_over_a_space_is_not_in_the_span(q, joined):
+    assert _run(check_number_in_span, _spec(), q, q, value=joined, raw=f"{joined:.0f}").outcome == "fail"
+
+
+@pytest.mark.parametrize("q,value", [  # AC-17
+    ("sold 3 700 000 t", 3700000.0), ("sold 3\u00a0700\u00a0000,5 t", 3700000.5), ("sold 3\u202f700 t", 3700.0),
+    ("a loss of (3 700 000)", 3700000.0), ("in 2023 3 700 000 t", 3700000.0), ("sold 27 563 529 14 t", 27563529.0),
+])
+def test_thousands_set_apart_by_spaces_are_one_number(q, value):
+    assert _run(check_number_in_span, _spec(), q, q, value=value, raw=str(value)).outcome == "pass"
+
+
 @pytest.mark.parametrize(
     "text,expected",
     [
