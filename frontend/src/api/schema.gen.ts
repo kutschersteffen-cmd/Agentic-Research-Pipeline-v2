@@ -9467,7 +9467,7 @@ export interface paths {
         put?: never;
         /**
          * Post Policy
-         * @description Save an own policy and compare it with the active version.
+         * @description Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile.
          */
         post: operations["post_policy_api_stewardship_voting_policies_post"];
         delete?: never;

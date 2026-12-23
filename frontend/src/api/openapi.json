@@ -83419,7 +83419,7 @@
     ]
    },
    "post": {
-    "description": "Save an own policy and compare it with the active version.",
+    "description": "Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile.",
     "operationId": "post_policy_api_stewardship_voting_policies_post",
     "requestBody": {
      "content": {

@@ -45,7 +45,7 @@ const POLICY = { params: { path: { policy_id: "voting_guidelines" } } };
 
 /** One position of the guidelines, as the policy routes store it. */
 export type Position = { issue_id: string; action: string; vote_target: string; parameters: Record<string, unknown>; rationale: string };
-export type Guidelines = { positions: Position[]; rules?: Rule[]; tests?: RuleTest[] };
+export type Guidelines = { name?: string; positions: Position[]; rules?: Rule[]; tests?: RuleTest[] };
 export type Leaf = { fact: string; op: string; value?: unknown };
 export type Condition = Leaf | { all: Condition[] } | { any: Condition[] };
 /** One rule of a version's `rules`; the engine's rule format (arp/stewardship/voting_rules_check.py). */

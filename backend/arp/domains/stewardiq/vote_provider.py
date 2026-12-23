@@ -3,7 +3,7 @@
 
 The CSV header is `provider,isin,meeting_date,proposal_text,recommendation`; `meeting_date` is YYYY-MM-DD and
 `recommendation` is for, against, abstain, withhold or none. Each row is matched to the meeting of that ISIN on that day
-(UTC), of two such meetings to the one with research, and to the item whose description equals `proposal_text` after
+(UTC), of two such meetings to the one that is not our own votes, and to the item whose description equals `proposal_text` after
 trimming, collapsing whitespace and casefolding, or quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
 
 from __future__ import annotations
