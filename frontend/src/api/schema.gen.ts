@@ -3907,6 +3907,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dashboards */
+        get: operations["list_dashboards_api_engagement_desk_dashboards_get"];
+        put?: never;
+        /** Add Dashboard */
+        post: operations["add_dashboard_api_engagement_desk_dashboards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/dashboards/{dashboard_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Dashboard */
+        put: operations["change_dashboard_api_engagement_desk_dashboards__dashboard_id__put"];
+        post?: never;
+        /** Remove Dashboard */
+        delete: operations["remove_dashboard_api_engagement_desk_dashboards__dashboard_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/engagements": {
         parameters: {
             query?: never;
@@ -4248,6 +4284,40 @@ export interface paths {
         /** List Facts */
         get: operations["list_facts_api_engagement_desk_facts_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/figures/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Figures */
+        get: operations["get_figures_api_engagement_desk_figures__year__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/figures/{year}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Target */
+        put: operations["put_target_api_engagement_desk_figures__year__target_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -17196,6 +17266,15 @@ export interface components {
             /** Region */
             region: string;
         };
+        /** ChangedFigureDashboard */
+        ChangedFigureDashboard: {
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Widgets */
+            widgets: components["schemas"]["FigureWidget"][];
+        };
         /** ChangedLimit */
         ChangedLimit: {
             /** House */
@@ -18585,6 +18664,21 @@ export interface components {
              */
             role: string;
         };
+        /** ContactCounts */
+        ContactCounts: {
+            /** Call */
+            call: number;
+            /** Email */
+            email: number;
+            /** Letter */
+            letter: number;
+            /** Meeting */
+            meeting: number;
+            /** Other */
+            other: number;
+            /** Shareholder Meeting */
+            shareholder_meeting: number;
+        };
         /** ContactIn */
         ContactIn: {
             /**
@@ -18764,6 +18858,15 @@ export interface components {
             target_key: string | null;
             /** Text */
             text: string | null;
+        };
+        /** CoveredPoint */
+        CoveredPoint: {
+            /** Covered Pct */
+            covered_pct: number | null;
+            /** Date */
+            date: string;
+            /** Target Pct */
+            target_pct: number | null;
         };
         /** CreateDraftRequest */
         CreateDraftRequest: {
@@ -20917,6 +21020,43 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /**
+         * Emissions
+         * @description `as_of`, `coverage_pct`, `total_t` and `companies` are those of the last point.
+         */
+        Emissions: {
+            /** As Of */
+            as_of: string | null;
+            /** Companies */
+            companies: components["schemas"]["EmissionsCompany"][];
+            /** Coverage Pct */
+            coverage_pct: number | null;
+            /** Points */
+            points: components["schemas"]["CoveredPoint"][];
+            /** Total T */
+            total_t: number | null;
+            /** Without Value */
+            without_value: number;
+        };
+        /** EmissionsCompany */
+        EmissionsCompany: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Financed T */
+            financed_t: number;
+            /** Held Eur */
+            held_eur: number;
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /** Sector */
+            sector: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Since */
+            since: string | null;
+        };
         /** EmissionsHistory */
         EmissionsHistory: {
             /** Name */
@@ -20939,6 +21079,23 @@ export interface components {
             last: string | null;
             /** Yes */
             yes: boolean;
+        };
+        /** EngagementFigures */
+        EngagementFigures: {
+            contacts: components["schemas"]["ContactCounts"];
+            emissions: components["schemas"]["Emissions"] | null;
+            /** Engagements */
+            engagements: components["schemas"]["FigureEngagement"][];
+            /** List */
+            list: components["schemas"]["FigureCompany"][];
+            /** Simulated */
+            simulated: boolean;
+            /** Target */
+            target: number[] | null;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
         };
         /** EngagementLine */
         EngagementLine: {
@@ -22322,6 +22479,94 @@ export interface components {
             label: string;
             /** Value */
             value: string;
+        };
+        /** FigureCompany */
+        FigureCompany: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Engaged On */
+            engaged_on: string | null;
+            /** Name */
+            name: string;
+            /** Region */
+            region: string;
+            /** Sector */
+            sector: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "engaged" | "written" | "none";
+            /** Themes */
+            themes: string[];
+        };
+        /** FigureDashboard */
+        FigureDashboard: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Widgets */
+            widgets: components["schemas"]["FigureWidget"][];
+        };
+        /** FigureEngagement */
+        FigureEngagement: {
+            /** Answered On */
+            answered_on: string;
+            /** Company */
+            company: string;
+            /** Company Uuid */
+            company_uuid: string | null;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Escalation */
+            escalation: components["schemas"]["Escalation"][];
+            /** Joint */
+            joint: ("waiting" | "active") | null;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "change" | "information";
+            /** Region */
+            region: string;
+            /** Result */
+            result: ("reached" | "partly" | "not_reached" | "finished" | "still_open" | "information" | "no_goal") | null;
+            /** Sector */
+            sector: string;
+            /** Step */
+            step: string | null;
+            /** Theme Id */
+            theme_id: string;
+        };
+        /** FigureWidget */
+        FigureWidget: {
+            /**
+             * Chart
+             * @default bar
+             * @enum {string}
+             */
+            chart: "table" | "bar" | "line" | "ranking" | "lollipop" | "stacked" | "donut" | "treemap" | "waffle" | "diverging" | "scatter" | "heatmap" | "small";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "key_figures" | "trend" | "emissions" | "emissions_by_company" | "emissions_by_sector" | "by_sector" | "by_region" | "by_theme" | "steps" | "contacts" | "escalated" | "results";
+            /**
+             * Size
+             * @default 3
+             * @enum {integer}
+             */
+            size: 2 | 3 | 4 | 6;
+            /**
+             * Table
+             * @default false
+             */
+            table: boolean;
+            /** Title */
+            title: string;
         };
         /** Figures */
         Figures: {
@@ -25364,6 +25609,13 @@ export interface components {
              */
             sector: string;
         };
+        /** NewFigureDashboard */
+        NewFigureDashboard: {
+            /** Title */
+            title: string;
+            /** Widgets */
+            widgets: components["schemas"]["FigureWidget"][];
+        };
         /** NewIndicator */
         NewIndicator: {
             /** Category */
@@ -25382,6 +25634,13 @@ export interface components {
             rules?: {
                 [key: string]: unknown;
             }[] | null;
+        };
+        /** NewTargetPath */
+        NewTargetPath: {
+            /** Target */
+            target: number[];
+            /** Version */
+            version: number;
         };
         /** NewVersionRequest */
         NewVersionRequest: {
@@ -32849,6 +33108,16 @@ export interface components {
             score: number | null;
             /** Year */
             year: number | null;
+        };
+        /** TargetPath */
+        TargetPath: {
+            /** Target */
+            target?: number[] | null;
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
         };
         /** TargetProgressOut */
         TargetProgressOut: {
@@ -43875,6 +44144,123 @@ export interface operations {
             };
         };
     };
+    list_dashboards_api_engagement_desk_dashboards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FigureDashboard"][];
+                };
+            };
+        };
+    };
+    add_dashboard_api_engagement_desk_dashboards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFigureDashboard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FigureDashboard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_dashboard_api_engagement_desk_dashboards__dashboard_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedFigureDashboard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FigureDashboard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_dashboard_api_engagement_desk_dashboards__dashboard_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dashboard_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_engagements_api_engagement_desk_engagements_get: {
         parameters: {
             query?: {
@@ -44615,6 +45001,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactOut"][];
+                };
+            };
+        };
+    };
+    get_figures_api_engagement_desk_figures__year__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementFigures"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_target_api_engagement_desk_figures__year__target_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTargetPath"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetPath"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

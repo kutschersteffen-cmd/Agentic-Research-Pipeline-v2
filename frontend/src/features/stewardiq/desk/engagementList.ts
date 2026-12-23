@@ -19,7 +19,7 @@ export const THEMES: Record<ThemeId, string> = {
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
 /** The names of the themes today; a person can change them (`useThemeNames`). */
 export type ThemeNames = Record<ThemeId, string>;
-const themeName = (id: string, names: ThemeNames): string => names[id as ThemeId] ?? id;
+export const themeName = (id: string, names: ThemeNames = THEMES): string => names[id as ThemeId] ?? id;
 /** The themes of a company; `Individual` is named by its own text. */
 export const themesText = (c: Pick<Listed, "themes" | "individual_theme">, names: ThemeNames = THEMES): string =>
   c.themes.map((id) => (id === "individual" && c.individual_theme ? c.individual_theme : themeName(id, names))).join(", ");

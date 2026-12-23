@@ -21,6 +21,7 @@ const SCREEN_META: Record<string, string> = {
   "#/stewardiq/standards": "guidelines · themes",
   "#/stewardiq/settings": "checks · team · data",
   "#/engagements": "dialogues · milestones",
+  "#/stewardiq/reports/figures": "figures · dashboards",
   "#/proxybeacon": "research · corrections · policies",
   "#/stewardiq/review": "four-eyes queue",
   "#/stewardiq/reporting": "disclosures · exports",

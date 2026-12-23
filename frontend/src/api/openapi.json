@@ -9303,6 +9303,36 @@
     "title": "CellRef",
     "type": "object"
    },
+   "ChangedFigureDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/FigureWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets",
+     "version"
+    ],
+    "title": "ChangedFigureDashboard",
+    "type": "object"
+   },
    "ChangedLimit": {
     "properties": {
      "house": {
@@ -13507,6 +13537,44 @@
     "title": "Contact",
     "type": "object"
    },
+   "ContactCounts": {
+    "properties": {
+     "call": {
+      "title": "Call",
+      "type": "integer"
+     },
+     "email": {
+      "title": "Email",
+      "type": "integer"
+     },
+     "letter": {
+      "title": "Letter",
+      "type": "integer"
+     },
+     "meeting": {
+      "title": "Meeting",
+      "type": "integer"
+     },
+     "other": {
+      "title": "Other",
+      "type": "integer"
+     },
+     "shareholder_meeting": {
+      "title": "Shareholder Meeting",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "call",
+     "meeting",
+     "letter",
+     "email",
+     "shareholder_meeting",
+     "other"
+    ],
+    "title": "ContactCounts",
+    "type": "object"
+   },
    "ContactIn": {
     "properties": {
      "answered": {
@@ -14024,6 +14092,43 @@
      "reason"
     ],
     "title": "CoverageOut",
+    "type": "object"
+   },
+   "CoveredPoint": {
+    "properties": {
+     "covered_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Covered Pct"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "target_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Pct"
+     }
+    },
+    "required": [
+     "date",
+     "covered_pct",
+     "target_pct"
+    ],
+    "title": "CoveredPoint",
     "type": "object"
    },
    "CreateDraftRequest": {
@@ -20632,6 +20737,127 @@
     "title": "EmergingThemesScheduleConfig",
     "type": "object"
    },
+   "Emissions": {
+    "description": "`as_of`, `coverage_pct`, `total_t` and `companies` are those of the last point.",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/EmissionsCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage Pct"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/CoveredPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "total_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total T"
+     },
+     "without_value": {
+      "title": "Without Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "as_of",
+     "coverage_pct",
+     "total_t",
+     "without_value",
+     "points",
+     "companies"
+    ],
+    "title": "Emissions",
+    "type": "object"
+   },
+   "EmissionsCompany": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "financed_t": {
+      "title": "Financed T",
+      "type": "number"
+     },
+     "held_eur": {
+      "title": "Held Eur",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "share_pct": {
+      "title": "Share Pct",
+      "type": "number"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "region",
+     "held_eur",
+     "financed_t",
+     "share_pct",
+     "since"
+    ],
+    "title": "EmissionsCompany",
+    "type": "object"
+   },
    "EmissionsHistory": {
     "properties": {
      "name": {
@@ -20706,6 +20932,75 @@
      "last"
     ],
     "title": "Engaged",
+    "type": "object"
+   },
+   "EngagementFigures": {
+    "properties": {
+     "contacts": {
+      "$ref": "#/components/schemas/ContactCounts"
+     },
+     "emissions": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Emissions"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/FigureEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "list": {
+      "items": {
+       "$ref": "#/components/schemas/FigureCompany"
+      },
+      "title": "List",
+      "type": "array"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "version",
+     "list",
+     "engagements",
+     "contacts",
+     "emissions",
+     "target",
+     "simulated"
+    ],
+    "title": "EngagementFigures",
     "type": "object"
    },
    "EngagementLine": {
@@ -24906,6 +25201,286 @@
      "label"
     ],
     "title": "Figure",
+    "type": "object"
+   },
+   "FigureCompany": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "engaged_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engaged On"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "engaged",
+       "written",
+       "none"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "region",
+     "themes",
+     "state",
+     "engaged_on"
+    ],
+    "title": "FigureCompany",
+    "type": "object"
+   },
+   "FigureDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/FigureWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets",
+     "version",
+     "id"
+    ],
+    "title": "FigureDashboard",
+    "type": "object"
+   },
+   "FigureEngagement": {
+    "properties": {
+     "answered_on": {
+      "title": "Answered On",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalation": {
+      "items": {
+       "$ref": "#/components/schemas/Escalation"
+      },
+      "title": "Escalation",
+      "type": "array"
+     },
+     "joint": {
+      "anyOf": [
+       {
+        "enum": [
+         "waiting",
+         "active"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Joint"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "reached",
+         "partly",
+         "not_reached",
+         "finished",
+         "still_open",
+         "information",
+         "no_goal"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_uuid",
+     "company",
+     "sector",
+     "region",
+     "theme_id",
+     "purpose",
+     "answered_on",
+     "step",
+     "escalation",
+     "result",
+     "joint"
+    ],
+    "title": "FigureEngagement",
+    "type": "object"
+   },
+   "FigureWidget": {
+    "additionalProperties": false,
+    "properties": {
+     "chart": {
+      "default": "bar",
+      "enum": [
+       "table",
+       "bar",
+       "line",
+       "ranking",
+       "lollipop",
+       "stacked",
+       "donut",
+       "treemap",
+       "waffle",
+       "diverging",
+       "scatter",
+       "heatmap",
+       "small"
+      ],
+      "title": "Chart",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "key_figures",
+       "trend",
+       "emissions",
+       "emissions_by_company",
+       "emissions_by_sector",
+       "by_sector",
+       "by_region",
+       "by_theme",
+       "steps",
+       "contacts",
+       "escalated",
+       "results"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "size": {
+      "default": 3,
+      "enum": [
+       2,
+       3,
+       4,
+       6
+      ],
+      "title": "Size",
+      "type": "integer"
+     },
+     "table": {
+      "default": false,
+      "title": "Table",
+      "type": "boolean"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "kind"
+    ],
+    "title": "FigureWidget",
     "type": "object"
    },
    "Figures": {
@@ -33879,6 +34454,31 @@
     "title": "NewCriterion",
     "type": "object"
    },
+   "NewFigureDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/FigureWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets"
+    ],
+    "title": "NewFigureDashboard",
+    "type": "object"
+   },
    "NewIndicator": {
     "properties": {
      "category": {
@@ -33978,6 +34578,31 @@
      "id"
     ],
     "title": "NewIndicator",
+    "type": "object"
+   },
+   "NewTargetPath": {
+    "properties": {
+     "target": {
+      "items": {
+       "maximum": 100.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Target",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "target",
+     "version"
+    ],
+    "title": "NewTargetPath",
     "type": "object"
    },
    "NewVersionRequest": {
@@ -55215,6 +55840,31 @@
      "fact_ids"
     ],
     "title": "TargetOut",
+    "type": "object"
+   },
+   "TargetPath": {
+    "properties": {
+     "target": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "TargetPath",
     "type": "object"
    },
    "TargetProgressOut": {
@@ -76704,6 +77354,155 @@
     ]
    }
   },
+  "/api/engagement/desk/dashboards": {
+   "get": {
+    "operationId": "list_dashboards_api_engagement_desk_dashboards_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FigureDashboard"
+         },
+         "title": "Response List Dashboards Api Engagement Desk Dashboards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Dashboards",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "add_dashboard_api_engagement_desk_dashboards_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewFigureDashboard"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FigureDashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Dashboard",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/dashboards/{dashboard_id}": {
+   "delete": {
+    "operationId": "remove_dashboard_api_engagement_desk_dashboards__dashboard_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Dashboard",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "change_dashboard_api_engagement_desk_dashboards__dashboard_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangedFigureDashboard"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FigureDashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Dashboard",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/engagements": {
    "get": {
     "operationId": "list_engagements_api_engagement_desk_engagements_get",
@@ -77773,6 +78572,104 @@
      }
     },
     "summary": "List Facts",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/figures/{year}": {
+   "get": {
+    "operationId": "get_figures_api_engagement_desk_figures__year__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementFigures"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Figures",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/figures/{year}/target": {
+   "put": {
+    "operationId": "put_target_api_engagement_desk_figures__year__target_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewTargetPath"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TargetPath"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Target",
     "tags": [
      "engagement"
     ]

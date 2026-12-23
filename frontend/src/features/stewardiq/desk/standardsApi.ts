@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
@@ -17,7 +18,7 @@ export const useDeskSettings = () => useQuery({ queryKey: settingsKey, queryFn: 
 /** Theme id -> its name today; the shipped names until the answer is there. */
 export function useThemeNames(): Record<ThemeId, string> {
   const themes = useThemes().data?.themes;
-  return themes ? { ...THEMES, ...Object.fromEntries(themes.map((t) => [t.id, t.name])) } : THEMES;
+  return useMemo(() => (themes ? { ...THEMES, ...Object.fromEntries(themes.map((t) => [t.id, t.name])) } : THEMES), [themes]);
 }
 
 export const tryRule = async (rule: S["FactRule"], sectors: string[]) => unwrap(await typedApi.POST("/api/engagement/desk/expectations/try", { body: { rule, sectors } }));
