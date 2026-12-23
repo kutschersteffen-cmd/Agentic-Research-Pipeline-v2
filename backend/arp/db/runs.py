@@ -767,6 +767,8 @@ class RunStore:
         Rows are never deleted. Re-queueing an item replaces its payload without a new row, so a reader that needs the
         payload itself (not the item keys) must not rely on this."""
         stamps: dict[str, list] = {r: [] for r in run_ids}
+        if not run_ids:
+            return {}
         with transaction(self.dsn) as s:
             for table in tables:
                 q = select(table.run_id, func.count(), func.max(table.id)).where(table.run_id.in_(run_ids)).group_by(table.run_id)
