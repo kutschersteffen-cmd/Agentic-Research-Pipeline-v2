@@ -4,11 +4,9 @@ import { dayMonth } from "../../../lib/issuer360";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
 import { useLedgerTab, useStewardshipPage } from "./companyQueries";
 import { Details } from "./Details";
-import { ownMeetings, contactPath, dueText, kindText, summaryOf, titleOf, type Contact, type Engagement, type Page } from "./stewardshipPage";
+import { ownMeetings, contactPath, dueText, kindText, SENT_TEXT, summaryOf, titleOf, type Contact, type Engagement, type Page } from "./stewardshipPage";
 import type { Meeting } from "./companyStewardship";
 import "./companyStewardship.css";
-
-const SENT_TEXT: Partial<Record<Contact["kind"], string>> = { letter: "Text of the letter", email: "Text of the e-mail", shareholder_meeting: "Our statement" };
 
 function Points({ points }: { points: Contact["points"] }) {
   if (!points.length) return null;

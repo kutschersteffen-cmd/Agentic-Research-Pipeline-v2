@@ -1,5 +1,5 @@
 import { dayMonth } from "../../../lib/issuer360";
-import { byNewestContact, dueText, isLate, withoutObjective, type Engagement, type Page } from "./stewardshipPage";
+import { byNewestContact, dueText, isLate, withoutObjective, type Engagement, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
 
 function Due({ date }: { date: string }) {
   return <span className={isLate(date) ? "st-late" : "muted"}>{dueText(date)}</span>;
@@ -51,8 +51,10 @@ function Block({ engagement: e, color }: { engagement: Engagement; color: string
   );
 }
 
+type Props = { page: Page; colorOf: (theme: string) => string; onSetObjective?: (line: ThemeWithoutObjective) => void };
+
 /** Every active objective under its theme, then the themes that still have none. */
-export function StewardshipObjectives({ page, colorOf }: { page: Page; colorOf: (theme: string) => string }) {
+export function StewardshipObjectives({ page, colorOf, onSetObjective }: Props) {
   const active = byNewestContact(page).filter((e) => e.objectives.length > 0);
   const missing = withoutObjective(page);
   const count = active.reduce((n, e) => n + e.objectives.length, 0);
@@ -61,7 +63,13 @@ export function StewardshipObjectives({ page, colorOf }: { page: Page; colorOf: 
       <h2>Active objectives{count > 0 && `, ${count}`}</h2>
       {active.length + missing.length === 0 && <p className="muted">None yet.</p>}
       {active.map((e) => <Block key={e.engagement_id} engagement={e} color={colorOf(e.theme)} />)}
-      {missing.map((theme) => <div key={theme} className="st-objective st-missing"><Theme name={theme} color={colorOf(theme)} /><span className="muted">No objective yet</span></div>)}
+      {missing.map((line) => (
+        <div key={line.theme} className="st-objective st-missing">
+          <Theme name={line.theme} color={colorOf(line.theme)} />
+          <span className="muted">No objective yet</span>
+          {onSetObjective && <button type="button" className="secondary" onClick={() => onSetObjective(line)}>Set objective</button>}
+        </div>
+      ))}
     </section>
   );
 }

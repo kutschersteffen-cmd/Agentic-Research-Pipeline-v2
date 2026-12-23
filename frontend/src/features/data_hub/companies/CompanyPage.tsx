@@ -12,6 +12,7 @@ import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
 import { ExportFactSheet } from "./ExportFactSheet";
 import { ExtractMissing, type GapId } from "./ExtractMissing";
+import { LogContact } from "./LogContact";
 import { StartEngagement } from "./StartEngagement";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
@@ -39,8 +40,10 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
-type Action = "engage" | "extract" | "export";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["export", "Export fact sheet", "File"]];
+type Action = "engage" | "log" | "extract" | "export";
+const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["log", "Log contact", "Contact"], ["extract", "Extract missing values", "Values"], ["export", "Export fact sheet", "File"]];
+/** The middle button belongs to the tab: contacts on Stewardship, missing values on the others. */
+const isOn = (action: Action, tab: CompanyTab) => action !== (tab === "stewardship" ? "extract" : "log");
 
 /** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
@@ -65,6 +68,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       const [, title, pane] = ACTIONS.find(([id]) => id === action)!;
       const content = {
         engage: <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} />,
+        log: <LogContact companyRef={companyRef} companyId={companyId} onClose={done} />,
         extract: <ExtractMissing key={onlyGap} companyId={companyId} only={onlyGap} onCancel={done} />,
         export: <ExportFactSheet companyId={companyId} name={name} onCancel={done} />,
       }[action];
@@ -103,7 +107,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         {mayAct && (
           <div className="scr-actions">
-            {ACTIONS.filter(([id]) => tab !== "stewardship" || id !== "extract").map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
           </div>
         )}
       </div>
@@ -115,7 +119,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} />}
       {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
-      {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} openSource={openSource} />}
+      {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} openSource={openSource} />}
     </div>
   );
 }

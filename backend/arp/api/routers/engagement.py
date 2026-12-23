@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, StringConstraints
@@ -114,21 +116,37 @@ class StartedEngagement(BaseModel):
     engagement_id: str
 
 
-@router.post("/companies/{ref}/issues", status_code=201)
-def start_engagement(
-    ref: str, req: StartEngagementRequest, settings: Settings = Depends(settings_dep), store: EngagementStore = Depends(get_engagement_store),
-) -> StartedEngagement:
-    """Starts an engagement with a registry company (any ref the ledger takes) from its company page."""
+@dataclass(frozen=True)
+class RegistryCompany:
+    registry_id: UUID
+    name: str
+    sector: str | None
+    stewardship_id: str  # the stewardship company that stands for it, stored or not yet
+
+
+def registry_company(settings: Settings, ref: str) -> RegistryCompany:
+    """The registry company behind any ref the ledger takes; 404 for an unknown one."""
     with transaction(require_dsn(settings)) as session:
         registry_id = view.resolve_ref(session, ref)
         if registry_id is None:
             raise HTTPException(404, "Company not found")
         company = session.get(Company, registry_id)
-        name, sector, company_id = company.name, company.sector, war_room.stewardship_company_id(session, registry_id)
+        return RegistryCompany(registry_id, company.name, company.sector, war_room.stewardship_company_id(session, registry_id))
+
+
+def open_engagement(store: EngagementStore, company: RegistryCompany, req: StartEngagementRequest) -> str:
     _, issue = store.open_issue(
-        company_id, name, theme=req.theme, severity=req.severity, source=TriggerSource.ANALYST_RAISED, source_detail=req.reason.strip(),
-        sector=sector, company_uuid=registry_id)
-    return StartedEngagement(engagement_id=issue.issue_id)
+        company.stewardship_id, company.name, theme=req.theme, severity=req.severity, source=TriggerSource.ANALYST_RAISED,
+        source_detail=req.reason.strip(), sector=company.sector, company_uuid=company.registry_id)
+    return issue.issue_id
+
+
+@router.post("/companies/{ref}/issues", status_code=201)
+def start_engagement(
+    ref: str, req: StartEngagementRequest, settings: Settings = Depends(settings_dep), store: EngagementStore = Depends(get_engagement_store),
+) -> StartedEngagement:
+    """Starts an engagement with a registry company (any ref the ledger takes) from its company page."""
+    return StartedEngagement(engagement_id=open_engagement(store, registry_company(settings, ref), req))
 
 
 @router.get("/records/{company_id}/issues/{issue_id}/next-action")

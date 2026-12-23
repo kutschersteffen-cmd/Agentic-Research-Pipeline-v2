@@ -9,7 +9,7 @@ import { BoxPanel } from "./BoxPanel";
 import { DescribeTheme, DescriptionView } from "./DescribeTheme";
 import { GraphDrawing } from "./GraphDrawing";
 import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, isLong, usePick, useRights } from "./parts";
-import { extendTheme, refOf, startVersion, useThemeAction, useThemes, type ThemeState } from "./themeApi";
+import { aboutOf, extendTheme, refOf, startVersion, useThemeAction, useThemes, type ThemeState } from "./themeApi";
 
 const TITLE = "Theme Graph";
 
@@ -101,8 +101,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
       {picked && (
         <SidePanel title={`Use ${picked.name}`} onClose={close}>
           <p>This graph is approved and has a schema. You go straight to the schema and then choose companies.</p>
-          <h3>What is it about?</h3>
-          <p>{picked.description}</p>
+          {aboutOf(picked) && <><h3>What is it about?</h3><p>{aboutOf(picked)}</p></>}
           <div className="tb-actions">
             <a className="button-link" href={stepHref("schema", refOf(picked))}>Use this graph</a>
             <button type="button" className="secondary" onClick={close}>Cancel</button>

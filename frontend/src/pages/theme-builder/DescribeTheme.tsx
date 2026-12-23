@@ -5,7 +5,7 @@ import { typedApi, unwrap } from "../../api/typedClient";
 import { setLeaveGuard } from "../../lib/leaveGuard";
 import { go, graphHref, stepHref } from "./address";
 import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
+import { aboutOf, refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
 
 type Source = ThemeState["sources"][number];
 type Activity = { name: string; belongs: boolean };
@@ -183,7 +183,7 @@ function UploadSource({ onAdd, onClose }: { onAdd: (s: Source) => void; onClose:
 export function DescriptionView({ theme }: { theme: ThemeState }) {
   return (
     <>
-      <Section title="What is this theme about?"><p>{theme.description}</p></Section>
+      {aboutOf(theme) && <Section title="What is this theme about?"><p>{aboutOf(theme)}</p></Section>}
       <Section title="Sources">{theme.sources.length > 0 ? <SourceTable label="Sources" rows={theme.sources} /> : <p className="muted">No sources were added.</p>}</Section>
       <Section title="What belongs to it and what does not"><Activities rows={activitiesOf(theme)} /></Section>
     </>
