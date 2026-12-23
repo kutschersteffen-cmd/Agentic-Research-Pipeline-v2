@@ -28,7 +28,6 @@ describe("Theme Radar head", () => {
     vi.spyOn(api, "getEmergingThemesRadar").mockResolvedValue({ periods: [], companies: [], themes: [] } as never);
     vi.spyOn(api, "getEmergingThemesCandidates").mockResolvedValue({ total: 0, candidates: [] } as never);
     vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [] } as never);
-    vi.spyOn(api, "listDossiers").mockResolvedValue({ items: [] } as never);
     const { container } = render(<QueryClientProvider client={createQueryClient()}><EmergingThemesDetector radarId="r1" /></QueryClientProvider>);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Theme Radar");
     expect(container.querySelector(".page-bar")!.textContent).toBe("Theme Radar");

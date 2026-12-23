@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { AgentScreen } from "./AgentScreen";
-import { AuthorityTaxonomyRun } from "../src/pages/AuthorityTaxonomyRun";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -63,28 +62,5 @@ describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
     await waitFor(() => expect(container.querySelectorAll(".ag-plan li")).toHaveLength(2));
     expect([...container.querySelectorAll(".ag-plan-state")].map((e) => e.textContent)).toEqual(["Running", "Done"]);
     expect(container.querySelectorAll("[data-box]")).toHaveLength(0);
-  });
-});
-
-describe("Authority run head (AC-19, AC-29)", () => {
-  it("names the start form, a loaded run by its theme, and a missing run", async () => {
-    routeFetch({});
-    const start = render(<AuthorityTaxonomyRun />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Build from authority sources");
-    expect(barTitle()).toBe("Build from authority sources");
-    start.unmount();
-
-    routeFetch({}); // every route answers 404
-    const missing = render(<AuthorityTaxonomyRun runId="gone" />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Run not found");
-    expect(barTitle()).toBe("Run not found");
-    expect(screen.queryByText("Taxonomies")).toBeNull();
-    missing.unmount();
-
-    const run = { run_id: "hyd", theme_name: "Hydrogen", stage: "awaiting_sources", error: null, notes: [], candidates: [], selection: null, draft: null };
-    routeFetch({ "/api/authority-taxonomy/runs/hyd": run });
-    render(<AuthorityTaxonomyRun runId="hyd" />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Hydrogen");
-    expect(barTitle()).toBe("Hydrogen");
   });
 });

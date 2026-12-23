@@ -4,7 +4,6 @@ import { safeDecode } from "../src/lib/nav.ts";
 import { runItem } from "../src/lib/commandPalette.ts";
 import { latestGate, memoUntilRejected } from "../src/lib/latest.ts";
 import { randomId } from "../src/lib/randomId.ts";
-import { activityOptions } from "../src/lib/themeBuilder.ts";
 import { runTypeLabel } from "../src/lib/runs.ts";
 
 // app-robustness slice 1 (docs/superpowers/specs/2026-11-24-app-robustness.md).
@@ -62,14 +61,4 @@ test("randomId does not need crypto.randomUUID", () => {
   } finally {
     Object.defineProperty(globalThis.crypto, "randomUUID", { value: original, configurable: true });
   }
-});
-
-test("activityOptions: the theme's activities, else the distinct ones in the results", () => {
-  const rows = [
-    { activity_id: "a2", activity_name: "Storage" },
-    { activity_id: "a1", activity_name: "Grid" },
-    { activity_id: "a2", activity_name: "Storage" },
-  ];
-  assert.deepEqual(activityOptions(null, rows), [{ id: "a2", name: "Storage" }, { id: "a1", name: "Grid" }]);
-  assert.deepEqual(activityOptions({ activities: [{ activity_id: "a1", name: "Grid" }] }, [{ activity_id: "a9", activity_name: "Other" }]), [{ id: "a1", name: "Grid" }]);
 });

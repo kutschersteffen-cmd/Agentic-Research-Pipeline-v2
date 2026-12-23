@@ -431,7 +431,7 @@ input[type="text"]:focus, input[type="search"]:focus, input[type="password"]:foc
   border-radius: var(--r-sm);
 }
 
-:where(button, .nav-tab, .clickable-row, .issue-row, .source-card, .preview-thumb, .view-toggle button) {
+:where(button, .nav-tab, .clickable-row, .issue-row, .preview-thumb, .view-toggle button) {
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -526,7 +526,6 @@ td.mono { white-space: nowrap; }
 ins > .visually-hidden, del > .visually-hidden { user-select: none; }
 /* reference documents: buttons stay focusable while busy (aria-disabled), so the busy state is shown here */
 .rfp-documents button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
-.citation-marker { background: none; border: none; padding: 0 0 0 0.25em; color: var(--accent, inherit); font: inherit; font-size: 0.85em; vertical-align: super; cursor: pointer; min-height: 0; }
 .field-label.inline-label { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0; white-space: nowrap; max-width: 100%; }
 .field-label.inline-label > select { margin-top: 0; width: auto; max-width: 100%; min-width: 0; }
 .toolbar a, .data-table a { color: var(--accent); text-decoration: none; }
@@ -683,7 +682,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .status-pill::before { content: ""; width: 8px; height: 8px; background: currentColor; flex: none; }
 /* The square says what the start page's marks say: pending is idle (outlined), stalled and not built are dashed. */
 .status-pending::before { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
-.status-stalled::before, .dossier-not-built::before { background: transparent; box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
+.status-stalled::before { background: transparent; box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
 .status-running { color: var(--run); border-color: var(--run); }
 .status-completed { color: var(--high); border-color: var(--high); }
 .status-partially_completed { color: var(--mid); border-color: var(--mid); }
@@ -746,31 +745,8 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
   flex-wrap: wrap;
 }
 
-.source-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--s-3);
-  margin-top: var(--s-3);
-}
-.source-card {
-  border: 1px solid var(--panel-border);
-  border-radius: var(--r-md);
-  padding: var(--s-2) var(--s-3);
-}
-.source-card.selected { border-color: var(--accent); }
-
 .inline-block { margin-top: var(--s-2); }
 .inline-block + .sub-nav { margin-top: var(--s-3); }
-
-.standards-mapping {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  margin: var(--s-1_5) 0;
-  font-size: var(--text-sm);
-}
-.standards-chip { color: var(--muted); }
-.standards-chip strong { color: inherit; margin-right: var(--s-1); }
 
 /* Modals are native <dialog>s (components/Modal.tsx). The dialog carries no
    padding so a click on it can only be a backdrop click; .modal-body pads. */
@@ -1144,7 +1120,6 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 .draft-text { white-space: pre-wrap; background: var(--well); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); }
 mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); color: inherit; border-bottom: 2px solid var(--mid); }
 .chip.chip-warn { border-color: var(--warn); color: var(--warn); }
-.warning-banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); font-weight: 500; }
 .field-label.checkbox-label { display: flex; flex-direction: row; align-items: center; gap: var(--s-2); }
 .field-label.checkbox-label > input { display: inline-block; margin: 0; width: auto; }
 
@@ -1497,58 +1472,10 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
   .rules-actions button, .rules-item .toolbar button, .rules-item .inline-fields button { min-height: 44px; }
 }
 
-/* Value Chain Explorer: ranked bar lists, and an upstream tree that grows to the left of the
-   selected node. Every tree box has one width, so each level lines up as a column. */
-.vc-hits { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--s-1) var(--s-4); max-height: 20rem; overflow-y: auto; }
-.vc-hits a, .vc-bars a, a.vc-box { color: var(--text); }
-.vc-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 0 var(--s-6); }
-.vc-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.vc-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); }
-.vc-bar-head > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.vc-bar-head > .mono { white-space: nowrap; }
-.vc-bar { height: 8px; margin-top: var(--s-1); background: var(--well); }
-.vc-bar > div { height: 100%; background: var(--text); }
-.vc-note { max-width: 50ch; text-wrap: pretty; }
-.vc-tree-controls { align-items: flex-end; gap: var(--s-2) var(--s-6); }
-.vc-tree-scroll { padding-block: var(--s-2); }
-.vc-tree, .vc-children { list-style: none; margin: 0; padding: 0; }
-.vc-tree { width: max-content; }
-.vc-branch { display: flex; align-items: center; justify-content: flex-end; }
-.vc-children { display: flex; flex-direction: column; position: relative; margin-right: var(--s-6); }
-.vc-children > .vc-branch { position: relative; padding: var(--s-1) var(--s-6) var(--s-1) 0; }
-.vc-children > .vc-branch::before, .vc-children > .vc-branch::after, .vc-children::after { content: ""; position: absolute; border: 0 solid var(--field-border); }
-.vc-children > .vc-branch::before { right: 0; top: 0; bottom: 0; border-right-width: 2px; }
-.vc-children > .vc-branch:first-child::before { top: 50%; }
-.vc-children > .vc-branch:last-child::before { bottom: 50%; }
-.vc-children > .vc-branch::after { right: 0; top: 50%; width: var(--s-6); border-top-width: 2px; }
-.vc-children::after { left: 100%; top: 50%; width: var(--s-6); border-top-width: 2px; }
-.vc-box { flex: none; width: 16rem; min-height: 4rem; display: flex; flex-direction: column; justify-content: center; gap: var(--s-0_5); padding: var(--s-2) var(--s-3); background: var(--panel); border: 1px solid var(--panel-border); font-size: var(--text-sm); text-decoration: none; }
-a.vc-box:hover { border-color: var(--accent); }
-.vc-root { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.vc-total-value { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.vc-amount input { width: 10rem; }
-.vc-portfolio-controls { align-items: flex-end; gap: var(--s-2) var(--s-6); }
-.vc-coverage { font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--s-1); }
-.vc-editor-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
-.vc-editor-rows { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-3); }
-.vc-editor-rows > li { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2) var(--s-4); }
-.vc-node-search { display: grid; gap: var(--s-1); min-width: min(100%, 22rem); }
-.vc-share input { width: 7rem; }
-.vc-activity { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
-
 /* Argus start page (pages/ArgusStart.tsx): five step tiles, runs beside what waits on you. */
 /* One strip: neighbours share a 1px edge, the strip has the outer corners. */
 /* A coloured or focused edge draws over its neighbour's shared edge. */
 .argus-tile:is(.argus-tile-failed, :hover, [aria-pressed="true"]) { z-index: 1; }
-.filter-chips { display: flex; flex-wrap: wrap; gap: var(--s-1_5); margin-bottom: var(--s-3); }
-.filter-chip { height: 32px; min-height: 0; margin: 0; padding: 0 var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-pill); background: transparent; color: var(--muted); font: inherit; font-size: var(--text-sm); cursor: pointer; }
-.filter-chip:hover:not(:disabled, [aria-pressed="true"]) { color: var(--text); background: var(--hover-fill); }
-.filter-chip[aria-pressed="true"], .filter-chip[aria-pressed="true"]:hover { background: var(--accent-tint); border-color: color-mix(in srgb, var(--text) 28%, transparent); color: var(--text); }
-.filter-chip:disabled { cursor: not-allowed; }
-/* Theme risk region: the active exposure filter must read clearly on a projector. */
-.risk-filter .filter-chip[aria-pressed="true"], .risk-filter .filter-chip[aria-pressed="true"]:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
-.risk-exposure .badge { white-space: nowrap; }
-@media (max-width: 1024px) { .filter-chip { height: 44px; } }
 /* a run is named after its schema: a long name wraps instead of pushing Open out of view */
 
 /* Ask ARP answers: turns in an ask thread on the Agent screen. */
@@ -1623,21 +1550,12 @@ a.vc-box:hover { border-color: var(--accent); }
 /* The candidate detail cell does not wrap (td:first-child) and runs wider than the screen; the brief wraps within it. */
 .context-brief { max-width: min(72ch, 100vw - 5rem); white-space: normal; }
 .context-brief li[aria-current] { background: var(--accent-tint); }
-/* Waiting is on a person: the one place the signal colour appears. */
-.dossier-waiting { color: var(--hi-ink); border-color: var(--hi); font-weight: 600; }
-.dossier-not-built { border-style: dashed; }
 /* Themes list: four segments per theme (done, waiting on someone, not yet), and the Ask banner above the list. */
 .step-bar { display: inline-flex; gap: 3px; vertical-align: middle; }
-.universe-card { margin-top: var(--s-4); }
 .step-current { margin-left: var(--s-2); }
 .step-seg { width: 22px; height: 8px; border-radius: 2px; background: var(--panel-border); }
 .step-seg[data-state="done"] { background: var(--accent); }
 .step-seg[data-state="active"] { background: var(--run); }
-.themes-ask { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-3) 0; padding: var(--s-3) var(--s-4); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
-.themes-ask p { margin: 0; flex: none; }
-.themes-ask input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--r-md); background: var(--bg); color: var(--text); font: inherit; }
-.themes-ask input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-@media (max-width: 560px) { .themes-ask { flex-wrap: wrap; } .themes-ask input { flex: 1 1 100%; } }
 
 /* Data Library → Parsed documents → Passages (passage-view spec) */
 .passage-summary { margin: var(--s-2) 0; font-size: var(--text-sm); }
@@ -1765,17 +1683,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .board-undo { display: flex; align-items: center; gap: var(--s-1_5); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--text); color: var(--panel); font-size: var(--text-sm); }
 .board-undo .link-button { margin: 0; padding: 0; color: var(--panel); font-weight: 600; text-decoration: underline; }
 
-/* Authority taxonomy run screens */
-.authority-run ul { list-style: none; padding: 0; margin: 0 0 var(--s-3); }
-.authority-run li.card { margin-bottom: var(--s-3); }
-.authority-run label { display: block; margin-bottom: var(--s-2); }
-.authority-run label.checkbox-label { display: inline-flex; gap: var(--s-2); align-items: center; }
-.authority-run blockquote { margin: 0 0 var(--s-1); }
-.authority-run .chip button { padding: 0 var(--s-1); }
-.authority-run table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.authority-run th, .authority-run td { text-align: left; padding: var(--s-1) var(--s-2); vertical-align: top; }
-.authority-run section { margin-bottom: var(--s-4); }
-
 /* Night Desk release 2: one status line per step, one dot per workspace in the sidebar.
    Amber stays for waiting on a person; running is --run. */
 .hub-step-status { display: flex; align-items: center; gap: var(--s-1_5); font-weight: 600; }
@@ -1872,7 +1779,6 @@ a.vc-box:hover { border-color: var(--accent); }
 .orb-label i { width: 8px; height: 8px; background: var(--arp-ink3); }
 
 /* Dossier Shelve / Un-shelve: focus lands on these after the control that was used unmounts; they are not controls. */
-.focus-target:focus { outline: none; }
 .page button.secondary[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 .page select[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 
@@ -2151,12 +2057,7 @@ button.ti-ver .ti-status.proposed-tag { margin: 0; }
 @keyframes rail-breathe-light { 50% { filter: brightness(1.12); } }
 :root[data-theme="light"] .hub-rail [data-seg="wait"] { animation-name: rail-breathe-light; }
 /* The Ask ARP dot: a light ring, not a dark ball. */
-.ask-panel-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8ed2d4, var(--accent) 45%, #14303a 90%); }
-:root[data-theme="light"] .ask-panel-dot { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
-.tracked-detail h4 { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); }
-.tracked-detail h4:first-child { margin-top: 0; }
-.data-table button.tracked-toggle { min-height: 28px; padding-inline: var(--s-2); }
 
 /* The G key hint and the keyboard help (spec linear-a-brand, slice 4). */
 .g-hint { position: fixed; left: calc(var(--nav-w, 0px) + 16px); bottom: 16px; z-index: 90; margin: 0; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-card); color: var(--arp-ink2); font: 13px var(--font-mono); }

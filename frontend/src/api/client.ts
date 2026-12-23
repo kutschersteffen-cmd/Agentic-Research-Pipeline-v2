@@ -57,7 +57,7 @@ import type {
   Worklist,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
-import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy, RiskResults, RunQuality, ThemeLayers } from "../types";
+import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy } from "../types";
 import type {
   RunScoringKind,
   DataIssue,
@@ -82,19 +82,17 @@ import type {
   RunSteps,
   TransitionPlanIndicatorDef,
 } from "../types";
-import type { AuthorityDraft, AuthorityRunRequest, AuthorityRunState } from "../types";
 import type { PresentationIn, PresentationRow, PresentationSources, S } from "../types";
-import type { VcExposure, VcFootprint, VcSector, VcLinkRuleIn, VcLinks, VcMaterialFootprint, VcMaterialTree, VcNode, VcPortfolio, VcPriceShock, VcQuantityShock, VcRecipe, VcRecipeIn, VcRecipeList, VcRoutes, VcSearch, VcStatus, VcTree } from "../types";
 import type { RadarResponse, RunFailure } from "../types";
 import type {
   Dossier,
-  DossierItem,
-  ProposalStarted,
-  ResearchRound,
-  ResearchSource,
-  ResearchView,
-  RunStarted,
-  SourceCategory,
+  
+  
+  
+  
+  
+  
+  
 } from "../types";
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
@@ -217,7 +215,6 @@ export async function openFile(url: string, fallbackName: string): Promise<void>
 }
 
 const rfpQuestion = (projectId: number, qid: number, action = "") => `/api/rfp/projects/${projectId}/questions/${qid}${action}`;
-const research = (dossierId: string, action = "") => `/api/dossiers/${encodeURIComponent(dossierId)}/research${action}`;
 const jsonBody = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 export type BoardKind = "plan" | "exploration";
 const board = (id: string, rest = "", kind: BoardKind = "plan") => `/api/agent/boards/${kind}/${encodeURIComponent(id)}${rest}`;
@@ -551,16 +548,6 @@ export const api = {
       body: form,
     });
   },
-
-  // Themes
-  startThemeRun: (body: unknown) => request<{ run_id: string; company_count: number }>("/api/themes/runs", { method: "POST", body: JSON.stringify(body) }),
-  getThemeResults: (runId: string, offset = 0, limit = 500) =>
-    request(`/api/themes/runs/${runId}/results?offset=${offset}&limit=${limit}`),
-  getThemeLayers: (runId: string, asOf: string) =>
-    request<ThemeLayers>(`/api/themes/runs/${encodeURIComponent(runId)}/layers?as_of=${encodeURIComponent(asOf)}`),
-  getThemeQuality: (runId: string) => request<RunQuality>(`/api/themes/runs/${encodeURIComponent(runId)}/quality`),
-  getThemeReviewQueue: (runId: string) => request<{ pending: { item_key: string }[]; decided: unknown[] }>(`/api/themes/runs/${encodeURIComponent(runId)}/review-queue`),
-  getThemeRisk: (runId: string) => request<RiskResults>(`/api/themes/runs/${encodeURIComponent(runId)}/risk`),
   submitThemeReview: (runId: string, body: unknown) =>
     request(`/api/themes/runs/${runId}/review`, { method: "POST", body: JSON.stringify(body) }),
 
@@ -834,73 +821,17 @@ export const api = {
   addFlowCompanies: (flowId: string, body: { universe_path?: string; list_id?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies`, { method: "POST", body: JSON.stringify(body) }),
 
-  // Universe from an in-hand company list (e.g. filtered thematic-run matches)
-  /** `basePath`: a saved universe the new list starts from; it is not changed. */
-  universeFromCompanies: (companies: unknown[], name: string, basePath?: string) =>
-    request<{ path: string; company_count: number; sample: unknown[] }>("/api/universe/from-companies", {
-      method: "POST",
-      body: JSON.stringify({ companies, name, base_path: basePath }),
-    }),
-
   universeWorkbench: (body: { companies?: unknown[]; universe_path?: string; availability?: boolean }) =>
     request<WorkbenchResponse>("/api/universe/workbench", { method: "POST", body: JSON.stringify(body) }),
-
-  // Authority taxonomy run
-  startAuthorityRun: (body: AuthorityRunRequest) =>
-    request<{ id: string; stage: string }>("/api/authority-taxonomy/runs", jsonBody("POST", body)),
-  getAuthorityRun: (id: string) => request<AuthorityRunState>(`/api/authority-taxonomy/runs/${encodeURIComponent(id)}`),
-  selectAuthoritySources: (id: string, body: { urls: string[]; files: string[] }) =>
-    request<AuthorityRunState>(`/api/authority-taxonomy/runs/${encodeURIComponent(id)}/sources`, jsonBody("POST", body)),
-  putAuthorityDraft: (id: string, draft: AuthorityDraft) =>
-    request<AuthorityRunState>(`/api/authority-taxonomy/runs/${encodeURIComponent(id)}/draft`, jsonBody("PUT", draft)),
-  acceptAuthorityRun: (id: string) =>
-    request<{ taxonomy_id: string }>(`/api/authority-taxonomy/runs/${encodeURIComponent(id)}/accept`, { method: "POST" }),
-  cancelAuthorityRun: async (id: string): Promise<void> => {
-    await authFetch(`${API_BASE}/api/authority-taxonomy/runs/${encodeURIComponent(id)}`, { method: "DELETE" });
-  },
   uploadAuthorityDocument: (file: File) => {
     const form = new FormData();
     form.append("file", file);
     return request<{ path: string }>("/api/authority-taxonomy/uploads", { method: "POST", body: form });
   },
-
-  // Taxonomy library
-  discoverTaxonomySources: (name: string) =>
-    request<{ authority_sources: unknown[]; thematic_funds: unknown[]; search_unreachable: boolean }>("/api/taxonomies/discover-sources", {
-      method: "POST",
-      body: JSON.stringify({ name }),
-    }),
-  inspectSourceUrl: (url: string) => `${API_BASE}/api/taxonomies/sources/inspect?url=${encodeURIComponent(url)}`,
-  createTaxonomy: (body: unknown) => request("/api/taxonomies", { method: "POST", body: JSON.stringify(body) }),
   listTaxonomies: () => request<{ taxonomies: unknown[] }>("/api/taxonomies"),
-  listDossiers: () => request<{ items: DossierItem[] }>("/api/dossiers"),
   createDossier: (name: string, taxonomyId: string | null) =>
     request<Dossier>("/api/dossiers", jsonBody("POST", { name, taxonomy_id: taxonomyId })),
-  getDossier: (id: string) => request<Dossier>(`/api/dossiers/${encodeURIComponent(id)}`),
-  patchDossier: (id: string, body: { taxonomy_id: string } | { status: "shelved"; reason: string } | { status: "active" }) =>
-    request<Dossier>(`/api/dossiers/${encodeURIComponent(id)}`, jsonBody("PATCH", body)),
-  getResearch: (id: string) => request<ResearchView>(research(id)),
-  proposeSources: (id: string) => request<ProposalStarted>(research(id, "/propose"), { method: "POST" }),
-  addResearchSource: (id: string, body: { title: string; publisher: string; url: string; category: SourceCategory; why: string; how: string }) =>
-    request<ResearchSource>(research(id, "/sources"), jsonBody("POST", body)),
-  removeResearchSource: (id: string, sourceId: string) =>
-    request<{ deleted: string }>(research(id, `/sources/${encodeURIComponent(sourceId)}`), { method: "DELETE" }),
-  uploadResearchFile: (id: string, sourceId: string, file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<ResearchSource>(research(id, `/sources/${encodeURIComponent(sourceId)}/file`), { method: "POST", body: form });
-  },
-  approveSourcePlan: (id: string) => request<ResearchRound>(research(id, "/plan/approve"), { method: "POST" }),
-  writeNote: (id: string) => request<RunStarted>(research(id, "/note"), { method: "POST" }),
-  approveNote: (id: string) => request<ResearchRound>(research(id, "/note/approve"), { method: "POST" }),
-  rejectNote: (id: string, reason: string) => request<ResearchRound>(research(id, "/note/reject"), jsonBody("POST", { reason })),
-  newTaxonomyVersion: (taxonomyId: string, body: unknown) =>
-    request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
-  ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
-    request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
-  getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
-    request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),
   /** `graphTerms`: the schema's search terms also get the words of the approved theme graph; it saves a new version when they add any. */
   generateTaxonomySchema: (taxonomyId: string, version: number, graphTerms = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${graphTerms ? "?graph_terms=true" : ""}`, { method: "POST" }),
@@ -945,11 +876,6 @@ export const api = {
   /** Releases the version if the server still holds what the page shows. */
   releaseSchema: (shown: DataPointSchema) =>
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(shown.schema_id)}/versions/${shown.version ?? 1}/release`, { method: "POST", body: JSON.stringify({ expected: shown }) }),
-  compareTaxonomies: (body: unknown) => request("/api/taxonomies/compare", { method: "POST", body: JSON.stringify(body) }),
-  mergeTaxonomies: (body: unknown) => request("/api/taxonomies/merge", { method: "POST", body: JSON.stringify(body) }),
-  mapStandards: (taxonomyId: string, body: unknown) =>
-    request(`/api/taxonomies/${taxonomyId}/map-standards`, { method: "POST", body: JSON.stringify(body) }),
-  standardsCsvUrl: (taxonomyId: string) => `${API_BASE}/api/taxonomies/${taxonomyId}/standards.csv`,
 
   // Universe builder
   rawUpload: (file: File) => {
@@ -957,23 +883,6 @@ export const api = {
     form.append("file", file);
     return request<{ path: string }>("/api/universe/raw-upload", { method: "POST", headers: {}, body: form });
   },
-  universeFromHoldings: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<{ path: string; company_count: number; sample: unknown[] }>("/api/universe/from-holdings", {
-      method: "POST",
-      headers: {},
-      body: form,
-    });
-  },
-
-  // ETF holdings overlap
-  computeOverlap: (funds: Record<string, string>) =>
-    request("/api/etf-overlap", { method: "POST", body: JSON.stringify({ funds }) }),
-
-  // Revenue/CapEx catalogue mapping
-  suggestCatalogueMapping: (body: { taxonomy_id: string; taxonomy_version?: number | null; catalogue_path: string }) =>
-    request("/api/revenue-catalogue/suggest-mapping", { method: "POST", body: JSON.stringify(body) }),
 
   // Engagement (stewardship)
   getStewardPolicy: (policyId: StewardPolicyId) =>
@@ -1125,58 +1034,6 @@ export const api = {
     ),
   setHouseUniverse: (body: { source: "sample" | "portfolio" }) =>
     request<{ source: "sample" | "portfolio"; issuers: number }>("/api/stewardship/universe", { method: "PUT", body: JSON.stringify(body) }),
-  // Value chain explorer
-  valueChainStatus: () => request<VcStatus>("/api/value-chain/status"),
-  valueChainSearch: (q: string, limit?: number) =>
-    request<VcSearch>(`/api/value-chain/nodes${buildQuery({ q, limit: limit === undefined ? undefined : String(limit) })}`),
-  valueChainNode: (id: string, opts: { order: "total" | "direct"; excludeOwn: boolean }) =>
-    request<VcNode>(`/api/value-chain/nodes/${encodeURIComponent(id)}${buildQuery({ order: opts.order, exclude_own: String(opts.excludeOwn) })}`),
-  valueChainTree: (id: string, opts: { depth: number; cutoff: number; goodsOnly: boolean; material?: string; amount?: number }) =>
-    request<VcTree | VcMaterialTree>(
-      `/api/value-chain/nodes/${encodeURIComponent(id)}/tree${buildQuery({
-        depth: String(opts.depth),
-        width: "3",
-        cutoff: String(opts.cutoff),
-        goods_only: String(opts.goodsOnly),
-        material: opts.material,
-        amount_meur: opts.material ? String(opts.amount ?? 1) : undefined,
-      })}`,
-    ),
-  valueChainFootprint: (id: string, opts: { indicator: string; amount: number }) =>
-    request<VcFootprint | VcMaterialFootprint>(
-      `/api/value-chain/nodes/${encodeURIComponent(id)}/footprint${buildQuery({ indicator: opts.indicator, amount_meur: String(opts.amount), top: "6" })}`,
-    ),
-  valueChainShockQuantity: (opts: { model: "demand" | "supply"; change: number; node?: string[]; region?: string[]; sector?: string[]; focus: string; portfolio?: string }) =>
-    request<VcQuantityShock>(
-      `/api/value-chain/shock/quantity${buildQuery({ model: opts.model, change: String(opts.change), unit: "pct", node: opts.node, region: opts.region, sector: opts.sector, top: "6", focus: opts.focus, portfolio: opts.portfolio })}`,
-    ),
-  valueChainShockPrice: (opts: { carbon: number; region: string[]; focus: string; portfolio?: string }) =>
-    request<VcPriceShock>(
-      `/api/value-chain/shock/price${buildQuery({ carbon_eur_per_t: String(opts.carbon), region: opts.region, top: "6", focus: opts.focus, portfolio: opts.portfolio })}`,
-    ),
-  valueChainCodes: () => request<VcSector[]>("/api/value-chain/codes"),
-  valueChainPortfolio: (id: string, opts: { asOf?: string; indicator: "ghg" | "energy" | "jobs"; taxonomy?: string; activity?: string }) =>
-    request<VcPortfolio>(
-      `/api/value-chain/portfolio/${encodeURIComponent(id)}${buildQuery({ as_of: opts.asOf, indicator: opts.indicator, top: "6", taxonomy: opts.taxonomy, activity: opts.activity })}`,
-    ),
-  // `subject` is `company/<id>` or `activity/<taxonomy id>/<activity id>`, each part URL-encoded.
-  valueChainLinks: (subject: string) => request<VcLinks>(`/api/value-chain/links/${subject}`),
-  saveValueChainLinks: (subject: string, rule: VcLinkRuleIn) => request<VcLinks>(`/api/value-chain/links/${subject}`, jsonBody("PUT", rule)),
-  resetValueChainLinks: async (subject: string): Promise<void> => {
-    await authFetch(`${API_BASE}/api/value-chain/links/${subject}`, { method: "DELETE" }); // 204: no body to parse
-  },
-  // `target` is a node id or recipe:<recipe id>.
-  valueChainExposure: (target: string) => request<VcExposure>(`/api/value-chain/exposure${buildQuery({ target, top: "20" })}`),
-  valueChainRoutes: (target: string, from: string) => request<VcRoutes>(`/api/value-chain/routes${buildQuery({ target, from })}`),
-  valueChainRecipes: () => request<VcRecipeList>("/api/value-chain/recipes"),
-  valueChainRecipe: (rid: string) => request<VcRecipe>(`/api/value-chain/recipes/${encodeURIComponent(rid)}`),
-  saveValueChainRecipe: (rid: string | null, body: VcRecipeIn) =>
-    rid === null
-      ? request<VcRecipe>("/api/value-chain/recipes", jsonBody("POST", body))
-      : request<VcRecipe>(`/api/value-chain/recipes/${encodeURIComponent(rid)}`, jsonBody("PUT", body)),
-  deleteValueChainRecipe: async (rid: string): Promise<void> => {
-    await authFetch(`${API_BASE}/api/value-chain/recipes/${encodeURIComponent(rid)}`, { method: "DELETE" }); // 204: no body to parse
-  },
   /** Transition Intel research sources (spec transition-intel-workbench D29, slice 2) and the document stream. */
   transitionDocumentUrl: (projectId: string, docId: string) =>
     `${API_BASE}/api/transition-projects/${encodeURIComponent(projectId)}/research/documents/${encodeURIComponent(docId)}`,

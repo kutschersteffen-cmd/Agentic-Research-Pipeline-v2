@@ -72,7 +72,7 @@ The backend and frontend are fully decoupled: the CLI and the API call the exact
 
 | Path | Contents |
 |---|---|
-| `pages/` | One page per top-level function: `ThemeBuilder`, `TaxonomyLibrary`, `ExtractionBuilder`, `CompanyFinancials`, `PortfolioRisk`, `ClimateAnalytics`, `ReviewQueue`, `RunHistory`, `EngagementDashboard`, `VotingRuns`. Identity and discovery runs start from Extraction's Identify and Documents steps; their own pages were removed on 2026-10-25. |
+| `pages/` | One page per top-level function: `theme-builder/` (Theme Lab's five steps), `ExtractionBuilder`, `CompanyFinancials`, `PortfolioRisk`, `ClimateAnalytics`, `ReviewQueue`, `RunHistory`, `EngagementDashboard`, `VotingRuns`. Identity and discovery runs start from Extraction's Identify and Documents steps; their own pages were removed on 2026-10-25. |
 | `components/` | Shared building blocks: `BarChart`/`LineChart` (hand-rolled SVG, no charting library), `PivotTable`, `AggregationResultTable`, `RunProgress`, `ReviewControls`, `ConfidenceBadge`, `UniversePicker`, `PortfolioFilterPicker`, `InspectorModal`, `SourceDiscoveryPanel`, `EngagementIssuePanel`, `BallotReview`, `ResultView`, `ActivityEditorTable`. |
 | `pages/XbrlFacts.tsx` + `components/Xbrl*.tsx`, `TagCombobox.tsx` | XBRL Facts (§3.19): the page and its areas (`XbrlFetchArea`, `XbrlFilesArea`, `XbrlFactsTable`, `XbrlTagsArea`, `XbrlRequiredArea`, `XbrlVerifyArea`); the searchable tag dropdown is `TagCombobox`. Lazy-loaded in `App.tsx` as the "XBRL Facts" tab. |
 | `pages/ArgusUniverse.tsx` | Argus Universe (§3.20): the landing page (`#/argusUniverse`, tab "Universe"). |

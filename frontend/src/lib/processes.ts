@@ -184,18 +184,12 @@ export const WORKSPACES: Workspace[] = [
     rowLabel: "Overview",
     purpose: "Research themes and find the companies exposed to them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
-    // #/themes and #/designStrategy stay reachable but unlisted (spec rd-lab-stepper D3): the Overview lists their themes and counts.
     screens: [
-      ["#/emergingThemes", "1 · Theme Radar"],
-      ["#/taxonomy", "2 · Define theme"],
-      ["#/theme", "3 · Theme Builder"],
+      ["#/emergingThemes", "Theme Radar"],
       ["#/argus/desk", "Research Desk"],
-      ["#/valueChain", "Value Chain Explorer"],
       ["#/drivers", "Drivers"],
     ],
-    // The R&D Lab sidebar: Overview (the workspace itself), the three steps of the thematic universe, Research Desk; Value Chain is under More.
-    row: ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
-    more: ["#/valueChain"],
+    row: ["#/emergingThemes", "#/argus/desk"],
     processes: [
       {
         id: "thematic",
@@ -204,9 +198,9 @@ export const WORKSPACES: Workspace[] = [
         outcome: "A ratified theme, a reviewed universe and published scores.",
         steps: [
           { tab: "emergingThemes", label: "Spot", does: "Candidate themes from filings and news, gated on corporate action.", handsOn: "Promoted theme", carried: true, runTypes: ["emerging_themes"] },
-          { tab: "taxonomy", label: "Define", does: "The theme's activities, its graph, ratify, then the schema.", handsOn: "Ratified taxonomy", carried: true, runTypes: ["taxonomy_research"] },
-          { tab: "theme", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
-          { tab: "theme", label: "Review", does: "Resolve contested classifications.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
+          { tab: "rdLab", sub: "graph", label: "Define", does: "The theme's graph and activities, approved by a second person, then the schema.", handsOn: "Approved theme", carried: true, runTypes: ["taxonomy_research"] },
+          { tab: "rdLab", sub: "companies", label: "Match", does: "Companies matched to activities with exposure estimates and cited rationale.", handsOn: "Theme universe", carried: true, runTypes: ["theme"], reviewedElsewhere: true },
+          { tab: "rdLab", sub: "results", label: "Review", does: "Check and approve the ratings.", handsOn: "Reviewed universe", carried: true, runTypes: ["theme"] },
           { tab: "reporting", label: "Report", does: "Committee deck." },
         ],
       },
@@ -251,8 +245,6 @@ export const workspaceOfProcess = (id: string | undefined) => WORKSPACES.find((w
 // Routes with their own place in the top bar never belong to a workspace.
 const OWN_PLACE = new Set(["home", "review", "reporting"]);
 
-// Reachable pages no workspace lists (spec rd-lab-stepper D3): the sidebar still shows their workspace.
-const UNLISTED: Record<string, WorkspaceId> = { themes: "rdLab", designStrategy: "rdLab" };
 
 /** The workspace a route belongs to, for the workspace row: the longest screens href the hash equals or extends,
  * else the workspace whose overview the tab is, else a process step's screen. */
@@ -267,7 +259,6 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
   if (best) return best[0];
   const own = WORKSPACES.find((w) => w.id === tab);
   if (own) return own.id;
-  if (UNLISTED[tab]) return UNLISTED[tab];
   return WORKSPACES.find((w) => w.processes.some((p) => p.steps.some((s) => s.tab === tab)))?.id ?? null;
 }
 

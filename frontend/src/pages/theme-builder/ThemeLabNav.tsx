@@ -1,3 +1,4 @@
+import "../../styles/themeLabNav.css";
 import { STEPS, overviewHref, stepHref, type Address, type Step } from "./address";
 import { refOf, type ThemeState } from "./themeApi";
 
@@ -20,19 +21,19 @@ function dots(t: ThemeState | null): Record<Step, Dot> {
   };
 }
 
-/** Theme Lab's left pane: Themes & Radar, and the five steps of the theme that is open. */
-export function ThemeLabNav({ address, theme }: { address: Address; theme: ThemeState | null }) {
+/** Theme Lab's left pane: Themes & Radar, and the five steps of the theme that is open. Theme Radar and Drivers show it without an address. */
+export function ThemeLabNav({ address, theme = null, onPick }: { address?: Address; theme?: ThemeState | null; onPick?: () => void }) {
   const state = dots(theme);
   return (
-    <nav className="wb-list" aria-label="Theme Lab">
+    <nav className="wb-list" aria-label="Theme Lab" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick?.()}>
       <div className="wb-list-body tb-nav">
         <h2>Theme Lab</h2>
         <h3>Workflow</h3>
-        <a href="#/rdLab" aria-current={address.screen === "start" ? "page" : undefined}>Themes &amp; Radar</a>
+        <a href="#/rdLab" aria-current={address?.screen === "start" ? "page" : undefined}>Themes &amp; Radar</a>
         <h3>Theme Builder</h3>
-        <a href={overviewHref(theme && refOf(theme))} aria-current={address.screen === "overview" ? "page" : undefined}>Overview</a>
+        <a href={overviewHref(theme && refOf(theme))} aria-current={address?.screen === "overview" ? "page" : undefined}>Overview</a>
         {STEPS.map(([step, label]) => (
-          <a key={step} href={stepHref(step, theme && refOf(theme))} aria-current={address.screen === step ? "page" : undefined}>
+          <a key={step} href={stepHref(step, theme && refOf(theme))} aria-current={address?.screen === step ? "page" : undefined}>
             <span className="tb-dot" data-state={state[step]} aria-hidden="true" />{label}
             <span className="visually-hidden">, {DOT_TEXT[state[step]]}</span>
           </a>
