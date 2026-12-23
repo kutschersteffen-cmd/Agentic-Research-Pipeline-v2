@@ -15,6 +15,7 @@ from sqlalchemy import create_engine, make_url, pool, text
 
 from arp.config import get_settings
 from arp.core.auth import Principal
+from arp.domains.stewardiq.reporting.layer_a import VIEWS
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
@@ -269,6 +270,24 @@ def test_the_dev_sign_in_ratifies_its_own_items_and_the_rows_say_so(db):
         assert _as("dev", approves_own=True).post(f"/api/stewardship/triage/{item}/ratify", json={"comment": ""}).status_code == 200, item
     assert _one(db, "SELECT validator_name, self_approved FROM stw_evidence_assessments WHERE assessment_id = 'tri_va1'") == ("dev", True)
     assert _one(db, "SELECT approved_by, self_approved FROM stw_activities WHERE activity_id = 'tri_e6'") == ("dev", True)
+
+
+def test_the_voice_reports_release_what_the_dev_sign_in_validated_alone(db):
+    with db.begin() as conn:
+        conn.exec_driver_sql("DELETE FROM stw_evidence_assessments WHERE assessment_id <> 'tri_va1'")
+        conn.exec_driver_sql("UPDATE stw_evidence_assessments SET assessed_by = 'dev'")
+        conn.exec_driver_sql("INSERT INTO companies (id, name) VALUES ('00000000-0000-0000-0000-0000000000a1', 'Triage Steel AG') ON CONFLICT DO NOTHING")
+        conn.exec_driver_sql("UPDATE stw_engagements SET company_uuid = '00000000-0000-0000-0000-0000000000a1' WHERE engagement_id = 'tri_eng'")
+    gates = [f"SELECT reporting_gate_status FROM {view} WHERE objective_id = 'tri_obj'" for view in VIEWS.values()]
+    assert [_one(db, q) for q in gates] == [("HELD - PENDING VALIDATION",)] * 2
+    assert _as("dev", approves_own=True).post("/api/stewardship/triage/voice:tri_va1/ratify", json={"comment": ""}).status_code == 200
+    assert [_one(db, q) for q in gates] == [("REPORTABLE",)] * 2
+    with db.begin() as conn:  # without the mark the author's validation still does not count
+        conn.exec_driver_sql("ALTER TABLE stw_evidence_assessments DROP CONSTRAINT ck_stw_evidence_four_eyes")
+        conn.exec_driver_sql("UPDATE stw_evidence_assessments SET self_approved = false")
+        held = [conn.exec_driver_sql(q).one() for q in gates]
+        conn.rollback()
+    assert held == [("HELD - PENDING VALIDATION",)] * 2
 
 
 def test_a_second_person_is_not_marked_as_self_approval(db):

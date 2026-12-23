@@ -2,10 +2,12 @@
 
 Four tables refuse an approval by the author with a CHECK constraint. Each gets `self_approved` (default false), and its
 constraint now also passes when that column is true. The app sets it only for the dev sign-in without a token, so an
-approval by the author stays refused for signed-in users and is visible in the row where it was allowed. No stored row
-changes: the constraints are added NOT VALID, so they bind new and changed rows and do not re-read old ones (0004 did
-the same for `stw_activities`). Idempotent. Imports nothing from `arp`.
-The downgrade drops the columns and puts the old constraints back; rows somebody approved alone stay.
+approval by the author stays refused for signed-in users and is visible in the row where it was allowed.
+The two VOICE report views of revision 0004 hold back an assessment its author validated; they now release one with the mark.
+An existing row that breaks its rule gets the mark: none on a first upgrade, the ones approved alone after a downgrade.
+Idempotent. Imports nothing from `arp`.
+The downgrade puts the old constraints (NOT VALID) and views back and drops the columns. Rows somebody approved alone
+stay, but cannot be edited until the next upgrade marks them again.
 
 Revision ID: 0045_self_approved
 Revises: 0044_drop_vds_tables
@@ -15,7 +17,9 @@ Create Date: 2026-12-23
 from __future__ import annotations
 
 from collections.abc import Sequence
+from types import ModuleType
 
+import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0045_self_approved"
@@ -48,18 +52,35 @@ _RULES = (
 )
 
 
-def _replace(table: str, name: str, rule: str) -> None:
-    op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {name}")
-    op.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} CHECK ({rule}) NOT VALID")
+def _voice_revision() -> ModuleType:
+    """Revision 0004, which holds the SQL of the two report views."""
+    context = op.get_context().environment_context
+    assert context is not None
+    return context.script.get_revision("0004_stewardiq_voice").module
+
+
+def _voice_views(voice: ModuleType) -> tuple[str, str]:
+    return voice.VIEW_VOICE_LAYER_A_EXTERNAL_SQL, voice.VIEW_VOICE_LAYER_A_INTERNAL_AUDIT_SQL
 
 
 def upgrade() -> None:
     for table, name, rule in _RULES:
         op.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS self_approved boolean NOT NULL DEFAULT false")
-        _replace(table, name, f"self_approved OR {rule}")
+        op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {name}")
+        op.execute(f"UPDATE {table} SET self_approved = true WHERE NOT self_approved AND NOT ({rule})")
+        op.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} CHECK (self_approved OR {rule})")
+    voice = _voice_revision()
+    same_person = f"lower({voice._bt('e.validator_name')}) = lower({voice._bt('e.assessed_by')})"
+    for view in _voice_views(voice):
+        assert same_person in view
+        op.execute(sa.text(view.replace(same_person, f"(NOT e.self_approved AND {same_person})")))
 
 
 def downgrade() -> None:
+    op.execute("DROP VIEW IF EXISTS v_voice_layer_a_external, v_voice_layer_a_internal_audit")  # they read the column
     for table, name, rule in _RULES:
-        _replace(table, name, rule)
+        op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {name}")
+        op.execute(f"ALTER TABLE {table} ADD CONSTRAINT {name} CHECK ({rule}) NOT VALID")
         op.execute(f"ALTER TABLE {table} DROP COLUMN IF EXISTS self_approved")
+    for view in _voice_views(_voice_revision()):
+        op.execute(sa.text(view))

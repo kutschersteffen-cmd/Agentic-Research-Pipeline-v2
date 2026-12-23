@@ -819,8 +819,12 @@ def test_0045_an_author_approves_only_with_the_mark_and_survives_a_downgrade(pg)
         command.downgrade(cfg, "0044_drop_vds_tables")
         assert rules() == [False] * 4
         assert "self_approved" not in {c["name"] for c in inspect(engine).get_columns("driver_links")}
+        with engine.connect() as conn:
+            assert "self_approved" not in conn.scalar(text("SELECT pg_get_viewdef('v_voice_layer_a_external'::regclass)"))
         command.upgrade(cfg, "head")
         assert current_revision(pg) == HEAD_REV and rules() == [True] * 4
+        with engine.begin() as conn:  # the row approved alone has its mark again, so it can still be edited
+            assert conn.scalar(text("UPDATE driver_links SET rationale = 'r2' WHERE link_id = 'own' RETURNING self_approved")) is True
     finally:
         engine.dispose()
         rebuild_database(pg)
