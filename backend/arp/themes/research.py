@@ -17,6 +17,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from arp.core.atomic_io import atomic_write_text, read_text_utf8
+from arp.core.pdf_text import page_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.discovery.site_finder import SearchResult, SearchUnreachable, WebSearchClient
 from arp.grounding import ground_citations
@@ -349,7 +350,7 @@ def _pdf_document(source_id: str, data: bytes) -> SourceDocument:
     from pypdf import PdfReader
 
     try:
-        pages = [p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages]
+        pages = [page_text(p) for p in PdfReader(io.BytesIO(data)).pages]
     except Exception as exc:  # noqa: BLE001 - a malformed PDF is an unreadable source, not a failed run
         logger.info("could not parse uploaded PDF for %s: %s", source_id, exc)
         pages = []

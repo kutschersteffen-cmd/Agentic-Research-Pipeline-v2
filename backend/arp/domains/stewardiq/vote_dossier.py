@@ -32,10 +32,11 @@ NOT_FROM_PROXY = (
 def _used(entry: dict, rules: dict[str, dict], forms: dict[str, str | None]) -> bool:
     """Whether the entry rests on a fact other than a ballot, sector or proxy statement fact: from another document, computed
     from one, or read from engagement or ESG data. A value computed from this year's proxy statement alone is not."""
-    basis = entry.get("basis")
+    basis, ids = entry.get("basis"), entry.get("fact_ids") or []
+    if any(forms.get(i) not in (None, "DEF 14A") for i in ids):  # a fact from a 10-K, whatever the entry's basis says
+        return True
     if basis == "computed":
-        ids = entry.get("fact_ids") or []
-        return not ids or any(forms.get(i) not in (None, "DEF 14A") for i in ids)
+        return not ids
     if basis == "other document":
         return True
     if basis != "context":
