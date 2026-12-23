@@ -191,6 +191,7 @@ def _guideline(ctx: Context, item: dict) -> Part:
 def _draft(ctx: Context, item: dict) -> Part:
     draft = drafting.DraftStore(ctx.dsn).get(item["ref"])
     flags = [f"“{f['match']}”: {f['suggestion'] or words(f['category'])}" for f in draft["style_flags"]]
+    flags += [f"“{sentence}”: this puts pressure on the company" for sentence in drafting.unexplained_pressure(draft)]
     sections = [Section(title="Text", lines=draft["text"].splitlines())]
     if flags:
         sections.append(Section(title="Check before you approve", lines=flags))
