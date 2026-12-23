@@ -39,6 +39,8 @@ class StepSettings(BaseModel):
     grounding_fuzzy_threshold: float | None = Field(default=None, ge=0.5, le=1.0)
     confidence_review_threshold: float | None = Field(default=None, ge=0.0, le=1.0)
     evidence_max_chunks: int | None = Field(default=None, ge=1, le=50)
+    evidence_reading: Literal["passages", "pages"] | None = None
+    evidence_max_pages: int | None = Field(default=None, ge=1, le=20)
     rerank_enabled: bool | None = None
     pdf_parser: Literal["docling", "hybrid", "text"] | None = None
     evidence_profile: Literal["fulltext", "lean", "rerank"] | None = None
@@ -83,6 +85,8 @@ SETTING_INFO: dict[str, dict] = {
     "grounding_fuzzy_threshold": {"label": "Quote match threshold", "type": "number", "min": 0.5, "max": 1.0, "step": 0.01, "help": "How closely a quote must match its source to count as grounded."},
     "confidence_review_threshold": {"label": "Review below confidence", "type": "number", "min": 0.0, "max": 1.0, "step": 0.05, "help": "Answers under this confidence go to the review queue."},
     "evidence_max_chunks": {"label": "Evidence passages", "type": "number", "min": 1, "max": 50, "step": 1, "help": "How many ranked passages each field's extractor sees."},
+    "evidence_reading": {"label": "What the model reads", "type": "choice", "help": "Best passages, or the whole pages they stand on, each as text and image."},
+    "evidence_max_pages": {"label": "Pages per field", "type": "number", "min": 1, "max": 20, "step": 1, "help": "How many whole pages each field's extractor sees, when it reads whole pages."},
     "rerank_enabled": {"label": "Re-rank evidence", "type": "bool", "help": "A cross-encoder re-scores the top passages before the best go to the extractor."},
     "pdf_parser": {"label": "PDF reader", "type": "choice", "help": "Docling reads layout and tables; hybrid sends only table pages to Docling; text reads each page's text layer only (fastest, no tables, no OCR)."},
     "evidence_profile": {"label": "Search", "type": "choice", "help": "Fulltext searches by words; lean adds search by meaning; rerank adds a reranker over the best passages."},

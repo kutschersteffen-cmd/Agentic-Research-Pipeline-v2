@@ -93,7 +93,7 @@ async def run_tagged(
         outcomes.append(TaggedCompany(company_id=company.company_id, cost_usd=result.cost_usd))
         scored += [score(company.company_id, field, fact, result.record.fields) for field, fact in facts]
     extractor, verifier = (", ".join(sorted(m for m in names if m)) for names in models)
-    return _report(schema, extractor or settings.llm_model, verifier or settings.llm_verifier_model, outcomes, scored)
+    return _report(schema, extractor or settings.llm_model, verifier or settings.llm_verifier_model, outcomes, scored, settings.evidence_reading)
 
 
 def _is_esef(document: SourceDocument) -> bool:
@@ -156,11 +156,12 @@ def _currencies(text: str | None) -> set[str]:
 
 def _report(
     schema: DataPointSchema, extractor_model: str, verifier_model: str, companies: list[TaggedCompany], fields: list[TaggedField],
+    reading: str = "passages",
 ) -> TaggedReport:
     count = Counter(f.outcome for f in fields)
     read = count["right"] + count["wrong"]
     return TaggedReport(
-        schema_id=schema.schema_id, extractor_model=extractor_model, verifier_model=verifier_model,
+        schema_id=schema.schema_id, reading=reading, extractor_model=extractor_model, verifier_model=verifier_model,
         right=count["right"], wrong=count["wrong"], missed=count["missed"],
         precision=count["right"] / read if read else None,
         coverage=read / len(fields) if fields else None,

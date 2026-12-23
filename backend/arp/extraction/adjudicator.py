@@ -3,6 +3,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from arp.extraction.extractor_agent import ExtractionDraft, format_evidence
+from arp.extraction.page_evidence import image_option
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, format_values
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.schemas.common import Citation, DocumentChunk
@@ -67,4 +68,4 @@ async def adjudicate(
         f"citations: {cited}\n"
         f"notes: {verifier.notes}"
     )
-    return await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=AdjudicatorOutput)
+    return await llm.complete_structured(system=_SYSTEM_PROMPT, prompt=prompt, output_model=AdjudicatorOutput, **image_option(chunks))

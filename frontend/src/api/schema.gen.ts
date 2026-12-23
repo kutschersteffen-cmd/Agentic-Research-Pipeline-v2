@@ -8997,6 +8997,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Comparisons
+         * @description The comparisons, newest first and without their items; `latest` gives only the newest one, with its items.
+         */
+        get: operations["list_comparisons_api_stewardship_voting_comparisons_get"];
+        put?: never;
+        /** Post Comparison */
+        post: operations["post_comparison_api_stewardship_voting_comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Comparison */
+        get: operations["get_comparison_api_stewardship_voting_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/corrections": {
         parameters: {
             query?: never;
@@ -9008,6 +9046,26 @@ export interface paths {
         get: operations["get_corrections_api_stewardship_voting_corrections_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/corrections/{item_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Draft
+         * @description Put a rule correction into the own policy `House policy, draft`.
+         */
+        post: operations["post_draft_api_stewardship_voting_corrections__item_id__draft_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9434,6 +9492,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Policies
+         * @description The house policy, then the newest version of every own policy that was never activated.
+         */
+        get: operations["get_policies_api_stewardship_voting_policies_get"];
+        put?: never;
+        /**
+         * Post Policy
+         * @description Save an own policy and compare it with the active version.
+         */
+        post: operations["post_policy_api_stewardship_voting_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/policies/{version}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Release
+         * @description Send an own policy for release: it waits for a second person, and its backtest against the active version starts.
+         */
+        post: operations["post_release_api_stewardship_voting_policies__version__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/preview": {
         parameters: {
             query?: never;
@@ -9445,6 +9547,26 @@ export interface paths {
         put?: never;
         /** Post Preview */
         post: operations["post_preview_api_stewardship_voting_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/provider-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Provider File
+         * @description Load a voting provider's recommendations, as `arp voting load-provider` does.
+         */
+        post: operations["post_provider_file_api_stewardship_voting_provider_file_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13396,11 +13518,18 @@ export interface components {
             adjudicator_model: string;
             /** Model */
             model: string;
+            /** Pages Per Field */
+            pages_per_field: number;
             /**
              * Parser
              * @enum {string}
              */
             parser: "docling" | "hybrid" | "text";
+            /**
+             * Reading
+             * @enum {string}
+             */
+            reading: "passages" | "pages";
             /** Rerank Candidates */
             rerank_candidates: number;
             /**
@@ -14716,6 +14845,14 @@ export interface components {
             /** Files */
             files: string[];
         };
+        /** Body_post_provider_file_api_stewardship_voting_provider_file_post */
+        Body_post_provider_file_api_stewardship_voting_provider_file_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_post_upload_api_desk_chats__chat_id__uploads_post */
         Body_post_upload_api_desk_chats__chat_id__uploads_post: {
             /**
@@ -15647,6 +15784,17 @@ export interface components {
             code: string;
             /** Region */
             region: string;
+        };
+        /** ChangedLimit */
+        ChangedLimit: {
+            /** House */
+            house: boolean | number | string | null;
+            /** Issue Id */
+            issue_id: string;
+            /** Parameter */
+            parameter: string;
+            /** Value */
+            value: boolean | number | string | null;
         };
         /** ChartRow */
         ChartRow: {
@@ -16730,6 +16878,34 @@ export interface components {
             a: components["schemas"]["TaxonomyRef"];
             b: components["schemas"]["TaxonomyRef"];
         };
+        /** ComparedItem */
+        ComparedItem: {
+            /** Company Name */
+            company_name: string | null;
+            /** Description */
+            description: string | null;
+            /** Directions */
+            directions: {
+                [key: string]: string;
+            };
+            /** Item Id */
+            item_id: string;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Vote */
+            vote: string | null;
+        };
+        /** ComparedYear */
+        ComparedYear: {
+            /** Own Items */
+            own_items: number;
+            /** Researched Items */
+            researched_items: number;
+            /** Year */
+            year: number;
+        };
         /** Comparison */
         Comparison: {
             /** Fields */
@@ -16739,6 +16915,24 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["ComparisonRow"][];
             run: components["schemas"]["RunEntry"];
+        };
+        /** ComparisonIn */
+        ComparisonIn: {
+            /**
+             * Against
+             * @default own
+             * @enum {string}
+             */
+            against: "own" | "provider" | "fund";
+            /** Provider */
+            provider?: string | null;
+            /** Versions */
+            versions: number[];
+            /**
+             * With Corrections
+             * @default false
+             */
+            with_corrections: boolean;
         };
         /** ComparisonOut */
         ComparisonOut: {
@@ -16778,6 +16972,11 @@ export interface components {
             provider_value?: unknown;
             /** Stage */
             stage?: ("document" | "parsing" | "ranking" | "extraction" | "verification") | null;
+        };
+        /** ComparisonStarted */
+        ComparisonStarted: {
+            /** Comparison Id */
+            comparison_id: string;
         };
         /**
          * ComputedFrom
@@ -21394,6 +21593,34 @@ export interface components {
              */
             when?: boolean | string | number | null;
         };
+        /** LastPolicyNumbers */
+        LastPolicyNumbers: {
+            /** Abstain */
+            abstain: number;
+            /** Against */
+            against: number;
+            /** Agree */
+            agree: number;
+            /** Compared */
+            compared: number;
+            /**
+             * Compared With
+             * @enum {string}
+             */
+            compared_with: "own" | "provider" | "fund";
+            /** Comparison Id */
+            comparison_id: string;
+            /** Decided */
+            decided: number;
+            /** For */
+            for: number;
+            /** Provider */
+            provider: string | null;
+            /** Refer */
+            refer: number;
+            /** Version */
+            version: number;
+        };
         /** LatestNote */
         LatestNote: {
             /** At */
@@ -22895,6 +23122,26 @@ export interface components {
              */
             updated_at: string;
         };
+        /** OwnPolicyIn */
+        OwnPolicyIn: {
+            /** Content */
+            content?: {
+                [key: string]: unknown;
+            } | null;
+            /** From Version */
+            from_version: number;
+            /**
+             * Limits
+             * @default {}
+             */
+            limits: {
+                [key: string]: {
+                    [key: string]: boolean | number | string | null;
+                };
+            };
+            /** Name */
+            name: string;
+        };
         /** Passage */
         Passage: {
             /** Char End */
@@ -23032,6 +23279,70 @@ export interface components {
          * @enum {string}
          */
         Pillar: "Technology" | "Regulation" | "Demand & Economics";
+        /** PolicyComparison */
+        PolicyComparison: {
+            /**
+             * Against
+             * @enum {string}
+             */
+            against: "own" | "provider" | "fund";
+            /** Comparison Id */
+            comparison_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Error */
+            error: string | null;
+            /** Items */
+            items: components["schemas"]["ComparedItem"][];
+            /** Items Total */
+            items_total: number;
+            /** Left Out */
+            left_out: number;
+            /** Provider */
+            provider: string | null;
+            /** Requested */
+            requested: number[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            /** Versions */
+            versions: components["schemas"]["PolicyNumbers"][];
+            /** With Corrections */
+            with_corrections: boolean;
+            /** Years */
+            years: components["schemas"]["ComparedYear"][];
+        };
+        /** PolicyComparisons */
+        PolicyComparisons: {
+            /** Comparisons */
+            comparisons: components["schemas"]["PolicyComparison"][];
+        };
+        /** PolicyNumbers */
+        PolicyNumbers: {
+            /** Abstain */
+            abstain: number;
+            /** Against */
+            against: number;
+            /** Agree */
+            agree: number;
+            /** Compared */
+            compared: number;
+            /** Decided */
+            decided: number;
+            /** For */
+            for: number;
+            /** Refer */
+            refer: number;
+            /** Version */
+            version: number;
+        };
         /** Portfolio */
         Portfolio: {
             /** Name */
@@ -23883,10 +24194,14 @@ export interface components {
             model?: string | null;
             /** Ocr */
             ocr?: ("auto" | "always" | "off") | null;
+            /** Pages Per Field */
+            pages_per_field?: number | null;
             /** Parser */
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Reading */
+            reading?: ("passages" | "pages") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -23918,10 +24233,14 @@ export interface components {
              * @enum {string}
              */
             ocr: "auto" | "always" | "off";
+            /** Pages Per Field */
+            pages_per_field?: number | null;
             /** Parser */
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field: number;
+            /** Reading */
+            reading?: ("passages" | "pages") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -24232,10 +24551,14 @@ export interface components {
             model?: string | null;
             /** Ocr */
             ocr?: ("auto" | "always" | "off") | null;
+            /** Pages Per Field */
+            pages_per_field?: number | null;
             /** Parser */
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Reading */
+            reading?: ("passages" | "pages") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -24364,6 +24687,11 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /** ProviderFileLoaded */
+        ProviderFileLoaded: {
+            /** Message */
+            message: string;
         };
         /** ProviderLoad */
         ProviderLoad: {
@@ -27389,6 +27717,11 @@ export interface components {
              */
             settings: components["schemas"]["FlowSettings"];
         };
+        /** SavedVersion */
+        SavedVersion: {
+            /** Version */
+            version: number;
+        };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {
             /** Citation */
@@ -28578,8 +28911,12 @@ export interface components {
             evidence_gate_model?: string | null;
             /** Evidence Max Chunks */
             evidence_max_chunks?: number | null;
+            /** Evidence Max Pages */
+            evidence_max_pages?: number | null;
             /** Evidence Profile */
             evidence_profile?: ("fulltext" | "lean" | "rerank") | null;
+            /** Evidence Reading */
+            evidence_reading?: ("passages" | "pages") | null;
             /** Evidence Rerank Top */
             evidence_rerank_top?: number | null;
             /** Extraction Group Size */
@@ -31447,6 +31784,30 @@ export interface components {
              * @default 0
              */
             withhold_count: number;
+        };
+        /** VotingPolicies */
+        VotingPolicies: {
+            /** Policies */
+            policies: components["schemas"]["VotingPolicy"][];
+        };
+        /** VotingPolicy */
+        VotingPolicy: {
+            /** Author */
+            author: string;
+            /** Changed Limits */
+            changed_limits: components["schemas"]["ChangedLimit"][];
+            /** Created At */
+            created_at: string | null;
+            /** Name */
+            name: string;
+            numbers: components["schemas"]["LastPolicyNumbers"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "own" | "waiting";
+            /** Version */
+            version: number;
         };
         /** WaitingCounts */
         WaitingCounts: {
@@ -49156,6 +49517,101 @@ export interface operations {
             };
         };
     };
+    list_comparisons_api_stewardship_voting_comparisons_get: {
+        parameters: {
+            query?: {
+                latest?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyComparisons"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_comparison_api_stewardship_voting_comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparisonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_comparison_api_stewardship_voting_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_corrections_api_stewardship_voting_corrections_get: {
         parameters: {
             query?: never;
@@ -49172,6 +49628,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoteCorrections"];
+                };
+            };
+        };
+    };
+    post_draft_api_stewardship_voting_corrections__item_id__draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastVoteRating"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -50036,6 +50523,92 @@ export interface operations {
             };
         };
     };
+    get_policies_api_stewardship_voting_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VotingPolicies"];
+                };
+            };
+        };
+    };
+    post_policy_api_stewardship_voting_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnPolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_release_api_stewardship_voting_policies__version__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_preview_api_stewardship_voting_preview_post: {
         parameters: {
             query?: never;
@@ -50056,6 +50629,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_provider_file_api_stewardship_voting_provider_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_post_provider_file_api_stewardship_voting_provider_file_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderFileLoaded"];
                 };
             };
             /** @description Validation Error */

@@ -118,7 +118,7 @@ class _StoreAway:
 def note_evidence(sent: Sequence[DocumentChunk], unsent: Sequence[DocumentChunk]) -> None:
     """The chunks the field's prompts carry, and the ones ranked for it but left out (the gate's, the near misses)."""
     if (scope := _scope.get()) is not None:
-        scope.sent = [c.chunk_id for c in sent]
+        scope.sent = [i for c in sent for i in c.index_ids]
         scope.unsent = [c.chunk_id for c in unsent if c.chunk_id not in scope.sent]
 
 
@@ -132,7 +132,7 @@ async def field_scope(
     if run is None:
         yield
         return
-    token = _scope.set(_Scope(field_ids, [c.chunk_id for c in sent]))
+    token = _scope.set(_Scope(field_ids, [i for c in sent for i in c.index_ids]))
     started, error = now(), None
     try:
         yield

@@ -3,8 +3,8 @@
 
 The CSV header is `provider,isin,meeting_date,proposal_text,recommendation`; `meeting_date` is YYYY-MM-DD and
 `recommendation` is for, against, abstain, withhold or none. Each row is matched to the meeting of that ISIN on that day
-(UTC) and to the item whose description equals `proposal_text` after trimming, collapsing whitespace and casefolding, or
-quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
+(UTC), of two such meetings to the one with research, and to the item whose description equals `proposal_text` after
+trimming, collapsing whitespace and casefolding, or quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
 
 from __future__ import annotations
 
@@ -41,9 +41,14 @@ def _read(path: Path) -> list[dict]:
         reader = csv.DictReader(f)
         if tuple(reader.fieldnames or ()) != _HEADER:
             raise ClientInputError(f"The header must be {','.join(_HEADER)}")
-        rows = [{**r, "line": n} for n, r in enumerate(reader, start=2)]
+        try:
+            rows = [{**r, "line": n} for n, r in enumerate(reader, start=2)]
+        except csv.Error as e:
+            raise ClientInputError(f"The file could not be read after line {reader.line_num}: {e}") from None
     if not rows:
         raise ClientInputError("The file has no rows")
+    if cut := next((r["line"] for r in rows if any(r[column] is None for column in _HEADER)), None):
+        raise ClientInputError(f"Row {cut} has too few columns")
     if len({r["provider"].strip() for r in rows}) > 1:
         raise ClientInputError("One provider per file")
     return rows
