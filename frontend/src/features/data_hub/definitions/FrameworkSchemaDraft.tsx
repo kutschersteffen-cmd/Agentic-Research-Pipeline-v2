@@ -1,16 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../../api/client";
 import { Modal } from "../../../components/Modal";
 import { DraftProgress } from "./SchemaDrafts";
 import { SchemaDraftForm } from "./SchemaDraftForm";
 import { draftHref } from "./schemaEdit";
+import { schemaDraftsQuery } from "./useSchemaDraft";
 
 /** The caller's newest draft that was started from this framework and is not saved yet. */
 function useFrameworkDraft(frameworkId: string) {
   return useQuery({
-    queryKey: ["schema-drafts"], queryFn: () => api.listSchemaDrafts(), retry: false,
-    refetchInterval: (q) => (q.state.data?.drafts.some((d) => d.status === "running") ? 3000 : false),
+    ...schemaDraftsQuery,
     select: (list) => list.drafts.filter((d) => d.framework_id === frameworkId).sort((a, b) => b.created_at.localeCompare(a.created_at))[0],
   }).data;
 }

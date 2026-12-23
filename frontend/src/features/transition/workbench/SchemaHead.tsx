@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
-import { WORKSPACE_NAMES } from "./tables";
+import { schemaPath, WORKSPACE_NAMES } from "./tables";
 
 /** `v2 · draft · 3 fields`, for a released or read-only schema also where it is used. */
 function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined): string {
@@ -43,7 +43,7 @@ export function SchemaHead({ latest, row, message, mayEdit, busy, work, onEdit, 
           <button type="button" className="secondary" onClick={toOldPage}>Rules</button>
           {mayEdit && <button type="button" className="secondary" onClick={toOldPage}>Test</button>}
           {mayEdit && !latest.release_flag && <button type="button" onClick={toOldPage}>Release</button>}
-          <button type="button" className="secondary" onClick={() => void navigate(`/transition/workbench/${id}/versions`)}>Versions and use</button>
+          <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/versions`)}>Versions and use</button>
         </div>
       )}
       <div className="swb-note">

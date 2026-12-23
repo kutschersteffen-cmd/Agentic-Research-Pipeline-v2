@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/explorations/{exploration_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Exploration
+         * @description A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.
+         */
+        post: operations["discard_exploration_api_agent_explorations__exploration_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/explorations/{exploration_id}/miniapp": {
         parameters: {
             query?: never;
@@ -442,6 +462,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/{turn_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Agent Turn
+         * @description The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.
+         */
+        post: operations["stop_agent_turn_api_agent_turns__turn_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/company-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Company Lists
+         * @description The indices and portfolios whose companies step 1 can add together.
+         */
+        get: operations["list_company_lists_api_argus_company_lists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/extraction-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Extraction Profiles */
+        get: operations["list_extraction_profiles_api_argus_extraction_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows": {
         parameters: {
             query?: never;
@@ -660,6 +737,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Flow Rules
+         * @description Replaces the rules this extraction uses instead of its schema's own. The saved schema does not change.
+         */
+        put: operations["save_flow_rules_api_argus_flows__flow_id__rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/save-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Extraction Profile
+         * @description Saves the flow's schema, settings and rules under a name. A taken name is a 409 unless `replace` is set.
+         */
+        post: operations["save_extraction_profile_api_argus_flows__flow_id__save_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/start": {
         parameters: {
             query?: never;
@@ -674,6 +791,43 @@ export interface paths {
          * @description Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.
          */
         post: operations["start_flow_api_argus_flows__flow_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/use-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use Extraction Profile */
+        post: operations["use_extraction_profile_api_argus_flows__flow_id__use_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/use-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Saved Study
+         * @description Copies another extraction into this one: its companies (each once), year, documents, schema, settings and rules.
+         */
+        post: operations["use_saved_study_api_argus_flows__flow_id__use_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -752,6 +906,26 @@ export interface paths {
         put?: never;
         /** Create Profile */
         post: operations["create_profile_api_argus_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/profiles/app-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get App Settings
+         * @description Per mode: what a run uses for a key its profile leaves empty.
+         */
+        get: operations["get_app_settings_api_argus_profiles_app_settings_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2525,6 +2699,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-studio/reference-library/schema-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reference Library Schema Draft
+         * @description A schema with one field per picked indicator. It is not registered: the page saves it as v1.
+         */
+        post: operations["reference_library_schema_draft_api_design_studio_reference_library_schema_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/screen-rules": {
         parameters: {
             query?: never;
@@ -4273,6 +4467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schema-drafts/{draft_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Draft
+         * @description Stops a draft that is still being written, whoever started it; answers the draft, now failed with `Stopped.`
+         */
+        post: operations["cancel_draft_api_extraction_schema_drafts__draft_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schema-drafts/{draft_id}/document": {
         parameters: {
             query?: never;
@@ -4365,6 +4579,26 @@ export interface paths {
          * @description Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}.
          */
         post: operations["draft_from_document_api_extraction_schemas_draft_from_document_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/draft-from-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft From Text
+         * @description Starts drafting a schema from a description; the draft is read at /schema-drafts/{draft_id}.
+         */
+        post: operations["draft_from_text_api_extraction_schemas_draft_from_text_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8361,6 +8595,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/issuers/{company_uuid}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meetings */
+        get: operations["get_meetings_api_stewardship_issuers__company_uuid__meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/issuers/{company_uuid}/warroom": {
         parameters: {
             query?: never;
@@ -9271,7 +9522,8 @@ export interface paths {
         };
         /**
          * Get Dossier
-         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context.
+         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other
+         *     guideline versions, the providers' recommendations and the votes filed on it.
          */
         get: operations["get_dossier_api_stewardship_voting_items__item_id__dossier_get"];
         put?: never;
@@ -12839,6 +13091,11 @@ export interface components {
              * @description Companies picked from `GET /api/argus/held-companies`.
              */
             company_ids?: string[];
+            /**
+             * List Id
+             * @description An index or a portfolio of `GET /api/argus/company-lists`: all its companies.
+             */
+            list_id?: string | null;
             /** Universe Path */
             universe_path?: string | null;
         };
@@ -12961,6 +13218,11 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "running" | "draft" | "failed";
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["TurnStep"][];
             /** Thread Id */
             thread_id: string;
             /** Turn Id */
@@ -12990,6 +13252,8 @@ export interface components {
         AggregateGroup: {
             /** Key */
             key: string;
+            /** Label */
+            label?: string | null;
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /** Value */
             value: number | null;
@@ -13009,10 +13273,17 @@ export interface components {
             };
             /** Group By */
             group_by?: ("portfolio_id" | "company_id" | "sector" | "country" | "currency" | "asset_class") | null;
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
             /** Metric Id */
             metric_id: string;
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /** Top N */
+            top_n?: number | null;
             /**
              * Trust Floor
              * @default accepted
@@ -13026,13 +13297,26 @@ export interface components {
             aggregation: string;
             /** Denominator Count */
             denominator_count?: number | null;
+            /** Group Count */
+            group_count?: number | null;
             /** Groups */
             groups?: components["schemas"]["AggregateGroup"][] | null;
             /** Metric Id */
             metric_id: string;
+            /** Metric Name */
+            metric_name?: string | null;
             /** Numerator Count */
             numerator_count?: number | null;
+            /**
+             * Portfolio Names
+             * @default []
+             */
+            portfolio_names: string[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Top Value */
+            top_value?: number | null;
+            /** Unit */
+            unit?: string | null;
             /** Value */
             value: number | null;
         };
@@ -13432,6 +13716,35 @@ export interface components {
             views: components["schemas"]["AnalyticsView"][];
         };
         /**
+         * AppSettings
+         * @description What a run uses for each key a profile leaves empty.
+         */
+        AppSettings: {
+            /** Adjudicator Model */
+            adjudicator_model: string;
+            /** Model */
+            model: string;
+            /**
+             * Parser
+             * @enum {string}
+             */
+            parser: "docling" | "hybrid" | "text";
+            /** Rerank Candidates */
+            rerank_candidates: number;
+            /**
+             * Reranker
+             * @enum {string}
+             */
+            reranker: "off" | "cross-encoder" | "minilm-en" | "colbert";
+            /**
+             * Search
+             * @enum {string}
+             */
+            search: "words" | "words_and_meaning";
+            /** Verifier Model */
+            verifier_model: string;
+        };
+        /**
          * ApplicabilityRules
          * @description A field applies only to companies matching every non-empty list; unknown company attributes never exclude.
          */
@@ -13574,12 +13887,23 @@ export interface components {
              * @default []
              */
             doc_types: components["schemas"]["DocType"][];
+            /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
             /** Flow Id */
             flow_id: string;
             /** Identity Applied */
             identity_applied?: string | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /**
              * Problems
              * @default {}
@@ -13606,6 +13930,10 @@ export interface components {
             };
             /** Reporting Year */
             reporting_year?: number | null;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
             /** Run Id */
             run_id?: string | null;
             schema_choice?: components["schemas"]["SchemaChoice"] | null;
@@ -13678,6 +14006,15 @@ export interface components {
              */
             doc_types: components["schemas"]["DocType"][];
             /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /**
              * Files
              * @default []
              */
@@ -13689,6 +14026,8 @@ export interface components {
             identity_applied?: string | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /**
              * Problems
              * @default {}
@@ -13720,6 +14059,10 @@ export interface components {
             repeat_rows: components["schemas"]["RepeatRow"][];
             /** Reporting Year */
             reporting_year?: number | null;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Rows
              * @default []
@@ -14422,6 +14765,8 @@ export interface components {
             profile: "custom" | "transition_plan";
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description Argus: rules this run uses instead of the schema's own. */
+            run_rules?: components["schemas"]["RunRules"] | null;
             /** @description custom: use a saved schema version by reference. */
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Per-run step settings from the node editor. */
@@ -16377,15 +16722,6 @@ export interface components {
             /** Walk Pct */
             walk_pct?: number | null;
         };
-        /** CompanyList */
-        CompanyList: {
-            /** Countries */
-            countries: string[];
-            /** Rows */
-            rows: components["schemas"]["CompanyListRow"][];
-            /** Total */
-            total: number;
-        };
         /** CompanyListRow */
         CompanyListRow: {
             capex?: components["schemas"]["Money"] | null;
@@ -16447,7 +16783,7 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
-            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "not_assessed") | null;
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed") | null;
             exposure_estimate: components["schemas"]["ExposureEstimate"];
             /**
              * Flagged For Review
@@ -17374,6 +17710,18 @@ export interface components {
             /** Sources */
             sources?: components["schemas"]["BuilderSource"][];
         };
+        /** DescriptionDraft */
+        DescriptionDraft: {
+            /** Framework Id */
+            framework_id?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Text
+             * @description What the person wants to know from the reports; at most 4,000 characters.
+             */
+            text: string;
+        };
         /** DeskAmbiguousName */
         DeskAmbiguousName: {
             /** Companies */
@@ -17899,7 +18247,13 @@ export interface components {
             prior_year: components["schemas"]["DossierPrior"] | null;
             /** Proposal */
             proposal: string | null;
+            /** Providers */
+            providers: components["schemas"]["DossierProvider"][];
             question: components["schemas"]["DossierQuestion"];
+            /** Versions */
+            versions: components["schemas"]["DossierVersion"][];
+            /** Votes */
+            votes: components["schemas"]["FiledVote"][];
         };
         /** DossierCreate */
         DossierCreate: {
@@ -18049,6 +18403,15 @@ export interface components {
             /** Votes */
             votes: components["schemas"]["FiledVote"][];
         };
+        /** DossierProvider */
+        DossierProvider: {
+            /** File */
+            file: string;
+            /** Provider */
+            provider: string;
+            /** Recommendation */
+            recommendation: string | null;
+        };
         /** DossierQuestion */
         DossierQuestion: {
             /** Company */
@@ -18077,6 +18440,19 @@ export interface components {
             state: "done" | "waiting" | "running" | "failed" | "not_started" | "skipped" | "not_built";
             /** Title */
             title: string;
+        };
+        /** DossierVersion */
+        DossierVersion: {
+            /** Direction */
+            direction: string;
+            /** Proposal */
+            proposal: string | null;
+            /** Reason */
+            reason: string;
+            /** Trace */
+            trace: components["schemas"]["TraceEntry"][];
+            /** Version */
+            version: number;
         };
         /** DossierView */
         DossierView: {
@@ -18126,7 +18502,8 @@ export interface components {
         };
         /** Draft */
         Draft: {
-            document: components["schemas"]["DraftDocument"];
+            /** @description None for a draft from a description. */
+            document: components["schemas"]["DraftDocument"] | null;
             /** Draft Id */
             draft_id: string;
             /** Focus */
@@ -18151,6 +18528,11 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "done" | "failed" | "saved";
+            /**
+             * Text
+             * @description The description it was drafted from.
+             */
+            text?: string | null;
         };
         /** DraftBody */
         DraftBody: {
@@ -18172,6 +18554,11 @@ export interface components {
             document_id: string;
             /** Pages */
             pages: number | null;
+            /**
+             * Suffix
+             * @description The file type, with its dot; with the title it is the name as uploaded.
+             */
+            suffix: string;
             /** Title */
             title: string;
         };
@@ -19695,8 +20082,12 @@ export interface components {
             }[];
             /** Company Id */
             company_id: string;
+            /** Company Name */
+            company_name?: string | null;
             /** Field Id */
             field_id: string;
+            /** Field Name */
+            field_name?: string | null;
             /** Period End */
             period_end: string | null;
             /** Source */
@@ -20084,6 +20475,8 @@ export interface components {
             companies_confirmed?: boolean | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /** Repeat */
             repeat?: {
                 [key: string]: "skip" | "run";
@@ -20124,6 +20517,20 @@ export interface components {
             problem: string | null;
             /** Sector */
             sector: string | null;
+        };
+        /** FlowRules */
+        FlowRules: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldChange"];
+            };
+            /**
+             * @default {
+             *       "always_review_fields": [],
+             *       "sample_pct": 0
+             *     }
+             */
+            review: components["schemas"]["ReviewRules"];
         };
         /** FlowSettings */
         FlowSettings: {
@@ -21544,6 +21951,13 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
         };
+        /** IndicatorSchemaDraft */
+        IndicatorSchemaDraft: {
+            /** Indicator Keys */
+            indicator_keys: string[];
+            /** Name */
+            name: string;
+        };
         /** IndirectExposure */
         IndirectExposure: {
             /** Downstream */
@@ -21710,6 +22124,41 @@ export interface components {
             waci_tco2e_per_eur_m: number | null;
             /** Walk Talk Gap */
             walk_talk_gap: number;
+        };
+        /** IssuerMeeting */
+        IssuerMeeting: {
+            /** Items */
+            items: components["schemas"]["IssuerMeetingItem"][];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
+            /** Source */
+            source: string;
+        };
+        /** IssuerMeetingItem */
+        IssuerMeetingItem: {
+            /** Against Management */
+            against_management: boolean;
+            /** Description */
+            description: string | null;
+            /** Item Number */
+            item_number: string | null;
+            /** Management Recommendation */
+            management_recommendation: string | null;
+            /** Proponent */
+            proponent: string | null;
+            /** Rationale */
+            rationale: string | null;
+            /** Vote */
+            vote: string | null;
+        };
+        /** IssuerMeetings */
+        IssuerMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["IssuerMeeting"][];
         };
         /** ItemAssistOut */
         ItemAssistOut: {
@@ -24964,6 +25413,11 @@ export interface components {
              */
             include_citations: boolean;
             /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
+            /**
              * Limit
              * @default 500
              */
@@ -27452,6 +27906,20 @@ export interface components {
             /** Traceback */
             traceback: string | null;
         };
+        /**
+         * RunFieldRules
+         * @description One field's rules in full, not as changes.
+         */
+        RunFieldRules: {
+            /** Auto Accept Min */
+            auto_accept_min: number;
+            check_config: components["schemas"]["CheckConfig"];
+            /**
+             * Rules
+             * @default []
+             */
+            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+        };
         /** RunIn */
         RunIn: {
             /** Company Ids */
@@ -27568,6 +28036,23 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "unclear" | "belongs" | "left_out" | "no_report" | "failed" | "waiting" | "stopped";
+        };
+        /** RunRules */
+        RunRules: {
+            /**
+             * Fields
+             * @default {}
+             */
+            fields: {
+                [key: string]: components["schemas"]["RunFieldRules"];
+            };
+            /**
+             * Review
+             * @description `{"sample_pct", "always_review_fields"}`, applied after routing.
+             */
+            review?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** RunStageProgress */
         RunStageProgress: {
@@ -27717,6 +28202,16 @@ export interface components {
              */
             note: string;
         };
+        /** SaveProfile */
+        SaveProfile: {
+            /** Name */
+            name: string;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
         /** SaveRunRequest */
         SaveRunRequest: {
             /**
@@ -27728,6 +28223,37 @@ export interface components {
             /** Markdown */
             markdown: string;
             toggles?: components["schemas"]["LayerBToggles"];
+        };
+        /** SavedProfile */
+        SavedProfile: {
+            /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Name */
+            name: string;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
+            /** Saved At */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            schema_choice: components["schemas"]["SchemaChoice"];
+            /**
+             * @default {
+             *       "batch": false,
+             *       "mode": "normal",
+             *       "overrides": {}
+             *     }
+             */
+            settings: components["schemas"]["FlowSettings"];
         };
         /** ScaleBand */
         ScaleBand: {
@@ -28968,6 +29494,8 @@ export interface components {
             profile: "custom" | "transition_plan";
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description Argus: rules this run uses instead of the schema's own. */
+            run_rules?: components["schemas"]["RunRules"] | null;
             /** @description custom: use a saved schema version by reference. */
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Per-run step settings from the node editor. */
@@ -30725,8 +31253,42 @@ export interface components {
             /** Skill */
             skill?: string | null;
         };
+        /**
+         * TurnStep
+         * @description What ARP did for the answer, in order, for the Steps tab of Agent ARP.
+         */
+        TurnStep: {
+            /**
+             * Args
+             * @default {}
+             */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Capability */
+            capability: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "read";
+            /** Seconds */
+            seconds?: number | null;
+        };
         /** TurnThread */
         TurnThread: {
+            /**
+             * Exploration Ids
+             * @default []
+             */
+            exploration_ids: string[];
+            /**
+             * Plan Ids
+             * @default []
+             */
+            plan_ids: string[];
+            /** Status */
+            status: string;
             /** Thread Id */
             thread_id: string;
             /** Title */
@@ -30843,6 +31405,16 @@ export interface components {
         UploadResponse: {
             /** Path */
             path: string;
+        };
+        /** UseProfile */
+        UseProfile: {
+            /** Name */
+            name: string;
+        };
+        /** UseStudy */
+        UseStudy: {
+            /** Flow Id */
+            flow_id: string;
         };
         /** ValidateMeetingSummaryRequest */
         ValidateMeetingSummaryRequest: {
@@ -31880,6 +32452,12 @@ export interface components {
             interaction_class: string;
             /** Max Allowed Influence */
             max_allowed_influence: number;
+            /** Priority */
+            priority?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Stage */
+            stage?: string | null;
             /** Started At */
             started_at: string | null;
             /** Status */
@@ -31893,6 +32471,8 @@ export interface components {
         WarRoomHistoryItem: {
             /** Actor */
             actor: string | null;
+            /** Engagement Id */
+            engagement_id?: string | null;
             /** Id */
             id: string;
             /** Kind */
@@ -32314,6 +32894,8 @@ export interface components {
             outputs: ("database" | "excel" | "csv")[];
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description Argus: rules this run uses instead of the schema's own. */
+            run_rules?: components["schemas"]["RunRules"] | null;
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /**
              * Trial
@@ -32431,6 +33013,32 @@ export interface components {
             history?: components["schemas"]["HistoryTurn"][];
             /** Question */
             question: string;
+        };
+        /** CompanyList */
+        arp__db__company_ledger_models__CompanyList: {
+            /** Countries */
+            countries: string[];
+            /** Rows */
+            rows: components["schemas"]["CompanyListRow"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * CompanyList
+         * @description An index or a portfolio whose companies step 1 can add together.
+         */
+        arp__domains__argus__companies__CompanyList: {
+            /** Companies */
+            companies: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "portfolio" | "index";
+            /** Name */
+            name: string;
         };
         /**
          * NewProject
@@ -32866,6 +33474,37 @@ export interface operations {
             };
         };
     };
+    discard_exploration_api_agent_explorations__exploration_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exploration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exploration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_miniapp_api_agent_explorations__exploration_id__miniapp_post: {
         parameters: {
             query?: never;
@@ -33237,6 +33876,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_agent_turn_api_agent_turns__turn_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_company_lists_api_argus_company_lists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["arp__domains__argus__companies__CompanyList"][];
+                };
+            };
+        };
+    };
+    list_extraction_profiles_api_argus_extraction_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfile"][];
                 };
             };
         };
@@ -33716,6 +34426,76 @@ export interface operations {
             };
         };
     };
+    save_flow_rules_api_argus_flows__flow_id__rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlowRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_extraction_profile_api_argus_flows__flow_id__save_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_flow_api_argus_flows__flow_id__start_post: {
         parameters: {
             query?: never;
@@ -33726,6 +34506,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_extraction_profile_api_argus_flows__flow_id__use_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_saved_study_api_argus_flows__flow_id__use_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseStudy"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -33856,6 +34706,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_app_settings_api_argus_profiles_app_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["AppSettings"];
+                    };
                 };
             };
         };
@@ -36232,7 +37104,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CompanyList"];
+                    "application/json": components["schemas"]["arp__db__company_ledger_models__CompanyList"];
                 };
             };
             /** @description Validation Error */
@@ -37401,6 +38273,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EuTaxonomySchemaDraftResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reference_library_schema_draft_api_design_studio_reference_library_schema_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndicatorSchemaDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
                 };
             };
             /** @description Validation Error */
@@ -40787,6 +41692,37 @@ export interface operations {
             };
         };
     };
+    cancel_draft_api_extraction_schema_drafts__draft_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Draft"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_draft_document_api_extraction_schema_drafts__draft_id__document_get: {
         parameters: {
             query?: never;
@@ -40878,6 +41814,7 @@ export interface operations {
     register_schema_api_extraction_schemas_post: {
         parameters: {
             query?: {
+                /** @description The version the content was made from; 0 for a new schema, which must not exist yet. */
                 base_version?: number | null;
             };
             header?: never;
@@ -40953,6 +41890,39 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_draft_from_document_api_extraction_schemas_draft_from_document_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_from_text_api_extraction_schemas_draft_from_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescriptionDraft"];
             };
         };
         responses: {
@@ -48353,6 +49323,37 @@ export interface operations {
             };
         };
     };
+    get_meetings_api_stewardship_issuers__company_uuid__meetings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuerMeetings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_war_room_api_stewardship_issuers__company_uuid__warroom_get: {
         parameters: {
             query?: never;
@@ -50043,7 +51044,10 @@ export interface operations {
     };
     get_dossier_api_stewardship_voting_items__item_id__dossier_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Guideline versions to evaluate the item under, besides the recommendation's own. */
+                versions?: number[];
+            };
             header?: never;
             path: {
                 item_id: string;

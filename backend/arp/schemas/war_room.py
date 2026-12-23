@@ -34,6 +34,9 @@ class WarRoomEngagement(BaseModel):
     coalition_role: str
     max_allowed_influence: int
     started_at: str | None
+    reason: str | None = None
+    stage: str | None = None
+    priority: str | None = None
 
 
 class WarRoomObjective(BaseModel):
@@ -138,7 +141,30 @@ class WarRoomHistoryItem(BaseModel):
     occurred_at: str | None
     summary: str | None
     actor: str | None
+    engagement_id: str | None = None  # only on kind `dialogue`
 
 
 class WarRoomIssuerHistory(BaseModel):
     items: list[WarRoomHistoryItem]
+
+
+class IssuerMeetingItem(BaseModel):
+    item_number: str | None
+    description: str | None
+    proponent: str | None
+    management_recommendation: str | None
+    vote: str | None  # `split` when funds voted differently
+    against_management: bool
+    rationale: str | None
+
+
+class IssuerMeeting(BaseModel):
+    meeting_id: str
+    meeting_date: str | None
+    meeting_type: str | None
+    source: str
+    items: list[IssuerMeetingItem]
+
+
+class IssuerMeetings(BaseModel):
+    meetings: list[IssuerMeeting]

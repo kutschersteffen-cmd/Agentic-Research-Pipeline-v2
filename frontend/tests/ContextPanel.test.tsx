@@ -94,7 +94,7 @@ describe("askContext (AC-49, AC-49b)", () => {
   });
   it("a run page sends the run, and an Argus screen without a run is Argus View", () => {
     for (const screen of ["monitor", "inspector", "review"]) expect(at(`#/argus/${screen}/R1/c1`)).toEqual([{ workspace: "argus", run_id: "R1" }, "Run", "X"]);
-    expect(at("#/argus/settings")[0]).toEqual({ workspace: "argus" });
+    expect(at("#/argus/runs")[0]).toEqual({ workspace: "argus" });
     expect(at("#/argus/review")[0]).toEqual({ workspace: "argus" });
   });
   it("names the Chats list's workspaces", () => {

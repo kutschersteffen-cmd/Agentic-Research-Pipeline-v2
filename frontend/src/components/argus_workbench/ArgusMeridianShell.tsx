@@ -4,7 +4,6 @@ import { api } from "../../api/client";
 import { isActive, newestFirst } from "../../lib/runTrace";
 import { runListQuery } from "../../lib/sharedQueries";
 import { ARGUS_SCREENS } from "../../lib/sidebar";
-import { settingsFlow } from "../workbench/flowSteps";
 import { LeftPane } from "../workbench/WorkbenchShell";
 import { ArgusMeridianLeftPane } from "./ArgusMeridianLeftPane";
 import "../../styles/argusMeridian.css";
@@ -48,7 +47,7 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
     : new URLSearchParams(search).get("run");
 
   const flows = flowsQuery.data?.flows;
-  const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : settingsFlow(parts, search);
+  const flowRouteId = isFlowRoute && parts[1] !== "new" ? decodeURIComponent(parts[1]) : null;
   // An extraction already started is known by its run, whatever step of it is on screen.
   const flowRunId = flowRouteId ? flows?.find((f) => f.flow_id === flowRouteId)?.run_id : null;
 

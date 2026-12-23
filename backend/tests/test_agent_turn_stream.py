@@ -151,11 +151,11 @@ async def test_stream_agent_turn_emits_error_on_router_failure() -> None:
 
 
 def test_stream_helpers_cover_all_routes_and_text_extraction() -> None:
-    assert agent_router._stage_label("read", "query_votes") == "Reading query votes…"
-    assert agent_router._stage_label("code", None) == "Running analysis…"
-    assert agent_router._stage_label("documents", None) == "Searching documents…"
-    assert agent_router._stage_label("plan", None) == "Drafting plan…"
-    assert agent_router._stage_label("edit", None) == "Applying edit…"
+    assert agent_router._stage_label("read", "query_votes") == "Reading the votes…"
+    assert agent_router._stage_label("code", None) == "Calculating…"
+    assert agent_router._stage_label("documents", None) == "Searching the reports…"
+    assert agent_router._stage_label("plan", None) == "Drafting the plan…"
+    assert agent_router._stage_label("edit", None) == "Applying the edit…"
 
     assert agent_router._extract_stream_text({"narrative": "Exec summary"}) == "Exec summary"
     assert agent_router._extract_stream_text({"result": {"answer_text": "Answer"}}) == "Answer"

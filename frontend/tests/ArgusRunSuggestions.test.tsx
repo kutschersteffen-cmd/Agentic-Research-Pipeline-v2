@@ -47,7 +47,7 @@ describe("Run review page", () => {
     expect(send).toHaveBeenCalledWith(SETTINGS.action);
     expect(set).toHaveBeenCalledWith("R", "s1", "applied");
     expect(screen.queryByRole("button", { name: /Create profile|Dismiss/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Open Settings" }).getAttribute("href")).toBe("#/argus/settings"); // AC-55
+    expect(screen.getByText(/choose it as the settings template on Extraction Profile/)).toBeTruthy(); // AC-55: the settings screen is gone
   });
 
   it("AC-46: Dismiss notes `dismissed` and sends no action", async () => {

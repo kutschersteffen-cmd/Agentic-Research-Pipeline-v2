@@ -4,6 +4,8 @@ import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
+import { effectiveSettings } from "../lib/argusProfiles";
+import { useAppSettings } from "../lib/appSettings";
 import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
 import { useMe } from "../lib/reviewer";
 import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
@@ -132,6 +134,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
   const canEdit = (useMe()?.role ?? "viewer") !== "viewer";
   const profiles = useQuery({ queryKey: ["argus", "profiles"], queryFn: () => api.listArgusProfiles(), staleTime: 60_000 });
   const profile = profiles.data?.find((p) => p.default) ?? profiles.data?.[0];
+  const appSettings = useAppSettings(profile && effectiveSettings(profile.settings, project.settings));
   const fields = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields ?? [];
   const proposalId = new URLSearchParams(search).get("proposal");
   const calibration = useQuery({ ...latestCalibrationQuery(id), enabled: !!proposalId });
@@ -248,7 +251,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
                 </thead>
                 <tbody>
                   {SETTING_ROWS.map((row) => {
-                    const current = settingText(row, project.settings[row.key] ?? profile.settings[row.key]);
+                    const current = settingText(row, project.settings[row.key] ?? profile.settings[row.key], appSettings);
                     return (
                       <tr key={row.key}>
                         <th scope="row">{row.label}</th>

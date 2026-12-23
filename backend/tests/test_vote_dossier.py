@@ -105,6 +105,9 @@ def test_the_dossier_of_an_evaluated_item(db):  # AC-58
         "peers",
         "engagement",
         "deadline",
+        "versions",
+        "providers",
+        "votes",
     }
 
 
@@ -294,3 +297,39 @@ def test_every_kind_of_trace_entry_lands_where_it_belongs(db):
     assert [e["issue_id"] for e in d["open"]] == ["p.y"] and d["open"][0]["documents"] == []
     assert d["decision"]["final_direction"] == "for" and d["decision"]["reason"] == "against: r.undisclosed"
     assert d["confidence"] == "low"
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_the_dossier_shows_the_item_under_other_versions_the_providers_and_the_votes_filed(db):
+    seed_facts()
+    activate_starter(db)
+    evaluate()
+    stored = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert (stored["versions"], stored["providers"]) == ([], []) and [v["vote"] for v in stored["votes"]] == ["against"]
+    d = _as("viewer1").get(f"{BASE}/items/M1-3/dossier?versions=1&versions=0&versions=1").json()
+    one, zero = d["versions"]  # in the order asked, each once
+    assert (one["version"], zero["version"]) == (1, 0)
+    assert one["direction"] == stored["decision"]["direction"] and one["trace"][-1]["reason"] == one["reason"] == stored["decision"]["reason"]
+    assert [e["rule_id"] for e in one["trace"] if e["outcome"] == "fired" and e["result"] == "against"] == [e["rule_id"] for e in stored["against"]]
+    assert one["proposal"] is not None and one["proposal"] == stored["proposal"]
+    assert zero["proposal"] is None and zero["trace"] and zero["direction"] and zero["reason"] == ""  # the draft gives no reason
+    again = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert again["decision"] == stored["decision"]  # nothing was stored
+    assert _as("viewer1").get(f"{BASE}/items/M1-3/dossier?versions=9").json()["detail"] == "Unknown version 9"
+    assert _as("viewer1").get(f"{BASE}/items/M1-3/dossier?versions=0&versions=1&versions=2&versions=3&versions=4&versions=5&versions=6").status_code == 422
+    for n, (provider, status, recommendation, item) in enumerate(
+        (("iss", "accepted", "against", "M1-3"), ("glass", "accepted", None, "M1-3"), ("iss", "quarantined", "for", "M1-3"), ("iss", "accepted", "for", "M1-4"))
+    ):
+        sql(db, "INSERT INTO vote_provider_recommendations (file, line, provider, recommendation, item_id, status) VALUES (:f, :l, :p, :r, :i, :s)",
+            f=f"{provider}/recs.csv", l=n, p=provider, r=recommendation, i=item, s=status)  # fmt: skip
+    providers = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()["providers"]
+    assert providers == [
+        {"provider": "glass", "recommendation": None, "file": "glass/recs.csv"},
+        {"provider": "iss", "recommendation": "against", "file": "iss/recs.csv"},
+    ]  # the quarantined row and the row of another item are left out
+    sql(db, "DELETE FROM vote_provider_recommendations")
+    sql(db, "INSERT INTO vote_npx_rows (file, line, status, reason, decision_id) VALUES ('npx.csv', 1, 'quarantined', 'duplicate_row', 'D3')")
+    sql(db, "INSERT INTO vote_decisions (decision_id, source, item_id, vote) VALUES ('D3b', 'test', 'M1-3', 'for')")
+    again = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert [v["vote"] for v in again["votes"]] == ["for"]  # D3 (against) was quarantined on import
+    sql(db, "DELETE FROM vote_npx_rows; DELETE FROM vote_decisions WHERE decision_id = 'D3b'")

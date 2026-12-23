@@ -746,6 +746,17 @@
       "type": "string",
       "title": "Key"
      },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
      "value": {
       "anyOf": [
        {
@@ -847,6 +858,24 @@
       "title": "Filters",
       "default": {}
      },
+     "top_n": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top N"
+     },
+     "include_names": {
+      "type": "boolean",
+      "title": "Include Names",
+      "default": false
+     },
      "as_of": {
       "anyOf": [
        {
@@ -933,6 +962,58 @@
        }
       ],
       "title": "Groups"
+     },
+     "group_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group Count"
+     },
+     "top_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top Value"
+     },
+     "metric_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metric Name"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "portfolio_names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Portfolio Names",
+      "default": []
      },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
@@ -1978,9 +2059,31 @@
       "type": "string",
       "title": "Company Id"
      },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
      "field_id": {
       "type": "string",
       "title": "Field Id"
+     },
+     "field_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Name"
      },
      "stored_field_id": {
       "type": "string",
@@ -3421,6 +3524,11 @@
      "include_citations": {
       "type": "boolean",
       "title": "Include Citations",
+      "default": false
+     },
+     "include_names": {
+      "type": "boolean",
+      "title": "Include Names",
       "default": false
      },
      "limit": {

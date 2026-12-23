@@ -12,6 +12,7 @@ from pypdf import PdfReader
 from arp.checks.numeric import candidates, parse_number
 from arp.config import get_settings
 from arp.core.pdf_text import page_text
+from arp.core.whole_numbers import spaced_thousands
 from arp.grounding import ground_citations
 from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.transition_data.rule_book import FactDef
@@ -82,8 +83,8 @@ def _grounded(pages: list[str], quote: str) -> Citation | None:
     return grounded if grounded.grounded else None
 
 
-def _states(text: str, number: float) -> bool:
-    return any(math.isclose(abs(number), abs(n), rel_tol=1e-9) for n in candidates(text))
+def _states(numbers: list[float], number: float) -> bool:
+    return any(math.isclose(abs(number), abs(n), rel_tol=1e-9) for n in numbers)
 
 
 def check_fact(
@@ -110,7 +111,7 @@ def check_fact(
         raise FactRefused(422, f"Unit not convertible: {unit}")
     if not quote.strip():
         raise FactRefused(422, "A quote is required.")
-    if numeric and not _states(quote, parsed):
+    if numeric and not _states(candidates(quote) + candidates(quote, False), parsed):
         raise FactRefused(422, "Number not in quote.")
     if upload is None or pdf is None:
         return CheckedFact(parsed, page, False)
@@ -121,6 +122,6 @@ def check_fact(
     found = _grounded(pages, quote)
     if found is None:
         raise FactRefused(422, "Quote not found in the uploaded document.")
-    if numeric and not _states(found.span_text, parsed):  # typed "100 114" is one number, the document's "100  114" two
+    if numeric and not _states(candidates(found.span_text, spaced_thousands("\n".join(pages))), parsed):
         raise FactRefused(422, "Number not in quote.")
     return CheckedFact(parsed, found.page, True, pages)
