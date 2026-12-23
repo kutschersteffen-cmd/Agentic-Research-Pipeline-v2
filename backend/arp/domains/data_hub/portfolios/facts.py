@@ -54,6 +54,7 @@ class PortfolioPosition(BaseModel):
     intensity: float | None = None
     financed_12: float | None = None
     financed_3: float | None = None
+    simulated: bool = False  # one of its facts is simulated
 
 
 class PortfolioPositions(BaseModel):
@@ -230,7 +231,7 @@ def _merge(parts: list[tuple[float, dict[str, Fact]]]) -> dict[str, Fact]:
     return merged
 
 
-def _company_position(key: str, lines: list[HeldLine], book: FactBook, as_of: str | None) -> tuple[PortfolioPosition, bool]:
+def _company_position(key: str, lines: list[HeldLine], book: FactBook, as_of: str | None) -> PortfolioPosition:
     by_universe_key: dict[str | None, list[HeldLine]] = defaultdict(list)
     for line in lines:
         by_universe_key[line.universe_key].append(line)
@@ -238,13 +239,12 @@ def _company_position(key: str, lines: list[HeldLine], book: FactBook, as_of: st
     parts.sort(key=lambda part: (-part[0], part[1].universe_key or ""))
     facts = _merge([(value, book.of(line.universe_key, as_of)) for value, line in parts])
     largest = parts[0][1]
-    position = PortfolioPosition(
+    return PortfolioPosition(
         key=key, company_id=largest.company_id, universe_keys=[line.universe_key for _, line in parts if line.universe_key],
         name=largest.name, sector=sector_name(largest.sector),
         country=country_name(largest.country), region=region_of(largest.country), market_value_eur=_value(lines),
-        **{name: fact.value for name, fact in facts.items()},
+        simulated=any(fact.simulated for fact in facts.values()), **{name: fact.value for name, fact in facts.items()},
     )  # fmt: skip
-    return position, any(fact.simulated for fact in facts.values())
 
 
 def _cash_position(lines: list[HeldLine]) -> PortfolioPosition:
@@ -259,9 +259,8 @@ def positions_of(lines: list[HeldLine], book: FactBook, as_of: str | None) -> tu
     for line in lines:
         by_key[_position_key(line)].append(line)
     cash = by_key.pop(CASH_KEY, None)
-    companies = [_company_position(key, same, book, as_of) for key, same in by_key.items()]
-    positions = [position for position, _ in companies] + ([_cash_position(cash)] if cash else [])
-    return sorted(positions, key=lambda p: (-p.market_value_eur, p.name, p.key)), any(simulated for _, simulated in companies)
+    positions = [_company_position(key, same, book, as_of) for key, same in by_key.items()] + ([_cash_position(cash)] if cash else [])
+    return sorted(positions, key=lambda p: (-p.market_value_eur, p.name, p.key)), any(p.simulated for p in positions)
 
 
 # --- portfolios ---

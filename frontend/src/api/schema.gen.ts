@@ -23598,6 +23598,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Tobacco */
             tobacco?: number | null;
             /** Transition Grade */

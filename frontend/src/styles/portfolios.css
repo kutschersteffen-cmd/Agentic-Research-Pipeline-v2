@@ -57,6 +57,7 @@
 @container (max-width: 860px) { .page.pf-page .pf-compared dd:not(.pf-distance) { font-size: 13px; } }
 @media (max-width: 720px) { .page.pf-page .pf-compared { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); grid-auto-flow: row; gap: 12px; } }
 .pf-legend { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .pf-legend { white-space: normal; } }
 .page.pf-page .pf-compared > div { display: block; }
 .page.pf-page .pf-compared dt { width: 0; min-width: 100%; letter-spacing: normal; }
 .pf-page .pf-compared ~ p.muted { margin: 6px 0 0; }

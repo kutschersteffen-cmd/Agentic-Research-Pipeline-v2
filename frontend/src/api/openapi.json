@@ -31813,6 +31813,11 @@
       "title": "Sector",
       "type": "string"
      },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
+     },
      "tobacco": {
       "anyOf": [
        {
