@@ -55,7 +55,7 @@
 .scr-page.st-meridian .pd-page :is(.pd-side h2, .pd-main h3) { margin-bottom: 2px; }
 .scr-page.st-meridian .pd-page .pd-part h3:not(:first-child) { margin: 18px 0 8px; font-size: 15px; }
 /* The agenda scrolls with its column: the search stays at the top, the column keeps its height while someone types. */
-.pd-side:has(.list-search) { height: calc(100vh - 90px); }
+.pd-side:has(.list-search) { height: calc(100vh - 90px); scroll-padding-top: 62px; }
 .pd-side .list-search { position: sticky; top: 0; z-index: 1; flex-wrap: wrap; gap: 0 8px; padding-bottom: 4px; background: var(--arp-ground); }
 #main .pd-side .list-search input { flex: 1 0 100%; margin-bottom: 2px; outline-offset: -2px; }
 .pd-side .list-search span { min-height: 20px; line-height: 20px; }
@@ -140,7 +140,7 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 @container (max-width: 620px) {
   .pd-cols, .pd-form { grid-template-columns: minmax(0, 1fr); }
   .pd-side, .pd-side:has(.list-search) { position: static; height: auto; max-height: none; }
-  @media (min-width: 760px) { .pd-side, .pd-side:has(.list-search) { max-height: 420px; } } /* a narrow column on a wide screen, not a phone */
+  @media (min-width: 760px) { .pd-side { max-height: 420px; } .pd-side:has(.list-search) { height: 420px; max-height: none; } } /* a narrow column on a wide screen, not a phone */
   .pd-blind { margin-left: 0; }
   .pd-big, .pd-limits { min-width: 720px; }
   .pd-bars > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }

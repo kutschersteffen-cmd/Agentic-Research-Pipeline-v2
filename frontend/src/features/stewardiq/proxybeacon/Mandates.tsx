@@ -13,8 +13,10 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
   const summary = useQuery({ queryKey: voteKeys.splitSummary, queryFn: votesApi.splitSummary });
   const list = mandates.data ?? [];
   const rules = useQueries({ queries: list.map((m) => ({ queryKey: voteKeys.rules(m.mandate_id), queryFn: () => votesApi.votingRules(m.mandate_id) })) });
-  const { shown, search } = useListSearch(list.map((m, n) => ({ ...m, rules: rules[n]?.data ?? [] })), (m) => m.label, "Search mandates");
   const [adding, setAdding] = useState<string | null>(null);
+  const withRules = list.map((m, n) => ({ ...m, rules: rules[n]?.data ?? [] }));
+  const { shown, search } = useListSearch(withRules, (m) => m.label, "Search mandates");
+  const rows = withRules.filter((m) => shown.includes(m) || m.mandate_id === adding); // a rule someone is typing stays, whatever the search says
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   const title = (id: string | null) => (id && titles.get(id)) || id || "";
@@ -29,7 +31,7 @@ export function Mandates({ positions, titles, meetingParam }: { positions: Posit
           <table className="pb-table pb-mandates">
             <thead><tr><th>Mandate</th><th>Voting rules</th><th>Split items</th><th /></tr></thead>
             <tbody>
-              {shown.map((m) => {
+              {rows.map((m) => {
                 const adopted = m.rules.filter((e) => e.decision === "adopt");
                 const pending = m.rules.filter((e) => e.decision === "pending");
                 return (
