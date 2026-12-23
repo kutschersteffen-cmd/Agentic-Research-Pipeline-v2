@@ -19,6 +19,10 @@ export interface SchemaRule {
 /** Names one rule within a schema. */
 export const ruleIdOf = (rule: Pick<SchemaRule, "field_id" | "key">) => `${rule.field_id}/${rule.key}`;
 
+/** Whether a broken rule only leaves a note at the value; only a formula rule can. */
+export const isNoteOnly = (rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]) =>
+  !!fields.find((f) => f.field_id === rule.field_id)?.rules?.some((r) => rule.key === `rule:${r.rule_id}` && r.kind === "formula" && r.if_broken === "note");
+
 /** The field types a rule can calculate with. */
 export const NUMERIC = ["number", "currency_amount", "percentage"];
 
@@ -56,7 +60,7 @@ function checksOf(field: FieldDefinition, name: (id: string) => string): [key: s
 export function schemaRules(fields: FieldDefinition[]): SchemaRule[] {
   const name = (id: string) => fields.find((f) => f.field_id === id)?.name ?? id;
   return fields.flatMap((field) => {
-    const typed = (field.rules ?? []).map((r): [string, string[], string] => [`rule:${r.rule_id}`, ruleInputs(r), ruleSentence(r, field.field_id, fields)]);
+    const typed = (field.rules ?? []).map((r): [string, string[], string] => [`rule:${r.rule_id}`, ruleInputs(r).filter((id) => id !== field.field_id), ruleSentence(r, field.field_id, fields)]);
     return [...checksOf(field, name), ...typed].map(([key, reads, sentence]) =>
       ({ key, field_id: field.field_id, sentence, reads, during: !!field.during_extraction?.includes(key) }));
   });
