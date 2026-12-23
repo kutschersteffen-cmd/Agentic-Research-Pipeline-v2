@@ -483,7 +483,7 @@ class RunStore:
         """`read_review_queue`, `read_decisions`, `read_cosigns` (and `read_results`, `read_restatements` and the `schema` input for `results_for`)
         of many runs in four statements at most, however many runs there are. Reads in its own transaction.
         A result is cut in SQL to what review items need of it (company, name, issuer key, held documents), never the
-        fields. `slim`: a queue row is cut to what decides an item's kind, state and risk (`item_key`, `kind`, `field_id`
+        fields. `slim`: a queue row is cut to what decides an item's kind, state, risk and place (`item_key`, `kind`, `field_id`, `entered_by`
         and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them): a count needs no payloads."""
         out = {r: ReviewRows([], [], [], [], [], []) for r in run_ids}
         if not run_ids:
@@ -492,7 +492,7 @@ class RunStore:
         if slim:
             flags = [(k, case((payload.has_key(k), literal_column("'true'::jsonb")))) for k in ("accepted", "field", "fields", "url")]
             payload = func.jsonb_strip_nulls(func.jsonb_build_object(
-                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], *[x for f in flags for x in f],
+                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], "entered_by", payload["entered_by"], *[x for f in flags for x in f],
             ))
         wanted = [(ReviewItem, payload, "queue"), (ReviewDecision, ReviewDecision.row, "decisions"),
                   (ReviewCosign, ReviewCosign.row, "cosigns")]
@@ -766,6 +766,13 @@ class RunStore:
         query = select(Run.run_id).where(Run.params["launch_key"].astext == launch_key).order_by(Run.created_at)
         with transaction(self.dsn) as s:
             return s.scalars(query).first()
+
+    def runs_decided_by(self, user_id: str) -> list[str]:
+        """The runs a person decided review items of, the one with their latest decision first."""
+        query = (select(ReviewDecision.run_id).where(ReviewDecision.row["user_id"].astext == user_id, ReviewDecision.review_item_id.is_not(None))
+                 .group_by(ReviewDecision.run_id).order_by(func.max(ReviewDecision.id).desc()))
+        with transaction(self.dsn) as s:
+            return list(s.scalars(query))
 
     def extraction_runs(self) -> list[RunManifest]:
         """Non-trial extraction runs, newest first."""

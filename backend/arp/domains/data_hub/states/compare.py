@@ -81,7 +81,7 @@ def _changed_positions(before: Snapshot | None, now: Snapshot, names: dict[str, 
     if before is now:
         return
     old, new = before.weights_by_key() if before else {}, now.weights_by_key()
-    for key in sorted({*old, *new}, key=lambda k: -abs(new.get(k, 0) - old.get(k, 0))):
+    for key in sorted({*old, *new}, key=lambda k: (-abs(new.get(k, 0) - old.get(k, 0)), names[k])):
         was, is_now = old.get(key), new.get(key)
         kind = "new" if was is None else "sold" if is_now is None else "changed"
         if kind == "changed" and round(abs((is_now or 0) - (was or 0)), 6) <= CHANGED:

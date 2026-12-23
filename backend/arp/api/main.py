@@ -62,6 +62,7 @@ from arp.api.routers import (
     extraction,
     holdings,
     identity,
+    inbox,
     outputs,
     overlap,
     plans,
@@ -279,6 +280,7 @@ app.include_router(calibration.router, dependencies=[Depends(authorize)])
 app.include_router(standard_reports.router, dependencies=[Depends(authorize)])  # before the builder's /{report_id} routes
 app.include_router(reporting.router, dependencies=[Depends(authorize)])
 app.include_router(review.router, dependencies=[Depends(authorize)])
+app.include_router(inbox.router, dependencies=[Depends(authorize)])
 app.include_router(waiting.router, dependencies=[Depends(authorize)])
 app.include_router(walkthrough.router, dependencies=[Depends(authorize)])
 app.include_router(publish.router, dependencies=[Depends(authorize)])
