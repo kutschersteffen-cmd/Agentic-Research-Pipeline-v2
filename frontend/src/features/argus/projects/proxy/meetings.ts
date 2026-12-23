@@ -59,7 +59,7 @@ export const STEPS: [key: keyof Meeting["steps"], label: string][] = [
 ];
 export const STEP_STATE: Record<Meeting["steps"]["filing"], string> = { done: "done", needs_you: "needs you", waiting: "waiting" };
 
-export type Stand = "released" | "ready" | "reasons" | "unread" | "facts" | "decide" | "empty";
+export type Stand = "released" | "ready" | "reasons" | "unread" | "apply" | "facts" | "decide" | "empty";
 
 /** What a meeting waits for next. */
 export function standOf(m: Meeting): Stand {
@@ -67,6 +67,7 @@ export function standOf(m: Meeting): Stand {
   if (m.items === 0) return "empty";
   if (m.open === 0) return m.reasons_missing > 0 ? "reasons" : "ready";
   if (m.steps.filing !== "done") return "unread";
+  if (m.not_evaluated > 0) return "apply";
   return m.facts_missing > 0 ? "facts" : "decide";
 }
 
@@ -79,6 +80,7 @@ export function standText(m: Meeting): string {
     case "ready": return "Ready to release";
     case "reasons": return `${count(m.reasons_missing, "reason")} missing`;
     case "unread": return "Filing not read yet";
+    case "apply": return "Guidelines not applied yet";
     case "facts": return `${count(m.facts_missing, "fact")} to decide`;
     case "decide": return `${count(m.open, "item")} to decide`;
   }

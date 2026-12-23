@@ -46,6 +46,7 @@ class ProjectMeeting(BaseModel):
     abstain: int
     open: int = Field(description="Items without a direction.")
     facts_missing: int = Field(description="Facts the rules lack for the open items; 0 until the filing is read.")
+    not_evaluated: int = Field(description="Items the active version of the guidelines was not applied to.")
     differs: int
     reasons_missing: int
     provider_received: bool
@@ -121,13 +122,13 @@ def list_project_meetings(
     """The meetings from today to `until` (default: 90 days ahead), or with `past` those of the last 365 days."""
     today = datetime.now(UTC).date()
     days = (today - BACK, today - timedelta(days=1)) if past else (today, until or today + AHEAD)
-    found = _run(settings, project_meetings.list_meetings, require_dsn(settings), _companies(), days, _policy(settings).content)
+    found = _run(settings, project_meetings.list_meetings, require_dsn(settings), _companies(), days, _policy(settings).version)
     return ProjectMeetings(meetings=found)
 
 
 @router.get("/meetings/{meeting_id}")
 def get_project_meeting(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> ProjectMeetingPage:
-    page = _run(settings, project_meetings.meeting_page, require_dsn(settings), _companies(), meeting_id, _policy(settings).content)
+    page = _run(settings, project_meetings.meeting_page, require_dsn(settings), _companies(), meeting_id, _policy(settings).version)
     return ProjectMeetingPage(**page)
 
 
@@ -144,14 +145,14 @@ def put_deviation_reason(meeting_id: str, item_id: str, body: DeviationReasonIn,
                          principal: Principal = Depends(require_role("analyst"))) -> dict:  # fmt: skip
     """Why ARP differs from the voting provider on an item."""
     _run(settings, project_meetings.meeting_of, _companies(), meeting_id)
-    return _run(settings, project_meetings.keep_reason, require_dsn(settings), meeting_id, item_id, body.reason, principal.user_id)
+    return _run(settings, project_meetings.keep_reason, require_dsn(settings), meeting_id, item_id, body.reason, _policy(settings).version, principal.user_id)
 
 
 @router.post("/meetings/{meeting_id}/release", response_model=FreezeResult)
 def release_meeting(meeting_id: str, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
     """Freeze the meeting's recommendations for Proxy Desk."""
     _run(settings, project_meetings.meeting_of, _companies(), meeting_id)
-    return _run(settings, project_meetings.release, require_dsn(settings), meeting_id, principal.user_id)
+    return _run(settings, project_meetings.release, require_dsn(settings), meeting_id, _policy(settings).version, principal.user_id)
 
 
 @router.get("/corrections", response_model=VoteCorrections)

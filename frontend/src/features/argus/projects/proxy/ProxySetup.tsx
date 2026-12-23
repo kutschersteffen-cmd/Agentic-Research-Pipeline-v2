@@ -51,10 +51,10 @@ export function ProviderPart({ disabled }: { disabled: boolean }) {
     <>
       {providers.isError && <p className="error-text" role="alert">The providers could not be loaded: {errorDetail(providers.error)}</p>}
       {providers.data && <p>{providers.data.length ? `Received from ${providers.data.join(", ")}.` : "No file yet. Until one arrives, the comparison shows “Not received”."}</p>}
-      <input ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1} disabled={disabled}
+      {!disabled && <><input ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1}
         onChange={(e) => { const file = e.target.files?.[0]; if (file) load.mutate(file); e.target.value = ""; }} />
-      <div className="row-actions"><button type="button" className="secondary" disabled={disabled || load.isPending} onClick={() => input.current?.click()}>{load.isPending ? "Loading…" : "Upload a file"}</button></div>
-      <p className="muted">CSV with the columns provider, isin, meeting_date, proposal_text and recommendation. It is stored at once, without Save.</p>
+      <div className="row-actions"><button type="button" className="secondary" disabled={load.isPending} onClick={() => input.current?.click()}>{load.isPending ? "Loading…" : "Upload a file"}</button></div>
+      <p className="muted">CSV with the columns provider, isin, meeting_date, proposal_text and recommendation. It is stored at once, without Save.</p></>}
       {load.isSuccess && <p role="status">{load.data}</p>}
       {load.isError && <p className="error-text" role="alert">{errorDetail(load.error)}</p>}
     </>

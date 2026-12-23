@@ -14,7 +14,7 @@ const P = "/api/argus/projects/proxy-usa";
 const PROJECT = { project_id: "proxy-usa", name: "Proxy USA", universe: ["c1"], document_kinds: [], settings: {}, setup: SETUP, schema_ref: null, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1 };
 
 const meeting = (over: Partial<Meeting> = {}): Meeting => ({
-  meeting_id: "m1", company: "Nucor", meeting_date: "2027-05-14T00:00:00Z", cutoff_at: "2027-05-11T00:00:00Z", items: 2, for: 1, against: 0, abstain: 0, open: 1, facts_missing: 1, differs: 0, reasons_missing: 0,
+  meeting_id: "m1", company: "Nucor", meeting_date: "2027-05-14T00:00:00Z", cutoff_at: "2027-05-11T00:00:00Z", items: 2, for: 1, against: 0, abstain: 0, open: 1, facts_missing: 1, differs: 0, reasons_missing: 0, not_evaluated: 0,
   provider_received: false, steps: { filing: "done", facts: "needs_you", recommendation: "waiting", compared: "waiting", released: "waiting" }, released_at: null, ...over,
 });
 const FACT = { fact_id: "f1", meeting_id: "m1", fact_key: "auditor_tenure_years", director_name: null, value_num: 37, value_bool: null, value_text: null, fiscal_period: null, document_id: "d1", page: 28, quote: "in such capacity since 1989", grounded: true, source: "sec", created_by: "arp", created_at: "2026-12-01T00:00:00Z", benchmark: null };
@@ -80,6 +80,7 @@ describe("where a meeting stands", () => {
     [{ released_at: "2027-05-08T14:20:00Z" }, "Released"],
     [{ steps: { ...meeting().steps, filing: "waiting" as const } }, "Filing not read yet"],
     [{ items: 0, open: 0 }, "No agenda yet"],
+    [{ facts_missing: 0, open: 2, not_evaluated: 2 }, "Guidelines not applied yet"],
   ])("%o reads %s", (over, text) => expect(standText(meeting(over))).toBe(text));
 });
 
@@ -144,6 +145,15 @@ describe("a meeting", () => {
     await waitFor(() => expect(sent(again, "POST", "/api/stewardship/voting/meetings/m1/reopen")).toEqual([{ reason: "The proxy team found an error." }]));
   });
 
+  it("after a new policy version it offers the guidelines instead of the release", async () => {
+    const outdated = line(1, "Ratify the auditor", "against", { direction: null, open: true });
+    outdated.item.recommendation = null;
+    const w = open("results/m1", { [`GET ${P}/meetings/m1`]: page([outdated], { facts_missing: 0, not_evaluated: 1 }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Apply the guidelines" }));
+    await waitFor(() => expect(sent(w, "POST", "/api/stewardship/voting/meetings/m1/evaluate")).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: "Release to Proxy Desk" })).toBeNull();
+  });
+
   it("the guidelines still run when the filing cannot be read", async () => {
     const unread = line(1, "Ratify the auditor", "refer");
     unread.item.recommendation = null;
@@ -181,6 +191,12 @@ describe("Setup and Calibration", () => {
     expect(within(guidelines).getByText("Board seats, this company included is above 5")).toBeTruthy();
     expect(within(guidelines).queryAllByRole("textbox")).toEqual([]);
     expect(within(screen.getByRole("region", { name: "Voting provider" })).getByRole("button", { name: "Upload a file" })).toBeTruthy();
+  });
+
+  it("a viewer sees the provider without the upload", async () => {
+    open("setup", { "GET /api/me": { user_id: "v1", role: "viewer", name: "Vic" }, "GET /api/stewardship/policies/voting_guidelines": policy([RULE]) });
+    const provider = await screen.findByRole("region", { name: "Voting provider" });
+    await waitFor(() => expect(within(provider).queryByRole("button", { name: "Upload a file" })).toBeNull());
   });
 
   it("says so when the version has no rules", async () => {

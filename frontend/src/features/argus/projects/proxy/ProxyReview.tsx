@@ -73,7 +73,7 @@ function FactPanel({ page, row, entry }: { page: MeetingPage; row: Missing; entr
       {canEdit && entry && <FactForm page={page} row={row} entry={entry} />}
       <section>
         <h3 className="aprj-sub">Not in the filing?</h3>
-        <ul className="pxu-plain">{row.items.map((l) => <li key={l.item.item_id}><a href={meetingHref(page.meeting_id, l.item.item_id)}>Decide item {l.item.item_number} by hand</a> <span className="muted">{itemName(l)}</span></li>)}</ul>
+        <ul className="pxu-plain">{row.items.map((l) => <li key={l.item.item_id}><a href={meetingHref(page.meeting_id, l.item.item_id)}>{canEdit ? `Decide item ${l.item.item_number} by hand` : `Item ${l.item.item_number}`}</a> <span className="muted">{itemName(l)}</span></li>)}</ul>
       </section>
     </div>
   );
@@ -103,7 +103,7 @@ function MissingFacts({ page }: { page: MeetingPage }) {
             {shown.map((r) => (
               <tr key={r.key} className="clickable-row" aria-current={r === row || undefined} {...activatable(() => { setPicked(r.key); showPanel(); })}>
                 <td className="pxu-wrap"><strong>{factName(r.fact.fact_key)}</strong></td><td className="pxu-wrap">{r.fact.director_name ?? "Company"}</td>
-                <td className="aprj-wide-only"><span data-need="true">Not stated</span></td><td>{itemsText(r)}</td>
+                <td className="aprj-wide-only"><span data-need="true">Not found</span></td><td>{itemsText(r)}</td>
               </tr>
             ))}
           </tbody>

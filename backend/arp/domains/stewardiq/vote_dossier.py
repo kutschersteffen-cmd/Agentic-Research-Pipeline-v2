@@ -8,6 +8,8 @@ from collections.abc import Callable
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
+import arp.domains.stewardiq.vote_context as vote_context
+import arp.domains.stewardiq.vote_store as vote_store
 from arp.db.postgres_models import (
     StwCompanyModel,
     StwEngagementModel,
@@ -19,7 +21,6 @@ from arp.db.postgres_models import (
     VoteProviderRecommendationModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq import vote_context, vote_store
 from arp.stewardship import voting, voting_rules
 from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 from arp.stewardship.voting_rules_check import leaves

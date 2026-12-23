@@ -26006,6 +26006,11 @@ export interface components {
             /** Meeting Id */
             meeting_id: string;
             /**
+             * Not Evaluated
+             * @description Items the active version of the guidelines was not applied to.
+             */
+            not_evaluated: number;
+            /**
              * Open
              * @description Items without a direction.
              */
@@ -26051,6 +26056,11 @@ export interface components {
             meeting_date: string | null;
             /** Meeting Id */
             meeting_id: string;
+            /**
+             * Not Evaluated
+             * @description Items the active version of the guidelines was not applied to.
+             */
+            not_evaluated: number;
             /**
              * Open
              * @description Items without a direction.

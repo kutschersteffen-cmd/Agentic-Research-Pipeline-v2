@@ -265,3 +265,44 @@ def test_only_corrections_at_the_projects_meetings(project):  # AC-64
         assert _as("analyst1").put(f"{BASE}/items/{item}/rating", json=body).status_code == 200
     found = _as("viewer1").get(f"{P}/corrections").json()["corrections"]
     assert [(c["item_id"], c["policy_direction"], c["direction"], c["reason"]) for c in found] == [(AUDITOR, "against", "abstain", "The tenure is explained.")]
+
+
+# --- After a new version of the guidelines ------------------------------------------------------------------------
+
+
+def activate_stricter(db):
+    """Version 2: a stock split is Against."""
+    content = policy()
+    content["rules"] = [{**r, "result": "against"} if r["rule_id"] == "default.other" else r for r in content["rules"]]
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO stw_policy_versions (policy_id, version, content, note, created_by) VALUES ('voting_guidelines', 2, :c, '', 'a')"), {"c": json.dumps(content)})
+        conn.execute(text("INSERT INTO stw_policy_activations (policy_id, version, approved_by) VALUES ('voting_guidelines', 2, 'b')"))
+
+
+def test_recommendations_of_an_older_policy_are_not_released(project):
+    add_fact()
+    assert meetings()[0]["open"] == 0
+    activate_stricter(project)
+    [m] = meetings()
+    assert (m["open"], m["not_evaluated"], m["steps"]["recommendation"]) == (2, 2, "needs_you")
+    assert refused(release()) == (409, "Decide every item first.")
+    evaluate()
+    assert (line(SPLIT)["direction"], meetings()[0]["not_evaluated"]) == ("against", 0)
+    assert release().status_code == 200
+
+
+def test_a_decision_by_hand_outlives_a_new_policy(project):
+    override(AUDITOR, "for")
+    activate_stricter(project)
+    assert (line(AUDITOR)["direction"], line(SPLIT)["direction"]) == ("for", None)
+
+
+def test_a_released_meeting_does_not_follow_a_new_policy(project):
+    add_fact()
+    assert release().status_code == 200
+    activate_stricter(project)
+    assert (line(SPLIT)["direction"], meetings()[0]["not_evaluated"]) == ("for", 0)
+
+
+def test_the_last_possible_day(project):
+    assert [m["meeting_id"] for m in meetings(until="9999-12-31")] == ["U1"]

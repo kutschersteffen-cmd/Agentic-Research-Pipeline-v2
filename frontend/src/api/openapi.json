@@ -37207,6 +37207,11 @@
       "title": "Meeting Id",
       "type": "string"
      },
+     "not_evaluated": {
+      "description": "Items the active version of the guidelines was not applied to.",
+      "title": "Not Evaluated",
+      "type": "integer"
+     },
      "open": {
       "description": "Items without a direction.",
       "title": "Open",
@@ -37247,6 +37252,7 @@
      "abstain",
      "open",
      "facts_missing",
+     "not_evaluated",
      "differs",
      "reasons_missing",
      "provider_received",
@@ -37340,6 +37346,11 @@
       "title": "Meeting Id",
       "type": "string"
      },
+     "not_evaluated": {
+      "description": "Items the active version of the guidelines was not applied to.",
+      "title": "Not Evaluated",
+      "type": "integer"
+     },
      "open": {
       "description": "Items without a direction.",
       "title": "Open",
@@ -37390,6 +37401,7 @@
      "abstain",
      "open",
      "facts_missing",
+     "not_evaluated",
      "differs",
      "reasons_missing",
      "provider_received",

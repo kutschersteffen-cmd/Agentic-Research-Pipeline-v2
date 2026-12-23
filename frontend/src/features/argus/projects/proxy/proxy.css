@@ -99,14 +99,14 @@
 }
 
 .pxu-directions {
-  grid-auto-flow: column;
-  justify-content: start;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px 18px;
 }
 
 .pxu-directions legend {
   float: left;
-  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .pxu-directions input {

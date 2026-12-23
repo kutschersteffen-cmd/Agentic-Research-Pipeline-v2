@@ -52,12 +52,11 @@ function NextAction({ page }: { page: MeetingPage }) {
   const release = useMutation({ mutationFn: () => meetingApi.release(id), onSettled: () => changed() });
   const stand = standOf(page);
   const failed = evaluate.error ?? read.error ?? release.error;
-  const unevaluated = stand !== "unread" && page.lines.some((l) => !l.item.recommendation);
   return (
     <>
       {stand === "unread" && <button type="button" className="primary-button" disabled={read.isPending} onClick={() => read.mutate()}>{read.isPending ? "Reading the filing…" : "Read the filing"}</button>}
-      {unevaluated && <button type="button" className="primary-button" disabled={evaluate.isPending} onClick={() => evaluate.mutate()}>Apply the guidelines</button>}
-      {stand === "facts" && !unevaluated && <a className="button-link primary-button" href={factsHref(id)}>Decide {count(page.facts_missing, "fact")}</a>}
+      {stand === "apply" && <button type="button" className="primary-button" disabled={evaluate.isPending} onClick={() => evaluate.mutate()}>Apply the guidelines</button>}
+      {stand === "facts" && <a className="button-link primary-button" href={factsHref(id)}>Decide {count(page.facts_missing, "fact")}</a>}
       {stand === "ready" && <button type="button" className="primary-button" disabled={release.isPending} onClick={() => release.mutate()}>Release to Proxy Desk</button>}
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
     </>
