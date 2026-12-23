@@ -27,7 +27,7 @@ export function Composer({ copy, mode, onMode, options, text, onText, maxLength,
 }) {
   return (
     <div className="ag-box">
-      <form aria-label="Chat box" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
+      <form aria-label="Chat box" data-box="chat" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
         <textarea
           id="agent-brief"
           ref={input}

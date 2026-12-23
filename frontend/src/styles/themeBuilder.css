@@ -25,10 +25,10 @@
 .tb-page button.tb-link { margin: 0; min-height: 24px; padding: 0; border: 0; background: none; color: var(--arp-teal); font-weight: 400; font-size: 14px; text-align: left; white-space: normal; }
 .tb-page button.tb-link:hover:not(:disabled) { background: none; filter: none; text-decoration: underline; }
 
-.tb-pill { display: inline-block; padding: 1px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-md); color: var(--arp-ink2); font-size: 12px; line-height: 18px; white-space: nowrap; }
-.tb-pill[data-tone="good"] { border-color: color-mix(in srgb, var(--arp-green) 40%, transparent); color: color-mix(in srgb, var(--arp-green) 75%, var(--arp-ink)); }
-.tb-pill[data-tone="warn"] { border-color: color-mix(in srgb, var(--arp-amber) 45%, transparent); color: color-mix(in srgb, var(--arp-amber) 80%, var(--arp-ink)); }
-.tb-pill[data-tone="bad"] { border-color: color-mix(in srgb, var(--arp-red) 45%, transparent); color: color-mix(in srgb, var(--arp-red) 80%, var(--arp-ink)); }
+.tb-pill { color: var(--arp-ink2); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.tb-pill[data-tone="good"] { color: color-mix(in srgb, var(--arp-green) 75%, var(--arp-ink)); }
+.tb-pill[data-tone="warn"] { color: color-mix(in srgb, var(--arp-amber) 80%, var(--arp-ink)); }
+.tb-pill[data-tone="bad"] { color: color-mix(in srgb, var(--arp-red) 80%, var(--arp-ink)); }
 
 /* A note is a line of the page between two hairlines, not a box. */
 .tb-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border: solid var(--arp-line); border-width: 1px 0; }
