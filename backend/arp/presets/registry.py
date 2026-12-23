@@ -10,6 +10,8 @@ from arp.presets.eu_taxonomy import SCHEMA_ID as EU_TAXONOMY_SCHEMA_ID
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.green import SCHEMA_ID as GREEN_SCHEMA_ID
 from arp.presets.green import build_green_schema
+from arp.presets.green_bond_report import SCHEMA_ID as GREEN_BOND_REPORT_SCHEMA_ID
+from arp.presets.green_bond_report import build_green_bond_report_schema
 from arp.presets.nature_numbers import SCHEMA_ID as NATURE_NUMBERS_SCHEMA_ID
 from arp.presets.nature_numbers import build_nature_numbers_schema
 from arp.presets.sector_kpis import SCHEMA_ID as SECTOR_KPIS_SCHEMA_ID
@@ -41,6 +43,7 @@ PRESETS: dict[str, Callable[[], DataPointSchema]] = {
     TRANSITION_NUMBERS_SCHEMA_ID: build_transition_numbers_schema,
     NATURE_NUMBERS_SCHEMA_ID: build_nature_numbers_schema,
     COMPANY_PROFILE_SCHEMA_ID: build_company_profile_schema,
+    GREEN_BOND_REPORT_SCHEMA_ID: build_green_bond_report_schema,
 }
 
 

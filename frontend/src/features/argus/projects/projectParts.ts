@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { Project, ProjectSummary } from "../../../types";
+import { greenBonds } from "./green-bonds";
 import type { SetupDraft } from "./setupDraft";
 
 /** What one project shows beyond the pages every project shares. A part left out keeps the shared page. */
@@ -21,7 +22,7 @@ export interface ProjectParts {
 }
 
 /** By project id, for the four projects ARP brings. */
-const PROJECT_PARTS: Record<string, ProjectParts> = {};
+const PROJECT_PARTS: Record<string, ProjectParts> = { "green-bonds": greenBonds };
 /** For a project a person added. */
 const ADDED: ProjectParts = {};
 

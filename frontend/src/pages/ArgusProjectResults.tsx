@@ -27,6 +27,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
   const sector = chosenAddon && !addon ? undefined : params.get("sector") || undefined;
   const go = (to: { addon?: string; sector?: string }) => {
     const query = new URLSearchParams();
+    if (params.has("view")) query.set("view", params.get("view")!); // a project with views of its own keeps the one it shows
     if (to.addon) query.set("addon", to.addon);
     if (to.sector) query.set("sector", to.sector);
     window.location.hash = `${projectHref(project.project_id, "results")}${query.size ? `?${query}` : ""}`;

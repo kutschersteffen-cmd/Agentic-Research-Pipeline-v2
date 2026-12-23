@@ -52,6 +52,8 @@ export type ProjectSummary = Served<S["ProjectSummary"]>;
 /** Where companies of a project come from: a portfolio or index, a theme of Theme Lab, or single companies. */
 export type ProjectSource = Project["setup"]["sources"][number];
 export type ProjectSetupPatch = S["SetupPatch"];
+export type Bond = Served<S["Bond"]>;
+export type HeldBond = Served<S["HeldBond"]>;
 export type SetupPreview = Served<S["SetupPreview"]>;
 export type ResolvedCompanies = Served<S["ResolvedCompanies"]>;
 export type RunPlan = Served<S["RunPlan"]>;

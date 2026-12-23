@@ -36,7 +36,7 @@ def _released() -> tuple:
 # --- the preset -------------------------------------------------------------------------------------------------------
 
 def test_the_preset_comes_after_the_six_existing_ones():
-    assert list(PRESETS)[6] == SCHEMA_ID and len(PRESETS) == 11
+    assert list(PRESETS)[6] == SCHEMA_ID and len(PRESETS) == 12
     assert len(IDS) == 151 and IDS[0] == "tp_h_scope1_emissions" and len(set(IDS)) == 151
     assert len(SECTORS) == 16
 

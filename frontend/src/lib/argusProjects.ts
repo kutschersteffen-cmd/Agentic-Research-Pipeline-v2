@@ -3,7 +3,7 @@ import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
-  ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, Project, ProjectMatrix,
+  ArgusProfileOverrides, ArgusProfileSettings, Bond, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, HeldBond, Project, ProjectMatrix,
   ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
 } from "../types";
 
@@ -88,6 +88,18 @@ export const projectApi = {
   takeSchema: (id: string, version: number, fields: string[]) =>
     typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project),
   matrix: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/matrix", { params: { path: { project_id: id }, query: { years: 5, addon } } }).then((r) => unwrap(r) as ProjectMatrix),
+  /** Stores a report of one of the project's companies; the next run reads it. */
+  uploadDocument: (id: string, companyId: string, kind: Project["document_kinds"][number], file: File) => {
+    const form = new FormData();
+    form.append("company_id", companyId);
+    form.append("doc_type", kind);
+    form.append("file", file);
+    return typedApi.POST("/api/argus/projects/{project_id}/documents", { ...at(id), body: { company_id: companyId, doc_type: kind, file: "" }, bodySerializer: () => form }).then((r) => unwrap(r));
+  },
+  bonds: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/bonds", at(id)).then((r) => unwrap(r).bonds as Bond[]),
+  bondsOnOffer: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/bonds/on-offer", at(id)).then((r) => unwrap(r).bonds as HeldBond[]),
+  acceptWithoutReport: (id: string, securityId: string, fiscalYear: number) =>
+    typedApi.PUT("/api/argus/projects/{project_id}/bonds/{security_id}/accepted", { params: { path: { project_id: id, security_id: securityId } }, body: { fiscal_year: fiscalYear } }).then((r) => unwrap(r) as Project),
   datasets: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/datasets", at(id)).then((r) => unwrap(r).datasets as DatasetInfo[]),
   createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r) as DatasetInfo),
   downloadDataset: (id: string, version: number) => downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/datasets/${version}.csv`, `${id}-dataset-${version}.csv`),
@@ -106,6 +118,7 @@ export const projectKeys = {
   decisions: (id: string) => ["argus", "projects", id, "decisions"] as const,
   compare: (id: string) => ["argus", "projects", id, "compare"] as const,
   matrix: (id: string, addon?: string) => ["argus", "projects", id, "matrix", addon ?? ""] as const,
+  bonds: (id: string) => ["argus", "projects", id, "bonds"] as const,
   datasets: (id: string) => ["argus", "projects", id, "datasets"] as const,
 };
 

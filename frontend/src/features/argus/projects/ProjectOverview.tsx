@@ -45,7 +45,7 @@ function GetStarted({ project, tested, ran }: { project: Project; tested: boolea
   );
 }
 
-function Figure({ label, value, href, need }: { label: string; value: string; href?: string; need?: boolean }) {
+export function Figure({ label, value, href, need }: { label: string; value: string; href?: string; need?: boolean }) {
   return (
     <div className="aprj-figure">
       <dt>{href ? <a href={href}>{label}</a> : label}</dt>
@@ -54,7 +54,7 @@ function Figure({ label, value, href, need }: { label: string; value: string; hr
   );
 }
 
-function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }) {
+export function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }) {
   return (
     <section aria-labelledby="aprj-newest">
       <h2 id="aprj-newest" className="aprj-sub">Newest runs</h2>
