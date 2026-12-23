@@ -92,7 +92,7 @@
 .pb-ruleform .pb-check-field { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .pb-ruleform textarea { min-height: 64px; width: 100%; }
 .pb-ruleform input, .pb-ruleform select { max-width: 100%; }
-.pb-cond-group { display: flex; flex-direction: column; gap: 8px; border-left: 2px solid var(--arp-line); padding-left: 10px; }
+.pb-cond-group { display: flex; flex-direction: column; gap: 8px; border-left: 1px solid var(--arp-line); padding-left: 10px; }
 .pb-cond-nested { margin-left: 8px; }
 .pb-cond-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pb-cond-row input[type="number"], .pb-cond-row input[type="text"] { width: 96px; }

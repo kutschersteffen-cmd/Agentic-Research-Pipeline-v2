@@ -22,14 +22,17 @@ import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 /** Pages that moved: their old addresses still open. */
 const MOVED: Record<string, string> = { settings: "setup", rules: "setup" };
 
+/** What a project without a run needs; its other pages are empty until then, so their links stay quiet. */
+const FIRST_TABS = ["", "setup"];
+
 /** The head of a project's pages: its name, then the links between its pages. Review says how many values wait for a person. */
-function ProjectHead({ project, tab, open, phone }: { project: Project; tab: string; open: number; phone: boolean }) {
+function ProjectHead({ project, tab, open, phone, started }: { project: Project; tab: string; open: number; phone: boolean; started: boolean }) {
   return (
     <>
       <ScreenHead title={project.name} />
       <nav className="aprj-tabs" aria-label={`${project.name} pages`}>
         {PROJECT_TABS.filter(([t]) => !phone || PHONE_TABS.includes(t)).map(([t, text]) => (
-          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined}>{text}{t === "review" && open > 0 && <span className="aprj-open"> {open}</span>}</a>
+          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined} data-later={!started && !FIRST_TABS.includes(t) ? "" : undefined}>{text}{t === "review" && open > 0 && <span className="aprj-open"> {open}</span>}</a>
         ))}
       </nav>
     </>
@@ -92,7 +95,8 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
     else if (moved) window.location.replace(projectHref(id, moved));
   }, [id, moved]);
   const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
-  const open = useQuery(projectsQuery).data?.find((p) => p.project_id === id)?.open_review ?? 0;
+  const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
+  const open = summary?.open_review ?? 0;
   const phone = useNarrow("(max-width: 599px)");
   const signedIn = !!useMe();
   const canEdit = useCanEdit();
@@ -109,7 +113,7 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   if (!p) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
   return (
     <section className="scr aprj" aria-label={p.name}>
-      <ProjectHead project={p} tab={tab} open={open} phone={phone} />
+      <ProjectHead project={p} tab={tab} open={open} phone={phone} started={summary === undefined || summary.runs > 0} />
       {signedIn && !canEdit && <p className="muted aprj-viewer">You can view this project.</p>}
       {phone && !PHONE_TABS.includes(tab)
         ? <p className="scr-empty">Open this page on a larger screen.</p>

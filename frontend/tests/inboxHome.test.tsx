@@ -587,7 +587,7 @@ describe("the keys of the Inbox (AC-56)", () => {
 
 describe("how the Inbox writes numbers and days", () => {
   it("counts in the unit of the task", () => {
-    expect([openText({ open: 1, unit: ["company", "companies"] }), openText({ open: 11, unit: ["company", "companies"] }), openText({ open: 1, unit: null })]).toEqual(["1 company", "11 companies", "1"]);
+    expect([openText({ open: 1, unit: ["company", "companies"] }), openText({ open: 11, unit: ["company", "companies"] }), openText({ open: 1, unit: null }), openText({ open: 1200, unit: null })]).toEqual(["1 company", "11 companies", "1", "1,200"]);
   });
   it("shows a due date as its day", () => {
     expect([dueText("2026-12-29"), dueText(null)]).toEqual(["29 Dec", ""]);

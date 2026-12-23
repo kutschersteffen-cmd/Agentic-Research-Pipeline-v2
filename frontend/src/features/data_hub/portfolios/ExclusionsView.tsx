@@ -28,7 +28,8 @@ export function ExclusionsView({ sides, simulation, inUse, onChange, onSave, chi
 }
 
 const volumeOf = (positions: Position[]) => positions.reduce((total, p) => total + p.market_value_eur, 0);
-const howMuch = (some: Position[], all: Position[]) => `${formatCount(some.length)} companies, ${formatSmallShare(volumeOf(some) / volumeOf(all))}`;
+const companies = (some: Position[]) => `${formatCount(some.length)} ${some.length === 1 ? "company" : "companies"}`;
+const howMuch = (some: Position[], all: Position[]) => `${companies(some)}, ${formatSmallShare(volumeOf(some) / volumeOf(all))}`;
 
 function Rules({ positions, inUse, onChange, onSave }: { positions: Position[]; inUse: RulesInUse; onChange: (inUse: RulesInUse) => void; onSave: () => void }) {
   const saved = useQuery(ruleSetsQuery).data ?? [];
@@ -135,7 +136,7 @@ function Effect({ sides, simulation: { out, after } }: { sides: Side[]; simulati
   const volume = volumeOf(positions);
   return (
     <section aria-labelledby="pf-effect">
-      <h2 id="pf-effect">{`${formatCount(out.length)} companies out, ${formatSmallShare(volumeOf(out) / volume)} of the portfolio`}</h2>
+      <h2 id="pf-effect">{`${companies(out)} out, ${formatSmallShare(volumeOf(out) / volume)} of the portfolio`}</h2>
       <div className="table-wrap">
         <table className="data-table pf-table pf-figures">
           <thead>

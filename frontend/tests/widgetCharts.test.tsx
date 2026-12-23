@@ -106,6 +106,12 @@ describe("widget charts", () => {
     expect(screen.getByText("Nothing to show.")).toBeTruthy();
   });
 
+  it("shows a donut of one part as its number and name, and keeps its tip", () => {
+    const { container } = render(<WidgetChart type="donut" figure={figure({ rows: [row("Europe", 80), row("Asia", 0)] })} />);
+    expect(texts(container)).toEqual(["100.0%", "Europe · 80%"]);
+    expect(tips(container)[0]).toContain("Europe");
+  });
+
   it("stacks one bar per compared portfolio, cut by the rows", () => {
     const { container } = render(<WidgetChart type="stacked" figure={twoFunds()} />);
     expect(tips(container)).toEqual(["Fund One, Utilities\n60% · 60.0%", "Fund One, Materials\n40% · 40.0%", "Fund Two, Utilities\n20% · 20.0%", "Fund Two, Materials\n80% · 80.0%"]);
