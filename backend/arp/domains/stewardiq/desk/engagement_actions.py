@@ -8,7 +8,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
@@ -172,6 +172,16 @@ class Editing:
         return [stored[r["objective_id"]] for r in rows if _is_active(r)]
 
 
+class _LockedCompany(NamedTuple):
+    """A registry company inside the lock of its engagement record."""
+
+    session: Session
+    company_uuid: str
+    company_id: str
+    name: str
+    sector: str | None
+
+
 class Desk:
     """The engagements a user changes."""
 
@@ -193,27 +203,47 @@ class Desk:
             yield engagement
 
     def start(self, body: StartIn) -> str:
-        company_uuid = str(body.company_uuid)
-        with transaction(self.store.dsn) as session:
-            known = _rows(session, "SELECT name, sector FROM companies WHERE id = :c", c=company_uuid)
-            if not known:
-                raise DeskError(404, f"Unknown company {company_uuid}")
-            company_id = stewardship_company_id(session, body.company_uuid)
-        with self.store.lock(company_id) as session:
-            if found := open_on_theme(session, company_uuid, body.theme_id):
-                raise AlreadyOpen(current_names(session)[body.theme_id], found)
-            _, issue = self.store.open_issue(
-                company_id, known[0]["name"], theme=THEMES[body.theme_id].name, source=TriggerSource.ANALYST_RAISED,
-                sector=known[0]["sector"], company_uuid=body.company_uuid)
-            engagement = Editing(self.store, session, issue.issue_id, self.by)
-            engagement.row.lead_engager = body.lead
-            engagement.set_details(theme_id=body.theme_id, purpose=body.purpose, question=body.question if body.purpose == "information" else None)
+        with self._company(str(body.company_uuid)) as company:
+            if found := open_on_theme(company.session, company.company_uuid, body.theme_id):
+                raise AlreadyOpen(current_names(company.session)[body.theme_id], found)
+            engagement = self._opened(company, body.theme_id, body.lead, purpose=body.purpose,
+                                      question=body.question if body.purpose == "information" else None)
             if body.purpose == "information":
                 engagement.log("started", "Information talk started", body.question)
             else:
                 _add_goal(engagement, body.goal, body.until, body.measured_by)
                 engagement.log("started", "Goal set", body.goal, f"Until {body.until}")
-        return issue.issue_id
+        return engagement.ids[1]
+
+    def open_or_start(self, company_uuid: str, theme_id: ThemeId, lead: str, why: str) -> tuple[str, str]:
+        """(company id, engagement id) of the open engagement on the theme. Without one it is started, with no goal yet."""
+        with self._company(company_uuid) as company:
+            found = open_on_theme(company.session, company_uuid, theme_id)
+            if found is None:
+                engagement = self._opened(company, theme_id, lead, purpose="change")
+                engagement.log("started", "Engagement started", why)
+                return engagement.ids
+            row = company.session.get(StwEngagementModel, found)
+            return row.company_id, row.engagement_id
+
+    @contextmanager
+    def _company(self, company_uuid: str) -> Iterator[_LockedCompany]:
+        with transaction(self.store.dsn) as session:
+            known = _rows(session, "SELECT name, sector FROM companies WHERE id = :c", c=company_uuid)
+            if not known:
+                raise DeskError(404, f"Unknown company {company_uuid}")
+            company_id = stewardship_company_id(session, uuid.UUID(company_uuid))
+        with self.store.lock(company_id) as session:
+            yield _LockedCompany(session, company_uuid, company_id, **known[0])
+
+    def _opened(self, company: _LockedCompany, theme_id: ThemeId, lead: str, **details: str | None) -> Editing:
+        _, issue = self.store.open_issue(
+            company.company_id, company.name, theme=THEMES[theme_id].name, source=TriggerSource.ANALYST_RAISED,
+            sector=company.sector, company_uuid=uuid.UUID(company.company_uuid))
+        engagement = Editing(self.store, company.session, issue.issue_id, self.by)
+        engagement.row.lead_engager = lead
+        engagement.set_details(theme_id=theme_id, **details)
+        return engagement
 
     def set_goal(self, engagement_id: str, body: GoalIn) -> None:
         with self.editing(engagement_id) as e:

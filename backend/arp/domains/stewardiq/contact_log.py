@@ -71,6 +71,7 @@ class ContactIn(BaseModel):
     place: OptionalText = None
     minutes: Annotated[int, Field(ge=1)] | None = None
     our_side: OptionalText = None
+    shared_id: OptionalText = None  # the same for one letter, call or meeting stored once per theme
 
 
 class EngagementClosed(ValueError):
@@ -123,7 +124,7 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
             date=day, summary=body.summary, logged_by=by, activity_type=activity_type,
             type=CorrespondenceType.OTHER if body.kind == "shareholder_meeting" else CorrespondenceType(body.kind))
         details = {
-            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side"}, exclude_none=True),
+            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side", "shared_id"}, exclude_none=True),
             "answered": body.answered or body.promise is not None,
             **({"step_before": steps[0], "step_after": steps[1]} if moved else {}),
         }

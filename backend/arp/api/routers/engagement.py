@@ -31,9 +31,11 @@ from arp.domains.stewardiq.agents.triggers import (
     run_trigger_screen,
     scan_for_stalled_issues,
 )
+from arp.domains.stewardiq.desk import legal_gate
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.schemas.common import CompanyRef
 from arp.schemas.engagement import Contact, EscalationStage, IssueSeverity, IssueStatus, TriggerSource
+from arp.stewardship.drafting import LEGAL_FIRST
 from arp.storage.postgres_engagement_store import PostgresEngagementStore as EngagementStore
 
 router = APIRouter(prefix="/api/engagement", tags=["engagement"])
@@ -307,6 +309,8 @@ def log_outreach_sent_endpoint(
     principal: Principal = Depends(current_user),
 ) -> dict:
     _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
+    if legal_gate.is_needed(store.dsn, issue_id):
+        raise HTTPException(409, LEGAL_FIRST)
     return log_outreach_sent(store, company_id, issue_id, req.summary, principal.name, req.doc_ref).model_dump(mode="json")
 
 

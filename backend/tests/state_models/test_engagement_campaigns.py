@@ -1,0 +1,179 @@
+"""Letters to many companies (spec engagement-desk C0 to C4): edits by three people, new facts, legal checks, readings, approvals,
+send-backs and sendings in any order. The real store runs on Postgres; the model keeps its own account of who wrote, what the
+reader saw and which words Legal read."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from hypothesis import settings
+from hypothesis import strategies as st
+from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule, run_state_machine_as_test
+
+from arp.domains.stewardiq.desk import campaign_actions as act
+from arp.domains.stewardiq.desk.campaign_sending import mark_sent, set_reply
+from arp.domains.stewardiq.desk.campaign_view import campaign_page
+from arp.domains.stewardiq.desk.campaigns import Actor
+from arp.domains.stewardiq.desk.engagement_actions import Desk
+from arp.domains.stewardiq.desk.expectations import ExpectationIn, Expectations, FactRule
+from arp.domains.stewardiq.desk.lists import Change, DeskError, EngagementLists, Entry, add, this_year
+from arp.storage.postgres_engagement_store import PostgresEngagementStore
+from tests.test_desk_standards import _fact
+from tests.test_stewardiq_war_room import _company, _sql, db, needs_pg  # noqa: F401
+
+# rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
+KNOWN_BROKEN: dict[str, str] = {}
+
+# The production files this model checks (from backend/) and the commit they were last read against.
+COVERS = (
+    "arp/domains/stewardiq/desk/campaigns.py", "arp/domains/stewardiq/desk/campaign_actions.py",
+    "arp/domains/stewardiq/desk/campaign_sending.py", "arp/domains/stewardiq/desk/campaign_text.py",
+)
+SYNC = "62bb1a88"
+
+ACTORS = {name: Actor(name, name, role, False, True) for name, role in (("a1", "analyst"), ("p1", "approver"), ("p2", "approver"))}
+WHO, APPROVERS = st.sampled_from(sorted(ACTORS)), st.sampled_from(["p1", "p2"])
+FIXED_STATES = ("in_review", "approved", "sent")
+TODAY = datetime.now(UTC).date()
+
+
+class CampaignMachine(RuleBasedStateMachine):
+    def __init__(self, dsn: str) -> None:
+        super().__init__()
+        self.dsn = dsn
+        _sql(dsn, "TRUNCATE companies, app_documents, stw_companies CASCADE")
+        self.us, self.de = _company(dsn, "US Co", isin="US0000000001"), _company(dsn, "German Co", isin="DE0000000001")
+        for company in (self.us, self.de):
+            _fact(dsn, company, 38)
+        rule = FactRule(fact="women_board", op="at_least", value=50)
+        Expectations(dsn).add(ExpectationIn(text="Half are women", theme_id="transition", objective="Publish a plan", rule=rule), "a1")
+        for version, company in enumerate((self.us, self.de)):
+            entry = Entry(company_uuid=company, themes=["transition"])
+            EngagementLists(dsn).change(this_year(), version, lambda lst, entry=entry: add(lst, entry, Change(by="a1", reason="R")))
+        self.id = self.desk("a1").start(act.NewCampaign(name="N", kind="themes", year=this_year()))
+        self.writers = {"a1"}
+        self.for_legal: str | None = None  # the letter to the US company as Legal read it
+        self.at_review: dict[str, str] = {}  # the letters when they were sent for reading
+        self.at_sending = None
+        self.now = self.page()
+
+    def desk(self, who: str) -> act.CampaignDesk:
+        return act.CampaignDesk(self.dsn, ACTORS[who])
+
+    def page(self):
+        return campaign_page(self.desk("a1").campaigns, self.id, ACTORS["a1"])
+
+    def texts(self, page) -> dict[str, str]:
+        return {letter.company_uuid: letter.text for letter in page.letters}
+
+    def do(self, action) -> bool:
+        """Runs `action`; True when it was stored. A refused one must leave everything as it was."""
+        before = self.now
+        try:
+            action()
+        except DeskError:
+            assert self.page() == before, "a refused action changed the letters"
+            return False
+        self.now = self.page()
+        if self.texts(self.now)[self.us] != self.texts(before)[self.us]:
+            self.for_legal = None
+        return True
+
+    @initialize()
+    def name_the_recipients(self):
+        letters = [act.LetterIn(company_uuid=c, recipient="Chair") for c in (self.us, self.de)]
+        self.edit("a1", letters=letters)
+
+    def edit(self, who: str, **changes) -> None:
+        before = self.now
+        body = act.EditCampaign(version=before.version, **changes)
+        if self.do(lambda: self.desk(who).edit(self.id, body)) and self.content(self.now) != self.content(before):
+            self.writers.add(who)
+
+    def content(self, page) -> tuple:
+        return page.common_text, [p.text for p in page.passages], [(c.recipient, c.left_out, c.own_text) for c in page.letters]
+
+    @rule(who=WHO, text=st.sampled_from(["Dear all,", "Dear {company},"]))
+    def write_the_common_text(self, who, text):
+        self.edit(who, common_text=text)
+
+    @rule(who=WHO, text=st.sampled_from(["We expect more.", ""]))
+    def write_the_passage(self, who, text):
+        self.edit(who, passages=[act.PassageIn(key="transition", text=text)])
+
+    @rule(who=WHO, to_us=st.booleans(), own_text=st.sampled_from([None, "One more thing."]))
+    def write_one_letter(self, who, to_us, own_text):
+        self.edit(who, letters=[act.LetterIn(company_uuid=self.us if to_us else self.de, own_text=own_text)])
+
+    @rule(who=WHO, left_out=st.booleans())
+    def leave_out_the_us_company(self, who, left_out):
+        self.edit(who, letters=[act.LetterIn(company_uuid=self.us, left_out=left_out)])
+
+    @rule(value=st.sampled_from([38, 45]))
+    def a_new_fact(self, value):
+        before = self.texts(self.now)
+        _sql(self.dsn, "UPDATE company_facts SET value = to_jsonb(CAST(:v AS int)), canonical_value = :v", v=value)
+        self.now = self.page()
+        fixed = self.now.state in FIXED_STATES
+        assert not fixed or self.texts(self.now) == before or "C0" in KNOWN_BROKEN, "C0: a new fact changed a letter the reader has"
+
+    @rule()
+    def legal_reads(self):
+        body = act.CompanyLegalCheck(version=self.now.version, company_uuid=self.us, checked_by="C", checked_on=TODAY, note="N")
+        if self.do(lambda: self.desk("a1").record_check(self.id, body)):
+            self.for_legal = self.texts(self.now)[self.us]
+
+    @rule(who=WHO)
+    def send_for_reading(self, who):
+        if self.do(lambda: self.desk(who).send_for_reading(self.id, self.now.version, None)):
+            self.at_review = self.texts(self.now)
+
+    @rule(who=APPROVERS)
+    def read_everything(self, who):
+        parts = ["common", "transition", *(c.company_uuid for c in self.now.letters if c.to_read)]
+        self.do(lambda: self.desk(who).read(self.id, act.ReadIn(version=self.now.version, parts=parts)))
+
+    @rule(who=WHO)
+    def approve(self, who):
+        if self.do(lambda: self.desk(who).approve(self.id, self.now.version)):
+            assert who not in self.writers or "C3" in KNOWN_BROKEN, f"C3: {who} wrote a text and approved it"
+            self.legal_was_asked("approved")
+
+    @rule(who=APPROVERS)
+    def send_back(self, who):
+        self.do(lambda: self.desk(who).send_back(self.id, act.SendBackIn(reason="R")))
+
+    @rule()
+    def mark_as_sent(self):
+        before = self.now.state
+        store = PostgresEngagementStore(self.dsn)
+        if self.do(lambda: mark_sent(self.desk("a1").campaigns, Desk(store, "a1"), self.id, TODAY)):
+            assert before == "approved" or "C2" in KNOWN_BROKEN, f"C2: letters that were {before} are sent"
+            self.legal_was_asked("sent")
+            self.at_sending = self.lasting(self.now)
+
+    @rule(to_us=st.booleans())
+    def address_not_valid(self, to_us):
+        self.do(lambda: set_reply(self.desk("a1").campaigns, self.id, self.us if to_us else self.de, "address_not_valid"))
+
+    def legal_was_asked(self, done: str) -> None:
+        us = next(c for c in self.now.letters if c.company_uuid == self.us)
+        assert us.left_out or self.for_legal == us.text or "C4" in KNOWN_BROKEN, f"C4: {done} without a check of these words"
+
+    def lasting(self, page) -> dict:
+        return page.model_dump(exclude={"version": True, "letters": {"__all__": {"reply", "replied_on"}}})
+
+    @invariant()
+    def c0_the_reader_keeps_what_was_sent_for_reading(self):
+        fixed = self.now.state in FIXED_STATES
+        assert not fixed or self.texts(self.now) == self.at_review or "C0" in KNOWN_BROKEN, "C0: a letter changed after `Send for reading`"
+
+    @invariant()
+    def c1_sent_letters_never_change(self):
+        same = self.at_sending is None or self.lasting(self.now) == self.at_sending
+        assert same or "C1" in KNOWN_BROKEN, "C1: a letter changed after it was sent"
+
+
+@needs_pg
+def test_engagement_campaigns(db):  # noqa: F811
+    run_state_machine_as_test(lambda: CampaignMachine(db), settings=settings.get_profile("state-models"))

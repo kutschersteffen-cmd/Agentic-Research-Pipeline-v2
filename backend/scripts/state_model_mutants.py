@@ -63,6 +63,9 @@ RFP_DETECT = "arp/rfp/detect.py"
 LIST_TEST, LISTS = "tests/state_models/test_engagement_list.py", "arp/domains/stewardiq/desk/lists.py"
 STEPS_TEST, CONTACT_LOG = "tests/state_models/test_engagement_steps.py", "arp/domains/stewardiq/contact_log.py"
 DESK_ACTIONS, DESK_RESULTS = "arp/domains/stewardiq/desk/engagement_actions.py", "arp/domains/stewardiq/desk/engagement_results.py"
+CAMPAIGN_TEST, LETTER_TEST = "tests/state_models/test_engagement_campaigns.py", "tests/state_models/test_engagement_letters.py"
+CAMPAIGNS, CAMPAIGN_ACTIONS = "arp/domains/stewardiq/desk/campaigns.py", "arp/domains/stewardiq/desk/campaign_actions.py"
+CAMPAIGN_SENDING, DRAFTING = "arp/domains/stewardiq/desk/campaign_sending.py", "arp/stewardship/drafting.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -217,6 +220,15 @@ BUGS: list[dict] = [
     {"id": "L2-1", "file": LISTS, "find": "    elif also:", "replace": "    elif False:", "test": LIST_TEST},
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L3-1", "file": LISTS, "find": "            if lst.version != version:", "replace": "            if False:", "test": LIST_TEST},
+    {"id": "C0-1", "file": CAMPAIGNS, "find": "self.campaign.letters[company].fixed or self._today[company]", "replace": "self._today.get(company) or self.campaign.letters[company].fixed", "test": CAMPAIGN_TEST},
+    {"id": "C0-2", "file": CAMPAIGN_ACTIONS, "find": "letter.fixed = letters.facts(company)", "replace": "_ = letters.facts(company)", "test": CAMPAIGN_TEST},
+    {"id": "C1-3", "file": CAMPAIGN_ACTIONS, "find": 'need_state(campaign, "draft", "in_review", "approved")', "replace": "pass", "test": CAMPAIGN_TEST},
+    {"id": "C2-4", "file": CAMPAIGN_SENDING, "find": 'need_state(campaign, "approved")', "replace": "pass", "test": CAMPAIGN_TEST},
+    {"id": "C3-1", "file": CAMPAIGN_ACTIONS, "find": "campaign.authors.append(self.actor.user_id)", "replace": "pass", "test": CAMPAIGN_TEST},
+    {"id": "C4-1", "file": CAMPAIGNS, "find": "check if check and check.of == self.words_for_legal(company) else None", "replace": "check", "test": CAMPAIGN_TEST},
+    {"id": "D1-1", "file": DRAFTING, "find": 'if text is not None or "subject" in given:', "replace": "if text is not None:", "test": LETTER_TEST},
+    {"id": "D1-2", "file": DRAFTING, "find": 'if needs_legal and not draft.get("legal_check"):', "replace": "if False:", "test": LETTER_TEST},
+    {"id": "D2-1", "file": DRAFTING, "find": 'raise ValueError("A sent draft cannot change")', "replace": "pass", "test": LETTER_TEST},
 ]
 # fmt: on
 
@@ -236,7 +248,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, THEMES_TEST, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST, LIST_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, THEMES_TEST, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST, LIST_TEST, CAMPAIGN_TEST, LETTER_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
