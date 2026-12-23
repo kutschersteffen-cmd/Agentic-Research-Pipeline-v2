@@ -19,7 +19,7 @@ const COLUMNS: Column<Row>[] = [
   { label: "Sector", text: (r) => r.sector ?? "–" },
   { label: "Identifiers", text: (r) => SCHEMES.filter((s) => r.identifiers.some((i) => i.scheme === s && !i.valid_to)).map(schemeName).join(", ") || "–" },
 ];
-export const companyHref = (companyId: string) => `#/securityMaster?tab=companies&company=${companyId}`;
+const companyHref = (companyId: string) => `#/securityMaster?tab=companies&company=${companyId}`;
 
 /** Every company: search, filter, export, create one. */
 export function AllCompanies({ onDone }: { onDone: Done }) {
