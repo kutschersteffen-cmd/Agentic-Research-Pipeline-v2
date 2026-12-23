@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import StwActivityModel
 from arp.db.session import transaction
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import ANSWERED_KINDS, STEP_OF_STAGE, _kind, find_engagement
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
@@ -100,6 +101,7 @@ class EngagementClosed(ValueError):
     """A closed engagement takes no new contact and no new objective."""
 
 
+ANSWERS_ADDED = "Answers added"
 _ACTIVITY_TYPE = {"shareholder_meeting": ActivityType.AGM_INTERVENTION}
 
 
@@ -134,7 +136,15 @@ def add_objective(store: PostgresEngagementStore, company_id: str, engagement_id
 
 
 def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
-    """Writes the contact, its promise, the next step and the new stage together or not at all."""
+    """Stores the contact, then the new version of the case study."""
+    contact_id = store_contact(store, company_id, body, by)
+    CaseStudies(store.dsn, store).after_change(body.engagement_id, body.title)
+    return contact_id
+
+
+def store_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
+    """Writes the contact, its promise, the next step and the new stage together or not at all. A caller that holds the
+    lock of the company keeps the version of the case study itself, once the lock is released."""
     engagement_id, day = body.engagement_id, body.date.isoformat()
     with store.lock(company_id):
         before = _open_issue(store, company_id, engagement_id).milestone_stage
@@ -191,4 +201,5 @@ def add_answers(store: PostgresEngagementStore, registry_id: UUID, contact_id: s
         moved = {"step_before": contact.get("step_before") or steps[0], "step_after": steps[1]} if steps[0] != steps[1] else {}
         store.set_contact(company_id, contact_id, {**contact, **moved, "points": points, "answered": True})
         if after != before:
-            store.set_milestone_stage(company_id, engagement_id, after, reason="Answers added")
+            store.set_milestone_stage(company_id, engagement_id, after, reason=ANSWERS_ADDED)
+    CaseStudies(store.dsn, store).after_change(engagement_id, ANSWERS_ADDED)

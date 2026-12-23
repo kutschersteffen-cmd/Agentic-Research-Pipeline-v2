@@ -7,6 +7,7 @@ import type { S } from "../../../types";
 import { logContact } from "../../data_hub/companies/api";
 import { useStewardshipPage } from "../../data_hub/companies/companyQueries";
 import { byNewestContact, contactPath, dated, KIND_WORDS, type Engagement } from "../../data_hub/companies/stewardshipPage";
+import { NewestVersion } from "../case_studies/NewestVersion";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
 import { countsText, KINDS_OF, logPath, stepAfter, withDay, type Group, type Kind } from "./contacts";
@@ -70,6 +71,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
           ...(form.nextStep.trim() ? [["Next step", withDay(form.nextStep, form.nextStepDue)] as [string, string]] : []),
           ...(planned && done && !form.nextStep.trim() ? [["Done", withDay(planned.text, planned.due ?? "")] as [string, string]] : []),
           ["Engagement list", countsText(kind, answered || !!form.promise.trim(), date)],
+          ["Case study", <NewestVersion engagementId={save.data.id} />],
         ]}
         links={[["Open engagement", engagementPath(save.data.id)], ["Log another contact", logPath({ company: company.id })], ["Back to Today", "#/stewardiq"]]} />
     );
