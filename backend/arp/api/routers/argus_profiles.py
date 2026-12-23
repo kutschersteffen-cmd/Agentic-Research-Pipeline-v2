@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from arp.api.auth import current_user, require_role
 from arp.api.deps import settings_dep
 from arp.argus.profiles import (
+    AppSettings,
     DefaultProfile,
     Profile,
     ProfileCreate,
@@ -16,11 +17,13 @@ from arp.argus.profiles import (
     ProfileStore,
     ProfileUpdate,
     TemplateList,
+    app_settings,
     templates,
 )
 from arp.argus_bench.profile_test import INTERRUPTED, ProfileTest, ProfileTestStore, ProfileTestView
 from arp.config import Settings
 from arp.db.session import require_dsn
+from arp.extraction.steps import MODES
 from arp.job_runtime.jobs import enqueue, settings_patch
 
 router = APIRouter(prefix="/api/argus/profiles", tags=["argus"])
@@ -37,6 +40,12 @@ def profile_test_store(settings: Settings = Depends(settings_dep)) -> ProfileTes
 @router.get("", dependencies=[Depends(current_user)])
 def list_profiles(store: ProfileStore = Depends(profile_store)) -> ProfileList:
     return ProfileList(profiles=store.list())
+
+
+@router.get("/app-settings", dependencies=[Depends(current_user)])
+def get_app_settings(settings: Settings = Depends(settings_dep)) -> dict[str, AppSettings]:
+    """Per mode: what a run uses for a key its profile leaves empty."""
+    return {mode: app_settings(settings, mode) for mode in MODES}
 
 
 @router.get("/templates", dependencies=[Depends(current_user)])

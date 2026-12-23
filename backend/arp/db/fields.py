@@ -7,7 +7,8 @@ from __future__ import annotations
 import re
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, select, text, tuple_
+from sqlalchemy import cast, delete, func, select, text, tuple_
+from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.orm import Session
 
 from arp.core.errors import ClientInputError
@@ -16,6 +17,7 @@ from arp.db.field_ensure import (
     ensure_extracted_field,  # noqa: F401  (re-exported)
     ensure_extracted_fields,
 )
+from arp.db.schema_versions import FIELD_LIFECYCLE, version_rows, with_field_versions
 from arp.db.session import transaction
 from arp.schemas.common import now_iso
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldQuality, FieldStatus
@@ -94,7 +96,6 @@ def retire_field(session: Session, field_id: str) -> None:
 
 
 _UNRELEASED = {"release_flag": False, "released_by": None, "released_at": None}
-_NOT_CONTENT = {"status", "version", "effective_from"}
 
 
 def _content(schema: DataPointSchema) -> dict:
@@ -103,16 +104,13 @@ def _content(schema: DataPointSchema) -> dict:
     content = {
         "name": schema.name,
         "description": schema.description,
-        "fields": [f.model_dump(mode="json", exclude=_NOT_CONTENT) for f in schema.fields],
+        "fields": [f.model_dump(mode="json", exclude=FIELD_LIFECYCLE) for f in schema.fields],
     }
     if schema.default_applicability is not None:
         content["default_applicability"] = schema.default_applicability.model_dump(mode="json")
     if schema.object_types:
         content["object_types"] = [t.model_dump(mode="json") for t in schema.object_types]
     return content
-
-
-_LIFECYCLE = ("status", "effective_from", "version")
 
 
 def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
@@ -128,8 +126,8 @@ def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
         kept = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
         same = (
             (row.name, row.data_type, row.unit) == (f.name, str(f.data_type.value), f.unit)
-            and {k: v for k, v in inc.items() if k not in _LIFECYCLE}
-            == {k: v for k, v in kept.items() if k not in _LIFECYCLE}
+            and {k: v for k, v in inc.items() if k not in FIELD_LIFECYCLE}
+            == {k: v for k, v in kept.items() if k not in FIELD_LIFECYCLE}
             and (not f.effective_from or f.effective_from == row.effective_from.isoformat())
         )
         if not same:
@@ -138,9 +136,23 @@ def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
             )
 
 
+def _used_by_a_run(s: Session, schema: DataPointSchema) -> bool:
+    ref = f"{schema.schema_id}:v{schema.version}"
+    return s.scalar(select(m.Run.run_id).where(m.Run.params["schema_version"].astext == ref).limit(1)) is not None
+
+
+def _highest_versions(s: Session, schema: DataPointSchema) -> dict[str, tuple[int, int]]:
+    """The highest stored and the highest released version (0: none) of each field id of `schema` that is stored."""
+    version = m.FieldDefinition.version
+    rows = s.execute(select(m.FieldDefinition.field_id, func.max(version), func.max(version).filter(m.FieldDefinition.released_at.is_not(None)))
+                     .where(m.FieldDefinition.field_id.in_([f.field_id for f in schema.fields])).group_by(m.FieldDefinition.field_id))
+    return {field_id: (stored, released or 0) for field_id, stored, released in rows}
+
+
 class SchemaRegistry:
     """Versioned DataPointSchemas in `data_schemas` (full dump in `body`), their fields registered in
-    `fields`/`field_definitions`. A version's content is never rewritten; `release` only flips status flags."""
+    `fields`/`field_definitions`. `release` only flips status flags; only `save_draft` rewrites a version's content, and only
+    of a draft no run has used."""
 
     def __init__(self, dsn: str | None = None) -> None:
         self.dsn = dsn
@@ -217,17 +229,18 @@ class SchemaRegistry:
             ]
 
     def overview(self) -> list[dict]:
-        """One row per schema id: its name, field count and version of the latest version, and the latest released version."""
+        """One row per schema id: its name, field count, field names and version of the latest version, and the latest
+        released version."""
         with transaction(self.dsn) as s:
             rows = s.execute(
                 select(m.DataSchema.schema_id, m.DataSchema.version, m.DataSchema.name, m.DataSchema.release_flag,
-                       func.jsonb_array_length(m.DataSchema.body["fields"]))
+                       func.jsonb_path_query_array(m.DataSchema.body, cast("$.fields[*].name", JSONPATH)))
                 .where(m.DataSchema.body.is_not(None)).order_by(m.DataSchema.schema_id, m.DataSchema.version)
             ).all()
         by_id: dict[str, dict] = {}
-        for schema_id, version, name, released, field_count in rows:  # ascending: the last row of an id is its latest
+        for schema_id, version, name, released, field_names in rows:  # ascending: the last row of an id is its latest
             row = by_id.setdefault(schema_id, {"schema_id": schema_id, "latest_released_version": None})
-            row.update(name=name, latest_version=version, field_count=field_count)
+            row.update(name=name, latest_version=version, field_count=len(field_names), field_names=field_names)
             if released:
                 row["latest_released_version"] = version
         return list(by_id.values())
@@ -239,13 +252,15 @@ class SchemaRegistry:
         sets it. A field `status` sent by the caller is stored as-is: the
         run gate also needs the schema's release_flag, which a save can
         never set, so a client-claimed "released" field opens nothing.
+        `base_version` is the version the content was made from, 0 for a
+        schema that must not exist yet; any other stored version refuses the save.
         """
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             try:
                 latest = DataPointSchema.model_validate(self._row(s, schema.schema_id, None).body)
             except KeyError:
-                if base_version is not None:
+                if base_version:
                     raise SchemaVersionConflict("This schema was removed. Reload the workbench.") from None
                 _check_released_rows(s, schema)
                 first = schema.model_copy(update={"version": 1, **_UNRELEASED})
@@ -254,6 +269,8 @@ class SchemaRegistry:
             if base_version is not None and latest.version != base_version:
                 if _content(schema) == _content(latest):
                     return latest
+                if base_version == 0:
+                    raise SchemaVersionConflict(f"A schema with id {schema.schema_id} exists. Choose another name.")
                 raise SchemaVersionConflict(f"{latest.name} now has version {latest.version}. Reload before saving.")
             _check_released_rows(s, schema)
             old = {f.field_id: f for f in latest.fields}
@@ -261,7 +278,7 @@ class SchemaRegistry:
                 prev = old.get(f.field_id)
                 if (
                     prev is not None and prev.status == FieldStatus.RELEASED
-                    and prev.model_dump(exclude=_NOT_CONTENT) != f.model_dump(exclude=_NOT_CONTENT)
+                    and prev.model_dump(exclude=FIELD_LIFECYCLE) != f.model_dump(exclude=FIELD_LIFECYCLE)
                     and f.version <= prev.version
                 ):
                     raise FieldVersionError(
@@ -273,6 +290,45 @@ class SchemaRegistry:
             new = schema.model_copy(update={"version": latest.version + 1, **_UNRELEASED})
             self._write(s, new)
             return new
+
+    def versions(self, schema_id: str) -> list[dict]:
+        """Every version of the schema with what it changed (`version_rows`), newest first."""
+        with transaction(self.dsn) as s:
+            bodies = s.scalars(select(m.DataSchema.body).where(m.DataSchema.schema_id == schema_id, m.DataSchema.body.is_not(None))
+                               .order_by(m.DataSchema.version)).all()
+        if not bodies:
+            raise KeyError(schema_id)
+        return version_rows([DataPointSchema.model_validate(b) for b in bodies])
+
+    def save_draft(self, base: DataPointSchema, draft: DataPointSchema) -> DataPointSchema:
+        """Stores `draft` as the schema's content. `base` is the latest version as the editor loaded it: when the stored one
+        differs, nothing is saved. A draft no run has used is replaced and keeps its number; anything else gets the next
+        version. The field versions are set here, whatever the caller sent."""
+        with transaction(self.dsn) as s:
+            s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
+            latest = DataPointSchema.model_validate(self._row(s, draft.schema_id, None).body)
+            if _content(draft) == _content(latest):
+                return latest
+            if base.version != latest.version or _content(base) != _content(latest):
+                raise SchemaVersionConflict(f"{latest.name} was changed since you opened it. Reload before saving.")
+            replace = not latest.release_flag and not _used_by_a_run(s, latest)
+            if replace:
+                previous = self._before(s, latest)
+                s.execute(delete(m.DataSchemaField).where(  # `_write` links the fields the new content has
+                    m.DataSchemaField.schema_id == latest.schema_id, m.DataSchemaField.schema_version == latest.version))
+            else:
+                previous = latest
+            numbered = with_field_versions(draft, previous, latest, _highest_versions(s, draft))
+            saved = numbered.model_copy(update={"version": latest.version + (not replace), "created_at": latest.created_at, **_UNRELEASED})
+            _check_released_rows(s, saved)
+            self._write(s, saved)
+            return saved
+
+    def _before(self, s: Session, schema: DataPointSchema) -> DataPointSchema | None:
+        """The stored version just below `schema`, None for a first version."""
+        body = s.scalar(select(m.DataSchema.body).where(m.DataSchema.schema_id == schema.schema_id, m.DataSchema.version < schema.version)
+                        .order_by(m.DataSchema.version.desc()).limit(1))
+        return DataPointSchema.model_validate(body) if body else None
 
     def release_builtin(self, built: DataPointSchema, released_by: str) -> tuple[DataPointSchema, bool]:
         """Saves and releases a schema the code ships, unless its content equals the latest released version.

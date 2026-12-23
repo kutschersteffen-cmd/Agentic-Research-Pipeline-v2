@@ -47,7 +47,8 @@ class AlertRule(BaseModel):
     """A configurable limit the monitoring evaluator checks on every pass.
     `field_id` is required for field_threshold/portfolio_aggregate_threshold
     (a climate field_id, e.g. climate_carbon_intensity) and ignored for
-    concentration_threshold. `company_ids`/`portfolio_ids` scope which
+    concentration_threshold. A portfolio_aggregate_threshold also takes
+    financed_emissions_tco2e, the portfolio's Scope 1 + 2 financed emissions. `company_ids`/`portfolio_ids` scope which
     companies/portfolios the rule applies to; empty means "every company
     with holdings" / "every portfolio" respectively.
     """

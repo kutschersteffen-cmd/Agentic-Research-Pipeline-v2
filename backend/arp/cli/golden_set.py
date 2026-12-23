@@ -784,7 +784,8 @@ def golden_set_theme(
                                               taxonomy.theme, registry=registry, llm=llm, verifier_llm=verifier,
                                               settings=settings)
                 matches = result.matches
-                no_evidence = [m.advocate is not None and m.advocate.stance == "No evidence found" for m in matches]
+                no_evidence = [m.evidence_status == "no_search_word"
+                               or (m.advocate is not None and m.advocate.stance == "No evidence found") for m in matches]
                 assessed = not all(n and m.verdict == MatchVerdict.UNCERTAIN for n, m in zip(no_evidence, matches, strict=True))
                 adjudicated = [m for n, m in zip(no_evidence, matches, strict=True) if m.advocate is not None and not n]
                 deciding = max(adjudicated, key=lambda m: (m.verdict == MatchVerdict.INCLUDE, m.confidence), default=None)
