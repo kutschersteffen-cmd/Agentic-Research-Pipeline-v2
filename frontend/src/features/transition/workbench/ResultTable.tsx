@@ -13,7 +13,7 @@ export function ResultTable({ label, first, companies, rows, chosen, onChoose }:
     <div className="wb-scroll swb-fields swb-results" style={{ "--companies": companies.length } as CSSProperties}>
       <table className="plain-table" aria-label={label}>
         <thead>
-          <tr><th scope="col">{first}</th>{withApplies && <th scope="col" className="swb-when">Applies</th>}{companies.map((c) => <th key={c.company_id} scope="col" title={c.name}>{c.name}</th>)}</tr>
+          <tr><th scope="col">{first}</th>{withApplies && <th scope="col" className="swb-when">Applies</th>}{companies.map((c) => <th key={c.company_id} scope="col">{c.name}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r, row) => (
