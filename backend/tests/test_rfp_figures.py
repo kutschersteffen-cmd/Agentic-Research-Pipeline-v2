@@ -268,9 +268,9 @@ def test_ac_70_a_rewrite_brings_todays_figures_and_the_turn_logs_the_old_ones_fo
     import asyncio
     from datetime import date as _date
 
+    from arp.db import models as m
     from arp.refine import turns
     from arp.refine.rfp_ops import apply_rfp_ops
-    from arp.db import models as m
 
     _seed(pg), _target(pg)
     q = one_question(env, Q_ENG, DraftOut(answer=D_ENG))

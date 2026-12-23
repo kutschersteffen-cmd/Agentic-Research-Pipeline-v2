@@ -6,6 +6,7 @@ auto-fill again in any order."""
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import re
 from datetime import date
 
@@ -294,10 +295,8 @@ class FigureAnswerMachine(RuleBasedStateMachine):
                     for e in s.scalars(select(m.RfpLibraryEntry).order_by(m.RfpLibraryEntry.id))]
 
     def after(self, action) -> None:
-        try:
+        with contextlib.suppress(HTTPException):  # refused: nothing changed
             action()
-        except HTTPException:
-            pass  # refused: nothing changed
         assert self.entries() == self.library, "F5: an answer with a figure changed the library"
 
     @rule(text=st.sampled_from([FIG_ANSWER, "Our own words."]), who=st.sampled_from([ALICE, BOB, CAROL]))
