@@ -1,6 +1,6 @@
 // The rules of the company page's Stewardship tab (spec company-page, slice 2).
 import { expect, it } from "vitest";
-import { engagementRows, lastActivity, lastAgm, lastMeeting, meetingName, voteSummary, type Meeting } from "../src/features/data_hub/companies/companyStewardship";
+import { engagementRows, lastActivity, lastAgm, lastMeeting, meetingName, meetingSentence, voteSummary, type Meeting } from "../src/features/data_hub/companies/companyStewardship";
 
 const meeting = (meeting_date: string | null, meeting_type: string | null, votes: (string | null)[] = [], against = 0): Meeting => ({
   meeting_id: `${meeting_date}-${meeting_type}`, meeting_date, meeting_type, source: "vds",
@@ -13,6 +13,12 @@ it("sums up the votes of a meeting", () => {
   expect(voteSummary(meeting(null, null, ["FOR", "for", "ABSTAIN", "WITHHOLD", "split"]))).toBe("2 for, 1 abstained, 1 withheld, 1 split");
   expect(voteSummary(meeting(null, null, ["one_year", null, "against"]))).toBe("0 for, 1 against, 2 other");
   expect(voteSummary(meeting(null, null, ["against", "for"], 1))).toBe("1 of 2 against management");
+});
+
+it("names votes from a fund filing as such, not as ours", () => {
+  const own = meeting("2026-05-20", "Annual", ["for", "for"]);
+  expect(meetingSentence(own)).toBe("Annual general meeting, 2 items. Our votes: 2 for.");
+  expect(meetingSentence({ ...own, source: "npx_urth_demo" })).toBe("Annual general meeting, from the fund filing, 2 items. Votes: 2 for.");
 });
 
 it("the last meeting and the last AGM are held, not upcoming or undated", () => {

@@ -5,7 +5,7 @@ import { portfoliosQuery } from "../../../pages/portfolios/portfolioQueries";
 import type { S } from "../../../types";
 import { commonCurrency, financialLines, financialsOf, keyFigures, type Cell, type FinancialLine } from "./companyFinancials";
 import { useCompanyRatings, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
-import { dateText, engagementRows, lastActivity, lastAgm, voteSummary } from "./companyStewardship";
+import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
 import { AXIS_LABEL, SEGMENT_UNIT, filingText, inBillions, pctText, segmentName, storedText, valueText } from "./ledgerFormat";
 import { useFactTrail } from "./useFactTrail";
 import "./companyOverview.css";
@@ -99,7 +99,7 @@ function StewardshipFacts({ companyId, href }: { companyId: string; href: string
       <Facts rows={[
         ["Last engagement", answered(engaged, activity ? dateText(activity.date) : "none yet")],
         ["Last AGM", answered(meetings, agm ? dateText(agm.meeting_date) : "none yet")],
-        ["Our votes there", agm && voteSummary(agm)],
+        [agm && sourceNote(agm) ? "Votes there" : "Our votes there", agm && voteSummary(agm) + sourceNote(agm)],
       ]} />
     </Section>
   );

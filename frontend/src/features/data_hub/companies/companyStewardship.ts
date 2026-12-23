@@ -48,7 +48,11 @@ export function voteSummary({ items }: Meeting): string {
   return ["for", ...rest].map((word) => `${count(word)} ${word}`).join(", ");
 }
 
+/** A meeting we hold only from a fund's own filing: its votes are the fund's, not ours. */
+export const sourceNote = (m: Meeting): string => (m.source === "vds" ? "" : ", from the fund filing");
+
 /** `Annual general meeting, 9 items. Our votes: 8 for, 1 abstained.` */
-export const meetingSentence = (m: Meeting): string => `${meetingName(m)}, ${m.items.length} ${m.items.length === 1 ? "item" : "items"}. Our votes: ${voteSummary(m)}.`;
+export const meetingSentence = (m: Meeting): string =>
+  `${meetingName(m)}${sourceNote(m)}, ${m.items.length} ${m.items.length === 1 ? "item" : "items"}. ${sourceNote(m) ? "Votes" : "Our votes"}: ${voteSummary(m)}.`;
 
 export const dateText = (iso: string | null | undefined): string => (iso ? dayMonth(iso) : "no date");

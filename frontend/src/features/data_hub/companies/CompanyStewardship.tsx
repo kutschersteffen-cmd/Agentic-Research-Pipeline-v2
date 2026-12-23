@@ -4,7 +4,7 @@ import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import type { S } from "../../../types";
 import { useStewardship } from "./companyQueries";
 import {
-  dateText, engagementRows, isUpcoming, lastActivity, lastMeeting, meetingName, meetingSentence, voteSummary, type EngagementRow, type Meeting, type MeetingItem,
+  dateText, engagementRows, isUpcoming, lastActivity, lastMeeting, meetingName, meetingSentence, sourceNote, voteSummary, type EngagementRow, type Meeting, type MeetingItem,
 } from "./companyStewardship";
 import "./companyStewardship.css";
 
@@ -48,14 +48,14 @@ function Engagement({ row, room, open }: { row: EngagementRow; room: S["WarRoom"
   );
 }
 
-function Items({ title, items }: { title: string; items: MeetingItem[] }) {
+function Items({ title, items, ours }: { title: string; items: MeetingItem[]; ours: boolean }) {
   if (!items.length) return null;
   return (
     <>
       <h3>{title} · {items.length}</h3>
       <div className="scroll-box">
         <table className="co-table cs-items">
-          <thead><tr><th scope="col">Item</th><th scope="col">Resolution</th><th scope="col">Management</th><th scope="col">Our vote</th></tr></thead>
+          <thead><tr><th scope="col">Item</th><th scope="col">Resolution</th><th scope="col">Management</th><th scope="col">{ours ? "Our vote" : "Vote"}</th></tr></thead>
           <tbody>
             {items.map((i, n) => (
               <tr key={n} title={i.rationale ?? undefined}>
@@ -75,12 +75,12 @@ function Items({ title, items }: { title: string; items: MeetingItem[] }) {
 function MeetingFold({ meeting, open }: { meeting: Meeting; open: boolean }) {
   const against = meeting.items.filter((i) => i.against_management);
   const others = meeting.items.filter((i) => !i.against_management);
-  const name = meeting.source === "vds" ? meetingName(meeting) : `${meetingName(meeting)}, from the fund filing`;
+  const ours = !sourceNote(meeting);
   return (
-    <Fold title={dateText(meeting.meeting_date)} summary={name} end={isUpcoming(meeting) ? "upcoming" : voteSummary(meeting)} open={open}>
+    <Fold title={dateText(meeting.meeting_date)} summary={meetingName(meeting) + sourceNote(meeting)} end={isUpcoming(meeting) ? "upcoming" : voteSummary(meeting)} open={open}>
       {meeting.items.length === 0 && <p className="muted">No items stored.</p>}
-      <Items title="We voted against management" items={against} />
-      <Items title={against.length ? "Other items" : "All items"} items={others} />
+      <Items title={ours ? "We voted against management" : "Votes against management"} items={against} ours={ours} />
+      <Items title={against.length ? "Other items" : "All items"} items={others} ours={ours} />
     </Fold>
   );
 }
