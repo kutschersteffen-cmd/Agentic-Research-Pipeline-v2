@@ -19,8 +19,10 @@ export type PartButton = S["Button"];
 export type DoneRow = S["DoneRow"];
 export type Decision = S["DecisionIn"];
 
-/** The stored field names in a title, as a person reads them: `Acme, A_ambition_3, 2025` as `Acme, Net zero target, 2025`. */
-const readable = (title: string): string => title.split(", ").map(fieldTitle).join(", ");
+/** The stored field names in a text, as a person reads them: `Acme, A_ambition_3, 2025` as `Acme, Net zero target, 2025`. */
+const readable = (text: string): string => text.split(", ").map(fieldTitle).join(", ");
+/** The title of a part. Only values are named after a field; a report can be named after its file. */
+const partTitle = (task: string, title: string): string => (/^(values|items:restatement_candidate):/.test(task) ? readable(title) : title);
 
 const readTask = (d: TaskDetail): TaskDetail => {
   const field = d.columns.indexOf("Field");
@@ -33,14 +35,14 @@ export const inboxQuery = queryOptions({
 });
 export const doneQuery = queryOptions({ queryKey: [...queryKeys.inbox, "done"], queryFn: async () => {
   const done = unwrap(await typedApi.GET("/api/inbox/done"));
-  return { ...done, rows: done.rows.map((r) => ({ ...r, title: readable(r.title) })) };
+  return { ...done, rows: done.rows.map((r) => ({ ...r, title: partTitle(r.task, r.title) })) };
 } });
 export const taskQuery = (id: string) =>
   queryOptions({ queryKey: [...queryKeys.inbox, "task", id], queryFn: async () => readTask(unwrap(await typedApi.GET("/api/inbox/task", { params: { query: { id } } })) as TaskDetail) });
 export const partQuery = (task: string, key: string) =>
   queryOptions({ queryKey: [...queryKeys.inbox, "part", task, key], queryFn: async () => {
     const part = unwrap(await typedApi.GET("/api/inbox/part", { params: { query: { task, key } } }));
-    return { ...part, title: readable(part.title) };
+    return { ...part, title: partTitle(task, part.title) };
   } });
 
 export const sendDecision = async (body: Decision) => unwrap(await typedApi.POST("/api/inbox/decisions", { body }));
