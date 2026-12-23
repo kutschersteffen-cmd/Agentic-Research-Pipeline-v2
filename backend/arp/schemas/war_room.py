@@ -207,6 +207,7 @@ class StewardshipEngagement(BaseModel):
     engagement_id: str
     company_id: str
     theme: str
+    desk_theme: str  # one of the eight engagement themes, else as `theme`
     open: bool
     simulated: bool
     lead: str | None

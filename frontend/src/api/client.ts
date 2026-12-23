@@ -57,7 +57,7 @@ import type {
   Worklist,
 } from "../types";
 import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQuery";
-import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, SimulatedObservation, Taxonomy } from "../types";
+import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, ObjectFields, SimulatedObservation, Taxonomy } from "../types";
 import type {
   RunScoringKind,
   DataIssue,
@@ -575,7 +575,7 @@ export const api = {
     ),
   /** How many companies the run has results for and, per field, how many hold a value (counted in SQL). */
   getExtractionResultsSummary: (runId: string) =>
-    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string> }>(
+    request<{ companies: number; fields: { field_id: string; field_name: string; found: number }[]; field_names?: Record<string, string>; object_fields?: ObjectFields }>(
       `/api/extraction/runs/${encodeURIComponent(runId)}/results/summary`,
     ),
   getExtractionReviewDecisions: (runId: string) => request(`/api/extraction/runs/${runId}/review-decisions`),

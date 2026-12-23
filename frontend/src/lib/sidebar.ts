@@ -86,11 +86,12 @@ export const DATA_HUB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** StewardIQ: four consolidated stewardship workbenches. */
+/** StewardIQ: the engagement list of the year and four consolidated stewardship workbenches. */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   {
     title: "StewardIQ",
     links: [
+      ["#/stewardiq/companies", "Companies"],
       ["#/engagements", "Engagements"],
       ["#/proxybeacon", "Proxy Desk"],
       ["#/stewardship/review", "Review Queue"],
