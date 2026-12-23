@@ -54,7 +54,7 @@ function Documents({ head }: { head: S["LedgerHead"] }) {
   );
 }
 
-/** The Data and documents tab: the ledger (its ten tabs as filter chips, `?tab=`), then the documents. */
+/** The Ledger tab: the ledger (its ten tabs as filter chips, `?tab=`), then the documents. */
 export function CompanyData({ head, companyRef }: { head: S["LedgerHead"]; companyRef: string }) {
   return (
     <>

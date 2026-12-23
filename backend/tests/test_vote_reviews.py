@@ -15,6 +15,7 @@ from arp.config import REPO_ROOT, get_settings
 from arp.domains.stewardiq import vote_gaps, vote_original
 from arp.domains.stewardiq.vote_demo import load_demo
 from arp.platform.storage.document_blob_store import LocalBlobStore
+from arp.stewardship import voting
 from scripts import demo_pack
 from tests.test_stewardship_voting_api import (  # noqa: F401
     BASE,
@@ -137,6 +138,28 @@ def test_only_researched_meetings_are_listed(db):  # AC-16
     assert row["for_items"] + row["against_items"] + row["abstain_items"] + row["refer_items"] == 7
 
 
+def test_our_vote_and_the_provider_stand_next_to_the_item(db, evaluated):  # AC-18a
+    others = lambda: reviews()["others"]  # noqa: E731
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_meetings SET isin = 'US1' WHERE meeting_id = 'M1'"))
+    assert others()["M1-1"] == {"own": None, "earlier": {}, "providers": {}}
+    own_vote(db, "OWN", "2025-05-14", "elect  DIRECTOR anna berg", "withhold")
+    own_vote(db, "OLD", "2024-05-10", "DIRECTOR: Anna Berg", "for")
+    with db.begin() as conn:
+        conn.execute(text("INSERT INTO vote_provider_recommendations (file, line, provider, recommendation, item_id, status) VALUES ('f', 1, 'ISS', 'for', 'M1-1', 'matched')"))
+    assert others()["M1-1"] == {"own": "withhold", "earlier": {"2024": "for"}, "providers": {"ISS": "for"}}
+    assert others()["M1-2"]["own"] is None
+    own_vote(db, "TWO", "2025-05-14", "Elect Director Anna Berg", "for")
+    assert others()["M1-1"]["own"] is None  # two meetings on that day: not known which
+
+
+def own_vote(engine, meeting: str, day: str, description: str, vote: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES (:m, 'vds', 'US1', :d)"), {"m": meeting, "d": day})
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, description) VALUES (:m, 'vds', :m, :t)"), {"m": meeting, "t": description})
+        conn.execute(text("INSERT INTO vote_decisions (decision_id, source, item_id, vote) VALUES (:m, 'vds', :m, :v)"), {"m": meeting, "v": vote})
+
+
 # --- Corrections and their effect --------------------------------------------------------------------------------
 
 
@@ -242,6 +265,8 @@ def test_a_missing_fact_is_asked_for_only_where_a_filing_can_state_it(db, with_c
     rate(2, "for", cause="fact_missing", fact_key="audit_fees", director_name="Carl Dahl", reason=REASON)
     assert _as("analyst1").post(f"{BASE}/corrections/M1-2/send").status_code == 202
     assert tuple(queued[0]["again"]) == ("audit_fees", None)
+    r = rate(6, "for", cause="fact_missing", fact_key="independent", reason=REASON)
+    assert (r.status_code, r.json()["detail"]) == (422, "This fact belongs to one director. Report it on that director's item")
 
 
 # --- The original filing -----------------------------------------------------------------------------------------
@@ -307,3 +332,10 @@ def test_load_demo_keeps_the_original(db, tmp_path):
     document = one(db, "SELECT document_id FROM vote_documents WHERE title = 'Test Corp DEF 14A'")
     r = _as("viewer1").get(f"{BASE}/documents/{document}/original")
     assert r.status_code == 200 and "Proxy   statement" in r.text and "x()" not in r.text
+
+
+def test_every_fact_has_a_word_on_screen():  # AC-36
+    """The Proxy Desk shows facts in words; a key without one would appear as text and could not be reported as missing."""
+    source = (REPO_ROOT / "frontend/src/features/stewardiq/proxybeacon/reviews.ts").read_text()
+    words = source.split("export const FACT", 1)[1].split("};", 1)[0]
+    assert set(re.findall(r'(\w+): "', words)) == set(voting.CATALOGUE)

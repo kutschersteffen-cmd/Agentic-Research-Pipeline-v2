@@ -11,6 +11,7 @@ from pypdf import PdfReader
 
 from arp.checks.numeric import candidates, parse_number
 from arp.config import get_settings
+from arp.core.pdf_text import page_text
 from arp.grounding import ground_citations
 from arp.schemas.common import Citation, DocType, SourceDocument
 from arp.transition_data.rule_book import FactDef
@@ -43,7 +44,7 @@ class CheckedFact:
 
 def pdf_pages(data: bytes) -> list[str]:
     # pypdf can return lone surrogates (e.g. math-italic glyphs), which are not UTF-8 and crash chunking
-    return [(page.extract_text() or "").encode("utf-8", "replace").decode() for page in PdfReader(io.BytesIO(data)).pages]
+    return [page_text(page).encode("utf-8", "replace").decode() for page in PdfReader(io.BytesIO(data)).pages]
 
 
 def _parse_value(fact_def: FactDef, raw: str):

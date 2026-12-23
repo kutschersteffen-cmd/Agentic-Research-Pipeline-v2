@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { api } from "../../../api/client";
 import { useContextSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
@@ -10,14 +9,11 @@ import { CompanyData } from "./CompanyData";
 import { CompanyOverview } from "./CompanyOverview";
 import { CompanyTransition } from "./CompanyTransition";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
-import { useCompanyRatings, useLedgerTab, useStoredFiles } from "./companyQueries";
-import { filingText, pctText, storedText, valueText, webUrl } from "./ledgerFormat";
+import { useLedgerTab, useStoredFiles } from "./companyQueries";
+import { filingText, webUrl } from "./ledgerFormat";
 
 /** What a page asks the context panel's `Source` tab to show. */
 export type OpenSource = (source: { title: string; detail?: string; node: (close: () => void) => ReactNode }) => void;
-
-const money = (m: S["Money"] | null | undefined) => (m ? valueText(m.value, m.unit) : "");
-const stored = (m: S["Money"] | null | undefined) => (m ? storedText(m.value, m.unit) : undefined);
 
 /** The company's latest filing in the panel: the stored file when there is one, else the link the filing came from. */
 function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () => void }) {
@@ -38,12 +34,11 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
-/** `#/companies/<ref>/<tab>` (spec research-workbench, slice 3): the company's name, its key figures and four tabs, each a route. The name
+/** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
 export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: CompanyTab }) {
   const ledger = useLedgerTab(companyRef, "profile");
   const head = ledger.data?.head;
-  const ratings = useCompanyRatings(head);
   useReportScreenTitle(head?.name ?? null);
 
   const [source, setSource] = useState<Parameters<OpenSource>[0] | null>(null);
@@ -68,8 +63,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
   const filing = head.latest_filing;
-  const onSource = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
-  const top = ratings.data?.[0];
+  const onFiling = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
   return (
     <div className="page wb-page">
       <header className="page-bar">
@@ -79,20 +73,13 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <p className="page-what">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
         <p className="scr-actions"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
       </div>
-      <KeyFigures figures={[
-        { label: "Revenue", value: money(head.revenue), title: stored(head.revenue), onSource },
-        { label: "Capex", value: money(head.capex), title: stored(head.capex), onSource },
-        { label: "Capex %", value: head.capex_pct != null ? pctText(head.capex_pct) : "", onSource },
-        { label: "R&D %", value: head.rnd_pct != null ? pctText(head.rnd_pct) : "", onSource },
-        { label: "Rating", value: top ? top.letter : "" },
-      ]} />
       <nav className="co-tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
         ))}
       </nav>
-      {tab === "overview" && <CompanyOverview head={head} />}
-      {tab === "data" && <CompanyData head={head} companyRef={companyRef} />}
+      {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} />}
+      {tab === "ledger" && <CompanyData head={head} companyRef={companyRef} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && (
         <>
