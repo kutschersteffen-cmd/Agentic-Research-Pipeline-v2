@@ -6,15 +6,14 @@ import { MemoryRouter } from "react-router-dom";
 import { AppEntry } from "../src/App";
 import { setToken } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import type { BarrierCriterion } from "../src/lib/frameworkBarriers";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const urlOf = (i: RequestInfo | URL) => (typeof i === "string" ? i : i instanceof URL ? i.toString() : i.url);
 
-
-const crit = (code: string, pillar: string | null, over: Partial<BarrierCriterion> = {}): BarrierCriterion =>
-  ({ code, sector: "Steel", criterion: `${code} text`, pillar, status: "bundled", proposed: null, ...over });
-const regions = ["European Union"];
+const MATRIX = {
+  refresh_enabled: true, sectors: ["Steel"], regions: ["European Union"], distribution: { overall: { H: 1, M: 0, L: 0 }, "European Union": { H: 1, M: 0, L: 0 } },
+  criteria: [{ code: "STL-D1", sector: "Steel", criterion: "Demand", category: "Demand & Economics" }], cells: { "STL-D1": { "European Union": { rating: "H", confidence: "high", stale: false, last_verified: "2026-12-01" } } },
+};
 const DETAIL = {
   criterion: { code: "STL-D1", criterion: "Demand", sector: "Steel", category: "Demand", rule_book_version: 1, rationale: "r", actions: [], metric: "m", unit: "u",
     facts: [], rating_rubric: { H: "h", M: "m", L: "l" }, params: [] },
@@ -41,12 +40,11 @@ beforeEach(() => {
     const u = urlOf(input).replace(/^https?:\/\/[^/]+/, "");
     const method = (input instanceof Request ? input.method : init?.method) ?? "GET";
     if (u.includes("/api/me")) return json({ user_id: "a1", name: "analyst", role: "analyst" });
-    if (u.endsWith("/api/design-studio/frameworks")) return json({ frameworks: [{ framework_id: "fw_climate_transition", name: "Climate transition", live_version: 1, project_id: "climate_transition", sectors: ["Steel"] }] });
     if (u.includes("/api/transition-barrier/criteria/")) return json(DETAIL);
     if (u.endsWith("/api/transition-barrier/derive") && method === "POST") return json({ run_id: "R9" });
     if (u.endsWith("/api/runs/R9")) return json(runStatus);
-    if (u.includes("/api/design-studio/frameworks/") && u.endsWith("/barriers")) return json({ framework_id: "x", project_id: "climate_transition", regions, criteria: [crit("STL-D1", "demand")], cells: {} });
-    if (u.endsWith("/api/transition-barrier/matrix")) return json({ refresh_enabled: true });
+    if (u.endsWith("/api/transition-barrier/matrix")) return json(MATRIX);
+    if (u.endsWith("/api/transition-barrier/staleness")) return json({ threshold_days: 548, stale: 0 });
     if (u.endsWith("/refresh/coverage")) return json({ automatable: 1, total_sources: 2, enabled_patterns: [], manual: 1 });
     return json({});
   }));

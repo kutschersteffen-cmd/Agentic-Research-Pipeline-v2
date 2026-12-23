@@ -1,6 +1,6 @@
 name: Holdout plan
 description: >-
-  Decides whether this Holdout run tests anything and which parts (`own`, shards `K/6`) it runs, from the event and
+  Decides whether this Holdout run tests anything and which parts (`own`, shards `K/8`) it runs, from the event and
   the PR body (Spec:, Rows:, Holdout: full). Used by the setup job and, on a PR without `Holdout: full`, by the
   single Holdout acceptance job. Needs .github/scripts checked out.
 inputs:
@@ -40,7 +40,7 @@ runs:
     - name: Plan the run
       id: plan
       env:
-        SHARDS: 6
+        SHARDS: 8
         KEY: ${{ inputs.token }}
         GH_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}

@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -70,12 +71,18 @@ def _plain(result: Any) -> Any:
     return result.model_dump(mode="json") if isinstance(result, BaseModel) else result
 
 
+def _without_citations(row: Any) -> Any:
+    """The passages behind a row are for the person's Sources tab; in a prompt they would push rows out."""
+    return {k: v for k, v in row.items() if k != "citations"} if isinstance(row, dict) else row
+
+
 def shown(result: Any) -> str:
     """What the model sees of a read: no `provenance`, every top-level list cut to its first items (a line in front
     says so), the JSON cut to a size with a final `(cut)` line, then the provenance warnings."""
     body = result
     if isinstance(result, dict):
-        body = {k: (v[:SHOWN_ITEMS] if isinstance(v, list) else v) for k, v in result.items() if k != "provenance"}
+        body = {k: ([_without_citations(i) for i in v[:SHOWN_ITEMS]] if isinstance(v, list) else v)
+                for k, v in result.items() if k != "provenance"}
     text = json.dumps(body, default=str, ensure_ascii=False)
     raw = text.encode()
     if len(raw) > SHOWN_BYTES:
@@ -140,6 +147,7 @@ def _done(reads: list[dict[str, Any]], narrative: str | None = None, unverified:
     last = reads[-1]
     return {"status": "done", "result": last["result"], "capability": last["capability"], "narrative": narrative,
             "narrative_unverified": unverified or [],
+            "steps": [{"kind": "read", "capability": r["capability"], "args": r["args"], "seconds": r["seconds"]} for r in reads],
             "earlier_reads": [{"capability": r["capability"], "result": r["result"]} for r in reads[:-1]]}
 
 
@@ -166,10 +174,12 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
         if routing.route != "read":  # a write route after step 1: not accepted, the turn ends with what it has
             return _stopped(reads, error)
         refusal = ask.skill.refusal("read", routing.capability) if ask.skill else None
+        started = time.monotonic()
         outcome = failed(refusal) if refusal else await run_in_threadpool(
             run_read, routing, ask.context, ask.trust_floor, ask.who)
         if outcome["status"] == "done":
-            reads.append({"capability": routing.capability, "args": routing.args or {}, "result": _plain(outcome["result"])})
+            reads.append({"capability": routing.capability, "args": routing.args or {}, "result": _plain(outcome["result"]),
+                          "seconds": round(time.monotonic() - started, 1)})
             error = None
             more = routing.then_continue or _BRIEF.search(ask.question) is not None
             if calls >= MAX_STEPS:

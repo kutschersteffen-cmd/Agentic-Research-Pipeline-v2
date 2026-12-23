@@ -104,7 +104,7 @@ def test_export_csv_and_xlsx_keep_formulas_as_text(client, loaded):  # AC-19, AC
     res = client.get(f"{BASE}/export", params={"format": "csv", "source": "vds"})
     assert res.status_code == 200 and res.headers["content-type"].startswith("text/csv")
     lines = res.text.splitlines()
-    assert len(lines) == 7 and lines[0].startswith("meeting_id,meeting_date,company") and "'=HYPERLINK(1)" in res.text
+    assert len(lines) == 7 and lines[0].startswith("\ufeffMeeting date,Company,ISIN") and "'=HYPERLINK(1)" in res.text
     res = client.get(f"{BASE}/export", params={"format": "xlsx", "source": "vds"})
     book = load_workbook(io.BytesIO(res.content))
     assert book.sheetnames == ["Votes"]

@@ -11,7 +11,6 @@ import { usePoll } from "../lib/poll";
 import { STATUS_BADGE } from "../lib/rfp";
 import { useChartWidth } from "../lib/useChartWidth";
 import type { RefineDocument, RefineThread, RefineTurn, RefineTurnOut, ReportManifest, RfpProject } from "../types";
-import { StepTabs } from "./StepTabs";
 
 const RUNNING_MS = 1000; // while a turn runs: the turn and the document
 const IDLE_MS = 3000; // otherwise: the document and the turn list, so other people's edits show
@@ -197,7 +196,7 @@ export function RefinePicker() {
   return (
     <section className="refine-picker" aria-labelledby="refine-picker-h">
       <h2 id="refine-picker-h">Refine a document</h2>
-      <p className="muted">Pick an RFP response or a deck, then say what to change. The document shows in the stage as it changes.</p>
+      <p className="muted">Pick an RFP response or a deck, then say what to change. The document shows under Steps and sources as it changes.</p>
       {error && <p className="error-text" role="alert">{error}</p>}
       {docs === null && !error && <p className="muted">Loading…</p>}
       {docs && groups.map((g) => {
@@ -258,9 +257,6 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
   const changed = turns ? refineChanged(turns) : [];
   return (
     <>
-      <div className="agent-side-head">
-        <StepTabs label="Stage" tabs={[{ id: "document", label: "Document" }]} active="document" onSelect={() => {}} />
-      </div>
       {doc && canEdit && (
         <div className="refine-undo">
           <button type="button" className="secondary" disabled={undoing || running !== null || turns === null} onClick={() => void refine.undo()}>
@@ -269,7 +265,7 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
           {undoError && <p className="error-text" role="alert">{undoError}</p>}
         </div>
       )}
-      <div id={`${idPrefix}-panel`} role="tabpanel" aria-label="Document">
+      <div id={`${idPrefix}-panel`}>
         {!doc ? (
           <p className="muted">Pick a document; it shows here as it changes.</p>
         ) : (

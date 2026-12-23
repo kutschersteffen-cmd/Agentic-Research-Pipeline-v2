@@ -49,7 +49,10 @@ const DEFAULT: Prefs = { open: false };
  * fall to the top of the page. When it did, put it on `selector` after the next render. */
 function focusIfLost(selector: string) {
   requestAnimationFrame(() => {
-    if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>(selector)?.focus();
+    for (const e of document.querySelectorAll<HTMLElement>(selector)) {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      e.focus(); // does nothing on a button that is hidden at this width
+    }
   });
 }
 
@@ -113,16 +116,18 @@ export function useContextPanel(workspace = "app") {
     focusIfLost('.ctx-tabs [aria-selected="true"]');
   }, [shown, setOpen]);
   const showForPage = useCallback((tab?: string) => show(tab, false), [show]);
-  /** A route change ends an open no person asked for. */
-  const closeForRoute = useCallback(() => {
-    setByPage(false);
+  /** A route change ends an open no person asked for; `keepColumn`: only the one lying over the page. */
+  const closeForRoute = useCallback((keepColumn = false) => {
+    if (!keepColumn) setByPage(false);
     if (pageOpened.current) { setOverlay(false); pageOpened.current = false; }
   }, []);
+  /** A page that is read with its panel beside it opens it as a column; below 1101 px it stays closed until asked for. */
+  const openForRoute = useCallback(() => setByPage(true), []);
   const hide = useCallback(() => {
     setOpen(false);
     if (returnTo.current?.isConnected) returnTo.current.focus();
     returnTo.current = null;
-    focusIfLost(".wb-rail-panel");
+    focusIfLost("[data-opens-panel], .wb-rail-panel");
   }, [setOpen]);
 
   // Ctrl+Alt+B closes or opens the panel.
@@ -170,7 +175,7 @@ export function useContextPanel(workspace = "app") {
 
   return {
     docked, shown, width, chosen, selection,
-    show, showForPage, hide, closeForRoute, setSelection,
+    show, showForPage, hide, closeForRoute, openForRoute, setSelection,
     setTab: setChosen,
     setWidth, resetWidth,
   };
