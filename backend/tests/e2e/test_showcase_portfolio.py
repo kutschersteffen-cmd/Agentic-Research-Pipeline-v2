@@ -38,8 +38,8 @@ def test_portfolio_analytics_address_opens_portfolios_and_the_alerts_address_ope
     page.get_by_role("heading", name="Portfolios", level=1).wait_for()
     assert page.url.endswith("#/portfolios")
     page.goto(f"{URL}/#/portfolio-monitoring/monitoring")
-    assert page.get_by_role("button", name="Alerts", exact=True).get_attribute("aria-pressed") == "true"
-    page.get_by_role("heading", name="Add a monitoring rule").wait_for()
+    page.get_by_role("heading", name="Alerts & Rules", level=1).wait_for()
+    assert page.url.endswith("#/portfolios/alerts")
 
 
 # --- defect 2: Presentations & Reports ---
@@ -134,24 +134,6 @@ def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
 
 # --- defect 12: smaller items ---
 
-def test_seed_confirmation_stays_once_the_portfolios_are_listed(page):  # AC-150, 12d
-    state = {"seeded": False}
-    names = ["Core Equity Europe", "Sustainable Leaders Fund", "Multi Asset Balanced", "Corporate Bond Income"]
-    portfolios = [{"portfolio_id": n.lower().replace(" ", "_"), "name": n, "tags": []} for n in names]
-
-    def seed(route):
-        state["seeded"] = True
-        route.fulfill(json={"company_count": 30, "portfolio_count": 4, "holding_rows": 480})
-
-    page.route("**/api/portfolio/portfolios", lambda route: route.fulfill(json=portfolios if state["seeded"] else []))
-    page.route("**/api/portfolio/demo/seed", seed)
-    page.goto(f"{URL}/#/portfolio-monitoring/monitoring")
-    page.get_by_role("button", name="Seed demo dataset").click()
-    pane = page.locator("section.selection-pane")
-    pane.get_by_text("Sustainable Leaders Fund").wait_for()
-    assert "Seeded 30 companies, 4 portfolios, 480 holding rows." in pane.inner_text()
-
-
 def test_deck_findings_are_worded_for_people_and_proposed_edits_are_not_listed(page):  # AC-153, 12e
     deck = manifest("rpt_house0000000", "completed", "House deck", output_format="house_deck")
     findings = [
@@ -214,43 +196,38 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
     assert line.locator("span[aria-hidden=true]").inner_text().strip().endswith("elapsed.")
 
 
-def test_focus_stays_in_the_rules_table_after_clearing_alerts_and_deleting_a_rule(page):
+def test_focus_stays_in_place_after_clearing_alerts_and_deleting_a_rule(page):
     state = {"rules": [{
         "rule_id": "rule_1", "name": "Any weight", "rule_type": "concentration_threshold", "field_id": None,
         "company_ids": [], "portfolio_ids": [], "comparator": "gt", "threshold_value": 0.05, "severity": "medium",
-        "enabled": True, "created_at": "2026-11-11T10:00:00+00:00"}]}
+        "enabled": True, "created_at": "2026-11-11T10:00:00+00:00"}],
+        "alerts": [{
+            "alert_id": "alert_1", "rule_id": "rule_1", "company_id": "c1", "portfolio_ids": [], "severity": "medium",
+            "observed_value": 0.06, "threshold_value": 0.05, "as_of": "2026-11-11T10:00:00+00:00", "rationale": "Above the limit.",
+            "status": "open", "reason": "", "decided_by": None, "decided_at": None}]}
 
-    def rule(route):
-        if route.request.method == "DELETE":
-            state["rules"] = []
-            route.fulfill(status=204)
-        else:
-            route.fulfill(json={"cleared": 0})
+    def delete(route):
+        state["rules"] = []
+        route.fulfill(status=204)
+
+    def clear(route):
+        state["alerts"] = []
+        route.fulfill(json={"cleared": 1})
 
     page.route("**/api/portfolio/monitoring/rules", lambda route: route.fulfill(json=state["rules"]))
-    page.route("**/api/portfolio/monitoring/alerts", lambda route: route.fulfill(json=[]))
-    page.route("**/api/portfolio/monitoring/rules/rule_1", rule)
-    page.route("**/api/portfolio/monitoring/rules/rule_1/clear-alerts", rule)
-    page.on("dialog", lambda dialog: dialog.accept())
-    page.goto(f"{URL}/#/portfolio-monitoring/monitoring")
-    row = page.get_by_role("row").filter(has_text="Any weight")
-
-    row.get_by_role("button", name="Clear alerts").focus()
+    page.route("**/api/portfolio/monitoring/alerts", lambda route: route.fulfill(json=state["alerts"]))
+    page.route("**/api/portfolio/monitoring/rules/rule_1", delete)
+    page.route("**/api/portfolio/monitoring/rules/rule_1/clear-alerts", clear)
+    page.goto(f"{URL}/#/portfolios/alerts")
+    page.get_by_role("row").filter(has_text="Any weight").get_by_role("button", name="Delete").focus()
     page.keyboard.press("Enter")
-    assert focused(page) == ["BUTTON", "Resolve"]
-    page.get_by_role("button", name="Cancel").focus()  # a way back that changes nothing
+    page.locator("aside.ctx-panel").get_by_role("button", name="Clear alerts").focus()
     page.keyboard.press("Enter")
-    row.get_by_role("button", name="Clear alerts").wait_for()
-    assert focused(page) == ["BUTTON", "Clear alerts"]
+    page.locator("aside.ctx-panel").get_by_role("button", name="Delete", exact=True).wait_for()
+    assert focused(page) == ["BUTTON", "Delete"]
     page.keyboard.press("Enter")
-    page.keyboard.press("Enter")  # Resolve
-    row.get_by_role("button", name="Clear alerts").wait_for()
-    assert focused(page) == ["BUTTON", "Clear alerts"]
-
-    row.get_by_role("button", name="Delete").focus()
-    page.keyboard.press("Enter")
-    page.get_by_text("No rules configured yet.").wait_for()
-    assert focused(page) == ["H2", "Rules (0)"]
+    page.get_by_text("No rules yet.").wait_for()
+    assert focused(page) == ["H2", "Rules"]
 
 
 def test_focus_goes_to_the_reports_heading_after_discarding_a_draft(page):

@@ -2,7 +2,8 @@
 `PolicyStore.activate` makes. The evaluation lives in `arp.domains.stewardiq.vote_backtest`.
 
 A backtest is `queued`, then `running`, then `done` or `failed`. A `done` or `failed` one never changes again, and a
-retry of the job (a lost worker) finds it `running` and goes on."""
+retry of the job (a lost worker) finds it `running` and goes on. Comparisons of policies (`vote_compare`) keep the same
+statuses in a namespace of their own."""
 
 from __future__ import annotations
 
@@ -16,8 +17,8 @@ FINAL = ("done", "failed")
 NOT_FINISHED = "Rules need a finished backtest without conflicts"
 
 
-def repo(dsn: str) -> JsonDocumentRepo:
-    return JsonDocumentRepo(dsn, NAMESPACE)
+def repo(dsn: str, namespace: str = NAMESPACE) -> JsonDocumentRepo:
+    return JsonDocumentRepo(dsn, namespace)
 
 
 def create(dsn: str, params: dict, actor: str) -> str:
@@ -28,7 +29,7 @@ def create(dsn: str, params: dict, actor: str) -> str:
     return backtest_id
 
 
-def _move(dsn: str, backtest_id: str, allowed: tuple[str, ...], patch: dict) -> bool:
+def _move(dsn: str, backtest_id: str, allowed: tuple[str, ...], patch: dict, namespace: str) -> bool:
     """Apply `patch` when the backtest is in one of `allowed` statuses; True when it did."""
     applied = []
 
@@ -40,21 +41,21 @@ def _move(dsn: str, backtest_id: str, allowed: tuple[str, ...], patch: dict) -> 
         applied.append(True)
         return {**doc, **patch}
 
-    repo(dsn).update(backtest_id, update)
+    repo(dsn, namespace).update(backtest_id, update)
     return bool(applied)
 
 
-def start(dsn: str, backtest_id: str) -> bool:
+def start(dsn: str, backtest_id: str, namespace: str = NAMESPACE) -> bool:
     """`queued` or `running` becomes `running`; a finished backtest is left alone (False)."""
-    return _move(dsn, backtest_id, ("queued", "running"), {"status": "running"})
+    return _move(dsn, backtest_id, ("queued", "running"), {"status": "running"}, namespace)
 
 
-def finish(dsn: str, backtest_id: str, result: dict) -> bool:
-    return _move(dsn, backtest_id, ("running",), {"status": "done", "result": result})
+def finish(dsn: str, backtest_id: str, result: dict, namespace: str = NAMESPACE) -> bool:
+    return _move(dsn, backtest_id, ("running",), {"status": "done", "result": result}, namespace)
 
 
-def fail(dsn: str, backtest_id: str, error: str) -> bool:
-    return _move(dsn, backtest_id, ("queued", "running"), {"status": "failed", "error": error})
+def fail(dsn: str, backtest_id: str, error: str, namespace: str = NAMESPACE) -> bool:
+    return _move(dsn, backtest_id, ("queued", "running"), {"status": "failed", "error": error}, namespace)
 
 
 def get(dsn: str, backtest_id: str) -> dict | None:

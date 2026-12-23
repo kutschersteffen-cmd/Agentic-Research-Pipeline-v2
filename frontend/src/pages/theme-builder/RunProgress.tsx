@@ -14,7 +14,7 @@ const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: stri
   left_out: { text: "Left out", now: () => "Decided: left out" },
   no_report: { tone: "warn", text: "Not read", now: () => "No report found" },
   failed: { tone: "bad", text: "Failed", now: (r) => r.error ?? "The filing could not be read" },
-  waiting: { text: "Waiting", now: () => "Waiting" },
+  waiting: { text: "In progress", now: () => "Being read, or next in line" },
   stopped: { tone: "warn", text: "Stopped", now: () => "Not read" },
 };
 const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);

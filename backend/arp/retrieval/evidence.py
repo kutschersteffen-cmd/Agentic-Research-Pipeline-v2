@@ -85,6 +85,7 @@ class EvidenceRequest(BaseModel):
     context_chars: int = CONTEXT_CHARS
     spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
     tables: int = 0  # of the k places, how many the best tables may take (a field whose value is a number)
+    best_first: bool = False  # the passages in the order of the whole ranking, not those of the ranked sections first
 
 
 class Scores(BaseModel):
@@ -166,6 +167,9 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     # a quarter of the places at most: with fewer left, `_select` would drop the best passage
     tables = _best_tables(dsn, req, order)[:req.k // 4] if req.tables else []
     picked, near = _select(order, ranked, req.k - len(tables))
+    if req.best_first:
+        ids = {m.chunk_id for m in picked}
+        picked = [m for m in order if m.chunk_id in ids]
     if req.tables:
         picked, near = _with_tables(picked, near, tables, req)
         stages.append("tables")

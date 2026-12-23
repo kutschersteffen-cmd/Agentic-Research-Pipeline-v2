@@ -184,7 +184,7 @@ async def find(
         cell, field_for(fact, cell, conversions), documents=[sd], documents_by_id={sd.doc_id: sd}, llm=llm,
         verifier_llm=verifier_llm, fuzzy_threshold=settings.grounding_fuzzy_threshold,
         # owner decision: keyword-only ranking, like Transition Plan Assessment (oracle coverage on G: 0.72 vs hybrid 0.60)
-        settings=settings.model_copy(update={"evidence_profile": "fulltext"}),
+        settings=settings.model_copy(update={"evidence_profile": "fulltext", "evidence_reading": "passages"}),
         confidence_review_threshold=settings.confidence_review_threshold,
     )
     return answer(rows[0])

@@ -1,6 +1,7 @@
 """Design Studio, send the companies of a filtered Portfolio analytics table on (spec design-studio-redesign, slice 6):
-save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry UUIDs; the legacy
-stores name them by universe id, so each UUID is mapped through `legacy_keys` and the ones with no match are `skipped`."""
+save them as a universe, or propose them to a StewardIQ programme. The companies arrive as registry UUIDs, or as
+universe ids when the registry does not know them yet; the legacy stores name them by universe id, so each UUID is mapped
+through `legacy_keys` and the ones with no match are `skipped`."""
 
 from __future__ import annotations
 
@@ -46,10 +47,10 @@ class HandoffResponse(BaseModel):
 
 
 def _first_known(company_ids: list[str], known, settings: Settings) -> dict[str, str]:
-    """company UUID -> the first (sorted) universe id that names it and is in `known`; UUIDs with none are left out."""
+    """company id -> the first (sorted) universe id that names it and is in `known`; ids with none are left out."""
     with transaction(require_dsn(settings)) as session:
         keys = legacy_keys(session, company_ids)
-    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(cid, ()) if k in known))}
+    return {cid: found[0] for cid in company_ids if (found := sorted(k for k in keys.get(cid, {cid}) if k in known))}
 
 
 @router.post("/universe", status_code=201, response_model=UniverseResponse)

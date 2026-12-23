@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { alertNumber, alertRuleName, breachTypeLabel, comparatorSymbol, fractionToPercent, percentText, percentToFraction, ruleCondition, ruleScope, ruleTypeLabel } from "../src/lib/monitoringLabels.ts";
+import {
+  alertRuleName, breachTypeLabel, comparatorSymbol, fractionToPercent, percentText, percentToFraction, ruleCondition,
+} from "../src/lib/monitoringLabels.ts";
 
-const PORTFOLIOS = [{ portfolio_id: "core_equity_europe", name: "Core Equity Europe" }, { portfolio_id: "sustainable_leaders", name: "Sustainable Leaders Fund" }];
 const FIELDS = [{ field_id: "climate_carbon_intensity", name: "Carbon intensity", unit: "tCO2e / EUR M revenue" }];
 const rule = (over: object = {}) => ({
   rule_id: "rule_a", name: "Carbon cap", rule_type: "portfolio_aggregate_threshold", field_id: "climate_carbon_intensity",
@@ -30,26 +31,11 @@ test("breachTypeLabel", () => {  // AC-79
   assert.deepEqual(["holdings_caused", "data_caused", "mixed"].map((t) => breachTypeLabel(t, "threshold_breach")), ["Holdings-caused", "Data-caused", "Mixed"]);
 });
 
-test("a rule row names its type, condition and scope", () => {
-  assert.equal(ruleTypeLabel("portfolio_aggregate_threshold"), "Portfolio aggregate (WACI-style)");
-  assert.equal(ruleTypeLabel("concentration_threshold"), "Single-name concentration");
-  assert.equal(ruleTypeLabel("field_threshold"), "Company field threshold");
+test("a rule row names its condition", () => {
   assert.deepEqual(["gt", "gte", "lt", "lte"].map(comparatorSymbol), [">", "≥", "<", "≤"]);
   assert.equal(ruleCondition(rule(), FIELDS), "Carbon intensity > 50 tCO2e / EUR M revenue");
   assert.equal(ruleCondition(rule({ field_id: "my_field", comparator: "lte", threshold_value: 0 }), FIELDS), "my_field ≤ 0");
   assert.equal(ruleCondition(CONCENTRATION, FIELDS), "Weight of one company > 5%");
-  assert.equal(ruleScope(rule(), PORTFOLIOS), "Core Equity Europe");
-  assert.equal(ruleScope(rule({ portfolio_ids: ["core_equity_europe", "x"] }), PORTFOLIOS), "Core Equity Europe, x");
-  assert.equal(ruleScope(rule({ portfolio_ids: [] }), PORTFOLIOS), "All portfolios");
-  assert.equal(ruleScope(rule({ portfolio_ids: [], company_ids: ["bmw", "sap"] }), PORTFOLIOS), "bmw, sap");
-});
-
-
-test("alertNumber: percent on a concentration alert, the stored number otherwise", () => {
-  assert.equal(alertNumber(alert(), 0.0712), "7.12%");
-  assert.equal(alertNumber(alert(), 0), "0%");
-  assert.equal(alertNumber(alert({ company_id: null, breach_type: "unknown" }), 0), "0");
-  assert.equal(alertNumber(alert(), null), "--");
 });
 
 test("an alert row names its rule", () => {
