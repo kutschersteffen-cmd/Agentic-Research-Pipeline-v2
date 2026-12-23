@@ -69,6 +69,7 @@ from arp.api.routers import (
     revenue_catalogue,
     review,
     rfp,
+    rule_formulas,
     run_review,
     run_trace,
     runs,
@@ -102,6 +103,7 @@ from arp.api.routers import (
 )
 from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
+from arp.db.fields import ReleaseRefused
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
 from arp.domains.data_hub.public import UnknownPortfolio
@@ -192,6 +194,7 @@ app.include_router(company_gaps.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
+app.include_router(rule_formulas.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
 app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
@@ -308,6 +311,11 @@ async def workspace_conflict_handler(request: Request, exc: WorkspaceConflictErr
 @app.exception_handler(UnknownPortfolio)
 async def unknown_portfolio_handler(request: Request, exc: UnknownPortfolio) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(ReleaseRefused)
+async def release_refused_handler(request: Request, exc: ReleaseRefused) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 @app.exception_handler(ClientInputError)

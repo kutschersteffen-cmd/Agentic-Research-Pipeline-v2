@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from contextlib import suppress
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 from arp.core.rule_formula.tree import FormulaField, Read, Tree, is_number, reads, reads_of
@@ -20,6 +21,9 @@ class Fact:
     value: bool | float | str | None
     unit: Unit | None = None
     page: int | None = None
+
+    def unit_text(self) -> str:
+        return self.unit.short() if self.unit and (self.unit.parts or self.unit.percent) else ""
 
 
 # The values found for a read. More than one is a choice nobody made, except for `all_rows`.
@@ -88,7 +92,7 @@ class _Evaluation:
             raise _Undecided(("missing", read.label(name)))
         if not read.all_rows and len(found) > 1:
             raise _Undecided(("several_values", f"Several values for {name}."))
-        return self.added(found)
+        return replace(self.added(found), page=None) if read.all_rows else found[0]
 
     def added(self, facts: list[Fact]) -> Fact:
         total = facts[0]
@@ -202,23 +206,30 @@ class _Evaluation:
             raise _Undecided(*missing)
         return self.added(values)
 
-    def what_was_read(self, *trees: Tree | None) -> str:
-        """`Found <name> = <value> <unit> (p. <n>), …`; what is missing or ambiguous is left out."""
-        out = []
-        for read in reads(*trees):
-            try:
-                fact = self.fact(read)
-            except _Undecided:
-                continue
-            unit = f" {fact.unit.short()}" if fact.unit and (fact.unit.parts or fact.unit.percent) else ""
-            page = f" (p. {fact.page})" if fact.page is not None and not read.all_rows else ""
-            out.append(f"{read.label(self.names[read.field_id])} = {shown(fact.value)}{unit}{page}")
-        return f"Found {', '.join(out)}." if out else ""
+
+def values_read(wanted: Iterable[Read], fields: list[FormulaField], facts: Facts) -> list[tuple[Read, str, Fact]]:
+    """Each read with its label and its value; what is missing or ambiguous is left out."""
+    evaluation, out = _Evaluation(fields, facts), []
+    for read in wanted:
+        with suppress(_Undecided):
+            out.append((read, read.label(evaluation.names[read.field_id]), evaluation.fact(read)))
+    return out
+
+
+def _found_text(values: list[tuple[Read, str, Fact]]) -> str:
+    """`Found <name> = <value> <unit> (p. <n>), …`"""
+    texts = [f"{label} = {shown(fact.value)} {fact.unit_text()}".rstrip() + (f" (p. {fact.page})" if fact.page is not None else "") for _, label, fact in values]
+    return f"Found {', '.join(texts)}." if texts else ""
+
+
+def in_sectors(sectors: list[str], codes: list[str]) -> bool:
+    """Whether a company with these ISIC codes is in one of the sectors; without any code it counts as one."""
+    return not sectors or not codes or any(c.startswith(tuple(sectors)) for c in codes)
 
 
 def run_rule(test: Tree, only_if: Tree | None, sectors: list[str], fields: list[FormulaField], facts: Facts, codes: list[str]) -> Verdict:
     """What the rule says about the values `facts` gives; `codes`: the company's ISIC codes, none when unknown."""
-    if sectors and codes and not any(c.startswith(tuple(sectors)) for c in codes):
+    if not in_sectors(sectors, codes):
         return Verdict("does_not_apply", detail="Other sector.")
     evaluation = _Evaluation(fields, facts)
     try:
@@ -227,7 +238,7 @@ def run_rule(test: Tree, only_if: Tree | None, sectors: list[str], fields: list[
         kept = evaluation.holds(test)
     except _Undecided as why:
         return why.verdict()
-    return Verdict("kept") if kept else Verdict("broken", detail=evaluation.what_was_read(only_if, test))
+    return Verdict("kept") if kept else Verdict("broken", detail=_found_text(values_read(reads(only_if, test), fields, facts)))
 
 
 def example_facts(values: dict[str, Any], fields: list[FormulaField]) -> Facts:

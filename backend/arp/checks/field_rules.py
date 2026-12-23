@@ -9,10 +9,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from arp.checks import plausibility
-from arp.checks.rules import evaluate_rules, format_value, rule_sentence
+from arp.checks.rules import evaluate_rules, format_value, formula_verdict, rule_sentence
 from arp.checks.types import Check, CheckContext
 from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDataType, FieldDefinition
-from arp.schemas.rules import RequiresRule, rule_inputs
+from arp.schemas.rules import FormulaRule, RequiresRule, rule_inputs
 
 
 @dataclass(frozen=True)
@@ -83,7 +83,7 @@ def _field_rules(field: FieldDefinition, schema: DataPointSchema, names: dict[st
         asked_of = field.field_id
         if kind == "rule":
             rule = typed[target]
-            sentence, reads = rule_sentence(rule, field.field_id, schema), tuple(rule_inputs(rule))
+            sentence, reads = rule_sentence(rule, field.field_id, schema), tuple(i for i in rule_inputs(rule) if i != field.field_id)
             if isinstance(rule, RequiresRule) and rule.equals is None:
                 asked_of = rule.field
         else:
@@ -98,9 +98,17 @@ def schema_rules(schema: DataPointSchema) -> list[SchemaRule]:
     return [rule for f in schema.fields for rule in _field_rules(f, schema, names)]
 
 
+def formula_of(key: str, field: FieldDefinition) -> FormulaRule | None:
+    """The formula rule a key names; None for every other rule."""
+    return next((r for r in field.rules if isinstance(r, FormulaRule) and key == f"rule:{r.rule_id}"), None)
+
+
 def rule_outcome(key: str, field: FieldDefinition, row: ExtractedField, ctx: CheckContext) -> CheckOutcome:
     """What one rule of `field` says about one of its rows; `not_applicable` when it could not be checked."""
     kind, _, target = key.partition(":")
+    if formula := formula_of(key, field):  # an unchecked one is stored as failed when it asks for a review
+        verdict = formula_verdict(formula, row, ctx)
+        return {"kept": CheckOutcome.PASS, "broken": CheckOutcome.FAIL}.get(verdict and verdict.outcome, CheckOutcome.NOT_APPLICABLE)
     if kind == "rule":
         only = field.model_copy(update={"rules": [r for r in field.rules if r.rule_id == target]})
         return evaluate_rules(only, row, ctx)[0].outcome

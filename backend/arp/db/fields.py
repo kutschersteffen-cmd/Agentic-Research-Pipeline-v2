@@ -33,6 +33,10 @@ class UnreleasedFieldError(ClientInputError):
     """A run was asked for on a schema that is not released."""
 
 
+class ReleaseRefused(ClientInputError):
+    """The version is not ready to be released; the API answers 422."""
+
+
 class SchemaVersionConflict(ClientInputError):
     """The schema changed after its editor opened the draft."""
 
@@ -378,6 +382,8 @@ class SchemaRegistry:
             schema = DataPointSchema.model_validate(self._row(s, schema_id, version).body)
             if expected is not None and _content(expected) != _content(schema):
                 raise SchemaVersionConflict(f"{schema.name} was changed since you opened it. Reload before releasing.")
+            if problem := schema.release_problem():
+                raise ReleaseRefused(problem)
             today = date.today()
             since = {key: row.effective_from for key, row in _released_rows(s, schema).items()}  # another schema released the field first
             fields = [
