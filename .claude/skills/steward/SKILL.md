@@ -60,9 +60,10 @@ is still red, stop pushing:
 
 A different check failing, or the owner asking for another try, starts a new count.
 
-`Journeys (demo pack)` is not a required check and does not run on a PR any more: it runs after a merge to main, nightly, and by hand
-(Actions -> CI -> Run workflow on your branch; do that when your diff changes a screen). A red run on main opens the issue
-"Journeys red on main". Its failed rounds do not count.
+`Journeys (demo pack)` (its own workflow, Journeys) is not a required check and does not run on a PR: it runs after a merge to main,
+nightly, and by hand (Actions -> Journeys -> Run workflow, pick your branch). When your diff touches a screen, a router behind one or a
+journey test (`.claude/skills/verify/features/README.md` lists them), run it by hand on your branch and name its failed steps in the PR
+description. A red run on main opens the issue "Journeys red on main". Its failed rounds do not count.
 
 Before the third fix round, write one line: what the failing check assumes, and whether the state it
 checks is legitimate. If the premise is wrong, fix the premise, not the symptom. Repeat that line in the

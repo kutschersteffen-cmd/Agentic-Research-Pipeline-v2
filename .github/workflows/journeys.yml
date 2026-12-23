@@ -1,0 +1,154 @@
+name: Journeys
+
+# The user journeys of the audit (F4) on the real demo pack, in a real browser at 1440 and 390 px, with the model stand-ins
+# (no key) and no mocked API: run results -> review, Glasbox, Portfolios, Theme Lab, Design Studio, a new Argus run, the
+# RWE ledger, Ask. After every save it reloads and reads the stored state. Not a required check.
+# Not on a PR (14 min on a busy runner pool for a check nobody has to pass): after every merge to main, nightly, and by hand
+# on any branch (Actions -> Journeys -> Run workflow, pick the branch). Its own workflow, so that a hand run does not share
+# CI's concurrency group (it would cancel or be cancelled by main's CI) and a red run does not turn "CI" red: Main guard
+# watches only "CI" and would propose a revert of a merge for a check that is not required. A red run on main or in the
+# nightly opens or updates the issue "Journeys red on main".
+# The pack is the private repo arp-demo-data: the secret DEMO_DATA_TOKEN (read access to that repo) fetches it.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "47 4 * * *"
+  workflow_dispatch:
+
+# Each hand run has its own group; on main a newer run replaces a waiting older one, a running one finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && format('hand-{0}', github.ref) || 'main' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  journeys:
+    name: Journeys (demo pack)
+    runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: arp
+          POSTGRES_PASSWORD: arp
+          POSTGRES_DB: arp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ARP_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
+      ARP_AUTH_MODE: local  # as in the corporate install: every request needs its Bearer token (dev mode signs loopback in, which hides 401s)
+      ARP_STANDINS_DIR: /tmp/arp-journey-standins  # model answers from files: no key, same answers every run
+      ARP_JOURNEY_URL: http://localhost:5173
+      ARP_JOURNEY_OUT: /tmp/arp-journeys
+      FASTEMBED_CACHE_PATH: /home/runner/.cache/huggingface/fastembed  # default is $TMPDIR, outside the cache
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Only the pack parts and the script that joins them, not the source folders of the data repo.
+      - name: Fetch the demo pack
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: kutschersteffen-cmd/arp-demo-data
+          token: ${{ secrets.DEMO_DATA_TOKEN || secrets.HOLDOUT_TOKEN }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            parts
+            reassemble.py
+            SHA256SUMS
+          path: .demo-data
+
+      - name: Set up Python and the backend (extras all, with embeddings)
+        id: backend
+        uses: ./.github/actions/backend-env
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.backend.outputs.playwright }}
+
+      # The local embedding model (fastembed): a run on an uploaded report indexes it.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ env.FASTEMBED_CACHE_PATH }}
+          key: fastembed-journeys-v1
+
+      - name: Install frontend and Chromium
+        run: |
+          . .github/scripts/private_nltk_data.sh
+          (cd frontend && npm ci)
+          python -m playwright install --with-deps chromium
+
+      # Tier B of the sandbox (Deno + Pyodide); the version must equal sandbox/py/versions.json, else the proxy exits.
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb # v2.0.3
+        with:
+          deno-version: "2.5.6"
+
+      - name: Import the demo pack
+        working-directory: backend
+        run: |
+          mkdir -p "$ARP_STANDINS_DIR" && cp -r tests/e2e/journeys/standins/. "$ARP_STANDINS_DIR"/
+          python ../.demo-data/reassemble.py
+          psql postgresql://arp:arp@localhost:5432/arp_test -qc "create extension if not exists vector"
+          python scripts/demo_pack.py import ../.demo-data/arpv2-demo-pack.tar.gz
+
+      - name: Start the app stack (model stand-ins)
+        run: bash backend/scripts/e2e_stack.sh up
+
+      - name: Journeys
+        working-directory: backend
+        run: pytest -q -m journey tests/e2e/journeys -p no:cacheprovider
+
+      - name: What failed (job summary)
+        if: ${{ !cancelled() }}
+        run: test -f "$ARP_JOURNEY_OUT/journeys.jsonl" && python3 backend/tests/e2e/journeys/summary.py "$ARP_JOURNEY_OUT/journeys.jsonl" >>"$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload screenshots and step log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: journeys
+          path: /tmp/arp-journeys
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Stack logs on failure
+        if: failure()
+        run: tail -n 50 "${TMPDIR:-/tmp}"/arp-e2e/*.log
+
+  # Also when the job timed out or was cancelled by its limit: only this job still runs then.
+  notify:
+    name: Journeys red on main
+    needs: journeys
+    if: ${{ always() && github.event_name != 'workflow_dispatch' && needs.journeys.result != 'success' && needs.journeys.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open the issue, or add to the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          title="Journeys red on main"
+          body="Journeys (demo pack) did not pass on ${SHA:0:8} (${GITHUB_EVENT_NAME}). Failed steps: the job summary of $RUN_URL; screenshots in its artifact \`journeys\`. Close this issue when a run is green again."
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

@@ -9,7 +9,7 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
 - **API contract:** a new `request<T>()` against an endpoint with a response model gets a line in
   `frontend/src/api/contract.ts`. The file covers only about 36 of about 318 older calls; that is no reason to
   skip it.
-- **User journeys** on the demo pack (CI job "Journeys (demo pack)", not required, not run on a PR: after a merge to main, nightly, or by hand on your branch):
+- **User journeys** on the demo pack (workflow "Journeys", job "Journeys (demo pack)", not required, not run on a PR: after a merge to main, nightly, or by hand on your branch):
   `.claude/skills/verify/features/README.md`.
 - **Browser flow** (cloud session): `bash .claude/hooks/ensure-deps.sh postgres && bash backend/scripts/e2e_stack.sh up`,
   then `cd backend && ARP_E2E_URL=http://localhost:5173 ARP_CHROMIUM_PATH=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | head -1) pytest -m e2e tests/e2e`;
