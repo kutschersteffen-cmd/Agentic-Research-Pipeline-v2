@@ -1,36 +1,23 @@
-import { useMutation } from "@tanstack/react-query";
-import { projectApi, projectHref } from "../../../../lib/argusProjects";
+import { projectHref } from "../../../../lib/argusProjects";
 import { cellText } from "../../../../lib/argusLedger";
 import { ArgusProjectResults } from "../../../../pages/ArgusProjectResults";
 import type { Project } from "../../../../types";
+import { ResultsActions } from "../ResultsActions";
 import { SearchList } from "../SearchList";
-import { useCanEdit } from "../useCanEdit";
 import { BondPage } from "./BondPage";
 import { byPortfolio, heldText, percent, tonnesText, type Followed } from "./figures";
 import { BondName, SchemaNeeded, Status } from "./shared";
 import { useGreenBonds } from "./useGreenBonds";
 import "./greenBonds.css";
 
-type View = "bond" | "portfolio" | "values";
-const VIEWS: [View, string][] = [["bond", "By bond"], ["portfolio", "By portfolio"], ["values", "All values"]];
+type View = "bond" | "portfolio" | "all";
+const VIEWS: [View, string][] = [["bond", "By bond"], ["portfolio", "By portfolio"], ["all", "All values"]];
 
 function Views({ project, view }: { project: Project; view: View }) {
   const go = (to: View) => { window.location.hash = `${projectHref(project.project_id, "results")}${to === "bond" ? "" : `?view=${to}`}`; };
   return (
-    <div className="wb-chips gbo-views" role="group" aria-label="View">
+    <div className="wb-chips" role="group" aria-label="View">
       {VIEWS.map(([v, label]) => <button key={v} type="button" className="wb-chip-button" aria-pressed={view === v} onClick={() => go(v)}>{label}</button>)}
-    </div>
-  );
-}
-
-function Export({ project }: { project: Project }) {
-  const canEdit = useCanEdit();
-  const csv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id) });
-  return (
-    <div className="scr-actions">
-      {csv.isError && <span className="error-text" role="alert">The file could not be downloaded: {csv.error.message}.</span>}
-      <button type="button" className="btn-ghost" disabled={csv.isPending} aria-busy={csv.isPending} onClick={() => csv.mutate()}>Export CSV</button>
-      {canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
     </div>
   );
 }
@@ -119,15 +106,19 @@ function BondResults({ project, view, bond }: { project: Project; view: View; bo
   return <>{!hasFields && <SchemaNeeded project={project} />}{view === "portfolio" ? <ByPortfolio rows={rows} /> : <ByBond project={project} rows={rows} />}</>;
 }
 
-/** `#/argus/projects/green-bonds/results[?view=portfolio|values][?bond=<security id>]`: the followed bonds, their portfolios, every value, or one bond. */
+/** `#/argus/projects/green-bonds/results[?view=portfolio|all][?bond=<security id>]`: the followed bonds, their portfolios, every value, or one bond. */
 export function GreenBondsResults({ project, search }: { project: Project; search: string }) {
   const params = new URLSearchParams(search);
   const bond = params.get("bond");
-  const view = VIEWS.find(([v]) => v === params.get("view"))?.[0] ?? "bond";
+  const asked = VIEWS.find(([v]) => v === params.get("view"))?.[0];
+  const view = asked ?? (params.has("addon") || params.has("sector") ? "all" : "bond"); // only the table of all values has these two
+  if (bond) return <div className="aprj-body"><BondResults project={project} view={view} bond={bond} /></div>;
+  const views = <Views project={project} view={view} />;
+  if (view === "all") return <ArgusProjectResults project={project} search={search} views={views} />;
   return (
     <div className="aprj-body">
-      {!bond && <div className="aprj-results-head"><Views project={project} view={view} />{view !== "values" && <Export project={project} />}</div>}
-      {view === "values" && !bond ? <ArgusProjectResults project={project} search={search} /> : <BondResults project={project} view={view} bond={bond} />}
+      <div className="aprj-results-head">{views}<ResultsActions project={project} hasRows hasValues /></div>
+      <BondResults project={project} view={view} bond={null} />
     </div>
   );
 }

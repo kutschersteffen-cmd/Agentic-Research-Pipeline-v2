@@ -209,9 +209,9 @@ describe("Results", () => {
     expect(row.textContent).toContain("EUR 15.00 million");
     expect(row.textContent).toContain("100 t");
     fireEvent.click(button("All values"));
-    expect(window.location.hash).toBe("#/argus/projects/green-bonds/results?view=values");
+    expect(window.location.hash).toBe("#/argus/projects/green-bonds/results?view=all");
     cleanup();
-    open("results?view=values");
+    open("results?view=all");
     expect(await screen.findByRole("columnheader", { name: "Any field" })).toBeTruthy();
   });
 

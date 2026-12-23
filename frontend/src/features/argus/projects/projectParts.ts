@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 import type { Project, ProjectSummary } from "../../../types";
+import { EsgOverview } from "./esg/EsgOverview";
+import { AddedResults, EsgResults } from "./esg/EsgResults";
+import { PriorYearsPart } from "./esg/PriorYearsPart";
 import { greenBonds } from "./green-bonds";
 import type { SetupDraft } from "./setupDraft";
 
@@ -22,8 +25,11 @@ export interface ProjectParts {
 }
 
 /** By project id, for the four projects ARP brings. */
-const PROJECT_PARTS: Record<string, ProjectParts> = { "green-bonds": greenBonds };
+const PROJECT_PARTS: Record<string, ProjectParts> = {
+  esg: { setup: [{ title: "Comparison", what: "What Results compares with", Part: PriorYearsPart }], Overview: EsgOverview, Results: EsgResults },
+  "green-bonds": greenBonds,
+};
 /** For a project a person added. */
-const ADDED: ProjectParts = {};
+const ADDED: ProjectParts = { Overview: EsgOverview, Results: AddedResults };
 
 export const partsOf = (projectId: string): ProjectParts => PROJECT_PARTS[projectId] ?? ADDED;

@@ -78,7 +78,6 @@
 
 .gbo-steps td:last-child { text-align: right; }
 .gbo-needed p { margin: 0 0 6px; }
-.gbo-views.wb-chips { margin: 0; }
 
 .gbo-upload { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
 #main .aprj .gbo-upload > * { width: auto; max-width: 100%; margin: 0; }
