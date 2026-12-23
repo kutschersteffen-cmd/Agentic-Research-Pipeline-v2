@@ -57,7 +57,7 @@ async def seed_demo_dataset(
     return summary.__dict__
 
 
-@router.post("/esg/upload", dependencies=[Depends(before_first_release)])
+@router.post("/esg/upload")
 async def upload_esg(
     file: UploadFile = File(...),
     provider: str = Form("default"),
@@ -69,6 +69,7 @@ async def upload_esg(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
 
     def intake():
         return esg_intake.ingest_esg_bytes(

@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+from arp.db.source_loads import LoadRecord, record_load
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.data_hub_helpers import APPROVER, NEW, OLD, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
@@ -120,3 +121,13 @@ def test_undoing_the_only_load_leaves_no_new_state(hub):
 def test_a_load_needs_its_date(hub, form, message):
     response = hub.upload("/loads/check", holdings_file(P1=BOTH), **form)
     assert (response.status_code, response.json()["detail"]) == (422, message)
+
+
+def test_the_data_before_the_first_release_shows_only_the_loads_it_came_from(hub):
+    store = PostgresPortfolioStore(hub.dsn)
+    for kind, source_id, month in (("holdings", "P1", "2026-09"), ("holdings", "P2", OLD[:7]), ("esg", "default", OLD[:7])):  # as an import records them: without rows
+        record_load(store, LoadRecord(kind=kind, source_id=source_id, month=month, status="ok", content_hash="demo"))
+    hub.hold("P2", BOTH, as_of="2026-10-12")
+    record_load(store, LoadRecord(kind="holdings", source_id="P3", month=OLD[:7], status="ok", content_hash="demo"))  # its holdings are gone
+    shown = [(load["feed"], load["source_id"], load["as_of"], load["rows"]) for load in hub.state()["in_use"]["loads"]]
+    assert sorted(shown) == [("holdings", "P1", OLD, 2), ("holdings", "P2", OLD, 2)]

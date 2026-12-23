@@ -522,6 +522,7 @@ def test_a_dataset_version_keeps_what_was_approved_then(client, settings, run_st
     assert {k: body["values"][0][k] for k in ("value", "page", "quote", "reviewer")} == {"value": 10, "page": 4, "quote": "ten", "reviewer": "Ana"}
     _decide(run_store, "extraction_1", a, "f1", decision="correct", corrected_value={"value": 11}, at=NOW + timedelta(minutes=1), step="resolution")
     assert client.post(f"{ESG}/datasets", json={}).json()["values"][0]["value"] == 11
+    assert body.pop("data_hub") == {"state_name": "New state"}  # it waits in the Data Hub, without a date of its own
     assert client.get(f"{ESG}/datasets/1").json() == body
     listed = client.get(f"{ESG}/datasets").json()["datasets"]
     assert [d["version"] for d in listed] == [2, 1] and "values" not in listed[0]

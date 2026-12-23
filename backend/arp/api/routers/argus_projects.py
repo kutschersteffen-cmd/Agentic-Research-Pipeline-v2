@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import Response
 
+from arp.api import data_hub_datasets
 from arp.api.auth import Principal, current_user, require_role
 from arp.api.deps import get_document_content_store, get_flow_store, get_run_store, settings_dep
 from arp.api.routers.documents import upload_document
@@ -19,6 +21,7 @@ from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice
 from arp.argus.profiles import ProfileStore
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
+from arp.core.errors import ClientInputError
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.companies import register_refs
@@ -46,6 +49,7 @@ from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.datapoints import SchemaRef
 from arp.storage.document_store import DocumentContentStore
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/argus/projects", tags=["argus"])
 
 
@@ -289,9 +293,19 @@ async def create_dataset(
     project_id: str, body: datasets.DatasetRequest, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store), principal: Principal = Depends(require_role("analyst")),
 ) -> HandedOverDataset:
-    """Freezes the project's settled values of one year as its next dataset version."""
-    dataset = await asyncio.to_thread(lambda: datasets.create_dataset(store.get_project(project_id), body, principal.name, settings, run_store, flows))
-    return HandedOverDataset(**dataset.model_dump())
+    """Freezes the project's settled values of one year as its next dataset version and hands it to the Data Hub's new state."""
+
+    def hand_over() -> HandedOverDataset:
+        project = store.get_project(project_id)
+        dataset = datasets.create_dataset(project, body, principal.name, settings, run_store, flows)
+        try:
+            _, state_name = data_hub_datasets.take(project, dataset, principal, settings)
+        except ClientInputError:  # the version is stored all the same and can be taken in later
+            logger.exception("The Data Hub refused version %s of project %s", dataset.version, project_id)
+            return HandedOverDataset(**dataset.model_dump())
+        return HandedOverDataset(**dataset.model_dump(), data_hub=DataHubState(state_name=state_name))
+
+    return await asyncio.to_thread(hand_over)
 
 
 @router.get("/{project_id}/datasets", dependencies=[Depends(current_user)])
