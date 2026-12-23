@@ -65,6 +65,13 @@ describe("AC-11, AC-12, AC-20, AC-23: GovernanceControls lifecycle, Four-Eyes RB
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeTruthy();
   });
 
+  it("lets the dev sign-in ratify what it submitted itself", () => {
+    setMe({ user_id: "dev", name: "dev", role: "approver", approves_own: true });
+    render(<GovernanceControls taxonomyId="tax_h2" initialWorkspace={makeWorkspace({ lifecycle_state: "in_review", submitted_by: "dev" })} companyCount={5} />);
+    expect(screen.getByText(/Submit it for review here, then ratify it\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /ratify/i }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("enforces mandatory rationale, runs full submit -> Four-Eyes ratify -> fork lifecycle, and exports with MNPI redaction", async () => {
     let failExport = false;
     vi.stubGlobal(

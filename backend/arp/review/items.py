@@ -107,11 +107,11 @@ def list_open_items(
 def open_item_summary(run_store: RunStore, principal: Principal) -> dict:
     """What the Inbox count needs of the open items, without their payloads: `by_kind` (item kind -> open items) and
     `value_runs` (the runs with an open value or conflict, which the Inbox shows as one row each). `values_waiting`: the open values the
-    viewer has decided and a second person confirms, so nothing is left for the viewer to do there."""
+    viewer has decided and a second person confirms, so nothing is left for the viewer to do there; none for who approves their own work."""
     items = list_open_items(run_store, principal, slim=True)
     values = [i for i in items if i.kind in (ReviewItemKind.VALUE, ReviewItemKind.CONFLICT)]
     value_runs = {i.run_id for i in values}
-    waiting = sum(i.state == "first_done" and i.decision is not None and bool(i.decision.get("mine")) for i in values)
+    waiting = 0 if principal.approves_own else sum(i.state == "first_done" and i.decision is not None and bool(i.decision.get("mine")) for i in values)
     by_kind = Counter(i.kind.value for i in items)
     return {"total": len(items), "by_kind": dict(by_kind), "value_runs": sorted(value_runs), "values_waiting": waiting}
 

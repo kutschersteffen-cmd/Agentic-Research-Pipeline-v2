@@ -222,13 +222,13 @@ def propose_class(s: Session, item_id: str, source: str, cls: str, reason: str, 
     return _row(row)
 
 
-def decide_class(s: Session, item_id: str, source: str, cls: str, reason: str, actor: str, role: str) -> dict:
+def decide_class(s: Session, item_id: str, source: str, cls: str, reason: str, actor: str, role: str, approves_own: bool = False) -> dict:
     """An approver who did not propose the class decides it; a decided class is final."""
     _lock(s)
     meeting_id = _item_meeting(s, item_id)
     latest = latest_freeze(s, meeting_id)
     model = s.get(VoteShadowDisagreementModel, (item_id, source, latest.version)) if vote_season.is_frozen(latest and _row(latest)) else None
-    decided = vote_season.decide_class(model and _row(model), f"{item_id} against {source}", cls, reason, actor, role, datetime.now(UTC))
+    decided = vote_season.decide_class(model and _row(model), f"{item_id} against {source}", cls, reason, actor, role, datetime.now(UTC), approves_own)
     model.decided_class, model.decided_by, model.decided_at, model.decision_reason = (decided[k] for k in ("decided_class", "decided_by", "decided_at", "decision_reason"))
     s.flush()
     return decided

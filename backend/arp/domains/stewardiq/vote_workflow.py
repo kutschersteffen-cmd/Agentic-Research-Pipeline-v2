@@ -67,17 +67,17 @@ def request_override(rec: dict, direction: str, reason: str, actor: str, now: da
             "override_reason": reason.strip(), "updated_at": now}  # fmt: skip
 
 
-def reject_override(rec: dict, actor: str, role: str, now: datetime) -> dict:
-    check_approval(authors=[rec["override_by"] or ""], approver_id=actor, approver_role=role, action="reject override")
+def reject_override(rec: dict, actor: str, role: str, now: datetime, approves_own: bool = False) -> dict:
+    check_approval(authors=[rec["override_by"] or ""], approver_id=actor, approver_role=role, action="reject override", approves_own=approves_own)
     if rec["status"] != "override_requested":
         raise VoteRefused(409, "No override is waiting on this recommendation")
     return {**rec, "status": _policy_status(rec["policy_direction"]), "final_direction": rec["policy_direction"],
             "override_by": None, "override_reason": None, "updated_at": now}  # fmt: skip
 
 
-def approve(rec: dict, actor: str, role: str, now: datetime) -> dict:
+def approve(rec: dict, actor: str, role: str, now: datetime, approves_own: bool = False) -> dict:
     authors = [rec["evaluated_by"] or "", rec["override_by"] or ""]
-    approver = check_approval(authors=authors, approver_id=actor, approver_role=role, action="approve vote recommendation")
+    approver = check_approval(authors=authors, approver_id=actor, approver_role=role, action="approve vote recommendation", approves_own=approves_own)
     if rec["status"] == "approved":
         raise VoteRefused(409, FINAL)
     if rec["status"] == "refer":
