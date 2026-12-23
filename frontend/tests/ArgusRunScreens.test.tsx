@@ -138,7 +138,7 @@ describe("the run page (AC-41, AC-42)", () => {
     ] };
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
     mount(<ArgusRunPage runId="rA" />);
-    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1100 corrected");
+    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1,100 corrected");
     expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
     expect(screen.getByRole("button", { name: "Company c3, Field f0" }).textContent).toBe("7 in review");
   });
