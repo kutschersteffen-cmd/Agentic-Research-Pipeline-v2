@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { NUMERIC } from "../lib/fieldRules";
 import { ruleInputs, ruleSentence } from "../lib/ruleSentence";
 import type { FieldDefinition, FieldRule, RuleScalar } from "../types";
 
-const NUMERIC = ["number", "currency_amount", "percentage"];
 const OPS = [">=", "<=", ">", "<", "="] as const;
 const KINDS: FieldRule["kind"][] = ["requires", "threshold", "series", "label", "computed"];
 const TRENDS = [["none", "No trend"], ["down", "Falling"], ["up", "Rising"]] as const;

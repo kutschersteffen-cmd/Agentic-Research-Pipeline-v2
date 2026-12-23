@@ -7,13 +7,13 @@ import { choices, KIND_NAMES, newRuleForm, type Choice, type RuleForm, type Rule
 const TABS = (Object.entries(KIND_NAMES) as [RuleKind, string][]).map(([id, label]) => ({ id, label }));
 
 /** A field picker. Each line names the field's unit, or why the field cannot be chosen. */
-function FieldPicker({ label, value, from, empty = "Choose a field", onChange }: {
-  label: string; value: string; from: Choice[]; empty?: string; onChange: (id: string) => void;
+function FieldPicker({ label, value, from, onChange }: {
+  label: string; value: string; from: Choice[]; onChange: (id: string) => void;
 }) {
   return (
     <label><span className="swb-label">{label}</span>
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="" disabled>{empty}</option>
+        <option value="" disabled>Choose a field</option>
         {from.map((c) => <option key={c.id} value={c.id} disabled={c.disabled}>{c.note ? `${c.name} · ${c.note}` : c.name}</option>)}
       </select>
     </label>

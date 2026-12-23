@@ -1,8 +1,16 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiMessage } from "../../../lib/apiError";
+import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
+import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
 import { saveDraft } from "./queries";
+
+/** Whether the person may change `schemaId`: a viewer may not, and nobody may change the rule book. */
+export function useMayEdit(schemaId?: string): boolean {
+  const me = useMe();
+  return !!me && me.role !== "viewer" && schemaId !== RULEBOOK_SCHEMA_ID;
+}
 
 /** A next version that is still only in the browser: its content, which carries the number of the version it started from. */
 export interface Work { schema: DataPointSchema; changed: boolean }

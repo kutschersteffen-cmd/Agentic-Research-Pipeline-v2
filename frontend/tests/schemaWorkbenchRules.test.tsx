@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { checkForm, choices, formOfRule, newRuleForm, onlyAfter, previewOf, withoutRule, withRule, type RuleForm } from "../src/features/transition/workbench/ruleForm";
+import { RulesList } from "../src/components/RulesList";
+import { checkForm, choices, formOfRule, newRuleForm, onlyAfter, previewOf, withoutRule, withRule as putRule, type RuleForm } from "../src/features/transition/workbench/ruleForm";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
 import { schemaRules } from "../src/lib/fieldRules";
 import type { DataPointSchema, FieldDefinition } from "../src/types";
@@ -33,6 +34,7 @@ const ALL = [A, B, C, USD, SHARE, K, TEXT];
 const form = (over: Partial<RuleForm>): RuleForm => ({ ...newRuleForm(over.kind ?? "compare"), ...over });
 const notes = (f: RuleForm, slot: "field" | "other" | "parts") => choices(f, slot, ALL).map((c) => `${c.name}: ${c.note}${c.disabled ? " (off)" : ""}`);
 const problem = (f: RuleForm, fields = ALL) => checkForm(f, fields, null).problem;
+const withRule = (...args: Parameters<typeof putRule>) => putRule(...args).fields;
 const fieldOf = (fields: FieldDefinition[], id: string) => fields.find((f) => f.field_id === id)!;
 
 describe("the rule form", () => {
@@ -96,8 +98,19 @@ describe("the rule form", () => {
   it("lets a field made from others only have rules after extraction", () => {
     const f = form({ field: "k", other: "a", during: true });
     expect(onlyAfter(f, ALL)).toBe(true);
+    const own = [{ ...K, check_config: { ...CHECK, non_negative: true } }];
+    expect(onlyAfter(newRuleForm("compare"), own, schemaRules(own)[0])).toBe(true); // also a rule without a form
     expect(schemaRules(withRule(ALL, f, null, "r"))[0]).toMatchObject({ field_id: "k", during: false });
   });
+});
+
+it("the older rules list takes a deleted rule's mark along", () => {
+  const change = vi.fn();
+  const rule = { rule_id: "r1", kind: "requires" as const, field: "a" };
+  const held = { ...B, rules: [rule], during_extraction: ["rule:r1", "le_of:a"], check_config: { ...CHECK, le_of: ["a"] } };
+  render(<RulesList schema={schema({ fields: [A, held] })} waiting={[]} onChange={change} onSuggestAgain={() => {}} busy={false} disabled={false} />);
+  fireEvent.click(screen.getByRole("button", { name: /^Drop/ }));
+  expect(change.mock.calls[0][0].schema.fields[1]).toMatchObject({ rules: [], during_extraction: ["le_of:a"] });
 });
 
 // --- the screen ----------------------------------------------------------------------------------------------------
@@ -180,6 +193,7 @@ describe("Schema Workbench: rules", () => {
     set("this field needs one too", "a");
     click("Add rule");
     await saved();
+    expect(screen.getByRole("region", { name: "Rule" }).textContent).toContain("Green capex needs Total capex"); // the new rule is the chosen one
     expect(rows()).toEqual(["Green capex add up to Total capexAfter extraction", "Green capex is at least 0 EURAfter extraction", "Green capex needs Total capexAfter extraction"]);
   });
 

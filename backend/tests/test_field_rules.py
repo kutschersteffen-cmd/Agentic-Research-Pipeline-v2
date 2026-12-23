@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from arp.checks.field_rules import field_rules, schema_rules
+from arp.checks.field_rules import schema_rules
 from arp.domains.argus.projects.rules import apply_rules
 from arp.domains.argus.projects.schema_copy import build_copy
 from arp.presets.registry import PRESETS
@@ -30,9 +30,10 @@ def test_the_list_is_the_one_the_browser_shows():  # AC-56
 @pytest.mark.parametrize("preset_id", PRESETS)
 def test_every_check_and_rule_of_a_preset_is_one_row(preset_id):  # AC-56
     schema = PRESETS[preset_id]()
+    rules = schema_rules(schema)
     ids = {f.field_id for f in schema.fields} - {f.name for f in schema.fields}
     for field in schema.fields:
-        c, rows = field.check_config, field_rules(field, schema)
+        c, rows = field.check_config, [r for r in rules if r.field_id == field.field_id]
         wanted = [*c.le_of, c.sum_of, c.min_value is not None or c.max_value is not None, c.non_negative, c.part_of, c.ratio_of]
         assert len(rows) == sum(map(bool, wanted)) + len(field.rules)
         assert len({r.key for r in rows}) == len(rows)

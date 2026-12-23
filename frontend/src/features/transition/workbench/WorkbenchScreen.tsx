@@ -4,19 +4,18 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { apiMessage } from "../../../lib/apiError";
-import { useMe } from "../../../lib/reviewer";
 import { DraftScreen } from "./DraftScreen";
 import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
 import { draftKey, draftRow, HOME, matching, schemaRow } from "./tables";
+import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
 
 /** `#/transition/workbench[/<schema id>[/versions|/rules]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
  * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
 export function WorkbenchScreen({ params: [address, part] }: { params: string[] }) {
-  const me = useMe();
   const navigate = useNavigate();
   const query = new URLSearchParams(useLocation().search);
   const [search, setSearch] = useState("");
@@ -31,7 +30,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const schemaId = isNew ? null : address ?? all[0]?.schema_id ?? null;
   const rows = [...matching(drafts, search).map(draftRow), ...matching(all, search).map(schemaRow)];
   const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
-  const mayEdit = !!me && me.role !== "viewer";
+  const mayEdit = useMayEdit();
   const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${HOME}/new`)}>New schema</button>;
   return (
     <div className="page ti-page scr-page ds-page swb">

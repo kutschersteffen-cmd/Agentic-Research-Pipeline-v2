@@ -24,6 +24,10 @@ class SchemaRule:
     during: bool  # it already applies while the field is extracted
     asked_of: str  # the field whose answer it is about: the holder, or for "A needs B" the needed field B
 
+    def key_on(self, field_id: str) -> str:
+        """How a row of `field_id` names the rule: by its key alone when that field holds it, else as `<holder>/<key>`."""
+        return self.key if field_id == self.field_id else f"{self.field_id}/{self.key}"
+
 
 _CHECKS: dict[str, Check] = {
     "le_of": plausibility.check_less_or_equal, "sum_of": plausibility.check_sum_identity, "range": plausibility.check_range,
@@ -65,15 +69,13 @@ def _check_sentence(kind: str, target: str, f: FieldDefinition, name: Callable[[
 def _check_reads(kind: str, target: str, f: FieldDefinition) -> tuple[str, ...]:
     c = f.check_config
     reads = {
-        "le_of": [target], "sum_of": c.sum_of, "part_of": [c.part_of], "ratio_of": c.ratio_of,
+        "range": [], "non_negative": [], "le_of": [target], "sum_of": c.sum_of, "part_of": [c.part_of], "ratio_of": c.ratio_of,
         "sum_target": [*c.sum_of, *([c.sum_target_field] if c.sum_target_field else [])],
     }
-    return tuple(reads.get(kind, ()))
+    return tuple(reads[kind])
 
 
-def field_rules(field: FieldDefinition, schema: DataPointSchema) -> list[SchemaRule]:
-    """The rules `field` holds, in the order of its `rule_keys`."""
-    names = {f.field_id: f.name for f in schema.fields}
+def _field_rules(field: FieldDefinition, schema: DataPointSchema, names: dict[str, str]) -> list[SchemaRule]:
     typed = {r.rule_id: r for r in field.rules}
     out = []
     for key in field.rule_keys():
@@ -91,8 +93,9 @@ def field_rules(field: FieldDefinition, schema: DataPointSchema) -> list[SchemaR
 
 
 def schema_rules(schema: DataPointSchema) -> list[SchemaRule]:
-    """Every rule of the schema, in schema order of the field that holds it."""
-    return [rule for f in schema.fields for rule in field_rules(f, schema)]
+    """Every rule of the schema: in schema order of the field that holds it, then in the order of that field's `rule_keys`."""
+    names = {f.field_id: f.name for f in schema.fields}
+    return [rule for f in schema.fields for rule in _field_rules(f, schema, names)]
 
 
 def rule_outcome(key: str, field: FieldDefinition, row: ExtractedField, ctx: CheckContext) -> CheckOutcome:

@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
-import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton";
-import { fieldTags, RULEBOOK_SCHEMA_ID, schemaChanges } from "../../data_hub/definitions/schemaEdit";
+import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
 import { FieldDetails } from "./FieldDetails";
 import { FieldEditor } from "./FieldEditor";
 import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField, type FieldForm } from "./fieldForm";
@@ -15,7 +14,7 @@ import { SchemaRules } from "./SchemaRules";
 import { countOf, HOME, schemaPath } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useLeaveQuestion } from "./useLeaveQuestion";
-import { useSchemaWork } from "./useSchemaWork";
+import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 
 /** What the right side shows: the chosen field, its form, the form of a new field, or the question before a field is deleted. */
@@ -39,7 +38,6 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
 }
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
-  const me = useMe();
   const navigate = useNavigate();
   const [latest, setLatest] = useState(stored);
   const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest);
@@ -51,7 +49,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
 
-  const mayEdit = !!me && me.role !== "viewer" && latest.schema_id !== RULEBOOK_SCHEMA_ID;
+  const mayEdit = useMayEdit(latest.schema_id);
   const field = shown.fields.find((f) => f.field_id === fieldId) ?? shown.fields[0];
   const before = useEarlier(latest.schema_id, latest.release_flag ? null : (latest.version ?? 1) - 1).data;
   const compared = latest.release_flag ? work && latest : before;

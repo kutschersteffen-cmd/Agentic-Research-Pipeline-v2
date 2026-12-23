@@ -16,6 +16,12 @@ export interface SchemaRule {
   during: boolean;
 }
 
+/** Names one rule within a schema. */
+export const ruleIdOf = (rule: Pick<SchemaRule, "field_id" | "key">) => `${rule.field_id}/${rule.key}`;
+
+/** The field types a rule can calculate with. */
+export const NUMERIC = ["number", "currency_amount", "percentage"];
+
 export const unitOf = (field: FieldDefinition) => field.unit || (field.data_type === "percentage" ? "%" : "");
 const withUnit = (value: number, field: FieldDefinition) => `${value} ${unitOf(field)}`.trimEnd();
 

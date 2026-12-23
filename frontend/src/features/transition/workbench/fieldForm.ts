@@ -1,5 +1,5 @@
 import { DOC_KINDS } from "../../../lib/argusProjects";
-import { ruleInputs } from "../../../lib/ruleSentence";
+import { schemaRules } from "../../../lib/fieldRules";
 import { fieldPrefix, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import type { DataPointSchema, DocType, FieldDataType, FieldDefinition } from "../../../types";
 
@@ -109,10 +109,9 @@ export function withField(schema: DataPointSchema, field: FieldDefinition | null
 
 /** The ids of the fields that the rules, checks and formulas of `field` read. */
 function readsOf(field: FieldDefinition): Set<string> {
-  const { check_config: check, derived_rule: derived } = field;
+  const { derived_rule: derived } = field;
   const ids = [
-    check?.part_of, check?.sum_target_field, ...(check?.sum_of ?? []), ...(check?.le_of ?? []), ...(check?.ratio_of ?? []),
-    ...(field.rules ?? []).flatMap(ruleInputs), ...(field.computed_from?.inputs ?? []), ...(derived?.all_of ?? []), ...(derived?.any_of ?? []),
+    ...schemaRules([field]).flatMap((r) => r.reads), ...(field.computed_from?.inputs ?? []), ...(derived?.all_of ?? []), ...(derived?.any_of ?? []),
     field.planned_field_id,
   ];
   return new Set(ids.filter((id): id is string => !!id));

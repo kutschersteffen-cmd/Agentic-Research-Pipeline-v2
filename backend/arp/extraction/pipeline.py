@@ -647,7 +647,7 @@ async def _extract_company(
     fields = _corrected(fields)  # reused rows already carry theirs; the rules leave a corrected row unchanged
     if to_keep:
         fields = await read_again(
-            schema, fields, CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
+            CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
             {f.field_id: f for f, _, _ in todo if route_documents(f, kept)}, _second_reading)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.

@@ -1,5 +1,6 @@
-import { schemaRules, unitOf, type SchemaRule } from "../../../lib/fieldRules";
-import type { FieldDefinition, FieldRule } from "../../../types";
+import { NUMERIC, ruleIdOf, schemaRules, unitOf, type SchemaRule } from "../../../lib/fieldRules";
+import { fractionToPercent, percentToFraction } from "../../../lib/monitoringLabels";
+import type { FieldDefinition, FieldRule, RuleSuggestion } from "../../../types";
 
 // The rule editor of the Schema Workbench without React: what the form holds, which fields it offers, and how a rule is stored
 // (spec schema-workbench-a, "Rules").
@@ -28,16 +29,13 @@ export interface RuleForm {
 export const newRuleForm = (kind: RuleKind): RuleForm =>
   ({ kind, field: "", other: "", notSmaller: false, parts: [], tolerance: "1", min: "", max: "", during: false });
 
-/** Hides what binary fractions add: 0.07 * 100 is 7.000000000000001. */
-const rounded = (n: number) => Number(n.toPrecision(12));
-
 /** The form a stored rule is changed in, or null for a rule that has none. */
 export function formOfRule(rule: SchemaRule, fields: FieldDefinition[]): RuleForm | null {
   const field = fields.find((f) => f.field_id === rule.field_id)!;
   const form = (kind: RuleKind, patch: Partial<RuleForm>): RuleForm => ({ ...newRuleForm(kind), field: rule.field_id, during: rule.during, ...patch });
   const { min_value, max_value, sum_tolerance = 0.01 } = field.check_config ?? {};
   if (rule.key.startsWith("le_of:")) return form("compare", { other: rule.reads[0] });
-  if (rule.key === "sum_of") return form("sum", { parts: rule.reads, tolerance: String(rounded(sum_tolerance * 100)) });
+  if (rule.key === "sum_of") return form("sum", { parts: rule.reads, tolerance: String(fractionToPercent(sum_tolerance)) });
   if (rule.key === "range") return form("range", { min: String(min_value ?? ""), max: String(max_value ?? "") });
   const typed = typedRule(field, rule.key);
   return typed?.kind === "requires" && typed.equals == null && typed.when == null ? form("needs", { other: typed.field }) : null;
@@ -47,7 +45,6 @@ const typedRule = (field: FieldDefinition, key: string) => field.rules?.find((r)
 
 // --- which fields can be chosen ----------------------------------------------------------------------------------
 
-const NUMERIC = ["number", "currency_amount", "percentage"];
 const isMade = (f: FieldDefinition) => !!f.computed_from || !!f.derived_rule;
 const sameUnit = (a: FieldDefinition, b: FieldDefinition) => a.data_type === b.data_type && (!unitOf(a) || !unitOf(b) || unitOf(a) === unitOf(b));
 
@@ -58,7 +55,7 @@ export interface Choice { id: string; name: string; note: string; disabled: bool
 export function choices(form: RuleForm, slot: "field" | "other" | "parts", fields: FieldDefinition[]): Choice[] {
   const numbersOnly = form.kind !== "needs";
   // A field made from others can hold a rule, but not "A needs B", and no other field's rule reads it.
-  const mayBeMade = slot === "field" && (form.kind === "range" || form.kind === "sum" || (form.kind === "compare" && !form.notSmaller));
+  const mayBeMade = slot === "field" && numbersOnly && !form.notSmaller;
   const others = { field: form.kind === "sum" ? form.parts : [], other: [form.field], parts: [form.field, ...form.parts] }; // the first field of a pair is free to change
   const taken = others[slot].filter(Boolean);
   const beside = numbersOnly ? fields.filter((f) => taken.includes(f.field_id)) : [];
@@ -126,10 +123,10 @@ export function checkForm(form: RuleForm, fields: FieldDefinition[], old: Schema
   return { ok: true, problem: null };
 }
 
-/** A field that is made from other fields is never read, so its rules can only apply afterwards. */
-export function onlyAfter(form: RuleForm, fields: FieldDefinition[]): boolean {
-  const holder = fields.find((f) => f.field_id === placeOf(form, "").holder);
-  return !!holder && isMade(holder);
+/** A field that is made from other fields is never read, so the rules it holds can only apply afterwards. `rule` is one without a form. */
+export function onlyAfter(form: RuleForm, fields: FieldDefinition[], rule?: SchemaRule | null): boolean {
+  const holder = rule ? rule.field_id : placeOf(form, "").holder;
+  return fields.some((f) => f.field_id === holder && isMade(f));
 }
 
 // --- how it is stored --------------------------------------------------------------------------------------------
@@ -152,7 +149,7 @@ const put = <T>(list: T[], old: T | undefined, item: T): T[] =>
 /** The marks of `field` when `key` takes the place of `old` (the same key, when only the mark changes). */
 const marks = (field: FieldDefinition, old: string | undefined, key: string, during: boolean): string[] => {
   const list = field.during_extraction ?? [];
-  return during ? put(list, old, key) : list.filter((k) => k !== old);
+  return during && !isMade(field) ? put(list, old, key) : list.filter((k) => k !== old);
 };
 
 /** `fields` with the mark "during extraction" of `rule` set or taken away. */
@@ -168,28 +165,39 @@ export function withoutRule(fields: FieldDefinition[], rule: SchemaRule): FieldD
   });
 }
 
-/** `fields` with the rule of the form, in the place of `old` when it changes that one. `ruleId` names a new typed rule. */
-export function withRule(fields: FieldDefinition[], form: RuleForm, old: SchemaRule | null, ruleId: string): FieldDefinition[] {
-  const kept = old?.key.startsWith("rule:") ? old.key.slice("rule:".length) : ruleId;
+/** `fields` with the rule of the form, in the place of `old` when it changes that one, and the `ruleIdOf` that rule.
+ * `newId` names a new typed rule. */
+export function withRule(fields: FieldDefinition[], form: RuleForm, old: SchemaRule | null, newId: string): { fields: FieldDefinition[]; id: string } {
+  const kept = old?.key.startsWith("rule:") ? old.key.slice("rule:".length) : newId;
   const { holder, key } = placeOf(form, kept);
   const stays = old?.field_id === holder;
-  return change(old && !stays ? withoutRule(fields, old) : fields, holder, (f) => {
-    const during_extraction = marks(f, stays ? old.key : undefined, key, form.during && !isMade(f));
+  const next = change(old && !stays ? withoutRule(fields, old) : fields, holder, (f) => {
+    const during_extraction = marks(f, stays ? old.key : undefined, key, form.during);
     if (form.kind === "needs") {
       const rule: FieldRule = { rule_id: kept, kind: "requires", field: form.other };
       return { during_extraction, rules: put(f.rules ?? [], stays ? typedRule(f, old.key) : undefined, rule) };
     }
     const check = { ...f.check_config } as Check; // the server fills in what a field without checks lacks
     if (form.kind === "compare") check.le_of = put(check.le_of ?? [], stays ? old.key.slice("le_of:".length) : undefined, key.slice("le_of:".length));
-    else if (form.kind === "sum") Object.assign(check, { sum_of: form.parts, sum_tolerance: rounded(Number(form.tolerance) / 100) });
+    else if (form.kind === "sum") Object.assign(check, { sum_of: form.parts, sum_tolerance: percentToFraction(Number(form.tolerance)) });
     else Object.assign(check, { min_value: limit(form.min), max_value: limit(form.max) });
     return { during_extraction, check_config: check };
   });
+  return { fields: next, id: ruleIdOf({ field_id: holder, key }) };
+}
+
+/** `fields` with a suggested rule and the helper fields it needs that are still missing, and the `ruleIdOf` that rule. */
+export function withSuggestion(fields: FieldDefinition[], { field_id, rule, helper_fields }: RuleSuggestion): { fields: FieldDefinition[]; id: string } {
+  const missing = helper_fields.filter((h) => !fields.some((f) => f.field_id === h.field_id));
+  return {
+    fields: change([...fields, ...missing], field_id, (f) => ({ rules: [...(f.rules ?? []), rule] })),
+    id: ruleIdOf({ field_id, key: `rule:${rule.rule_id}` }),
+  };
 }
 
 /** What the rule of the form will read like, or null while something is missing. */
 export function previewOf(form: RuleForm, fields: FieldDefinition[], old: SchemaRule | null): SchemaRule | null {
   if (!checkForm(form, fields, old).ok) return null;
-  const { holder, key } = placeOf(form, old?.key.startsWith("rule:") ? old.key.slice("rule:".length) : "new");
-  return schemaRules(withRule(fields, form, old, "new")).find((r) => r.field_id === holder && r.key === key) ?? null;
+  const next = withRule(fields, form, old, "new");
+  return schemaRules(next.fields).find((r) => ruleIdOf(r) === next.id) ?? null;
 }

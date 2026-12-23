@@ -26,17 +26,21 @@ class _Break:
     checked: ExtractedField
 
     def key(self) -> str:
-        own = self.rule.field_id == self.row.field_id
-        return self.rule.key if own else f"{self.rule.field_id}/{self.rule.key}"
+        return self.rule.key_on(self.row.field_id)
+
+
+def _by_asked(rules: list[SchemaRule]) -> dict[str, list[SchemaRule]]:
+    out: dict[str, list[SchemaRule]] = {}
+    for rule in rules:
+        out.setdefault(rule.asked_of, []).append(rule)
+    return out
 
 
 def rules_to_keep(schema: DataPointSchema) -> dict[str, list[SchemaRule]]:
     """The rules that apply during extraction, by the field whose answer must keep them."""
-    out: dict[str, list[SchemaRule]] = {}
-    for rule in schema_rules(schema):
-        if rule.during:
-            out.setdefault(rule.asked_of, []).append(rule)
-    return out
+    if not any(f.during_extraction for f in schema.fields):
+        return {}
+    return _by_asked([r for r in schema_rules(schema) if r.during])
 
 
 def _lines(items: list[str]) -> str:
@@ -73,12 +77,13 @@ def _settled(row: ExtractedField) -> bool:
     return row.method == "tagged" or row.reused_from_run is not None or bool(row.corrections)
 
 
-class _Checked:
+@dataclass(frozen=True)
+class _FieldRules:
     """The rules about one field's answer, checked against whatever rows stand."""
 
-    def __init__(self, schema: DataPointSchema, ctx: CheckContext, field_id: str) -> None:
-        self.specs = {f.field_id: f for f in schema.fields}
-        self.ctx, self.rules = ctx, [r for r in schema_rules(schema) if r.asked_of == field_id]
+    rules: list[SchemaRule]
+    specs: dict[str, FieldDefinition]
+    ctx: CheckContext
 
     def outcome(self, rule: SchemaRule, row: ExtractedField, rows: list[ExtractedField]) -> CheckOutcome:
         return rule_outcome(rule.key, self.specs[rule.field_id], row, replace(self.ctx, record_fields=rows))
@@ -105,6 +110,13 @@ class _Checked:
         return all((b.key(), b.row.period_end) in known for b in self.breaks(after))
 
 
+def _by_row(breaks: list[_Break]) -> list[list[_Break]]:
+    rows: dict[int, list[_Break]] = {}
+    for b in breaks:
+        rows.setdefault(id(b.row), []).append(b)
+    return list(rows.values())
+
+
 def _note(used: bool, other: ExtractedField | None, breaks: list[_Break]) -> dict:
     """The mark on a row that had a broken rule; `other` is the reading that was not kept."""
     found = other is not None and _found(other)
@@ -121,48 +133,44 @@ def _swapped(rows: list[ExtractedField], old: list[ExtractedField], new: list[Ex
     return [*rows[:at], *new, *(r for r in rows[at:] if id(r) not in gone)]
 
 
-def _judge_unanswered(checked: _Checked, breaks: list[_Break], second: list[ExtractedField], rows: list[ExtractedField],
+def _judge_unanswered(rules: _FieldRules, breaks: list[_Break], second: list[ExtractedField], rows: list[ExtractedField],
                       field_id: str) -> list[ExtractedField]:
     """The first reading found nothing at all: the second one's rows stand in its place together, or not at all."""
     first = [r for r in rows if r.field_id == field_id]
     covered = {r.period_end for r in second}
     new = [*second, *(r for r in first if r.period_end is not None and r.period_end not in covered)]
     trial = _swapped(rows, first, new)
-    if second and checked.better(breaks, second, rows, trial):
+    if second and rules.better(breaks, second, rows, trial):
         note = _note(True, None, breaks)
         return _swapped(trial, second, [r.model_copy(update=note) for r in second])
-    for row in {id(b.row): b.row for b in breaks}.values():
-        mine = [b for b in breaks if b.row is row]
+    for mine in _by_row(breaks):
+        row = mine[0].row
         other = next((r for r in second if r.period_end == row.period_end), second[0] if second else None)
         rows = _swapped(rows, [row], [row.model_copy(update=_note(False, other, mine))])
     return rows
 
 
-def _judge(checked: _Checked, breaks: list[_Break], second: list[ExtractedField], rows: list[ExtractedField]) -> list[ExtractedField]:
+def _judge(rules: _FieldRules, breaks: list[_Break], second: list[ExtractedField], rows: list[ExtractedField]) -> list[ExtractedField]:
     """Each row with a broken rule is replaced by the second reading of its period, when that one is better."""
-    for old in {id(b.row): b.row for b in breaks}.values():
-        mine = [b for b in breaks if b.row is old]
+    for mine in _by_row(breaks):
+        old = mine[0].row
         new = next((r for r in second if r.period_end == old.period_end), None)
-        trial = _swapped(rows, [old], [new]) if new else rows
-        if new and checked.better(mine, [new], rows, trial):
-            rows = _swapped(rows, [old], [new.model_copy(update=_note(True, old, mine))])
-        else:
-            rows = _swapped(rows, [old], [old.model_copy(update=_note(False, new, mine))])
+        used = new is not None and rules.better(mine, [new], rows, _swapped(rows, [old], [new]))
+        kept, other = (new, old) if used else (old, new)
+        rows = _swapped(rows, [old], [kept.model_copy(update=_note(used, other, mine))])
     return rows
 
 
-async def read_again(
-    schema: DataPointSchema, rows: list[ExtractedField], ctx: CheckContext, asked: dict[str, FieldDefinition], read: Read
-) -> list[ExtractedField]:
-    """`rows` after the second readings. `asked` holds the fields that were read in this run, as the model was asked about them;
+async def read_again(ctx: CheckContext, asked: dict[str, FieldDefinition], read: Read) -> list[ExtractedField]:
+    """The company's rows (`ctx.record_fields`) after the second readings. `asked` holds the fields that were read in this run, as the model was asked about them;
     `read` reads one of them. At most one second reading per field, in schema order, each against the values that stand then. A reading
     that fails counts as one without an answer."""
-    to_keep = rules_to_keep(schema)
-    for field in schema.fields:
-        if field.field_id not in asked or field.field_id not in to_keep:
+    rows, by_asked, specs = ctx.record_fields, _by_asked(schema_rules(ctx.schema)), {f.field_id: f for f in ctx.schema.fields}
+    for field in ctx.schema.fields:
+        if field.field_id not in asked or not any(r.during for r in by_asked.get(field.field_id, [])):
             continue
-        checked = _Checked(schema, ctx, field.field_id)
-        breaks = [b for b in checked.breaks(rows) if b.rule.during and not _settled(b.row)]
+        rules = _FieldRules(by_asked[field.field_id], specs, ctx)
+        breaks = [b for b in rules.breaks(rows) if b.rule.during and not _settled(b.row)]
         if not breaks:
             continue
         try:
@@ -171,7 +179,7 @@ async def read_again(
             logger.warning("second reading of %s failed: %s", field.field_id, exc)
             second = []
         if any(_found(r) for r in rows if r.field_id == field.field_id):
-            rows = _judge(checked, breaks, second, rows)
+            rows = _judge(rules, breaks, second, rows)
         else:
-            rows = _judge_unanswered(checked, breaks, second, rows, field.field_id)
+            rows = _judge_unanswered(rules, breaks, second, rows, field.field_id)
     return rows
