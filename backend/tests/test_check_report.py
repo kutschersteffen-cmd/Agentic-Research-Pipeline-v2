@@ -3,7 +3,7 @@ AC-108, AC-127, AC-130)."""
 
 from __future__ import annotations
 
-from arp.extraction.check_report import check_report, compare_reference, flat_rows, totals, with_baseline
+from arp.extraction.check_report import check_report, compare_reference, flat_rows, totals
 from arp.schemas.datapoints import FieldDataType, FieldDefinition
 
 F = FieldDefinition(field_id="f", name="F", description="d", data_type=FieldDataType.NUMBER, extraction_instructions="i")
@@ -61,14 +61,9 @@ def test_review_routes_of_a_new_version_say_nothing_about_the_field():  # AC-108
         assert f["uncertain"] == 0
 
 
-def test_totals_and_baseline():
+def test_totals():
     report = check_report([_rec("c1", _row(), _row(field_id="f2"))], [F, F2])
     assert totals(report) == {"found": 2, "cited": 2, "rule_broken": 0, "uncertain": 0}
-    base = check_report([_rec("c1", _row("not_found", citations=[]))], [F])
-    fields = with_baseline(report, base)
-    assert fields[0]["baseline"] == {"sample": 1, "found": 0, "cited": 0, "rule_broken": 0, "uncertain": 0}
-    assert fields[1]["baseline"] is None  # the baseline version has no f2
-    assert with_baseline(report, None)[0]["baseline"] is None
 
 
 def _case(company, value, period_end=None):

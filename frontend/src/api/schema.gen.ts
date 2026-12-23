@@ -4380,7 +4380,7 @@ export interface paths {
         };
         /**
          * Get Check Report
-         * @description The latest trial of the version: its state, and once it is done the counts per field next to the baseline's.
+         * @description The latest trial of the version: its state, and once it is done the counts per field.
          */
         get: operations["get_check_report_api_extraction_schemas__schema_id__versions__version__check_report_get"];
         put?: never;
@@ -4459,7 +4459,7 @@ export interface paths {
         put?: never;
         /**
          * Start Trial
-         * @description A trial run of the version on these companies and, when an older version is released, of that baseline too.
+         * @description A trial run of the version on these companies.
          */
         post: operations["start_trial_api_extraction_schemas__schema_id__versions__version__trials_post"];
         delete?: never;
@@ -4479,7 +4479,7 @@ export interface paths {
         put?: never;
         /**
          * Stop Latest Trial
-         * @description Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays.
+         * @description Ends the run of the version's latest trial now, without waiting for the readings in flight; what is read stays.
          */
         post: operations["stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post"];
         delete?: never;
