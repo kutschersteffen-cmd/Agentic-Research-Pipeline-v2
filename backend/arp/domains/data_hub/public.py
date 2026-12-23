@@ -12,6 +12,9 @@ from arp.domains.data_hub.library import hidden as library_hidden
 from arp.domains.data_hub.library import intake as library_intake
 from arp.domains.data_hub.library import passages as library_passages
 from arp.domains.data_hub.library import search as library_search
+from arp.domains.data_hub.master import companies as security_master_companies
+from arp.domains.data_hub.master import to_match as security_master_to_match
+from arp.domains.data_hub.master import twice as security_master_twice
 from arp.domains.data_hub.portfolios import documents as portfolio_documents
 from arp.domains.data_hub.portfolios import facts as portfolio_facts
 from arp.domains.data_hub.portfolios import labels as portfolio_labels
@@ -93,6 +96,9 @@ __all__ = [
     "portfolio_summary",
     "register_default_action_executors",
     "security_master",
+    "security_master_companies",
+    "security_master_to_match",
+    "security_master_twice",
     "stw_company_uuid",
     "refuse_after_release",
     "released_values",

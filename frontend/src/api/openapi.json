@@ -5453,6 +5453,11 @@
       "title": "Change Id",
       "type": "string"
      },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
      "kind": {
       "title": "Kind",
       "type": "string"
@@ -5550,6 +5555,87 @@
      "moves"
     ],
     "title": "MergePreview",
+    "type": "object"
+   },
+   "CompanyChanges": {
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/DataChangeOut"
+      },
+      "title": "Changes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "changes"
+    ],
+    "title": "CompanyChanges",
+    "type": "object"
+   },
+   "KeepApartIn": {
+    "properties": {
+     "company_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "minItems": 2,
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "names": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "default": {},
+      "propertyNames": {
+       "format": "uuid"
+      },
+      "title": "Names",
+      "type": "object"
+     }
+    },
+    "required": [
+     "company_ids"
+    ],
+    "title": "KeepApartIn",
+    "type": "object"
+   },
+   "MatchIn": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "company_id"
+    ],
+    "title": "MatchIn",
+    "type": "object"
+   },
+   "SetAsideIn": {
+    "properties": {
+     "security_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Security Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "security_ids"
+    ],
+    "title": "SetAsideIn",
     "type": "object"
    },
    "LibraryAnswer": {
@@ -32266,6 +32352,722 @@
      "by_status"
     ],
     "title": "LibraryValues",
+    "type": "object"
+   },
+   "HeldAs": {
+    "properties": {
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "security": {
+      "title": "Security",
+      "type": "string"
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur"
+     }
+    },
+    "required": [
+     "portfolio",
+     "security",
+     "value_eur"
+    ],
+    "title": "HeldAs",
+    "type": "object"
+   },
+   "IdentifierCorrection": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "typo",
+       "changed"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "value",
+     "kind"
+    ],
+    "title": "IdentifierCorrection",
+    "type": "object"
+   },
+   "MasterCompany": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "held_in": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/HeldAs"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held In"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/MasterIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "restricted": {
+      "title": "Restricted",
+      "type": "boolean"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "country",
+     "sector",
+     "identifiers",
+     "restricted",
+     "held_in"
+    ],
+    "title": "MasterCompany",
+    "type": "object"
+   },
+   "MasterIdentifier": {
+    "properties": {
+     "identifier_id": {
+      "title": "Identifier Id",
+      "type": "integer"
+     },
+     "scheme": {
+      "enum": [
+       "ISIN",
+       "LEI",
+       "CIK",
+       "TICKER"
+      ],
+      "title": "Scheme",
+      "type": "string"
+     },
+     "valid_from": {
+      "format": "date",
+      "title": "Valid From",
+      "type": "string"
+     },
+     "valid_to": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Valid To"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "identifier_id",
+     "scheme",
+     "value",
+     "valid_from",
+     "valid_to"
+    ],
+    "title": "MasterIdentifier",
+    "type": "object"
+   },
+   "MasterPage": {
+    "properties": {
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/MasterRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "countries",
+     "sectors"
+    ],
+    "title": "MasterPage",
+    "type": "object"
+   },
+   "MasterRow": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/MasterIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "country",
+     "sector",
+     "identifiers"
+    ],
+    "title": "MasterRow",
+    "type": "object"
+   },
+   "NewCompany": {
+    "properties": {
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "even_so": {
+      "default": false,
+      "title": "Even So",
+      "type": "boolean"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/NewIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "security_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Security Id"
+     }
+    },
+    "required": [
+     "name",
+     "identifiers"
+    ],
+    "title": "NewCompany",
+    "type": "object"
+   },
+   "NewIdentifier": {
+    "properties": {
+     "scheme": {
+      "enum": [
+       "ISIN",
+       "LEI",
+       "CIK",
+       "TICKER"
+      ],
+      "title": "Scheme",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scheme",
+     "value"
+    ],
+    "title": "NewIdentifier",
+    "type": "object"
+   },
+   "MatchSuggestion": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "reasons"
+    ],
+    "title": "MatchSuggestion",
+    "type": "object"
+   },
+   "AsideSecurity": {
+    "properties": {
+     "asset_class": {
+      "title": "Asset Class",
+      "type": "string"
+     },
+     "held_in": {
+      "items": {
+       "$ref": "#/components/schemas/Holder"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "asset_class",
+     "held_in"
+    ],
+    "title": "AsideSecurity",
+    "type": "object"
+   },
+   "CashLines": {
+    "properties": {
+     "currencies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Currencies",
+      "type": "array"
+     },
+     "lines": {
+      "title": "Lines",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "lines",
+     "currencies"
+    ],
+    "title": "CashLines",
+    "type": "object"
+   },
+   "Holder": {
+    "properties": {
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur"
+     }
+    },
+    "required": [
+     "portfolio",
+     "value_eur"
+    ],
+    "title": "Holder",
+    "type": "object"
+   },
+   "ToMatch": {
+    "properties": {
+     "cash": {
+      "$ref": "#/components/schemas/CashLines"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/UnmatchedSecurity"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "set_aside": {
+      "items": {
+       "$ref": "#/components/schemas/AsideSecurity"
+      },
+      "title": "Set Aside",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows",
+     "cash",
+     "set_aside"
+    ],
+    "title": "ToMatch",
+    "type": "object"
+   },
+   "UnmatchedSecurity": {
+    "properties": {
+     "asset_class": {
+      "title": "Asset Class",
+      "type": "string"
+     },
+     "held_in": {
+      "items": {
+       "$ref": "#/components/schemas/Holder"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     },
+     "suggestion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MatchSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "security_id",
+     "isin",
+     "name",
+     "asset_class",
+     "held_in",
+     "suggestion"
+    ],
+    "title": "UnmatchedSecurity",
+    "type": "object"
+   },
+   "Followed": {
+    "properties": {
+     "failed": {
+      "items": {
+       "$ref": "#/components/schemas/NotApplied"
+      },
+      "title": "Failed",
+      "type": "array"
+     },
+     "kept_apart": {
+      "title": "Kept Apart",
+      "type": "integer"
+     },
+     "merged": {
+      "title": "Merged",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "merged",
+     "kept_apart",
+     "failed"
+    ],
+    "title": "Followed",
+    "type": "object"
+   },
+   "ListedTwice": {
+    "properties": {
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/TwinGroup"
+      },
+      "title": "Groups",
+      "type": "array"
+     }
+    },
+    "required": [
+     "groups"
+    ],
+    "title": "ListedTwice",
+    "type": "object"
+   },
+   "NotApplied": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "reason"
+    ],
+    "title": "NotApplied",
+    "type": "object"
+   },
+   "TwinEntry": {
+    "properties": {
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     },
+     "engagements": {
+      "title": "Engagements",
+      "type": "integer"
+     },
+     "held_in": {
+      "items": {
+       "$ref": "#/components/schemas/Holder"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "identifiers": {
+      "items": {
+       "$ref": "#/components/schemas/MasterIdentifier"
+      },
+      "title": "Identifiers",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "name_apart": {
+      "title": "Name Apart",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "votes": {
+      "title": "Votes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "name_apart",
+     "country",
+     "sector",
+     "identifiers",
+     "held_in",
+     "votes",
+     "engagements"
+    ],
+    "title": "TwinEntry",
+    "type": "object"
+   },
+   "TwinGroup": {
+    "properties": {
+     "advice": {
+      "enum": [
+       "Merge",
+       "Keep apart"
+      ],
+      "title": "Advice",
+      "type": "string"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/TwinEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "advice",
+     "entries"
+    ],
+    "title": "TwinGroup",
     "type": "object"
    },
    "ExclusionRule": {
@@ -80731,6 +81533,608 @@
      }
     },
     "summary": "Undo Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies": {
+   "get": {
+    "description": "By name; `q` finds names, ISIN, LEI, CIK and ticker, also ended ones.",
+    "operationId": "list_master_companies_api_data_hub_master_companies_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Country"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MasterPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Master Companies",
+    "tags": [
+     "data-hub"
+    ]
+   },
+   "post": {
+    "description": "A company with at least one identifier; with `security_id` that security is matched to it, as a change of its own.",
+    "operationId": "create_company_api_data_hub_master_companies_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCompany"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Company",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies.csv": {
+   "get": {
+    "operationId": "export_master_companies_api_data_hub_master_companies_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Sector"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Country"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Master Companies",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}": {
+   "get": {
+    "description": "Master data, identifiers with their validity and, for readers of holdings, where it is held.",
+    "operationId": "get_master_company_api_data_hub_master_companies__company_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MasterCompany"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Master Company",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/changes": {
+   "get": {
+    "operationId": "list_company_changes_api_data_hub_master_companies__company_id__changes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyChanges"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Company Changes",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/identifiers": {
+   "post": {
+    "operationId": "add_identifier_api_data_hub_master_companies__company_id__identifiers_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewIdentifier"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Identifier",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/companies/{company_id}/identifiers/{identifier_id}/correct": {
+   "post": {
+    "description": "A typing error is replaced; a value that changed ends on its day and the new one starts there.",
+    "operationId": "correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Company Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "identifier_id",
+      "required": true,
+      "schema": {
+       "title": "Identifier Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentifierCorrection"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Correct Identifier",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/keep-apart": {
+   "post": {
+    "description": "These are different companies: they get names that say so and are not asked about again.",
+    "operationId": "keep_companies_apart_api_data_hub_master_keep_apart_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/KeepApartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Keep Companies Apart",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/match": {
+   "post": {
+    "description": "The security belongs to the company, in every holding stored and in every later file.",
+    "operationId": "match_security_api_data_hub_master_match_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MatchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Match Security",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/set-aside": {
+   "post": {
+    "description": "These securities need no company, also in later files.",
+    "operationId": "set_securities_aside_api_data_hub_master_set_aside_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetAsideIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Securities Aside",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/twice": {
+   "get": {
+    "description": "Groups of companies of one name, with what ARP advises.",
+    "operationId": "list_companies_twice_api_data_hub_master_twice_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ListedTwice"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Companies Twice",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/twice/follow": {
+   "post": {
+    "description": "Merges or keeps apart every group as ARP advises, each as changes of its own.",
+    "operationId": "follow_advice_api_data_hub_master_twice_follow_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Followed"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Follow Advice",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/master/unmatched": {
+   "get": {
+    "description": "Held securities without a company, with ARP's suggestion, and what is set aside.",
+    "operationId": "list_unmatched_api_data_hub_master_unmatched_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ToMatch"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Unmatched",
     "tags": [
      "data-hub"
     ]
