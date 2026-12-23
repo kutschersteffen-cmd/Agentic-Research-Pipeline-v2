@@ -107,7 +107,7 @@ def env(pg, tmp_path, monkeypatch):
     (folder / "model" / "DeskAnswer.json").write_text(json.dumps(ANSWER))
     for name, value in {"STANDINS_DIR": folder, "DOCUMENTS_DIR": tmp_path / "documents", "DESK_UPLOADS_DIR": tmp_path / "uploads",
                         "RUNS_DIR": tmp_path / "runs", "DOCUMENT_STORE_DIR": tmp_path / "store", "XBRL_DIR": tmp_path / "xbrl",
-                        "HYBRID_RETRIEVAL_ENABLED": "false", "RERANK_ENABLED": "false", "MAX_UPLOAD_BYTES": "1000000"}.items():
+                        "HYBRID_RETRIEVAL_ENABLED": "false", "RERANK_ENABLED": "false", "MAX_UPLOAD_BYTES": "1000000", "PDF_PARSER": "text"}.items():
         monkeypatch.setenv(f"ARP_{name}", str(value))
     monkeypatch.delenv("ARP_ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setenv("ARP_JOBS_IN_PROCESS", "true")  # no worker: the API runs the jobs it queues
