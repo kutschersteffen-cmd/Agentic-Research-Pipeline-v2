@@ -131,6 +131,11 @@ test("row links: the field's period, unspecified without one, basis only on a pl
   const plan = { company_id: "cat", schema_id: PLAN };
   assert.equal(rowWalkthroughHref("r", plan, f("ta_action_text", "2030-12-31", "action:3")), "#/argus/walkthrough/r/cat/ta_action_text/2030-12-31?basis=action:3");
   assert.equal(rowWalkthroughHref("r", plan, f("ta_operates_eu", "2025-12-31", "action:3")), "#/argus/walkthrough/r/cat/ta_operates_eu/2025-12-31");
+  // an object's fact has its own route in every schema
+  assert.equal(
+    rowWalkthroughHref("r", { company_id: "cat", schema_id: "s" }, f("fc_scope1_t", "2025-12-31", "object:emissions:group:net=net")),
+    "#/argus/walkthrough/r/cat/fc_scope1_t/2025-12-31?basis=object:emissions:group:net%3Dnet",
+  );
   // a review item knows no schema: only a list basis (`action:`, `region:`, `target:`, `phaseout:`) marks a plan row
   assert.equal(rowWalkthroughHref("r", { company_id: "cat" }, f("ta_target_pct", null, "target:1")), "#/argus/walkthrough/r/cat/ta_target_pct/unspecified?basis=target:1");
 });

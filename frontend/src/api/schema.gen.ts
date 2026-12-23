@@ -1026,6 +1026,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/proxy-usa/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Project Corrections
+         * @description The proxy team's corrections at the meetings of the project's companies.
+         */
+        get: operations["get_project_corrections_api_argus_projects_proxy_usa_corrections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Project Meetings
+         * @description The meetings from today to `until` (default: 90 days ahead), or with `past` those of the last 365 days.
+         */
+        get: operations["list_project_meetings_api_argus_projects_proxy_usa_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project Meeting */
+        get: operations["get_project_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Meeting Fact
+         * @description A missing fact with its passage in the filing; the meeting is evaluated again.
+         */
+        post: operations["post_meeting_fact_api_argus_projects_proxy_usa_meetings__meeting_id__facts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}/reasons/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Deviation Reason
+         * @description Why ARP differs from the voting provider on an item.
+         */
+        put: operations["put_deviation_reason_api_argus_projects_proxy_usa_meetings__meeting_id__reasons__item_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/proxy-usa/meetings/{meeting_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release Meeting
+         * @description Freeze the meeting's recommendations for Proxy Desk.
+         */
+        post: operations["release_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}": {
         parameters: {
             query?: never;
@@ -1628,6 +1745,66 @@ export interface paths {
          * @description The registered companies a CSV or text file names; nothing is stored.
          */
         post: operations["resolve_company_file_api_argus_projects__project_id__setup_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Themes
+         * @description The themes Theme Lab sent to the project, taken or not, with their companies as they were rated.
+         */
+        get: operations["list_themes_api_argus_projects__project_id__themes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/themes/{theme_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Theme
+         * @description Removes a theme that waits; the version taken before stays.
+         */
+        post: operations["drop_theme_api_argus_projects__project_id__themes__theme_id__drop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/themes/{theme_id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Theme
+         * @description The theme's companies and schema join the project; every other version of the theme leaves.
+         */
+        post: operations["take_theme_api_argus_projects__project_id__themes__theme_id__take_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4247,6 +4424,26 @@ export interface paths {
          * @description The formula as a tree, a sentence and its results on the examples, or the one mistake to show.
          */
         post: operations["check_formula_api_extraction_rules_formula_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/rules/formula/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Formula Endpoint
+         * @description A formula a model wrote for a sentence. It is only a proposal: the person sees what it means before adding the rule.
+         */
+        post: operations["draft_formula_endpoint_api_extraction_rules_formula_draft_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11115,7 +11312,7 @@ export interface paths {
         put?: never;
         /**
          * Send To Project
-         * @description Adds the companies of the approved list and the theme's schema to the Argus project Themes.
+         * @description Hands the companies of the approved list and the theme's schema to the Argus project Themes, where a person takes the theme.
          */
         post: operations["send_to_project_api_theme_builder_themes__taxonomy_id___version__send_post"];
         delete?: never;
@@ -16358,7 +16555,7 @@ export interface components {
         /** CellProposal */
         CellProposal: {
             /** Confidence */
-            confidence?: ("high" | "medium" | "low") | null;
+            confidence?: ("low" | "medium" | "high") | null;
             /** Evidence */
             evidence?: string | null;
             /**
@@ -18103,6 +18300,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Object Types
+             * @description What the fields with an `object_type` describe.
+             */
+            object_types?: components["schemas"]["ObjectType"][];
+            /**
              * Release Flag
              * @default false
              */
@@ -18692,6 +18894,23 @@ export interface components {
             /** @default other */
             doc_type: components["schemas"]["DocType"];
         };
+        /** DeviationReason */
+        DeviationReason: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string;
+        };
+        /** DeviationReasonIn */
+        DeviationReasonIn: {
+            /** Reason */
+            reason: string;
+        };
         /** Disagreement */
         Disagreement: {
             /** Class */
@@ -18928,7 +19147,7 @@ export interface components {
             /** Against */
             against: components["schemas"]["TraceEntry"][];
             /** Confidence */
-            confidence: ("high" | "medium" | "low") | null;
+            confidence: ("low" | "medium" | "high") | null;
             /** Deadline */
             deadline: string | null;
             decision: components["schemas"]["DossierDecision"] | null;
@@ -19809,7 +20028,7 @@ export interface components {
         /** EdgeIn */
         EdgeIn: {
             /** Dependency */
-            dependency?: ("high" | "medium" | "low") | null;
+            dependency?: ("low" | "medium" | "high") | null;
             /** Effective From */
             effective_from?: string | null;
             /** Effective To */
@@ -19834,7 +20053,7 @@ export interface components {
             /** Specificity */
             specificity?: ("dedicated" | "specialised" | "multi_use" | "generic") | null;
             /** Substitutability */
-            substitutability?: ("high" | "medium" | "low") | null;
+            substitutability?: ("low" | "medium" | "high") | null;
             /** To Node Id */
             to_node_id: string;
         };
@@ -20890,6 +21109,13 @@ export interface components {
              * @description Plain-language definition of exactly what this data point means.
              */
             description: string;
+            /**
+             * Distinguish
+             * @description What separates two values of the field for one object, with the allowed answers.
+             */
+            distinguish?: {
+                [key: string]: string[];
+            };
             document_routing?: components["schemas"]["DocumentRouting"] | null;
             /**
              * During Extraction
@@ -20935,6 +21161,11 @@ export interface components {
             indicator_kind?: ("walk" | "talk") | null;
             /** Name */
             name: string;
+            /**
+             * Object Type
+             * @description The object type (`type_id`) of the schema this field describes; it then has one value per object.
+             */
+            object_type?: string | null;
             /**
              * Planned Field Id
              * @description On an actual-figure field: the field_id of its planned sibling.
@@ -21341,6 +21572,27 @@ export interface components {
             test?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * FormulaDraft
+         * @description What the model answers.
+         */
+        FormulaDraft: {
+            /** Formula */
+            formula: string;
+            /** Only If */
+            only_if?: string | null;
+            /** Sectors */
+            sectors?: string[];
+        };
+        /** FormulaDraftRequest */
+        FormulaDraftRequest: {
+            schema: components["schemas"]["DataPointSchema"];
+            /**
+             * Text
+             * @description What must be true, in plain words; at most 1,000 characters.
+             */
+            text: string;
         };
         /** FormulaExample */
         FormulaExample: {
@@ -21988,6 +22240,13 @@ export interface components {
              * @description Plain-language definition of exactly what this data point means.
              */
             description: string;
+            /**
+             * Distinguish
+             * @description What separates two values of the field for one object, with the allowed answers.
+             */
+            distinguish?: {
+                [key: string]: string[];
+            };
             document_routing?: components["schemas"]["DocumentRouting"] | null;
             /**
              * During Extraction
@@ -22033,6 +22292,11 @@ export interface components {
             indicator_kind?: ("walk" | "talk") | null;
             /** Name */
             name: string;
+            /**
+             * Object Type
+             * @description The object type (`type_id`) of the schema this field describes; it then has one value per object.
+             */
+            object_type?: string | null;
             /**
              * Planned Field Id
              * @description On an actual-figure field: the field_id of its planned sibling.
@@ -23314,6 +23578,19 @@ export interface components {
             /** Value Text */
             value_text: string | null;
         };
+        /** MeetingFiling */
+        MeetingFiling: {
+            /** Document Id */
+            document_id: string;
+            /** Filed At */
+            filed_at: string | null;
+            /** Form */
+            form: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+        };
         /** MeetingItem */
         MeetingItem: {
             /** Description */
@@ -23331,6 +23608,37 @@ export interface components {
             /** Management Recommendation */
             management_recommendation: string | null;
             recommendation: components["schemas"]["Recommendation"] | null;
+        };
+        /** MeetingLine */
+        MeetingLine: {
+            /** Differs */
+            differs: boolean;
+            /** Direction */
+            direction: string | null;
+            item: components["schemas"]["MeetingItem"];
+            /** Missing */
+            missing: components["schemas"]["MissingFact"][];
+            /** Open */
+            open: boolean;
+            /** Providers */
+            providers: {
+                [key: string]: string;
+            };
+            reason: components["schemas"]["DeviationReason"] | null;
+            /** Reason Missing */
+            reason_missing: boolean;
+        };
+        /** MeetingRelease */
+        MeetingRelease: {
+            /**
+             * Released At
+             * Format: date-time
+             */
+            released_at: string;
+            /** Released By */
+            released_by: string;
+            /** Version */
+            version: number;
         };
         /** MeetingRow */
         MeetingRow: {
@@ -23364,6 +23672,34 @@ export interface components {
             ready_by: string | null;
             /** Record Date */
             record_date: string | null;
+        };
+        /** MeetingSteps */
+        MeetingSteps: {
+            /**
+             * Compared
+             * @enum {string}
+             */
+            compared: "done" | "needs_you" | "waiting";
+            /**
+             * Facts
+             * @enum {string}
+             */
+            facts: "done" | "needs_you" | "waiting";
+            /**
+             * Filing
+             * @enum {string}
+             */
+            filing: "done" | "needs_you" | "waiting";
+            /**
+             * Recommendation
+             * @enum {string}
+             */
+            recommendation: "done" | "needs_you" | "waiting";
+            /**
+             * Released
+             * @enum {string}
+             */
+            released: "done" | "needs_you" | "waiting";
         };
         /** MeetingSummaryRequest */
         MeetingSummaryRequest: {
@@ -23503,6 +23839,13 @@ export interface components {
             kind: "part_of" | "sum_of" | "ratio_of" | "le_of" | "alias_of" | "xbrl_equivalent";
             /** Target */
             target: string;
+        };
+        /** MissingFact */
+        MissingFact: {
+            /** Director Name */
+            director_name: string | null;
+            /** Fact Key */
+            fact_key: string;
         };
         /** ModelRole */
         ModelRole: {
@@ -23946,6 +24289,46 @@ export interface components {
             quarantined: number;
             /** Rows */
             rows: number;
+        };
+        /** ObjectType */
+        ObjectType: {
+            /**
+             * Counter Queries
+             * @description How a report says that there is none.
+             */
+            counter_queries?: string[];
+            /**
+             * Dated
+             * @description False: the facts have no reporting year of their own, as for a target.
+             * @default true
+             */
+            dated: boolean;
+            /**
+             * Description
+             * @description What is one object and how it is named.
+             */
+            description: string;
+            /**
+             * Doc Types
+             * @description Document types to search; empty: all.
+             */
+            doc_types?: components["schemas"]["DocType"][];
+            /**
+             * Max Pages
+             * @default 14
+             */
+            max_pages: number;
+            /** Name */
+            name: string;
+            /** Search Queries */
+            search_queries: string[];
+            /**
+             * Standard Refs
+             * @description Disclosure standards, e.g. 'ESRS E1-6'.
+             */
+            standard_refs?: string[];
+            /** Type Id */
+            type_id: string;
         };
         /** ObjectiveIn */
         ObjectiveIn: {
@@ -25750,6 +26133,109 @@ export interface components {
              */
             years: number[];
         };
+        /** ProjectMeeting */
+        ProjectMeeting: {
+            /** Abstain */
+            abstain: number;
+            /**
+             * Against
+             * @description Withhold included.
+             */
+            against: number;
+            /** Company */
+            company: string;
+            /** Cutoff At */
+            cutoff_at: string | null;
+            /** Differs */
+            differs: number;
+            /**
+             * Facts Missing
+             * @description Facts the rules lack for the open items; 0 until the filing is read.
+             */
+            facts_missing: number;
+            /** For */
+            for: number;
+            /** Items */
+            items: number;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /**
+             * Not Evaluated
+             * @description Items the active version of the guidelines was not applied to.
+             */
+            not_evaluated: number;
+            /**
+             * Open
+             * @description Items without a direction.
+             */
+            open: number;
+            /** Provider Received */
+            provider_received: boolean;
+            /** Reasons Missing */
+            reasons_missing: number;
+            /** Released At */
+            released_at: string | null;
+            steps: components["schemas"]["MeetingSteps"];
+        };
+        /** ProjectMeetingPage */
+        ProjectMeetingPage: {
+            /** Abstain */
+            abstain: number;
+            /**
+             * Against
+             * @description Withhold included.
+             */
+            against: number;
+            /** Company */
+            company: string;
+            /** Cutoff At */
+            cutoff_at: string | null;
+            /** Differs */
+            differs: number;
+            document: components["schemas"]["MeetingFiling"] | null;
+            /** Facts */
+            facts: components["schemas"]["MeetingFact"][];
+            /**
+             * Facts Missing
+             * @description Facts the rules lack for the open items; 0 until the filing is read.
+             */
+            facts_missing: number;
+            /** For */
+            for: number;
+            /** Items */
+            items: number;
+            /** Lines */
+            lines: components["schemas"]["MeetingLine"][];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /**
+             * Not Evaluated
+             * @description Items the active version of the guidelines was not applied to.
+             */
+            not_evaluated: number;
+            /**
+             * Open
+             * @description Items without a direction.
+             */
+            open: number;
+            /** Provider Received */
+            provider_received: boolean;
+            /** Reasons Missing */
+            reasons_missing: number;
+            release: components["schemas"]["MeetingRelease"] | null;
+            /** Released At */
+            released_at: string | null;
+            steps: components["schemas"]["MeetingSteps"];
+        };
+        /** ProjectMeetings */
+        ProjectMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["ProjectMeeting"][];
+        };
         /**
          * ProjectParams
          * @description The Argus project a run belongs to (spec argus-projects), as the project was when the run started.
@@ -25914,6 +26400,11 @@ export interface components {
             rev: number;
             /** Runs */
             runs: number;
+        };
+        /** ProjectThemes */
+        ProjectThemes: {
+            /** Themes */
+            themes: components["schemas"]["ThemeView"][];
         };
         /** PromoteRequest */
         PromoteRequest: {
@@ -29911,6 +30402,20 @@ export interface components {
             /** Without Report */
             without_report: number;
         };
+        /** ShareField */
+        ShareField: {
+            /**
+             * Addon Id
+             * @description The add-on whose schema has the field; null for the main schema.
+             */
+            addon_id: string | null;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+        };
         /** ShareOut */
         ShareOut: {
             /** Fact Ids */
@@ -31055,6 +31560,31 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ThemeCompany */
+        ThemeCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Has Report */
+            has_report: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Open
+             * @description Values of the theme's schema that wait for a person.
+             */
+            open: number;
+            /** Rated At */
+            rated_at: string;
+            /** Rating */
+            rating: string;
+            /**
+             * Source
+             * @description The passage behind the rating: quote, title, page, url.
+             */
+            source?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** ThemeCompanyExposure */
         ThemeCompanyExposure: {
             /** Company Id */
@@ -31470,6 +32000,35 @@ export interface components {
             share: number;
             /** Taxonomy Id */
             taxonomy_id: string | null;
+        };
+        /** ThemeView */
+        ThemeView: {
+            /**
+             * Addon Id
+             * @description The add-on that holds the theme's schema; null for the main schema.
+             */
+            addon_id: string | null;
+            /** Companies */
+            companies: components["schemas"]["ThemeCompany"][];
+            /** Id */
+            id: string;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Name */
+            name: string;
+            /** @description Null without a chosen field, and when the field belongs to another theme's schema. */
+            revenue_share: components["schemas"]["ShareField"] | null;
+            /**
+             * Schema Fields
+             * @description The field names of the theme's schema.
+             */
+            schema_fields: string[];
+            /** Sent At */
+            sent_at: string | null;
+            /** Taken */
+            taken: boolean;
+            /** Version */
+            version: number;
         };
         /**
          * ThemeWorkspace
@@ -34275,6 +34834,13 @@ export interface components {
              * @description `theme` only.
              */
             ratings?: components["schemas"]["ThemeRating"][];
+            /** @description `theme` only: the theme's schema; the project copies it when it takes the theme. */
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
+            /**
+             * Sent At
+             * @description `theme` only: when Theme Lab sent it.
+             */
+            sent_at?: string | null;
         };
         /** TrendPoint */
         arp__domains__rd_lab__drivers__TrendPoint: {
@@ -36201,6 +36767,191 @@ export interface operations {
             };
         };
     };
+    get_project_corrections_api_argus_projects_proxy_usa_corrections_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteCorrections"];
+                };
+            };
+        };
+    };
+    list_project_meetings_api_argus_projects_proxy_usa_meetings_get: {
+        parameters: {
+            query?: {
+                until?: string | null;
+                past?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMeetings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMeetingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_meeting_fact_api_argus_projects_proxy_usa_meetings__meeting_id__facts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_deviation_reason_api_argus_projects_proxy_usa_meetings__meeting_id__reasons__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviationReason"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreezeResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_project_api_argus_projects__project_id__get: {
         parameters: {
             query?: never;
@@ -37318,6 +38069,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_themes_api_argus_projects__project_id__themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectThemes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_theme_api_argus_projects__project_id__themes__theme_id__drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_theme_api_argus_projects__project_id__themes__theme_id__take_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
                 };
             };
             /** @description Validation Error */
@@ -42446,6 +43292,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormulaChecked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_formula_endpoint_api_extraction_rules_formula_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormulaDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaDraft"];
                 };
             };
             /** @description Validation Error */

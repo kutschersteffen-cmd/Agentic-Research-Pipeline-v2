@@ -34,7 +34,9 @@ def _result(check_id: str, outcome: CheckOutcome, detail: str = "", ref: str | N
 def check_comparative_jump(spec: FieldDefinition, field: ExtractedField, ctx) -> list[CheckResult]:
     cid, limit, new = "prior.comparative_jump", spec.check_config.prior_change_max, numeric_of(field)
     rows = sorted(
-        (r for r in ctx.record_fields if r.field_id == field.field_id and r.period_end), key=lambda r: r.period_end, reverse=True
+        (r for r in ctx.record_fields if r.field_id == field.field_id and r.period_end
+         and (spec.object_type is None or r.basis == field.basis)),  # another object's figure is no comparative
+        key=lambda r: r.period_end, reverse=True
     )
     older = next((r for r in rows if field.period_end and r.period_end < field.period_end), None)
     old = numeric_of(older) if older else None

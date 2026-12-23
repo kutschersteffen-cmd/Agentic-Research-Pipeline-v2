@@ -30,7 +30,7 @@ export function Suggestions({ fields, found, busy, onAdd }: {
 }) {
   const { waiting, running, error, drop } = found;
   if (error) return <p className="error-text" role="alert">{error}</p>;
-  if (running) return <p className="swb-line" role="status" data-tone="working">ARP looks for rules…</p>;
+  if (running) return <p className="swb-line loading" role="status" data-tone="working">ARP looks for rules…</p>;
   if (!waiting) return null;
   if (!waiting.length) return <p className="swb-line" role="status">No more rules to suggest.</p>;
   return (

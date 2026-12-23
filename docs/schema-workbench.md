@@ -14,6 +14,16 @@ The Schema Workbench edits the field definitions that R&D Lab and Argus use. For
 
 With an order, only the first document type a company has is read; without one, all of them are. A schema drafted from a document keeps a link to that file. The search above the list also finds a schema by its technical id.
 
+## Rules
+
+Every rule applies during or after extraction. Four kinds are filled in as a form; the tab **Formula** takes one line of text, for example `about([Total emissions], [Scope 1] + [Scope 2] + [Scope 3], 2 %)`.
+
+- Typing `[` lists the fields. **What a formula can do** lists the functions, among them last year's value, the sum of the parts that were found, all rows of a field and a trend over years.
+- A formula can also come from a sentence (**Write the formula**, one or two model calls) or from one of 13 ready-made rules. ARP says in words what the formula means before it is added.
+- A missing value never counts as kept or broken: the result is **Not checked** with the reason. Units are compared too, so EUR never meets tCO2e.
+- **Try it** checks examples. A version can be released once every formula has a fitting example that is kept and one that is broken.
+- A broken rule sends the value to Review, or only leaves a note at it. The value itself never changes.
+
 ## From draft to run
 
 1. In the taxonomy library open the ratified version, follow **Open in Schema Workbench**, edit a field and save it. A change to a released version makes the next draft version. A save made from an older version is refused with a conflict message.

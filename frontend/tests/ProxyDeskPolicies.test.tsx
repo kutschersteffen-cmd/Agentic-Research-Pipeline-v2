@@ -274,6 +274,11 @@ describe("Backtest of policies", () => {
     mount(OPEN);
     expect(await screen.findByText("You can leave this page. The result stays here.")).toBeTruthy();
     cleanup();
+    api.latest.mockResolvedValue(comparison({ status: "queued", requested: [1] }));
+    mount(OPEN);
+    expect((await screen.findByText("Testing 1 policy on every item with finished research…")).className).toContain("loading");
+    expect(screen.getByRole("button", { name: "Run again" }).getAttribute("aria-busy")).toBe("true");
+    cleanup();
     api.latest.mockResolvedValue(comparison({ status: "failed", error: "boom" }));
     mount(OPEN);
     expect((await screen.findByRole("alert")).textContent).toBe("The backtest failed: boom");

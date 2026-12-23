@@ -27,7 +27,7 @@ const unmark = (which: string) => document.querySelectorAll(which).forEach((b) =
 export function watchPresses() {
   document.addEventListener("click", (e) => {
     const button = (e.target as Element).closest("button");
-    if (button) markPressed(button);
+    if (button && button.getAttribute("aria-busy") !== "true") markPressed(button); // one that is locked by aria-disabled still takes clicks
   }, true);
   new MutationObserver((changes) => {
     // Another theme: the colours kept at the press no longer fit, so a button at work is only locked from here on.

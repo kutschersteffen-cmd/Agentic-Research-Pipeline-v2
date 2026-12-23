@@ -23,6 +23,8 @@ TOO_LONG = "The formula is too long. Split it into two rules."
     ("[Scope 9] > 1", "No field “Scope 9” in this schema.", (0, 9)),
     ("[Scope 9] >", "The formula is not finished.", (11, 11)),  # structure comes before names
     ("[Scope 1", "The formula is not finished.", (0, 8)),
+    ("[Scope 1] < 3 [Sco", "The formula is not finished.", (14, 18)),
+    ('[Scope 1] < 3 "', "The formula is not finished.", (14, 15)),
     ("[Twin] > 1", "Two fields are called “Twin”. Choose one.", (0, 6)),
     ("Scope 1 > 5", "“Scope” is not a function. Field names stand in [ ].", (0, 5)),
     ('__import__("os").system("id")', "“__import__” is not a function. Field names stand in [ ].", (0, 10)),

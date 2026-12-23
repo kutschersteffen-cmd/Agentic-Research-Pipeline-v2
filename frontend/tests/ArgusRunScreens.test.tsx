@@ -209,6 +209,16 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("no_passage");
   });
 
+  it("the Value tab shows a broken rule that only leaves a note as a note, not as a failed check", async () => { // spec rule-formulas, AC-59c
+    const check = (check_id: string, severity: string, detail: string) => ({ check_id, layer: 0, outcome: "fail", severity, detail });
+    const noted = { ...field("f0", 5), checks: [check("rule.r1", "info", "A is not larger than B. Failed. Found A = 6."), check("rule.r2", "warn", "Too high.")] };
+    stub([run("rA")], { "GET /api/extraction/runs/rA/results": { total: 1, results: [{ ...record("c1", []), fields: [noted] }] } });
+    mount(<ArgusRunPage runId="rA" />);
+    const tab = await screen.findByRole("tabpanel", { name: "Value" });
+    expect(within(tab).getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
+    expect(within(tab).getByText("Checks failed").nextSibling?.textContent).toBe("rule.r2: Too high.");
+  });
+
   it("a company still running sits under the stored ones; one failed company reads in the singular; an empty run says so", async () => {
     const stage = (status: string) => ({ status, done_fields: 0, total_fields: null, started_at: null, ended_at: null, error: null });
     const st = (a: string[]) => Object.fromEntries(["read", "find", "extract", "check", "combine"].map((k, i) => [k, stage(a[i] ?? "not_reached")]));

@@ -58,7 +58,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
       <h2 id="ti-research">Research agent &amp; authoritative sources</h2>
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); if (query.trim()) void withSession("search", async (sid) => setResults((await r.search(PROJECT, sid, query.trim())).results)); }}>
         <input type="search" aria-label="Search authoritative sources" placeholder="EUR-Lex, IEA, IRENA, ACT, SBTi…" value={query} onChange={(e) => setQuery(e.target.value)} className="ti-grow" />
-        <button type="submit" disabled={!!busy}>Search</button>
+        <button type="submit" disabled={!!busy} aria-busy={!!busy}>Search</button>
         <label className="secondary ti-upload">
           Attach PDF
           <input type="file" accept="application/pdf" className="visually-hidden" onChange={(e) => {
@@ -96,7 +96,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
         </ul>
       )}
       <div className="toolbar">
-        <button type="button" disabled={!approved.length || !!busy} onClick={() => void withSession("draft", async (sid) => {
+        <button type="button" disabled={!approved.length || !!busy} aria-busy={!!busy} onClick={() => void withSession("draft", async (sid) => {
           const res = await agent.run(sid, approved.map((a) => a.source_id));
           setDraft({ value: res.value, ungrounded: res.ungrounded, stored: res.proposal != null });
           onDraft();

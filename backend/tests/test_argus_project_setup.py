@@ -22,7 +22,7 @@ from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.session import transaction
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import Source
-from arp.domains.argus.projects.setup import add_theme
+from arp.domains.argus.projects.themes import receive_theme, take_theme
 from arp.ingestion.registry import DocumentsOfKinds
 from arp.schemas.common import CompanyRef, DocType, RunManifest
 from arp.schemas.datapoints import DataPointSchema
@@ -168,8 +168,9 @@ def test_a_picked_bond_brings_its_issuer_and_outlives_a_change_of_companies(clie
 
 def test_a_theme_counts_elsewhere_once_the_themes_project_took_it(client):  # AC-105
     a, b, c = _company("Alpha"), _company("Beta"), _company("Gamma")
-    add_theme("themes", Source(kind="theme", id="tax:1", label="Hydrogen v1", company_ids=[a, c]), "ben")
-    add_theme("themes", Source(kind="theme", id="tax:2", label="Hydrogen v2", company_ids=[a, b]), "ben")  # a newer version replaces it
+    for theme in (Source(kind="theme", id="tax:1", label="Hydrogen v1", company_ids=[a, c]), Source(kind="theme", id="tax:2", label="Hydrogen v2", company_ids=[a, b])):
+        receive_theme("themes", theme, "ben")
+        take_theme("themes", theme.id, "ben")  # a newer version replaces it
     project = client.put(f"{ESG}/setup", json={"sources": [{"kind": "theme", "id": "tax:2", "company_ids": [c]}]}).json()
     assert (project["universe"], project["setup"]["sources"][0]["label"]) == ([a, b], "Hydrogen v2")
     assert client.get(f"{PROJECTS}/themes").json()["setup"]["themes_taken"] == ["tax:2"]
