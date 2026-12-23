@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileLink } from "../../../components/FileLink";
 import { api } from "../../../api/client";
 import { ageLabel } from "../../../lib/holdings";
+import { when } from "../../../lib/runs";
 import { EsgUpload } from "./EsgUpload";
 import { formatCount } from "./format";
 import { HoldingsUpload } from "./HoldingsUpload";
@@ -78,7 +79,7 @@ function WhatIsLoaded() {
                   <td>{ageLabel(h.age_days)}</td>
                   <td className="r">{formatCount(figures?.holdings)}</td>
                   <td>{h.source ?? "–"}</td>
-                  <td>{h.last_pull_at ? new Date(h.last_pull_at).toLocaleString() : "–"}</td>
+                  <td>{h.last_pull_at ? when(h.last_pull_at) : "–"}</td>
                   <td><span className={h.stale ? "badge badge-low" : "badge badge-neutral"} title={h.last_error ?? undefined}>{h.stale ? "Stale" : "Current"}</span></td>
                 </tr>
               );

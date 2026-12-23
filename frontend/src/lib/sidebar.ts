@@ -74,6 +74,7 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
     links: [
       ["#/transition/reference", "Reference Library"],
       ["#/transition/frameworks", "Frameworks"],
+      ["#/transition/workbench", "Schema Workbench (new)"],
       ["#/definitions/extraction", "Schemas & Indicators"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/plans", "Plan Assessments"],

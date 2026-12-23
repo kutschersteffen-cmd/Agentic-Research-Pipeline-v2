@@ -2,7 +2,7 @@ name: Mutation check
 
 # Checks that the tests would catch a bug: mutmut (backend/scripts/mutation_check.py) and Stryker
 # (.github/scripts/mutation_frontend.py) plant small bugs in changed files and run the tests that
-# run or import each one (the backend job first builds a map of module -> test files from coverage contexts, B6-04, on nights main changed backend code); the backend job also runs the state-model mutants (scripts/state_model_mutants.py). Slow, so it runs nightly on what main changed (and by hand), never on PRs (no
+# run or import each one (the backend job first builds a map of module -> test files from coverage contexts, B6-04, on nights main changed backend code); a separate job runs the state-model mutants (scripts/state_model_mutants.py). Slow, so it runs nightly on what main changed (and by hand), never on PRs (no
 # pull_request trigger; none of its jobs is a required check). Report only for now: scores and
 # surviving mutants land in the job summary; a tool failure turns the job red.
 on:
@@ -99,11 +99,18 @@ jobs:
           path: ${{ runner.temp }}/cov/coverage.db
           retention-days: 1
 
+  # The changed files are split over 4 parallel jobs (on 22 Dec one job over all of them hit the 6 hour limit and
+  # cancelled the run). Each part stops starting new files after 4 hours and lists the rest as "not run".
   mutation:
-    name: Mutation check (backend)
+    name: Mutation check (backend ${{ matrix.part }})
     needs: [scope, test-map]
     if: ${{ !cancelled() && needs.scope.result == 'success' }}
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/4", "2/4", "3/4", "4/4"]
     defaults:
       run:
         working-directory: backend
@@ -164,7 +171,42 @@ jobs:
           SCOPE: --since=26 hours
         run: |
           map=(); if [ -f "$RUNNER_TEMP/test_map.json" ]; then map=(--test-map "$RUNNER_TEMP/test_map.json"); fi
-          python scripts/mutation_check.py "$SCOPE" "${map[@]}" --summary "$GITHUB_STEP_SUMMARY"
+          python scripts/mutation_check.py "$SCOPE" "${map[@]}" --part "${{ matrix.part }}" --budget-minutes 240 --summary "$GITHUB_STEP_SUMMARY"
+
+  # Its own job: it used to be a step after the mutation check, which a cancelled check skipped.
+  state-models:
+    name: State-model mutants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: arp
+          POSTGRES_PASSWORD: arp
+          POSTGRES_DB: arp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ARP_TEST_POSTGRES_DSN: postgresql+psycopg://arp:arp@localhost:5432/arp_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python and the backend
+        uses: ./.github/actions/backend-env
+
+      - name: Private NLTK data (nltk >= 3.10.4 refuses shared dirs)
+        run: . "$GITHUB_WORKSPACE/.github/scripts/private_nltk_data.sh"
 
       # The state models (backend/tests/state_models) must catch every bug the script plants (about 11 min);
       # a missed bug turns the job red. Then each model whose covered files changed since its SYNC commit gets

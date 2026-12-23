@@ -55,14 +55,22 @@ const named = (i: ReviewItem): string => {
   return typeof name === "string" && name ? name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
 };
 
+/** What a theme run proposes for a company: `Proposed: include, exposure significant, confidence 85 %`; null for any other item. */
+function proposal({ verdict, exposure_estimate, confidence }: Record<string, unknown>): string | null {
+  if (typeof verdict !== "string") return null;
+  const exposure = typeof exposure_estimate === "string" ? `, exposure ${exposure_estimate.replace(/_/g, " ")}` : "";
+  return `Proposed: ${verdict}${exposure}${typeof confidence === "number" ? `, confidence ${Math.round(confidence * 100)} %` : ""}`;
+}
+
 function rowOfItem(i: ReviewItem, created: Map<string, string>): InboxRow | null {
   const kind = CLASSIFICATION.includes(i.kind) ? "Classification" : DOCUMENT.includes(i.kind) ? "Document" : null;
   if (!kind) return null;
   const code = flaggedReasons(i.payload).find((r) => !r.startsWith("check:"));
   const key = `${i.run_id}/${i.item_key}`;
+  const { activity_name } = i.payload;
   return {
-    key, kind, review: i, item: ITEM_KIND_LABEL[i.kind], subject: named(i),
-    why: code ? reasonSentence(code).replace(/\.$/, "") : ITEM_KIND_LABEL[i.kind],
+    key, kind, review: i, item: typeof activity_name === "string" ? activity_name : ITEM_KIND_LABEL[i.kind], subject: named(i),
+    why: code ? reasonSentence(code).replace(/\.$/, "") : proposal(i.payload) ?? ITEM_KIND_LABEL[i.kind],
     since: created.get(i.run_id) ?? null,
     href: `#/inbox?item=${encodeURIComponent(key)}`,
   };

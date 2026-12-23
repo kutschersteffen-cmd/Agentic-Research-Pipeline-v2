@@ -20,6 +20,7 @@ from arp.domains.data_hub.portfolios.facts import (
     universe_keys,
 )
 from arp.domains.data_hub.portfolios.labels import legal_entity_of, style_of
+from arp.platform.hooks import PortfolioEmissions
 
 HISTORY_MONTHS = 12
 
@@ -117,6 +118,21 @@ def portfolio_summaries(dsn: str) -> list[PortfolioSummary]:
             waci_coverage=known_share(positions, "intensity"), **totals(positions),
         ))  # fmt: skip
     return sorted(rows, key=lambda r: (-r.market_value_eur, r.portfolio_id))
+
+
+def portfolio_emissions(dsn: str, as_of: str | None = None) -> dict[str, PortfolioEmissions]:
+    """The financed emissions of `GET /summary` for the alert rules, at each portfolio's latest snapshot on or before
+    `as_of`. A portfolio without a covered company is absent."""
+    with transaction(dsn) as session:
+        held = held_lines(session, [Snapshot(h.portfolio_id, h.as_of) for h in portfolio_heads(session, until=as_of) if h.as_of])
+        book = FactBook(session, universe_keys(held), facts=("financed_12",))
+    found = {}
+    for snapshot, lines in held.items():
+        positions, simulated = positions_of(lines, book, snapshot.as_of)
+        if (tco2e := financed_emissions(positions)) is not None:
+            factors = {p.key: factor for p in positions if (factor := p.financed_12) is not None}
+            found[snapshot.portfolio_id] = PortfolioEmissions(snapshot.as_of, tco2e, factors, simulated)
+    return found
 
 
 def _month_ends(session, portfolio_ids: list[str]) -> list[Snapshot]:

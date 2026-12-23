@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiMessage } from "../../../lib/apiError";
+import type { DataPointSchema, FieldDefinition } from "../../../types";
+import { saveDraft } from "./queries";
+
+/** A next version that is still only in the browser: its content, which carries the number of the version it started from. */
+export interface Work { schema: DataPointSchema; changed: boolean }
+
+/** The content a person works on. A draft is stored with every change; a released schema gets a next version that stays in the browser until
+ * it is saved. `shown` is that next version, else the stored latest one. */
+export function useSchemaWork(latest: DataPointSchema) {
+  const client = useQueryClient();
+  const [work, setWork] = useState<Work | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const shown = work?.schema ?? latest;
+
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: ["schema", latest.schema_id] }),
+    client.invalidateQueries({ queryKey: ["schema-overview"] }),
+  ]);
+
+  /** Stores the shown content with `fields`; false when the server refused, then `error` says why and nothing is lost. */
+  async function store(fields: FieldDefinition[]): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await saveDraft(latest, { ...shown, fields });
+      client.setQueryData(["schema", latest.schema_id, "latest"], saved);
+      void refresh();
+      setWork(null);
+      setNote((saved.version ?? 1) > 1 ? "Saved. Changed fields are marked." : "Saved.");
+      return true;
+    } catch (err) {
+      setError(apiMessage(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Takes over changed fields: into the next version when one is open, else into the stored draft. */
+  async function keep(fields: FieldDefinition[]): Promise<boolean> {
+    if (!work) return store(fields);
+    setWork({ schema: { ...shown, fields }, changed: true });
+    return true;
+  }
+
+  const start = (from: DataPointSchema) => { setWork({ schema: from, changed: false }); setNote(null); };
+  return { shown, work, note, error, busy, setError, start, drop: () => setWork(null), keep, store, refresh };
+}

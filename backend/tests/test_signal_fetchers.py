@@ -176,11 +176,19 @@ async def test_ac19_default_sources_send_edgar_user_agent_for_edgar_and_rss(zero
     assert all(ua == UA for _host, ua in seen_headers)
 
 
-async def test_ac19b_concurrent_edgar_and_sec_rss_share_rate_limiter(zero_retry_delays):
-    starts: list[float] = []
+async def test_ac19b_concurrent_edgar_and_sec_rss_share_rate_limiter(zero_retry_delays, monkeypatch):
+    # Record when the limiter lets each call through (B6-09), not when the handler runs: on a busy runner the handler can be
+    # delayed, which shortens the gap seen between two handler clocks while the limiter kept its 0.1 s.
+    grants: list[float] = []
+    wait_for_slot = ingestion_base._wait_for_sec_slot
+
+    async def spy() -> None:
+        await wait_for_slot()
+        grants.append(ingestion_base._sec_last_start)  # set inside the limiter's lock; no other call runs before this line
+
+    monkeypatch.setattr(ingestion_base, "_wait_for_sec_slot", spy)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        starts.append(time.monotonic())
         if request.url.host == "efts.sec.gov":
             return httpx.Response(200, json={"hits": {"hits": []}})
         return httpx.Response(200, text='<rss version="2.0"><channel></channel></rss>')
@@ -195,10 +203,9 @@ async def test_ac19b_concurrent_edgar_and_sec_rss_share_rate_limiter(zero_retry_
 
     await asyncio.gather(edgar.fetch(SINCE), rss.fetch(SINCE))
 
-    assert len(starts) == 10
-    ordered = sorted(starts)
-    for prev, curr in zip(ordered, ordered[1:], strict=False):
-        assert curr - prev >= 0.09  # the limiter spaces calls 0.1 s; the handler's own clock runs a few ms early (B6-09)
+    assert len(grants) == 10
+    for prev, curr in zip(grants, grants[1:], strict=False):
+        assert curr - prev >= 0.099  # the limiter spaces calls 0.1 s; 1 ms for the event loop's timer resolution
 
 
 async def test_ac20_gdelt_parsing_unchanged(zero_retry_delays):
