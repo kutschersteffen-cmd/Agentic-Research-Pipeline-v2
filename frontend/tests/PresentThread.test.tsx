@@ -220,6 +220,18 @@ describe("a presentation", () => {
     expect(screen.queryByText("ARP is drafting the storyline.")).toBeNull();
   });
 
+  it("the left pane lists an RFP with undecided answers under Waiting for you; a viewer has nothing to decide", async () => {
+    routeFetch(agentRoutes({ "GET /api/rfp/projects": () => [{ id: 7, investor: "Nordic Fund", run_status: "done", question_count: 14, decided_count: 9 }] }));
+    const { unmount } = render(<Screen initial={null} />);
+    const link = await screen.findByRole("link", { name: /Nordic Fund/ });
+    expect(link.getAttribute("href")).toBe("#/agent?mode=rfp&project=7");
+    expect(link.getAttribute("title")).toBe("Decide 5 RFP answers: Nordic Fund");
+    unmount();
+    render(<Screen initial={null} canAsk={false} />);
+    await screen.findByRole("link", { name: /Q3/ });
+    expect(screen.queryByRole("link", { name: /Nordic Fund/ })).toBeNull();
+  });
+
   it("a storyline that gets ready while the person watches is at once among what waits for them", async () => {
     let status = "planning";
     routeFetch(agentRoutes({

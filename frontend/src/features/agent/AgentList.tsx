@@ -5,6 +5,7 @@ import { useRefineThreads } from "../../components/RefineThread";
 import { agentHref, agentSelection, modeOfSearch, threadRows, waitingRows } from "../../lib/agent";
 import { safeDecode } from "../../lib/nav";
 import { queryKeys } from "../../lib/queryClient";
+import { waitingRfps } from "../../lib/rfp";
 import type { AskChatState } from "../../lib/useAskChat";
 import "./agentPage.css";
 import { cleanQuestion } from "./answer";
@@ -17,6 +18,7 @@ const list = <T,>(name: string, queryFn: () => Promise<T[]>) => ({ queryKey: [..
  * it is the same on every page of the area. */
 export function AgentList({ hash, search, chat, onPick }: { hash: string; search: string; chat: AskChatState; onPick: () => void }) {
   const inbox = useQuery({ ...list("inbox", api.getAgentInbox), refetchInterval: POLL_MS });
+  const rfps = useQuery({ ...list("rfps", api.listRfpProjects), refetchInterval: POLL_MS });
   const chats = useQuery({ queryKey: queryKeys.turnThreads, queryFn: () => api.listTurnThreads(), refetchInterval: (q) => (q.state.data?.some((t) => t.status === "running") ? POLL_MS : false) });
   const plans = useQuery({ ...list("plans", api.listPlans), refetchInterval: (q) => (q.state.data?.some((p) => p.status === "running") ? POLL_MS : false) });
   const asks = useQuery(list("asks", api.listAskThreads));
@@ -28,13 +30,13 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   const page = tab === "agent" ? modeOfSearch(search) : null;
   const selected = tab === "agent" ? agentSelection(params) : null;
   const current = selected ? agentHref(selected) : page === "rfp" ? `#/agent${search}` : null;
-  const waiting = waitingRows(inbox.data ?? [], chats.data);
+  const waiting = [...waitingRows(inbox.data ?? [], chats.data), ...waitingRfps(chat.canAsk ? rfps.data ?? [] : [])]; // a viewer decides no answers
   const waits = new Set(waiting.map((w) => w.key));
   const rows = threadRows({ chats: chats.data, asks: asks.data, plans: plans.data, explorations: explorations.data, refines: refines.threads, presentations: presentations.rows })
     .filter((r) => !waits.has(`${r.kind}:${r.id}`));
   // An RFP's changes stand on its own page.
   const hrefOf = (r: (typeof rows)[number]) => (r.kind === "refine" && r.id.startsWith("rfp/") ? `#/agent?mode=rfp&project=${r.id.slice(4)}` : agentHref({ kind: r.kind, id: r.id }));
-  const failed = [inbox, chats, plans, asks, explorations].some((q) => q.isError) || refines.error || presentations.error;
+  const failed = [inbox, rfps, chats, plans, asks, explorations].some((q) => q.isError) || refines.error || presentations.error;
   const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><span>{text}</span></a></li>;
 
   return (
