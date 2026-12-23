@@ -4,7 +4,6 @@ sees summaries, tokens and timing."""
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -102,16 +101,11 @@ def read_progress(run_id: str, run_store: RunStore = Depends(get_run_store)) -> 
     total = len(schema.fields) if schema else None
     companies = run_store.load_companies(run_id) or []
     with transaction() as s:
-        by_company = defaultdict(list)
-        for e in trace_store.stage_rows(s, run_id):
-            by_company[e.company_key].append(e)
-        for key, rows in by_company.items():  # a company shows its newest attempt; one finished earlier keeps that one
-            newest = max(e.attempt_no for e in rows)
-            by_company[key] = [e for e in rows if e.attempt_no == newest]
+        by_company = trace_store.newest_by_company(s, run_id)
         no_events = not by_company  # a completed run that stored none shows its companies as done (audit F4-05)
         run_completed = no_events and manifest.status == JobStatus.COMPLETED
         return RunProgress(companies=[
-            run_company_progress(c.company_id, c.name, by_company[c.company_id], total, run_completed=run_completed)
+            run_company_progress(c.company_id, c.name, by_company.get(c.company_id, []), total, run_completed=run_completed)
             for c in companies])
 
 

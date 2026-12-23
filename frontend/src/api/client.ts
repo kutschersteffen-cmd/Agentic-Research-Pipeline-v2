@@ -32,7 +32,6 @@ import type {
   ResearchDossier,
   StewardPolicyId,
   StewardPolicyInfo,
-  UnifiedTrigger,
   HolderStatus,
   IntakeResult,
   RfpDocument,
@@ -68,13 +67,10 @@ import type {
   FeedRow,
   SecurityMasterStatus,
   UnmatchedSecurity,
-  Alert,
   AlertRule,
-  AlertStatus,
   CompanyRef,
   DataPointSchema,
   RuleSuggestions,
-  DemoSeedSummary,
   EmergingThemeCandidate,
   EmergingThemesScheduleConfig,
   PortfolioSummary,
@@ -929,7 +925,6 @@ export const api = {
   /** Marks a finished draft as saved once its schema is registered. */
   markSchemaDraftSaved: (draftId: string, schemaId: string) =>
     request<{ draft_id: string; status: "saved" }>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/saved`, { method: "POST", body: JSON.stringify({ schema_id: schemaId }) }),
-  schemaDraftDocumentUrl: (draftId: string) => `${API_BASE}/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/document`,
   /** The proposed trial sample of a schema version: up to 10 indexed companies, or with `q` the ones whose name contains it. */
   trialSample: (schemaId: string, version: number, q?: string) =>
     request<{ companies: TrialCompany[] }>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/trial-sample${q ? `?q=${encodeURIComponent(q)}` : ""}`),
@@ -946,8 +941,9 @@ export const api = {
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),
-  releaseSchema: (schemaId: string, version: number) =>
-    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/release`, { method: "POST" }),
+  /** Releases the version if the server still holds what the page shows. */
+  releaseSchema: (shown: DataPointSchema) =>
+    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(shown.schema_id)}/versions/${shown.version ?? 1}/release`, { method: "POST", body: JSON.stringify({ expected: shown }) }),
   compareTaxonomies: (body: unknown) => request("/api/taxonomies/compare", { method: "POST", body: JSON.stringify(body) }),
   mergeTaxonomies: (body: unknown) => request("/api/taxonomies/merge", { method: "POST", body: JSON.stringify(body) }),
   mapStandards: (taxonomyId: string, body: unknown) =>
@@ -979,10 +975,6 @@ export const api = {
     request("/api/revenue-catalogue/suggest-mapping", { method: "POST", body: JSON.stringify(body) }),
 
   // Engagement (stewardship)
-  listTriggers: (status?: UnifiedTrigger["status"]) =>
-    request<{ triggers: UnifiedTrigger[] }>(`/api/stewardship/triggers${status ? `?status=${status}` : ""}`),
-  transitionTrigger: (triggerId: string, body: { status: UnifiedTrigger["status"]; decided_by: string; reason?: string }) =>
-    request<UnifiedTrigger>(`/api/stewardship/triggers/${encodeURIComponent(triggerId)}/transition`, { method: "POST", body: JSON.stringify(body) }),
   getStewardPolicy: (policyId: StewardPolicyId) =>
     request<StewardPolicyInfo>(`/api/stewardship/policies/${policyId}`),
   getStewardPolicyVersion: (policyId: StewardPolicyId, version: number) =>
@@ -1019,8 +1011,6 @@ export const api = {
   listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
     request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
   getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
-  openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>
-    request<{ issue_id: string }>("/api/stewardship/monitoring/open-engagement", { method: "POST", body: JSON.stringify(body) }),
   listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
   getEngagementRecord: (companyId: string) => request(`/api/engagement/records/${encodeURIComponent(companyId)}`),
   addEngagementContact: (companyId: string, body: unknown) =>
@@ -1078,39 +1068,10 @@ export const api = {
     }),
 
   // Portfolio risk & exposure monitoring
-  seedPortfolioDemo: () => request<DemoSeedSummary>("/api/portfolio/demo/seed", { method: "POST" }),
   listPortfolios: () => request<PortfolioSummary[]>("/api/portfolio/portfolios"),
-  holdingsUniverse: (body: { portfolio_ids: string[]; as_of?: string }) =>
-    request<{ path: string; company_count: number; as_of: string; unresolved: number }>("/api/portfolio/universe", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  listPortfolioCompanies: () => request<CompanyRef[]>("/api/portfolio/companies"),
   askPortfolio: (body: { question: string; portfolio_ids?: string[]; as_of?: string; date_range?: [string, string] }) =>
     request<QAAnswer>("/api/portfolio/ask", { method: "POST", body: JSON.stringify(body) }),
   listMonitoringRules: () => request<AlertRule[]>("/api/portfolio/monitoring/rules"),
-  /** Without `rule_id` a new rule; with the `rule_id` and `created_at` of a stored rule, that rule is replaced. */
-  createMonitoringRule: (rule: Omit<AlertRule, "rule_id" | "created_at"> & Partial<Pick<AlertRule, "rule_id" | "created_at">>) =>
-    request<AlertRule>("/api/portfolio/monitoring/rules", { method: "POST", body: JSON.stringify(rule) }),
-  deleteMonitoringRule: async (ruleId: string) => {
-    await authFetch(`${API_BASE}/api/portfolio/monitoring/rules/${encodeURIComponent(ruleId)}`, { method: "DELETE" }); // 204: no body to parse
-  },
-  clearRuleAlerts: (ruleId: string, status: "resolved" | "false_positive") =>
-    request<{ cleared: number }>(`/api/portfolio/monitoring/rules/${encodeURIComponent(ruleId)}/clear-alerts`, {
-      method: "POST",
-      body: JSON.stringify({ status }),
-    }),
-  listAlerts: (status?: AlertStatus) => request<Alert[]>(`/api/portfolio/monitoring/alerts${buildQuery({ status })}`),
-  transitionAlert: (scopeId: string, alertId: string, body: { status: AlertStatus; reason?: string; owner?: string }) =>
-    request<Alert>(`/api/portfolio/monitoring/alerts/${encodeURIComponent(scopeId)}/${encodeURIComponent(alertId)}/transition`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  evaluateMonitoringNow: () =>
-    request<{ threshold_alerts_raised: number; news_alerts_raised: number }>("/api/portfolio/monitoring/evaluate-now", { method: "POST" }),
-
-  // Climate analytics
-  getClimateSchema: () => request<DataPointSchema>("/api/climate/schema"),
 
   // Presentation & Reporting Tool
   uploadReportTemplate: (file: File) => {

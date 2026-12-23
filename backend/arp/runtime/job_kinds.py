@@ -31,8 +31,10 @@ AGENT_TURN_TIMEOUT_S = 30 * 60  # a code or plan turn; one attempt, a lost worke
 BARRIER_DERIVATION_TIMEOUT_S = 60 * 60  # fetching and extracting a cell's sources; one attempt, a lost worker fails the run
 REVIEW_TIMEOUT_S = 15 * 60  # the run review
 SCHEMA_DRAFT_TIMEOUT_S = 30 * 60
+THEME_GRAPH_TIMEOUT_S = 15 * 60
 PROFILE_TEST_TIMEOUT_S = 2 * 60 * 60
 VOTE_BACKTEST_TIMEOUT_S = 60 * 60
+VOTE_COMPARISON_TIMEOUT_S = 60 * 60
 VOTE_GAP_FILL_TIMEOUT_S = 30 * 60
 VOTE_ANALYSIS_TIMEOUT_S = 15 * 60
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; no model call
@@ -140,12 +142,16 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.run_review_gave_up, sweep=job_handlers.sweep_run_reviews))
     register_kind(JobKind("schema_draft", job_handlers.schema_draft, timeout_s=SCHEMA_DRAFT_TIMEOUT_S,
                           on_fail=job_handlers.schema_draft_gave_up, sweep=job_handlers.sweep_schema_drafts))
+    register_kind(JobKind("theme_graph_proposals", job_handlers.theme_graph_proposals, timeout_s=THEME_GRAPH_TIMEOUT_S,
+                          on_fail=job_handlers.theme_graph_proposals_gave_up, sweep=job_handlers.sweep_theme_graph_proposals))
     register_kind(JobKind("profile_test", job_handlers.profile_test, timeout_s=PROFILE_TEST_TIMEOUT_S,
                           on_fail=job_handlers.profile_test_gave_up, sweep=job_handlers.sweep_profile_tests))
     register_kind(JobKind("project_calibration", job_handlers.project_calibration, timeout_s=PROJECT_CALIBRATION_TIMEOUT_S,
                           on_fail=job_handlers.project_calibration_gave_up, sweep=job_handlers.sweep_project_calibrations))
     register_kind(JobKind("vote_backtest", job_handlers.vote_backtest, max_attempts=2, timeout_s=VOTE_BACKTEST_TIMEOUT_S,
                           on_fail=job_handlers.vote_backtest_gave_up))
+    register_kind(JobKind("vote_comparison", job_handlers.vote_comparison, max_attempts=2, timeout_s=VOTE_COMPARISON_TIMEOUT_S,
+                          on_fail=job_handlers.vote_comparison_gave_up))
     register_kind(JobKind("vote_gap_fill", job_handlers.vote_gap_fill, timeout_s=VOTE_GAP_FILL_TIMEOUT_S,
                           on_fail=job_handlers.vote_gap_fill_gave_up))
     register_kind(JobKind("vote_analysis", job_handlers.vote_analysis, timeout_s=VOTE_ANALYSIS_TIMEOUT_S, on_fail=job_handlers.vote_analysis_gave_up))

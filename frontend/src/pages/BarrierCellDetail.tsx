@@ -1,4 +1,3 @@
-import { Crumbs } from "../components/Crumbs";
 import { ScreenHead } from "../components/ScreenHead";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
@@ -110,7 +109,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
   const head = (
     <>
       <ScreenHead reportTitle title="Transition Barriers" />
-      <Crumbs links={[["Design Studio", "#/transitionIntel"], ["Transition Barriers", "#/transitionBarrier"]]} here={`${code} — ${region}`} />
+      <p className="page-what"><a href="#/transitionBarrier">Back to Transition Barriers</a> · {code} — {region}</p>
     </>
   );
   if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;

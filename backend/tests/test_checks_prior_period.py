@@ -29,9 +29,9 @@ def _field(v, period):
     )
 
 
-def _prior_run(store, run_id, v, period=FY23, *, decision="approve", trial=False, route=None, queued=True, created="2024-01-01"):
+def _prior_run(store, run_id, v, period=FY23, *, decision="approve", trial=False, route=None, queued=True, created="2024-01-01", field=None):
     store.save_manifest(RunManifest(run_id=run_id, run_type="extraction", created_at=created, params={"trial": trial}))
-    row = {"company_id": "c1", "issuer_key": IK, "fields": [_field(v, period).model_dump(mode="json")]}
+    row = {"company_id": "c1", "issuer_key": IK, "fields": [(field or _field(v, period)).model_dump(mode="json")]}
     if route:
         row["fields"][0]["route"] = route
     store.append_result(run_id, row)
@@ -145,6 +145,46 @@ def test_rejected_value_fails_prior_rejected_until_a_human_approves(tmp_path, pg
     _prior_run(store, "ok", 1000, FY24, decision="approve", created="2024-02-01")
     spec, ctx = _ctx(store, [])
     assert check_last_rejected(spec, _field(1000, FY24), ctx)[0].outcome == "not_applicable"
+
+
+def _converted(value, table, rate, period=FY23, unit="EUR"):
+    return _field(value, period).model_copy(update={
+        "unit": unit, "canonical_value": 1000 * rate, "canonical_unit": "USD", "fx_rate": rate,
+        "fx_rate_ref": f"{table}:EUR->USD:{period[:4]}"})
+
+
+def _prior_converted(store, decision):
+    """An earlier run that converted 1,000 EUR for 2023 with the Federal Reserve rate."""
+    _prior_run(store, "old", 1000, decision=decision, field=_converted(1000, "fx_v1", 1.0817))
+
+
+def test_a_rejected_value_stays_rejected_when_only_the_rate_table_changed(tmp_path, pg):
+    store = RunStore(pg, tmp_path)
+    _prior_converted(store, "reject")
+    spec, ctx = _ctx(store, [])
+    assert check_last_rejected(spec, _converted(1000, "fx_v2", 1.08127), ctx)[0].outcome == "fail"
+    # the same amount in another scale is still the rejected value
+    assert check_last_rejected(spec, _converted(1, "fx_v2", 1.08127, unit="EUR thousand"), ctx)[0].outcome == "fail"
+    other = _converted(1004, "fx_v2", 1.08127).model_copy(update={"canonical_value": 1004 * 1.08127})
+    assert check_last_rejected(spec, other, ctx)[0].outcome == "pass"
+
+
+def test_an_approved_value_opens_no_restatement_when_only_the_rate_table_changed(tmp_path, pg):
+    store = RunStore(pg, tmp_path)
+    _prior_converted(store, "approve")
+    rec = _record(_field(1100, FY24), _converted(1000, "fx_v2", 1.08127))
+    spec, ctx = _ctx(store, rec.fields)
+    rec.fields = _checked(spec, ctx)
+    assert rec.fields[1].checks[0].outcome == "pass"
+    assert open_restatement_candidates(store, "new", rec, ctx.history) == 0
+
+
+def test_values_converted_for_other_currencies_compare_converted(tmp_path, pg):
+    store = RunStore(pg, tmp_path)
+    _prior_converted(store, "approve")
+    pounds = _converted(1000, "fx_v2", 1.25).model_copy(update={"fx_rate_ref": "fx_v2:GBP->USD:2023"})
+    spec, ctx = _ctx(store, [])
+    assert check_last_decided(spec, pounds, ctx)[0].outcome == "fail"
 
 
 def _decide(store, run_id, key, **row):

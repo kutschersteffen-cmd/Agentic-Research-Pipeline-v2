@@ -20,6 +20,7 @@ from arp.core.errors import ClientInputError, NotConfigured
 from arp.core.safe_path import UnsafeIdentifierError
 from arp.llm.factory import build_llm_client
 from arp.net_safety import UnsafeURLError
+from arp.platform.llm.base import ModelTimeout
 from arp.universe import UniverseRejected
 
 LOGGER = "arp.api.main"
@@ -217,3 +218,33 @@ def test_ac55_status_quo_per_class(client, mod, name, status):
             continue
     r = _get(client, _raiser(exc))
     assert (r.status_code, r.json()) == (status, {"detail": str(exc)})
+
+
+def _model_errors():
+    import aiohttp
+    from google.genai import errors
+
+    limit = errors.ClientError(429, {"error": {"code": 429, "message": "spending cap", "status": "RESOURCE_EXHAUSTED"}})
+    down = errors.ServerError(503, {"error": {"code": 503, "message": "overloaded", "status": "UNAVAILABLE"}})
+    return [(limit, "The model service has reached its limit. Try again later."),
+            (down, "The model service did not answer. Try again."),
+            (aiohttp.ClientConnectionError("no route"), "The model service did not answer. Try again."),
+            (ModelTimeout("gemini-x did not answer in time"), "The model service did not answer. Try again.")]
+
+
+@pytest.mark.parametrize(("error", "detail"), _model_errors())
+def test_a_failed_model_service_is_named(client, error, detail):
+    def h():
+        raise error
+
+    r = _get(client, h)
+    assert (r.status_code, r.json()["detail"]) == (502, detail)
+    assert str(error) not in r.text
+
+
+def test_a_plain_timeout_is_still_a_server_error(client):
+    def h():
+        raise TimeoutError("not the model")
+
+    r = _get(client, h)
+    assert (r.status_code, r.json()["detail"]) == (500, "Internal error")

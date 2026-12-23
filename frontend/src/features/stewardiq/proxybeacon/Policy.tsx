@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
-import { actionText, CHECKED, LEAVE, checkedByRules, NUMERIC, usedParameters, withParameters } from "./guidelines";
+import { actionText, CHECKED, LEAVE, checkedByRules, NUMERIC, usedParameters, withParameters, type PolicyView } from "./guidelines";
 import { Mandates } from "./Mandates";
 import { BacktestView } from "./Backtest";
 import { RulesView } from "./Rules";
@@ -12,10 +12,9 @@ import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, typ
 /** Whether a rule reads the parameter, or one inside it (`markets_with_higher_threshold.EU`). */
 const isUsed = (used: Set<string>, issue: string, name: string) => [...used].some((u) => u === `${issue}.${name}` || u.startsWith(`${issue}.${name}.`));
 
-type PolicyView = "guidelines" | "rules" | "backtest" | "whatif";
 
 function ViewToggle({ view, onPick }: { view: PolicyView; onPick: (v: PolicyView) => void }) {
-  const views: [PolicyView, string][] = [["guidelines", "Guidelines & backtest"], ["rules", "Rules"], ["backtest", "Backtest"], ["whatif", "What-If Simulator"]];
+  const views: [PolicyView, string][] = [["guidelines", "Guidelines & backtest"], ["rules", "Rules"], ["seasons", "Backtest"], ["whatif", "What-If Simulator"]];
   return (
     <div className="st-seg" role="group" aria-label="Policy view">
       {views.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}>{label}</button>)}
@@ -23,11 +22,11 @@ function ViewToggle({ view, onPick }: { view: PolicyView; onPick: (v: PolicyView
   );
 }
 
-/** `#/proxybeacon/policy`: the house voting guidelines as a table, plus embedded What-If Simulator sub-view. */
-export function Policy({ meetingParam }: { meetingParam: string | null }) {
+/** `#/proxybeacon/policy?view=…`: the house voting guidelines as a table, the rules of `rulesVersion`, a backtest by season and the What-If Simulator. */
+export function Policy({ meetingParam, initialView, rulesVersion }: { meetingParam: string | null; initialView: PolicyView; rulesVersion: number | null }) {
   const me = useMe();
   const qc = useQueryClient();
-  const [view, setView] = useState<PolicyView>("guidelines");
+  const [view, setView] = useState<PolicyView>(initialView);
   const [rulesSelection, setRulesSelection] = useState<PanelSelection | null>(null);
   const [rulesDirty, setRulesDirty] = useState(false);
   const setSubView = (next: PolicyView) => {
@@ -59,7 +58,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
   const activating = activate.isPending;
   const activateError = activate.error;
   const selection = useMemo<PanelSelection | null>(() => {
-    if (!p || view === "whatif" || view === "rules" || view === "backtest") return null;
+    if (!p || view === "whatif" || view === "rules" || view === "seasons") return null;
     const onChange = (name: string, value: unknown) => position && setChanges((c) => ({ ...c, [position.issue_id]: { ...c[position.issue_id], [name]: value } }));
     const title = position ? (titles.get(position.issue_id)?.title ?? position.issue_id) : "House voting guidelines";
     const content = (
@@ -79,10 +78,10 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       </div>
     );
   }
-  if (view === "backtest" && p) {
+  if (view === "seasons" && p) {
     return (
       <div className="pb-policy">
-        <ViewToggle view="backtest" onPick={setSubView} />
+        <ViewToggle view="seasons" onPick={setSubView} />
         <BacktestView policy={p} canWrite={canWrite} />
       </div>
     );
@@ -92,7 +91,7 @@ export function Policy({ meetingParam }: { meetingParam: string | null }) {
       <div className="pb-policy">
         <ViewToggle view="rules" onPick={setSubView} />
         <RulesView
-          policy={p} canWrite={canWrite} categories={catalogue.data?.categories ?? []} categoryOf={(id) => titles.get(id)?.category}
+          policy={p} initialVersion={rulesVersion} canWrite={canWrite} categories={catalogue.data?.categories ?? []} categoryOf={(id) => titles.get(id)?.category}
           onSelection={setRulesSelection} onDirty={setRulesDirty} dirty={rulesDirty}
         />
       </div>

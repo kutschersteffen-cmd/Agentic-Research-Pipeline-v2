@@ -234,7 +234,7 @@ function RuleId({ id, taken, onRename }: { id: string; taken: Set<string>; onRen
 export type RuleFormProps = {
   rule: Rule; position: Position | undefined; positions: Position[]; facts: Facts; tests: RuleTest[]; check: RulesCheck | null; canEdit: boolean;
   takenIds: Set<string>; onRule: (patch: Partial<Rule>) => void; onTests: (tests: RuleTest[]) => void; onRun: () => void; running: boolean;
-  onCopy: () => void; onDelete: () => void;
+  onCopy?: () => void; onDelete?: () => void; // a rule that is not in the version yet has neither
 };
 
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
@@ -301,7 +301,7 @@ export function RuleForm({ rule, position, positions, facts, tests, check, canEd
         {check && check.errors.length > 0 && <ul className="error-text" role="alert">{check.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
         {check?.untested.filter((u) => u.rule_id === rule.rule_id).map((u) => <p key={u.rule_id} className="muted">Needs a test for: {u.needs.join(", ")}</p>)}
       </section>
-      {canEdit && (
+      {canEdit && onDelete && (
         <div className="pb-bar2">
           <button type="button" className="secondary" onClick={onCopy}>Copy rule</button>
           <button type="button" className="secondary" onClick={onDelete}>Delete rule</button>

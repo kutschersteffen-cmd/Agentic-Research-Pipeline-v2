@@ -21,8 +21,9 @@ export type WidgetProps = {
   /** Its edit panel is open. */
   editing?: boolean;
   onEdit: () => void;
-  /** Left out where nothing can be exported yet. */
-  onExport?: () => void;
+  onExport: () => void;
+  /** The handle a WidgetGrid moves it by. */
+  grip?: ReactNode;
   note?: string;
 };
 
@@ -53,16 +54,16 @@ export function WidgetFrame({ title, subtitle, editing = false, note, grip, cont
   );
 }
 
-export function Widget({ title, subtitle, show, onShow, chart, figure, table, values, editing = false, onEdit, onExport, note }: WidgetProps) {
+export function Widget({ title, subtitle, show, onShow, chart, figure, table, values, editing = false, onEdit, onExport, grip, note }: WidgetProps) {
   const controls = (
     <>
       <ShowSwitch show={show} onShow={onShow} />
-      {onExport && <button type="button" className="wg-button" onClick={onExport}>Export</button>}
+      <button type="button" className="wg-button" onClick={onExport}>Export</button>
       <button type="button" className="wg-button" aria-pressed={editing} onClick={onEdit}>Edit</button>
     </>
   );
   return (
-    <WidgetFrame title={title} subtitle={subtitle} editing={editing} note={note} controls={controls}>
+    <WidgetFrame title={title} subtitle={subtitle} editing={editing} note={note} grip={grip} controls={controls}>
       {show === "table" ? table : <WidgetChart type={chart} figure={figure} values={values} />}
     </WidgetFrame>
   );

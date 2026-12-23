@@ -4,6 +4,8 @@ export interface Me {
   user_id: string;
   name: string;
   role: "viewer" | "analyst" | "approver";
+  /** Grants, for example `holdings_reader`. */
+  roles?: string[];
 }
 
 const LIST_BASIS = /^(action|region|target|phaseout|object):/;

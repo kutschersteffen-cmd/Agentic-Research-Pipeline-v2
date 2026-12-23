@@ -6,7 +6,7 @@ Only corrections with one clear effect count: a yes/no fact that is missing or w
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from arp.db.postgres_models import StwCompanyModel, VoteGovernanceFactModel, Vot
 from arp.domains.stewardiq.vote_reviews import MAX_MEETINGS
 from arp.domains.stewardiq.vote_store import _facts, item_text, meeting_context
 from arp.stewardship import voting, voting_rules
+from arp.stewardship.voting_rules_check import is_number, param_value
 
 MAX_CHANGES = 100
 _NEVER = {"all": [{"fact": "contested_election", "op": "==", "value": True}, {"fact": "contested_election", "op": "==", "value": False}]}
@@ -107,6 +108,49 @@ def _applied(correction: dict, content: dict, cases: list[Case]) -> list[str] | 
         if fact is not None and _is_yes_no(fact["fact_key"]):
             return [c.direction(content, _with_flipped_fact(c, fact["fact_id"])) for c in cases]
     return None
+
+
+def with_corrected_facts(corrections: list[dict], content: dict, cases: list[Case]) -> tuple[list[Case], int]:
+    """The cases with every fact correction of a known effect applied, as `effects` applies one alone; and how many were left
+    out because two give one missing fact opposite values."""
+    by_item = {c.item_id: c for c in cases}
+    flipped: set[str] = set()
+    given: dict[str, list[bool]] = {}
+    for correction in corrections:
+        own, key = by_item.get(correction["item_id"]), correction["fact_key"]
+        if own is None or not _is_yes_no(key):
+            continue
+        if correction["cause"] == "fact_wrong":
+            flipped.add(correction["fact_id"])
+        elif correction["cause"] == "fact_missing" and (value := _missing_value(content, own, key, correction["direction"])) is not None:
+            given.setdefault(key, []).append(value)
+    agreed = {key: values[0] for key, values in given.items() if len(set(values)) == 1}
+    return [_corrected(c, flipped, agreed) for c in cases], sum(len(v) for k, v in given.items() if k not in agreed)
+
+
+def _corrected(case: Case, flipped: set[str], given: dict[str, bool]) -> Case:
+    for fact_id in flipped:
+        case = replace(case, facts=_with_flipped_fact(case, fact_id))
+    for key, value in given.items():
+        case = replace(case, facts=_with_missing_fact(case, key, value))
+    return case
+
+
+def fitting_limits(correction: dict, content: dict, cases: list[Case]) -> dict:
+    """The limit with which the rule of a correction no longer fires on its item, as `{issue_id: {parameter: value}}`. Only
+    for a rule that is one `<` or `>` comparison of a number with a limit of its position; empty for any other rule, and when
+    the limit of `content` fits already, so that one correction never undoes another."""
+    rule = next((r for r in content.get("rules", []) if r["rule_id"] == correction["rule_id"]), None)
+    own = next((c for c in cases if c.item_id == correction["item_id"]), None)
+    test = (rule or {}).get("fires_if") or {}
+    if own is None or test.get("op") not in ("<", ">") or not isinstance(test.get("value"), dict):
+        return {}
+    value = voting_rules.fact_value(content, own.item, own.facts, own.context, test["fact"])
+    name = test["value"]["param"]
+    _, limit = param_value(next(p["parameters"] for p in content["positions"] if p["issue_id"] == rule["issue_id"]), name)
+    if not is_number(value) or not is_number(limit) or not (value < limit if test["op"] == "<" else value > limit):
+        return {}
+    return {rule["issue_id"]: {name: int(value) if value == int(value) else value}}
 
 
 def effects(corrections: list[dict], content: dict, cases: list[Case]) -> list[dict]:

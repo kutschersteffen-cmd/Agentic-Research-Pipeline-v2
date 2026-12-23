@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
+import { HOUSE_DRAFT, policiesApi, policyKeys, policyPath } from "./policies";
 import { CAUSE, CAUSES, nItems, reviewKeys, reviewsApi, STATUS, subjectName, type Cause, type Correction } from "./reviews";
 import { dateText, errorDetail } from "./votes";
 import { VoteWord } from "./VoteWord";
@@ -24,7 +26,7 @@ export function Corrections() {
     return (
       <>
         <p className="pd-say">No corrections yet.</p>
-        <p className="pd-lead">When you correct a recommendation in Verify research, it appears here with its reason. From here a wrong fact goes back to Argus.</p>
+        <p className="pd-lead">When you correct a recommendation in Verify research, it appears here with its reason. From here a wrong fact goes back to Argus, and a rule that does not fit goes into a policy draft.</p>
         <a className="button-link" href="#/proxybeacon">Verify research</a>
       </>
     );
@@ -66,7 +68,19 @@ function Detail({ correction: c }: { correction: Correction }) {
   const qc = useQueryClient();
   const me = useMe();
   const send = useMutation({ mutationFn: () => reviewsApi.send(c.item_id), onSuccess: () => qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] }) });
-  const canSend = me != null && me.role !== "viewer" && c.status === "new" && (c.cause === "fact_wrong" || c.cause === "fact_missing");
+  const navigate = useNavigate();
+  const toDraft = useMutation({
+    mutationFn: () => policiesApi.draft(c.item_id),
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] });
+      const draft = (await qc.fetchQuery({ queryKey: policyKeys.list, queryFn: policiesApi.list })).find((p) => p.name === HOUSE_DRAFT);
+      if (draft) navigate(policyPath(draft.version));
+    },
+  });
+  const mayUse = me != null && me.role !== "viewer" && c.status === "new";
+  const canSend = mayUse && (c.cause === "fact_wrong" || c.cause === "fact_missing");
+  const canDraft = mayUse && (c.cause === "rule_misfit" || c.cause === "rule_missing");
+  const error = send.error ?? toDraft.error;
   const subject = subjectName(c);
   return (
     <div className="pd-detail">
@@ -82,10 +96,11 @@ function Detail({ correction: c }: { correction: Correction }) {
       <Effect correction={c} />
       <div className="pd-dockrow">
         {canSend && <button type="button" disabled={send.isPending} onClick={() => send.mutate()}>Send to Argus</button>}
+        {canDraft && <button type="button" disabled={toDraft.isPending} onClick={() => toDraft.mutate()}>Add to a policy draft</button>}
         {c.status !== "new" && <span className="pd-quiet">{STATUS[c.status!]}</span>}
         <a className="button-link secondary" href={`#/proxybeacon?meeting=${encodeURIComponent(c.meeting_id)}&item=${encodeURIComponent(c.item_id)}`}>Open item</a>
       </div>
-      {send.isError && <p className="error-text" role="alert">{errorDetail(send.error)}</p>}
+      {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
     </div>
   );
 }

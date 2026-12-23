@@ -74,6 +74,6 @@ header:has(> .page-bar) { display: contents; }
   .page-sub :is(button, .button-link, select) { min-height: 44px; height: auto; }
   .page-sub .st-seg { height: auto; }
   /* The Back link stands above the bar, and both stay while the page scrolls. */
-  .app-shell-list :is(.app-main:has(> .ag-pd, > .tl-pd), .ag-pd, .tl-pd, .ag-pd-main, .tl-pd-main) { overflow: visible; }
+  .app-shell-list :is(.app-main:has(> .ag-pd), .ag-pd, .ag-pd-main) { overflow: visible; }
   .app-shell-list #main .page-bar { top: 36px; }
 }

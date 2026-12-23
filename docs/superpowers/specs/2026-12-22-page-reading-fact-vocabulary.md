@@ -143,6 +143,9 @@ TEXT NULL`, both with existence guards. No backfill, no other table changes.
   value use the same function and so the ECB rates. `fx_v1.csv` stays in the repo only so an old reference can be
   looked up. A year missing in the table gives no converted value, as today, with the note `no FX rate EUR 2018 in
   fx_v2`.
+- A value from an earlier run may be converted with `fx_v1` and the new one with `fx_v2`. The checks that compare them
+  (rejected before, changed since the last decision) compare the amounts before conversion when currencies and year
+  match, so the new table alone never makes a value look changed.
 - Expected test changes: the `fx_v1` references, rates and the missing-rate text in `tests/test_normalise_fx.py` and
   `tests/test_normalise_value.py`.
 

@@ -540,9 +540,19 @@ def evaluate_item(content: dict, item: Item, facts: list[dict], context: Meeting
     if "rules" not in content:
         kind, director = voting.classify(item.description, list(item.categories), item.proponent)
         return Result(kind, director, voting.evaluate(kind, director, facts, content["positions"], context.escalating))
+    kind, director, values = _values_of(content, item, facts, context)
+    return Result(kind, director, _evaluate(content, kind, values))
+
+
+def _values_of(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> tuple[str, str | None, _Values]:
     kind, director = classify(item.description, list(item.categories), item.proponent)
     limit = tenure_limit({p["issue_id"]: p for p in content["positions"]})
-    return Result(kind, director, _evaluate(content, kind, _Values(kind, director, item, facts, context, limit)))
+    return kind, director, _Values(kind, director, item, facts, context, limit)
+
+
+def fact_value(content: dict, item: Item, facts: list[dict], context: MeetingContext, key: str) -> Any:
+    """The value the rules of this version compare for the item, stored or computed; None when it is missing."""
+    return _values_of(content, item, facts, context)[2].get(key).value
 
 
 def missing_facts(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> list[tuple[str, str | None]]:
@@ -550,8 +560,7 @@ def missing_facts(content: dict, item: Item, facts: list[dict], context: Meeting
     search for missing facts looks for. Empty for a version without rules."""
     if "rules" not in content:
         return []
-    kind, director = classify(item.description, list(item.categories), item.proponent)
-    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}))
+    kind, director, values = _values_of(content, item, facts, context)
     keys = _unique(e.missing for e in _rule_entries(content, kind, values))
     return [
         (k, director if voting.CATALOGUE.get(k, {}).get("level") == "director" else None)

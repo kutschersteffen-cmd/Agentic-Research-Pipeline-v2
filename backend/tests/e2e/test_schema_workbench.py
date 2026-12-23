@@ -1,0 +1,110 @@
+"""The Schema Workbench against the running app: fields, rules and the release of a schema (spec schema-workbench-a), and
+what a run then reads (schema-rules AC-56, AC-57, AC-71). Suggest-rules is stubbed with Playwright routing."""
+
+import os
+from uuid import uuid4
+
+import pytest
+
+from arp.config import Settings
+from tests.rules_fixtures import R1, R2, schema_f
+
+URL = os.environ.get("ARP_E2E_URL")
+API = os.environ.get("ARP_E2E_API_URL", "http://127.0.0.1:8000")  # the stack's API (e2e_stack.sh)
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
+]
+
+
+@pytest.fixture
+def page():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=Settings().chromium_path)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.set_default_timeout(10_000)
+        yield page
+        browser.close()
+
+
+def _ok(r):
+    assert r.ok, r.text()
+    return r.json()
+
+
+def _open(page, *drop, address="transition/workbench/{}"):
+    """Stores schema F without the fields `drop` as a draft of its own and opens it; returns its id."""
+    tag = uuid4().hex[:8]
+    schema = schema_f().model_dump(mode="json")
+    fields = [f for f in schema["fields"] if f["field_id"] not in drop]
+    sid = f"sch_wb_{tag}"
+    _ok(page.request.post(f"{API}/api/extraction/schemas", data={"schema_id": sid, "name": f"Targets {tag}", "fields": fields}))
+    page.goto(f"{URL}/#/{address.format(sid)}")
+    page.get_by_role("heading", name=f"Targets {tag}").wait_for()
+    return sid
+
+
+def _stored(page, sid):
+    return _ok(page.request.get(f"{API}/api/extraction/schemas/{sid}"))
+
+
+def _press(page, name):
+    page.get_by_role("button", name=name, exact=True).click()
+
+
+def _field(schema, fid):
+    return next(f for f in schema["fields"] if f["field_id"] == fid)
+
+
+def test_a_suggested_rule_and_its_helper_field_reach_the_run(page):  # AC-71, and AC-46: a dropped one adds nothing
+    sid = _open(page, "pct", "nz")
+    helpers = [f for f in schema_f().model_dump(mode="json")["fields"] if f["field_id"] in ("pct", "nz")]
+    rules = [{"field_id": fid, "rule": r.model_dump(mode="json")} for fid, r in (("ambition", R1()), ("nz2050", R2()))]
+    page.route("**/api/extraction/schemas/suggest-rules", lambda route: route.fulfill(json={"rules": rules, "helper_fields": helpers}))
+    _press(page, "Rules")
+    _press(page, "Suggest rules")
+    waiting = page.get_by_role("table", name="Suggested rules").get_by_role("row")
+    waiting.filter(has_text="Net-zero target").get_by_role("button", name="Drop").click()
+    waiting.filter(has_text="Target reduction").get_by_role("button", name="Add").click()
+    page.get_by_role("table", name="Rules", exact=True).get_by_text("needs Target reduction >= 50").wait_for()
+    stored = _stored(page, sid)
+    assert _field(stored, "ambition")["rules"] == [R1().model_dump(mode="json")]
+    ids = [f["field_id"] for f in stored["fields"]]
+    assert ids.count("pct") == 1 and "nz" not in ids
+
+
+def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56
+    sid = _open(page)
+    _press(page, "Rules")
+    _press(page, "New rule")
+    page.get_by_label("Field", exact=True).select_option("green")
+    page.get_by_label("Other field").select_option("total")
+    _press(page, "Add rule")
+    page.get_by_role("table", name="Rules", exact=True).get_by_text("Green capex is not larger than Total capex").wait_for()
+    assert _field(_stored(page, sid), "green")["check_config"]["le_of"] == ["total"]
+    _press(page, "Edit rule")
+    _press(page, "Delete rule")
+    _press(page, "Delete rule")
+    page.get_by_role("heading", name="No rules yet").wait_for()
+    stored = _stored(page, sid)
+    assert not _field(stored, "green")["check_config"]["le_of"]
+    assert [f["field_id"] for f in stored["fields"]] == [f.field_id for f in schema_f().fields]
+
+
+def test_release_from_an_old_address_and_a_change_makes_the_next_version(page):  # AC-57, schema-workbench-a AC-81
+    sid = _open(page, address="definitions/extraction/{}")
+    assert page.url.endswith(f"#/transition/workbench/{sid}")
+    _press(page, "Release")
+    page.get_by_role("table", name="Before the release").get_by_text("No test yet").wait_for()
+    _press(page, "Release")
+    page.get_by_text("Released. You can now choose it in Argus View.").wait_for()
+    assert _stored(page, sid)["release_flag"] is True
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_label("Field name").fill("Halving target (edited)")
+    _press(page, "Save")
+    _press(page, "Save draft")
+    page.get_by_text("v2 · draft").first.wait_for()
+    stored = _stored(page, sid)
+    assert (stored["version"], stored["release_flag"], stored["fields"][0]["name"]) == (2, False, "Halving target (edited)")

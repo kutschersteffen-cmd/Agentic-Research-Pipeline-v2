@@ -486,14 +486,14 @@ export function RunProcess({ p, compact = false }: { p: Process; compact?: boole
       {error && <p className="error-text" role="alert">{error}</p>}
       {result?.status === "ran" && (
         <p role="status">
-          {result.month} ran: {result.alerts} new alerts, {result.triggers} triggers. <a href="#/portfolio-monitoring/monitoring">Open alerts →</a>
+          {result.month} ran: {result.alerts} new alerts, {result.triggers} triggers. <a href="#/portfolios/alerts">Open alerts →</a>
         </p>
       )}
       {result?.status === "blocked" && (
         <div role="status">
           <p>{result.month} is blocked:</p>
           <ul>{result.blocked_reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-          <a href="#/portfolio-monitoring/holdings">Load what is missing in Holdings Intake →</a>
+          <a href="#/portfolios/load">Load what is missing →</a>
         </div>
       )}
     </div>
