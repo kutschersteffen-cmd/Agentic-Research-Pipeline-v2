@@ -75,6 +75,14 @@ def test_command(tests: list[str]) -> str:
     return " && ".join(parts)
 
 
+def ensure_local_stryker() -> None:
+    """Stryker in the npx cache cannot import typescript: npx finds the app's own typescript (`~6.0.2`) in frontend/node_modules,
+    skips installing it, and Stryker, living in the cache, then fails with ERR_MODULE_NOT_FOUND on every file. With Stryker
+    in frontend/node_modules too (not saved to package.json), npx runs that one and finds typescript beside it."""
+    if not (FRONTEND / "node_modules" / ".bin" / "stryker").exists():
+        subprocess.run(["npm", "install", "--no-save", "--no-audit", "--no-fund", STRYKER[3]], cwd=FRONTEND, check=True)
+
+
 def stryker(path: str, tests: list[str]) -> subprocess.CompletedProcess:
     config = json.loads((FRONTEND / "stryker.config.json").read_text())
     config["commandRunner"] = {"command": test_command(tests)}
@@ -105,6 +113,7 @@ def main() -> int:
     details: list[str] = []
     if files:
         lines += ["| File | Tests used | Killed | Survived | Score |", "|---|---|---|---|---|"]
+        ensure_local_stryker()
         TEMP_DIR.mkdir(exist_ok=True)
         shutil.copy("DESIGN.md", TEMP_DIR / "DESIGN.md")
     for f in files:
