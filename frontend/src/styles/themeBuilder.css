@@ -132,5 +132,6 @@
   :is(.tb-page, .tb-pane) :is(button, a.button-link):not(.tb-box, .tb-link) { min-height: 44px; }
   .tb-nav a { min-height: 44px; }
   .tb-table { table-layout: auto; }
+  .tb-table .tb-actions { flex-direction: column; align-items: stretch; }
   .tb-table [class^="tb-w-"] { width: auto; }
 }

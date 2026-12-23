@@ -11,10 +11,10 @@ from arp.domains.rd_lab.theme_builder.companies import new_filing_count
 from arp.domains.rd_lab.theme_builder.ratings import (
     CompanyRating,
     RatingsState,
-    corrected,
-    rated_companies,
+    ratings_now,
     ratings_state,
     runs_of,
+    submission_of,
 )
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderSource, BuilderStore, BuildState, builder_key
 from arp.domains.rd_lab.theme_graph import box_counts
@@ -30,6 +30,7 @@ ThemeStatus = Literal["draft", "in_review", "sent_back", "approved"]
 class RatingsSummary(BaseModel):
     state: RatingsState
     submitted_by: str | None = None
+    submission: str | None = None
     reason: str | None = None
     rated: int
     unclear: int
@@ -44,6 +45,7 @@ class ThemeState(BaseModel):
     description: str
     status: ThemeStatus
     submitted_by: str | None = None
+    submission: str | None = None  # names the submit that waits for approval; the approval has to name it
     approved_by: str | None = None
     reason: str | None = None
     build: BuildState
@@ -104,7 +106,7 @@ def theme_state(
 ) -> ThemeState:
     approved = taxonomy.status == TaxonomyStatus.RATIFIED
     ratings = RatingsSummary(
-        state=ratings_state(workspace, record), submitted_by=workspace.submitted_by, reason=record.ratings_reason,
+        state=ratings_state(workspace, record), submitted_by=workspace.submitted_by, submission=submission_of(workspace), reason=record.ratings_reason,
         rated=sum(r.rating != "None" for r in rows), unclear=sum(r.decision == "open" for r in rows), sent_at=record.sent_at, sent_count=record.sent_count)
     state = {
         "status": "approved" if approved else record.sign_off.state, "boxes": boxes[0], "boxes_open": boxes[1],
@@ -113,14 +115,10 @@ def theme_state(
     step, text = _next_of_approved(run, ratings, state["new_filings"]) if approved else _next_of_draft(state, record)
     return ThemeState(
         taxonomy_id=taxonomy.taxonomy_id, version=taxonomy.version, name=taxonomy.name, description=taxonomy.theme.description,
-        submitted_by=record.sign_off.submitted_by, approved_by=taxonomy.ratified_by, reason=record.sign_off.reason, build=record.build,
+        submitted_by=record.sign_off.submitted_by, submission=record.sign_off.submission, approved_by=taxonomy.ratified_by, reason=record.sign_off.reason, build=record.build,
         sources=record.sources, activities=[a.name for a in taxonomy.theme.activities], not_in_theme=record.not_in_theme,
         signal_id=record.signal_id, run_id=run.run_id if run else None, run_status=run.status if run else None, ratings=ratings,
         next_step=step, next_text=text, **state)
-
-
-def ratings_now(run_store: RunStore, runs: list[RunManifest], workspace: ThemeWorkspace) -> list[CompanyRating]:
-    return corrected(rated_companies(run_store, runs), workspace) if runs else []
 
 
 def shown_versions(taxonomies: TaxonomyStore) -> list[Taxonomy]:

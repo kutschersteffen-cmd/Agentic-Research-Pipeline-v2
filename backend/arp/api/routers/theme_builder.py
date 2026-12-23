@@ -34,7 +34,7 @@ from arp.domains.rd_lab.theme_builder.store import BuilderSource, BuilderStore, 
 from arp.domains.rd_lab.universe_companies import source_companies
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.research.taxonomy_schema import schema_id_for
-from arp.schemas.common import CompanyRef, RunManifest
+from arp.schemas.common import CompanyRef, JobStatus, RunManifest
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
 from arp.schemas.taxonomy import Taxonomy, TaxonomyStatus
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -62,6 +62,16 @@ class InstructionIn(_Body):
 
 class ReasonIn(_Body):
     reason: str = Field(min_length=1, max_length=2000)
+
+
+class ApproveIn(_Body):
+    """`submission` names the submit the approver was shown; when it was submitted again since, the answer is 409."""
+
+    submission: str
+
+
+class SendBackIn(ReasonIn, ApproveIn):
+    pass
 
 
 class BoxDecisionIn(_Body):
@@ -107,18 +117,18 @@ class Bench:
 
     def newest_run(self, taxonomy: Taxonomy) -> RunView | None:
         runs = self.runs_of(taxonomy)
-        rows = overview.ratings_now(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
+        rows = ratings.ratings_now(self.runs, runs, ratings.workspace_of(self.workspaces, taxonomy))
         return run_view(self.runs, runs[0], rows) if runs else None
 
     def ratings(self, taxonomy: Taxonomy) -> list[ratings.CompanyRating]:
-        return overview.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
+        return ratings.ratings_now(self.runs, self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy))
 
     def state(self, taxonomy: Taxonomy) -> ThemeState:
         runs, workspace = self.runs_of(taxonomy), ratings.workspace_of(self.workspaces, taxonomy)
         key = (taxonomy.taxonomy_id, taxonomy.version)
         return overview.theme_state(
             taxonomy, self.builder.get(*key), rd_lab.box_counts().get(key, (0, 0)), runs[0] if runs else None,
-            overview.ratings_now(self.runs, runs, workspace), workspace)
+            ratings.ratings_now(self.runs, runs, workspace), workspace)
 
     def propose(self, taxonomy: Taxonomy, instruction: str) -> ThemeState:
         proposals.start(self.dsn, self.builder, taxonomy, instruction, self.settings)
@@ -218,15 +228,15 @@ def take_back(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
 
 
 @router.post("/themes/{taxonomy_id}/{version}/send-back", response_model=ThemeState)
-def send_back(body: ReasonIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
-    approval.send_back(t.taxonomy, t.b.builder, user.user_id, body.reason)
+def send_back(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    approval.send_back(t.taxonomy, t.b.builder, user.user_id, body.submission, body.reason)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/approve", response_model=ThemeState)
-def approve(t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+def approve(body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
     """Approves the theme, then generates and releases its schema."""
-    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id))
+    return t.b.state(approval.approve_theme(t.b.taxonomies, t.b.builder, SchemaRegistry(t.b.dsn), t.taxonomy, user.user_id, body.submission))
 
 
 # --- step 3, Schema ----------------------------------------------------------------------------------------------
@@ -286,6 +296,8 @@ def run(t: ThemeBench = Depends(theme_bench)) -> RunView | None:
 def _run_request(t: ThemeBench, portfolios: PostgresPortfolioStore, company_ids: list[str]) -> RunRequest:
     """Checks the choice, builds a missing schema and opens approved ratings again."""
     taxonomy, runs = t.approved(), t.b.runs_of(t.taxonomy)
+    if runs and runs[0].status in (JobStatus.PENDING, JobStatus.RUNNING):
+        raise HTTPException(409, "A run of this theme is going already. Wait until it is done, or stop it.")
     known = {c.company_id: c for r in runs[:1] for c in t.b.runs.load_companies(r.run_id) or []}
     known |= {c.company_id: c for c in _scope_companies(t, portfolios)}
     unknown = [c for c in company_ids if c not in known]
@@ -349,33 +361,42 @@ def correct_rating(company_id: str, body: CorrectionIn, t: ThemeBench = Depends(
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-submit", response_model=ThemeState)
 def submit_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.ratings(t.taxonomy), t.b.user.user_id)
+    ratings.submit_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.runs, t.b.runs_of(t.taxonomy), t.b.user.user_id)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-take-back", response_model=ThemeState)
 def take_back_ratings(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
-    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, None, t.b.user.user_id)
+    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, t.b.user.user_id)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-send-back", response_model=ThemeState)
-def send_back_ratings(body: ReasonIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
-    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, body.reason, user.user_id)
+def send_back_ratings(body: SendBackIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver"))) -> ThemeState:
+    ratings.return_ratings(t.b.workspaces, t.b.builder, t.taxonomy, user.user_id, body.submission, body.reason)
     return t.b.state(t.taxonomy)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/ratings-approve", response_model=ThemeState)
 def approve_ratings(
-    t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
+    body: ApproveIn, t: ThemeBench = Depends(theme_bench), user: Principal = Depends(require_role("approver")), snapshots=Depends(get_snapshot_repo),
 ) -> ThemeState:
-    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, t.b.ratings(t.taxonomy), user.user_id)
+    ratings.approve_ratings(t.b.workspaces, snapshots, t.taxonomy, user.user_id, body.submission)
     return t.b.state(t.taxonomy)
+
+
+def _rated_refs(t: ThemeBench) -> dict[str, CompanyRef]:
+    """The companies of the list that have a rating, as the runs knew them."""
+    listed = {r.company_id for r in t.b.ratings(t.taxonomy) if r.rating != "None"}
+    return {c.company_id: c for run_ in t.b.runs_of(t.taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
 
 
 @router.post("/themes/{taxonomy_id}/{version}/export", response_model=rd_lab.RedactedExportResult)
 def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.RedactedExportResult:
-    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, t.b.ratings(t.taxonomy), body.audience)
+    refs = _rated_refs(t)
+    with transaction(t.b.dsn) as session:
+        known = dict(zip(refs, with_registry_ids(session, list(refs.values())), strict=True))
+    return ratings.export_ratings(ratings.workspace_of(t.b.workspaces, t.taxonomy), t.taxonomy, t.b.ratings(t.taxonomy), known, body.audience)
 
 
 @router.post("/themes/{taxonomy_id}/{version}/send", response_model=ThemeState)
@@ -384,8 +405,7 @@ def send_to_project(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     taxonomy = t.approved()
     if ratings.workspace_of(t.b.workspaces, taxonomy).lifecycle_state != "ratified":
         raise HTTPException(409, "The ratings are not approved yet.")
-    listed = {r.company_id for r in t.b.ratings(taxonomy) if r.rating != "None"}
-    refs = {c.company_id: c for run_ in t.b.runs_of(taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
+    refs = _rated_refs(t)
     with transaction(t.b.dsn) as session:
         ids = {company_id: company_for_ref(session, ref) for company_id, ref in refs.items()}
     missing = [refs[c].name for c, registry_id in ids.items() if registry_id is None]

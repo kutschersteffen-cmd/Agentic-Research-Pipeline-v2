@@ -48,9 +48,11 @@ export const useRunView = (t: ThemeRef) =>
     refetchInterval: ({ state: { data } }) => (data?.state === "running" || data?.state === "stopping" ? POLL_MS : false),
   });
 
-export const useRatings = (t: ThemeRef) =>
+/** `submission` belongs to the key: when the ratings are submitted again, an approver who has them open gets the new list. */
+export const useRatings = (t: ThemeRef, submission: string | null | undefined) =>
   useQuery({
-    queryKey: ["theme-builder", "ratings", t.taxonomyId, t.version],
+    queryKey: ["theme-builder", "ratings", t.taxonomyId, t.version, submission ?? ""],
+    placeholderData: (before, query) => (query?.queryKey[2] === t.taxonomyId && query.queryKey[3] === t.version ? before : undefined),
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/ratings", { params: at(t) })),
   });
 
@@ -60,22 +62,28 @@ export const useCompanySources = () =>
 /** Runs `action`, then reads everything of the Theme Builder again before `done`. */
 export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void) {
   const qc = useQueryClient();
+  const readAgain = () => Promise.all([qc.invalidateQueries({ queryKey: ["theme-builder"] }), qc.invalidateQueries({ queryKey: ["theme-graph"] })]);
   return useMutation({
     mutationFn: action,
     onSuccess: async (result, v) => {
-      await Promise.all([qc.invalidateQueries({ queryKey: ["theme-builder"] }), qc.invalidateQueries({ queryKey: ["theme-graph"] })]);
+      await readAgain();
       done?.(result, v);
     },
+    onError: readAgain, // a refusal often means that another person was faster
   });
 }
 
 /** The steps of a theme that take nothing but the theme itself. */
-export type PlainAction = "submit" | "take-back" | "approve" | "ratings-submit" | "ratings-take-back" | "ratings-approve" | "send";
+export type PlainAction = "submit" | "take-back" | "ratings-submit" | "ratings-take-back" | "send";
 export const act = async (t: ThemeRef, action: PlainAction) =>
   unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${action}`, { params: at(t) }));
 
-export const sendBack = async (t: ThemeRef, what: "send-back" | "ratings-send-back", reason: string) =>
-  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { reason } }));
+/** Approves the submit the user was shown; when it was submitted again since, the server refuses. */
+export const approve = async (t: ThemeRef, what: "approve" | "ratings-approve", submission: string) =>
+  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission } }));
+
+export const sendBack = async (t: ThemeRef, what: "send-back" | "ratings-send-back", submission: string, reason: string) =>
+  unwrap(await typedApi.POST(`/api/theme-builder/themes/{taxonomy_id}/{version}/${what}`, { params: at(t), body: { submission, reason } }));
 
 /** Saves the form: a new theme, or a draft that gets its graph built again. */
 export const saveDescription = async (t: ThemeRef | null, body: Description) =>

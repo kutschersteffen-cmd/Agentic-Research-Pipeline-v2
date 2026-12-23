@@ -21,7 +21,7 @@ from arp.domains.rd_lab.theme_graph import (
 from arp.domains.rd_lab.theme_graph_review import stamp_review
 from arp.schemas.taxonomy import DerivationMethod, Taxonomy, TaxonomyStatus
 from arp.schemas.thematic import ActivityDefinition, ThemeDefinition
-from arp.storage.taxonomy_store import TaxonomyStore
+from arp.storage.taxonomy_store import TaxonomyStore, VersionExists
 
 STATED = "Stated in the description of the theme"
 
@@ -144,7 +144,10 @@ def new_version(taxonomies: TaxonomyStore, builder: BuilderStore, base: Taxonomy
     """The next version of an approved theme, as a draft with the same graph."""
     if base.status != TaxonomyStatus.RATIFIED:
         raise Conflict("Only an approved theme gets a new version; change the draft instead.")
-    taxonomy = taxonomies.new_version(base.taxonomy_id, base.theme, None, f"Started from version {base.version}.")
+    try:
+        taxonomy = taxonomies.new_version(base.taxonomy_id, base.theme, None, f"Started from version {base.version}.", after=base.version)
+    except VersionExists:
+        raise Conflict(f"Version {base.version + 1} has been started already. Work on that one.") from None
     ensure_graph(taxonomy, user)
     _carry_form(builder, base, taxonomy)
     return taxonomy

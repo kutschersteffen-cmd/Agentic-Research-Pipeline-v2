@@ -2721,6 +2721,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desk/question-scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Question Scope
+         * @description Which companies a question is about; reads only, the caller puts them into a chat's scope.
+         */
+        post: operations["question_scope_api_desk_question_scope_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desk/turns/{turn_id}": {
         parameters: {
             query?: never;
@@ -13384,6 +13404,14 @@ export interface components {
             note: string;
         };
         /**
+         * ApproveIn
+         * @description `submission` names the submit the approver was shown; when it was submitted again since, the answer is 409.
+         */
+        ApproveIn: {
+            /** Submission */
+            submission: string;
+        };
+        /**
          * ArbitrationContribution
          * @description One signal that fed into an ArbitrationResult's composite score.
          */
@@ -17280,6 +17308,13 @@ export interface components {
             /** Sources */
             sources?: components["schemas"]["BuilderSource"][];
         };
+        /** DeskAmbiguousName */
+        DeskAmbiguousName: {
+            /** Companies */
+            companies: components["schemas"]["DeskNamedCompany"][];
+            /** Term */
+            term: string;
+        };
         /** DeskChatCreated */
         DeskChatCreated: {
             /**
@@ -17367,6 +17402,13 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** DeskNamedCompany */
+        DeskNamedCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * DeskOrigin
          * @description The Research Desk chat a flow was started from, and how many fields it took over from that answer.
@@ -17378,6 +17420,26 @@ export interface components {
             fields: number;
             /** Title */
             title: string;
+        };
+        /** DeskQuestionIn */
+        DeskQuestionIn: {
+            /** Question */
+            question: string;
+        };
+        /**
+         * DeskQuestionScope
+         * @description The companies a question reads. `named` is false when it names none: `companies` then holds the ones with a
+         *     report, at most as many as a scope takes, out of `total`.
+         */
+        DeskQuestionScope: {
+            /** Ambiguous */
+            ambiguous: components["schemas"]["DeskAmbiguousName"][];
+            /** Companies */
+            companies: components["schemas"]["DeskNamedCompany"][];
+            /** Named */
+            named: boolean;
+            /** Total */
+            total: number;
         };
         /** DeskScopeIn */
         DeskScopeIn: {
@@ -25432,6 +25494,8 @@ export interface components {
              * @enum {string}
              */
             state: "draft" | "in_review" | "sent_back" | "approved";
+            /** Submission */
+            submission?: string | null;
             /** Submitted By */
             submitted_by?: string | null;
             /** Unclear */
@@ -25467,11 +25531,6 @@ export interface components {
             items: number;
             /** Ready */
             ready: number;
-        };
-        /** ReasonIn */
-        ReasonIn: {
-            /** Reason */
-            reason: string;
         };
         /** RecipeIn */
         RecipeIn: {
@@ -28224,6 +28283,13 @@ export interface components {
             /** Weights Version */
             weights_version: number;
         };
+        /** SendBackIn */
+        SendBackIn: {
+            /** Reason */
+            reason: string;
+            /** Submission */
+            submission: string;
+        };
         /** SentRequest */
         SentRequest: Record<string, never>;
         /**
@@ -29686,6 +29752,8 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "in_review" | "sent_back" | "approved";
+            /** Submission */
+            submission?: string | null;
             /** Submitted By */
             submitted_by?: string | null;
             /** Taxonomy Id */
@@ -29793,6 +29861,10 @@ export interface components {
             sources?: string[];
             /** Submitted By */
             submitted_by?: string | null;
+            /** Submitted Ratings */
+            submitted_ratings?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Taxonomy Id */
             taxonomy_id: string;
             /**
@@ -29894,6 +29966,10 @@ export interface components {
             sources?: string[];
             /** Submitted By */
             submitted_by?: string | null;
+            /** Submitted Ratings */
+            submitted_ratings?: {
+                [key: string]: unknown;
+            }[] | null;
             /**
              * Taxonomy Version
              * @default 1
@@ -37577,6 +37653,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeskCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    question_scope_api_desk_question_scope_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskQuestionScope"];
                 };
             };
             /** @description Validation Error */
@@ -51740,7 +51849,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -51982,7 +52095,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -52016,7 +52133,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["SendBackIn"];
             };
         };
         responses: {
@@ -52317,7 +52434,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonIn"];
+                "application/json": components["schemas"]["SendBackIn"];
             };
         };
         responses: {

@@ -28,6 +28,10 @@ class TaxonomyVersionConflict(NotConfigured):
     the right response."""
 
 
+class VersionExists(ValueError):
+    """The version that a new one should follow is not the latest."""
+
+
 class TaxonomyStore:
     """Persistence for the taxonomy library in Postgres `app_documents`, enforcing version immutability via
     `put_if_absent` / `ON CONFLICT DO NOTHING`."""
@@ -83,9 +87,11 @@ class TaxonomyStore:
         theme: ThemeDefinition,
         derivation_method: DerivationMethod | None,
         source_notes: str = "",
+        after: int | None = None,
     ) -> Taxonomy:
         """Appends a new version based on whatever is currently latest.
         `derivation_method=None` keeps the latest version's method (read under the same lock).
+        `after` refuses with `VersionExists` when that version is not the latest any more.
 
         The whole read-current-then-write-next cycle is locked, so two
         concurrent edits produce v2 and v3 rather than both writing v2 and
@@ -98,6 +104,8 @@ class TaxonomyStore:
                 current = self.get(taxonomy_id)
                 if current is None:
                     raise ValueError(f"Unknown taxonomy_id: {taxonomy_id}")
+                if after is not None and current.version != after:
+                    raise VersionExists(f"{taxonomy_id} v{after} has a newer version already")
                 updated = Taxonomy(
                     taxonomy_id=taxonomy_id,
                     name=current.name,

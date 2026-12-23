@@ -135,18 +135,23 @@ function App() {
 
   // The pathname last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
+  const [shown, setShown] = useState({ pathname: initialPath, search: location.search });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) return;
+    if (location.pathname === shownPath.current) {
+      setShown((s) => (s.search === location.search ? s : { pathname: location.pathname, search: location.search }));
+      return;
+    }
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
-      routerNavigate(shownPath.current, { replace: true });
+      routerNavigate(shownPath.current + shown.search, { replace: true });
       return;
     }
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
+    setShown({ pathname: location.pathname, search: location.search });
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, routerNavigate]);
+  }, [location.pathname, location.search, routerNavigate, shown.search]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -392,7 +397,7 @@ function App() {
             </>}
           </ArgusMeridianShell>
         )}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab />}
+        {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}

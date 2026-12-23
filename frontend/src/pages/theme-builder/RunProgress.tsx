@@ -19,6 +19,10 @@ const STATUS: Record<Row["status"], { tone?: "good" | "warn" | "bad"; text: stri
 };
 const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out"]);
 
+/** After a run the companies that need or had a person come first, then the unread ones. A decision does not move a row. */
+const ORDER: Row["status"][][] = [["unclear", "belongs", "left_out"], ["failed"], ["no_report"], ["stopped", "waiting"], ["done"]];
+const rank = (r: Row) => ORDER.findIndex((group) => group.includes(r.status));
+
 function introOf(run: RunView, unclear: number) {
   if (run.state === "running") return "ARP reads the filings now. You can leave this page, ARP goes on.";
   if (run.state === "stopping") return "The run stops as soon as the filing it reads now is finished.";
@@ -38,12 +42,16 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
     onSuccess: () => qc.invalidateQueries({ queryKey: ["theme-builder"] }),
   });
   const retry = useThemeAction((ids: string[]) => startRun(ref, ids));
-  const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), close);
+  const decide = useThemeAction((d: { id: string; decision: "belongs" | "left_out" | "open" }) => decideCompany(ref, d.id, d.decision), (_, d) => {
+    const next = d.decision === "open" ? undefined : unclear.find((r) => r.company_id !== d.id);
+    if (next) pick(next.company_id); else close();
+  });
   const going = run.state === "running" || run.state === "stopping";
   const finished = run.rows.filter((r) => FINISHED.has(r.status)).length;
+  const rows = going ? run.rows : [...run.rows].sort((a, b) => rank(a) - rank(b));
   const failed = run.state === "finished" ? run.rows.filter((r) => r.status === "failed") : [];
   const missing = run.rows.filter((r) => r.status === "no_report").length;
-  const unclear = run.rows.filter((r) => r.status === "unclear");
+  const unclear = rows.filter((r) => r.status === "unclear");
   const editable = canEdit && theme.ratings.state !== "in_review" && theme.ratings.state !== "approved";
   const company = run.rows.find((r) => r.company_id === picked);
   return (
@@ -74,7 +82,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
         <table className="tb-table" aria-label="Run">
           <thead><tr><th>Company</th><th>Now</th><th className="tb-w-status">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
           <tbody>
-            {run.rows.map((r) => (
+            {rows.map((r) => (
               <tr key={r.company_id} aria-selected={picked === r.company_id}>
                 <td>{r.name}</td>
                 <td>{STATUS[r.status].now(r)}</td>
@@ -88,13 +96,13 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
           </tbody>
         </table>
       </div>
-      {company && <DecidePanel theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
+      {company?.status === "unclear" && <DecidePanel key={company.company_id} theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
     </StepPage>
   );
 }
 
 function DecidePanel({ theme, row, busy, error, onDecide, onClose }: { theme: ThemeState; row: Row; busy: boolean; error: unknown; onDecide: (d: "belongs" | "left_out") => void; onClose: () => void }) {
-  const ratings = useRatings(refOf(theme));
+  const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const rating = ratings.data?.find((r) => r.company_id === row.company_id);
   return (
     <SidePanel title={row.name} onClose={onClose}>

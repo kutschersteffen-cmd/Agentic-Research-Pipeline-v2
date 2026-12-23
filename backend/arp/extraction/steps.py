@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from arp.config import Settings
+from arp.core.fixed_model import refuse_latest
 
 ExtractionProfile = Literal["custom", "transition_plan"]
 
@@ -45,6 +46,11 @@ class StepSettings(BaseModel):
     evidence_rerank_top: int | None = Field(default=None, ge=5, le=200)
     extraction_group_size: int | None = Field(default=None, ge=0, le=20)
     vision_fallback_enabled: bool | None = None
+
+    @model_validator(mode="after")
+    def _fixed_model_versions(self) -> StepSettings:
+        refuse_latest(getattr(self, name) for name in type(self).model_fields if name.endswith("_model"))
+        return self
 
     def apply(self, settings: Settings) -> Settings:
         update = self.model_dump(exclude_none=True)

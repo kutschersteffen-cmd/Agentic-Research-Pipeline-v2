@@ -5,7 +5,7 @@ import { GraphDrawing } from "./GraphDrawing";
 import type { GraphEdge, GraphNode } from "../../lib/themeGraphView";
 import { KIND_NAME, linkedTo } from "./graphLayout";
 import { Failure, Note, ReasonPanel, SidePanel, StepPage, usePick, useRights } from "./parts";
-import { act, decideBox, refOf, sendBack, useThemeAction, type PlainAction, type ThemeState } from "./themeApi";
+import { act, approve, decideBox, refOf, sendBack, useThemeAction, type PlainAction, type ThemeState } from "./themeApi";
 
 const QUESTION = "How does it all fit together?";
 const HANDED_OVER = [
@@ -40,11 +40,13 @@ function introOf(theme: ThemeState, mine: boolean) {
 
 function CheckGraph({ theme }: { theme: ThemeState }) {
   const ref = refOf(theme);
-  const graph = useThemeGraph(theme.taxonomy_id, theme.version);
+  const graph = useThemeGraph(theme.taxonomy_id, theme.version, theme.submission);
   const { canEdit, mayApprove, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
-  const step = useThemeAction((action: PlainAction) => act(ref, action), (_, action) => { if (action === "approve") go(stepHref("schema", ref)); });
-  const back = useThemeAction((reason: string) => sendBack(ref, "send-back", reason), close);
+  const step = useThemeAction((action: PlainAction) => act(ref, action));
+  const submission = theme.submission ?? "";
+  const accept = useThemeAction(() => approve(ref, "approve", submission), () => go(stepHref("schema", ref)));
+  const back = useThemeAction((reason: string) => sendBack(ref, "send-back", submission, reason), close);
   const decide = useThemeAction((d: { id: string; decision: "approve" | "reject" | "reopen"; reason?: string }) => decideBox(ref, d.id, d.decision, d.reason), close);
 
   const nodes = graph.data?.nodes ?? [];
@@ -61,11 +63,11 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
       {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
       {reviewing && mayApprove(theme.submitted_by) && <>
         <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>
-        <button type="button" disabled={step.isPending} onClick={() => step.mutate("approve")}>Approve theme</button>
+        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} onClick={() => accept.mutate(undefined)}>Approve theme</button>
       </>}
       {theme.status === "approved" && <a className="button-link" href={stepHref("schema", ref)}>Next: Schema</a>}
     </>}>
-      <Failure of={graph.error ?? step.error} />
+      <Failure of={graph.error ?? step.error ?? accept.error} />
       {theme.build.state === "failed" && <Note tone="bad">No new boxes were proposed: {theme.build.error}</Note>}
       {theme.status === "sent_back" && theme.reason && <Note tone="warn">Reason: “{theme.reason}”</Note>}
       {editable && theme.boxes_open > 0 && <Note>{theme.boxes_open} of {theme.boxes} boxes {theme.boxes_open === 1 ? "is" : "are"} still to check. Click a box to see why ARP proposes it.</Note>}

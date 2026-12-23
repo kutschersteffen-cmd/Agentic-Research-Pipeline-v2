@@ -35,6 +35,7 @@ class SignOff(BaseModel):
 
     state: Literal["draft", "in_review", "sent_back"] = "draft"
     submitted_by: str | None = None
+    submission: str | None = None  # names one submit, so an approval covers what the approver was shown
     reason: str | None = None  # why it was sent back
 
 

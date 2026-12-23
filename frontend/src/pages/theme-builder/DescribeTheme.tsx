@@ -1,9 +1,10 @@
 import { useIsMutating, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
+import { setLeaveGuard } from "../../lib/leaveGuard";
 import { go, graphHref, stepHref } from "./address";
-import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
+import { Failure, Field, FileDrop, Note, Pill, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { refOf, saveDescription, useThemeAction, type Description, type ThemeState } from "./themeApi";
 
 type Source = ThemeState["sources"][number];
@@ -20,16 +21,29 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
   const [description, setDescription] = useState(theme?.description ?? "");
   const [sources, setSources] = useState<Source[]>(theme?.sources ?? []);
   const [activities, setActivities] = useState<Activity[]>(theme ? activitiesOf(theme) : []);
+  const [typed, setTyped] = useState<Activity>(NOTHING);
+  // An activity that is typed but not added yet counts too: building the graph must not drop it.
+  const all = isNew(typed, activities) ? [...activities, { ...typed, name: typed.name.trim() }] : activities;
   const upload = usePick<true>();
   const uploading = useIsMutating({ mutationKey: UPLOAD }) > 0; // a graph built now would miss the source
   const build = useThemeAction(
     (body: Description) => saveDescription(theme && refOf(theme), body),
-    (t) => go(stepHref("graph", refOf(t))),
+    (t) => { setLeaveGuard(null); go(stepHref("graph", refOf(t))); },
   );
   const addSource = (s: Source) => setSources((all) => (all.some((x) => x.title === s.title && x.url === s.url) ? all : [...all, s]));
   const built = theme !== null && theme.boxes > 0;
   const waiting = theme?.status === "in_review";
-  const ready = canEdit && !waiting && name.trim() && description.trim() && activities.some((a) => a.belongs);
+  const form = JSON.stringify([name, description, sources, all]);
+  const [opened] = useState(form);
+  const changed = form !== opened;
+  useEffect(() => {
+    if (!changed) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    setLeaveGuard(() => window.confirm("Your changes are not saved yet: they are saved when you build the graph. Leave without them?"));
+    return () => { window.removeEventListener("beforeunload", warn); setLeaveGuard(null); };
+  }, [changed]);
+  const ready = canEdit && !waiting && name.trim() && description.trim() && all.some((a) => a.belongs);
   return (
     <StepPage
       title="Theme Graph" theme={theme ?? undefined} name={name || undefined}
@@ -37,8 +51,8 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
       actions={<>
         {!theme && <a className="button-link secondary" href={graphHref("choose", { signal: signal?.radar_id })}>Back</a>}
         <button
-          type="button" className={built ? "secondary" : undefined} disabled={!ready || uploading || build.isPending}
-          onClick={() => build.mutate({ name: name.trim(), description: description.trim(), sources, activities, signal_id: theme?.signal_id ?? signal?.radar_id ?? null })}
+          type="button" className={built && !changed ? "secondary" : undefined} disabled={!ready || uploading || build.isPending}
+          onClick={() => build.mutate({ name: name.trim(), description: description.trim(), sources, activities: all, signal_id: theme?.signal_id ?? signal?.radar_id ?? null })}
         >
           {built ? "Build the graph again" : "Build the graph"}
         </button>
@@ -47,6 +61,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
     >
       <Failure of={build.error} />
       {theme?.build.state === "failed" && <Note tone="bad">The graph could not be built: {theme.build.error} Build the graph again.</Note>}
+      {built && !waiting && theme.build.state !== "failed" && <Note tone="good">The graph is ready: {count(theme.boxes, "box", "boxes")}, {theme.boxes_open} to check. You see it under Activities.</Note>}
       {waiting && <Note tone="warn">This theme waits for approval. Take it back under Activities before you change it.</Note>}
       {signal && !theme && <Note>Started from the radar signal of the same name. The name is filled in, the rest is up to you.</Note>}
       <fieldset className="tb-form" disabled={!canEdit || waiting}>
@@ -55,8 +70,8 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
         <Sources name={name} sources={sources} onAdd={addSource} onRemove={(s) => setSources((all) => all.filter((x) => x !== s))} onUpload={() => upload.pick(true)} />
         <Section title="What belongs to it and what does not">
           {activities.length > 0 && <Activities rows={activities} onRemove={(a) => setActivities((all) => all.filter((x) => x !== a))} />}
-          <AddActivity taken={activities} onAdd={(a) => setActivities((all) => [...all, a])} />
-          {!activities.some((a) => a.belongs) && <p className="muted">Add at least one activity that belongs to the theme to go on.</p>}
+          <AddActivity typed={typed} onType={setTyped} canAdd={isNew(typed, activities)} onAdd={() => { setActivities(all); setTyped(NOTHING); }} />
+          {!all.some((a) => a.belongs) && <p className="muted">Add at least one activity that belongs to the theme to go on.</p>}
         </Section>
       </fieldset>
       {upload.picked && <UploadSource onAdd={(s) => { addSource(s); upload.close(); }} onClose={upload.close} />}
@@ -129,17 +144,15 @@ function Activities({ rows, onRemove }: { rows: Activity[]; onRemove?: (a: Activ
   );
 }
 
-function AddActivity({ taken, onAdd }: { taken: Activity[]; onAdd: (a: Activity) => void }) {
-  const [name, setName] = useState("");
-  const [belongs, setBelongs] = useState(true);
-  const text = name.trim();
-  const double = taken.some((a) => a.name.toLowerCase() === text.toLowerCase());
-  const add = () => { if (text && !double) { onAdd({ name: text, belongs }); setName(""); setBelongs(true); } };
+const NOTHING: Activity = { name: "", belongs: true };
+const isNew = ({ name }: Activity, taken: Activity[]) => name.trim() !== "" && !taken.some((a) => a.name.toLowerCase() === name.trim().toLowerCase());
+
+function AddActivity({ typed, onType, canAdd, onAdd }: { typed: Activity; onType: (a: Activity) => void; canAdd: boolean; onAdd: () => void }) {
   return (
     <div className="tb-fields">
-      <Field label="Activity"><input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder="For example: makes electrolysers" maxLength={200} /></Field>
-      <Field label="Belongs to the theme"><select value={belongs ? "yes" : "no"} onChange={(e) => setBelongs(e.target.value === "yes")}><option value="yes">Yes</option><option value="no">No</option></select></Field>
-      <button type="button" className="secondary" disabled={!text || double} onClick={add}>Add activity</button>
+      <Field label="Activity"><input value={typed.name} onChange={(e) => onType({ ...typed, name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (canAdd) onAdd(); } }} placeholder="For example: makes electrolysers" maxLength={200} /></Field>
+      <Field label="Belongs to the theme"><select value={typed.belongs ? "yes" : "no"} onChange={(e) => onType({ ...typed, belongs: e.target.value === "yes" })}><option value="yes">Yes</option><option value="no">No</option></select></Field>
+      <button type="button" className="secondary" disabled={!canAdd} onClick={onAdd}>Add activity</button>
     </div>
   );
 }

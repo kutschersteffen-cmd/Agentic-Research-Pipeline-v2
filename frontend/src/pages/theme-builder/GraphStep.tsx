@@ -12,7 +12,9 @@ const TITLE = "Theme Graph";
 
 /** Step 1: which graph the theme starts from, or, for a theme that exists, what its graph is built from. */
 export function GraphStep({ address, theme }: { address: StepAddress; theme: ThemeState | null }) {
-  const signal = useRadar().data?.themes.find((t) => t.radar_id === address.signal);
+  const radar = useRadar();
+  const signal = radar.data?.themes.find((t) => t.radar_id === address.signal);
+  if (address.signal && radar.isPending) return <StepPage title={TITLE}><Loading /></StepPage>; // the form starts with the signal's name
   if (address.from === "new") return <DescribeTheme key={signal?.radar_id ?? "new"} theme={null} signal={signal ?? null} />;
   if (!theme) return <ChooseGraph signal={signal} />;
   if (address.from === "extend") return <ExtendGraph base={theme} signalName={signal?.label} />;
@@ -156,11 +158,14 @@ function Building({ theme }: { theme: ThemeState }) {
 
 function Fixed({ theme }: { theme: ThemeState }) {
   const { canEdit } = useRights();
+  const newer = useThemes().data?.find((t) => t.taxonomy_id === theme.taxonomy_id && t.version > theme.version);
   return (
     <StepPage title={TITLE} theme={theme} intro="This theme is approved, so its graph is fixed." actions={<a className="button-link" href={stepHref("activities", refOf(theme))}>Next: Activities</a>}>
-      <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
-        To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
-      </Note>
+      {newer
+        ? <Note action={<a className="button-link secondary" href={stepHref(newer.next_step, refOf(newer))}>Open version {newer.version}</a>}>Version {newer.version} has been started. Version {theme.version} and its results stay as they are.</Note>
+        : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
+            To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
+          </Note>}
       <DescriptionView theme={theme} />
     </StepPage>
   );
