@@ -106,6 +106,7 @@ from arp.domains.argus.projects.store import ProjectError
 from arp.domains.data_hub.public import UnknownPortfolio
 from arp.domains.rd_lab.public import ThemeGraphError
 from arp.domains.transition.public import WorkbenchError
+from arp.platform.llm.base import ModelTimeout
 from arp.platform.semantic import openapi_sdk
 from arp.runtime.container import wire as wire_runtime
 from arp.schemas.thematic import OLD_FORMAT_MESSAGE
@@ -328,6 +329,8 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
 def _model_failure(exc: Exception) -> str | None:
     """What to tell the user when the model service failed, not this app; None for any other error. By module name: importing
     the model clients here would add seconds to the start."""
+    if isinstance(exc, ModelTimeout):  # the client's own retries are used up; a plain TimeoutError is not matched
+        return "The model service did not answer. Try again."
     modules = {c.__module__ for c in type(exc).__mro__}
     if "google.genai.errors" not in modules and not {m.partition(".")[0] for m in modules} & {"aiohttp", "anthropic"}:
         return None

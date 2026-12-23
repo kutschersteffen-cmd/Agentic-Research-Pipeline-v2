@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from arp.config import Settings
 from arp.llm import factory, gemini_client
 from arp.llm.gemini_client import _TIMEOUTS, GeminiClient
+from arp.platform.llm.base import ModelTimeout
 from arp.platform.llm.gcloud_token import GcloudTokenProvider
 
 
@@ -266,6 +267,13 @@ async def test_generate_timeouts_are_bounded(tmp_path, slow):
     with pytest.raises(_TIMEOUTS):
         await _timed(tmp_path, slow, retries=1).complete_structured(system="s", prompt="p", output_model=Answer)
     assert len(_Slow.seen) <= 10 and time.monotonic() - started < 8
+
+
+async def test_a_timeout_after_the_retries_is_a_model_timeout(tmp_path, slow):
+    _Slow.hang = 10
+    with pytest.raises(ModelTimeout) as raised:
+        await _timed(tmp_path, slow, retries=0).complete_structured(system="s", prompt="p", output_model=Answer)
+    assert isinstance(raised.value, TimeoutError) and len(_Slow.seen) == 1
 
 
 def test_a_hanging_embed_call_times_out_and_is_bounded(tmp_path, slow):
