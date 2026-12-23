@@ -1,7 +1,6 @@
 /* Transition Barriers and Plan Assessments (spec barriers-plan-pages): ports of the pages removed in 5958c861e and a2a692e88.
    Long tables have one fixed height and fixed column widths, so a filter never moves what is around them. */
-.crumbs a { color: inherit; }
-.page-sub + .scr-id, .crumbs + .scr-id { margin: 0 0 16px; }
+.page-sub + .scr-id, .ds-page > .page-what + .scr-id { margin: 0 0 16px; }
 .page-sub > label.scr-aside { flex-wrap: nowrap; }
 .tb-dist { list-style: none; margin: 12px 0 28px; padding: 0; display: grid; gap: 8px; }
 .tb-dist li { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr; align-items: center; gap: 12px; font-size: 14px; }
