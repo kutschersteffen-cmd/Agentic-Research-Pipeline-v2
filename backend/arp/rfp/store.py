@@ -19,6 +19,7 @@ from arp.rfp.draft import APPROVED, DRAFTED, NO_SOURCE, STALE_SOURCE, Draft, Ent
 from arp.rfp.library import extract_pairs
 from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match, Matcher
+from arp.rfp.stewardship_bridge import LIVE_STEWARDSHIP_TITLE, cites_live
 from arp.rfp.text import CHECK_FIGURE, LEFT_BLANK, SEVERAL_ANSWERS, SIMILAR_QUESTION, has_figures, normalise, plus_12_months
 from arp.schemas.rfp import RfpLibraryEntryOut, RfpProjectOut, RfpProjectSummary, RfpQuestionOut, RfpRange, RfpSourceOut
 from arp.storage.factories import get_run_store
@@ -293,8 +294,11 @@ def library_match(s, q: m.RfpQuestion) -> m.RfpLibraryEntry | None:
 
 def approve_question(s, project_id: int, q: m.RfpQuestion, user_id: str) -> None:
     """Approves a drafted or edited answer. It is a library entry: an active entry with the same question and answer is
-    renewed (approved today, review in 12 months, this approver as owner), otherwise a new entry is added."""
+    renewed (approved today, review in 12 months, this approver as owner), otherwise a new entry is added. An answer with live
+    figures is no library entry: they are true on the day it was drafted, not for the next 12 months."""
     q.status = APPROVED
+    if cites_live(q.sources):
+        return
     day = today()
     if (e := library_match(s, q)) is not None:
         e.approved_on, e.review_by, e.owner = day, plus_12_months(day), user_id
@@ -349,6 +353,8 @@ def project_out(s, p: m.RfpProject) -> RfpProjectOut:
         if doc_ids else {}
 
     def source(src: dict) -> RfpSourceOut:
+        if cites_live([src]):
+            return RfpSourceOut(kind="document", title=LIVE_STEWARDSHIP_TITLE, file=None, quote=src["quote"])
         if src.get("document_id") is not None:
             d = docs[src["document_id"]]
             return RfpSourceOut(kind="document", document_id=d.id, title=d.title, file=d.filename, priority=d.priority,

@@ -110,6 +110,16 @@ it("names the reason when an action is refused, and shows only my questions on r
   expect(button("Question 2?")).toBeTruthy();
 });
 
+it("says that an answer with live figures goes into the file only", async () => {
+  signIn("approver");
+  const live = { sources: [{ kind: "document", document_id: null, title: "StewardIQ Live External Evidence", quote: "42 ballot items", file: null }] };
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(project([q(1, live), q(2, { ...live, status: "approved" })]) as never);
+  render(<Page />);
+  expect(await screen.findByText(/It then goes into the investor’s file\./)).toBeTruthy();
+  fireEvent.click(button("Question 2?"));
+  expect(screen.getByText("It is in the investor’s file.")).toBeTruthy();
+});
+
 it("compares an answer with the approved one it comes from, and warns of prohibited wording", async () => {
   signIn("analyst");
   const changed = q(1, { base_entry_id: 3, kept_share: 90, segments: [{ text: "We do", change: "kept" }, { text: "not", change: "removed" }, { text: "vote", change: "added" }],
