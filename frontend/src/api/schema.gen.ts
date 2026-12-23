@@ -15444,6 +15444,8 @@ export interface components {
             share_pct: number | null;
             /** Source */
             source: string;
+            /** Title */
+            title?: string | null;
         };
         /** ClearAlertsRequest */
         ClearAlertsRequest: {

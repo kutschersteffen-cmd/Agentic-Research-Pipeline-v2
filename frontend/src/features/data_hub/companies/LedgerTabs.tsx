@@ -4,7 +4,7 @@ import { roleText } from "../../../lib/themeTracking";
 import type { S } from "../../../types";
 import { graphUrl } from "../../../lib/themeGraphView";
 import { driverHash, throughText } from "../../../lib/drivers";
-import { SERIES_LABEL, exposureShareText, ledgerHref, pctText, relationText, sourceCountText, storedText, valueText, inBillions } from "./ledgerFormat";
+import { AXIS_LABEL, SEGMENT_UNIT, SERIES_LABEL, exposureShareText, ledgerHref, pctText, relationText, sourceCountText, storedText, valueText, inBillions } from "./ledgerFormat";
 
 type OnFact = (factId: number, opener: HTMLElement) => void;
 type Row = S["ValueRow"];
@@ -177,8 +177,6 @@ function Series({ c, caption, cagr, onFact }: { c: S["SeriesContent"]; caption: 
   );
 }
 
-const SEGMENT_UNIT = "USD million";
-
 function Segments({ c }: { c: S["SegmentsContent"] }) {
   if (!c.axes.length) return <p className="muted">{NONE}</p>;
   return (
@@ -186,7 +184,7 @@ function Segments({ c }: { c: S["SegmentsContent"] }) {
       {c.axes.map((a) => {
         const billions = a.items.some((x) => inBillions([x.value], x.unit ?? SEGMENT_UNIT));
         return (
-        <Section key={a.axis} title={`By ${a.axis}${c.fy != null ? ` · FY${c.fy}` : ""}`}>
+        <Section key={a.axis} title={`${AXIS_LABEL[a.axis] ?? `By ${a.axis}`}${c.fy != null ? ` · FY${c.fy}` : ""}`}>
           <Table caption={`Revenue by ${a.axis}`} head={["Segment", "Revenue", "Share"]}>
             {a.items.map((i) => (
               <tr key={i.name}>
