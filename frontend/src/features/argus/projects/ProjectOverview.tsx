@@ -20,7 +20,7 @@ export function useProjectRuns(id: string): { runs: RunManifest[]; loaded: boole
 }
 
 /** The three steps before a project has values: what is done, what comes next, what waits. */
-function GetStarted({ project, tested, ran }: { project: Project; tested: boolean; ran: boolean }) {
+export function GetStarted({ project, tested, ran }: { project: Project; tested: boolean; ran: boolean }) {
   const canEdit = useCanEdit();
   const setUp = !missingCompanies(project) && !missingSchema(project);
   const steps = [
@@ -45,7 +45,7 @@ function GetStarted({ project, tested, ran }: { project: Project; tested: boolea
   );
 }
 
-function Figure({ label, value, href, need }: { label: string; value: string; href?: string; need?: boolean }) {
+export function Figure({ label, value, href, need }: { label: string; value: string; href?: string; need?: boolean }) {
   return (
     <div className="aprj-figure">
       <dt>{href ? <a href={href}>{label}</a> : label}</dt>
@@ -78,15 +78,15 @@ function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }
 }
 
 /** `#/argus/projects/<id>`: before the first value the steps to it, afterwards what the project holds and what needs a person. */
-export function ProjectOverview({ project, summary, parts: { Notice, Overview, overviewFirst } }: { project: Project; summary: ProjectSummary | undefined; parts: ProjectParts }) {
+export function ProjectOverview({ project, summary, search, parts: { Notice, Overview, overviewFirst } }: { project: Project; summary: ProjectSummary | undefined; search: string; parts: ProjectParts }) {
   const { runs, loaded, tested } = useProjectRuns(project.project_id);
   if (!summary || !loaded) return <p className="muted loading" role="status">Loading…</p>;
-  if (Overview && overviewFirst) return <Overview project={project} summary={summary} />;
+  if (Overview && overviewFirst) return <Overview project={project} summary={summary} search={search} />;
   const open = summary.open_review;
   if (summary.covered === 0 && open === 0) {
     return <div className="aprj-body">{Notice && <Notice project={project} />}<GetStarted project={project} tested={tested} ran={runs.some((r) => FINISHED.includes(r.status))} /></div>;
   }
-  if (Overview) return <Overview project={project} summary={summary} />;
+  if (Overview) return <Overview project={project} summary={summary} search={search} />;
   return (
     <div className="aprj-body">
       <div className="page-sub"><p className="page-what">{project.universe.length} {project.universe.length === 1 ? "company" : "companies"}</p><div className="scr-actions"><StartRun project={project} /></div></div>

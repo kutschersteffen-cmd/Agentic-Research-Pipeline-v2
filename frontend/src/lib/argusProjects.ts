@@ -4,7 +4,7 @@ import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
 import type {
   ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, Project, ProjectMatrix,
-  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
+  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ProjectTheme, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
 } from "../types";
 
 // Argus projects (spec argus-projects, slice 3): teams run the standard Argus process with their own companies, settings and schema.
@@ -88,6 +88,10 @@ export const projectApi = {
   takeSchema: (id: string, version: number, fields: string[]) =>
     typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project),
   matrix: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/matrix", { params: { path: { project_id: id }, query: { years: 5, addon } } }).then((r) => unwrap(r) as ProjectMatrix),
+  themes: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/themes", at(id)).then((r) => unwrap(r).themes as ProjectTheme[]),
+  takeTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/take", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
+  /** Removes a version that waits; the one taken before stays. */
+  dropTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/drop", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
   datasets: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/datasets", at(id)).then((r) => unwrap(r).datasets as DatasetInfo[]),
   createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r) as DatasetInfo),
   downloadDataset: (id: string, version: number) => downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/datasets/${version}.csv`, `${id}-dataset-${version}.csv`),
@@ -106,6 +110,7 @@ export const projectKeys = {
   decisions: (id: string) => ["argus", "projects", id, "decisions"] as const,
   compare: (id: string) => ["argus", "projects", id, "compare"] as const,
   matrix: (id: string, addon?: string) => ["argus", "projects", id, "matrix", addon ?? ""] as const,
+  themes: (id: string) => ["argus", "projects", id, "themes"] as const,
   datasets: (id: string) => ["argus", "projects", id, "datasets"] as const,
 };
 
@@ -117,6 +122,8 @@ export const projectResultsQuery = (id: string, addon?: string, sector?: string)
 export const runPlanQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.runPlan(id, addon), queryFn: () => projectApi.runPlan(id, addon), staleTime: 0 });
 /** The project's values of its newest five years. */
 export const matrixQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.matrix(id, addon), queryFn: () => projectApi.matrix(id, addon), staleTime: 0 });
+
+export const themesQuery = (id: string) => queryOptions({ queryKey: projectKeys.themes(id), queryFn: () => projectApi.themes(id), staleTime: 0 });
 
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 
