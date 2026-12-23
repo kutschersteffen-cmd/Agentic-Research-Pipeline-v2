@@ -109,7 +109,7 @@ const TABS = [
   { id: "companies", label: "Company" },
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
-  { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
