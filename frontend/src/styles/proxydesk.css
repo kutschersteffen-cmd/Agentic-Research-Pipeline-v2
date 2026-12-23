@@ -54,6 +54,12 @@
 .pd-side { position: sticky; top: 12px; max-height: calc(100vh - 90px); overflow: auto; }
 .scr-page.st-meridian .pd-page :is(.pd-side h2, .pd-main h3) { margin-bottom: 2px; }
 .scr-page.st-meridian .pd-page .pd-part h3:not(:first-child) { margin: 18px 0 8px; font-size: 15px; }
+/* The agenda scrolls with its column: the search stays at the top, the column keeps its height while someone types. */
+.pd-side:has(.list-search) { height: calc(100vh - 90px); }
+.pd-side .list-search { position: sticky; top: 0; z-index: 1; flex-wrap: wrap; gap: 0 8px; padding-bottom: 4px; background: var(--arp-ground); }
+#main .pd-side .list-search input { flex: 1 0 100%; margin-bottom: 2px; outline-offset: -2px; }
+.pd-side .list-search span { min-height: 20px; line-height: 20px; }
+#main .pd-side .list-search + .pd-agenda { height: auto; }
 .pd-agenda { margin: 0; padding: 0; list-style: none; }
 .pd-page .pd-agenda button { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 6px; align-items: start; justify-items: start; width: 100%; height: auto; min-height: 0; padding: 9px 8px; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .pd-page .pd-agenda button:hover { background: var(--arp-hover); }
@@ -120,7 +126,8 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 .pd-bars > div > div { display: flex; gap: 2px; height: 28px; }
 .pd-bars [data-vote] { display: grid; flex: 0 1 0; min-width: 26px; place-items: center; border-radius: 3px; background: var(--pd-bar); color: var(--arp-ground); font-size: 13px; font-weight: 600; }
 .pd-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-top: 28px; }
-.pd-ten { max-height: 588px; }
+.pd-ten { --scroll-h: 588px; max-height: 588px; }
+#main .pd-scroll.scroll-box > .pd-table > thead > tr > th { background: var(--arp-band); }
 .pd-ten th { position: sticky; top: 0; z-index: 1; }
 
 @container (min-width: 1200px) {
@@ -132,7 +139,8 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 }
 @container (max-width: 620px) {
   .pd-cols, .pd-form { grid-template-columns: minmax(0, 1fr); }
-  .pd-side { position: static; max-height: none; }
+  .pd-side, .pd-side:has(.list-search) { position: static; height: auto; max-height: none; }
+  @media (min-width: 760px) { .pd-side, .pd-side:has(.list-search) { max-height: 420px; } } /* a narrow column on a wide screen, not a phone */
   .pd-blind { margin-left: 0; }
   .pd-big, .pd-limits { min-width: 720px; }
   .pd-bars > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }

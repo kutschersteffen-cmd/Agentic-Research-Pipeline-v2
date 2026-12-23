@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { PanelHideContext, useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { PolicyBacktest } from "./PolicyBacktest";
 import { PolicyPage } from "./PolicyPage";
 import { BACKTEST_PATH, HOUSE, inFlight, policiesApi, policyKeys, policyPath, statusOf, type VotingPolicy } from "./policies";
@@ -36,6 +37,7 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   useContextSelection(newPolicy);
+  const { shown, search } = useListSearch(policies, (p) => `${p.name} ${statusOf(p)}`, "Search policies");
   // The numbers come from the newest backtest: read the list again when the one that runs now has ended.
   const latest = useQuery({
     queryKey: policyKeys.comparison,
@@ -57,11 +59,12 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
         {canWrite && <button type="button" onClick={onCreate}>New policy</button>}
         <button type="button" className="secondary" onClick={() => navigate(BACKTEST_PATH)}>Backtest</button>
       </div>
-      <div className="pd-scroll" tabIndex={0} role="region" aria-label="Policies">
+      {search}
+      <div className="pd-scroll scroll-box" tabIndex={0} role="region" aria-label="Policies">
         <table className="pd-table pd-big">
           <thead><tr><th>Policy</th><th>Status</th><th className="pd-n">For</th><th className="pd-n">Against</th><th className="pd-n">Analyst decides</th><th className="pd-n">Limits changed</th><th><span className="visually-hidden">Open</span></th></tr></thead>
           <tbody>
-            {policies.map((p) => (
+            {shown.map((p) => (
               <tr key={p.version} data-row onClick={() => navigate(policyPath(p.version))}>
                 <td><strong>{p.name}</strong></td>
                 <td>{statusOf(p)}</td>
