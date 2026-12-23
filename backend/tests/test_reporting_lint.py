@@ -1,3 +1,5 @@
+import pytest
+
 from arp.reporting.lint import RULES, lint_and_rewrite, lint_deck
 from arp.reporting.slide_fill import SlotRewrite
 from arp.schemas.reporting import ColumnKind, DatasetColumn, Deck, QuantitativeDataset, ReportRequest, SlideContent
@@ -120,18 +122,42 @@ def test_number_formats_match_source():
         assert not _lint_one(text, req), text
 
 
-def test_rounded_millions_match_a_source_in_tonnes_or_in_millions():
-    tonnes, millions = (_req(datasets=[_ds({"scope1": v})]) for v in (51891063.0, 51.891))
-    for text in ["51.9 million tonnes", "51.9 Mt", "51.9m"]:
-        assert not _lint_one(text, tonnes), text
-        assert not _lint_one(text, millions), text
-        assert _rules(_lint_one(text, _req(datasets=[_ds({"scope1": 53242042.0})]))) == {"number_not_in_source"}, text
+@pytest.mark.parametrize("row", [
+    {"scope1": 51891063.0},
+    {"scope1_mt": 51.891},
+    {"scope1 (million tonnes)": 51.891},
+    {"value": 51.891, "unit": "MtCO2e"},
+    {"scope1": 51.891, "scope1_unit": "million metric tons CO2e"},
+    {"canonical_value": 51.891, "canonical_unit": "Mt"},
+    {"basis": "Gross emissions of 51.9 million tonnes"},
+])
+def test_rounded_millions_match_tonnes_and_a_named_scale(row):
+    for text in ["51.9 million tonnes", "51.9 Mt", "51.9 MtCO2e", "51.9m"]:
+        assert not _lint_one(text, _req(datasets=[_ds(row)])), text
+    for text in ["51.9 bn", "51.9k", "53.2 million tonnes"]:
+        assert _rules(_lint_one(text, _req(datasets=[_ds(row)]))) == {"number_not_in_source"}, text
 
 
-def test_sentence_in_a_cell_is_a_source_but_a_date_is_not():
-    req = _req(datasets=[_ds({"basis": "50 percent reduction by 2030", "period_end": "2025-12-31"})])
+def test_percentage_in_a_text_cell_backs_a_percentage():
+    req = _req(datasets=[_ds({"basis": "50 percent reduction by 2030"})])
     assert not _lint_one("A 50% cut", req)
-    assert _rules(_lint_one("A 31% cut", req)) == {"number_not_in_source"}
+    assert not _lint_one("A 50 percent cut", req)
+
+
+@pytest.mark.parametrize(("text", "row"), [
+    ("51.9 bn", {"scope1_mt": 51.891}),
+    ("51.9k", {"scope1_mt": 51.891}),
+    ("Capex rose to EUR 12bn", {"capex": 10_000_000_000, "share": 12.0}),
+    ("EUR 3bn capex", {"rank": 3, "value": 5.0, "unit": "EUR bn"}),
+    ("EUR 3bn capex", {"field": "Scope 3 emissions"}),
+    ("A 3% cut", {"field": "Scope 3 emissions"}),
+    ("An 87% cut", {"source": "Annual Report 2024, page 87"}),
+    ("EUR 50m capex", {"basis": "50 percent reduction by 2030"}),
+    ("Costs fell 31%", {"citations": '[{"date": "2025-12-31", "share": "31%"}]'}),
+    ("Scope 1 fell 31%", {"basis": "as of 2025-12-31 audited"}),
+])
+def test_a_number_of_another_scale_or_kind_is_no_source(text, row):
+    assert _rules(_lint_one(text, _req(datasets=[_ds(row)]))) == {"number_not_in_source"}
 
 
 def test_invented_number_flagged():
