@@ -14,8 +14,8 @@ test("valueLabel by state", () => {
 });
 
 test("valueLabel drops the unit from a yes/no value", () => {
-  assert.equal(valueLabel(f({ value_state: "found", value: true, unit: "%" })), "true");
-  assert.equal(valueLabel(f({ value_state: "found", value: false, unit: "€ million; % of total revenue" })), "false");
+  assert.equal(valueLabel(f({ value_state: "found", value: true, unit: "%" })), "Yes");
+  assert.equal(valueLabel(f({ value_state: "found", value: false, unit: "€ million; % of total revenue" })), "No");
 });
 
 test("valueLabel drops the unit from a category value", () => {

@@ -1,5 +1,5 @@
 import type { ReviewItem, RunManifest } from "../types";
-import { runTypeLabel, when } from "./runs";
+import { runTypeLabel, when } from "./runs.ts";
 
 // The Argus start page (#/argus), derived from /api/runs and /api/review/items.
 
