@@ -15,7 +15,7 @@ export function SearchList<T>({ label, items, text, onSearch, searching, alwaysS
       {onSearch ? (
         <div className="list-search">
           <input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder={placeholder} aria-busy={searching} value={asked} onChange={(e) => { setAsked(e.target.value); onSearch(e.target.value); }} />
-          <span className="muted" role="status">{asked.trim() && items.length === 0 ? "Nothing matches." : ""}</span>
+          <span className="muted" role="status">{asked.trim() && !searching && items.length === 0 ? "Nothing matches." : ""}</span>
         </div>
       ) : local.search}
       <div className="wb-scroll" role="region" aria-label={label} tabIndex={0}>{children(shown)}</div>

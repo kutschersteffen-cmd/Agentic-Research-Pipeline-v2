@@ -6,6 +6,7 @@ import { PanelHost } from "./PanelHost";
 import { SETUP, STANDARD } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { cellText } from "../src/lib/argusLedger";
+import { SearchList } from "../src/features/argus/projects/SearchList";
 import { mergedSources } from "../src/features/argus/projects/setupDraft";
 import { canLeave } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
@@ -168,6 +169,16 @@ describe("Add companies", () => {
     fireEvent.click(button("Add 2 companies"));
     expect(window.location.hash).toBe("#/argus/projects/esg/setup");
     expect(sent(w, "PUT", `${P}/setup`)).toEqual([]); // stored with Save on Setup, not before
+  });
+
+  it("says that nothing matches only once the search has answered", () => {
+    const list = (searching: boolean) => <SearchList label="Companies" items={[]} text={String} onSearch={() => {}} searching={searching}>{() => null}</SearchList>;
+    const { rerender } = render(list(true));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "alpha" } });
+    expect(screen.getByRole("searchbox").getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryByText("Nothing matches.")).toBeNull();
+    rerender(list(false));
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
   });
 });
 

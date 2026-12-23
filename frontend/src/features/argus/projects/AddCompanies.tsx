@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { errorDetail } from "../../../lib/barrier";
@@ -38,18 +38,19 @@ function SingleCompanies({ ids, names, onToggle }: { ids: string[]; names: Map<s
   const [typed, setTyped] = useState("");
   const q = useDebounced(typed.trim(), 250);
   const held = useQuery({ queryKey: ["argus", "held-companies"], queryFn: async () => unwrap(await typedApi.GET("/api/argus/held-companies")), staleTime: 300_000 });
-  const hits = useQuery({ queryKey: ["companies", "search", q], queryFn: () => api.searchCompanies(q), enabled: q.length >= 2 });
+  const hits = useQuery({ queryKey: ["companies", "search", q], queryFn: () => api.searchCompanies(q), enabled: q.length >= 2, placeholderData: keepPreviousData });
+  const searching = typed.trim().length >= 2 && (typed.trim() !== q || hits.isFetching);
   const chosen = new Set(ids);
   const known = useMemo(() => {
     const own = ids.map((id) => ({ id, name: names.get(id) ?? held.data?.find((c) => c.id === id)?.name ?? id }));
     return [...own, ...(held.data ?? []).filter((c) => !ids.includes(c.id))];
   }, [ids, names, held.data]);
-  const list: Named[] = q.length >= 2 ? (hits.data ?? []) : known;
+  const list: Named[] = q.length >= 2 ? (hits.data ?? known) : known; // what stood there stays until the answer is in
   const error = held.error ?? hits.error;
   return (
     <>
       {error && <p className="error-text" role="alert">The companies could not be loaded: {error.message}.</p>}
-      <SearchList label="Companies" placeholder="Name, ticker or ISIN" items={list} text={(c) => c.name} onSearch={setTyped} searching={hits.isFetching}>
+      <SearchList label="Companies" placeholder="Name, ticker or ISIN" items={list} text={(c) => c.name} onSearch={setTyped} searching={searching}>
         {(shown) => (
           <table className="plain-table aprj-ticks">
             <tbody>
