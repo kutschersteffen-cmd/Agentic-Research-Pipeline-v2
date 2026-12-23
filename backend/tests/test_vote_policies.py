@@ -392,8 +392,8 @@ def upload(data: bytes, user="analyst1", name="recs.csv"):
 
 def test_a_provider_file_is_loaded_and_compared(ruled, monkeypatch):  # AC-49
     with ruled.begin() as conn:
-        conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001' WHERE meeting_id = 'M1'"))
-        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES ('OWN', 'vds', 'US0000000001', '2025-05-14')"))  # its twin without research
+        conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001', source = 'vds' WHERE meeting_id = 'M1'"))
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date) VALUES ('FILED', 'npx_urth_demo', 'US0000000001', '2025-05-14')"))  # the fund's filing of it
     described = items()["M1-1"]["description"]
     r = upload(f'provider,isin,meeting_date,proposal_text,recommendation\nISS,US0000000001,2025-05-14,"{described}",withhold\nISS,US0000000001,2025-05-14,nothing,for\n'.encode())
     assert r.status_code == 200 and r.json()["message"].startswith("provider ISS: "), r.text

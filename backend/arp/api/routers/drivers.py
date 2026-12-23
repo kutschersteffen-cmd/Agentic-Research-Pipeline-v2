@@ -43,7 +43,7 @@ def create_driver(body: DriverIn, user: Principal = Depends(current_user)) -> Dr
 # Declared before `/{driver_id}` routes so that `links` is not read as a driver id.
 @router.post("/links/review", response_model=DriverLink)
 def review_link(body: DriverLinkReviewIn, user: Principal = Depends(require_role("approver"))) -> DriverLink:
-    return rd_lab.review_driver_link(body, user.user_id)
+    return rd_lab.review_driver_link(body, user.user_id, user.approves_own)
 
 
 @router.get("/{driver_id}", response_model=DriverDetail)

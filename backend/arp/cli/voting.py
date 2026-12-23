@@ -13,7 +13,7 @@ voting_app = typer.Typer(help="Voting recommendations: proxy statements and gove
 
 @voting_app.command("load-demo")
 def load_demo_cmd(directory: Path = typer.Argument(..., help="Folder with documents.json, documents/ and facts.json, e.g. data/voting/proxy_2026/.")) -> None:
-    """Load proxy statements and their governance facts (needs the N-PX meetings: `arp stewardship load-npx`); safe to re-run."""
+    """Load proxy statements and their governance facts (needs the meetings: our own votes from `scripts/ingest_vds.py`, else the index fund's from `arp stewardship load-npx`); safe to re-run."""
     from arp.domains.stewardiq.vote_demo import load_demo
     from arp.domains.stewardiq.vote_store import BadFact
 
