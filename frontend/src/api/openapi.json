@@ -29814,6 +29814,11 @@
       "title": "Field Id",
       "type": "string"
      },
+     "hidden_scale": {
+      "description": "The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.",
+      "title": "Hidden Scale",
+      "type": "boolean"
+     },
      "item_key": {
       "title": "Item Key",
       "type": "string"
@@ -29889,6 +29894,7 @@
      "status",
      "run_id",
      "item_key",
+     "hidden_scale",
      "schema_version"
     ],
     "title": "MatrixCell",

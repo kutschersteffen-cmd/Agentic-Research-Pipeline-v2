@@ -8,7 +8,7 @@ type Scale = (value: number) => number;
 /** From zero to the largest value of the sector in percent of the bar's room; a percentage always runs to 100. */
 function scaleOf(group: SectorGroup): Scale {
   const values = group.rows.flatMap((r) => r.number ?? []);
-  const least = Math.min(0, ...values), most = Math.max(group.unit === "%" ? 100 : 0, ...values);
+  const least = Math.min(0, ...values), most = Math.max(group.percent ? 100 : 0, ...values);
   const range = most - least || 1;
   return (value) => (100 * (value - least)) / range;
 }
@@ -48,7 +48,7 @@ export function SectorView({ project, matrix, field, year: asked, go, companyHre
       <div className="aprj-results-head">
         <IndicatorSelect matrix={matrix} field={field} go={go} />
         {year && <YearSelect years={years} year={year} go={go} />}
-        {year && <p className="muted aprj-year">Open values, other currencies and units ARP does not know do not count.</p>}
+        {year && <p className="muted aprj-year">Open values, other currencies and unclear units do not count.</p>}
       </div>
       {!year && <p className="scr-empty">No company has a value for this indicator yet.</p>}
       {year && (

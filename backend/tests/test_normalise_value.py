@@ -2,7 +2,7 @@ import pytest
 
 from arp.extraction.extractor_agent import PeriodValue
 from arp.normalise import fx
-from arp.normalise.value import base_unit, typed_value
+from arp.normalise.value import base_unit, hides_scale, typed_value
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -208,10 +208,21 @@ def test_unparseable_numeric_string_is_check_failed():
 
 @pytest.mark.parametrize("unit, base", [
     ("€ million", ("EUR", 1e6)), ("EUR million", ("EUR", 1e6)), ("EUR bn", ("EUR", 1e9)), ("percent", ("%", 1.0)),
-    ("million metric tons CO2e", ("tCO2e", 1e6)), ("kg CO2e/MWh", ("tCO2e/MWh", 0.001)),
+    ("million metric tons CO2e", ("tCO2e", 1e6)), ("in €", ("EUR", 1.0)),
     ("$ millions", None),  # another dollar is possible
+    ("in € millions, except per share data", None), ("kWh/m2 per month", None), ("kg CO2e/MWh", None), ("employees", None),
     ("in millions", None), ("points of a score", None), ("", None),
 ])
 def test_units_that_mean_the_same_have_one_base(unit, base):
     known = base_unit(unit)
     assert known == (base and (base[0], pytest.approx(base[1])))
+
+
+@pytest.mark.parametrize("unit, raw, hidden", [
+    ("€", "€1.2 billion", True), ("tonnes", "2 million", True), ("€", "€5 m", True),  # "m" can be million or thousand
+    ("€ billion", "€1.2 billion", False), ("EUR", "EUR 1,234", False), ("million USD/MW", "1.2 million USD/MW", False),
+    ("%", "12% of €5 billion", False), ("EUR", None, False), (None, "1.2 billion", False),
+    ("USD/MW", "1.2 million USD/MW", True), ("points", "by 2030, 5 million tonnes", False),
+])
+def test_a_scale_only_the_raw_text_states_is_hidden(unit, raw, hidden):
+    assert hides_scale(unit, raw) is hidden

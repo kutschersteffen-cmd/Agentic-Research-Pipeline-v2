@@ -63,6 +63,17 @@ def test_the_matrix_names_the_base_of_every_unit_it_knows(client, settings, run_
     assert "$ million" not in table["units"]
 
 
+def test_a_value_whose_scale_only_the_report_states_is_marked_until_a_person_writes_it(client, settings, run_store):
+    a = _company("Alpha")
+    client.patch(ESG, json={"universe": [a]})
+    _copy(client, _source(settings))
+    _run(run_store, "r1", [a], {a: [_field(f, 1.2, unit="€", raw_value_text="€1.2 billion", route="review") for f in ("f1", "f2")]})
+    _decide(run_store, "r1", a, "f1")
+    _decide(run_store, "r1", a, "f2", decision="correct", corrected_value={"value": 1_200_000_000})
+    cells = {c["field_id"]: (c["value"], c["hidden_scale"]) for c in client.get(f"{ESG}/matrix").json()["cells"]}
+    assert cells == {"esg__f1": (1.2, True), "esg__f2": (1_200_000_000, False)}
+
+
 def test_a_company_whose_only_answer_is_not_disclosed_is_covered(client, settings, run_store):
     a, b = _company("Alpha"), _company("Beta")
     client.patch(ESG, json={"universe": [a, b]})

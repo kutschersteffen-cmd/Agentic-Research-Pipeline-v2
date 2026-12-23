@@ -207,6 +207,7 @@ class MatrixCell(BaseModel):
     status: Status
     run_id: str
     item_key: str
+    hidden_scale: bool = Field(description="The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.")
     schema_version: int | None
 
 
@@ -260,7 +261,7 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],
         units=_unit_bases({c.unit for c in cells} | {f.unit for f in (schema.fields if schema else [])}),
-        cells=[MatrixCell(**c.model_dump(), schema_version=_schema_version(run_store, c.run_id, versions))
+        cells=[MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions))
                for c in sorted(cells, key=lambda c: (row[c.company_id], column[c.field_id], -c.year)) if c.year in shown])
 
 

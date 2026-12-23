@@ -59,9 +59,9 @@ export interface Difference { by: number; text: string }
 /** A unit's base and the factor to it: "€ million" and "EUR million" are both a million EUR. A unit the server does not know equals only itself. */
 const baseOf = (matrix: ProjectMatrix, unit: string | null) => (unit === null ? undefined : matrix.units[unit]) ?? { base: unit, factor: 1 };
 
-/** The cell's number in `unit`; null when it has none or its unit is of another kind, such as another currency. */
+/** The cell's number in `unit`; null when it has none or its unit does not compare with `unit` (another currency) or leaves out a scale the report states. */
 function numberIn(matrix: ProjectMatrix, cell: Cell | undefined, unit: string | null): number | null {
-  if (typeof cell?.value !== "number") return null;
+  if (typeof cell?.value !== "number" || cell.hidden_scale) return null;
   if (cell.unit === unit) return cell.value;
   const own = baseOf(matrix, cell.unit), wanted = baseOf(matrix, unit);
   return own.base === wanted.base ? (cell.value * own.factor) / wanted.factor : null;
@@ -78,8 +78,8 @@ function difference(value: number, base: number, points: boolean): Difference | 
 /** The change from the prior year: both years settled and in units that compare, else null. */
 export function changeOf(matrix: ProjectMatrix, now: Cell | undefined, prior: Cell | undefined): Difference | null {
   if (!counts(now) || !counts(prior)) return null;
-  const before = numberIn(matrix, prior, now.unit);
-  return before === null ? null : difference(now.value, before, baseOf(matrix, now.unit).base === "%");
+  const value = numberIn(matrix, now, now.unit), before = numberIn(matrix, prior, now.unit);
+  return value === null || before === null ? null : difference(value, before, baseOf(matrix, now.unit).base === "%");
 }
 
 export function median(values: number[]): number {
@@ -90,7 +90,7 @@ export function median(values: number[]): number {
 
 /** `number` is the value in the group's unit, also while it is still open. */
 export interface SectorRow { company: Company; cell: Cell | undefined; number: number | null; counted: boolean; against: Difference | null }
-export interface SectorGroup { sector: string; counted: number; unit: string | null; median: number | null; rows: SectorRow[] }
+export interface SectorGroup { sector: string; counted: number; unit: string | null; percent: boolean; median: number | null; rows: SectorRow[] }
 
 function mostUsed(units: (string | null)[]): string | null {
   const uses = new Map<string | null, number>();
@@ -98,10 +98,13 @@ function mostUsed(units: (string | null)[]): string | null {
   return [...uses].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** The unit a sector compares in: of the settled values that compare with the field's unit (without one: with most others), the most used. */
+/** The unit a sector compares in: of the settled values that compare with the field's unit (without one: with most others), the unit
+ * of the middle one, so the median never reads "0 EUR bn". */
 function unitOf(matrix: ProjectMatrix, field: Field, cells: NumberCell[]): string | null {
   const base = field.unit ? baseOf(matrix, field.unit).base : mostUsed(cells.map((c) => baseOf(matrix, c.unit).base));
-  return mostUsed(cells.map((c) => c.unit).filter((u) => baseOf(matrix, u).base === base)) ?? field.unit;
+  const amount = (c: NumberCell) => c.value * baseOf(matrix, c.unit).factor;
+  const comparable = cells.filter((c) => !c.hidden_scale && baseOf(matrix, c.unit).base === base).sort((a, b) => amount(a) - amount(b));
+  return comparable.length ? comparable[comparable.length >> 1].unit : field.unit;
 }
 
 function sectorGroup(matrix: ProjectMatrix, sector: string | null, companies: Company[], field: Field, year: number): SectorGroup {
@@ -118,7 +121,7 @@ function sectorGroup(matrix: ProjectMatrix, sector: string | null, companies: Co
     const counted = number !== null && counts(cell);
     return { company, cell, number, counted, against: counted && mid !== null ? difference(number, mid, percent) : null };
   });
-  return { sector: sector || "No sector", counted: values.length, unit, median: mid, rows };
+  return { sector: sector || "No sector", counted: values.length, unit, percent, median: mid, rows };
 }
 
 /** One indicator in one year, by sector: the companies' values and the median of those that count. `No sector` comes last. */

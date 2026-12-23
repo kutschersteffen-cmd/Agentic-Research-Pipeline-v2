@@ -11,13 +11,14 @@ from datetime import UTC, datetime
 from typing import Literal, NamedTuple
 from weakref import WeakKeyDictionary
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.argus.ledger import accepted_field
 from arp.core.review_state import same_value
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import FINAL_STATES, ItemState, item_states
+from arp.normalise.value import hides_scale
 from arp.schemas.common import RunManifest
 from arp.schemas.review import LIST_ITEM_BASES, results_field_key
 
@@ -44,6 +45,7 @@ class GridCell(BaseModel):
     status: Status
     run_id: str
     item_key: str
+    hidden_scale: bool = Field(exclude=True)  # the report states a scale the unit lacks; for the matrix of a project only
 
 
 class LedgerGrid(BaseModel):
@@ -70,7 +72,7 @@ class _Candidate(NamedTuple):
 
 
 _FIELD_KEYS = ("field_id", "field_name", "value", "unit", "route", "value_state", "period_end", "basis", "canonical_value", "canonical_unit",
-               "computed_used")
+               "computed_used", "raw_value_text")
 _RECORD_KEYS = ("company_id", "name", "issuer_key")
 _scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # store -> run id -> (cache key, candidates)
 
@@ -174,7 +176,8 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
     if c.derived and (status == "approved" or (status == "unreviewed" and value is not None)):
         status = "calculated"
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
-                    unit=unit, status=status, run_id=c.run_id, item_key=c.item_key)
+                    unit=unit, status=status, run_id=c.run_id, item_key=c.item_key,
+                    hidden_scale=not _is_corrected(c) and hides_scale(unit, c.field.get("raw_value_text")))
 
 
 def busiest_year(years: Iterable[int]) -> int | None:

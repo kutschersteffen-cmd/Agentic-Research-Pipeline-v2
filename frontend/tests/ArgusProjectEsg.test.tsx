@@ -309,6 +309,20 @@ describe("comparing", () => {
     expect(group.rows.map((r) => r.number)).toEqual([900, 1200, 1000, null]);
     expect(group.rows.map((r) => r.against?.text)).toEqual(["−10.0 %", "+20.0 %", "0.0 %", undefined]);
   });
+  it("a median is readable: in the unit of the middle value, not the most used one", () => {
+    const values = [[3, "€ bn"], [4, "€ bn"], [5, "€ bn"], [3, "EUR million"], [3, "EUR million"], [2, "€ million"], [2, "€ million"], [1, "EUR"]] as const;
+    const m = matrix({ companies: values.map((_, i) => ({ company_id: `x${i}`, name: `x${i}`, sector: "S" })), cells: values.map(([v, unit], i) => cell(`x${i}`, "f", 2025, v, { unit })) });
+    const [group] = sectorGroups(m, m.fields[0], 2025);
+    expect([group.median, group.unit]).toEqual([3, "EUR million"]);
+  });
+  it("a value whose unit leaves out the report's scale is not compared", () => {
+    const values = [["a", 900, "€ million"], ["b", 1000, "€ million"], ["c", 1100, "€ million"], ["d", 1.2, "EUR"]] as const;
+    const m = matrix({ companies: values.map(([id]) => ({ company_id: id, name: id, sector: "S" })), cells: values.map(([id, v, unit]) => cell(id, "f", 2025, v, { unit, hidden_scale: id === "d" })) });
+    const [group] = sectorGroups(m, m.fields[0], 2025);
+    expect([group.median, group.counted, group.rows[3].number, group.rows[3].against]).toEqual([1000, 3, null, null]);
+    expect(changeOf(m, eur(5, { hidden_scale: true }), eur(4))).toBeNull();
+    expect(changeOf(m, eur(5), eur(4, { hidden_scale: true }))).toBeNull();
+  });
   it("median of an odd and an even count, by size and not by text", () => {
     expect(median([100, 9, 20])).toBe(20);
     expect(median([100, 9, 20, 30])).toBe(25);

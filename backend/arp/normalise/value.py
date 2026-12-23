@@ -131,12 +131,29 @@ def printed_amount(value: float, unit_text: str | None, raw_text: str | None) ->
 
 def base_unit(unit_text: str) -> tuple[str, float] | None:
     """The base unit and the factor to it ("€ million" -> ("EUR", 1e6)): values whose units share a base can be compared.
-    None for a unit the table does not know or that has two readings ("$" can be another dollar)."""
-    scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
-    known = convert(scale, base, base) if base else None
-    if known is None or known.value is None or known.ambiguous:
+    None where two texts could mean different things: an unknown unit, "$" (which dollar?), a ratio ("per year" and "per month"
+    are not told apart), a count (employees are not sites) and a scale with an exception ("in millions, except per share")."""
+    if _EXCEPTION.search(unit_text):
         return None
-    return known.from_canonical, convert(scale, base, known.from_canonical).value
+    scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
+    info = lookup_unit(base) if base else None
+    if info is None or info.ambiguous or info.dimension == "count":
+        return None
+    return info.canonical, scale * info.factor
+
+
+def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
+    """The raw text states a scale the unit does not: "€1.2 billion" stored as 1.2 with the unit "€"."""
+    if not unit_text:
+        return False
+    scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
+    info = lookup_unit(base) if base else None
+    if info is None and not (base and is_ratio(base)):  # "year": 2030 in "by 2030, 5 million tonnes"
+        return False
+    if scale != 1.0 or numerator_scale(base) != 1.0 or (info and info.dimension == "percent"):  # "12% of €5 billion" is 12
+        return False
+    raw = _raw_scale(raw_text)
+    return raw is not None and raw[0] != 1.0
 
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):

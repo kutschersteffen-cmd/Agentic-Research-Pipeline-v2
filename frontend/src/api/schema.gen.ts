@@ -23511,6 +23511,11 @@ export interface components {
             company_id: string;
             /** Field Id */
             field_id: string;
+            /**
+             * Hidden Scale
+             * @description The report states a scale the unit lacks (1.2 "€" for "€1.2 billion"): do not compare the value.
+             */
+            hidden_scale: boolean;
             /** Item Key */
             item_key: string;
             /** Run Id */
