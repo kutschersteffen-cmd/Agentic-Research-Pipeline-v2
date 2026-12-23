@@ -71,8 +71,12 @@ def _named_fact(s: Session, rec: VoteRecommendationModel, given: dict) -> dict:
         fact = s.get_one(VoteGovernanceFactModel, given["fact_id"])
         return {"fact_key": fact.fact_key, "director_name": fact.director_name}
     if given["cause"] == "fact_missing":
-        about_director = voting.CATALOGUE[given["fact_key"]]["level"] == "director"
-        return {"director_name": given["director_name"] or rec.director_name if about_director else None}
+        if voting.CATALOGUE[given["fact_key"]]["level"] != "director":
+            return {"director_name": None}
+        director = given["director_name"] or rec.director_name
+        if not director:
+            raise VoteRefused(422, "This fact belongs to one director. Report it on that director's item")
+        return {"director_name": director}
     return {}
 
 

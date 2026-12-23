@@ -24,7 +24,7 @@ const SCREEN_META: Record<string, string> = {
   "#/stewardship/engagements": "dialogues · milestones",
   "#/stewardship/votes": "ballots · policies",
   "#/engagements": "dialogues · milestones",
-  "#/proxybeacon": "ballots · studio · policy",
+  "#/proxybeacon": "research · corrections · policies",
   "#/stewardiq/review": "four-eyes queue",
   "#/stewardiq/reporting": "disclosures · exports",
   "#/transition": "overview · pillars",
