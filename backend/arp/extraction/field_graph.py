@@ -158,7 +158,8 @@ def field_evidence(
         doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
         keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
-        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile), settings)
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
+        tables=TABLE_PLACES if field.data_type in _NUMERIC_FIELD_TYPES else 0), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
@@ -370,6 +371,7 @@ _NUMERIC_FIELD_TYPES = frozenset({
     FieldDataType.CURRENCY_AMOUNT,
     FieldDataType.PERCENTAGE,
 })
+TABLE_PLACES = 2  # of a numeric field's evidence places, how many the best tables may take; 3 found no more tables
 
 
 async def _apply_vision_checks(

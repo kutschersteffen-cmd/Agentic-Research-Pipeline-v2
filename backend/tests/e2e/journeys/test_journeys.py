@@ -271,10 +271,10 @@ def test_ledger_rwe(walk):
 
     @w.step("ledger: the Value column is on screen and the KPI strip is filled")
     def _():
-        page.locator("main#main").get_by_role("button", name="Transition", exact=True).first.click()
-        page.wait_for_timeout(1500)
+        page.locator("main#main").get_by_role("button", name="Open all").click()
+        page.wait_for_timeout(500)
         geometry = page.evaluate(
-            """() => { const t = document.querySelector('main table'); if (!t) return null;
+            """() => { const t = document.querySelector('main #ledger-transition table'); if (!t) return null;
             const cell = t.querySelector('tbody tr td:last-child'); return {table: t.scrollWidth, left: Math.round(cell ? cell.getBoundingClientRect().left : 0)} }""")
         assert geometry, "no ledger table"
         assert geometry["left"] <= w.width, f"the Value column starts at x={geometry['left']}, off screen (table {geometry['table']} px)"
@@ -283,7 +283,7 @@ def test_ledger_rwe(walk):
 
     @w.step("click a value: its source opens")
     def _():
-        value = page.locator("main#main table tbody button", has_text=re.compile("EUR|%")).first
+        value = page.locator("main#main #ledger-transition tbody button", has_text=re.compile("EUR|%")).first
         value.scroll_into_view_if_needed()
         label = value.inner_text().strip()
         value.click()

@@ -183,7 +183,12 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
   const onRestart = useStableCallback(() => {
     if (!currentRunId) return;
     void resume(currentRunId, async () => {
-      await runsQuery.refetch();
+      // The run keeps its old state until the worker takes it, so the button says "Restarting…" until then (20 s at most).
+      for (let i = 0; i < 20; i++) {
+        const run = (await runsQuery.refetch()).data?.find((r) => r.run_id === currentRunId);
+        if (!run || isActive(run) || run.updated_at !== activeRun?.updated_at) break;
+        await new Promise((done) => setTimeout(done, 1000));
+      }
       await progressQuery.refetch();
     });
   });

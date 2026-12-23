@@ -2029,6 +2029,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ref}/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Company Gaps
+         * @description The values an extraction could fill, with the state of each, and the report it would read.
+         */
+        get: operations["get_company_gaps_api_companies__ref__gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ref}/gaps/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract Company Gaps
+         * @description Starts one run per gap on the company's newest annual report. All values it finds wait for review.
+         */
+        post: operations["extract_company_gaps_api_companies__ref__gaps_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{ref}/ledger": {
         parameters: {
             query?: never;
@@ -3261,6 +3301,26 @@ export interface paths {
          */
         put: operations["update_schedule_api_emerging_themes_schedule_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/companies/{ref}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Engagement
+         * @description Starts an engagement with a registry company (any ref the ledger takes) from its company page.
+         */
+        post: operations["start_engagement_api_engagement_companies__ref__issues_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16288,6 +16348,12 @@ export interface components {
             /** Value */
             value: unknown;
         };
+        /** CompanyGaps */
+        CompanyGaps: {
+            document: components["schemas"]["arp__domains__argus__company_gaps__GapDocument"] | null;
+            /** Gaps */
+            gaps: components["schemas"]["Gap"][];
+        };
         /** CompanyInput */
         CompanyInput: {
             /** Cik */
@@ -19602,6 +19668,18 @@ export interface components {
              */
             source_ids: string[];
         };
+        /** ExtractRequest */
+        ExtractRequest: {
+            /** Gaps */
+            gaps: ("profile" | "segments" | "transition")[];
+        };
+        /** ExtractStarted */
+        ExtractStarted: {
+            /** Runs */
+            runs: {
+                [key: string]: string;
+            };
+        };
         /** Fact */
         Fact: {
             /**
@@ -20378,16 +20456,28 @@ export interface components {
                 [key: string]: number;
             };
         };
-        /** GapDocument */
-        GapDocument: {
-            /** Document Id */
-            document_id: string | null;
-            /** Filed At */
-            filed_at: string | null;
-            /** Form */
-            form: string;
-            /** Title */
-            title: string | null;
+        /** Gap */
+        Gap: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "profile" | "segments" | "transition";
+            /** Label */
+            label: string;
+            /** Note */
+            note?: string | null;
+            /** Released */
+            released: boolean;
+            /** Run Id */
+            run_id?: string | null;
+            /** Schema Name */
+            schema_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "missing" | "running" | "review";
         };
         /** GapResult */
         GapResult: {
@@ -20406,7 +20496,7 @@ export interface components {
         /** Gaps */
         Gaps: {
             /** Documents */
-            documents: components["schemas"]["GapDocument"][];
+            documents: components["schemas"]["arp__api__routers__stewardship_voting__GapDocument"][];
             /** Error */
             error: string | null;
             /** Finished At */
@@ -23753,6 +23843,8 @@ export interface components {
         /** ProfileContent */
         ProfileContent: {
             concentration: components["schemas"]["Concentration"];
+            description?: components["schemas"]["ValueRow"] | null;
+            employees?: components["schemas"]["ValueRow"] | null;
             /** Risk Count */
             risk_count: number;
             /** Risks */
@@ -25939,6 +26031,12 @@ export interface components {
              * @enum {string}
              */
             format: "pptx" | "docx" | "pdf" | "xlsx";
+            /**
+             * One Page
+             * @description Only for `company`: the one-page fact sheet instead of the long report.
+             * @default false
+             */
+            one_page: boolean;
             /** @default {} */
             scope: components["schemas"]["Scope"];
         };
@@ -27814,6 +27912,8 @@ export interface components {
         SegmentAxis: {
             /** Axis */
             axis: string;
+            /** Fy */
+            fy: number | null;
             /** Items */
             items: components["schemas"]["SegmentItem"][];
         };
@@ -28354,6 +28454,18 @@ export interface components {
             /** Workflow */
             workflow: string[];
         };
+        /** StartEngagementRequest */
+        StartEngagementRequest: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** @default medium */
+            severity: components["schemas"]["IssueSeverity"];
+            /** Theme */
+            theme: string;
+        };
         /**
          * StartRequest
          * @description One way to start any extraction pipeline. `profile` picks the
@@ -28419,6 +28531,11 @@ export interface components {
             status: "running";
             /** Workbench Id */
             workbench_id: string;
+        };
+        /** StartedEngagement */
+        StartedEngagement: {
+            /** Engagement Id */
+            engagement_id: string;
         };
         /** Stats */
         Stats: {
@@ -31984,6 +32101,17 @@ export interface components {
              */
             source: "sample" | "portfolio";
         };
+        /** GapDocument */
+        arp__api__routers__stewardship_voting__GapDocument: {
+            /** Document Id */
+            document_id: string | null;
+            /** Filed At */
+            filed_at: string | null;
+            /** Form */
+            form: string;
+            /** Title */
+            title: string | null;
+        };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
             /**
@@ -32089,6 +32217,13 @@ export interface components {
             kind: "portfolio" | "index";
             /** Name */
             name: string;
+        };
+        /** GapDocument */
+        arp__domains__argus__company_gaps__GapDocument: {
+            /** Filename */
+            filename: string;
+            /** Title */
+            title: string;
         };
         /**
          * NewProject
@@ -36006,6 +36141,72 @@ export interface operations {
             };
         };
     };
+    get_company_gaps_api_companies__ref__gaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyGaps"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_company_gaps_api_companies__ref__gaps_extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_company_ledger_api_companies__ref__ledger_get: {
         parameters: {
             query?: {
@@ -38425,6 +38626,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmergingThemesScheduleConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_engagement_api_engagement_companies__ref__issues_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartEngagementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedEngagement"];
                 };
             };
             /** @description Validation Error */

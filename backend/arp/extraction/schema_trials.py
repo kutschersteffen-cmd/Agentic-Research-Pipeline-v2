@@ -87,7 +87,7 @@ def trial_sample(schema: DataPointSchema, dsn: str, q: str | None = None) -> lis
     return [c for round_ in rounds for c in round_ if c][:SAMPLE_SIZE]
 
 
-def _filed_under(key: str, documents_dir: Path) -> str:
+def filed_under(key: str, documents_dir: Path) -> str:
     """`key` as the company's documents folder spells it: a folder `nel` is found for the universe key `NEL`."""
     if (documents_dir / key).is_dir() or not documents_dir.is_dir():
         return key
@@ -111,7 +111,7 @@ def company_refs(ids: list[str], dsn: str, documents_dir: Path) -> list[CompanyR
         for raw, uid in zip(wanted, uuids, strict=True):
             if uid not in indexed:
                 raise UnknownCompany(f"Unknown company: {raw}.")
-        return [CompanyRef(company_id=_filed_under(universe_key(s, uid), documents_dir), entity_id=uid, name=indexed[uid].name) for uid in uuids]
+        return [CompanyRef(company_id=filed_under(universe_key(s, uid), documents_dir), entity_id=uid, name=indexed[uid].name) for uid in uuids]
 
 
 def baseline_version(registry: SchemaRegistry, schema_id: str, version: int) -> int | None:

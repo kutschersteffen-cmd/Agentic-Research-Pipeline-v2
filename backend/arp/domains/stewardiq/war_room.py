@@ -78,6 +78,18 @@ def _stw_companies(session: Session, cuuid: uuid.UUID, isins: list[str]) -> list
         session, "SELECT company_id FROM stw_companies WHERE company_uuid = :u OR company_id IN :keys", u=cuuid, keys=keys)]
 
 
+def stewardship_company_id(session: Session, cuuid: uuid.UUID) -> str:
+    """The stewardship company that stands for a registry company: the one linked to it, else `isin_<ISIN>`. When neither
+    is stored yet, the id to create it under (the registry's own id for a company without an ISIN)."""
+    isins = sorted(_isins(session, cuuid))
+    linked = _rows(session, """
+        SELECT company_id FROM stw_companies WHERE company_uuid = :u OR company_id IN :keys
+        ORDER BY company_uuid = :u DESC NULLS LAST, company_id LIMIT 1""", u=cuuid, keys=[f"isin_{v}" for v in isins] or [""])
+    if linked:
+        return linked[0]["company_id"]
+    return f"isin_{isins[0]}" if isins else str(cuuid)
+
+
 def _engagements(session: Session, cuuid: uuid.UUID, stw: list[str]) -> list[dict]:
     return _rows(session, """
         SELECT engagement_id, theme, status, interaction_class, voice_eligible, collaboration_mode, coalition_role,
@@ -254,6 +266,10 @@ def history(session: Session, cuuid: uuid.UUID, kind: str = "all") -> list[dict]
     # nulls last: a stable second pass moves the undated items behind the dated ones
     items.sort(key=lambda i: i["occurred_at"] is None)
     return items
+
+
+def issuer_engagements(session: Session, cuuid: uuid.UUID) -> list[dict]:
+    return _Issuer(session, cuuid).engagements
 
 
 OWN_VOTES = "vds"  # the source of our own votes; every other source is a fund filing
