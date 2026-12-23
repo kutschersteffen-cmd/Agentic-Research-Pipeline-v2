@@ -7,6 +7,7 @@ from typing import NamedTuple
 
 from pypdf import PdfReader
 
+from arp.core.pdf_text import page_text
 from arp.db.doc_identity import reporting_year
 from arp.discovery.names import clean_name
 from arp.schemas.common import CompanyRef
@@ -27,7 +28,7 @@ def check_document(path: Path, company: CompanyRef) -> DocCheck:
         reader = PdfReader(path)
         n = len(reader.pages)
         read = sorted(set(range(min(PAGES_HEAD, n))) | set(range(max(0, n - PAGES_TAIL), n)))
-        texts = {i: reader.pages[i].extract_text() or "" for i in read}
+        texts = {i: page_text(reader.pages[i]) for i in read}
         title = reader.metadata.title if reader.metadata else None
         title = title if isinstance(title, str) else ""  # pypdf returns the raw object for a numeric/array /Title
     except Exception:  # noqa: BLE001 - an unreadable PDF has no text we can check
