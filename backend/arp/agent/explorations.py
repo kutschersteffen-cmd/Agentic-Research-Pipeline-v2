@@ -67,6 +67,9 @@ def plan_context(exploration: dict[str, Any]) -> str:
     return f"From exploration {exploration['id']}, question: {exploration['question']}\nResult:\n{text}"
 
 
+DISCARDED_BY = "Discarded by"
+
+
 class ExplorationStore:
     def __init__(self, dsn: str):
         from arp.db.engine import get_engine
@@ -106,6 +109,16 @@ class ExplorationStore:
                 return None
             if row.accepted_at is None:
                 row.accepted_by, row.accepted_at = user_id, datetime.now(UTC)
+        return self.get(exploration_id)
+
+    def discard(self, exploration_id: str, user_id: str) -> dict | None:
+        """Ends a `done`, not accepted exploration as `stopped`; None when it is in any other state."""
+        key = _uuid(exploration_id)
+        with Session(self.engine, expire_on_commit=False) as s, s.begin():
+            row = s.get(AgentExploration, key, with_for_update=True) if key else None
+            if row is None or row.status != "done" or row.accepted_at is not None:
+                return None
+            row.status, row.error = "stopped", f"{DISCARDED_BY} {user_id}"
         return self.get(exploration_id)
 
     def set_miniapp(self, exploration_id: str, html: str, asks: list[str]) -> dict | None:
