@@ -21,6 +21,8 @@
 .rv-grid td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 701px) { .rv-grid td:first-child { min-width: 112px; } }
 .rv-grid td small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
+/* The chosen row has the focus from the start: its fill shows it, a frame on top would be the second mark. */
+.rv-grid .rv-row[aria-current="true"]:focus-visible { outline: 0; }
 .rv-dim { color: var(--arp-ink3); }
 .rv-num { font-family: var(--font-mono); text-align: right; }
 .rv-verifier { font-size: 13px; }

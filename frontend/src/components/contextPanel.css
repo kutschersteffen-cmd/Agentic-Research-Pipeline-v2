@@ -25,8 +25,7 @@
 
 /* Content and the decision on it as one frame: the tabs on top, the content scrolling, the decision always in sight at the foot. */
 .ctx-plain { display: contents; }
-.ctx-unit { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 12px; border: 1px solid var(--arp-line); border-radius: 8px; overflow: hidden; container: ctx-unit / inline-size; }
-.ctx-unit .ctx-tabs { padding: 0 12px; }
+.ctx-unit { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; container: ctx-unit / inline-size; }
 .ctx-foot { flex: none; container: ctx-unit / inline-size; max-height: 50%; overflow-y: auto; border-top: 1px solid var(--arp-line); }
 .ctx-panel .ctx-foot [data-box="decision"] { padding: 12px; border: 0; border-radius: 0; }
 

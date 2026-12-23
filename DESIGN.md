@@ -304,7 +304,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 ### Signal and status
 - **Signal Amber** (`--arp-amber` = `--hi`, `--warn`, `--await-edge`; text-safe in both palettes; `--arp-amberDot` for dots and the lit piece of a workspace icon): Needs you counts, waiting items, warnings. Its wash (`--await`) backs waiting tiles and pending banners.
-- **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` agent blue, `--mid` rating yellow, `--neutral`): run status, escalation stage, H/M/L ratings. Status yellow stays a rating, never a warning. Rating badges are pastel tints of the status colour with the label at text contrast.
+- **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` agent blue, `--neutral`): run status, escalation stage, H/M/L ratings. A rating or status is its word with an 8px square in the colour, never a filled block or a framed tag. The middle rating is an outlined square, not a yellow, which stood too close to the amber of open work; `--mid` yellow only marks a passage in source text.
 
 ### Named Rules
 **The One Signal Rule.** Amber means one thing only: a person must look, to decide or to read a warning. Never use it for branding, decoration, hover, focus of a normal control, or "running". When nothing waits and nothing warns, no amber appears anywhere on the screen. The Orb never takes amber (see The Orb Colour Rule). A proposed item's box is neutral; only its "Proposed" tag and the needs-you shape carry the signal, so a queue never turns into a wall of amber.

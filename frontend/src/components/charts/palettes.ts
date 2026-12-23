@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 /** The eight colour palettes of the widgets: six colours each, the last one for what is left over. */
 export const PALETTES = {
-  "App": ["#2A6FBB", "#D1495B", "#1F8A70", "#8B5FBF", "#A8741A", "#7D8CA0"],
+  "App": ["#2A6FBB", "#D1495B", "#1F8A70", "#8B5FBF", "#74802B", "#7D8CA0"],
   "Lavender Press": ["#7C63FF", "#E2492C", "#C04BD9", "#3F7D8C", "#A8741A", "#8B8B9A"],
   "Newsprint": ["#2C4F8C", "#B23A1E", "#8C6A1C", "#3E7A6B", "#7A4E86", "#8A8A84"],
   "Night Edition": ["#8FA2FF", "#FF7A59", "#E58AF0", "#3FB8A6", "#C99A3B", "#8F96AD"],
