@@ -54,7 +54,8 @@ any new transition, then set `SYNC` to that commit. The nightly run warns about 
 Copy the smallest file (`test_review_item.py`). Give the machine its steps as `@rule` methods and each rule as an
 `@invariant` or an assert right after a step, with a message that starts with the rule id (`"B2: ..."`). Add one
 test function that runs the machine, `COVERS` (the production files it checks) and `SYNC` (the commit you read
-them at), and at least one planted bug per rule to `BUGS` in the script; add the file to the script's `stale()`.
+them at), and at least one planted bug per rule in a new `mutants/<model>.py` (a `MUTANTS` list, one dict per line;
+the script finds it and the model's `SYNC` line by itself).
 
 ## Read a failure
 
