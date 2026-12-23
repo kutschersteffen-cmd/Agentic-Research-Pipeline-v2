@@ -1,6 +1,6 @@
 # Rule formulas
 
-Status: direction approved by Steffen on 2026-12-23 (decision card, `Ja, so bauen`); this text is not approved yet.
+Status: approved on 2026-12-23. Steffen chose the direction himself (decision card, `Ja, so bauen`); the coordinator answered the card for this text with the recommendation, as Steffen allowed on 2026-12-22.
 
 Builds on `2026-12-22-schema-workbench-a.md` ("the workbench spec", all four slices on `main`) and on
 `2026-12-23-schema-workbench-more-settings.md` (PR 1004, on `main`).
@@ -129,10 +129,10 @@ Code: parser, sentence and evaluator in `backend/arp/core/rule_formula.py`, whic
    `period_end`. A value of another year is never used. With several rows left: the one with the row's `basis`, else `Not checked`, `Several values for <F>.`
    Numbers are `canonical_value`. A row with state `zero` and no `canonical_value` is 0 and fits any unit, as `_num` in `arp/checks/rules.py` reads it today; any other row without it counts as missing.
 3. **Units.** Adding, comparing and `about` need equal units. Multiplying and dividing combine them, so `EUR / tCO2e` equals `EUR/tCO2e`. A typed number and a value with an empty unit fit any unit, and as a factor they change nothing. A percentage, and a quotient whose units cancel, have no unit: they
-   fit each other, typed numbers and empty units, not EUR. A message then says `is in %` or `has no unit`. The check endpoint and saving use
+   fit each other, typed numbers and empty units, not EUR. A message then says `is in %` or `has no unit`; in `Units differ:` they read `%` and `no unit`, for example `Units differ: no unit and EUR.` The check endpoint and saving use
    the units of the field definitions, a run uses each row's `canonical_unit`. A value with a unit at `^` in a run: `Not checked`, units, `<A> is in <u>. Only numbers without a unit can stand at ^.` Otherwise `Not checked`, `Units differ: <u1> and <u2>.`
 4. **Missing values.** `or` is true when one side is true, `and` is false when one side is false, even when the other side cannot be decided, for whatever reason. In every other case a missing value
-   makes the rule `Not checked`, `Not found: <names>.`, with the names in the order the formula names them; earlier years read `<name> a year earlier` and `<name> 2 years earlier`. For a row without
+   makes the rule `Not checked`, `Not found: <names>.`, with the names in the order the formula names them; earlier years read `<name> a year earlier` and `<name> 2 years earlier`, a missing `total` reads `<name>, all rows`. For a row without
    `period_end` all earlier years are missing.
 5. **No result.** Division by zero: `Division by zero.` An infinite or undefined number: `The calculation has no result.` Both are `Not checked`.
 6. **Several reasons at once:** the first of missing, several values, units, no result.
@@ -157,7 +157,7 @@ A broken rule with `note` shows in the Argus results (`ExtractionResults.tsx`) u
 **In a test** (`extraction/trial_answers.py`), an outcome keeps the key `no_answer` for both unchecked cases, also when the stored check says `fail` because of `if_missing` `review`. It gains `reason`: the values above or `does_not_apply`, and `detail`, the text; both are null for other rules.
 `values` holds what the rule read: the row of the holding field, then the others in the order of the formula, earlier years as `Scope 1 a year earlier`, `total` as one entry `Segment revenue, all rows`. The companies of a test get the ISIC code and the activity codes of the registry, as an Argus run
 gives them (`company_refs` in `extraction/schema_trials.py` leaves them out today). So sectors count in a test, and a test also skips a field that does not apply to the company, as the run does. The table
-shows `Not checked` or `Does not apply` instead of `No answer`, for formula rules only. Without a row of the holding field, `reason` is `missing` and `detail` `Not found: <holding field>.`; with several unchecked periods the latest one speaks. The right side shows `detail` under `Why` for these two in place of today's text.
+shows `Not checked` or `Does not apply` instead of `No answer`, for formula rules only. Without a found row of the holding field, `reason` is `does_not_apply` with `Other sector.` for a company outside `sectors`, else `missing` with `detail` `Not found: <holding field>.`; with several unchecked periods the latest one speaks. The right side shows `detail` under `Why` for these two in place of today's text.
 With `if_broken` `note`, `What happens in a real run` reads `The value is kept with a note. It does not go to Review.`, and so does `If it is broken` in the rule's own view.
 
 ## The sentence
