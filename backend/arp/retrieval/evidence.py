@@ -161,7 +161,8 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
             order = _rerank(dsn, req, order, stages, fallbacks, settings)
     if req.spread:
         order = _spread(order, req.context_chars // 3)
-    tables = _best_tables(dsn, req, order)[:max(0, req.k - 1)] if req.tables else []  # at least one passage of the ranking stays
+    # a quarter of the places at most: with fewer left, `_select` would drop the best passage
+    tables = _best_tables(dsn, req, order)[:req.k // 4] if req.tables else []
     picked, near = _select(order, ranked, req.k - len(tables))
     if req.tables:
         picked, near = _with_tables(picked, near, tables, req)

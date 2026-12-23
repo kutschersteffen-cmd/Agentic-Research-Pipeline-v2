@@ -319,19 +319,19 @@ def with_tables(doc_id: str) -> SourceDocument:
     return source(doc_id, text).model_copy(update={"table_spans": extract_markdown_table_spans(text)})
 
 
-ASK_SEGMENTS = dict(query="segments of the report", keywords=["segments"], profile="fulltext", section_map=False, k=3)
+ASK_SEGMENTS = dict(query="segments of the report", keywords=["segments"], profile="fulltext", section_map=False, k=8)
 
 
 def test_a_table_is_found_by_its_heading_and_takes_one_of_the_k_places(settings):
     indexed(settings, with_tables("d1"))
     without, pkg = search(settings, **ASK_SEGMENTS), search(settings, **ASK_SEGMENTS, tables=2)
-    assert len(without.passages) == 3 and not any("Chemicals" in p.text for p in without.passages)
-    assert ["Chemicals" in p.text for p in pkg.passages] == [False, True, False]  # after the best passage; contents get none
+    assert len(without.passages) == 8 and not any("Chemicals" in p.text for p in without.passages)
+    assert ["Chemicals" in p.text for p in pkg.passages] == [False, True] + [False] * 6  # after the best passage; contents get none
     assert pkg.stages == ["fulltext", "tables"] and without.stages == ["fulltext"]
     table = pkg.passages[1]
     assert table.heading_path[-1] == "Segments 2025" and "Segments" not in table.text  # its own text and range, as before
-    assert without.passages[2].chunk_id not in {p.chunk_id for p in pkg.passages}
-    assert pkg.near_misses[0].chunk_id == without.passages[2].chunk_id
+    assert without.passages[7].chunk_id not in {p.chunk_id for p in pkg.passages}
+    assert pkg.near_misses[0].chunk_id == without.passages[7].chunk_id
 
 
 def test_a_table_is_found_when_no_chunk_holds_the_keyword(settings):
@@ -341,16 +341,17 @@ def test_a_table_is_found_when_no_chunk_holds_the_keyword(settings):
     assert any("Chemicals" in p.text for p in pkg.passages)
 
 
-def test_tables_never_push_out_the_best_passage_outside_the_ranked_sections(settings):
+@pytest.mark.parametrize(("k", "tables"), [(3, 0), (4, 1), (8, 2)])
+def test_tables_never_push_out_the_best_passage_outside_the_ranked_sections(settings, k, tables):
     text = with_tables("d1").full_text + f"# Segments 2024\n\n{SEGMENTS}\n" + sectioned("Outlook", ["Segments " * 60 + "pad " * 60 + "."])
     indexed(settings, source("d1", text).model_copy(update={"table_spans": extract_markdown_table_spans(text)}))
     with transaction(settings.postgres_dsn) as session:
         session.add(SectionHitModel(field_id="F", doc_type=DocType.ANNUAL_REPORT_10K.value, role="business", doc_id="d1", section_id="x"))
-    ask = {**ASK_SEGMENTS, "section_map": True, "field_id": "F", "k": 8}
+    ask = {**ASK_SEGMENTS, "section_map": True, "field_id": "F", "k": k}
     without, pkg = search(settings, **ask), search(settings, **ask, tables=2)
     top = max(without.passages, key=lambda p: p.scores.fulltext)
     assert top.role == "outlook" and top.chunk_id in {p.chunk_id for p in pkg.passages}
-    assert any("Chemicals" in p.text for p in pkg.passages) and len(pkg.passages) == 8
+    assert sum("Chemicals" in p.text for p in pkg.passages) == tables and len(pkg.passages) == k
 
 
 def test_a_table_named_by_no_keyword_takes_no_place(settings):
@@ -365,7 +366,7 @@ def test_only_a_numeric_field_keeps_places_for_tables(settings, data_type, sees_
     doc = with_tables("d1")
     field = FieldDefinition(field_id="F", name="Segments of the report", description="", extraction_instructions="", data_type=data_type,
                             seed_keywords=["segments"])
-    fulltext = settings.model_copy(update={"evidence_profile": "fulltext", "evidence_max_chunks": 3})
+    fulltext = settings.model_copy(update={"evidence_profile": "fulltext", "evidence_max_chunks": 8})
     assert any("Chemicals" in c.text for c in field_evidence(field, [doc], fulltext)) is sees_table
 
 
