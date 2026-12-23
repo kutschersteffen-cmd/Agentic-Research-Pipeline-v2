@@ -84,7 +84,7 @@ export function DeskAnswer({ chatId, readsAll }: { chatId: string; readsAll: num
   return (
     <>
       <ToolRow text={said ?? act ?? reads} tone={act && !said ? "act" : running ? "work" : undefined}>
-        {act && !rows.some((r) => r.status === "answered") ? !running && <button type="button" className="secondary" onClick={() => void again()}>Try again</button> : <>
+        {failure || (act && !rows.some((r) => r.status === "answered")) ? !running && <button type="button" className="secondary" onClick={() => void again()}>Try again</button> : <>
           <ToolMenu label="Export" disabled={running}>
             {(close) => <>
               {FILES.map(([fmt, name]) => <button key={fmt} type="button" onClick={() => { close(); void say(downloadRows(turn.question, exportRows(rows, turn), `research-desk-${chat.id}`, fmt), `${name} file saved`); }}>{name}</button>)}

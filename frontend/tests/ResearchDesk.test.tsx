@@ -255,6 +255,24 @@ describe("the answer table", () => {
     expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
   });
 
+  it("offers another try when the question broke off after the first answers", async () => {
+    const stages = [{ name: "write", status: "failed", ms: 1, detail: { companies: [row("rwe", "RWE")] } }];
+    routes(chatRoutes(turnOf(undefined, { status: "failed", answer: null, error: "interrupted", stages })));
+    show("7");
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+  });
+
+  it.each([
+    ["The model call failed: Cannot connect to host 127.0.0.1:8799 ssl:<ssl.SSLContext object at 0x7f5e>", "The language model could not be reached."],
+    ["The model call failed: 1 validation error for DeskAnswer", "The language model gave no usable answer."],
+  ])("says in plain words that the language model failed", async (error, text) => {
+    routes(chatRoutes(turnOf(undefined, { status: "failed", answer: null, error })));
+    show("7");
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
   it("shows an answer from before there was one per company as one row", async () => {
     routes(chatRoutes(turnOf(undefined)));
     show("7");

@@ -56,6 +56,7 @@ export function summary(rows: DeskRow[], running: boolean): string {
 export function problem(error: string): string {
   if (/3 questions running/.test(error)) return "Three of your questions are still running. Ask again when one is done.";
   if (/spend|quota|RESOURCE_EXHAUSTED/i.test(error)) return "The language model has reached its spending limit. Your question is kept, ask again later.";
+  if (/^The model call failed/.test(error)) return /connect/i.test(error) ? "The language model could not be reached." : "The language model gave no usable answer.";
   if (error === "interrupted") return "The question was interrupted. Ask it again.";
   return error.replace(/^\d{3}: /, "");
 }
