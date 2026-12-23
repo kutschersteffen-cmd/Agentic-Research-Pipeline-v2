@@ -3,7 +3,7 @@ import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
 /** Renders a workspace's Left Panel screen groups with `.wb-proc-step` dots and mono subtitles. */
-export function WorkspaceScreenLinks({
+function WorkspaceScreenLinks({
   workspace,
   hash,
   statusDots,

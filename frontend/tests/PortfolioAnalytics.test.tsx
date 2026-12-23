@@ -22,7 +22,7 @@ const view = (view_id: string, name: string, author: string | null, extra = {}) 
   ({ view_id, name, metric_ids: ["market_value_eur"], group_by: "company_id", show: "table", author, created_at: null, ...extra });
 const metrics = ["Market value", "WACI", "Weight", "Holdings", "Emissions", "Capex", "Walk share"].map((name, i) => ({ field_id: i === 0 ? "market_value_eur" : `m${i}`, name, domain: i < 2 ? "climate" : null }));
 const analytics = {
-  as_of: null, group_by: "company_id", rows_before_filter: 1,
+  as_of: null, group_by: "company_id",
   metrics: [{ metric_id: "market_value_eur", name: "Market value", unit: "EUR", aggregation: "sum", covered_weight_pct: 100 }],
   rows: [{ key: "u1", label: "Alpha Power", values: { market_value_eur: 120000000 } }],
 };

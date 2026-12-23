@@ -595,7 +595,7 @@
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 14
+    "max_sql": 13
   },
   "GET /api/taxonomies": {
     "flat": true,

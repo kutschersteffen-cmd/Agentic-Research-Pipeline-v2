@@ -11,7 +11,6 @@ const analytics: Analytics = {
     { key: "a", label: "Alpha, Power", values: { market_value_eur: 120000000, waci: 3.5 } },
     { key: "b", label: "Beta Steel", values: { market_value_eur: 50, waci: null } },
   ],
-  rows_before_filter: 2,
 };
 
 test("scatter needs two measures and over time one", () => {
