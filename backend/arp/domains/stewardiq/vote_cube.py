@@ -1,7 +1,10 @@
 """The fact file of the Voting Analytics screen and the repeat cases (spec voting-dashboards, amendment A4 and slice G).
 
 The browser computes every chart and filter from the fact file. It holds all votes once, folded to meetings and kinds of
-items: a kind is everything a chart can count by, and a meeting lists how many items of each kind it had."""
+items: a kind is everything a chart can count by, and a meeting lists how many items of each kind it had.
+
+Making both takes about 12 s for 170,000 items. So they are also stored in Postgres: a load of votes makes them at its end, and
+a restarted server only reads them."""
 
 from __future__ import annotations
 
@@ -12,15 +15,24 @@ from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Row, select
 from sqlalchemy.orm import Session
 
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import VoteMeetingFundModel
+from arp.db.session import transaction
 from arp.domains.stewardiq import vote_funds, vote_index, vote_labels, vote_stats
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_labels import Labels
+from arp.stewardship import voting_kinds
+
+# The code that makes the file: what an older version stored is made again.
+_CODE = hashlib.sha256(
+    b"".join(path.read_bytes() for path in [*sorted(Path(__file__).parent.glob("v*.py")), Path(voting_kinds.__file__)])
+).hexdigest()[:32]
 
 _issue = lru_cache(maxsize=100_000)(vote_labels.issue)
 
@@ -127,8 +139,25 @@ def _build(session: Session, stamp: str) -> ScreenData:
     return ScreenData(cube, f'"{hashlib.sha256(cube).hexdigest()[:32]}"', _repeats(rows, labels))
 
 
-_kept = vote_index.Kept(_build)
+def _stored(dsn: str, stamp: str) -> ScreenData:
+    repo, made_of = JsonDocumentRepo(dsn, "vote_screen"), f"{stamp}/{_CODE}"
+    found = repo.get("latest")
+    if found and found["made_of"] == made_of:
+        return ScreenData(found["cube"].encode(), found["etag"], found["repeats"])
+    with transaction(dsn) as session:
+        data = _build(session, stamp)
+    repo.put("latest", {
+        "made_of": made_of, "cube": data.cube.decode(), "etag": data.etag, "repeats": json.loads(json.dumps(data.repeats, default=date.isoformat)),
+    })  # fmt: skip
+    return data
 
 
-def screen_data(session: Session) -> ScreenData:
-    return _kept.get(session)
+_kept: vote_index.Kept[ScreenData] = vote_index.Kept()
+
+
+def screen_data(dsn: str) -> ScreenData:
+    """Kept in memory, else read from Postgres, else made of the stored votes and stored. Takes one connection at a time, and
+    none while it waits for another request that makes the file; else a crowd of waiting requests would use up the pool."""
+    with transaction(dsn) as session:
+        stamp = vote_index.stamp(session)
+    return _kept.get(stamp, lambda: _stored(dsn, stamp))

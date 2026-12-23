@@ -9,6 +9,7 @@ from pathlib import Path
 
 from arp.config import get_settings
 from arp.db.session import require_dsn, transaction
+from arp.domains.stewardiq import vote_cube
 from arp.domains.stewardiq.vds_load import DEFAULT_YEARS, load_vds
 
 
@@ -40,6 +41,8 @@ def main() -> None:
         pass
     except ValueError as exc:
         sys.exit(f"error: {exc}")
+    if not args.dry_run:
+        vote_cube.screen_data(require_dsn(settings))  # stored here, so nobody waits for it in the app
     print(json.dumps({**summary, "dry_run": args.dry_run}, indent=2))
 
 

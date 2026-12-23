@@ -23,6 +23,7 @@ from sqlalchemy.exc import OperationalError
 from arp.config import Settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn, transaction
+from arp.domains.stewardiq import vote_cube
 from arp.domains.stewardiq.vds_load import default_years, load_vds
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,7 @@ def load_new_vds_files(settings: Settings, now: datetime | None = None) -> dict[
             changed = True
     if changed:
         repo.put("last", state)
+        vote_cube.screen_data(require_dsn(settings))  # stored here, so nobody waits for it in the app
         return state
     return None
 
