@@ -223,6 +223,19 @@ describe("New extraction setup", () => {
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
   });
 
+  it("Check has every settings row before the settings are there, so the Start bar does not move", async () => {
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    let arrive: (v: never) => void = () => undefined;
+    vi.spyOn(api, "listArgusProfiles").mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    mount("check");
+    const cost = await screen.findByText("Cost limit");
+    expect(cost.nextSibling?.textContent).toBe("—");
+    const rows = document.querySelectorAll(".flow-check-settings > div").length;
+    arrive(PROFILES as never);
+    await waitFor(() => expect(cost.nextSibling?.textContent).toBe("25"));
+    expect(document.querySelectorAll(".flow-check-settings > div")).toHaveLength(rows);
+  });
+
   it("Save study and Save profile stand beside Start and ask for a name in the bar", async () => {
     stubSettings();
     vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({ data: path.endsWith("extraction-profiles") ? [{ name: "Strict" }] : {}, response: new Response() })) as never);

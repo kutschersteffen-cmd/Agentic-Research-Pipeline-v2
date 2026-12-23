@@ -104,13 +104,14 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
             <h2>Schema, rules and settings</h2>
             <a href={flowHref(flow.flow_id, 3)}>Change</a>
           </div>
+          {/* Every row stands from the start, with a dash until its value is there: the Start bar below must not move. */}
           <dl className="flow-check-settings">
-            <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : "Not chosen yet"}</dd></div>
-            {schema && <div><dt>Fields</dt><dd>{schema.fields?.length ?? 0}</dd></div>}
-            {schema && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
+            <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : choice ? "—" : "Not chosen yet"}</dd></div>
+            {choice && <div><dt>Fields</dt><dd>{schema ? schema.fields?.length ?? 0 : "—"}</dd></div>}
+            {choice && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
             <div><dt>Settings template</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
             <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
-            {settings && SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settingText(row, settings[row.key], appSettings)}</dd></div>)}
+            {SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settings ? settingText(row, settings[row.key], appSettings) : "—"}</dd></div>)}
           </dl>
         </div>
       </div>
