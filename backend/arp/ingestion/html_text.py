@@ -2,7 +2,14 @@ from __future__ import annotations
 
 import re
 
+from arp.ingestion.esef import RAISED_STYLE, parse_ixbrl
+
 _IXBRL_NS = "http://www.xbrl.org/2013/inlineXBRL"
+_GAP = "\ufffc"  # stands for two spaces until the text is extracted: trafilatura keeps one space and drops private characters
+_INLINE = r"(?:\s|&(?:nbsp|thinsp|#160|#xa0|#8201|#x2009);|<!--[^<>]*-->|</?(?:span|font|a|b|i|u|em|strong|small)\b[^<>]*>)*"
+# A digit, then a raised digit (footnote mark), and the other way round.
+_BEFORE_MARK = re.compile(rf"(\d)({_INLINE}<(?:sup\b|\w+\b[^<>]*(?:{RAISED_STYLE}))[^<>]*>{_INLINE})(?=\d)", re.I)
+_AFTER_MARK = re.compile(rf"(\d{_INLINE}</sup>)(?={_INLINE}\d)", re.I)
 
 
 def extract_html_text(raw_html: str) -> str:
@@ -24,20 +31,19 @@ def extract_html_text(raw_html: str) -> str:
         # trafilatura drops the text of tags it doesn't know, so every ix:nonFraction figure in a table cell is lost.
         from lxml import etree
 
-        from arp.ingestion.esef import parse_ixbrl
-
         try:
             return parse_ixbrl(re.sub(r"^﻿?\s*<\?xml[^>]*\?>", "", raw_html).encode())[0]
         except (etree.XMLSyntaxError, ValueError):
             pass  # not well-formed XML or an unreadable fact: today's path below
     import trafilatura
 
-    extracted = trafilatura.extract(raw_html, favor_recall=True)
+    raw_html = _AFTER_MARK.sub(rf"\1{_GAP}", _BEFORE_MARK.sub(rf"\1{_GAP}\2", raw_html))
+    extracted = (trafilatura.extract(raw_html, favor_recall=True) or "").replace(_GAP, "  ")
     if extracted and len(extracted) >= _TRUSTED_EXTRACT_CHARS:
         return extracted
     from bs4 import BeautifulSoup
 
-    full = BeautifulSoup(raw_html, "lxml").get_text("\n")
+    full = BeautifulSoup(raw_html, "lxml").get_text("\n").replace(_GAP, "  ")
     full_words = len(full.split())
     if extracted and not (full_words >= _LARGE_DOC_WORDS and len(extracted.split()) < _MIN_KEPT_SHARE * full_words):
         return extracted

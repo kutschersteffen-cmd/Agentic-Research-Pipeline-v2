@@ -56,7 +56,6 @@ class DraftStarted(BaseModel):
 class DescriptionDraft(BaseModel):
     name: str
     text: str = Field(description="What the person wants to know from the reports; at most 4,000 characters.")
-    framework_id: str | None = None
 
 
 class DraftRow(BaseModel):
@@ -66,7 +65,6 @@ class DraftRow(BaseModel):
     status: Literal["running", "done", "failed"]
     message: str | None
     created_at: str
-    framework_id: str | None
 
 
 class DraftList(BaseModel):
@@ -107,7 +105,6 @@ class Draft(BaseModel):
     text: str | None = Field(default=None, description="The description it was drafted from.")
     kind: str
     focus: str | None
-    framework_id: str | None
     report: DraftReport | None
     schema_: DataPointSchema | None = Field(default=None, alias="schema")  # `schema` is a BaseModel attribute
 
@@ -165,7 +162,7 @@ def refuse_taken_id(settings: Settings, schema_id: str) -> None:
         raise HTTPException(409, f"A schema with id {schema_id} exists. Choose another name.")
 
 
-def _start(data: bytes, file_name: str, name: str, kind: str, focus: str | None, framework_id: str | None,
+def _start(data: bytes, file_name: str, name: str, kind: str, focus: str | None,
            settings: Settings, run_store: RunStore, principal: Principal) -> dict:
     """The checks of a new draft, in the order the spec gives them, then the stored file, draft and run. Blocking."""
     suffix = Path(file_name).suffix.lower()
@@ -182,7 +179,7 @@ def _start(data: bytes, file_name: str, name: str, kind: str, focus: str | None,
         raise HTTPException(422, f"This PDF has {pages} pages; the limit is {MAX_PAGES}. Split it or use Focus.")
     return start_draft(settings, run_store, started_by=(principal.user_id, principal.name), record={
         "name": name.strip(), "schema_id": schema_id, "kind": kind, "focus": focus or None, "author": principal.user_id,
-        "framework_id": framework_id or None, "document": store_document(settings, data, file_name, pages),
+        "document": store_document(settings, data, file_name, pages),
     })
 
 
@@ -196,7 +193,7 @@ def _start_from_text(body: DescriptionDraft, settings: Settings, run_store: RunS
     refuse_taken_id(settings, schema_id)
     return start_draft(settings, run_store, started_by=(principal.user_id, principal.name), record={
         "name": body.name.strip(), "schema_id": schema_id, "kind": "description", "focus": None, "author": principal.user_id,
-        "framework_id": body.framework_id or None, "document": None, "text": body.text,
+        "document": None, "text": body.text,
     })
 
 
@@ -215,7 +212,6 @@ async def draft_from_document(
     name: str = Form(""),
     kind: str = Form(""),
     focus: str | None = Form(None),
-    framework_id: str | None = Form(None),
     settings: Settings = Depends(settings_dep),
     run_store: RunStore = Depends(get_run_store),
     principal: Principal = Depends(require_role("analyst")),
@@ -223,7 +219,7 @@ async def draft_from_document(
     """Stores the file and starts drafting a schema from it; the draft is read at /schema-drafts/{draft_id}."""
     data = await read_capped(file, settings)
     record = await asyncio.to_thread(
-        _start, data, file.filename or "document", name, kind, focus, framework_id, settings, run_store, principal)
+        _start, data, file.filename or "document", name, kind, focus, settings, run_store, principal)
     return await _enqueue(record, settings, run_store)
 
 

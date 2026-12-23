@@ -43,7 +43,8 @@ which holds the title only, so "Recent questions" and "New question" sit in the 
 
 ## Superseded rows
 
-- `research-desk-wave1`: AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-44, AC-47, AC-49, AC-60 (slice 2).
+- `research-desk-wave1`: AC-36 to AC-47, AC-49, AC-59, AC-60 (slice 2). The panel now belongs to a company, not to a
+  citation chip; a missing question reads `This question was not found.`
 - `desk-uploads-ledger` rows that drop files on the start page or read the chat's upload list (slice 2).
 - The Desk 10-K risk rows: at most 18 risks in all (AC-8) becomes at most 3 per company, without a total. With a
   total the seventh company's risks were left out without a word.

@@ -77,7 +77,7 @@ function Meetings({ cuuid }: { cuuid: string }) {
         <>
           <Table head={["Item", "Resolution", "Mgmt", "House rec"]}
             rows={detail.data.items.map((i) => [i.item_number ?? "—", i.description ?? "—", i.management_recommendation ?? "—", <Direction key={i.item_id} item={i} />])} />
-          <p><a href={`#/proxybeacon?meeting=${encodeURIComponent(open.meeting_id)}`}>Open in ProxyBeacon</a></p>
+          <p><a href={`#/proxybeacon?meeting=${encodeURIComponent(open.meeting_id)}`}>Open in Proxy Desk</a></p>
         </>
       )}
     </Section>

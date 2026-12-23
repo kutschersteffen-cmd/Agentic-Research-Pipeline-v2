@@ -65,7 +65,8 @@ def unverified_numbers(narrative: str, payload: Any) -> list[float]:
     A number written with fewer than 2 decimals ("11.8") passes when a payload number rounds to it ("11.765")."""
     known = _payload_numbers(payload)
     fractions = _payload_numbers(payload, digits=4)
-    known_one_decimal = {round(v, 1) for v in known}
+    # rounded from the value itself too: 17.652 is 17.7, but its two decimals (17.65) round to 17.6
+    known_one_decimal = {round(v, 1) for v in known} | _payload_numbers(payload, digits=1)
     text = _LIST_NUMBER.sub(" ", _ISO_DATE.sub(" ", _UUID.sub(" ", narrative or "")))
     out = []
     for match in _NUMBER.finditer(text):

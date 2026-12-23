@@ -81,3 +81,22 @@ async def test_a_report_with_the_word_goes_to_the_model(pg, fake_llm):
 
     assert match.evidence_status == "selected"
     assert len(llm.prompts) == 3
+
+
+async def test_the_model_sees_the_passage_that_names_the_activity(pg, fake_llm):
+    words = ["electrolyser", "hydrogen production", "water splitting plant", "stack cell", "proton exchange membrane", "solid oxide",
+             "alkaline bath", "high temperature", "bipolar plate"]
+    activity = ActivityDefinition(name="Electrolysers", in_scope_description="Makes electrolysers.", out_of_scope_description="", seed_keywords=words)
+    # Four pages hold every single word of the phrases and would take all four places; one page names the activity.
+    crowd = [f"{_ENGLISH * 6}{' and '.join(words[1:])}."] * 4
+    doc = _doc("\n\n".join([*crowd, *[_ENGLISH * 7] * 30, f"{_ENGLISH * 6}We intend to stop new commercial activity in the electrolyzer space."]))
+    opinion = AgentOpinion(stance="s", rationale="r", citations=[], exposure_estimate=ExposureEstimate.NONE)
+    llm = fake_llm({"AgentOpinion": [opinion, opinion], "AdjudicatorOutput": [AdjudicatorOutput(
+        verdict=MatchVerdict.EXCLUDE, exposure_estimate=ExposureEstimate.NONE, confidence=0.9, adjudicator_rationale="ok", citations=[])]})
+
+    match, _ = await match_company_activity(
+        CompanyRef(company_id="c1", name="Acme"), activity, documents=[doc], documents_by_id={doc.doc_id: doc}, llm=llm,
+        settings=Settings(anthropic_api_key="unused", evidence_profile="fulltext", evidence_max_chunks=4))
+
+    assert "electrolyzer space" in llm.prompts[0]
+    assert len(match.evidence) == 4

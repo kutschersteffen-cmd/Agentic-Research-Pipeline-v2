@@ -14,7 +14,7 @@ class Observed(BaseModel):
 
 class Grade(Observed):
     label: str
-    provenance: Literal["live_ratified", "observed", "simulated"]
+    provenance: Literal["observed", "simulated"]
 
 
 class CommitmentFlag(BaseModel):

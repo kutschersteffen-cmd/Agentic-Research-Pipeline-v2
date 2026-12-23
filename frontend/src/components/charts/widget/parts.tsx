@@ -1,10 +1,12 @@
 import { sum, turned, withOther, type FigureRow } from "./figure";
 import { Box, Label, Legend, RowMarks, Svg, Value, labelWidth, partArea, partColor, seriesColor, type Drawing } from "./marks";
-import { cut, percent, textWidth } from "./text";
+import { cut, percent, textWidth, twoLines } from "./text";
 
 /** Charts of parts of a whole: donut, waffle and 100 % stacked. The treemap has its own module. */
 
-type Share = { key: string; label: string; value: number; tip: string };
+type Share = { key: string; label: string; value: number; tip: string; color: string };
+
+const rowColor = (row: FigureRow, i: number) => partColor(row.color ?? i);
 
 /** The parts of one whole as slices of a ring, clockwise from the top. */
 function Ring({ shares, radius, total }: { shares: Share[]; radius: number; total: string }) {
@@ -16,12 +18,12 @@ function Ring({ shares, radius, total }: { shares: Share[]; radius: number; tota
   let start = 0;
   return (
     <>
-      {shares.map((s, i) => {
+      {shares.map((s) => {
         const length = (s.value / whole) * around;
         const offset = -start;
         start += length;
         return s.value > 0 && (
-          <circle key={s.key} cx={radius} cy={radius} r={middle} fill="none" stroke={partColor(i)} strokeWidth={thickness} data-tip={s.tip}
+          <circle key={s.key} cx={radius} cy={radius} r={middle} fill="none" stroke={s.color} strokeWidth={thickness} data-tip={s.tip}
             strokeDasharray={`${Math.max(length - gap, 0.5)} ${around}`} strokeDashoffset={offset} transform={`rotate(-90 ${radius} ${radius})`} />
         );
       })}
@@ -45,7 +47,7 @@ function Squares({ shares, radius }: { shares: Share[]; radius: number }) {
   const counts = squares(shares.map((s) => s.value));
   const cells = counts.flatMap((count, part) => Array.from({ length: count }, () => part));
   return cells.map((part, i) => (
-    <Box key={i} x={(i % 10) * step} y={Math.floor(i / 10) * step} width={step - 3} height={step - 3} fill={partColor(part)} tip={`${shares[part].label}\n${counts[part]} of 100`} />
+    <Box key={i} x={(i % 10) * step} y={Math.floor(i / 10) * step} width={step - 3} height={step - 3} fill={shares[part].color} tip={`${shares[part].label}\n${counts[part]} of 100`} />
   ));
 }
 
@@ -64,7 +66,7 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
     return `${r.label}${many ? `, ${series[j].name}` : ""}\n${format(value)}${share ? "" : ` · ${percent(value, totals[j])}`}`;
   };
   const pictures = series.map((s, j) => {
-    const shares = rows.map((r) => ({ key: r.key, label: r.label, value: r.values[j] ?? 0, tip: tip(r, j) }));
+    const shares = rows.map((r, i) => ({ key: r.key, label: r.label, value: r.values[j] ?? 0, tip: tip(r, j), color: rowColor(r, i) }));
     return (
       <g key={j}>
         {many && <Box x={j * step} y={1} width={11} height={11} fill={seriesColor(figure, j)} tip={s.name} />}
@@ -82,22 +84,24 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
     return (
       <>
         <Svg title={title} width={Math.min(width, drawn)} height={height}>{pictures}</Svg>
-        <Legend names={rows.map((r) => `${r.label} ${series.map((_, j) => shareOf(r, j)).join(" | ")}`)} color={partColor} />
+        <Legend names={rows.map((r) => `${r.label} ${series.map((_, j) => shareOf(r, j)).join(" | ")}`)} color={(i) => rowColor(rows[i], i)} />
       </>
     );
   }
   const column = many ? 64 : 68;
+  const room = width - listLeft - 26 - series.length * column;
+  const line = rows.some((r) => twoLines(r.label, room).length > 1) ? 38 : 30;
   const columnEnd = (j: number) => width - (series.length - 1 - j) * column;
   return (
-    <Svg title={title} width={width} height={Math.max(height, rows.length * 30 + (many ? 24 : 6))}>
+    <Svg title={title} width={width} height={Math.max(height, rows.length * line + (many ? 24 : 6))}>
       {pictures}
       {many && series.map((s, j) => <Box key={j} x={columnEnd(j) - 11} y={1} width={11} height={11} fill={seriesColor(figure, j)} tip={s.name} />)}
       {rows.map((r, i) => {
-        const y = (many ? 36 : 16) + i * 30;
+        const y = (many ? 36 : 16) + i * line;
         return (
           <g key={r.key}>
-            <Box x={listLeft} y={y - 6} width={12} height={12} fill={partColor(i)} tip={r.label} />
-            <Label x={listLeft + 22} y={y} text={r.label} max={width - listLeft - 26 - series.length * column} />
+            <Box x={listLeft} y={y - 6} width={12} height={12} fill={rowColor(r, i)} tip={r.label} />
+            <Label x={listLeft + 22} y={y} text={r.label} max={room} />
             {series.map((_, j) => <Value key={j} x={columnEnd(j)} y={y + 5} anchor="end">{shareOf(r, j)}</Value>)}
           </g>
         );
@@ -110,10 +114,10 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
 export function Stacked({ figure, width, values }: Drawing) {
   const { rows, series } = figure.compared ? turned({ ...figure, rows: withOther(figure.rows) }) : { ...figure, rows: figure.rows.slice(0, 15) };
   const rowHeight = figure.compared ? 52 : 34;
-  const left = labelWidth(width);
+  const left = labelWidth(width, rows.map((r) => r.label));
   return (
     <>
-      <Legend names={series.map((s) => s.name)} color={partArea} />
+      <Legend names={series.map((s) => s.name)} color={(j) => partArea(series[j].color)} />
       <Svg title={figure.title} width={width} height={rows.length * rowHeight}>
         {rows.map((row, i) => {
           const whole = sum(row.values) || 1;
@@ -129,7 +133,7 @@ export function Stacked({ figure, width, values }: Drawing) {
                 const share = `${Math.round((100 * v) / whole)}%`;
                 return (
                   <g key={j}>
-                    <Box x={x} y={i * rowHeight + 5} width={length - 2} height={rowHeight - 10} fill={partArea(j)} tip={`${row.label}, ${series[j].name}\n${figure.format(v)} · ${percent(v, whole)}`} />
+                    <Box x={x} y={i * rowHeight + 5} width={length - 2} height={rowHeight - 10} fill={partArea(series[j].color)} tip={`${row.label}, ${series[j].name}\n${figure.format(v)} · ${percent(v, whole)}`} />
                     {values && length > textWidth(share) + 14 && <text className="wg-on-color" x={x + length / 2} y={(i + 0.5) * rowHeight + 5} textAnchor="middle">{share}</text>}
                   </g>
                 );

@@ -1,0 +1,50 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../../api/client";
+import { announce } from "../../../lib/announce";
+import { previousMonth } from "../../../lib/holdings";
+import { monthlyRunQuery } from "./queries";
+
+/** What a month's run needs, whether it is there, and the button that starts the run by hand. */
+export function MonthlyRun() {
+  const [month, setMonth] = useState(() => previousMonth(new Date()));
+  const query = monthlyRunQuery(month);
+  const { data: status, error } = useQuery(query);
+  const queryClient = useQueryClient();
+  const run = useMutation({
+    mutationFn: async () => {
+      const result = await api.runMonth(month);
+      return result.status === "ran" ? `Month ${month} ran: ${result.alerts} new alerts, ${result.triggers} triggers` : `Month ${month} is blocked`;
+    },
+    onSuccess: announce,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: query.queryKey }),
+  });
+  const failure = run.error ?? error;
+  return (
+    <section>
+      <h2>Monthly run</h2>
+      <div className="pf-filters">
+        <label className="pf-field">Month<input type="month" value={month} onChange={(e) => { setMonth(e.target.value); run.reset(); }} /></label>
+        <button type="button" onClick={() => run.mutate()} disabled={run.isPending || !month}>{run.isPending ? "Running…" : "Run now"}</button>
+      </div>
+      {failure && <p className="error-text" role="alert">{failure.message}</p>}
+      {run.data && <p role="status">{run.data}</p>}
+      {status && (
+        <>
+          <div className="table-wrap pf-scroll">
+            <table className="data-table pf-table">
+              <thead><tr><th>Load</th><th>Status</th></tr></thead>
+              <tbody>
+                {Object.entries(status.holdings).map(([portfolioId, state]) => <tr key={portfolioId}><td>Holdings {portfolioId}</td><td>{state}</td></tr>)}
+                <tr><td>ESG ({status.esg.provider})</td><td>{status.esg.status}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          {status.blocked_reasons.length > 0
+            ? <ul>{status.blocked_reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            : <p className="muted">All loads are ok: the month can run.</p>}
+        </>
+      )}
+    </section>
+  );
+}

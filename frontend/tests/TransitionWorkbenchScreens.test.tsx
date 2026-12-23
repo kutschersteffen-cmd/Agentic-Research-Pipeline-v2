@@ -55,13 +55,6 @@ const DETAIL = {
   companies: [{ issuer_ref: "iss_volt", company: "Volt Power AG" }, { issuer_ref: "iss_steel", company: "Nordstahl AG" }],
 };
 
-const FW_DETAIL = {
-  issuer_ref: "iss_volt", company: "Volt Power AG", sector: "Power & Utilities", region: "European Union", credibility: null, credibility_tier: null,
-  feasibility: null, feasibility_tier: null, blocked_share_pct: null, final_score: null, capped: false, grade: null, stewardiq_grade: null,
-  conclusion: "Not placed", provisional: false, pillars: { regulation: null, technology: null, demand: null, economics: null, any_pillar: null },
-  components: [], rules: [], actions: [],
-};
-
 let role = "analyst";
 let cell: Record<string, unknown>;
 let pathway: Record<string, unknown>;
@@ -106,7 +99,6 @@ beforeEach(() => {
     }
     if (u.endsWith("/research/draft-benchmark")) return json({ value: {}, ungrounded: ["low_carbon_capex_pct"], proposal: null });
     if (u.includes("/research/documents/")) return new Response(new Blob(["%PDF-1.4"], { type: "application/pdf" }), { status: 200 });
-    if (u.includes("/api/design-studio/frameworks/") && u.includes("/companies/")) return json(FW_DETAIL);
     if (u.endsWith("/analysis")) return json({ tiles: { in_scope: analysisRows.length, avg_walk_pct: analysisRows.length ? 40 : null, avg_talk_pct: 60, redline_breaches: 1, avg_coverage_pct: 70 }, sectors: ["Power & Utilities", "Steel"], companies: analysisRows });
     if (u.endsWith("/detail")) return u.includes("missing") ? json({ detail: "no inputs for company missing" }, 404) : json(DETAIL);
     if (u.includes("/barriers/cells/") && u.endsWith("/ratify")) {

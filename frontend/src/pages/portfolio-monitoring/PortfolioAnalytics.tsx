@@ -8,9 +8,8 @@ import {
   csvName, downloadCsv, GROUPS, MAX_MEASURES, measureProblem, metricSections, seriesCsv, SHOWS, tableCsv,
   type Analytics, type AnalyticsView, type GroupBy, type Show,
 } from "../../lib/portfolioAnalytics";
-import { screenRulesApi } from "../../lib/screenRules";
 import { AnalyticsOutput } from "./AnalyticsOutput";
-import { NameDialog, RuleFilter, SendBar, type Destination } from "./AnalyticsSend";
+import { NameDialog, SendBar, type Destination } from "./AnalyticsSend";
 
 const NO_ACCESS = "Portfolio figures need holdings access. Ask an admin for the holdings_reader grant.";
 const SERIES_MONTHS = 6;
@@ -66,8 +65,6 @@ export function PortfolioAnalytics({ onSendUniverse }: { onSendUniverse?: (to: D
   const [groupBy, setGroupBy] = useState<GroupBy>("company_id");
   const [show, setShow] = useState<Show>("table");
   const [saving, setSaving] = useState(false);
-  const [ruleIds, setRuleIds] = useState<string[]>([]);
-  const [match, setMatch] = useState<"any" | "all">("any");
   const opened = useRef(false);
 
   function open(v: AnalyticsView) {
@@ -83,18 +80,15 @@ export function PortfolioAnalytics({ onSendUniverse }: { onSendUniverse?: (to: D
     }
   }, [views.data]);
 
-  const rules = useQuery({ queryKey: ["screen-rules"], queryFn: screenRulesApi.list });
-  const ratified = (rules.data ?? []).filter((r) => r.status === "ratified");
   const portfolioIds = selectedPortfolioIds.length ? [...new Set(selectedPortfolioIds)] : null;
   const byCompany = groupBy === "company_id" && show !== "series";
-  const activeRules = byCompany ? ruleIds : [];
   const problem = measureProblem(show, measures.length);
   const ready = opened.current && !problem && measures.length > 0;
   const table = useQuery({
-    queryKey: ["analytics", portfolioIds, measures, groupBy, effectiveAsOf ?? null, activeRules, match],
+    queryKey: ["analytics", portfolioIds, measures, groupBy, effectiveAsOf ?? null],
     enabled: ready && show !== "series",
     retry: false,
-    queryFn: () => figures(typedApi.POST("/api/design-studio/analytics", { body: { portfolio_ids: portfolioIds, metric_ids: measures, group_by: groupBy, as_of: effectiveAsOf ?? null, rule_ids: activeRules, match } })),
+    queryFn: () => figures(typedApi.POST("/api/design-studio/analytics", { body: { portfolio_ids: portfolioIds, metric_ids: measures, group_by: groupBy, as_of: effectiveAsOf ?? null } })),
   });
   const series = useQuery({
     queryKey: ["analytics-series", portfolioIds, measures[0]],
@@ -120,7 +114,6 @@ export function PortfolioAnalytics({ onSendUniverse }: { onSendUniverse?: (to: D
 
   const current = views.data?.find((v) => v.view_id === viewId);
   const toggle = (id: string) => setMeasures((ms) => (ms.includes(id) ? ms.filter((m) => m !== id) : [...ms, id]));
-  const toggleRule = (id: string) => setRuleIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   const pane = portfolios.find((p) => p.portfolio_id === selectedPortfolioIds[0])?.name ?? "All portfolios";
   const exportCsv = () => downloadCsv(show === "series" ? seriesCsv(series.data!) : tableCsv(table.data as Analytics), csvName(effectiveAsOf));
   const noAccess = active.error instanceof NoHoldingsAccess;
@@ -151,7 +144,6 @@ export function PortfolioAnalytics({ onSendUniverse }: { onSendUniverse?: (to: D
         <button type="button" onClick={exportCsv} disabled={!active.data}>Export CSV</button>
         {current?.author && current.author === me?.user_id && <button type="button" onClick={() => deleted.mutate(current.view_id)}>Delete view</button>}
       </div>
-      {byCompany && <RuleFilter rules={ratified} pressed={ruleIds} onToggle={toggleRule} match={match} onMatch={setMatch} />}
       <MeasurePicker ids={measures} onToggle={toggle} />
       <div aria-live="polite">
         {problem && <p className="muted">{problem}</p>}
@@ -161,10 +153,10 @@ export function PortfolioAnalytics({ onSendUniverse }: { onSendUniverse?: (to: D
         {active.isError && !noAccess && <p className="error-text" role="alert">The figures could not be loaded: {errorDetail(active.error)}</p>}
         {deleted.isError && <p className="error-text" role="alert">{errorDetail(deleted.error)}</p>}
       </div>
-      {!problem && active.data && <AnalyticsOutput show={show} analytics={table.data} series={series.data} ruleNames={activeRules.length ? Object.fromEntries(ratified.map((r) => [r.rule_id, r.name])) : undefined} />}
+      {!problem && active.data && <AnalyticsOutput show={show} analytics={table.data} series={series.data} />}
       {byCompany && table.data && (
-        <SendBar rows={table.data.rows} filtering={activeRules.length > 0} defaultName={`${pane} ${effectiveAsOf ?? "latest"}`} onSendUniverse={onSendUniverse}
-          scopeKey={JSON.stringify([activeRules, match, portfolioIds, effectiveAsOf, groupBy])} />
+        <SendBar rows={table.data.rows} defaultName={`${pane} ${effectiveAsOf ?? "latest"}`} onSendUniverse={onSendUniverse}
+          scopeKey={JSON.stringify([portfolioIds, effectiveAsOf, groupBy])} />
       )}
       {saving && <NameDialog title="Save view" submit="Save" onClose={() => setSaving(false)} onSave={async (name) => { await saved.mutateAsync(name); }} />}
     </section>

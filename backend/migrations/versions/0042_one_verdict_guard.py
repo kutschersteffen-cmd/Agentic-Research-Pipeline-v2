@@ -6,9 +6,9 @@ that is a live framework with a component without metrics whose id is a converti
 ratified scorecard, or a rating whose latest ratified version is still in the old format and can be converted. Stored
 grades (handoffs, saved assessments) stay as they are, read only; an old-format rating answers 410 until it is converted
 on the previous release (`arp db verdict-migrate --apply`, a second person ratifies the drafts). What `verdict-migrate`
-cannot convert is not listed: the same rules are read here. `framework_metrics.data_types` and `ratings._checked2`
-(imported inside the functions) are load-bearing for this revision: they read through their own session on the settings
-DSN, so a change to either changes this warning. The downgrade does nothing.
+cannot convert is not listed: the same rules are read here. `overlays.indicators`, `ratings.field_types` and
+`ratings._checked2` (imported inside the functions) are load-bearing for this revision: they read through their own session on the settings
+DSN, so a change to one of them changes this warning. The downgrade does nothing.
 
 Revision ID: 0042_one_verdict_guard
 Revises: 0041_argus_default_kinds
@@ -57,15 +57,23 @@ def _metrics(indicators: list[dict], known: dict[str, str] | None, taken: set[st
     return metrics
 
 
+def _data_types(project_id: str) -> dict[str, str]:
+    """field id -> data type of every field a metric could read: a live field of the field registry, or a bundled or
+    ratified indicator of the project (an id in both is one field, the registry's type wins)."""
+    from arp.domains.transition.overlays import indicators
+    from arp.domains.transition.ratings import field_types
+
+    known = {i["id"]: i.get("data_type") or "boolean" for i in indicators(project_id) if i["status"] in ("bundled", "ratified")}
+    return {**known, **field_types()}
+
+
 def _convertible_groups(conn, project_id: str, taken: set[str]) -> set[str]:
     """Ids of the groups of the project's latest ratified scorecard that migrate turns into at least one metric."""
-    from arp.domains.transition.framework_metrics import data_types
-
     found = _latest_ratified(conn, project_id)
     if not found or found[2] == 2:
         return set()
     groups, rules, _ = found
-    known = data_types(project_id)
+    known = _data_types(project_id)
     return {g["id"] for g in groups
             if g.get("normalisation", "pct_of_max") == "pct_of_max" and _metrics(rules.get(g["id"], []), known, taken)}
 

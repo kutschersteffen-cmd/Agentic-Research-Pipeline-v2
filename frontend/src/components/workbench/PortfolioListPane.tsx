@@ -1,55 +1,42 @@
 import { useQuery } from "@tanstack/react-query";
-import { screenMeta } from "../../lib/workbenchGuidance";
-import { groupsQuery, portfoliosQuery } from "../../pages/portfolios/portfolioQueries";
-import { savedGroups } from "../../pages/portfolios/portfolioRows";
+import { lastPortfolio } from "../../features/data_hub/portfolios/lastPortfolio";
+import { portfoliosQuery, summaryQuery } from "../../features/data_hub/portfolios/queries";
 
-/** The list pane of Portfolios (spec research-workbench, slice 4): all portfolios, then the saved groups. `onPick` runs when a link is
- * followed (a phone then shows the page, not the list). */
-export function PortfolioListPane({ hash, search, onPick }: { hash: string; search: string; onPick: () => void }) {
-  const total = useQuery(portfoliosQuery).data?.length;
-  const groups = savedGroups(useQuery(groupsQuery).data ?? []);
-  const open = new URLSearchParams(search).get("group");
-  const root = hash === "#/portfolios"; // else a portfolio's page: "All portfolios" is where it sits
-  const alertsActive = hash === "#/portfolio-monitoring/monitoring";
-  const allCurrent = !open && !alertsActive;
-  const allMeta = screenMeta("#/portfolios");
-  const alertsMeta = screenMeta("#/portfolio-monitoring/monitoring");
+const ALERTS = "#/portfolio-monitoring/monitoring";
+/** The pages of the list and of Load holdings; every other address of the area shows one portfolio's figures, or the alerts. */
+const LIST_PAGES = ["#/portfolios", "#/portfolios/load"];
+
+/** The left pane of Portfolios (spec portfolios-workspace, decision 1): its three pages. `onPick` runs when a link is followed
+ * (a phone then shows the page, not the pane). */
+export function PortfolioListPane({ hash, onPick }: { hash: string; onPick: () => void }) {
+  const portfolios = useQuery(portfoliosQuery).data;
+  const known = (id: string | null) => portfolios?.find((p) => p.portfolio_id === id)?.portfolio_id;
+  const last = known(lastPortfolio());
+  const largest = useQuery({ ...summaryQuery, enabled: portfolios !== undefined && !last }).data?.[0]?.portfolio_id;
+  const portfolio = last ?? largest ?? portfolios?.[0]?.portfolio_id;
+  const inList = LIST_PAGES.includes(hash);
+  const pages = [
+    { label: "Portfolios", href: "#/portfolios", note: portfolios ? `${portfolios.length} portfolios` : "\u00a0", current: inList },
+    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}` : "#/portfolios", note: "holdings · ESG · emissions", current: !inList && hash !== ALERTS },
+    { label: "Alerts & Rules", href: ALERTS, note: "thresholds", current: hash === ALERTS },
+  ];
   return (
     <aside className="wb-list" aria-label="Portfolios" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
         <h2>Portfolios</h2>
         <ul>
-          <li>
-            <div className="wb-proc-step" data-active={allCurrent ? "true" : undefined}>
-              <span className="wb-proc-dot" data-state={allCurrent ? "active" : "idle"} aria-hidden="true" />
-              <div className="wb-proc-main">
-                <a className="wb-proc-link" href="#/portfolios" aria-current={allCurrent ? (root ? "page" : "true") : undefined}>All portfolios{total === undefined ? "" : ` · ${total}`}</a>
-                {allMeta && <span className="wb-proc-meta">{allMeta}</span>}
+          {pages.map(({ label, href, note, current }) => (
+            <li key={label}>
+              <div className="wb-proc-step" data-active={current ? "true" : undefined}>
+                <span className="wb-proc-dot" data-state={current ? "active" : "idle"} aria-hidden="true" />
+                <div className="wb-proc-main">
+                  <a className="wb-proc-link" href={href} aria-current={current ? (href === hash ? "page" : "true") : undefined}>{label}</a>
+                  <span className="wb-proc-meta">{note}</span>
+                </div>
               </div>
-            </div>
-          </li>
-          <li>
-            <div className="wb-proc-step" data-active={alertsActive ? "true" : undefined}>
-              <span className="wb-proc-dot" data-state={alertsActive ? "active" : "idle"} aria-hidden="true" />
-              <div className="wb-proc-main">
-                <a className="wb-proc-link" href="#/portfolio-monitoring/monitoring" aria-current={alertsActive ? "page" : undefined}>Alerts &amp; Rules</a>
-                {alertsMeta && <span className="wb-proc-meta">{alertsMeta}</span>}
-              </div>
-            </div>
-          </li>
+            </li>
+          ))}
         </ul>
-        {groups.length > 0 && (
-          <>
-            <h3>Saved groups</h3>
-            <ul>
-              {groups.map((g) => (
-                <li key={g.group_id}>
-                  <a href={`#/portfolios?group=${encodeURIComponent(g.group_id!)}`} aria-current={root && open === g.group_id ? "page" : undefined}>{g.name}</a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </div>
     </aside>
   );
