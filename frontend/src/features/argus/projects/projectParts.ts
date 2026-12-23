@@ -3,6 +3,7 @@ import type { Project, ProjectSummary } from "../../../types";
 import { EsgOverview } from "./esg/EsgOverview";
 import { AddedResults, EsgResults } from "./esg/EsgResults";
 import { PriorYearsPart } from "./esg/PriorYearsPart";
+import { greenBonds } from "./green-bonds";
 import { ProxyCorrections } from "./proxy/ProxyCorrections";
 import { ProxyOverview } from "./proxy/ProxyOverview";
 import { ProxyResults } from "./proxy/ProxyResults";
@@ -38,6 +39,7 @@ const PROJECT_PARTS: Record<string, ProjectParts> = {
     setup: [{ title: "Themes", what: "What Results shows per company", Part: ThemesSetup }],
   },
   esg: { setup: [{ title: "Comparison", what: "What Results compares with", Part: PriorYearsPart }], Overview: EsgOverview, Results: EsgResults },
+  "green-bonds": greenBonds,
   "proxy-usa": {
     setup: [
       { title: "Guidelines", what: "Which policy gives the recommendation", Part: GuidelinesPart },
