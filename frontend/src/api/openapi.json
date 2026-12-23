@@ -11043,6 +11043,22 @@
     "title": "CommitmentFlag",
     "type": "object"
    },
+   "CompaniesWithoutEsg": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyWithoutEsg"
+      },
+      "title": "Companies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies"
+    ],
+    "title": "CompaniesWithoutEsg",
+    "type": "object"
+   },
    "CompanyActivity": {
     "properties": {
      "activity": {
@@ -12926,6 +12942,49 @@
      "holders_available"
     ],
     "title": "CompanySummary",
+    "type": "object"
+   },
+   "CompanyWithoutEsg": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolios": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "portfolios",
+     "weight_pct",
+     "simulated"
+    ],
+    "title": "CompanyWithoutEsg",
     "type": "object"
    },
    "CompareRequest": {
@@ -73477,6 +73536,42 @@
     ]
    }
   },
+  "/api/data-hub/points/no_esg/companies": {
+   "get": {
+    "description": "The companies of the point `no_esg`, the largest weight first.",
+    "operationId": "list_companies_without_esg_api_data_hub_points_no_esg_companies_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompaniesWithoutEsg"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Companies Without Esg",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/no_esg/companies.csv": {
+   "get": {
+    "operationId": "export_companies_without_esg_api_data_hub_points_no_esg_companies_csv_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Export Companies Without Esg",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
   "/api/data-hub/points/reopen": {
    "post": {
     "operationId": "reopen_point_api_data_hub_points_reopen_post",
@@ -73542,7 +73637,7 @@
   },
   "/api/data-hub/states": {
    "get": {
-    "description": "The released states, newest first.",
+    "description": "The released states: the one in use, then the earlier ones, the newest first.",
     "operationId": "list_states_api_data_hub_states_get",
     "responses": {
      "200": {

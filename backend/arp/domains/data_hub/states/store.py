@@ -1,0 +1,281 @@
+"""The stored states and loads of the Data Hub (spec `data-hub`, decisions 6 to 8). A state is one document, a load is one
+document with its checked rows. A step on a state runs inside `changing`, which lets one through at a time."""
+
+from __future__ import annotations
+
+import calendar
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date
+from typing import Any, Literal
+from uuid import uuid4
+
+from pydantic import BaseModel
+from sqlalchemy import Connection, text
+from sqlalchemy.orm import Session
+
+from arp.core.auth import Principal
+from arp.core.errors import ClientInputError
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import transaction
+from arp.domains.data_hub.states import views
+from arp.schemas.common import now_iso
+
+STATES, LOADS, BETWEEN = "data_hub_states", "data_hub_loads", "data_hub_accepted"
+START = "start"  # the data stored before the first release, no document
+SENT = ("waiting", "scheduled", "applying", "failed")  # one of these at most, next to one collecting and one in use
+
+
+class Refused(ClientInputError):
+    """The step does not fit the state it meets."""
+
+    status_code = 409
+
+
+class Unknown(ClientInputError):
+    status_code = 404
+
+
+class Invalid(ClientInputError):
+    status_code = 422
+
+
+class Person(BaseModel):
+    user_id: str
+    name: str
+    role: str
+
+    @classmethod
+    def of(cls, user: Principal) -> Person:
+        return cls(user_id=user.user_id, name=user.name, role=user.role)
+
+
+ARP = Person(user_id="system", name="ARP", role="system")  # a scheduled pull
+
+
+class Acceptance(BaseModel):
+    point_id: str
+    reason: str
+    by: str
+    at: str
+    valid: Literal["state", "standing"]
+    limit_pct: float | None = None
+    facts_key: str  # what was accepted; other facts open the point again
+    esg_loads: list[str] = []  # the ESG loads there were: a new one ends a standing acceptance of `no_esg`
+
+
+class DatasetHead(BaseModel):
+    """The version an Argus project handed over, for a load of the feed `dataset`."""
+
+    project_id: str
+    project: str
+    addon_id: str | None
+    year: int
+    version: int
+    approved: int
+    not_disclosed: int
+    open: int
+
+
+class LoadHead(BaseModel):
+    """A load without its rows. Its rows by feed: one position, one issuer (`issuer_id, name, identifiers, sectors`), one
+    company with its values, or one value of a dataset."""
+
+    load_id: str
+    state_id: str | None
+    feed: views.FeedName
+    source_id: str
+    name: str
+    as_of: str | None
+    slot: str
+    file_name: str | None
+    file_ref: str | None = None
+    row_count: int
+    loaded_by: str | None
+    loaded_at: str
+    ended: Literal["undone", "replaced", "rejected"] | None = None
+    detail: str = ""
+    part: views.LoadPart | None = None
+    jumps: list[views.EsgJump] = []
+    dataset: DatasetHead | None = None
+
+
+class Load(LoadHead):
+    rows: list[dict[str, Any]] = []
+
+
+class State(BaseModel):
+    state_id: str
+    created_at: str
+    status: views.StateStatus = "collecting"
+    created_by: Person
+    sent_by: Person | None = None
+    sent_at: str | None = None
+    sent_note: str | None = None
+    effective_on: str | None = None
+    released_by: Person | None = None
+    released_at: str | None = None
+    returned: views.ReturnNote | None = None
+    going_back: views.ReturnNote | None = None
+    going_back_by: Person | None = None
+    error: str | None = None
+    accepted: list[Acceptance] = []
+    before: str | None = None  # the state in use when this one was released
+    change_id: str | None = None  # the release in the change journal
+    counts: views.StateCounts | None = None  # as released; the other figures of the release are a document of their own
+    step: int = 0  # goes up with every step, so that a decision on an older look at the state is refused
+
+
+# --- reading ---
+
+
+def documents(session: Session, namespace: str) -> JsonDocumentRepo:
+    session.flush()
+    connection: Connection = session.connection()
+    return JsonDocumentRepo(connection, namespace)
+
+
+@contextmanager
+def changing(dsn: str) -> Iterator[Session]:
+    with transaction(dsn) as session:
+        lock(session)
+        yield session
+
+
+def lock(session: Session) -> None:
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtext('data_hub_states'))"))
+
+
+def read_states(session: Session) -> list[State]:
+    return [State.model_validate(doc) for _, doc in documents(session, STATES).list_items()]
+
+
+def get_state(session: Session, state_id: str) -> State:
+    if (doc := documents(session, STATES).get(state_id)) is None:
+        raise Unknown("Unknown data state.")
+    return State.model_validate(doc)
+
+
+def state_with(session: Session, *statuses: str) -> State | None:
+    """The one state in one of these statuses; there is never a second one."""
+    return next((state for state in read_states(session) if state.status in statuses), None)
+
+
+def loads_of(session: Session, state_id: str) -> list[Load]:
+    """The loads a state holds, with their rows, in the order they came."""
+    loads = [Load.model_validate(doc) for _, doc in documents(session, LOADS).list_items(state_id=state_id)]
+    return sorted((load for load in loads if load.ended is None), key=lambda load: load.loaded_at)
+
+
+def load_heads(session: Session) -> list[LoadHead]:
+    """Every load there ever was, without rows, newest first."""
+    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items("rows")]
+    return sorted(heads, key=lambda load: load.loaded_at, reverse=True)
+
+
+def get_load(session: Session, load_id: str) -> Load:
+    if (doc := documents(session, LOADS).get(load_id)) is None:
+        raise Unknown("Unknown load.")
+    return Load.model_validate(doc)
+
+
+# --- writing ---
+
+
+def save_state(session: Session, state: State) -> None:
+    state.step += 1
+    documents(session, STATES).put(state.state_id, state.model_dump(mode="json"))
+
+
+def save_load(session: Session, load: Load) -> None:
+    documents(session, LOADS).put(load.load_id, load.model_dump(mode="json"))
+
+
+def new_id() -> str:
+    return uuid4().hex[:12]
+
+
+def collecting_state(session: Session, by: Person) -> State:
+    """The state that collects loads, a new one if there is none. It starts with the points accepted since the last one was sent."""
+    if state := state_with(session, "collecting"):
+        return state
+    state = State(state_id=new_id(), created_at=now_iso(), created_by=by, accepted=accepted_between(session))
+    save_accepted_between(session, [])
+    save_state(session, state)
+    return state
+
+
+def put_load(session: Session, state: State, load: Load) -> None:
+    """Into its slot; what was there is `replaced`."""
+    for other in loads_of(session, state.state_id):
+        if other.slot == load.slot:
+            other.ended = "replaced"
+            save_load(session, other)
+    load.state_id = state.state_id
+    save_load(session, load)
+
+
+def drop_if_empty(session: Session, state: State) -> None:
+    """A collecting state without a load is no state. Its accepted points wait for the next one."""
+    if loads_of(session, state.state_id):
+        return
+    save_accepted_between(session, state.accepted)
+    documents(session, STATES).delete(state.state_id)
+
+
+def collect_again(session: Session, state: State) -> None:
+    """`state` was sent or released and collects again. The state that collected meanwhile goes into it: its loads win."""
+    newer = state_with(session, "collecting")
+    state.status, state.effective_on, state.released_by, state.released_at, state.error = "collecting", None, None, None, None
+    newer_accepted = newer.accepted if newer else accepted_between(session)
+    state.accepted = merge_accepted(state.accepted, newer_accepted)
+    save_accepted_between(session, [])
+    save_state(session, state)
+    if newer is None:
+        return
+    for load in loads_of(session, newer.state_id):
+        put_load(session, state, load)
+    documents(session, STATES).delete(newer.state_id)
+
+
+# --- accepted points while no state collects ---
+
+
+def accepted_between(session: Session) -> list[Acceptance]:
+    doc = documents(session, BETWEEN).get("all") or {"accepted": []}
+    return [Acceptance.model_validate(a) for a in doc["accepted"]]
+
+
+def save_accepted_between(session: Session, accepted: list[Acceptance]) -> None:
+    documents(session, BETWEEN).put("all", {"accepted": [a.model_dump(mode="json") for a in accepted]})
+
+
+def merge_accepted(old: list[Acceptance], new: list[Acceptance]) -> list[Acceptance]:
+    return list({a.point_id: a for a in [*old, *new]}.values())
+
+
+# --- names and dates ---
+
+
+def day(iso: str) -> str:
+    """`2026-11-30` as `30 Nov 2026`."""
+    value = date.fromisoformat(iso[:10])
+    return f"{value.day} {value:%b %Y}"
+
+
+def month_end(month: str) -> str:
+    year, number = map(int, month[:7].split("-"))
+    return f"{month[:7]}-{calendar.monthrange(year, number)[1]:02d}"
+
+
+def state_date(loads: list[Load] | list[LoadHead]) -> str | None:
+    """The newest date of the holdings, else of the index weights, else of the ESG values."""
+    for feed in ("holdings", "index", "esg"):
+        if dates := [load.as_of for load in loads if load.feed == feed and load.as_of]:
+            return max(dates)
+    return None
+
+
+def state_name(loads: list[Load] | list[LoadHead]) -> str:
+    as_of = state_date(loads)
+    return f"State of {day(as_of)}" if as_of else "New state"
