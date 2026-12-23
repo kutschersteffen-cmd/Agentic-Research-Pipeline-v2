@@ -47,7 +47,7 @@ const panel = () => screen.getByRole("complementary", { name: "Context" });
 
 describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Reference Library", "Schemas & Indicators", "Transition Barriers", "Plan Assessments"]],
+    ["/transitionIntel", "Design Studio", ["Reference Library", "Schema Workbench (new)", "Schemas & Indicators", "Transition Barriers", "Plan Assessments"]],
     ["/dataHub", "Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]],
   ])("%s holds its consolidated workbench links in the dedicated Left Panel with no redundant Overview link", async (path, name, links) => {
     mount(path);

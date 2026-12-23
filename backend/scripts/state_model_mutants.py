@@ -40,6 +40,7 @@ GRAPH_CODES, GRAPH_REVIEW = "arp/domains/rd_lab/theme_graph_codes.py", "arp/doma
 VOTE_FLOW = "arp/domains/stewardiq/vote_workflow.py"
 VOTE_SEASON = "arp/domains/stewardiq/vote_season.py"
 DRAFTS = "arp/extraction/schema_drafts.py"
+VERSIONS_TEST, FIELDS = "tests/state_models/test_schema_versions.py", "arp/db/fields.py"
 WORKBENCH_TEST, WORKBENCH = "tests/state_models/test_workbench.py", "arp/domains/argus/projects/workbench.py"
 
 PROFILE_TEST = "arp/argus_bench/profile_test.py"
@@ -140,6 +141,8 @@ BUGS: list[dict] = [
     {"id": "D3-1", "file": DRIVERS, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": DRIVER_LINKS},
     {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
+    {"id": "SV1-1", "file": FIELDS, "find": "replace = not latest.release_flag and not _used_by_a_run(s, latest)", "replace": "replace = not _used_by_a_run(s, latest)", "test": VERSIONS_TEST},
+    {"id": "SV2-1", "file": FIELDS, "find": "replace = not latest.release_flag and not _used_by_a_run(s, latest)", "replace": "replace = not latest.release_flag", "test": VERSIONS_TEST},
     {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
     {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
     {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
@@ -170,10 +173,10 @@ BUGS: list[dict] = [
     {"id": "K2-1", "file": CALIBRATION, "find": '               and not has_active_job(dsn, KIND, "calibration_id", cid))', "replace": "               and True)", "test": CALIBRATION_TEST},
     {"id": "K2-2", "file": CALIBRATION, "find": 'datetime.fromisoformat(doc["started_at"]) < cutoff', "replace": 'datetime.fromisoformat(doc["started_at"]) > cutoff', "test": CALIBRATION_TEST},
     {"id": "K1-1", "file": CALIBRATION, "find": '    cid = new_id("cal")\n', "replace": '    cid = new_id("cal")\n    store.update_project(project_id, "x", review=store.ReviewRules(sample_pct=1))\n', "test": CALIBRATION_TEST},
-    {"id": "C1-1", "file": CANDIDATES, "find": 'if f.get("computed_used") and changed_inputs(_input_key(row["issuer_key"]), f["computed_used"], decisions):', "replace": "if False:", "test": COMPUTED_TEST},
+    {"id": "C1-1", "file": CANDIDATES, "find": 'if f.get("computed_used") and changed_inputs(input_item_key(row["issuer_key"]), f["computed_used"], decisions):', "replace": "if False:", "test": COMPUTED_TEST},
     {"id": "C1-2", "file": COMPUTED_INPUTS, "find": 'if kind == "reject":', "replace": "if False:", "test": COMPUTED_TEST},
-    {"id": "C1-3", "file": COMPUTED_INPUTS, "find": 'if not same_value(value, u.get("value")):', "replace": "if False:", "test": COMPUTED_TEST},
-    {"id": "C1x-1", "file": COMPUTED_INPUTS, "find": 'if not same_value(value, u.get("value")):', "replace": "if True:", "test": COMPUTED_TEST},
+    {"id": "C1-3", "file": COMPUTED_INPUTS, "find": 'not same_value(edit["value"], u.get("value"))', "replace": "False", "test": COMPUTED_TEST},
+    {"id": "C1x-1", "file": COMPUTED_INPUTS, "find": 'not same_value(edit["value"], u.get("value"))', "replace": "True", "test": COMPUTED_TEST},
     {"id": "F1-6", "file": RFP_STORE, "find": "if q is not None and q.status == DRAFTED and (q.answer, q.flags) == read:", "replace": "if q is not None:", "test": RFP_TEST},
     {"id": "F1-7", "file": RFP_STORE, "find": "for q in s.scalars(_of_project(project_id, NO_SOURCE, only_ids).with_for_update()):", "replace": "for q in s.scalars(select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id)):", "test": RFP_TEST},
     {"id": "F2-3", "file": RFP_STORE, "find": "        except Exception:  # noqa: BLE001 - the answer and its flag stay\n            return", "replace": "        except Exception:  # noqa: BLE001\n            found = type(\"Found\", (), {\"unsupported\": [], \"unanswered\": []})()", "test": RFP_TEST},
@@ -207,7 +210,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
