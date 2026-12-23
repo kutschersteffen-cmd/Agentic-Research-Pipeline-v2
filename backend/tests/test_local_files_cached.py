@@ -240,7 +240,7 @@ def test_plain_pdf_parse_is_cached_under_its_own_parser_version(tmp_path, monkey
     assert "Net zero by 2050" in docs[0].full_text and docs_again[0].full_text == docs[0].full_text
     assert len(calls) == 1  # sticky: docling is not tried again in this process
     plain = local_files.parser_version()
-    assert plain.endswith("|pdf=pypdf")
+    assert plain.endswith("|raised=1|pdf=pypdf")
     key = content_store._parsed_content.content_key_for_file(d / "report.pdf")
     assert content_store._parsed_content.lookup(key, plain) is not None
     assert content_store._parsed_content.lookup(key, local_files._docling_parser_version()) is None
