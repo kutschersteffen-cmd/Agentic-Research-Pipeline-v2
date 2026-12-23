@@ -29,7 +29,7 @@ function ValueDetail({ project, matrix, picked }: { project: Project; matrix: Pr
       <dl className="aprj-facts">
         <dt>{year}</dt><dd><Value cell={cell} /></dd>
         <dt>{year - 1}</dt><dd><Value cell={prior} /></dd>
-        <dt>Change</dt><dd className="mono">{changeOf(cell, prior)?.text ?? "–"}</dd>
+        <dt>Change</dt><dd className="mono">{changeOf(matrix, cell, prior)?.text ?? "–"}</dd>
         <dt>Sector median</dt><dd>{sector.median === null ? TOO_FEW : <Value cell={{ value: sector.median, unit: sector.unit, status: "calculated" }} />}</dd>
         <dt>Status</dt><dd><Status cell={cell} /></dd>
         <dt>Schema version</dt><dd className="mono">{cell?.schema_version ?? "–"}</dd>
