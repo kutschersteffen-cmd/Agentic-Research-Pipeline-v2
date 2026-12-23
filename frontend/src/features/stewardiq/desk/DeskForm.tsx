@@ -1,7 +1,7 @@
 import { cloneElement, useId, type ReactElement, type ReactNode } from "react";
 import { detailOf } from "../../../lib/board";
 
-type Props = { title: string; save: string; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
+type Props = { title: string; save?: string; onSave: () => void; onCancel: () => void; pending: boolean; error: unknown; children: ReactNode };
 
 /** A form in the place of the page's content: the labels stand left of their fields, the browser asks for what is missing. */
 export function DeskForm({ title, save, onSave, onCancel, pending, error, children }: Props) {
@@ -11,7 +11,7 @@ export function DeskForm({ title, save, onSave, onCancel, pending, error, childr
       {children}
       {error ? <p className="error-text" role="alert">{detailOf(error)}</p> : null}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={pending} aria-busy={pending}>{save}</button>
+        {save && <button type="submit" className="btn-primary" disabled={pending} aria-busy={pending}>{save}</button>}
         <button type="button" className="wg-button" onClick={onCancel}>Cancel</button>
       </div>
     </form>

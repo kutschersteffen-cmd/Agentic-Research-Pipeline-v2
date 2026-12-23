@@ -55,7 +55,7 @@ function Promises({ promises, onCheck }: { promises: Promise_[]; onCheck?: (prom
             <tr key={p.commitment_id}>
               <td className="dk-of">{p.text}</td>
               <td className={p.status === "open" && isLate(p.due) ? "dk-amber dk-day" : "dk-day"}>{p.due ? dayMonth(p.due) : "—"}</td>
-              <td className="dk-of">{PROMISE_STATES[p.status]}{p.evidence && <small>{p.evidence}</small>}</td>
+              <td className="dk-of">{p.partly ? "Partly kept" : PROMISE_STATES[p.status]}{p.evidence && <small>{p.evidence}</small>}</td>
               {onCheck && <td className="r">{p.status === "open" && <button type="button" className="wg-button" onClick={() => onCheck(p)}>Check</button>}</td>}
             </tr>
           ))}

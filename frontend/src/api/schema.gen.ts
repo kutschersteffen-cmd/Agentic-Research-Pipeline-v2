@@ -26837,6 +26837,8 @@ export interface components {
             evidence: string | null;
             /** Made At */
             made_at: string | null;
+            /** Partly */
+            partly: boolean;
             /**
              * Status
              * @enum {string}

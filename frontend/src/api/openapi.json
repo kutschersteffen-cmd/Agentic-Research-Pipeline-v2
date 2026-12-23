@@ -39510,6 +39510,10 @@
       ],
       "title": "Made At"
      },
+     "partly": {
+      "title": "Partly",
+      "type": "boolean"
+     },
      "status": {
       "enum": [
        "open",
@@ -39530,6 +39534,7 @@
      "made_at",
      "due",
      "status",
+     "partly",
      "evidence",
      "contact_id"
     ],
