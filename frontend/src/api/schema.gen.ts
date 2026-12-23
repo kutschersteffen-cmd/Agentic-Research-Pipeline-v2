@@ -26093,6 +26093,13 @@ export interface components {
             /** Fields */
             fields: components["schemas"]["MatrixField"][];
             /**
+             * Units
+             * @description A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.
+             */
+            units: {
+                [key: string]: components["schemas"]["UnitBase"];
+            };
+            /**
              * Years
              * @description The years that hold a value, newest first: the asked number back from `default_year`, and every later one.
              */
@@ -32760,6 +32767,13 @@ export interface components {
             nace2_codes: string[];
             /** Sector */
             sector: string;
+        };
+        /** UnitBase */
+        UnitBase: {
+            /** Base */
+            base: string;
+            /** Factor */
+            factor: number;
         };
         /** UniverseResponse */
         UniverseResponse: {

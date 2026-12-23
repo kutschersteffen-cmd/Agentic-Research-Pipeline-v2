@@ -37676,6 +37676,14 @@
       "title": "Fields",
       "type": "array"
      },
+     "units": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/UnitBase"
+      },
+      "description": "A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.",
+      "title": "Units",
+      "type": "object"
+     },
      "years": {
       "description": "The years that hold a value, newest first: the asked number back from `default_year`, and every later one.",
       "items": {
@@ -37690,6 +37698,7 @@
      "default_year",
      "companies",
      "fields",
+     "units",
      "cells"
     ],
     "title": "ProjectMatrix",
@@ -56124,6 +56133,24 @@
      "nace2_codes"
     ],
     "title": "UncoveredSector",
+    "type": "object"
+   },
+   "UnitBase": {
+    "properties": {
+     "base": {
+      "title": "Base",
+      "type": "string"
+     },
+     "factor": {
+      "title": "Factor",
+      "type": "number"
+     }
+    },
+    "required": [
+     "base",
+     "factor"
+    ],
+    "title": "UnitBase",
     "type": "object"
    },
    "UniverseResponse": {

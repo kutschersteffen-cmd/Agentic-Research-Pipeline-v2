@@ -2,7 +2,7 @@ import pytest
 
 from arp.extraction.extractor_agent import PeriodValue
 from arp.normalise import fx
-from arp.normalise.value import typed_value
+from arp.normalise.value import base_unit, typed_value
 from arp.schemas.datapoints import FieldDataType, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
 
@@ -204,3 +204,14 @@ def test_unparseable_numeric_string_is_check_failed():
     assert tv.value == "about a third"
     assert tv.reasons == [ReasonCode.CHECK_FAILED]
     assert tv.canonical_value is None
+
+
+@pytest.mark.parametrize("unit, base", [
+    ("€ million", ("EUR", 1e6)), ("EUR million", ("EUR", 1e6)), ("EUR bn", ("EUR", 1e9)), ("percent", ("%", 1.0)),
+    ("million metric tons CO2e", ("tCO2e", 1e6)), ("kg CO2e/MWh", ("tCO2e/MWh", 0.001)),
+    ("$ millions", None),  # another dollar is possible
+    ("in millions", None), ("points of a score", None), ("", None),
+])
+def test_units_that_mean_the_same_have_one_base(unit, base):
+    known = base_unit(unit)
+    assert known == (base and (base[0], pytest.approx(base[1])))

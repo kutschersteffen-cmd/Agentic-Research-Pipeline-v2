@@ -51,6 +51,18 @@ def test_planned_years_come_on_top_of_the_last_years_in_the_matrix(client, setti
     assert client.get(f"{ESG}/matrix", params={"years": 1}).json()["years"] == [2028, 2027, 2026, 2025]
 
 
+def test_the_matrix_names_the_base_of_every_unit_it_knows(client, settings, run_store):
+    a, b = _company("Alpha"), _company("Beta")
+    client.patch(ESG, json={"universe": [a, b]})
+    _copy(client, _source(settings))
+    _run(run_store, "r1", [a, b], {a: [_field("f1", 2, unit="€ million"), _field("f2", 3, unit="$ million")], b: [_field("f1", 1, unit="EUR bn")]})
+    table = client.get(f"{ESG}/matrix").json()
+    assert {c["unit"] for c in table["cells"]} == {"€ million", "$ million", "EUR bn"}  # shown as stored
+    assert table["units"]["€ million"] == {"base": "EUR", "factor": 1e6}
+    assert table["units"]["EUR bn"] == {"base": "EUR", "factor": 1e9}
+    assert "$ million" not in table["units"]
+
+
 def test_a_company_whose_only_answer_is_not_disclosed_is_covered(client, settings, run_store):
     a, b = _company("Alpha"), _company("Beta")
     client.patch(ESG, json={"universe": [a, b]})

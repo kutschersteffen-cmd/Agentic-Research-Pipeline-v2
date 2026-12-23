@@ -7,18 +7,15 @@ import { Status, useValuePick, Value, ValueCell } from "../ValueDetail";
 type Scale = (value: number) => number;
 /** From zero to the largest value of the sector in percent of the bar's room; a percentage always runs to 100. */
 function scaleOf(group: SectorGroup): Scale {
-  const values = group.rows.flatMap((r) => barValue(r, group) ?? []);
+  const values = group.rows.flatMap((r) => r.number ?? []);
   const least = Math.min(0, ...values), most = Math.max(group.unit === "%" ? 100 : 0, ...values);
   const range = most - least || 1;
   return (value) => (100 * (value - least)) / range;
 }
-/** Every number in the sector's unit has a bar, also one that is still open. */
-const barValue = ({ cell }: SectorRow, group: SectorGroup) => (typeof cell?.value === "number" && cell.unit === group.unit ? cell.value : null);
-
+/** Every number that compares with the sector's unit has a bar, also one that is still open. */
 function ValueBar({ row, group, at }: { row: SectorRow; group: SectorGroup; at: Scale }) {
-  const number = barValue(row, group);
-  if (number === null) return null;
-  const value = at(number), zero = at(0);
+  if (row.number === null) return null;
+  const value = at(row.number), zero = at(0);
   return (
     <span className="aprj-diff" aria-hidden="true">
       <i data-kind={row.cell!.status === "needs_you" ? "open" : row.counted ? "approved" : "none"} style={{ left: `${Math.min(value, zero)}%`, width: `${Math.abs(value - zero)}%` }} />
@@ -51,7 +48,7 @@ export function SectorView({ project, matrix, field, year: asked, go, companyHre
       <div className="aprj-results-head">
         <IndicatorSelect matrix={matrix} field={field} go={go} />
         {year && <YearSelect years={years} year={year} go={go} />}
-        {year && <p className="muted aprj-year">Open values and values in another unit do not count.</p>}
+        {year && <p className="muted aprj-year">Open values, other currencies and units ARP does not know do not count.</p>}
       </div>
       {!year && <p className="scr-empty">No company has a value for this indicator yet.</p>}
       {year && (

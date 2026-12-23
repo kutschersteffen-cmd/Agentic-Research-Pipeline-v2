@@ -129,6 +129,16 @@ def printed_amount(value: float, unit_text: str | None, raw_text: str | None) ->
     return value * scale, base
 
 
+def base_unit(unit_text: str) -> tuple[str, float] | None:
+    """The base unit and the factor to it ("€ million" -> ("EUR", 1e6)): values whose units share a base can be compared.
+    None for a unit the table does not know or that has two readings ("$" can be another dollar)."""
+    scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
+    known = convert(scale, base, base) if base else None
+    if known is None or known.value is None or known.ambiguous:
+        return None
+    return known.from_canonical, convert(scale, base, known.from_canonical).value
+
+
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
