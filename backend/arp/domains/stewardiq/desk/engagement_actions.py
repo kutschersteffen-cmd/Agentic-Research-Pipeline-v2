@@ -31,6 +31,7 @@ from arp.domains.stewardiq.desk.escalation import STAGE_LABELS, STAGES, Escalati
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import THEMES, ThemeId
+from arp.domains.stewardiq.vote_store import CONTESTING
 from arp.domains.stewardiq.war_room import _rows, stewardship_company_id
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import EscalationStage, Objective, ObjectiveType, TriggerSource
@@ -336,7 +337,7 @@ def _check_meeting(e: Editing, meeting_id: str | None, item_ids: list[str]) -> N
         items = _rows(e.session, "SELECT item_id, proponent FROM vote_items WHERE meeting_id = :m AND item_id IN :ids", m=meeting_id, ids=item_ids)
         if len(items) != len(item_ids):
             raise DeskError(422, "An item is not of this meeting.")
-        if any((i["proponent"] or "").strip().lower() in ("shareholder", "security holder") for i in items):
+        if any((i["proponent"] or "").strip().lower() in CONTESTING for i in items):
             raise DeskError(422, "Only items of the company can be voted against.")
 
 
