@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db import postgres_models as pm
+from arp.db.companies import company_for_ref
+from arp.schemas.common import CompanyRef
 
 UNIVERSE_COLUMNS = ("company_id", "entity_id", "name", "ticker", "cik", "lei", "isin", "country", "sector")
 ANNUAL_DOC_TYPES = ("10-K", "20-F", "40-F", "annual_report", "esef")
@@ -44,6 +46,15 @@ def identifiers(session: Session, company_ids: list) -> dict[tuple, str]:
         .where(m.CompanyIdentifier.company_id.in_(company_ids), m.CompanyIdentifier.valid_to.is_(None))
         .order_by(m.CompanyIdentifier.value.desc()))
     return {(cid, scheme): value for cid, scheme, value in rows}  # later rows win, so the smallest value stays
+
+
+def with_registry_ids(session: Session, companies: list[CompanyRef]) -> list[CompanyRef]:
+    """The companies with the CIK, LEI and ISIN the registry holds filled in where the list gave none: the sources find
+    a company's filings by them. Never the ticker, which on a foreign exchange can be another company's."""
+    registered = [company_for_ref(session, c) for c in companies]
+    ids = identifiers(session, [r for r in registered if r])
+    return [c.model_copy(update={f: ids[r, f.upper()] for f in ("cik", "lei", "isin") if not getattr(c, f) and (r, f.upper()) in ids})
+            for c, r in zip(companies, registered, strict=True)]
 
 
 def write_universe(session: Session, portfolio_id: str, out: Path) -> int:
