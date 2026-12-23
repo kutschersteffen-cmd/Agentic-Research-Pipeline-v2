@@ -123,7 +123,6 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   // ---- One address, one chat. `#/agent` is a new chat (a first question in flight stays), `#/agent/chat/<id>` opens a stored one.
   const wanted = useRef("");
-  const failedAsk = chat.error !== null;
   useEffect(() => {
     if (wanted.current === address) return;
     wanted.current = address;
@@ -133,8 +132,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     setPicked(null);
     setSeed(null);
     if (chatId !== null) { if (chatId !== threadId) void openThread(chatId); }
-    else if (selected === null && (threadId !== undefined || failedAsk)) newChat();
-  }, [address, selected, search, chatId, threadId, failedAsk, openThread, newChat]);
+    else if (selected === null && threadId !== undefined) newChat();
+  }, [address, selected, search, chatId, threadId, openThread, newChat]);
   // The first answer of a new chat gives it its address.
   const known = useRef(threadId);
   useEffect(() => {
@@ -173,7 +172,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const asking = isChat && mode === "Ask" && chat.working;
   const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
   const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null) || byHand;
-  const canSend = canAsk && !closed && !sending && !asking && !(mode === "Ask" && !fixed && chat.asking !== null);
+  const canSend = canAsk && !closed && !sending && !asking;
 
   /** Runs a call on the open thread. When the person moved on, its error shows only with a name for what failed (`what`). */
   async function act(fn: () => Promise<unknown>, what?: string): Promise<boolean> {
@@ -194,6 +193,9 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     }
   }
 
+  /** Puts a text that could not be sent back into the box, above what the person typed since. */
+  const giveBack = (text: string) => chat.setDraft((typed) => (typed.trim() ? `${text}\n${typed}` : text));
+
   /** Drafts a plan or a storyline and opens it. The brief shows as a question meanwhile, and comes back into the box when it fails, unless the person moved on: then the message holds it. */
   async function make(brief: string, create: () => Promise<NonNullable<Selection>>) {
     const mine = { brief, mode, address };
@@ -206,7 +208,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       setDraft(EMPTY_DRAFT);
       if (here()) onSelect(made);
     } catch (e) {
-      if (here()) chat.setDraft(brief);
+      if (here()) giveBack(brief);
       setError(here() ? askErrorText(e) : `${mode === "Plan" ? "The plan" : "The presentation"} “${brief}” was not drafted: ${askErrorText(e)}`);
     } finally {
       setDrafting((d) => (d === mine ? null : d));
@@ -223,12 +225,14 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       chat.setDraft("");
       const done = await act(() => api.revisePlan(changed, text), `The plan was not changed as “${text}”`);
       if (done) setChanging((c) => (c?.id === changed ? null : c));
-      else if (place.current === address) chat.setDraft(text);
+      else if (place.current === address) giveBack(text);
       return;
     }
     if (fixed) {
       chat.setDraft("");
-      if (!(await (refine.doc ? refine.send(text) : present.send(text)))) chat.setDraft(text);
+      if (await (refine.doc ? refine.send(text) : present.send(text))) return;
+      if (place.current === address) giveBack(text);
+      else setError(`“${text}” was not sent to the document. Open it and try again.`);
       return;
     }
     if (mode === "Ask") {
@@ -259,7 +263,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   // ---- The conversation
   const shownPlan = planId !== null ? plan.data ?? null : null;
   const shownExploration = explorationId !== null ? exploration.data ?? null : null;
-  const loadError = (planId !== null && plan.error) || (explorationId !== null && exploration.error) || (askId !== null && oldAsks.error) || null;
+  const loadError = [plan, exploration, oldAsks].find((q) => q.error && q.data === undefined)?.error ?? null; // a failed refresh keeps what is shown
   const follow = refine.doc !== null || presentId !== null;
   const turnCount = isChat ? chat.turns.length + (chat.asking !== null || chat.error ? 1 : 0) + (making !== null ? 1 : 0) : oldAsks.data?.length ?? 0;
   const scroll = useConversationScroll({ threadKey: `${address}:${opened?.key ?? ""}`, turns: turnCount, follow });
@@ -379,6 +383,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           <Suspense fallback={<p className="ag-lead" role="status">Loading…</p>}>{conversation}</Suspense>
           {making !== null && <article className="ag-turn"><Question text={making.brief} /><p className="ag-work" role="status">{making.mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
           {error && <p className="error-text" role="alert">{error}</p>}
+          {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
         </div>
       </section>
       <div className="ag-foot">

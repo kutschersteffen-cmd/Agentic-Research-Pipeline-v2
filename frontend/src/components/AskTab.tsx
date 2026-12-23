@@ -89,6 +89,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             <TurnCard turn={t} />
           </div>
         ))}
+        {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
         {(asking !== null || error) && (
           <div className="ask-turn">
             <p className="ask-question">{asking ?? error!.question}</p>
