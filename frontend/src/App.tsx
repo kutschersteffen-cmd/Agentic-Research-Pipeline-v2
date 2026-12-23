@@ -62,7 +62,7 @@ import {
   DriverPage,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, ParsedDocuments, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -244,12 +244,12 @@ function App() {
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
   const { closeForRoute, openForRoute } = panel;
-  const wasAgent = useRef(false);
+  const hadPanel = useRef(false);
   useLayoutEffect(() => {
-    const agent = /^\/(agent|reports)(\/|$)/.test(location.pathname);
-    closeForRoute(agent && wasAgent.current);
-    if (agent && !wasAgent.current) openForRoute();
-    wasAgent.current = agent;
+    const withPanel = /^\/(agent|reports|library\/(document|value))(\/|$)/.test(location.pathname);
+    closeForRoute(withPanel && hadPanel.current);
+    if (withPanel && !hadPanel.current) openForRoute();
+    hadPanel.current = withPanel;
   }, [location.pathname, closeForRoute, openForRoute]);
   // Over the page of the Inbox (a phone), the panel closes once the task it showed is gone: an empty one would only cover the list.
   const hadSelection = useRef(false);
@@ -414,7 +414,7 @@ function App() {
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
-            {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
+            {route.params[0] === "docs" && <ParsedDocuments initialTab="parsed" />}
             {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
@@ -451,7 +451,7 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
-        {active === "library" && <DataLibrary />}
+        {active === "library" && <DataLibrary params={route.params} />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : route.params[1] === "stewardship" && route.params[2] ? <ContactPage companyRef={route.params[0]} contactId={route.params[2]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}

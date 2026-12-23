@@ -5552,6 +5552,46 @@
     "title": "MergePreview",
     "type": "object"
    },
+   "LibraryAnswer": {
+    "description": "Every kind carries its total; with `kind` only that kind carries rows. `passages` is null without a search.",
+    "properties": {
+     "documents": {
+      "$ref": "#/components/schemas/LibraryDocuments"
+     },
+     "lists": {
+      "$ref": "#/components/schemas/LibraryLists"
+     },
+     "passages": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/LibraryPassage"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Passages"
+     },
+     "results": {
+      "$ref": "#/components/schemas/LibraryResults"
+     },
+     "values": {
+      "$ref": "#/components/schemas/LibraryValues"
+     }
+    },
+    "required": [
+     "passages",
+     "documents",
+     "values",
+     "results",
+     "lists"
+    ],
+    "title": "LibraryAnswer",
+    "type": "object"
+   },
    "IndicatorSchemaDraft": {
     "properties": {
      "indicator_keys": {
@@ -31013,6 +31053,973 @@
      "status"
     ],
     "title": "Started",
+    "type": "object"
+   },
+   "LibraryList": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "Schema",
+       "Theme map",
+       "Portfolio",
+       "Argus dataset",
+       "Company list"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "name",
+     "size",
+     "updated_at",
+     "used_by"
+    ],
+    "title": "LibraryList",
+    "type": "object"
+   },
+   "LibraryLists": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryList"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "LibraryLists",
+    "type": "object"
+   },
+   "LibraryResult": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "Running",
+       "Values to review",
+       "Finished",
+       "Stopped early",
+       "Never finished"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     }
+    },
+    "required": [
+     "run_id",
+     "name",
+     "kind",
+     "companies",
+     "created_at",
+     "status",
+     "used_by"
+    ],
+    "title": "LibraryResult",
+    "type": "object"
+   },
+   "LibraryResults": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryResult"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "LibraryResults",
+    "type": "object"
+   },
+   "LibraryUse": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id",
+     "label"
+    ],
+    "title": "LibraryUse",
+    "type": "object"
+   },
+   "LibraryDocumentPage": {
+    "properties": {
+     "added_at": {
+      "format": "date-time",
+      "title": "Added At",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "file_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File Url"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "hidden": {
+      "title": "Hidden",
+      "type": "boolean"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "read": {
+      "title": "Read",
+      "type": "boolean"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     },
+     "value_rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryValue"
+      },
+      "title": "Value Rows",
+      "type": "array"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "company_id",
+     "company",
+     "kind",
+     "format",
+     "published_at",
+     "added_at",
+     "values",
+     "pages",
+     "read",
+     "hidden",
+     "file_url",
+     "source_url",
+     "value_rows",
+     "used_by"
+    ],
+    "title": "LibraryDocumentPage",
+    "type": "object"
+   },
+   "LibraryMatch": {
+    "properties": {
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "text"
+    ],
+    "title": "LibraryMatch",
+    "type": "object"
+   },
+   "LibraryMatches": {
+    "properties": {
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryMatch"
+      },
+      "title": "Matches",
+      "type": "array"
+     }
+    },
+    "required": [
+     "matches"
+    ],
+    "title": "LibraryMatches",
+    "type": "object"
+   },
+   "LibraryTextPage": {
+    "properties": {
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "pages": {
+      "title": "Pages",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "page",
+     "pages",
+     "text"
+    ],
+    "title": "LibraryTextPage",
+    "type": "object"
+   },
+   "LibraryValuePage": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "current_fact_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current Fact Id"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewLink"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "status": {
+      "enum": [
+       "Checked by a person",
+       "Taken over by ARP",
+       "To review"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "used_by": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryUse"
+      },
+      "title": "Used By",
+      "type": "array"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "withdrawn": {
+      "title": "Withdrawn",
+      "type": "boolean"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "fact_id",
+     "field_id",
+     "field",
+     "company_id",
+     "company",
+     "value",
+     "unit",
+     "year",
+     "page",
+     "status",
+     "doc_id",
+     "document",
+     "quote",
+     "source",
+     "withdrawn",
+     "current_fact_id",
+     "review",
+     "used_by"
+    ],
+    "title": "LibraryValuePage",
+    "type": "object"
+   },
+   "ReviewLink": {
+    "properties": {
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id",
+     "item_key"
+    ],
+    "title": "ReviewLink",
+    "type": "object"
+   },
+   "DocumentCheck": {
+    "description": "What the first pages say. `problem` set: the file cannot be added, and why.",
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
+     "existing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExistingDocument"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "size": {
+      "title": "Size",
+      "type": "integer"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "name",
+     "size"
+    ],
+    "title": "DocumentCheck",
+    "type": "object"
+   },
+   "DocumentReading": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "pages_read": {
+      "default": 0,
+      "title": "Pages Read",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "reading",
+       "ready",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "status"
+    ],
+    "title": "DocumentReading",
+    "type": "object"
+   },
+   "ExistingDocument": {
+    "properties": {
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title"
+    ],
+    "title": "ExistingDocument",
+    "type": "object"
+   },
+   "LibraryPassage": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "document": {
+      "title": "Document",
+      "type": "string"
+     },
+     "page": {
+      "title": "Page",
+      "type": "integer"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "document",
+     "company",
+     "page",
+     "text"
+    ],
+    "title": "LibraryPassage",
+    "type": "object"
+   },
+   "LibraryDocument": {
+    "properties": {
+     "added_at": {
+      "format": "date-time",
+      "title": "Added At",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "format": {
+      "title": "Format",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "values": {
+      "title": "Values",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "doc_id",
+     "title",
+     "company_id",
+     "company",
+     "kind",
+     "format",
+     "published_at",
+     "added_at",
+     "values"
+    ],
+    "title": "LibraryDocument",
+    "type": "object"
+   },
+   "LibraryDocuments": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryDocument"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "LibraryDocuments",
+    "type": "object"
+   },
+   "LibraryValue": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "format": "uuid",
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "integer"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "status": {
+      "enum": [
+       "Checked by a person",
+       "Taken over by ARP",
+       "To review"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "title": "Value"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "fact_id",
+     "field_id",
+     "field",
+     "company_id",
+     "company",
+     "value",
+     "unit",
+     "year",
+     "page",
+     "status",
+     "doc_id",
+     "document"
+    ],
+    "title": "LibraryValue",
+    "type": "object"
+   },
+   "LibraryValues": {
+    "properties": {
+     "by_status": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "Checked by a person",
+        "Taken over by ARP",
+        "To review"
+       ]
+      },
+      "title": "By Status",
+      "type": "object"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/LibraryValue"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "by_status"
+    ],
+    "title": "LibraryValues",
     "type": "object"
    },
    "ExclusionRule": {
@@ -69639,6 +70646,60 @@
     "title": "ValidationError",
     "type": "object"
    },
+   "Body_add_document_api_data_hub_library_documents_post": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/DocType"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 1990.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "company_id",
+     "kind"
+    ],
+    "title": "Body_add_document_api_data_hub_library_documents_post",
+    "type": "object"
+   },
    "Body_add_fact_api_transition_barrier_cells__code___region__facts_post": {
     "properties": {
      "as_of": {
@@ -69719,6 +70780,36 @@
      "value"
     ],
     "title": "Body_add_fact_api_transition_barrier_cells__code___region__facts_post",
+    "type": "object"
+   },
+   "Body_check_document_api_data_hub_library_documents_check_post": {
+    "properties": {
+     "file": {
+      "anyOf": [
+       {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "title": "Body_check_document_api_data_hub_library_documents_check_post",
     "type": "object"
    },
    "Body_check_file_api_data_hub_loads_check_post": {
@@ -78538,6 +79629,523 @@
     "summary": "Pull Esg Data",
     "tags": [
      "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/library": {
+   "get": {
+    "description": "One search over the four kinds, newest first; every word must be found. Without `kind` each holds its first 10 rows,\nwith it up to 100 from `offset`. `status` filters `values`, `results` and, with `Hidden`, `documents` when `kind`\nnames them. A list belongs to no company, so `company` leaves none.",
+    "operationId": "search_library_api_data_hub_library_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 200,
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "documents",
+          "values",
+          "results",
+          "lists"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 10000000,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 100,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryAnswer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Library",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents": {
+   "post": {
+    "description": "Stores the file with the company's others, registers it and starts reading it as a job. 422 with the reason for a file\nARP cannot read, 409 for bytes it already has.",
+    "operationId": "add_document_api_data_hub_library_documents_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_add_document_api_data_hub_library_documents_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentReading"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/check": {
+   "post": {
+    "description": "Reads the first pages of a file or web address and proposes company, kind and year. Stores nothing.",
+    "operationId": "check_document_api_data_hub_library_documents_check_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_check_document_api_data_hub_library_documents_check_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}": {
+   "get": {
+    "operationId": "library_document_api_data_hub_library_documents__doc_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryDocumentPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/find": {
+   "get": {
+    "operationId": "find_in_library_document_api_data_hub_library_documents__doc_id__find_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": true,
+      "schema": {
+       "maxLength": 200,
+       "minLength": 1,
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryMatches"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Find In Library Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/hide": {
+   "post": {
+    "description": "Out of the library's lists and search. It stays readable behind its values, and runs still use it.",
+    "operationId": "hide_document_api_data_hub_library_documents__doc_id__hide_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hide Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/reading": {
+   "get": {
+    "description": "How far reading an added document is; still answers after an unreadable one was taken out again.",
+    "operationId": "library_document_reading_api_data_hub_library_documents__doc_id__reading_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentReading"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document Reading",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/show": {
+   "post": {
+    "operationId": "show_document_api_data_hub_library_documents__doc_id__show_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Show Document",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/documents/{doc_id}/text": {
+   "get": {
+    "description": "The stored text of one page.",
+    "operationId": "library_document_text_api_data_hub_library_documents__doc_id__text_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryTextPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document Text",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
+  "/api/data-hub/library/values/{fact_id}": {
+   "get": {
+    "operationId": "library_value_api_data_hub_library_values__fact_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fact_id",
+      "required": true,
+      "schema": {
+       "title": "Fact Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibraryValuePage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Value",
+    "tags": [
+     "data-library"
     ]
    }
   },

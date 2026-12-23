@@ -44,6 +44,7 @@ from arp.api.routers import (
     company_stewardship,
     data_hub,
     data_hub_changes,
+    data_library,
     design_studio,
     design_studio_analytics,
     design_studio_send,
@@ -272,6 +273,7 @@ app.include_router(refine.router, dependencies=[Depends(current_user)])  # own r
 app.include_router(desk.router)  # every endpoint requires an analyst
 app.include_router(portfolio.router, dependencies=[Depends(authorize)])
 app.include_router(portfolio_workspace.router, dependencies=[Depends(authorize)])
+app.include_router(data_library.router, dependencies=[Depends(authorize)])
 app.include_router(climate.router, dependencies=[Depends(authorize)])
 app.include_router(search.router, dependencies=[Depends(authorize)])
 app.include_router(emerging_themes.router, dependencies=[Depends(authorize)])
