@@ -14,4 +14,3 @@ export { companyTabOf } from "./companies/companyTabs";
 export { CompaniesListPane } from "./companies/CompaniesListPane";
 export const PortfolioListPage = lazy(() => import("./portfolios/PortfolioListPage").then((x) => ({ default: x.PortfolioListPage })));
 export const LoadHoldingsPage = lazy(() => import("./portfolios/LoadHoldingsPage").then((x) => ({ default: x.LoadHoldingsPage })));
-export { FrameworkSchemaDraft } from "./definitions/FrameworkSchemaDraft";

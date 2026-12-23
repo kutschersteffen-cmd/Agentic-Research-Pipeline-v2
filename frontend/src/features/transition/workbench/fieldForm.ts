@@ -19,12 +19,13 @@ export interface FieldForm {
   extraction_instructions: string;
   choices: string[];
   seed_keywords: string[];
+  exclusion_keywords: string[];
   sections: string[];
   doc_types: DocType[];
 }
 
 export const EMPTY_FORM: FieldForm = {
-  name: "", data_type: "", unit: "", description: "", extraction_instructions: "", choices: [], seed_keywords: [], sections: [], doc_types: [],
+  name: "", data_type: "", unit: "", description: "", extraction_instructions: "", choices: [], seed_keywords: [], exclusion_keywords: [], sections: [], doc_types: [],
 };
 
 /** The document types a field is read from; an empty list means all documents. */
@@ -41,6 +42,7 @@ export const formOf = (field: FieldDefinition): FieldForm => ({
   extraction_instructions: field.extraction_instructions,
   choices: field.allowed_values ?? [],
   seed_keywords: field.seed_keywords,
+  exclusion_keywords: field.exclusion_keywords ?? [],
   sections: field.document_routing?.sections ?? [],
   doc_types: docTypesOf(field),
 });
@@ -84,6 +86,7 @@ export function applyForm(field: FieldDefinition, form: FieldForm): FieldDefinit
   if (form.unit.trim() !== (field.unit ?? "")) changed.unit = form.unit.trim() || null;
   if (form.data_type === "enum") changed.allowed_values = form.choices;
   else if (field.data_type === "enum") changed.allowed_values = null;
+  if (form.exclusion_keywords.length || field.exclusion_keywords) changed.exclusion_keywords = form.exclusion_keywords;
   if (field.graph_keywords) changed.graph_keywords = field.graph_keywords.filter((k) => form.seed_keywords.includes(k));
   return changed;
 }

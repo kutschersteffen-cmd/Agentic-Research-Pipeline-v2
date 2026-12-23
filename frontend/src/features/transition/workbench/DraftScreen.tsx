@@ -77,7 +77,7 @@ function FailedDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean 
   const navigate = useNavigate();
   const { search } = useLocation();
   const again = (way: StartWith["way"]) => {
-    const state: StartWith = { way, name: draft.name, text: draft.text ?? "", frameworkId: draft.framework_id };
+    const state: StartWith = { way, name: draft.name, text: draft.text ?? "" };
     void navigate(keepOrigin(`${WORKBENCH}/new`, search), { state });
   };
   return (

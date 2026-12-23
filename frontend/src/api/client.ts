@@ -103,7 +103,6 @@ import type {
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { RatingField } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -903,7 +902,6 @@ export const api = {
     request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
     request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
-  ratingFields: () => request<RatingField[]>("/api/ratings/fields"),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),
@@ -920,10 +918,10 @@ export const api = {
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
   /** Starts drafting a schema from a whole standard (spec schema-from-document); the draft is read at `getSchemaDraft`. */
-  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string; framework_id?: string }) => {
+  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string }) => {
     const form = new FormData();
     form.append("file", f.file);
-    for (const k of ["name", "kind", "focus", "framework_id"] as const) if (f[k]) form.append(k, f[k]!);
+    for (const k of ["name", "kind", "focus"] as const) if (f[k]) form.append(k, f[k]!);
     return request<{ draft_id: string; run_id: string; schema_id: string }>("/api/extraction/schemas/draft-from-document", { method: "POST", body: form });
   },
   listSchemaDrafts: () => request<{ drafts: SchemaDraftRow[] }>("/api/extraction/schema-drafts"),
@@ -939,8 +937,8 @@ export const api = {
   checkReport: (schemaId: string, version: number) =>
     request<CheckReport>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/check-report`),
   /** How many indexed passages of these companies the search terms hit (spec schema-workbench, slice 6). */
-  previewHits: (keywords: string[], companyIds: string[], docTypes: string[]) =>
-    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes }) }),
+  previewHits: (keywords: string[], companyIds: string[], docTypes: string[], exclude: string[] = []) =>
+    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes, exclude }) }),
   /** The extraction runs of any version of a schema, newest first. */
   schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),

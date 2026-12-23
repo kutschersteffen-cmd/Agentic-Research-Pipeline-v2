@@ -6,15 +6,13 @@ import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useRuns } from "../lib/hubData";
-import { frameworksApi } from "../lib/frameworks";
 import { WORKSPACES, type WorkspaceId } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
-import { screenRulesApi, useCatalogMetrics } from "../lib/screenRules";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
 import { itemsOf, oldestFirst, percentDone, workspaceActivity } from "../lib/workspacePage";
-import { exportRows, feedRows, frameworkRows, issueRows, ruleRows, schemaRows, securityMasterRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
+import { exportRows, feedRows, issueRows, schemaRows, securityMasterRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
 import type { RunManifest, Taxonomy } from "../types";
 
 // The overview of Design Studio and Data Hub (spec research-workbench, slice 9; prototype `#methods` and `#reference`): what the workspace
@@ -26,12 +24,10 @@ type Columns = [string, string, string];
 type Kind = { id: string; label: string; Body: Body };
 const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Columns; kinds: Kind[]; note: string }> = {
   transitionIntel: {
-    lead: "How the house measures. Every schema, framework, rule and taxonomy is versioned and ratified.",
+    lead: "How the house measures. Every schema and taxonomy is versioned and ratified.",
     columns: ["Name", "Scope", "Status"],
     kinds: [
       { id: "schemas", label: "Schemas", Body: Schemas },
-      { id: "frameworks", label: "Frameworks", Body: Frameworks },
-      { id: "rules", label: "Rules", Body: Rules },
       { id: "taxonomies", label: "Taxonomies", Body: Taxonomies },
     ],
     note: "Benchmarks have their own page.",
@@ -156,16 +152,6 @@ function useTable<T>(key: unknown[], fn: () => Promise<T>, rows: (data: T) => In
 
 function Schemas(props: TableProps) {
   return <Table {...props} {...useTable(["schema-overview"], () => api.schemasOverview(), schemaRows)} />;
-}
-function Frameworks(props: TableProps) {
-  return <Table {...props} {...useTable(["frameworks"], frameworksApi.list, frameworkRows)} />;
-}
-function Rules(props: TableProps) {
-  const { names } = useCatalogMetrics();
-  const alerts = useQuery({ queryKey: ["monitoring-rules"], queryFn: api.listMonitoringRules });
-  const screens = useQuery({ queryKey: ["screen-rules"], queryFn: screenRulesApi.list });
-  const rows = alerts.data && screens.data ? ruleRows(alerts.data, screens.data, names) : [];
-  return <Table {...props} rows={rows} isPending={alerts.isPending || screens.isPending} error={alerts.error ?? screens.error} />;
 }
 function Taxonomies(props: TableProps) {
   return <Table {...props} {...useTable(["taxonomies"], async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], taxonomyRows)} />;

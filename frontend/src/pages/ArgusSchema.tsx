@@ -87,6 +87,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
       <td data-label="Search terms">
         <dl>
           <Entry label="Keywords">{f.seed_keywords?.join(", ")}</Entry>
+          <Entry label="Excluded keywords">{f.exclusion_keywords?.join(", ")}</Entry>
           <Entry label="Search queries">{f.search_queries?.join(" · ")}</Entry>
         </dl>
       </td>

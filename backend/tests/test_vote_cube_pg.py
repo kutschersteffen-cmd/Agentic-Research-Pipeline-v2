@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import update
 
 from arp.api.routers.stewardship_voting_stats import Cube
+from arp.db.models import Company
 from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_dashboards
@@ -62,6 +63,28 @@ def test_a_company_keeps_its_isin_and_every_name(client, own):  # noqa: F811
         s.add(VoteItemModel(item_id="new:1", source="vds", external_id="new:1", meeting_id="new", description="Approve the accounts", categories=[]))
     companies = [c for c in _cube(client)["companies"] if c["isin"] == "DE0000000011"]
     assert [(c["name"], c["names"]) for c in companies] == [("Alpha SE", ["Alpha SE", "Alpha AG"])]
+
+
+def test_a_meeting_without_an_isin_belongs_to_the_company_of_its_name(client, own):  # noqa: F811
+    with transaction(own) as s:
+        s.add(VoteMeetingModel(meeting_id="new", source="vds", external_id="new", issuer_name="Alpha AG", isin=None, meeting_date=datetime(2023, 5, 2, tzinfo=UTC)))
+        s.flush()
+        s.add(VoteItemModel(item_id="new:1", source="vds", external_id="new:1", meeting_id="new", description="Elect John Doe as director", categories=[]))
+        s.flush()
+        s.add(VoteDecisionModel(decision_id="new:1", source="vds", external_id="new:1", item_id="new:1", vote="against", against_management=True))
+    cube = _cube(client)
+    (alpha,) = [n for n, c in enumerate(cube["companies"]) if c["name"] == "Alpha AG"]
+    assert cube["companies"][alpha]["isin"] == "DE0000000011" and [m[1] for m in cube["meetings"] if m[2] == alpha][-1] == "2023-05-02"
+    assert [i["isin"] for i in client.get(f"{BASE}/repeats").json()["items"]] == ["DE0000000011"]  # John Doe, 2023 and 2024
+    found = client.get(BASE, params={"company": "DE0000000011"}).json()
+    assert found["total"] == client.get(BASE, params={"company": "Alpha AG"}).json()["total"] and found["items"][-1]["meeting_date"] == "2023-05-02"
+
+
+def test_a_company_without_votes_does_not_move_the_stamp(client, own):  # noqa: F811
+    first = client.get(f"{BASE}/cube").json()["stamp"]
+    with transaction(own) as s:
+        s.add(Company(name="Not voted on"))
+    assert client.get(f"{BASE}/cube").json()["stamp"] == first
 
 
 def test_cube_is_sent_again_only_after_a_change(client, own):  # AC-59  # noqa: F811

@@ -23,8 +23,8 @@ ROUTES = (
     f"rdLab rdLab/new rdLab/research rdLab/match rdLab/match/{THEME} rdLab/match/{THEME}/review rdLab/match/{THEME}/results "
     f"review review/extraction/{RUN} review/theme/{THEME} search securityMaster smartSearch stewardiq stewardship "
     "stewardship/reporting stewardship/review taxonomy taxonomy/catalog taxonomy/new theme themes transition "
-    "transition/benchmarks transition/company/isin_DE0007037129 transition/frameworks transition/frameworks/fw_climate_transition transition/plans "
-    "transition/rules transition/scorecard transition/workbench transition/workbench/new transition/workbench/sch_transition_capex transitionBarrier transitionIntel whatif welcome "
+    "transition/benchmarks transition/company/isin_DE0007037129 transition/plans transition/reference "
+    "transition/workbench transition/workbench/new transition/workbench/sch_transition_capex transitionBarrier transitionIntel whatif welcome "
     "taxonomy/graph/tax_electrolyser_makers/1 taxonomy/theme/tax_8456b34426f3"
 ).split()
 

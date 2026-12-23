@@ -1,0 +1,58 @@
+import "../../../styles/voting.css";
+import { useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { VotingStats } from "../proxybeacon/VotingStats";
+import { votingApi, votingKeys } from "./api";
+import { votesOf } from "./cube";
+import type { Page } from "./layouts";
+import { namesOf } from "./names";
+import { useChartStyle } from "./useChartStyle";
+import { WidgetPage } from "./WidgetPage";
+
+const PAGES: { id: Page; label: string }[] = [
+  { id: "overview", label: "Overview" }, { id: "proposals", label: "Proposals" }, { id: "company", label: "Company" }, { id: "benchmark", label: "Benchmark" },
+];
+/** Links from before the pages. */
+const RENAMED: Record<string, Page> = { categories: "proposals", dashboards: "overview" };
+
+/** `#/proxybeacon/analytics?view=overview|proposals|company|benchmark` (spec voting-dashboards, amendment of 2026-12-22). The address also
+ * holds the layout and the filters, so a reload and a shared link show the same. */
+export function VotingAnalytics() {
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") ?? "overview";
+  const page = RENAMED[view] ?? PAGES.find((p) => p.id === view)?.id ?? "overview";
+  const left = useRef<Partial<Record<Page, string>>>({}); // the address each page was left with, so coming back changes nothing
+  const go = (next: Page) => {
+    left.current[page] = params.toString();
+    setParams(new URLSearchParams(left.current[next] ?? { view: next }));
+  };
+  return (
+    <div className="va">
+      <div className="st-seg va-pages" role="group" aria-label="Pages of Voting Analytics">
+        {PAGES.map((p) => <button key={p.id} type="button" aria-pressed={p.id === page} onClick={() => p.id !== page && go(p.id)}>{p.label}</button>)}
+      </div>
+      {page === "overview" ? <Loaded page={page} /> : <VotingStats key={page} only={page === "proposals" ? "categories" : page} />}
+    </div>
+  );
+}
+
+/** Loads all votes once; after that a change of filter needs no request. */
+function Loaded({ page }: { page: Page }) {
+  const cube = useQuery({ queryKey: votingKeys.cube, queryFn: votingApi.cube, staleTime: 5 * 60_000 });
+  const guidelines = useQuery({ queryKey: votingKeys.guidelines, queryFn: votingApi.guidelines, staleTime: Infinity });
+  const votes = useMemo(() => cube.data && votesOf(cube.data), [cube.data]);
+  const names = useMemo(() => votes && guidelines.data && namesOf(votes, guidelines.data), [votes, guidelines.data]);
+  const [style, setStyle] = useChartStyle();
+  if (cube.isError || guidelines.isError) {
+    return (
+      <div className="va-wait" role="alert">
+        <p>The votes could not be loaded.</p>
+        <button type="button" className="va-button" onClick={() => { void cube.refetch(); void guidelines.refetch(); }}>Try again</button>
+      </div>
+    );
+  }
+  if (!votes || !names) return <p className="va-wait" role="status">Loading votes…</p>;
+  if (!votes.meetings.length) return <p className="wg-note">No voting data is loaded.</p>;
+  return <WidgetPage page={page} votes={votes} names={names} style={style} onStyle={setStyle} />;
+}

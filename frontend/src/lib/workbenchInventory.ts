@@ -1,7 +1,5 @@
-import { STATUS_LABEL, type FrameworkSummary } from "./frameworks";
 import { schemaHref } from "./schemaAddress.ts";
-import { alertCondition, screenCondition, type ScreenRule } from "./screenRules";
-import type { AlertRule, DataIssue, FeedRow, OutputItem, SchemaOverviewRow, SecurityMasterStatus, Taxonomy } from "../types";
+import type { DataIssue, FeedRow, OutputItem, SchemaOverviewRow, SecurityMasterStatus, Taxonomy } from "../types";
 
 // What Design Studio and Data Hub hold, one table per kind (spec research-workbench, slice 9; prototype `#methods` and `#reference`):
 // every row is a name, a detail and a status, and links to the screen that edits it.
@@ -11,15 +9,6 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export const schemaRows = (rows: SchemaOverviewRow[]): InventoryRow[] =>
   rows.map((r) => ({ key: r.schema_id, name: r.name, detail: plural(r.field_count, "field"), status: `v${r.latest_version} · ${r.state}`, href: schemaHref(r.schema_id) }));
-
-export const frameworkRows = (rows: FrameworkSummary[]): InventoryRow[] =>
-  rows.map((f) => ({ key: f.framework_id, name: f.name, detail: f.sectors.join(", "), status: `v${f.version} · ${STATUS_LABEL[f.status]}`, href: `#/transition/frameworks/${encodeURIComponent(f.framework_id)}` }));
-
-/** Alert rules and screen rules together, as the Rules page lists them. */
-export const ruleRows = (alerts: AlertRule[], screens: ScreenRule[], metricNames: Record<string, string>): InventoryRow[] => [
-  ...alerts.map((r) => ({ key: r.rule_id, name: r.name, detail: `Alert · ${alertCondition(r)}`, status: r.enabled ? "Enabled" : "Off", href: "#/transition/rules" })),
-  ...screens.map((r) => ({ key: r.rule_id, name: r.name, detail: `Screen · ${screenCondition(r, metricNames)}`, status: r.status === "draft" ? "Draft" : "Ratified", href: "#/transition/rules" })),
-];
 
 export const taxonomyRows = (rows: Taxonomy[]): InventoryRow[] =>
   rows.map((t) => ({ key: t.taxonomy_id ?? t.name, name: t.name, detail: `${t.theme?.activities?.length ?? 0} ${t.theme?.activities?.length === 1 ? "activity" : "activities"}`, status: `v${t.version} · ${t.status}`, href: t.taxonomy_id ? `#/taxonomy/theme/${encodeURIComponent(t.taxonomy_id)}` : "#/taxonomy" }));

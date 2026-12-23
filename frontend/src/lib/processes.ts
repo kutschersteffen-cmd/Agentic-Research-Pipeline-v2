@@ -135,11 +135,10 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "transitionIntel",
     name: "Design Studio",
-    purpose: "Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.",
+    purpose: "Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
-    // Frameworks first, then Portfolio analytics, the schema, plan and scoring screens (spec design-studio-redesign slice 1).
     screens: [
-      ["#/transition/frameworks", "Frameworks"],
+      ["#/transition/reference", "Reference Library"],
       ["#/portfolio-monitoring", "Portfolio analytics"],
       ["#/transition/workbench", "Schema Workbench"],
       ["#/transition/benchmarks", "Benchmarks"],
@@ -147,24 +146,11 @@ export const WORKSPACES: Workspace[] = [
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scoring"],
-      ["#/transition/rules", "Rules"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules"],
+    row: ["#/transition/reference", "#/portfolio-monitoring", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence"],
     more: ["#/argus/new/transition_plan"],
     processes: [
-      {
-        id: "framework",
-        title: "Implement a theme",
-        cadence: "When a theme is ready in Theme Lab",
-        outcome: "A ratified framework that ARP can assess companies with.",
-        steps: [
-          { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
-          { tab: "transition", sub: "workbench", label: "Schema Workbench", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
-          { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
-        ],
-      },
       {
         id: "monitor",
         title: "Monthly monitoring",
