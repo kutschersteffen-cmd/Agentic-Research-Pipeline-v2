@@ -46,7 +46,7 @@ from arp.presets.transition_capex import SCHEMA_ID as TRANSITION_CAPEX_SCHEMA_ID
 from arp.presets.transition_delivery_kpis import SCHEMA_ID as TRANSITION_DELIVERY_KPIS_SCHEMA_ID
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
-from arp.review.context import run_field_names, similar_decisions, visible_history
+from arp.review.context import run_field_names, run_object_fields, similar_decisions, visible_history
 from arp.review.decide import DecisionError, bulk_accept
 from arp.review.items import get_item
 from arp.schemas.common import CompanyRef, new_id
@@ -489,6 +489,7 @@ SLIM_FIELD_KEYS = (
     "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
     "conflicting_sources", "route", "corrections", "review_status",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
+SLIM_OBJECT_KEYS = ("object_type", "object_name", "basis")  # of a fact about an object: what tells it from the field's other rows
 SLIM_CITATION_KEYS = ("doc_id", "page", "grounded")  # the kept citation says where the value stands, not its quote (hundreds of kB over a page)
 
 
@@ -500,7 +501,8 @@ def _slim(row: dict, decided: dict[str, dict], queued: dict[str, dict]) -> dict:
         cites = f.get("citations", [])
         f = page_field(row, f, decided, queued)
         best = [c for c in cites if c.get("grounded")][:1] or cites[:1]
-        fields.append({k: f[k] for k in SLIM_FIELD_KEYS if k in f} | {"citations": [{k: c[k] for k in SLIM_CITATION_KEYS if k in c} for c in best]})
+        keys = SLIM_FIELD_KEYS + SLIM_OBJECT_KEYS if f.get("object_type") else SLIM_FIELD_KEYS
+        fields.append({k: f[k] for k in keys if k in f} | {"citations": [{k: c[k] for k in SLIM_CITATION_KEYS if k in c} for c in best]})
     return row | {"fields": fields}
 
 
@@ -531,9 +533,12 @@ def get_extraction_results(
 def get_extraction_results_summary(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
     """How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so
     a run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before
-    the first row is stored."""
+    the first row is stored; `object_fields` ({field_id: {type, dated}}), only for a schema with object types, those of
+    them that have one value per object."""
     _manifest_or_404(run_store, run_id)
-    return run_store.results_summary(run_id) | {"field_names": run_field_names(run_store, run_id)}
+    summary = run_store.results_summary(run_id) | {"field_names": run_field_names(run_store, run_id)}
+    object_fields = run_object_fields(run_store, run_id)
+    return summary | {"object_fields": object_fields} if object_fields else summary
 
 
 @router.get("/runs/{run_id}/green-summary")

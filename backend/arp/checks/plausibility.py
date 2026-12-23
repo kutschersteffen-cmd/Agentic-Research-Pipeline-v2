@@ -53,8 +53,9 @@ def check_percentage(spec: FieldDefinition, field: ExtractedField, ctx) -> list[
     cid, v, ref = "plausibility.percentage", numeric_of(field), "builtin:percentage_0_100"
     if v is None or spec.data_type != FieldDataType.PERCENTAGE:
         return _result(cid, Severity.BLOCK, _NA)
-    if not 0 <= v <= 100:
-        return _result(cid, Severity.BLOCK, CheckOutcome.FAIL, f"{v:g} outside 0-100", ref)
+    high = max(100.0, spec.check_config.max_value or 0.0)  # a field may allow more: an award of 200 % of salary
+    if not 0 <= v <= high:
+        return _result(cid, Severity.BLOCK, CheckOutcome.FAIL, f"{v:g} outside 0-{high:g}", ref)
     return _result(cid, Severity.BLOCK, CheckOutcome.PASS, ref=ref)
 
 
