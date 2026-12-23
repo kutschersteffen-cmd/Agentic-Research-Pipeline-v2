@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Literal
 
 from arp.reporting.house_style import Mode, Tokens
@@ -236,4 +237,5 @@ def line_point(p: ChartPrim, i: int, v: float) -> tuple[float, float]:
 
 def decimals(values: list[float]) -> int:
     """Decimal places the values carry; chart labels and number formats keep them."""
-    return max((len(f"{v:g}".partition(".")[2]) for v in values), default=0)
+    # Decimal, because :g writes 53242042 as 5.3242e+07 and the exponent is not decimal places
+    return max((max(0, -Decimal(f"{v:g}").as_tuple().exponent) for v in values), default=0)

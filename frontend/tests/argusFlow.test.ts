@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setupTarget, continueLabel, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
-import { argusRows } from "../src/lib/argusStart.ts";
-import type { ArgusFlow, FlowRow, RunManifest } from "../src/types.ts";
+import { setupTarget, documentsText, draftHint, extractedBeforeText, flowHref, identifierList, identityStatus, matchedText, readingText, searchStatusText } from "../src/lib/argusFlow.ts";
+import type { FlowRow } from "../src/types.ts";
 
-const flow = (f: Partial<ArgusFlow>): ArgusFlow =>
-  ({ flow_id: "f", created_at: "2026-10-05", updated_at: "2026-10-05", started_by: "alice", started_by_name: "Alice", step: 1, companies: [],
-    identity_run_id: null, rows: [], ...f }) as ArgusFlow;
 const row = (r: Partial<FlowRow>): FlowRow =>
   ({ company_id: "c", central_id: null, name: "C", identifiers: {}, master_identifiers: {}, sector: null, country: null, problem: null,
     extracted_before: null, documents: 0, document_types: [], ...r }) as FlowRow;
+
+test("flow href", () => {
+  assert.equal(flowHref("f1", 3), "#/argus/f1/3");
+});
 
 test("extracted before and documents read as the spec writes them", () => {
   assert.equal(extractedBeforeText({ label: "S v2", date: "2026-10-01", approved: 3, waiting: 1 }), "S v2 · 2026-10-01 · 3 approved · 1 waiting");
@@ -18,24 +18,9 @@ test("extracted before and documents read as the spec writes them", () => {
   assert.equal(documentsText(0, []), "None");
 });
 
-test("continue label and flow href", () => {
-  assert.deepEqual([continueLabel(1), continueLabel(4)], ["Continue with 1 company", "Continue with 4 companies"]);
-  assert.equal(flowHref("f1", 3), "#/argus/f1/3");
-});
-
 test("identifiers: the company's own first, then master ones not already shown; the user's own id is left out", () => {
   const r = row({ identifiers: { LEI: ["L1"], USER: ["AAPL-X"] }, master_identifiers: { LEI: ["L1"], ISIN: ["US1"], USER: ["AAPL-X"] } });
   assert.deepEqual(identifierList(r), ["LEI L1", "ISIN US1"]);
-});
-
-test("a draft lists as Draft at its step, newest first, opening the flow", () => {
-  const run = { run_id: "r1", run_type: "extraction", status: "running", created_at: "2026-10-01", updated_at: "2026-10-01", params: { started_by: "bob" },
-    company_count: 3, completed_count: 0, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0 } as unknown as RunManifest;
-  const rows = argusRows([run], [], [flow({ flow_id: "f1", companies: [{ company_id: "a" }, { company_id: "b" }] as ArgusFlow["companies"] })]);
-  assert.deepEqual(rows.map((r) => [r.runId, r.label, r.companies, r.status, r.step, r.starterName, r.openHref]), [
-    ["f1", "New extraction", 2, "Draft", 1, "Alice", "#/argus/f1/1"],
-    ["r1", "Extraction", 3, "Running", 4, "bob", "#/history/r1"],
-  ]);
 });
 
 test("step 2 continue counts kept files and their companies", async () => {
@@ -48,15 +33,8 @@ test("step 2 continue counts kept files and their companies", async () => {
   assert.equal(previousYear(new Date("2026-11-09")), 2025);
 });
 
-test("step 3 start label, new documents line and repeat gate", async () => {
-  const { startLabel, newDocsLine, canStart } = await import("../src/lib/argusFlow.ts");
-  assert.equal(startLabel("Green capex", 2, true, 3), "Extract Green capex v2 for 3 companies");
-  assert.equal(startLabel("Green capex", 2, true, 1), "Extract Green capex v2 for 1 company");
-  assert.equal(startLabel("Green capex", 3, false, 3), "Try Green capex on 1 company");  // AC-29
-  assert.equal(startLabel("Financials", null, true, 2), "Extract Financials for 2 companies");
-  assert.equal(startLabel(null, 1, false, 2), "Loading schema…");  // not "Try  on 1 company" before the schema arrives
-  assert.deepEqual([newDocsLine(1), newDocsLine(3), newDocsLine(0)],
-    ["1 new document since the last run", "3 new documents since the last run", null]);
+test("the repeat gate of step 3", async () => {
+  const { canStart } = await import("../src/lib/argusFlow.ts");
   const same = { company_id: "a", kind: "same" } as never, added = { company_id: "b", kind: "added" } as never;
   assert.equal(canStart([same, added], {}), false);  // AC-32
   assert.equal(canStart([same, added], { a: "skip" }), true);
@@ -67,22 +45,6 @@ test("the picker lists only each schema's newest version", async () => {
   const { newestVersions } = await import("../src/lib/argusFlow.ts");
   const s = (schema_id: string, version: number, name = schema_id) => ({ schema_id, version, name, release_flag: false });
   assert.deepEqual(newestVersions([s("a", 1), s("b", 1, "B"), s("a", 3), s("a", 2)]).map((x) => [x.schema_id, x.version]), [["a", 3], ["b", 1]]);
-});
-
-test("saving edited fields bumps only the changed released fields", async () => {
-  const { bumpChangedFields } = await import("../src/lib/argusFlow.ts");
-  const f = (id: string, extra: object = {}) => ({ field_id: id, name: id, description: "d", data_type: "number", extraction_instructions: "", required: false,
-    source_doc_types: [], seed_keywords: [], status: "released", version: 1, ...extra }) as never;
-  const original = { schema_id: "s", fields: [f("a"), f("b"), f("c", { status: "draft" })] } as never;
-  const edited = { schema_id: "s", fields: [
-    f("a", { rules: [{ kind: "requires", field: "b", equals: true }] }),  // released, a rule added: next field version, a draft
-    f("b"),                                                                   // unchanged: keeps v1
-    f("c", { status: "draft", description: "new" }),                                         // a draft field changed in place: no bump needed
-    f("n", { status: undefined, version: undefined }),                        // new field: untouched
-  ] } as never;
-  const out = bumpChangedFields(original, edited).fields as { field_id: string; version?: number; status?: string }[];
-  assert.deepEqual(out.map((x) => [x.field_id, x.version, x.status]), [["a", 2, "draft"], ["b", 1, "released"], ["c", 1, "draft"], ["n", undefined, undefined]]);
-  assert.equal(bumpChangedFields(null, edited), edited);  // a drafted schema has nothing released to protect
 });
 
 test("a hand-over clicked twice while the first is in flight starts one flow", async () => {

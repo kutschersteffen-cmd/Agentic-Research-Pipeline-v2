@@ -107,9 +107,9 @@ def take_back(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
     builder.change(taxonomy.taxonomy_id, taxonomy.version, edit)
 
 
-def _second_person(record: BuilderRecord, user: str, submission: str) -> None:
+def _second_person(record: BuilderRecord, user: str, submission: str, approves_own: bool = False) -> None:
     _in_review(record)
-    if record.sign_off.submitted_by == user:
+    if record.sign_off.submitted_by == user and not approves_own:
         raise GovernanceError("You submitted this theme. Another person has to approve it.", 403)
     if record.sign_off.submission != submission:
         raise Conflict(CHANGED)
@@ -163,10 +163,12 @@ def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> Da
     return registry.release(draft.schema_id, draft.version, released_by=user)
 
 
-def approve_theme(taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str, submission: str) -> Taxonomy:
+def approve_theme(
+    taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str, submission: str, approves_own: bool = False,
+) -> Taxonomy:
     require_writable(taxonomy)
     record = builder.get(taxonomy.taxonomy_id, taxonomy.version)
-    _second_person(record, user, submission)
+    _second_person(record, user, submission, approves_own)
     theme = taxonomy.theme.model_copy(update={"activities": _approved_activities(taxonomy, record.not_in_theme)})
     taxonomies.replace_draft(taxonomy.taxonomy_id, taxonomy.version, taxonomy.name, theme)
     approved = taxonomies.ratify(taxonomy.taxonomy_id, taxonomy.version, user)

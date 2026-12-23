@@ -52,9 +52,6 @@ const CHECK = {
 function mount(stored: object = NONE, as: { user_id: string; name: string; role: "viewer" | "analyst" | "approver" } = ME, withRules = false, shell?: ReactElement) {
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
-  vi.spyOn(votesApi, "check").mockResolvedValue({ source: "npx", frozen_meetings: 0, reopened_meetings: 0, policy_versions: [], checked: 0, agreement_pct: null, not_checkable: 0, disagreements: [], by_class: {} } as never);
-  vi.spyOn(votesApi, "significant").mockResolvedValue([] as never);
-  vi.spyOn(votesApi, "readiness").mockResolvedValue({ meetings: 0, items: 0, ready: 0, ready_pct: null, late: 0, automatic: { items: 0, ready: 0 }, specialist: { items: 0, ready: 0 }, target_pct: 95 });
   vi.spyOn(votesApi, "providers").mockResolvedValue([]);
   vi.spyOn(votesApi, "policy").mockResolvedValue(stored as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: ["board"], issues: [
