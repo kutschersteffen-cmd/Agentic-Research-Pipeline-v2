@@ -4,6 +4,8 @@ list so its number is not used again."""
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from arp.domains.argus.projects import rules, store
 from arp.domains.argus.projects.model import Addon, Project
 from arp.domains.argus.projects.schema_copy import build_copy, register_copy
@@ -19,21 +21,23 @@ def _next_number(stored: list[dict]) -> int:
     return max((int(a["addon_id"][1:]) for a in stored), default=0) + 1
 
 
-def _check_new(project: Project, label: str) -> None:
+def _check_new(project: Project, label: str, replaces: Collection[str] = ()) -> None:
     if project.schema_ref is None:
         raise Conflict(NO_SCHEMA)
-    if len(project.addons) >= MAX_ADDONS:
+    kept = [a for a in project.addons if a.addon_id not in replaces]
+    if len(kept) >= MAX_ADDONS:
         raise Conflict(f"A project can have at most {MAX_ADDONS} add-on schemas.")
-    if any(a.label.casefold() == label.casefold() for a in project.addons):
+    if any(a.label.casefold() == label.casefold() for a in kept):
         raise Invalid("This project already has an add-on with that label.")
 
 
-def add_addon(project_id: str, label: str, source_ref: SchemaRef, by: str) -> Project:
+def add_addon(project_id: str, label: str, source_ref: SchemaRef, by: str, *, replaces: Collection[str] = ()) -> Project:
     """Registers and releases the copy, then lists it. The copy's number is read first; a second add at the same time
     finds the number taken under the row lock and gets the 409. The loser's released copy stays in the registry, unused:
-    accepted, because two adds at the same moment are rare and an unused schema harms no run."""
+    accepted, because two adds at the same moment are rare and an unused schema harms no run. The add-ons in `replaces`
+    leave in the same write."""
     project = store.get_project(project_id)
-    _check_new(project, label)
+    _check_new(project, label, replaces)
     number = _next_number(store.stored_addons(project_id))
     addon_id = f"a{number}"
     released = register_copy(
@@ -45,9 +49,11 @@ def add_addon(project_id: str, label: str, source_ref: SchemaRef, by: str) -> Pr
     def add(stored: list[dict]) -> list[dict]:
         if _next_number(stored) != number:
             raise Conflict("Another add-on was added at the same time. Try again.")
+        for old in replaces:
+            stored = _replace(stored, old, removed=True)
         return [*stored, entry]
 
-    return store.update_project(project_id, by, addons=add, require=lambda current: _check_new(current, label))
+    return store.update_project(project_id, by, addons=add, require=lambda current: _check_new(current, label, replaces))
 
 
 def _live(project: Project, addon_id: str) -> Addon:

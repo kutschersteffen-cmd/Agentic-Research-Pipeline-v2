@@ -1574,6 +1574,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Themes
+         * @description The themes Theme Lab sent to the project, taken or not, with their companies as they were rated.
+         */
+        get: operations["list_themes_api_argus_projects__project_id__themes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/themes/{theme_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Theme
+         * @description Removes a theme that waits; the version taken before stays.
+         */
+        post: operations["drop_theme_api_argus_projects__project_id__themes__theme_id__drop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/themes/{theme_id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Theme
+         * @description The theme's companies and schema join the project; every other version of the theme leaves.
+         */
+        post: operations["take_theme_api_argus_projects__project_id__themes__theme_id__take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/workbench": {
         parameters: {
             query?: never;
@@ -11232,7 +11292,7 @@ export interface paths {
         put?: never;
         /**
          * Send To Project
-         * @description Adds the companies of the approved list and the theme's schema to the Argus project Themes.
+         * @description Hands the companies of the approved list and the theme's schema to the Argus project Themes, where a person takes the theme.
          */
         post: operations["send_to_project_api_theme_builder_themes__taxonomy_id___version__send_post"];
         delete?: never;
@@ -26263,6 +26323,11 @@ export interface components {
             /** Runs */
             runs: number;
         };
+        /** ProjectThemes */
+        ProjectThemes: {
+            /** Themes */
+            themes: components["schemas"]["ThemeView"][];
+        };
         /** PromoteRequest */
         PromoteRequest: {
             /** Reason */
@@ -30266,6 +30331,20 @@ export interface components {
             /** Without Report */
             without_report: number;
         };
+        /** ShareField */
+        ShareField: {
+            /**
+             * Addon Id
+             * @description The add-on whose schema has the field; null for the main schema.
+             */
+            addon_id: string | null;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string | null;
+        };
         /** ShareOut */
         ShareOut: {
             /** Fact Ids */
@@ -31412,6 +31491,31 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ThemeCompany */
+        ThemeCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Has Report */
+            has_report: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Open
+             * @description Values of the theme's schema that wait for a person.
+             */
+            open: number;
+            /** Rated At */
+            rated_at: string;
+            /** Rating */
+            rating: string;
+            /**
+             * Source
+             * @description The passage behind the rating: quote, title, page, url.
+             */
+            source?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** ThemeCompanyExposure */
         ThemeCompanyExposure: {
             /** Company Id */
@@ -31827,6 +31931,35 @@ export interface components {
             share: number;
             /** Taxonomy Id */
             taxonomy_id: string | null;
+        };
+        /** ThemeView */
+        ThemeView: {
+            /**
+             * Addon Id
+             * @description The add-on that holds the theme's schema; null for the main schema.
+             */
+            addon_id: string | null;
+            /** Companies */
+            companies: components["schemas"]["ThemeCompany"][];
+            /** Id */
+            id: string;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Name */
+            name: string;
+            /** @description Null without a chosen field, and when the field belongs to another theme's schema. */
+            revenue_share: components["schemas"]["ShareField"] | null;
+            /**
+             * Schema Fields
+             * @description The field names of the theme's schema.
+             */
+            schema_fields: string[];
+            /** Sent At */
+            sent_at: string | null;
+            /** Taken */
+            taken: boolean;
+            /** Version */
+            version: number;
         };
         /**
          * ThemeWorkspace
@@ -34632,6 +34765,13 @@ export interface components {
              * @description `theme` only.
              */
             ratings?: components["schemas"]["ThemeRating"][];
+            /** @description `theme` only: the theme's schema; the project copies it when it takes the theme. */
+            schema_ref?: components["schemas"]["SchemaRef"] | null;
+            /**
+             * Sent At
+             * @description `theme` only: when Theme Lab sent it.
+             */
+            sent_at?: string | null;
         };
         /** TrendPoint */
         arp__domains__rd_lab__drivers__TrendPoint: {
@@ -37577,6 +37717,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvedCompanies"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_themes_api_argus_projects__project_id__themes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectThemes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drop_theme_api_argus_projects__project_id__themes__theme_id__drop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_theme_api_argus_projects__project_id__themes__theme_id__take_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                theme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
                 };
             };
             /** @description Validation Error */

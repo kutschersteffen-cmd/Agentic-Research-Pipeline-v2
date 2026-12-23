@@ -24,6 +24,13 @@ def field_prefix(project_id: str) -> str:
     return project_id.replace("-", "_") + "__"
 
 
+def project_fields(project: Project) -> list[tuple[str | None, FieldDefinition]]:
+    """Every field of the project's schemas with the add-on it belongs to, None for the main schema."""
+    registry = SchemaRegistry(get_settings().postgres_dsn)
+    refs = [(None, project.schema_ref), *((a.addon_id, a.schema_ref) for a in project.addons)]
+    return [(addon_id, f) for addon_id, ref in refs if ref for f in registry.get(ref.schema_id, ref.version).fields]
+
+
 def copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinition:
     c = f.check_config
     check = c.model_copy(update={

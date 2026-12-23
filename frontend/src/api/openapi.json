@@ -38244,6 +38244,22 @@
     "title": "ProjectSummary",
     "type": "object"
    },
+   "ProjectThemes": {
+    "properties": {
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeView"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "themes"
+    ],
+    "title": "ProjectThemes",
+    "type": "object"
+   },
    "PromoteRequest": {
     "properties": {
      "reason": {
@@ -49148,6 +49164,49 @@
     "title": "SetupPreview",
     "type": "object"
    },
+   "ShareField": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The add-on whose schema has the field; null for the main schema.",
+      "title": "Addon Id"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "unit",
+     "addon_id"
+    ],
+    "title": "ShareField",
+    "type": "object"
+   },
    "ShareOut": {
     "properties": {
      "fact_ids": {
@@ -52367,6 +52426,58 @@
     "title": "ThemeCompanies",
     "type": "object"
    },
+   "ThemeCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "has_report": {
+      "title": "Has Report",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "open": {
+      "description": "Values of the theme's schema that wait for a person.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "rated_at": {
+      "title": "Rated At",
+      "type": "string"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The passage behind the rating: quote, title, page, url.",
+      "title": "Source"
+     }
+    },
+    "required": [
+     "company_id",
+     "rating",
+     "rated_at",
+     "name",
+     "has_report",
+     "open"
+    ],
+    "title": "ThemeCompany",
+    "type": "object"
+   },
    "ThemeCompanyExposure": {
     "properties": {
      "company_id": {
@@ -53542,6 +53653,100 @@
      "history"
     ],
     "title": "ThemeTrendOut",
+    "type": "object"
+   },
+   "ThemeView": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The add-on that holds the theme's schema; null for the main schema.",
+      "title": "Addon Id"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "last_run_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run At"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue_share": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ShareField"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null without a chosen field, and when the field belongs to another theme's schema."
+     },
+     "schema_fields": {
+      "description": "The field names of the theme's schema.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Schema Fields",
+      "type": "array"
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     },
+     "taken": {
+      "title": "Taken",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "version",
+     "taken",
+     "sent_at",
+     "addon_id",
+     "schema_fields",
+     "revenue_share",
+     "last_run_at",
+     "companies"
+    ],
+    "title": "ThemeView",
     "type": "object"
    },
    "ThemeWorkspace": {
@@ -61687,6 +61892,29 @@
       },
       "title": "Ratings",
       "type": "array"
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`theme` only: the theme's schema; the project copies it when it takes the theme."
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`theme` only: when Theme Lab sent it.",
+      "title": "Sent At"
      }
     },
     "required": [
@@ -66047,6 +66275,153 @@
      }
     },
     "summary": "Resolve Company File",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/themes": {
+   "get": {
+    "description": "The themes Theme Lab sent to the project, taken or not, with their companies as they were rated.",
+    "operationId": "list_themes_api_argus_projects__project_id__themes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectThemes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Themes",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/themes/{theme_id}/drop": {
+   "post": {
+    "description": "Removes a theme that waits; the version taken before stays.",
+    "operationId": "drop_theme_api_argus_projects__project_id__themes__theme_id__drop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "theme_id",
+      "required": true,
+      "schema": {
+       "title": "Theme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Drop Theme",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/themes/{theme_id}/take": {
+   "post": {
+    "description": "The theme's companies and schema join the project; every other version of the theme leaves.",
+    "operationId": "take_theme_api_argus_projects__project_id__themes__theme_id__take_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "theme_id",
+      "required": true,
+      "schema": {
+       "title": "Theme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take Theme",
     "tags": [
      "argus"
     ]
@@ -94281,7 +94656,7 @@
   },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/send": {
    "post": {
-    "description": "Adds the companies of the approved list and the theme's schema to the Argus project Themes.",
+    "description": "Hands the companies of the approved list and the theme's schema to the Argus project Themes, where a person takes the theme.",
     "operationId": "send_to_project_api_theme_builder_themes__taxonomy_id___version__send_post",
     "parameters": [
      {
