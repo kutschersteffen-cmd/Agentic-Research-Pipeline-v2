@@ -30,16 +30,3 @@ export function themeFlowSteps(taxonomyId: string, shown: FlowStep, input: Steps
 
 /** The stepper before a theme is drafted: only `Describe`, the step shown. */
 export const describeSteps = (): DotStep[] => FLOW_STEPS.map((s, i) => ({ label: s.label, state: i === 0 ? "now" : "wait" }));
-
-/** What Theme Lab's page shows in the panel, named by the address: `#/rdLab?theme=<taxonomy id>` or `?candidate=<radar id>`. */
-type LabSelection = { kind: "theme" | "candidate"; id: string } | null;
-
-export function labSelection(search: string): LabSelection {
-  const q = new URLSearchParams(search);
-  const theme = q.get("theme");
-  if (theme) return { kind: "theme", id: theme };
-  const candidate = q.get("candidate");
-  return candidate ? { kind: "candidate", id: candidate } : null;
-}
-
-export const labHref = (kind: "theme" | "candidate", id: string) => `#/rdLab?${kind}=${encodeURIComponent(id)}`;

@@ -14,11 +14,11 @@ def _box(loc):
     return loc.bounding_box()
 
 
-# theme-lab-unified (Proposal D): #/rdLab uses the locked 44px .tl-pd-screen-head bar across widths.
+# #/rdLab has the fixed 44px page bar across widths.
 @pytest.mark.parametrize("path", ["/#/rdLab"])
 def test_ac11_two_column_head(page, path):  # noqa: F811
     _open(page, path)
-    bar, h1 = _box(page.locator(".tl-pd-screen-head")), _box(page.locator(".tl-pd-screen-head h1"))
+    bar, h1 = _box(page.locator("main .page-bar")), _box(page.locator("main .page-bar h1"))
     assert bar and h1 and abs(bar["height"] - 44) <= 2, (bar, h1)
     assert h1["y"] >= bar["y"], (bar, h1)
 
@@ -26,7 +26,7 @@ def test_ac11_two_column_head(page, path):  # noqa: F811
 @pytest.mark.parametrize("path,width", [("/#/rdLab", 1099), ("/#/rdLab", 1440)])
 def test_ac11b_stacked_below_1100_and_elsewhere(page, path, width):  # noqa: F811
     _open(page, path, width)
-    bar, h1 = _box(page.locator(".tl-pd-screen-head")), _box(page.locator(".tl-pd-screen-head h1"))
+    bar, h1 = _box(page.locator("main .page-bar")), _box(page.locator("main .page-bar h1"))
     assert bar and h1 and h1["width"] > 0 and bar["height"] <= 48, (bar, h1)
 
 

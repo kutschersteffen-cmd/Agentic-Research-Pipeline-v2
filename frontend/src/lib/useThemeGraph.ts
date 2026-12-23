@@ -9,10 +9,12 @@ export async function readThemeGraph(taxonomyId: string, version: number) {
   return graph;
 }
 
-/** The graph of one taxonomy version; shared by the graph page, the theme stepper and Theme Lab's list pane, so one cache entry serves all. */
-export function useThemeGraph(taxonomyId: string, version: number) {
+/** The graph of one taxonomy version; shared by the graph page, the theme stepper and Theme Lab's list pane, so one cache entry serves all.
+ * `submission` names the submit an approver looks at: a graph that was submitted again is read again. */
+export function useThemeGraph(taxonomyId: string, version: number, submission?: string | null) {
   return useQuery({
-    queryKey: ["theme-graph", taxonomyId, version],
+    queryKey: ["theme-graph", taxonomyId, version, ...(submission ? [submission] : [])],
+    placeholderData: (before, query) => (query?.queryKey[1] === taxonomyId && query.queryKey[2] === version ? before : undefined),
     enabled: Boolean(taxonomyId),
     queryFn: () => readThemeGraph(taxonomyId, version),
     retry: false,
