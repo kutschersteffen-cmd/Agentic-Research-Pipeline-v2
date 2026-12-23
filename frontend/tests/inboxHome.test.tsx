@@ -386,6 +386,19 @@ describe("deciding a task part by part", () => {
     expect(select.value).toBe("4");
   });
 
+  it("shows a field by its name, not by the code it is stored under", async () => {
+    const parts = ["k", "l"].map((key) => ({ key, cells: ["Acme", "A_fossil fuels_50, 2025", "net_zero"], status: "open", label: null }));
+    server.fail["/api/inbox/task"] = () => json({ id: T, title: "Indicators", workspace: "Argus View", unit: ["value", "values"], href: "#/argus/review/R1", columns: ["Company", "Field", "Value"], parts });
+    server.part = { title: "A_incentives_26" };
+    server.done = [{ task: T, key: "k", title: "Acme, A_ambition_3, 2025", workspace: "Argus View", label: "Approved", reason: "", at: NOW.toISOString(), reopen: true, note: null }];
+    await openHeat();
+    expect(await panel().findByRole("heading", { name: "Pay linked to interim targets" })).toBeTruthy();
+    await press("Show as a list");
+    expect([...rows()[0].children].slice(0, 3).map((c) => c.textContent)).toEqual(["Acme", "No new fossil fuel supply, 2025", "net_zero"]);
+    fireEvent.click(screen.getByRole("tab", { name: /^Done/ }));
+    await waitFor(() => expect(row("Acme").children[0].textContent).toBe("Acme, Net zero target, 2025"));
+  });
+
   it("keeps what was typed when the server refuses, and asks for the sentence it misses", async () => {
     server.fail["/api/inbox/decisions"] = () => json({ detail: "Paste the sentence from the report" }, 422);
     await openHeat();
