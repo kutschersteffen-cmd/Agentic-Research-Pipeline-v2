@@ -72,6 +72,9 @@ def test_the_column_names_the_load_page_asks_for_are_known(hub):
     data = holdings_file(P1=BOTH).replace(b"Weight (%)", b"Weight").replace(b"Market value", b"Market value in local currency")
     asked = hub.upload("/loads/check", data).json()
     assert (asked["needs_columns"], asked["errors"]) == (False, [])
+    master = b"Company id,Company name,ISIN,NACE revision\nc_new,New,,2.1\n"
+    known = {c["header"]: c["field"] for c in hub.upload("/loads/check", master, feed="security_master").json()["columns"]}
+    assert known == {"Company id": "issuer_id", "Company name": "issuer_name", "ISIN": "isin", "NACE revision": "nace_rev"}
 
 
 def test_cash_rows_of_one_currency_are_one_position_without_a_company(hub):
