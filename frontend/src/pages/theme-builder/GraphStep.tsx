@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { readThemeGraph, useThemeGraph } from "../../lib/useThemeGraph";
+import type { GraphNode } from "../../lib/themeGraphView";
 import { useRadar } from "../../lib/useRadar";
 import { go, graphHref, stepHref, type StepAddress, type ThemeRef } from "./address";
+import { BoxPanel } from "./BoxPanel";
 import { DescribeTheme, DescriptionView } from "./DescribeTheme";
 import { GraphDrawing } from "./GraphDrawing";
 import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
@@ -24,10 +26,20 @@ export function GraphStep({ address, theme }: { address: StepAddress; theme: The
   return <DescribeTheme key={theme.build.started_at ?? "draft"} theme={theme} signal={null} />;
 }
 
-function ApprovedGraph({ of }: { of: ThemeRef }) {
+export function ApprovedGraph({ of }: { of: ThemeRef }) {
   const graph = useThemeGraph(of.taxonomyId, of.version);
+  const { picked, pick, close } = usePick<string>();
   if (graph.isError) return <p className="muted">This theme was approved without a graph.</p>;
-  return graph.data ? <GraphDrawing nodes={graph.data.nodes} edges={graph.data.edges} /> : <Loading />;
+  if (!graph.data) return <Loading />;
+  const { nodes, edges } = graph.data;
+  const box = nodes.find((n) => n.node_id === picked);
+  const show = (n: GraphNode) => pick(n.node_id);
+  return (
+    <>
+      <GraphDrawing of={of} nodes={nodes} edges={edges} picked={box?.node_id} onPick={show} />
+      {box && <BoxPanel of={of} node={box} nodes={nodes} edges={edges} onPick={show} onClose={close} />}
+    </>
+  );
 }
 
 /** Whether `text` stands in the theme's name, an activity or a box of its graph. */
@@ -166,6 +178,7 @@ function Fixed({ theme }: { theme: ThemeState }) {
         : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
             To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
           </Note>}
+      <ApprovedGraph of={refOf(theme)} />
       <DescriptionView theme={theme} />
     </StepPage>
   );

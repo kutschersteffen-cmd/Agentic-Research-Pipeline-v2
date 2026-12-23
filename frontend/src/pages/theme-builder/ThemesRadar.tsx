@@ -2,7 +2,7 @@ import { errorDetail } from "../../lib/themeLayers";
 import { flaggedFirst } from "../../lib/themeLab";
 import { useRadar } from "../../lib/useRadar";
 import { ScreenHead } from "../../components/ScreenHead";
-import { graphHref, stepHref } from "./address";
+import { graphHref, overviewHref, stepHref } from "./address";
 import { Failure, Loading, Section, StatusPill } from "./parts";
 import { refOf, useThemes, type ThemeState } from "./themeApi";
 
@@ -18,7 +18,7 @@ export function ThemesRadar() {
     <div className="tb-page">
       <ScreenHead
         title="Themes & Radar"
-        lead="Open a theme by its name. ARP takes you to the step that is next. An approved theme opens at Companies."
+        lead="A theme's name opens its overview. The next step takes you on with the work."
         aside={<a className="button-link" href={graphHref("choose")}>New theme</a>}
       />
       <Section title="Themes">
@@ -32,9 +32,9 @@ export function ThemesRadar() {
               <tbody>
                 {themes.data.map((t) => (
                   <tr key={`${t.taxonomy_id}/${t.version}`}>
-                    <td><a href={stepHref(t.next_step, refOf(t))}>{nameIn(themes.data, t)}</a></td>
+                    <td><a href={overviewHref(refOf(t))}>{nameIn(themes.data, t)}</a></td>
                     <td><StatusPill theme={t} /></td>
-                    <td className={t.new_filings ? "tb-warn" : undefined}>{t.next_text}</td>
+                    <td><a className={t.new_filings ? "tb-warn" : undefined} href={stepHref(t.next_step, refOf(t))}>{t.next_text}</a></td>
                   </tr>
                 ))}
               </tbody>
