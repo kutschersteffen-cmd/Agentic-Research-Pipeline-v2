@@ -33,7 +33,7 @@ _CURRENCY_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?|euros?", re.IGNORECASE)
 _SCALE_BEFORE_CURRENCY = re.compile(r"\b([TkKM])(?=€|(?:EUR|USD|GBP|CHF)\b)")  # "TEUR", "T€", "kEUR", "MEUR"
 _SCALE_AFTER_CURRENCY = re.compile(r"([$€£¥]|\b(?:EUR|USD|GBP|CHF))(?=(?:k|m|mn|mm|bn|mio|mrd)\b)", re.IGNORECASE)  # "$M", "€bn"
 _PREFIX_SCALE = {"T": "thousand ", "k": "thousand ", "K": "thousand ", "M": "million "}
-_SHARE_FIELD = re.compile(r"share|\beps\b|dividend|aktie", re.IGNORECASE)
+_PER_UNIT_FIELD = re.compile(r"share|\beps\b|dividend|aktie|\bper\b|price|\barpu\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -133,7 +133,10 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
     scale, base = _stated_scale(unit_text, pv.raw_value_text)
-    plain_amount = field.data_type == FieldDataType.CURRENCY_AMOUNT and not _SHARE_FIELD.search(field.name)
+    is_money = field.data_type == FieldDataType.CURRENCY_AMOUNT
+    if scale != 1.0 and not is_money and _CURRENCY_NAME.fullmatch(base or ""):
+        raise _CheckFailed(f"{unit_text!r} is the scale of the table's amounts; unclear whether it applies to {field.name}")
+    plain_amount = is_money and not _PER_UNIT_FIELD.search(field.name)
     if scale != 1.0 and _EXCEPTION.search(unit_text or "") and not plain_amount:
         raise _CheckFailed(f"{unit_text!r} names an exception; unclear whether the scale applies to {field.name}")
     src = lookup_unit(base) if base else None
