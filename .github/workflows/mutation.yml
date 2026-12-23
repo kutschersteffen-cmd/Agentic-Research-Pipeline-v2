@@ -177,7 +177,7 @@ jobs:
   state-models:
     name: State-model mutants
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: backend

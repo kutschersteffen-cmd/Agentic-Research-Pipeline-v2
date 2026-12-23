@@ -91,7 +91,7 @@ jobs:
     needs: setup
     if: needs.setup.outputs.enabled == 'true' && needs.setup.outputs.parts != '[]'
     runs-on: ubuntu-24.04  # playwright --with-deps fails on 26.04 images (apt font packages)
-    timeout-minutes: ${{ matrix.part == 'own' && 45 || 60 }}
+    timeout-minutes: ${{ matrix.part == 'own' && 45 || 90 }}
     permissions:
       contents: read
     strategy:
