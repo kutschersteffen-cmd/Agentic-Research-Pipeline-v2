@@ -148,7 +148,7 @@
   },
   "GET /api/data-hub/state": {
     "flat": true,
-    "max_sql": 23
+    "max_sql": 21
   },
   "GET /api/data-hub/states": {
     "flat": true,

@@ -68,9 +68,8 @@ class Picture:
         after = dict(self.esg_in_use)
         for load in self.loads:
             if load.feed == "esg":
-                left_out = {(j.company_id, j.field_id) for j in load.jumps if j.keep is False}
-                for row in load.rows:
-                    if any(field in row and (row["company_id"], field) not in left_out for field in FIELD_IDS):
+                for row in load.kept_rows():
+                    if any(field in row for field in FIELD_IDS):
                         after[self.registry.of_text_id(row["company_id"]).key] = True
         return after
 

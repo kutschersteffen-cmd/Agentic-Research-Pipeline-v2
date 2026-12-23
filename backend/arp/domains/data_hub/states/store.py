@@ -21,7 +21,7 @@ from arp.db.session import transaction
 from arp.domains.data_hub.states import views
 from arp.schemas.common import now_iso
 
-STATES, LOADS, BETWEEN = "data_hub_states", "data_hub_loads", "data_hub_accepted"
+STATES, LOADS, ROWS, BETWEEN = "data_hub_states", "data_hub_loads", "data_hub_load_rows", "data_hub_accepted"
 START = "start"  # the data stored before the first release, no document
 SENT = ("waiting", "scheduled", "applying", "failed")  # one of these at most, next to one collecting and one in use
 
@@ -106,6 +106,11 @@ class LoadHead(BaseModel):
 class Load(LoadHead):
     rows: list[dict[str, Any]] = []
 
+    def kept_rows(self) -> list[dict[str, Any]]:
+        """Of a load of ESG values: without those a person left out."""
+        left_out = {(jump.company_id, jump.field_id) for jump in self.jumps if jump.keep is False}
+        return [{field: value for field, value in row.items() if (row["company_id"], field) not in left_out} for row in self.rows]
+
 
 class State(BaseModel):
     state_id: str
@@ -169,20 +174,26 @@ def state_with(session: Session, *statuses: str) -> State | None:
 
 def loads_of(session: Session, state_id: str) -> list[Load]:
     """The loads a state holds, with their rows, in the order they came."""
-    loads = [Load.model_validate(doc) for _, doc in documents(session, LOADS).list_items(state_id=state_id)]
-    return sorted((load for load in loads if load.ended is None), key=lambda load: load.loaded_at)
+    heads = heads_of(session, state_id)
+    rows = documents(session, ROWS).get_many([head.load_id for head in heads])
+    return [Load(**dict(head), **rows[head.load_id]) for head in heads]
+
+
+def heads_of(session: Session, state_id: str) -> list[LoadHead]:
+    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items(state_id=state_id)]
+    return sorted((head for head in heads if head.ended is None), key=lambda head: (head.loaded_at, head.name))
 
 
 def load_heads(session: Session) -> list[LoadHead]:
     """Every load there ever was, without rows, newest first."""
-    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items("rows")]
+    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items()]
     return sorted(heads, key=lambda load: load.loaded_at, reverse=True)
 
 
 def get_load(session: Session, load_id: str) -> Load:
     if (doc := documents(session, LOADS).get(load_id)) is None:
         raise Unknown("Unknown load.")
-    return Load.model_validate(doc)
+    return Load(**doc, **(documents(session, ROWS).get(load_id) or {}))
 
 
 # --- writing ---
@@ -193,8 +204,13 @@ def save_state(session: Session, state: State) -> None:
     documents(session, STATES).put(state.state_id, state.model_dump(mode="json"))
 
 
-def save_load(session: Session, load: Load) -> None:
-    documents(session, LOADS).put(load.load_id, load.model_dump(mode="json"))
+def save_load(session: Session, load: LoadHead) -> None:
+    documents(session, LOADS).put(load.load_id, load.model_dump(mode="json", exclude={"rows"}))
+
+
+def save_rows(session: Session, load: Load) -> None:
+    """Once, when the load comes in. A document of their own, because every list of loads reads the heads of all of them."""
+    documents(session, ROWS).put(load.load_id, load.model_dump(mode="json", include={"rows"}))
 
 
 def new_id() -> str:
@@ -211,9 +227,9 @@ def collecting_state(session: Session, by: Person) -> State:
     return state
 
 
-def put_load(session: Session, state: State, load: Load) -> None:
+def put_load(session: Session, state: State, load: LoadHead) -> None:
     """Into its slot; what was there is `replaced`."""
-    for other in loads_of(session, state.state_id):
+    for other in heads_of(session, state.state_id):
         if other.slot == load.slot:
             other.ended = "replaced"
             save_load(session, other)
@@ -223,7 +239,7 @@ def put_load(session: Session, state: State, load: Load) -> None:
 
 def drop_if_empty(session: Session, state: State) -> None:
     """A collecting state without a load is no state. Its accepted points wait for the next one."""
-    if loads_of(session, state.state_id):
+    if heads_of(session, state.state_id):
         return
     save_accepted_between(session, state.accepted)
     documents(session, STATES).delete(state.state_id)
@@ -240,7 +256,7 @@ def collect_again(session: Session, state: State) -> None:
     save_state(session, state)
     if newer is None:
         return
-    for load in loads_of(session, newer.state_id):
+    for load in heads_of(session, newer.state_id):
         put_load(session, state, load)
     documents(session, STATES).delete(newer.state_id)
 
@@ -297,12 +313,13 @@ def state_date(loads: list[Load] | list[LoadHead]) -> str | None:
     return None
 
 
-def state_name(loads: list[Load] | list[LoadHead]) -> str:
-    as_of = state_date(loads)
+def state_name(loads: list[Load] | list[LoadHead], released_at: str | None = None) -> str:
+    """By the date of its data; one that brings none with a date, only an Argus dataset or issuers, by the day of its release."""
+    as_of = state_date(loads) or released_at
     return f"State of {day(as_of)}" if as_of else "New state"
 
 
-def name_in_text(loads: list[Load] | list[LoadHead]) -> str:
+def name_in_text(loads: list[Load] | list[LoadHead], released_at: str | None = None) -> str:
     """After `the`: `state of 30 Nov 2026`."""
-    name = state_name(loads)
+    name = state_name(loads, released_at)
     return name[0].lower() + name[1:]

@@ -23,7 +23,7 @@ from arp.domains.data_hub.states.store import (
     SENT,
     START,
     Invalid,
-    Load,
+    LoadHead,
     Person,
     Refused,
     State,
@@ -31,7 +31,7 @@ from arp.domains.data_hub.states.store import (
     collect_again,
     day,
     get_state,
-    loads_of,
+    heads_of,
     lock,
     read_states,
     save_accepted_between,
@@ -229,7 +229,7 @@ def approve_going_back(dsn: str, state_id: str, by: Principal) -> views.HubState
 
 
 def _put_back_in_use(session: Session, state: State) -> None:
-    for load in loads_of(session, state.state_id):
+    for load in heads_of(session, state.state_id):
         _record_taken_back(session, load)
     if state.before and state.before != START:
         before = get_state(session, state.before)
@@ -238,7 +238,7 @@ def _put_back_in_use(session: Session, state: State) -> None:
     collect_again(session, state)
 
 
-def _record_taken_back(session: Session, load: Load) -> None:
+def _record_taken_back(session: Session, load: LoadHead) -> None:
     """So that today's check for an unchanged file does not skip the values when they are released again."""
     if kind := _RECORD_OF_FEED.get(load.feed):
         store = ReleaseStore(session.connection())  # type: ignore[arg-type]
@@ -300,7 +300,7 @@ def _releasable(session: Session, state: State) -> tuple[Picture, Points]:
 
 def _refuse_while_sent(session: Session) -> None:
     if sent := state_with(session, *SENT):
-        raise Refused(f"{state_name(loads_of(session, sent.state_id))} waits for release. Take it back first.")
+        raise Refused(f"{state_name(heads_of(session, sent.state_id))} waits for release. Take it back first.")
 
 
 def _refuse_own(author: Person | None, by: Principal) -> None:
@@ -311,7 +311,7 @@ def _refuse_own(author: Person | None, by: Principal) -> None:
 def _name_before(session: Session, state: State) -> str:
     if state.before in (None, START):
         return "the data loaded before the first release"
-    as_of = state_date(loads_of(session, state.before))  # type: ignore[arg-type]
+    as_of = state_date(heads_of(session, state.before))  # type: ignore[arg-type]
     return day(as_of) if as_of else "the state before"
 
 

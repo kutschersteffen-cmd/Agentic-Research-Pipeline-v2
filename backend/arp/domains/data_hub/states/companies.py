@@ -19,6 +19,8 @@ from arp.domains.data_hub.states.matching import Matches, read_matches
 from arp.schemas.issuer import IdentifierMap
 from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore
 
+REGISTERED = (IdScheme.LEI, IdScheme.ISIN)  # what the registry knows a company by, next to its issuer id
+
 
 class Owner(NamedTuple):
     """The company found. An issuer the registry does not know yet has only its id in the Security Master."""
@@ -92,12 +94,13 @@ class CompanyFinder:
     master: list[IdentifierMap]
     today: dict[str, SecurityToday]
     _indexes: dict[str, IdentifierIndex] = field(default_factory=dict)
+    _by_issuer: dict[str, list[IdentifierMap]] = field(default_factory=lambda: defaultdict(list))
 
     def of(self, line: Listed, on: str) -> Owner | None:
         if company_id := self.matches.companies.get(line.security_id):
             return Owner(company_id)
         if issuer := self.issuer(line, on):
-            return self._registered(issuer, line)
+            return self._registered(issuer, on)
         if company_id := self.registry.find(IdScheme.ISIN, line.isin):
             return Owner(company_id)
         today = self.today.get(line.security_id)
@@ -117,12 +120,21 @@ class CompanyFinder:
                 return issuers[0]
         return None
 
-    def _registered(self, issuer: str, line: Listed) -> Owner:
-        """The issuer's company as a release looks it up: by its id, then LEI, then ISIN."""
+    def _registered(self, issuer: str, on: str) -> Owner:
+        """The issuer's company as a release finds it: by its id, else by any of its LEIs and ISINs, when they all say the same."""
         owner = self.registry.of_text_id(issuer)
-        if owner.company_id is None and (found := self.registry.find(IdScheme.LEI, line.lei) or self.registry.find(IdScheme.ISIN, line.isin)):
-            return Owner(found)
+        if owner.company_id is None:
+            found = {self.registry.find(scheme, value) for scheme, value in self._identifiers_of(issuer, on)} - {None}
+            if len(found) == 1:
+                return Owner(found.pop())
         return owner
+
+    def _identifiers_of(self, issuer: str, on: str) -> list[tuple[str, str]]:
+        if not self._by_issuer:
+            for row in self.master:
+                self._by_issuer[row.issuer_key].append(row)
+        return [(r.scheme, r.value) for r in self._by_issuer[issuer]
+                if r.scheme in REGISTERED and not (r.valid_from and on < r.valid_from) and not (r.valid_to and on >= r.valid_to)]  # fmt: skip
 
 
 def read_finder(session: Session, security_ids: Iterable[str], master: list[IdentifierMap] | None) -> CompanyFinder:

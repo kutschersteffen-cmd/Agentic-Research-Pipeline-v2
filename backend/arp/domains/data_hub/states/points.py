@@ -106,14 +106,13 @@ def _held_in(security: HeldSecurity) -> str:
 
 
 def _sum_off(picture: Picture) -> Iterator[Point]:
-    worst: dict[tuple[str, str], tuple[float, Snapshot]] = {}
+    worst: dict[tuple[str, str], tuple[float, float, Snapshot]] = {}
     for snapshot in picture.loaded:
         total = sum(line.weight_pct or 0 for line in snapshot.lines)
         off_by, holder = round(abs(total - 100), 4), (snapshot.kind, snapshot.holder_id)
         if off_by > SUM_TOLERANCE and off_by > worst.get(holder, (0.0,))[0]:
-            worst[holder] = (off_by, snapshot)
-    for off_by, snapshot in worst.values():
-        total = sum(line.weight_pct or 0 for line in snapshot.lines)
+            worst[holder] = (off_by, total, snapshot)
+    for off_by, total, snapshot in worst.values():
         source = snapshot.holder_id if snapshot.kind == "portfolio" else f"index:{snapshot.holder_id}"
         point = _point(
             "sum_off", source, f"{snapshot.name} adds up to {total:.4g} %", "holdings" if snapshot.kind == "portfolio" else "index",

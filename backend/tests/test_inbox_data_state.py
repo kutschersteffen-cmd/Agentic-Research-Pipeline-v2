@@ -51,6 +51,7 @@ def test_a_waiting_state_is_released_in_the_inbox(hub):
     shown = part(hub, APPROVER, task["id"])
     assert [b["label"] for b in shown["buttons"]] == ["Release", "Send back"]
     sections = {s["title"]: s["lines"] for s in shown["sections"]}
+    assert sections["What it brings"] == ["P1, 30 Nov 2026, file.csv", "P2, 30 Nov 2026, file.csv"]
     assert sections["Value per portfolio"] == ["P1: € 100,000, +0.0 %", "P2: € 100,000, +0.0 %"]
     assert sections["Still undecided"] == ["2 companies have no ESG data"]
     answer = decide(hub, APPROVER, task["id"], "approve")

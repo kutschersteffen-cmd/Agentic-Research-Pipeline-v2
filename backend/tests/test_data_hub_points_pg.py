@@ -14,7 +14,7 @@ from arp.domains.data_hub.states import matching
 from arp.domains.data_hub.states.held import held_securities
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
-from tests.data_hub_helpers import FUND, NEW, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
+from tests.data_hub_helpers import ANALYST, APPROVER, FUND, NEW, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
 
 BOTH = [(SIEMENS, "Siemens", 50), (SAP, "SAP", 50)]
 
@@ -97,6 +97,14 @@ def test_the_companies_without_esg_data_are_listed(hub):
     assert [(r["name"], r["portfolios"], r["weight_pct"], r["simulated"]) for r in rows] == [("Siemens", ["P1", "P2"], 60, False), ("SAP", ["P1", "P2"], 40, True)]
     assert hub.point("no_esg")["detail"] == "1 of them has only simulated values"
     assert f'{hub.sap},SAP,"P1, P2",40.0,True' in hub.client.get("/api/data-hub/points/no_esg/companies.csv").text
+
+
+def test_an_issuer_is_the_company_the_registry_knows_by_another_of_its_isins(hub):
+    """As the release will find it: before it, no company is counted that will not be there afterwards."""
+    second = isin(77)
+    hub.act_as(APPROVER).load(f"issuer_id,issuer_name,isin\nSIE,Siemens AG,{SIEMENS}\nSIE,Siemens AG,{second}\n".encode(), "security_master", as_of=None)
+    hub.act_as(ANALYST).load(holdings_file(P1=[(second, "Siemens pref", 100)], P2=[(second, "Siemens pref", 100)]))
+    assert [row["company_id"] for row in hub.get("/points/no_esg/companies")["companies"]] == [hub.siemens]
 
 
 def test_two_companies_of_one_name_are_one_point(hub):
