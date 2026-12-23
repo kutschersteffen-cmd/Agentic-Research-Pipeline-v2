@@ -264,8 +264,8 @@ def record(
             run_id=o.run_id, source_id=o.source_id, load_id=o.load_id, period_start=o.period_start,
             period_end=o.period_end, basis=o.basis, value=_jsonb_safe(o.value), value_state=o.value_state,
             unit=o.unit, canonical_value=_numeric(o.canonical_value), canonical_unit=o.canonical_unit,
-            scale_applied=o.scale_applied, fx_rate=o.fx_rate, fx_rate_ref=o.fx_rate_ref, qualifiers=_jsonb_safe(o.qualifiers),
-            confidence=o.confidence, checks=_jsonb_safe(o.checks), route=o.route, method=o.method,
+            scale_applied=o.scale_applied, fx_rate=o.fx_rate, confidence=o.confidence, checks=_jsonb_safe(o.checks),
+            route=o.route, method=o.method,
         )
         session.add(row)
         session.flush()
