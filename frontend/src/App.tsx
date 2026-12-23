@@ -47,7 +47,6 @@ import {
   Issuer360,
   ProxyBeacon,
   WhatIf,
-  StandardReports,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -241,7 +240,7 @@ function App() {
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
   // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
-  const onAgent = active === "agent";
+  const onAgent = active === "agent" || active === "reports"; // Standard reports (`#/reports?report=…`) is a page of it with an address of its own
   const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, onAgent ? noPanel : panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`));
@@ -256,7 +255,7 @@ function App() {
   const { closeForRoute, openForRoute } = panel;
   const wasAgent = useRef(false);
   useLayoutEffect(() => {
-    const agent = /^\/agent(\/|$)/.test(location.pathname);
+    const agent = /^\/(agent|reports)(\/|$)/.test(location.pathname);
     closeForRoute(agent && wasAgent.current);
     if (agent && !wasAgent.current) openForRoute();
     wasAgent.current = agent;
@@ -469,12 +468,11 @@ function App() {
         {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
         {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
         {active === "portfolios" && route.params[0] && !["load", "alerts"].includes(route.params[0]) && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
-        {active === "agent" && (
+        {onAgent && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
-            onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
+            onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
-        {active === "reports" && <StandardReports />}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
