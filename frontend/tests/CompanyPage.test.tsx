@@ -539,6 +539,24 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     expect(posts[0][1]).toMatchObject({ sent_text: "Pay must follow results.", answered: true });
   });
 
+  it("keeps an unsaved contact while the panel shows something else, and drops it on Cancel", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
+    renderPage("stewardship");
+    await press("Log contact");
+    await screen.findByLabelText("Title");
+    type("Title", "Call with IR");
+    type("Question 1", "When?");
+    await press("Export");
+    expect(screen.queryByLabelText("Title")).toBeNull();
+    await press("Log contact");
+    await waitFor(() => expect(field("Title").value).toBe("Call with IR"));
+    expect(field("Question 1").value).toBe("When?");
+    await press("Cancel");
+    await press("Log contact");
+    expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
+  });
+
   it("asks for an engagement first when none is open", async () => {
     signIn("analyst");
     renderPage("stewardship");
