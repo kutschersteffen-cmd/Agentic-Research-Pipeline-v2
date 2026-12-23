@@ -14,18 +14,18 @@ from arp.db.session import transaction
 from arp.domains.data_hub.public import HeldCompany, HeldOn
 from arp.domains.stewardiq.company_stewardship import (
     EXAMPLE_SOURCES,
-    OPEN_COMMITMENT,
     OPEN_ENGAGEMENT,
     STEP_OF_STAGE,
     STEPS,
     _day,
     _is_active,
     _kind,
+    commitment_status,
     is_answered,
     step_dates,
 )
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
-from arp.domains.stewardiq.desk.escalation import EscalationStep, logs_of, top_stage
+from arp.domains.stewardiq.desk.escalation import logs_of, top_stage
 from arp.domains.stewardiq.desk.expectation_results import NotMet, not_met_by
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.lists import DeskError
@@ -34,10 +34,10 @@ from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_named, theme_of
 from arp.domains.stewardiq.war_room import _rows
 from arp.reporting.standard.company_stewardship import KINDS
+from arp.schemas.engagement import Escalation, EscalationStage
 from arp.storage.postgres_engagement_store import DESK_EVENT
 
 WRITTEN_KINDS = ("letter", "email")
-VERIFIED_COMMITMENT = ("verified", "Fulfilled")
 
 Purpose = Literal["change", "information"]
 Result = Literal["reached", "partly", "not_reached", "finished"]
@@ -53,24 +53,6 @@ class Step(BaseModel):
 class NextStep(BaseModel):
     text: str
     due: str | None = None
-
-
-class EscalationMeeting(BaseModel):
-    meeting_id: str
-    date: str | None
-    meeting_type: str | None
-
-
-class Escalation(BaseModel):
-    """One stage of the log of an engagement (spec `company-360`, decision 2); what is not stored is null."""
-
-    step: EscalationStep
-    reason: str | None
-    agreed_with: str | None
-    owner: str | None
-    meeting: EscalationMeeting | None
-    at: str | None
-    by: str | None
 
 
 class DeskEngagement(BaseModel):
@@ -89,7 +71,7 @@ class DeskEngagement(BaseModel):
     our_part: OurPart | None
     closed_on: str | None
     escalation: list[Escalation]
-    escalation_stage: EscalationStep
+    escalation_stage: EscalationStage
     no_reply_days: int | None
     simulated: bool
 
@@ -244,6 +226,22 @@ def open_engagements(session: Session) -> list[OpenEngagement]:
         for r in rows]
 
 
+class Topic(NamedTuple):
+    """An open engagement of a company with the rows its page is made from (spec `company-360`, decision 4)."""
+
+    row: dict  # of `ENGAGEMENTS`
+    shown: DeskEngagement
+    found: dict[str, list[dict]]  # per name of `OF_THESE`, and `escalation`: the log
+
+
+def topics_of(session: Session, company_uuid: str) -> list[Topic]:
+    """The open engagements of a registry company, oldest first."""
+    rows = _rows(session, f"{ENGAGEMENTS} WHERE c.id = :c AND e.status IN :open ORDER BY e.started_at NULLS LAST, e.engagement_id",
+                 c=company_uuid, open=OPEN_ENGAGEMENT)
+    found, words = _children(session, rows), _words(session)
+    return [Topic(r, DeskEngagement(**_shown(r, found[r["engagement_id"]], words)), found[r["engagement_id"]]) for r in rows]
+
+
 def _children(session: Session, engagements: list[dict]) -> dict[str, dict[str, list[dict]]]:
     """Per engagement its rows of `OF_THESE`; one query each, however many engagements."""
     found: dict[str, dict[str, list[dict]]] = defaultdict(lambda: {name: [] for name in (*OF_THESE, "escalation")})
@@ -348,7 +346,7 @@ def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> Engage
 
 
 def _promise(p: dict, partly_kept: list[str]) -> Promise:
-    status = "open" if p["status"] in OPEN_COMMITMENT else "verified" if p["status"] in VERIFIED_COMMITMENT else "missed"
+    status = commitment_status(p["status"])
     return Promise(commitment_id=p["commitment_id"], text=p["text"], made_at=_day(p["made_at"]), due=_day(p["target_date"]),
                    status=status, partly=p["commitment_id"] in partly_kept, evidence=p["evidence"], contact_id=p["source_activity_id"])
 
