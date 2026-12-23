@@ -217,7 +217,7 @@ export function contentOf(kind: Exclude<Kind, "key_figures">, shown: Shown, now 
     case "results": return byEngagement(KINDS.results.title, Object.values(RESULTS), (e, name) => RESULTS[e.result ?? ""] === name, shown, { rowName: "Result", additive: true });
     case "escalated":
       return byEngagement(KINDS.escalated.title, Object.values(ESCALATIONS).slice(1), (e, name) => e.escalation.some((x) => ESCALATIONS[x.step] === name), shown,
-        { rowName: "Step", subtitle: "One engagement can count in several steps." });
+        { rowName: "Step", subtitle: "One engagement can count in several stages." });
     case "emissions_by_sector": return emitted(KINDS.emissions_by_sector.title, "Sector", (c) => [c.sector, c.sector], shown);
     case "emissions_by_company": return emitted(KINDS.emissions_by_company.title, "Company", (c) => [c.company_uuid, c.name], shown);
   }

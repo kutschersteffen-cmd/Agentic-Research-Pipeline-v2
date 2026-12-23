@@ -50,7 +50,10 @@ def logs_of(session: Session, engagements: list[dict]) -> dict[str, list[dict]]:
     entries = {e["engagement_id"]: (e["more"] or {}).get("escalation") or [] for e in engagements}
     wanted = sorted({x["meeting_id"] for taken in entries.values() for x in taken if x.get("meeting_id")})
     meetings = {m["meeting_id"]: m for m in _rows(session, MEETINGS, ids=wanted)} if wanted else {}
-    return {i: _log(entries[i], [t for t in transitions if t["engagement_id"] == i], meetings) for i in ids}
+    changes: dict[str, list[dict]] = {i: [] for i in ids}
+    for t in transitions:
+        changes[t["engagement_id"]].append(t)
+    return {i: _log(entries[i], changes[i], meetings) for i in ids}
 
 
 def _log(entries: list[dict], transitions: list[dict], meetings: dict[str, dict]) -> list[dict]:
