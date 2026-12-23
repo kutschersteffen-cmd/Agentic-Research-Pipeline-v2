@@ -129,7 +129,7 @@ function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: 
   const visible = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q) || r.status.toLowerCase().includes(q)) : rows;
   if (visible.length === 0) return <p className="muted">{q ? "Nothing matches." : "Nothing here yet."}</p>;
   return (
-    <table className="data-table stack-on-phone">
+    <div className="scroll-box"><table className="data-table stack-on-phone">
       <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
       <tbody>
         {visible.map((r) => (
@@ -140,7 +140,7 @@ function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: 
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 

@@ -16,7 +16,7 @@ from arp.domains.stewardiq.triage import queue as triage_queue
 from arp.domains.stewardiq.triage import ratify as triage_ratify
 from arp.domains.stewardiq.vote_funds import funds as vote_funds
 from arp.domains.stewardiq.vote_funds import unknown as unknown_vote_funds
-from arp.domains.stewardiq.vote_stats import VoteFilter
+from arp.domains.stewardiq.vote_stats import VoteFilter, both_sources_stored
 from arp.domains.stewardiq.vote_stats import lines as vote_lines
 from arp.domains.stewardiq.vote_stats import stats as vote_figures
 from arp.rfp.store import project_out, project_summaries, questions_of
@@ -43,6 +43,7 @@ __all__ = [
     "TriggerStore",
     "VoteFilter",
     "UnknownTriageItem",
+    "both_sources_stored",
     "case_study_document",
     "case_study_files",
     "check_approval",

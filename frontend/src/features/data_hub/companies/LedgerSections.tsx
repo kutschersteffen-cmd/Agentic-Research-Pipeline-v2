@@ -194,11 +194,11 @@ export function TransitionValues({ rows, onFact }: { rows: Row[]; onFact: OpenFa
 }
 
 export function RiskFactors({ groups }: { groups: ReturnType<typeof risksByTheme<S["RiskFactorOut"]>> }) {
-  return groups.map(([theme, risks]) => (
+  return <div className="scroll-box scroll-groups">{groups.map(([theme, risks]) => (
     <Section key={theme} title={`${theme} · ${risks.length}`}>
-      <ul className={risks.length > 10 ? "ledger-list scroll-box" : "ledger-list"}>{risks.map((r) => <li key={r.risk_id}>{r.heading}</li>)}</ul>
+      <ul className="ledger-list">{risks.map((r) => <li key={r.risk_id}>{r.heading}</li>)}</ul>
     </Section>
-  ));
+  ))}</div>;
 }
 
 export function EngagementAndVotes({ engagements, meetings, href }: { engagements: EngagementRow[]; meetings: Meeting[]; href: string }) {

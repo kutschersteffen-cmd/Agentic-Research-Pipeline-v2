@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -321,6 +322,12 @@ async def render_report(report_id: str, store: ReportingStore = Depends(get_repo
     return manifest.model_dump(mode="json")
 
 
+def _file_stem(title: str) -> str:
+    """The title as a file name: without the characters Windows refuses, a full stop at the end, or half a word after 80 characters."""
+    stem = " ".join(re.sub(r'[\\/:*?"<>|\x00-\x1f]', " ", title).split())
+    return (stem if len(stem) <= 80 else stem[:81].rpartition(" ")[0] or stem[:80]).rstrip(" .,;")
+
+
 @router.get("/{report_id}/download")
 def download_report(report_id: str, file: str | None = None, store: ReportingStore = Depends(get_reporting_store)) -> FileResponse:
     """`file` picks one of manifest.output_files (e.g. a house deck's output.pptx); default is output_filename."""
@@ -340,7 +347,7 @@ def download_report(report_id: str, file: str | None = None, store: ReportingSto
     ext = filename.rsplit(".", 1)[-1]
     return FileResponse(
         path,
-        filename=f"{manifest.title or report_id}.{ext}",
+        filename=f"{_file_stem(manifest.title) or report_id}.{ext}",
         media_type=_CONTENT_TYPES.get(ext, "application/octet-stream"),
     )
 
