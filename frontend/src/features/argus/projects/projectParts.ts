@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 import type { Project, ProjectSummary } from "../../../types";
+import { EsgOverview } from "./esg/EsgOverview";
+import { AddedResults, EsgResults } from "./esg/EsgResults";
+import { PriorYearsPart } from "./esg/PriorYearsPart";
 import type { SetupDraft } from "./setupDraft";
 import { ThemesOverview } from "./themes/ThemesOverview";
 import { ThemesResults } from "./themes/ThemesResults";
@@ -29,8 +32,9 @@ const PROJECT_PARTS: Record<string, ProjectParts> = {
     Overview: ThemesOverview, overviewFirst: true, Results: ThemesResults,
     setup: [{ title: "Themes", what: "What Results shows per company", Part: ThemesSetup }],
   },
+  esg: { setup: [{ title: "Comparison", what: "What Results compares with", Part: PriorYearsPart }], Overview: EsgOverview, Results: EsgResults },
 };
 /** For a project a person added. */
-const ADDED: ProjectParts = {};
+const ADDED: ProjectParts = { Overview: EsgOverview, Results: AddedResults };
 
 export const partsOf = (projectId: string): ProjectParts => PROJECT_PARTS[projectId] ?? ADDED;

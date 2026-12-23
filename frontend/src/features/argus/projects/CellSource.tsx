@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { SourceTab } from "../../../components/review/ItemPanel";
-import { errorDetail } from "../../../lib/barrier";
 
-/** The panel's Source tab for one value of a project: the passage it was read from. */
+/** Where a value of the matrix was read: the marked passage in its document. Give it the cell's run and item as `key`, so another
+ * value starts on its own first passage. */
 export function CellSource({ cell }: { cell: { run_id: string; item_key: string } }) {
-  const context = useQuery({ queryKey: ["review", "context", cell.run_id, cell.item_key], queryFn: () => api.getItemContext(cell.run_id, cell.item_key) });
-  if (context.isError) return <p className="error-text" role="alert">{errorDetail(context.error)}</p>;
-  return <SourceTab runId={cell.run_id} itemKey={cell.item_key} ctx={context.data} />;
+  const { run_id: runId, item_key: itemKey } = cell;
+  const context = useQuery({ queryKey: ["review", "context", runId, `${runId}/${itemKey}`], queryFn: () => api.getItemContext(runId, itemKey) });
+  if (context.isError) return <p className="error-text" role="alert">The source could not be loaded: {context.error.message}.</p>;
+  if (!context.data) return <p className="muted loading" role="status">Loading…</p>;
+  return <SourceTab runId={runId} itemKey={itemKey} ctx={context.data} />;
 }
