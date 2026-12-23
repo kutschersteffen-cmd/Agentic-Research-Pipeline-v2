@@ -186,7 +186,8 @@
     white-space: nowrap;
   }
 
-  .ag-pd-main .aprj table:is(.pxu-steps, .pxu-meetings) th[scope="row"] {
+  .ag-pd-main .aprj table:is(.pxu-steps, .pxu-meetings) th[scope="row"],
+  .ag-pd-main .aprj table.pxu-meetings td {
     white-space: normal;
   }
 }

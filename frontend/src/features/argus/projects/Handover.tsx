@@ -38,16 +38,16 @@ function Versions({ project, versions }: { project: Project; versions: DatasetIn
       {versions.length === 0 && <p className="scr-empty">No version yet.</p>}
       {versions.length > 0 && (
         <div className="wb-scroll aprj-list-rows" role="region" aria-label="Dataset versions" tabIndex={0}>
-          <table className="plain-table">
+          <table className="data-table stack-on-phone">
             <thead><tr><th scope="col">Dataset</th><th scope="col">Year</th><th scope="col">Values</th><th scope="col">Handed over</th><th scope="col">By</th><th scope="col"><span className="visually-hidden">Export</span></th></tr></thead>
             <tbody>
               {versions.map((d) => (
                 <tr key={d.version}>
-                  <td>Version {d.version}{d.addon_id && <small className="muted"> · {project.addons.find((a) => a.addon_id === d.addon_id)?.label ?? "Add-on"}</small>}</td>
-                  <td className="mono">{d.year}</td>
-                  <td className="mono">{d.counts.approved + d.counts.not_disclosed}</td>
-                  <td className="mono">{when(d.created_at)}</td>
-                  <td>{d.created_by}</td>
+                  <td data-label="Dataset">Version {d.version}{d.addon_id && <small className="muted"> · {project.addons.find((a) => a.addon_id === d.addon_id)?.label ?? "Add-on"}</small>}</td>
+                  <td data-label="Year" className="mono">{d.year}</td>
+                  <td data-label="Values" className="mono">{d.counts.approved + d.counts.not_disclosed}</td>
+                  <td data-label="Handed over" className="mono">{when(d.created_at)}</td>
+                  <td data-label="By">{d.created_by}</td>
                   <td><button type="button" className="btn-ghost" aria-label={`Export CSV of version ${d.version}`} disabled={download.isPending} aria-busy={download.isPending} onClick={() => download.mutate(d.version)}>Export CSV</button></td>
                 </tr>
               ))}

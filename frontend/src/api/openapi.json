@@ -3104,6 +3104,17 @@
       "default": "",
       "title": "Note",
       "type": "string"
+     },
+     "seen_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seen Text"
      }
     },
     "title": "ApproveDraftRequest",
@@ -7923,6 +7934,49 @@
     "title": "BulkItem",
     "type": "object"
    },
+   "Button": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "reason": {
+      "default": false,
+      "title": "Reason",
+      "type": "boolean"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "verb": {
+      "enum": [
+       "approve",
+       "change",
+       "reject",
+       "send_back",
+       "retry",
+       "dismiss",
+       "got_it"
+      ],
+      "title": "Verb",
+      "type": "string"
+     }
+    },
+    "required": [
+     "verb",
+     "label"
+    ],
+    "title": "Button",
+    "type": "object"
+   },
    "Calibration": {
     "properties": {
      "calibration_id": {
@@ -9301,6 +9355,62 @@
      "region"
     ],
     "title": "CellRef",
+    "type": "object"
+   },
+   "Change": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "choice",
+       "text"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "options": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "quote": {
+      "default": false,
+      "title": "Quote",
+      "type": "boolean"
+     },
+     "share": {
+      "default": false,
+      "title": "Share",
+      "type": "boolean"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "default": "",
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "label"
+    ],
+    "title": "Change",
     "type": "object"
    },
    "ChangedFigureDashboard": {
@@ -15399,6 +15509,34 @@
     "title": "DecideIn",
     "type": "object"
    },
+   "Decided": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "reopen": {
+      "title": "Reopen",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "label",
+     "reopen",
+     "at"
+    ],
+    "title": "Decided",
+    "type": "object"
+   },
    "DecisionCounts": {
     "properties": {
      "approved": {
@@ -15422,6 +15560,81 @@
     "title": "DecisionCounts",
     "type": "object"
    },
+   "DecisionIn": {
+    "properties": {
+     "etag": {
+      "default": "",
+      "title": "Etag",
+      "type": "string"
+     },
+     "key": {
+      "default": "-",
+      "title": "Key",
+      "type": "string"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "task": {
+      "title": "Task",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "verb": {
+      "enum": [
+       "approve",
+       "change",
+       "reject",
+       "send_back",
+       "retry",
+       "dismiss",
+       "got_it"
+      ],
+      "title": "Verb",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task",
+     "verb"
+    ],
+    "title": "DecisionIn",
+    "type": "object"
+   },
    "DecisionKind": {
     "enum": [
      "approve",
@@ -15433,55 +15646,6 @@
     ],
     "title": "DecisionKind",
     "type": "string"
-   },
-   "DecisionOut": {
-    "properties": {
-     "comment": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Comment"
-     },
-     "decided_at": {
-      "format": "date-time",
-      "title": "Decided At",
-      "type": "string"
-     },
-     "decision": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/DecisionKind"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "reviewer": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reviewer"
-     }
-    },
-    "required": [
-     "decision",
-     "reviewer",
-     "decided_at",
-     "comment"
-    ],
-    "title": "DecisionOut",
-    "type": "object"
    },
    "DecisionReason": {
     "enum": [
@@ -17530,6 +17694,89 @@
      "confirmed_hits"
     ],
     "title": "DocumentSectionOut",
+    "type": "object"
+   },
+   "DoneRow": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "reopen": {
+      "title": "Reopen",
+      "type": "boolean"
+     },
+     "task": {
+      "title": "Task",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "workspace": {
+      "enum": [
+       "Argus View",
+       "Theme Lab",
+       "StewardIQ",
+       "Design Studio",
+       "Data Hub",
+       "Agent ARP"
+      ],
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task",
+     "key",
+     "title",
+     "workspace",
+     "label",
+     "reason",
+     "at",
+     "reopen"
+    ],
+    "title": "DoneRow",
+    "type": "object"
+   },
+   "DoneRows": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/DoneRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "DoneRows",
     "type": "object"
    },
    "Dossier": {
@@ -24567,7 +24814,7 @@
      },
      "decisions": {
       "items": {
-       "$ref": "#/components/schemas/DecisionOut"
+       "$ref": "#/components/schemas/arp__db__company_view__DecisionOut"
       },
       "title": "Decisions",
       "type": "array"
@@ -29523,6 +29770,30 @@
      }
     },
     "title": "IdentityRunRequest",
+    "type": "object"
+   },
+   "Inbox": {
+    "properties": {
+     "waiting": {
+      "items": {
+       "$ref": "#/components/schemas/Task"
+      },
+      "title": "Waiting",
+      "type": "array"
+     },
+     "you": {
+      "items": {
+       "$ref": "#/components/schemas/Task"
+      },
+      "title": "You",
+      "type": "array"
+     }
+    },
+    "required": [
+     "you",
+     "waiting"
+    ],
+    "title": "Inbox",
     "type": "object"
    },
    "InboxRow": {
@@ -36727,6 +36998,118 @@
     "title": "OwnPolicyIn",
     "type": "object"
    },
+   "Part": {
+    "properties": {
+     "buttons": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Button"
+      },
+      "title": "Buttons",
+      "type": "array"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Change"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "decided": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Decided"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "etag": {
+      "default": "",
+      "title": "Etag",
+      "type": "string"
+     },
+     "facts": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PartFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "href": {
+      "title": "Href",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "quotes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Quote"
+      },
+      "title": "Quotes",
+      "type": "array"
+     },
+     "reasons": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "sections": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/Section"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "href"
+    ],
+    "title": "Part",
+    "type": "object"
+   },
+   "PartFact": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "PartFact",
+    "type": "object"
+   },
    "Passage": {
     "properties": {
      "char_end": {
@@ -43717,6 +44100,24 @@
     "title": "QueueItem",
     "type": "object"
    },
+   "Quote": {
+    "properties": {
+     "place": {
+      "default": "",
+      "title": "Place",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "Quote",
+    "type": "object"
+   },
    "RDExposureResult": {
     "description": "A company's R&D-spend-intensity + news-mention-based exposure to one\npre-revenue/emerging-stage taxonomy activity (Method C) -- computed\nonly when ActivityDefinition.lifecycle_stage is ideation/innovation,\nsince Method B's revenue-percentage scoring (revenue_exposure.py)\ndoesn't apply to an activity with no meaningful revenue yet.\n\nKept separate from revenue_exposure/indirect_exposure on CompanyMatch\nand deliberately not banded into an ExposureEstimate here -- this\ncodebase tracks quantitative signals separately rather than blending\nthem into one score (see docs/METHODOLOGY.md).",
     "properties": {
@@ -46028,19 +46429,6 @@
     "title": "ReleaseRequest",
     "type": "object"
    },
-   "ReopenIn": {
-    "properties": {
-     "reason": {
-      "title": "Reason",
-      "type": "string"
-     }
-    },
-    "required": [
-     "reason"
-    ],
-    "title": "ReopenIn",
-    "type": "object"
-   },
    "Repeat": {
     "properties": {
      "area": {
@@ -47583,6 +47971,17 @@
       },
       "title": "Confirmed Flags",
       "type": "array"
+     },
+     "seen_answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seen Answer"
      }
     },
     "title": "RfpApproveIn",
@@ -52230,6 +52629,27 @@
     "title": "SearchSectionsResponse",
     "type": "object"
    },
+   "Section": {
+    "properties": {
+     "lines": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "lines"
+    ],
+    "title": "Section",
+    "type": "object"
+   },
    "SectionHit": {
     "properties": {
      "chunk_id": {
@@ -56056,6 +56476,247 @@
      "text"
     ],
     "title": "TargetProgressOut",
+    "type": "object"
+   },
+   "Task": {
+    "properties": {
+     "can_decide": {
+      "default": false,
+      "title": "Can Decide",
+      "type": "boolean"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "href": {
+      "title": "Href",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "waits_for": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waits For"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     },
+     "withdraw": {
+      "default": false,
+      "title": "Withdraw",
+      "type": "boolean"
+     },
+     "workspace": {
+      "enum": [
+       "Argus View",
+       "Theme Lab",
+       "StewardIQ",
+       "Design Studio",
+       "Data Hub",
+       "Agent ARP"
+      ],
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "why",
+     "workspace",
+     "open",
+     "href"
+    ],
+    "title": "Task",
+    "type": "object"
+   },
+   "TaskDetail": {
+    "properties": {
+     "columns": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "href": {
+      "title": "Href",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/TaskPart"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "string"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "workspace": {
+      "enum": [
+       "Argus View",
+       "Theme Lab",
+       "StewardIQ",
+       "Design Studio",
+       "Data Hub",
+       "Agent ARP"
+      ],
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "workspace",
+     "unit",
+     "href",
+     "columns",
+     "parts"
+    ],
+    "title": "TaskDetail",
+    "type": "object"
+   },
+   "TaskPart": {
+    "properties": {
+     "cells": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "waiting",
+       "done"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "cells",
+     "status"
+    ],
+    "title": "TaskPart",
+    "type": "object"
+   },
+   "TaskRef": {
+    "properties": {
+     "task": {
+      "title": "Task",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "title": "TaskRef",
     "type": "object"
    },
    "Taxonomy": {
@@ -65547,6 +66208,74 @@
     "title": "WorklistScope",
     "type": "object"
    },
+   "arp__api__inbox__model__DecisionOut": {
+    "properties": {
+     "at": {
+      "default": "",
+      "title": "At",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "reopen": {
+      "title": "Reopen",
+      "type": "boolean"
+     },
+     "waiting": {
+      "default": false,
+      "title": "Waiting",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "label",
+     "reopen"
+    ],
+    "title": "DecisionOut",
+    "type": "object"
+   },
+   "arp__api__inbox__model__ReopenIn": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "key": {
+      "default": "-",
+      "title": "Key",
+      "type": "string"
+     },
+     "task": {
+      "title": "Task",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task"
+    ],
+    "title": "ReopenIn",
+    "type": "object"
+   },
    "arp__api__routers__benchmarks__RunRequest": {
     "properties": {
      "reporting_year": {
@@ -65811,6 +66540,19 @@
     "title": "GapDocument",
     "type": "object"
    },
+   "arp__api__routers__stewardship_voting__ReopenIn": {
+    "properties": {
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "ReopenIn",
+    "type": "object"
+   },
    "arp__api__routers__themes__RunRequest": {
     "properties": {
      "batch": {
@@ -66029,6 +66771,55 @@
      "countries"
     ],
     "title": "CompanyList",
+    "type": "object"
+   },
+   "arp__db__company_view__DecisionOut": {
+    "properties": {
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     },
+     "decided_at": {
+      "format": "date-time",
+      "title": "Decided At",
+      "type": "string"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DecisionKind"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reviewer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewer"
+     }
+    },
+    "required": [
+     "decision",
+     "reviewer",
+     "decided_at",
+     "comment"
+    ],
+    "title": "DecisionOut",
     "type": "object"
    },
    "arp__domains__argus__companies__CompanyList": {
@@ -83658,6 +84449,258 @@
     ]
    }
   },
+  "/api/inbox": {
+   "get": {
+    "description": "The tasks the viewer has to look at (`you`), and their own work a second person has to decide (`waiting`).",
+    "operationId": "get_inbox_api_inbox_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inbox"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Inbox",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
+  "/api/inbox/decisions": {
+   "post": {
+    "description": "Decide one part. `etag` is the one of the part as it was read.",
+    "operationId": "post_decision_api_inbox_decisions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/arp__api__inbox__model__DecisionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Decision",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
+  "/api/inbox/done": {
+   "get": {
+    "description": "The viewer's own decisions that still count, newest first.",
+    "operationId": "get_done_api_inbox_done_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DoneRows"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Done",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
+  "/api/inbox/part": {
+   "get": {
+    "description": "One part as the panel shows it, with the buttons the viewer has.",
+    "operationId": "get_part_api_inbox_part_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "task",
+      "required": true,
+      "schema": {
+       "title": "Task",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "key",
+      "required": false,
+      "schema": {
+       "default": "-",
+       "title": "Key",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Part"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Part",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
+  "/api/inbox/reopen": {
+   "post": {
+    "description": "Take the viewer's own last decision on a part back.",
+    "operationId": "post_reopen_api_inbox_reopen_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__api__inbox__model__ReopenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Reopen",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
+  "/api/inbox/task": {
+   "get": {
+    "description": "One task with all its parts, the decided ones too.",
+    "operationId": "get_task_api_inbox_task_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "title": "Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Task",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
+  "/api/inbox/withdraw": {
+   "post": {
+    "description": "Take back what of the viewer's own work still waits for a second person.",
+    "operationId": "post_withdraw_api_inbox_withdraw_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskRef"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Withdraw",
+    "tags": [
+     "inbox"
+    ]
+   }
+  },
   "/api/issues": {
    "get": {
     "description": "Every open data problem: feeds behind or failed, unmatched securities, undecided failing checks (Data Hub · Issues).",
@@ -96612,7 +97655,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/ReopenIn"
+        "$ref": "#/components/schemas/arp__api__routers__stewardship_voting__ReopenIn"
        }
       }
      },

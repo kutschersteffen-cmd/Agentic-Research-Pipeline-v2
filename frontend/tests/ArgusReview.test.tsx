@@ -74,6 +74,25 @@ describe("Review pills and rows", () => {
     expect(screen.queryByText(/need you$/)).toBeNull();
   });
 
+  it("a long list has a search over company and field, and the panel follows it (spec argus-project-screens, AC-91)", async () => {
+    const many = Array.from({ length: 11 }, (_, i) => { const v = value(`m${i}`, ["low_confidence"]); return { ...v, payload: { ...v.payload, name: i === 3 ? "Nordex SE" : `Company ${i}` } }; });
+    stub(many);
+    mount();
+    await waitFor(() => expect(rows()).toHaveLength(11));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search companies and fields" }), { target: { value: "nordex" } });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].getAttribute("aria-current")).toBe("true"); // the panel shows what the list shows
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Override" }));
+    expect(screen.getByLabelText(/Corrected value/)).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "company 7" } });
+    await ready();
+    expect(screen.queryByLabelText(/Corrected value/)).toBeNull(); // a correction never moves on to another value
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nobody" } });
+    expect(screen.getByText("Nothing matches.")).toBeTruthy();
+    expect(screen.queryByText("Nothing is waiting here.")).toBeNull();
+  });
+
   it("a run's review leads on to its results; the list of all open reviews has no such button", async () => {
     mount();
     expect((await screen.findByRole("link", { name: "Continue to results" })).getAttribute("href")).toBe("#/argus/run/R");
