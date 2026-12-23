@@ -22,6 +22,7 @@ RATINGS = "vote_reviews"
 FACT_CHECKS = "vote_fact_checks"
 MIN_REASON = 10
 MAX_MEETINGS = 200  # the newest researched meetings a list or an effect looks at
+MAX_LOADABLE = 50
 FACT_CAUSES = ("fact_wrong", "fact_missing")
 RULE_CAUSES = ("rule_misfit", "rule_missing")
 _NEEDS = {"fact_wrong": "fact_id", "fact_missing": "fact_key", "rule_misfit": "rule_id"}
@@ -217,6 +218,29 @@ def researched_meetings(s: Session) -> dict:
     rows = s.execute(text(_RESEARCHED), {"limit": MAX_MEETINGS}).mappings().all()
     total = s.scalar(text("SELECT count(*) FROM vote_meetings WHERE source = 'vds'"))
     return {"meetings": [dict(r) for r in rows], "total_meetings": total}
+
+
+# A meeting is stored once per source and share class; our own copy (vds) comes last, because the research belongs on the filed one.
+_LOADABLE = """
+SELECT * FROM (
+  SELECT DISTINCT ON (m.company_uuid, timezone('UTC', m.meeting_date)::date)
+    m.meeting_id, c.name AS company_name, m.meeting_date,
+    (SELECT count(*) FROM vote_items i WHERE i.meeting_id = m.meeting_id) AS items,
+    bool_or(EXISTS (SELECT 1 FROM vote_governance_facts f WHERE f.meeting_id = m.meeting_id))
+      OVER (PARTITION BY m.company_uuid, timezone('UTC', m.meeting_date)::date) AS researched
+  FROM vote_meetings m JOIN companies c ON c.id = m.company_uuid
+  WHERE EXISTS (SELECT 1 FROM company_identifiers i WHERE i.company_id = c.id AND i.scheme = 'CIK' AND i.valid_to IS NULL)
+    AND position(lower(:company) IN lower(c.name)) > 0
+  ORDER BY m.company_uuid, timezone('UTC', m.meeting_date)::date, m.source = 'vds', m.meeting_id
+) t WHERE NOT researched AND items > 0
+ORDER BY meeting_date DESC NULLS LAST, meeting_id
+LIMIT :limit
+"""
+
+
+def loadable_meetings(s: Session, company: str) -> list[dict]:
+    """The newest meetings without research whose proxy statement can be fetched: the company files with the SEC (has a CIK)."""
+    return [dict(r) for r in s.execute(text(_LOADABLE), {"company": company, "limit": MAX_LOADABLE}).mappings()]
 
 
 def researched_years(s: Session) -> list[int]:

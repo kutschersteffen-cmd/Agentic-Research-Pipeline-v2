@@ -13,7 +13,7 @@ import statistics
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from arp.db.models import Company
@@ -377,6 +377,8 @@ def verify_audit(s: Session) -> dict:
 
 
 def ballots_waiting(s: Session) -> int:
-    """Recommendations that wait on a person: evaluated, refer or override requested."""
-    q = select(func.count()).where(VoteRecommendationModel.status.in_(wf.OPEN_STATUSES))
+    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet."""
+    unrated = text("item_id NOT IN (SELECT doc_key FROM app_documents WHERE namespace = 'vote_reviews' AND payload ->> 'current' IS NOT NULL)")
+    status = VoteRecommendationModel.status
+    q = select(func.count()).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", unrated))
     return s.scalar(q) or 0

@@ -94,6 +94,17 @@ class ResearchedMeetings(BaseModel):
     total_meetings: int
 
 
+class LoadableMeeting(BaseModel):
+    meeting_id: str
+    company_name: str
+    meeting_date: datetime | None
+    items: int
+
+
+class LoadableMeetings(BaseModel):
+    meetings: list[LoadableMeeting]
+
+
 class VoteCorrectionChange(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     item_id: str
@@ -124,6 +135,12 @@ class VoteCorrections(BaseModel):
 @router.get("/researched-meetings", response_model=ResearchedMeetings)
 def get_researched_meetings(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
     return _run(settings, vote_reviews.researched_meetings)
+
+
+@router.get("/loadable-meetings", response_model=LoadableMeetings)
+def get_loadable_meetings(company: str = "", settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    """The newest 50 meetings `POST /meetings/{meeting_id}/lab` can load research for; `company` is a part of the name."""
+    return {"meetings": _run(settings, vote_reviews.loadable_meetings, company.strip())}
 
 
 @router.get("/meetings/{meeting_id}/reviews", response_model=VoteReviews)

@@ -31,11 +31,11 @@ function ApprovedTheme({ theme }: { theme: ThemeState }) {
 
 const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
 
-function introOf(theme: ThemeState, complete: boolean, mine: boolean) {
+function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOwn: boolean) {
   const { state, sent_at } = theme.ratings;
   if (sent_at) return "This theme is done. A new filing shows up under Themes & Radar.";
   if (state === "approved") return "The ratings are approved and the list is saved. Send it to the project Themes in Argus, which keeps the numbers up to date.";
-  if (state === "in_review") return mine ? "You submitted the ratings. A second person has to approve them." : "Another person submitted these ratings. Corrections are marked. Approve them or send them back.";
+  if (state === "in_review") return mine ? approvesOwn ? "You submitted the ratings. Approve them, or take them back to change them." : "You submitted the ratings. A second person has to approve them." : "Another person submitted these ratings. Corrections are marked. Approve them or send them back.";
   if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the ratings.";
   if (!complete) return "The run is not finished, so the list is not complete. Finish the run before you submit the ratings.";
   if (state === "sent_back") return "The approver sent the ratings back. Change them, then submit them again.";
@@ -56,7 +56,7 @@ function counts(rows: CompanyRating[]) {
 /** `old`: the rows are of the submit before, the new ones are on their way. */
 function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRating[]; old: boolean }) {
   const ref = refOf(theme);
-  const { canEdit, mayApprove, submitted } = useRights();
+  const { canEdit, mayApprove, approvesOwn, submitted } = useRights();
   const { picked, pick, close } = usePick<Panel>();
   const run = useRunView(ref);
   const unread = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
@@ -77,12 +77,12 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const row = picked && "id" in picked ? rows.find((r) => r.company_id === picked.id) : undefined;
   const just = rows.find((r) => r.company_id === saved && r.correction);
   return (
-    <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine)} actions={<>
+    <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine, approvesOwn)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("companies", ref)}>Back</a>}
       {editable && <button type="button" disabled={!complete || unrated.length > 0 || step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
       {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
       {state === "in_review" && mayApprove(submitted_by) && <>
-        <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>
+        {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
         <button type="button" disabled={accept.isPending || old} onClick={() => accept.mutate(undefined)}>Approve ratings</button>
       </>}
       {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}>Send to project Themes</button>}
@@ -90,7 +90,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
     </>}>
       <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
-      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
+      {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
