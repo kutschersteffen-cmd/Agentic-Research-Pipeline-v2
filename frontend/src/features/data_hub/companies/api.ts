@@ -37,6 +37,9 @@ export const setObjective = async (ref: string, body: S["ObjectiveIn"]) =>
 export const logContact = async (ref: string, body: S["ContactIn"]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts", { params: { path: { ref } }, body }));
 
+export const addAnswers = async (ref: string, contact_id: string, answers: S["AnswerIn"][]) =>
+  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts/{contact_id}/answers", { params: { path: { ref, contact_id } }, body: { answers } }));
+
 export const startEngagement = async (ref: string, body: S["StartEngagementRequest"]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/issues", { params: { path: { ref } }, body }));
 

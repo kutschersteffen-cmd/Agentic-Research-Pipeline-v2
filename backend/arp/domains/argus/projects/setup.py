@@ -24,6 +24,7 @@ from arp.domains.argus.projects.model import OWN_LIST, Project, ProjectSetup, Se
 from arp.domains.argus.projects.schema_copy import project_fields
 from arp.domains.argus.projects.sources import THEMES, counts, source_companies
 from arp.domains.argus.projects.store import Invalid
+from arp.domains.argus.projects.themes import taxonomy_of
 
 
 class SourceList(BaseModel):
@@ -112,8 +113,8 @@ def save_setup(project_id: str, patch: SetupPatch, by: str) -> Project:
         if "bonds" in given:
             given["bonds"] = list(dict.fromkeys(patch.bonds))
             _check_bonds(session, given["bonds"])
-    if patch.revenue_share_field:
-        _check_field(project, patch.revenue_share_field)
+    for field_id in set(patch.revenue_share_fields.values()) - set(project.setup.revenue_share_fields.values()):
+        _check_field(project, field_id)
 
     def change(stored: ProjectSetup) -> ProjectSetup:
         new = stored.model_copy(update=given)
@@ -121,7 +122,9 @@ def save_setup(project_id: str, patch: SetupPatch, by: str) -> Project:
             now = {s.id: s for s in stored.sources if s.kind == "theme"}
             new.sources = [now[s.id] if s.kind == "theme" else s for s in new.sources if s.kind != "theme" or s.id in now]
         kept = {s.id for s in new.sources if s.kind == "theme"}
-        return new.model_copy(update={"themes_taken": [t for t in new.themes_taken if t in kept]})
+        taxonomies = {taxonomy_of(t) for t in kept}
+        return new.model_copy(update={"themes_taken": [t for t in new.themes_taken if t in kept],
+                                      "revenue_share_fields": {t: f for t, f in new.revenue_share_fields.items() if t in taxonomies}})
 
     return store.update_project(project_id, by, setup=change)
 

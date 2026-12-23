@@ -101,7 +101,7 @@ def starts(monkeypatch):
 
 def test_a_new_project_has_the_default_setup(client):  # AC-1
     assert client.get(ESG).json()["setup"] == {
-        "sources": [], "auto_run": False, "prior_years": 2, "report_due_months": 9, "evidence_months": 12, "revenue_share_field": None,
+        "sources": [], "auto_run": False, "prior_years": 2, "report_due_months": 9, "evidence_months": 12, "revenue_share_fields": {},
         "bonds": [], "themes_taken": [], "reports_accepted": {}}
 
 
@@ -125,7 +125,7 @@ def test_setup_refuses_what_arp_does_not_know(client):  # AC-8
     for body, detail in (
         ({"sources": [{"kind": "list", "id": "portfolio:nope"}]}, "Unknown company list: portfolio:nope."),
         ({"sources": [{"kind": "theme", "id": "tax:1"}]}, "Unknown theme: tax:1."),
-        ({"revenue_share_field": "nope"}, "Unknown field."), ({"bonds": ["nope"]}, "Unknown bond.")):
+        ({"revenue_share_fields": {"grid": "nope"}}, "Unknown field."), ({"bonds": ["nope"]}, "Unknown bond.")):
         answer = client.put(f"{ESG}/setup", json=body)
         assert (answer.status_code, answer.json()["detail"]) == (422, detail)
     for body in ({"themes_taken": []}, {"reports_accepted": {}}, {"prior_years": 5}, {"auto_run": None}):
@@ -623,7 +623,7 @@ def test_take_refuses_what_would_not_hold_together(client, settings):  # AC-85
 def test_a_removed_field_leaves_with_its_review_rule_unless_another_reads_it(client, settings):  # decision 10
     _copy(client, _source(settings))
     client.put(f"{ESG}/review-rules", json={"sample_pct": 0, "always_review_fields": ["esg__f2"]})
-    client.put(f"{ESG}/setup", json={"revenue_share_field": "esg__f2"})
+    store.update_project("esg", "ben", setup=lambda s: s.model_copy(update={"revenue_share_fields": {"grid": "esg__f2"}}))
 
     def drop_both(body: dict) -> None:
         body["fields"] = [_added("f3")]
@@ -632,5 +632,5 @@ def test_a_removed_field_leaves_with_its_review_rule_unless_another_reads_it(cli
     refused = client.post(f"{ESG}/schema/take", json={"version": 2, "source_field_ids": ["f1"]})
     assert (refused.status_code, refused.json()["detail"]) == (422, "F1 is still used by F2.")
     project = client.post(f"{ESG}/schema/take", json={"version": 2, "source_field_ids": ["f1", "f2", "f3"]}).json()
-    assert (project["review"]["always_review_fields"], project["setup"]["revenue_share_field"]) == ([], None)
+    assert (project["review"]["always_review_fields"], project["setup"]["revenue_share_fields"]) == ([], {})
     assert list(_project_schema(client, settings)) == ["f3"]

@@ -43,7 +43,7 @@
 .dk-reason input { flex: 1 1 120px; max-width: 280px; }
 
 .dk-back { margin: 12px 0 16px; font-size: 14px; }
-.dk-actions { display: flex; gap: 8px; margin-top: 16px; }
+.dk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 /* Add company: the labels stand left of their fields. */
 .dk-add { display: grid; gap: 14px; max-width: 900px; font-size: 14px; }
@@ -172,4 +172,57 @@
   .dk-head { flex-direction: column; }
   .dk-log li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .dk-investors p { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* Today, Log contact, search (slice 5) */
+.dk-search { position: relative; flex: 0 1 260px; min-width: 160px; }
+.page.dk-page .dk-search input { width: 100%; margin: 0; }
+.dk-hits { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; box-sizing: border-box; width: min(420px, calc(100vw - 32px)); max-height: 60vh; padding: 10px 12px; overflow-y: auto; border: 1px solid var(--arp-line); border-radius: var(--r-md); background: var(--arp-rail); font-size: 14px; }
+.dk-hits p { margin: 0; }
+.dk-hits section + section { margin-top: 10px; }
+.dk-page .dk-hits h3 { margin: 0 0 2px; color: var(--arp-ink2); font: 500 13px var(--font-sans); }
+.dk-hits ul { margin: 0; padding: 0; list-style: none; }
+.dk-hits a { display: block; padding: 6px; border-radius: var(--r-sm); color: var(--arp-ink); text-decoration: none; overflow-wrap: anywhere; }
+.dk-hits a:is(:hover, :focus-visible) { background: var(--arp-hover); }
+.dk-hits small { display: block; color: var(--arp-ink2); font-size: 13px; }
+/* The parts of Today stand under each other, so their columns share one grid. */
+.dk-today { table-layout: fixed; }
+.dk-today .dk-company { width: 26%; }
+.dk-today .dk-day { width: 120px; }
+.dk-today .dk-act { width: 130px; text-align: right; }
+.dk-today td { overflow-wrap: anywhere; }
+.dk-setup { width: 100%; margin: 0; padding: 0; list-style: none; }
+.dk-setup li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--arp-line); }
+.dk-setup i { box-sizing: border-box; width: 11px; height: 11px; border: 1.5px solid var(--arp-ink3); border-radius: 50%; }
+.dk-setup [data-done] i { border-color: var(--arp-teal); background: var(--arp-teal); }
+.dk-setup small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dk-add > .dk-add { max-width: none; }
+.page.dk-page .dk-add .dk-notes { min-height: 8lh; }
+.dk-add > :is(p, .dk-actions) { margin-top: 0; margin-left: 200px; }
+.dk-tick { display: flex; align-items: center; gap: 8px; }
+.page.dk-page .dk-tick input { height: auto; min-height: 0; margin: 0; }
+.dk-row > .dk-tick { color: var(--arp-ink); }
+.dk-source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dk-source textarea { flex: 1 0 100%; }
+.dk-source label.wg-button { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
+.page.dk-page .dk-source input.dk-file { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; opacity: 0; }
+.dk-source label:has(+ .dk-file:focus-visible) { outline: 2px solid var(--arp-teal); outline-offset: 2px; }
+.dk-questions { display: grid; justify-items: start; gap: 10px; margin: 0; padding: 0; border: 0; }
+.dk-add > .dk-questions { grid-template-columns: minmax(0, 1fr); }
+.dk-questions legend { padding: 0 0 4px; }
+.dk-questions > div { display: grid; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr) auto; gap: 10px; align-items: start; width: 100%; }
+.page.dk-page .dk-questions select { width: 100%; }
+.dk-given { margin-left: 200px; }
+.dk-given p { max-height: 240px; margin-top: 6px; overflow-y: auto; white-space: pre-wrap; }
+.dk-themes small { margin-left: 22px; }
+.dk-saved { margin: 0; }
+.dk-saved div { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--arp-line); }
+.dk-saved dt { color: var(--arp-ink2); }
+.dk-saved dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .dk-search { flex: 1 1 100%; }
+  .dk-add > :is(p, .dk-actions), .dk-given { margin-left: 0; }
+  .dk-questions > div, .dk-saved div { grid-template-columns: minmax(0, 1fr); }
+  .dk-today :is(.dk-company, .dk-day, .dk-act) { width: auto; }
+  .dk-today td:not(.dk-day, .dk-act) { grid-column: 1 / -1; }
 }

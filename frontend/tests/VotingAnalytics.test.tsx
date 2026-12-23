@@ -421,7 +421,7 @@ describe("StewardIQList", () => {
     const onPick = vi.fn();
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <StewardIQList hash="#/proxybeacon/analytics" search="" onPick={onPick} />
+        <MemoryRouter><StewardIQList hash="#/proxybeacon/analytics" search="" onPick={onPick} /></MemoryRouter>
       </QueryClientProvider>,
     );
     expect(screen.queryByText("Dashboards")).toBeNull();

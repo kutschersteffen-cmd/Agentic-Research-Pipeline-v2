@@ -865,5 +865,20 @@
     },
     "flat": true,
     "max_sql": 6
+  },
+  "GET /api/engagement/desk/today": {
+    "flat": true,
+    "max_sql": 9
+  },
+  "GET /api/engagement/desk/search": {
+    "flat": true,
+    "max_sql": 3,
+    "query": {
+      "q": "company"
+    }
+  },
+  "GET /api/engagement/desk/model": {
+    "flat": true,
+    "max_sql": 0
   }
 }

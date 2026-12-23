@@ -23,7 +23,7 @@ from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.doc_identity import reporting_year
 from arp.discovery.change_detector import ChangeDetector
 from arp.discovery.doc_check import _contains_name, check_document
-from arp.ingestion.local_files import parser_version
+from arp.ingestion.local_files import stored_reading
 from arp.schemas.common import CompanyRef
 from arp.storage.document_store import DocumentContentStore
 
@@ -101,7 +101,7 @@ SCANNED_BELOW = 20  # characters of page text under which a page counts as scann
 
 def reading(content_store: DocumentContentStore, sha: str) -> tuple[int | None, int | None]:
     """(pages, scanned pages) of a parsed PDF from the content store; (None, None) while it is not parsed."""
-    parsed = content_store.lookup(sha, parser_version())
+    parsed = stored_reading(content_store, sha)
     if parsed is None or not parsed.page_breaks:
         return None, None
     ends = [*parsed.page_breaks[1:], len(parsed.full_text)]

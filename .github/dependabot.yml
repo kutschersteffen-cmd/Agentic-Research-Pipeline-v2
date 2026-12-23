@@ -31,10 +31,6 @@ updates:
     groups:
       python-deps:
         update-types: ["minor", "patch"]
-    ignore:
-      # docling pins Pillow 12.x (accepted CVEs in .github/allowlists/trivy.ignore); lift when docling allows 13.
-      - dependency-name: "pillow"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directories: ["/frontend", "/sandbox"]
