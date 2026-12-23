@@ -270,6 +270,10 @@ export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "R
 /** The composer on a presentation: the instruction goes to the storyline while it waits for approval, then to the slides. */
 export const PRESENT_TURN_COPY = {
   storyline: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "Slides wait for your approval.", placeholder: "Describe a change, for example: put the risks first" },
+  // Nothing can be changed while ARP works, or when there is nothing to change.
+  drafting: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "ARP is drafting the storyline.", placeholder: "" },
+  building: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "ARP is building the slides. You can change them after that.", placeholder: "" },
+  failed: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "There are no slides to change.", placeholder: "" },
   deck: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "Changes this presentation. You can undo the last change.", placeholder: "Describe a change, for example: make slide 3 a bar chart" },
 };
 /** The composer on an RFP: the instruction is about the open question unless it names others. */

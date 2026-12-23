@@ -196,6 +196,23 @@ describe("a presentation", () => {
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/reports/${R}/storyline/approve`)).toBe(true));
   });
 
+  it("a storyline that gets ready while the person watches is at once among what waits for them", async () => {
+    let status = "planning";
+    routeFetch(agentRoutes({
+      [`GET /api/reports/${R}`]: () => manifest({ status }),
+      [`GET /api/reports/${R}/storyline`]: () => STORYLINE,
+      [`GET /api/agent/presentations/${R}`]: () => SOURCES,
+      [`GET /api/refine/storyline/${R}/turns`]: () => [], [`GET /api/refine/deck/${R}/turns`]: () => [],
+      "GET /api/agent/inbox": () => (status === "planning" ? [] : [{ kind: "storyline_review", report_id: R, plan_id: null, seq: null, exploration_id: null, title: "Review storyline: Q3", href: `#/agent/presentation/${R}` }]),
+    }));
+    render(<Screen initial={{ kind: "presentation", id: R }} />);
+    expect(await screen.findByText("ARP is drafting the storyline.")).toBeTruthy(); // under the chat box
+    expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
+    status = "storyline_ready";
+    await screen.findByText("Slides wait for your approval.", undefined, { timeout: 4500 });
+    expect(await screen.findByRole("link", { name: /Review storyline: Q3/ })).toBeTruthy(); // without waiting for the list's own refresh
+  });
+
   it("saves a line changed in place, a new and a removed slide, and builds only what is saved", async () => {
     let stored: { slides: { headline: string }[] } = STORYLINE;
     let refuse = false;

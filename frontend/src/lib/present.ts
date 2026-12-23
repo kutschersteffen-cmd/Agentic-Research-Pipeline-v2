@@ -12,6 +12,10 @@ export function presentTurnKind(m: Pick<ReportManifest, "status" | "has_deck">):
   return m.has_deck ? "deck" : null;
 }
 
+/** What the chat box says on a presentation: `kind` when it takes an instruction, else what ARP is doing. */
+export const presentTurnCopy = (m: Pick<ReportManifest, "status" | "has_deck"> | null): "storyline" | "deck" | "drafting" | "building" | "failed" =>
+  (m && presentTurnKind(m)) ?? (m?.status === "rendering" ? "building" : m?.status === "failed" ? "failed" : "drafting");
+
 const STAGES: Finding["stage"][] = ["data", "lint", "fit", "qa"];
 
 /** Findings grouped by `stage`, in pipeline order; a stage with none is left out. */
