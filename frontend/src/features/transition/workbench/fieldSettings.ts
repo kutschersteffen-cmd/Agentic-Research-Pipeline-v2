@@ -16,6 +16,8 @@ export interface Derived { when: "all" | "any" | "atLeast" | "other"; least: str
 
 export interface FieldSettings extends Record<Limit, string> {
   derived: Derived | null;
+  /** The answer is a formula: nothing is read for it. */
+  computed: boolean;
   /** The document types stand in an order: only the first a company has is read. */
   ordered: boolean;
   /** Counts only with an order or with headings (`readsRest`). */
@@ -24,6 +26,8 @@ export interface FieldSettings extends Record<Limit, string> {
   sectors: string[];
   unknownSector: boolean;
   countries: string[];
+  /** What was typed as a country and is none; the field cannot be saved with it. */
+  unknownCountry: string;
   regimes: string[];
   highRisk: boolean;
 }
@@ -33,7 +37,7 @@ const STANDARD = { priorChange: 50, crossSource: 1, acceptFrom: 90 };
 export type Limit = keyof typeof STANDARD;
 
 /** An input with a value that cannot be stored, and what to do about it. */
-export interface Problem { input: "parts" | "least" | Limit; text: string }
+export interface Problem { input: "parts" | "least" | "country" | Limit; text: string }
 
 export const WHEN_TEXTS: [Derived["when"], string][] = [["all", "all of these are yes"], ["any", "one of these is yes"], ["atLeast", "at least … are yes"]];
 export const HIGH_RISK = "High risk: read twice, and a second person confirms each review";
@@ -59,12 +63,14 @@ export const settingsOf = (field: Partial<FieldDefinition>): FieldSettings => {
   const { applicability_rules: only, check_config: checks, document_routing: routing } = field;
   return {
     derived: derivedOf(field.derived_rule),
+    computed: !!field.computed_from,
     ordered: !!routing,
     fallback: routing?.fallback ?? true,
     xbrl_tags: field.xbrl_tags ?? [],
     sectors: only?.sector_codes ?? [],
     unknownSector: only?.unknown_sector !== "exclude",
     countries: only?.countries ?? [],
+    unknownCountry: "",
     regimes: only?.regimes ?? [],
     priorChange: asTyped("priorChange", checks?.prior_change_max),
     crossSource: asTyped("crossSource", checks?.cross_source_tolerance),
@@ -125,6 +131,7 @@ export function settingsProblem(form: FieldForm): Problem | null {
     const least = Number(derived.least);
     if (derived.when === "atLeast" && !(Number.isInteger(least) && least >= 1 && least <= derived.parts.length)) return { input: "least", text: `Enter a number from 1 to ${derived.parts.length}.` };
   }
+  if (form.unknownCountry) return { input: "country", text: `No country named “${form.unknownCountry}”.` };
   const percent = (input: "crossSource" | "acceptFrom"): Problem | null => {
     const value = typedNumber(form[input]);
     return value >= 0 && value <= 100 ? null : { input, text: "Enter a number from 0 to 100." };
@@ -141,14 +148,15 @@ export function settingsProblem(form: FieldForm): Problem | null {
 /** The closed line: the first two settings that differ from the standard, and how many more do. */
 export function settingsLine(form: FieldForm): string {
   const derived = derivedIn(form);
+  const notRead = derived || form.computed;
   const parts = [
     derived && `From ${countOf(derived.parts.length, "other field")}`,
     form.highRisk && "High risk",
-    !derived && form.xbrl_tags.length > 0 && countOf(form.xbrl_tags.length, "XBRL tag"),
+    !notRead && form.xbrl_tags.length > 0 && countOf(form.xbrl_tags.length, "XBRL tag"),
     form.sectors.length > 0 && countOf(form.sectors.length, "sector"),
     form.countries.length > 0 && (form.countries.length === 1 ? "1 country" : `${form.countries.length} countries`),
     form.regimes.join(", "),
-    !derived && onlyThese(form) && "Only these sources",
+    !notRead && onlyThese(form) && "Only these sources",
     (isOwn(form, "acceptFrom") || isOwn(form, "priorChange") || isOwn(form, "crossSource")) && "Own limits",
   ].filter(Boolean);
   const more = parts.length > 2 ? [`${parts.length - 2} more`] : [];
@@ -158,14 +166,15 @@ export function settingsLine(form: FieldForm): string {
 /** The settings of a field that differ from the standard, as label and text; tags stay a list. */
 export function settingsEntries(form: FieldForm, fields: FieldDefinition[]): [label: string, content: string | string[]][] {
   const derived = derivedIn(form);
+  const notRead = derived || form.computed;
   const names = derived?.parts.map((id) => fields.find((f) => f.field_id === id)?.name ?? id).join(", ");
   const made = { all: "Yes when all of these are yes: ", any: "Yes when one of these is yes: ", atLeast: `Yes when at least ${derived?.least} of these are yes: `, other: "A rule over " };
   const above = (text: string) => (text ? `Sent to review above ${text} %` : "Never sent to review");
   const review = [form.highRisk && HIGH_RISK, isOwn(form, "acceptFrom") && `Accepted without a person from a confidence of ${form.acceptFrom} %`].filter(Boolean).join("\n");
   const entries: [string, string | string[] | false | null][] = [
     ["Made from", derived && made[derived.when] + names],
-    ["XBRL tags", !derived && form.xbrl_tags],
-    ["Other documents and sections", !derived && onlyThese(form) && "Not read"],
+    ["XBRL tags", !notRead && form.xbrl_tags],
+    ["Other documents and sections", !notRead && onlyThese(form) && "Not read"],
     ["Sectors", form.sectors.length > 0 && form.sectors.map(isicName).join(", ") + (form.unknownSector ? "; also companies whose sector is not known" : "")],
     ["Countries", form.countries.map((c) => countryName(c)).join(", ")],
     ["Reports under", form.regimes.join(", ")],

@@ -55,6 +55,7 @@ Opening and closing changes nothing. An untouched setting keeps its stored value
   - order set (`document_routing`): `Only the first of these that a company has is read.`
 - `Read other documents and sections when these are missing` is `document_routing.fallback`. It is about the ticked types and the section headings: off, a company without such a document or heading gives no answer.
   It is disabled only when no type is ticked and there is no heading, and it is off as long as no order is set and there is no heading.
+- While an order is set and there is no section heading, `Read all of these` below the line takes the order away: `source_doc_types` = the ticked types, no routing.
 - Moving a type or changing this checkbox sets the order: `document_routing` = `{doc_types: the list as shown, sections, fallback}`; the first move sets `fallback` true. A section heading sets it as today.
   Everything else about where types are stored stays as in the spec of version A: without headings `source_doc_types` holds the same list, with headings it stays as it was.
 - A type ticked later stands at the end. Unticking removes it.
@@ -175,5 +176,7 @@ Unless a row says otherwise: the app as `backend/scripts/e2e_stack.sh up` starts
 | AC-37 | `S` | edit B, open, set the value from another source to `2`, `Save` | stored `cross_source_tolerance` 0.02; reading shows `Difference from another source` `Sent to review above 2 %` | holdout |
 | AC-38 | the schema of AC-24, v1 released, v2 saved with a changed field | open it | the line under the name still ends with `read from Green guide.pdf` | holdout |
 | AC-39 | B with the heading `Investments` and no document type | edit B, open, untick `Read other documents and sections when these are missing`, `Save` | stored `document_routing` `{doc_types: [], sections: [Investments], fallback: false}`; the closed line of the editor reads `Only these sources` | holdout |
+| AC-40 | B with two ticked types and an order | edit B, open, `Read all of these`, `Save` | the line reads `All of these are read. Move one to set an order.`; stored `source_doc_types` both, `document_routing` null | unit |
+| AC-41 | `S` | edit B, open, type `Atlantis` in `Countries`, click `Save` at once | the form stays open with `No country named “Atlantis”.` and the focus in the input; nothing is stored | unit |
 
 Must not change: AC-2, AC-9 and all rows of `2026-12-22-schema-workbench-a.md`.
