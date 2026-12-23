@@ -50,6 +50,7 @@ export const RD_LAB_GROUPS: SidebarGroup[] = [
   {
     title: "Theme Builder",
     links: [
+      ["#/rdLab/overview", "Overview"],
       ["#/rdLab/graph", "Theme Graph"],
       ["#/rdLab/activities", "Activities"],
       ["#/rdLab/schema", "Schema"],
