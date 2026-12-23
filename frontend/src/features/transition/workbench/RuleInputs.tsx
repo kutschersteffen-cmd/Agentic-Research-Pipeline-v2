@@ -84,8 +84,8 @@ const APPLIES = [
   [false, "After extraction", "ARP reads without the rule. A broken value is kept and goes to Review."],
 ] as const;
 
-/** When the rule applies; `onlyAfter` for a field that is made from other fields and so never read. */
-export function AppliesChoice({ during, onlyAfter, onChange }: { during: boolean; onlyAfter: boolean; onChange: (during: boolean) => void }) {
+/** When the rule applies; `onlyAfter` for a field that is made from other fields and so never read, `noteOnly` for a rule that never sends to Review. */
+export function AppliesChoice({ during, onlyAfter, noteOnly = false, onChange }: { during: boolean; onlyAfter: boolean; noteOnly?: boolean; onChange: (during: boolean) => void }) {
   const name = useId();
   return (
     <fieldset className="swb-ways swb-applies">
@@ -97,7 +97,7 @@ export function AppliesChoice({ during, onlyAfter, onChange }: { during: boolean
           <label key={title} data-chosen={on || undefined} data-off={off || undefined}>
             <input type="radio" name={name} checked={on} disabled={off} aria-label={title} aria-describedby={`${name}${value}`} onChange={() => onChange(value)} />
             <strong>{title}</strong>
-            <span id={`${name}${value}`}>{off ? "Not for a field that is made from other fields: ARP does not read it." : text}</span>
+            <span id={`${name}${value}`}>{off ? "Not for a field that is made from other fields: ARP does not read it." : !value && noteOnly ? "ARP reads without the rule. A broken value is kept with a note. It does not go to Review." : text}</span>
           </label>
         );
       })}

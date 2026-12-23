@@ -238,6 +238,7 @@ describe("Schema Workbench: a formula rule", () => {
     set("Only for sectors", "351, 352");
     set("If a value is missing", "review");
     set("If the rule is broken", "note");
+    screen.getByText("ARP reads without the rule. A broken value is kept with a note. It does not go to Review.");
     await waitFor(() => expect(button("Add rule").disabled).toBe(false));
     click("Add rule");
     await screen.findByText("Saved. The rule applies from the next test.");
