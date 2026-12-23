@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { DataHubHead } from "../components/DataHubHead";
 import { FileLink } from "../components/FileLink";
 import { api } from "../api/client";
@@ -299,7 +300,14 @@ function PassageList({ cut, text, rawUrl }: { cut: DocumentPassages; text: strin
   );
 }
 
+/** The names stored with the extraction and theme runs, by company id. */
+async function storedCompanyNames(): Promise<Map<string, string>> {
+  const lists = (await Promise.all(["theme", "extraction"].map((t) => api.listKnownCompanies(t)))) as { companies: CompanyDirectoryEntry[] }[];
+  return new Map(lists.flatMap((l) => l.companies).flatMap((c): [string, string][] => (c.name ? [[c.company_id, c.name]] : [])));
+}
+
 function ParsedDocumentsView() {
+  const names = useQuery({ queryKey: ["stored-company-names"], queryFn: storedCompanyNames }).data;
   const [rows, setRows] = useState<CachedDocumentRow[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -369,7 +377,7 @@ function ParsedDocumentsView() {
               {rows.map((row) => (
                 <Fragment key={row.id}>
                   <tr className="clickable-row" {...activatable(() => toggleExpand(row))} tabIndex={-1}>
-                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ? <span title={row.company_id}>{companyIdText(row.company_id)}</span> : <span className="muted">unregistered</span>}</td>
+                    <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ? <span title={row.company_id}>{names?.get(row.company_id) ?? companyIdText(row.company_id)}</span> : <span className="muted">unregistered</span>}</td>
                     <td>{row.doc_type ? docTypeLabel(row.doc_type) : "—"}</td>
                     <td>{row.title ?? "—"}</td>
                     <td>{row.char_len.toLocaleString()} chars</td>

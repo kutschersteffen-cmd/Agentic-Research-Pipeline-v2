@@ -1,3 +1,4 @@
+import { fieldTitle } from "../../lib/fieldNames";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { announce } from "../../lib/announce";
@@ -21,7 +22,7 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
   const [error, setError] = useState("");
   const [waiting, setWaiting] = useState<string[]>([]); // approved here, and a second reviewer has to agree
   const objects = factsByObject(record, objectFields);
-  const rows = objects.flatMap((o) => o.facts.map((fact) => ({ fact, text: `${o.name} ${o.type} ${fact.field_name}` })));
+  const rows = objects.flatMap((o) => o.facts.map((fact) => ({ fact, text: `${o.name} ${o.type} ${fieldTitle(fact.field_name)}` })));
   const { shown: found, search } = useListSearch(rows, (r) => r.text, "Search objects and features");
   const visible = new Set(found.map((r) => r.fact).filter((f) => !openOnly || needsReview(f)));
   const shown = objects.map((o) => ({ ...o, facts: o.facts.filter((f) => visible.has(f)) })).filter((o) => o.facts.length > 0);
@@ -35,10 +36,10 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
       const { state } = await api.decideItem(record.run_id, itemKey, {
         decision: "approve", reason_code: "confirmed", corrected_value: null, correction_citation: null, comment: null, context_etag: etag });
       if (state === "first_done") setWaiting((keys) => [...keys, itemKey]);
-      announce(`Approved: ${fact.field_name}, ${fact.object_name}`);
+      announce(`Approved: ${fieldTitle(fact.field_name)}, ${fact.object_name}`);
       await onDecided();
     } catch (e) {
-      setError(`${fact.field_name} could not be approved: ${(e as Error).message}`);
+      setError(`${fieldTitle(fact.field_name)} could not be approved: ${(e as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -69,7 +70,7 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
                     const page = f.citations[0]?.page;
                     return (
                       <tr key={itemKey}>
-                        <th scope="row">{f.field_name}</th>
+                        <th scope="row">{fieldTitle(f.field_name)}</th>
                         <td>{(objectFields[f.field_id]?.dated !== false && f.period_end?.slice(0, 4)) || "—"}</td>
                         <td>{f.value == null ? "—" : valueLabel(f)}</td>
                         <td>{distinctionText(f.basis) || "—"}</td>
@@ -78,7 +79,7 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
                           {waiting.includes(itemKey) && needsReview(f) ? <small className="muted"> waiting for a second reviewer</small>
                             : needsReview(f) && <button type="button" className="secondary" disabled={busy !== null} onClick={() => void approve(f, itemKey)}>Approve</button>}
                         </td>
-                        <td>{f.citations.length > 0 ? <button type="button" className="link-button" aria-label={`Source of ${f.field_name}, ${o.name}`} onClick={() => onSource(f)}>{page ? `p. ${page}` : "Source"}</button> : "—"}</td>
+                        <td>{f.citations.length > 0 ? <button type="button" className="link-button" aria-label={`Source of ${fieldTitle(f.field_name)}, ${o.name}`} onClick={() => onSource(f)}>{page ? `p. ${page}` : "Source"}</button> : "—"}</td>
                       </tr>
                     );
                   })}

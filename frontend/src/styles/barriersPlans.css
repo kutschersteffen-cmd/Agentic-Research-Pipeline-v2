@@ -27,6 +27,7 @@
 /* two bars, each from 0 to 100 %: walk and talk are two answers, not two parts of one whole */
 .ti-walktalk { display: grid; gap: 2px; width: 9rem; max-width: 100%; }
 .ti-walktalk > span { height: 4px; }
+.ti-walktalk { background: repeating-linear-gradient(var(--arp-line) 0 4px, transparent 4px 6px); } /* the track of each bar: 100 % is its full width */
 .ti-walk { background: var(--high); }
 .ti-talk { background: var(--muted); }
 .ti-rail { display: flex; flex-wrap: wrap; gap: 2px; }

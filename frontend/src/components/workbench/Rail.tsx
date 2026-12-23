@@ -10,14 +10,18 @@ import { ReviewerField } from "../ReviewerField";
 import { SignedInAs } from "../SignedInAs";
 
 /** The areas a phone's bar shows itself; its Menu button holds the others. */
-const ON_BAR: AreaId[] = ["home", "inbox", "companies"];
+const ON_BAR: AreaId[] = ["home", "inbox"];
 
-/** Closes an open popover on Escape and on a press outside `box`. */
+/** Closes an open popover on Escape, which gives the focus back to its button (the first in `box`), and on a press outside `box`. */
 function useAway(open: boolean, box: RefObject<HTMLElement | null>, setOpen: (open: boolean) => void) {
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => e.target instanceof Node && !box.current?.contains(e.target) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      box.current?.querySelector("button")?.focus();
+    };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => {

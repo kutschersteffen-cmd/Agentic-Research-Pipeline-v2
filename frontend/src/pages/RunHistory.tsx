@@ -54,15 +54,16 @@ export function RunHistory({ search }: { search: string }) {
         <table className="plain-table">
           <thead>
             <tr>
-              <th scope="col">Run</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
-              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Created</th><th scope="col">Run ID</th>
+              <th scope="col">Run</th><th scope="col">Created</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
+              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Run ID</th>
             </tr>
           </thead>
           <tbody>
             {runs.map((r) => (
               <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
-                <td>{label(r)}</td>
-                <td>{runTypeLabel(r.run_type)}</td>
+                <td className="run-name">{label(r)}</td>
+                <td className="mono">{when(r.created_at)}</td>
+                <td className="run-type">{runTypeLabel(r.run_type)}</td>
                 <td>
                   <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
                   {r.params?.batch === true && " · batch"}
@@ -71,8 +72,7 @@ export function RunHistory({ search }: { search: string }) {
                 <td className="mono">{r.completed_count}/{r.company_count}{r.failed_count > 0 && ` · ${r.failed_count} failed`}</td>
                 <td className="mono">{r.review_count}</td>
                 <td className="mono">{dollars(r.estimated_cost_usd)}</td>
-                <td className="mono">{when(r.created_at)}</td>
-                <td className="mono muted">{r.run_id}</td>
+                <td className="mono muted run-id" title={r.run_id}>{r.run_id}</td>
               </tr>
             ))}
           </tbody>

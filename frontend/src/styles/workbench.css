@@ -212,7 +212,7 @@
   .wb-rail { position: fixed; top: auto; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 6px; overflow: hidden; border-top: 1px solid var(--arp-line); border-right: 0; }
   .wb-rail-top, .wb-rail .wb-label, .wb-rail .wb-collapse { display: none; }
   .wb-nav-scroll { flex: 1 1 0; flex-direction: row; align-items: center; min-width: 0; overflow: hidden; }
-  .wb-nav-scroll > :is(hr, .wb-nav-item:not([data-area="home"], [data-area="inbox"], [data-area="companies"])), .wb-rail .wb-rail-theme { display: none; } /* in the menu */
+  .wb-nav-scroll > :is(hr, .wb-nav-item:not([data-area="home"], [data-area="inbox"])), .wb-rail .wb-rail-theme { display: none; } /* in the menu */
   .wb-menu { display: block; flex: none; }
   .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
@@ -344,3 +344,12 @@
 .row-toggle { min-width: 24px; margin-right: 4px; padding: 0 4px; color: var(--arp-ink2); }
 .row-toggle::before { content: "▸"; }
 .row-toggle[aria-expanded="true"]::before { content: "▾"; }
+/* A run's name takes two lines rather than push the time and the links out of the table. */
+.wb-fixed table.plain-table.plain-table td.run-name { min-width: 11rem; max-width: 13rem; line-height: 1.2; white-space: normal; }
+.wb-fixed table.plain-table.plain-table td.run-type { min-width: 9rem; max-width: 10rem; line-height: 1.2; white-space: normal; }
+.wb-fixed table.plain-table.plain-table td.run-id { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; }
+/* The narrowest phones: seven 44 px buttons fit side by side without the bar's margins. */
+@media (max-width: 340px) {
+  .wb-rail, .wb-rail-end { gap: 0; padding: 0; }
+  .wb-nav-scroll { gap: 0; }
+}

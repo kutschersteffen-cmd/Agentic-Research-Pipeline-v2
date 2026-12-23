@@ -79,9 +79,10 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
     expect(button.getAttribute("data-here")).toBe("true"); // the page on screen is one of them
     fireEvent.click(button);
     const menu = () => screen.queryByRole("group", { name: "All areas" });
-    expect(within(menu()!).getAllByRole("link").map((a) => a.textContent)).toEqual(["Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+    expect(within(menu()!).getAllByRole("link").map((a) => a.textContent)).toEqual(["Companies", "Portfolios", "Agent ARP", "Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(button);
     fireEvent.click(button);
     fireEvent.click(within(menu()!).getByRole("link", { name: "Portfolios" }));
     expect(menu()).toBeNull();

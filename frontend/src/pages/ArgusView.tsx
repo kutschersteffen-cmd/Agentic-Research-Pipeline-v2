@@ -36,7 +36,7 @@ export function ArgusView({ search }: { search: string }) {
 
   const runRow = (r: RunManifest) => (
     <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
-      <td title={r.run_id}>{label(r)}</td>
+      <td className="run-name" title={r.run_id}>{label(r)}</td>
       <td>{runTypeLabel(r.run_type)}</td>
       <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
       <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
@@ -73,7 +73,7 @@ export function ArgusView({ search }: { search: string }) {
             {visible.filter(isActive).map(runRow)}
             {(filter === "all" || filter === "draft") && drafts.map((d) => (
               <tr key={d.flow_id} {...activatable(() => { window.location.hash = `#/argus/${d.flow_id}/1`; })}>
-                <td>{companiesSummary(d.companies.map((c) => c.name))}</td>
+                <td className="run-name">{companiesSummary(d.companies.map((c) => c.name))}</td>
                 <td>{runTypeLabel("extraction")}</td>
                 <td><span className="status-pill">draft</span></td>
                 <td />
