@@ -43,7 +43,7 @@
 .dk-reason input { flex: 1 1 120px; max-width: 280px; }
 
 .dk-back { margin: 12px 0 16px; font-size: 14px; }
-.dk-actions { display: flex; gap: 8px; margin-top: 16px; }
+.dk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 /* Add company: the labels stand left of their fields. */
 .dk-add { display: grid; gap: 14px; max-width: 900px; font-size: 14px; }

@@ -16,7 +16,7 @@ from arp.config import Settings, get_settings
 from arp.db.runs import RunStore
 from arp.golden_set.fact_sample import COLUMNS, score_sample, write_sample
 from arp.golden_set.facts import case_problems
-from arp.normalise.value import typed_value
+from arp.normalise.value import printed_amount, typed_value
 from arp.presets.registry import PRESETS
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import ExtractedField, FieldDefinition, PeriodValue
@@ -92,6 +92,13 @@ def test_a_target_year_takes_no_scale_from_its_sentence():
     pv = PeriodValue(value=2030, unit_text="year", raw_value_text="cut emissions by 5 million metric tons by 2030")
     typed = typed_value(_field("fc_target_year"), pv, fiscal_year_end=None)
     assert (typed.canonical_value, typed.canonical_unit) == (2030, "year")
+
+
+def test_a_percentage_takes_no_scale_from_its_sentence():
+    raw = "cut emissions by 5 million metric tons, representing a 15 percent reduction"
+    typed = typed_value(_field("fc_target_reduction_pct"), PeriodValue(value=15, unit_text="percent", raw_value_text=raw), fiscal_year_end=None)
+    assert (typed.canonical_value, typed.canonical_unit, typed.scale_applied) == (15, "%", 1)
+    assert printed_amount(15, "percent", raw) == (15, "percent")
 
 
 async def test_a_target_has_the_period_of_the_report(pg):  # AC-42a

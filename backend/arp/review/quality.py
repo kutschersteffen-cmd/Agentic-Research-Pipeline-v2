@@ -321,6 +321,19 @@ def reviewer_stats(run_store: RunStore, settings: Settings) -> list[ReviewerStat
     ), key=lambda s: s.name)
 
 
+def drop_confirmed_correction(run_id: str, item_key: str, settings: Settings) -> None:
+    """Removes the gold case of a correction whose confirmation was taken back."""
+    path = settings.review_quality_dir / GOLD
+    with _LOCKS.acquire(str(settings.review_quality_dir)):
+        if path.exists():
+            cases = json.loads(path.read_text())
+            atomic_write_text(path, json.dumps([c for c in cases if c.get("case_id") != _case_id(run_id, item_key)], indent=2))
+
+
+def _case_id(run_id: str, item_key: str) -> str:
+    return f"review:{run_id}:{item_key}"
+
+
 def record_confirmed_correction(
     bundle: dict, corrected_value: dict, settings: Settings, *, citation: dict | None = None,
 ) -> None:
@@ -344,7 +357,7 @@ def record_confirmed_correction(
     evidence = bundle.get("evidence") or [{"doc_type": (citation or {}).get("doc_type")}]
     doc_type = evidence[0].get("doc_type")
     case = GoldenSetCase(
-        case_id=f"review:{item['run_id']}:{item['item_key']}",
+        case_id=_case_id(item["run_id"], item["item_key"]),
         description="A correction confirmed by a second reviewer.",
         company_name=item["payload"].get("name") or "",
         field=FieldDefinition.model_validate(spec),

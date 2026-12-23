@@ -188,9 +188,9 @@ class EngagementLists:
             self._repo.update(str(year), updated)
 
 
-    def add_themes(self, year: int, company_uuid: str, themes: list[str], change: Change) -> None:
+    def add_themes(self, session: Session, year: int, company_uuid: str, themes: list[str], change: Change) -> None:
         """The company stands on the list for these themes too, whatever else changed; a company not on it is put there.
-        It never starts a list."""
+        It never starts a list. Stored when the caller's transaction commits."""
 
         def updated(doc: dict | None) -> dict:
             if doc is None:
@@ -206,7 +206,7 @@ class EngagementLists:
             lst.version += 1
             return lst.model_dump()
 
-        self._repo.update(str(year), updated)
+        self._repo.update(str(year), updated, session)
 
 
 def entry_of(session: Session, year: int, company_uuid: str) -> Entry | None:

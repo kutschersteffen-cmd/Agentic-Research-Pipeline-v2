@@ -257,6 +257,29 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/inbox": {
+    "flat": true,
+    "max_sql": 26
+  },
+  "GET /api/inbox/done": {
+    "flat": true,
+    "max_sql": 2
+  },
+  "GET /api/inbox/part": {
+    "flat": true,
+    "max_sql": 82,
+    "query": {
+      "key": "k050",
+      "task": "values:perf-run-01"
+    }
+  },
+  "GET /api/inbox/task": {
+    "flat": true,
+    "max_sql": 11,
+    "query": {
+      "id": "values:perf-run-01"
+    }
+  },
   "GET /api/issues": {
     "flat": true,
     "max_sql": 49

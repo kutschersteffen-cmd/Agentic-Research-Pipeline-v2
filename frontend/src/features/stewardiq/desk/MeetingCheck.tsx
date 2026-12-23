@@ -61,12 +61,13 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
   const answered = rows.filter((r) => r.answer.trim()).length;
   const save = useStore(saveMeeting);
   if (save.data) {
+    const added = save.variables.add_to_list?.themes ?? []; // the list has them by now, so `missing` does not
     return (
       <Stored
         rows={[
           ...save.data.map((c): [string, React.ReactNode] => [names[c.theme_id], <a href={contactPath(company.id, c.contact_id)}>Shareholder meeting of {company.name}, {dayMonth(date)}</a>]),
           ...(rows.length ? [["Questions", `${answered} of ${rows.length} answered`] as [string, string]] : []),
-          ...(toAdd.length ? [["Added to the list", toAdd.map((id) => names[id]).join(", ")] as [string, string]] : []),
+          ...(added.length ? [["Added to the list", added.map((id) => names[id]).join(", ")] as [string, string]] : []),
           ...(form.nextStep.trim() ? [["Next step", withDay(form.nextStep, form.nextStepDue)] as [string, string]] : []),
           ["Engagement list", countsText("shareholder_meeting", answered > 0, date)],
         ]}

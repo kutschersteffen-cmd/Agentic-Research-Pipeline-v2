@@ -65,6 +65,15 @@ def test_today_names_what_is_planned_in_the_next_seven_days(db, api, one, x):  #
 
 
 @needs_pg
+def test_a_contact_ends_the_step_it_was_logged_for(db, api, one, x):  # noqa: F811
+    _contact(api, x, one.id, next_step={"text": "Ask again", "due": TODAY.isoformat()})
+    _contact(api, x, one.id)
+    assert [w["text"] for w in api("GET", "/today")["waiting"]] == ["Ask again"]
+    _contact(api, x, one.id, next_step_done=True)
+    assert api("GET", "/today")["waiting"] == [] and one()["next_step"] is None
+
+
+@needs_pg
 def test_no_reply_and_a_missing_check_wait_without_a_date(db, api, one, x):  # noqa: F811
     _contact(api, x, one.id, kind="letter", date=(TODAY - timedelta(days=61)).isoformat())
     one("POST", "/joint", investors=[{"name": "Fund A", "role": "supports"}], our_role="lead")
@@ -160,6 +169,9 @@ def test_a_meeting_is_read_with_its_passages(db, api, model, x):  # noqa: F811
     ("- Costs?\n• Dates", ["Costs?", "Dates"]),
     ("Good morning. When? And who pays €1.5m?", ["When?", "And who pays €1.5m?"]),
     ("We have no question.", []),
+    ("Will you set targets, e.g. for Scope 3 emissions?", ["Will you set targets, e.g. for Scope 3 emissions?"]),
+    ("Dear Mr. Smith, will you set a target? why not?", ["Dear Mr. Smith, will you set a target?", "why not?"]),
+    ("We thank you. Wie hoch ist der Anteil bis zum 31. Dezember 2027?", ["Wie hoch ist der Anteil bis zum 31. Dezember 2027?"]),
 ])
 def test_questions_are_split_by_rule(text, questions):
     assert split_questions(text) == questions

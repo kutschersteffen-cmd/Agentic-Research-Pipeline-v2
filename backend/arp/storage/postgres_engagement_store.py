@@ -367,12 +367,18 @@ class PostgresEngagementStore:
 
     def set_next_step(self, company_id: str, issue_id: str, step: str, due: date | None) -> EngagementRecord:
         """What we do next on this engagement; it replaces the step set before."""
+        return self._put_next_step(company_id, issue_id, "next_step_set", {"text": step, "due": due.isoformat() if due else None})
+
+    def finish_next_step(self, company_id: str, issue_id: str) -> EngagementRecord:
+        """The step set before is done, and there is no new one."""
+        return self._put_next_step(company_id, issue_id, "next_step_done", None)
+
+    def _put_next_step(self, company_id: str, issue_id: str, change: str, next_step: dict | None) -> EngagementRecord:
         with self.lock(company_id):
             self._issue_in(company_id, issue_id)
-            next_step = {"text": step, "due": due.isoformat() if due else None}
             row = self._tx.get(StwEngagementModel, issue_id)
             row.extension_metadata = {**(row.extension_metadata or {}), "next_step": next_step}
-            return self._write(company_id, "next_step_set", {"issue_id": issue_id, **next_step})
+            return self._write(company_id, change, {"issue_id": issue_id, **(next_step or {})})
 
     def add_commitment(
         self, company_id: str, issue_id: str, commitment: Commitment, *, source_activity_id: str | None = None
