@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from arp.argus.profiles import ProfileOverrides
 from arp.schemas.common import DocType
@@ -73,7 +73,7 @@ class SetupPatch(BaseModel):
     prior_years: int = Field(default=2, ge=1, le=4)
     report_due_months: int = Field(default=9, ge=1, le=24)
     evidence_months: int = Field(default=12, ge=1, le=60)
-    revenue_share_field: str | None = None
+    revenue_share_fields: dict[str, str] = Field(default_factory=dict, description="Theme (`<taxonomy_id>`, any version) -> the field Results shows as its revenue share.")
     bonds: list[str] = Field(default_factory=list, description="Security ids; their issuers join the project's companies.")
 
 
@@ -82,6 +82,15 @@ class ProjectSetup(SetupPatch):
 
     themes_taken: list[str] = Field(default_factory=list, description="Ids of the theme sources that count in the project `themes`.")
     reports_accepted: dict[str, int] = Field(default_factory=dict, description="Security id -> the fiscal year accepted without a report.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_field_for_all_themes(cls, data: Any) -> Any:
+        """A setup stored before every theme had its own field: each taken theme gets the one field, and the views show it only
+        for the theme it was made for."""
+        if not isinstance(data, dict) or not data.get("revenue_share_field") or "revenue_share_fields" in data:
+            return data
+        return {**data, "revenue_share_fields": {t.rsplit(":", 1)[0]: data["revenue_share_field"] for t in data.get("themes_taken", [])}}
 
 
 class Project(BaseModel):

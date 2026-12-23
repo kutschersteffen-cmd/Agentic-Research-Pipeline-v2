@@ -25,7 +25,7 @@ from arp.db.company_view import risk_factors
 from arp.db.documents import derive_doc_id
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
-from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, parser_version
+from arp.ingestion.local_files import cached_parse, parse_file_to_text_with_pages, stored_reading
 from arp.ingestion.outline import text_page_breaks
 from arp.ingestion.xbrl import _ANNUAL_FORMS
 from arp.ingestion.xbrl_models import _full_year
@@ -307,10 +307,10 @@ def _save(turn_id: int, **values) -> None:
 def _read_report(store: DocumentContentStore, path: Path, settings: Settings) -> tuple[ParsedContent, str]:
     """The report's text and the parser version it was read with. A PDF the app has not parsed yet is read with the text
     reader: docling takes minutes per report, and every company would wait for it. Once parsed, that parse is used."""
-    if path.suffix.lower() == ".pdf" and store.lookup(store.content_key_for_file(path), parser_version(settings)) is None:
+    if path.suffix.lower() == ".pdf" and stored_reading(store, store.content_key_for_file(path), settings) is None:
         settings = settings.model_copy(update={"pdf_parser": "text"})
     parsed = cached_parse(store, path, partial(parse_file_to_text_with_pages, settings=settings), settings)
-    return parsed, parser_version(settings)  # read after the parse: a failed docling run falls back to pypdf
+    return parsed, parsed.parser_version
 
 
 def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]:
