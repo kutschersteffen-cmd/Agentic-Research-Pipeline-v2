@@ -81,6 +81,7 @@ class ProjectParams(BaseModel):
     project_addon: str | None = None
     workbench_id: str | None = None
     variant: str | None = None
+    document_kinds: list[str] | None = Field(default=None, description="The only document types the run reads; None reads all.")
 
 
 class RunParams(BaseModel):

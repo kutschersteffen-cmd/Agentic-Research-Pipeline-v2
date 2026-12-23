@@ -1,5 +1,5 @@
 """Argus projects (spec argus-projects PJ1): the real `update_project` on Postgres. Settings, review rules and the schema
-change in any order, the same value is saved again, and name, companies and document kinds change in between."""
+change in any order, the same value is saved again, and name, companies, document kinds and setup change in between."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
 COVERS = ("arp/domains/argus/projects/store.py",)
-SYNC = "29fc193d"
+SYNC = "81faef45"
 
 PROJECT = "themes"
 SETTINGS = [{}, {"cost_limit_usd": 10}, {"mode": "max"}, {"mode": "max", "cost_limit_usd": 10}]
@@ -62,6 +62,10 @@ class ProjectMachine(RuleBasedStateMachine):
     @rule(name=st.sampled_from(["Themes", "Themes team"]), kinds=st.sampled_from([[], ["10-K"], ["10-K", "DEF-14A"]]))
     def patch_other(self, name, kinds):
         store.update_project(PROJECT, "u", patch=ProjectPatch(name=name, document_kinds=kinds))
+
+    @rule(auto=st.booleans(), years=st.sampled_from([1, 2]))
+    def change_setup(self, auto, years):
+        store.update_project(PROJECT, "u", setup=lambda s: s.model_copy(update={"auto_run": auto, "prior_years": years}))
 
     @invariant()
     def rules_hold(self):
