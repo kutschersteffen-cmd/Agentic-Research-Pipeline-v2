@@ -245,7 +245,8 @@ def ratify_taxonomy(
     principal: Principal = Depends(current_user),
     settings: Settings = Depends(settings_dep),
 ) -> Taxonomy:
-    if BuilderStore(settings.postgres_dsn).has(taxonomy_id, req.version):
+    builder = BuilderStore(settings.postgres_dsn)
+    if any(builder.has(taxonomy_id, v.version) for v in store.list_versions(taxonomy_id)):  # also a version made from one of Theme Lab's
         raise HTTPException(409, "This theme is approved by a second person in Theme Lab, on the step Activities.")
     draft = store.get(taxonomy_id, req.version)
     open_items = rd_lab.open_proposal_count(draft) if draft else 0

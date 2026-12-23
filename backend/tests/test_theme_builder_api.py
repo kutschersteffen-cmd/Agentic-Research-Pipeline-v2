@@ -295,12 +295,18 @@ def test_the_graph_routes_do_not_change_a_theme_that_waits_for_approval(env):
     assert [(a.status_code, a.json()["detail"]) for a in answers] == [(409, "This theme waits for approval. Take it back before you change it.")] * 2
 
 
-def test_a_new_version_from_the_old_pages_needs_the_second_person_too(env):
-    state = env.approved_theme()
+@pytest.mark.parametrize("stage", ["draft", "in review", "approved"])
+def test_versions_from_the_old_pages_need_the_second_person_too(env, stage):
+    state = env.approved_theme() if stage == "approved" else env.new_theme()
+    if stage == "in review":
+        for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
+            env.decide(state, name, "approve")
+        env.call("POST", f"{at(state)}/submit")
     old = f"/api/taxonomies/{state['taxonomy_id']}"
     theme = env.http.get(old).json()["theme"]
-    assert env.http.post(f"{old}/versions", json={"theme": theme}).json()["version"] == 2
-    assert env.http.post(f"{old}/ratify", json={"version": 2}).status_code == 409
+    for version in (2, 3):  # version 3 follows a draft, not the approved theme
+        assert env.http.post(f"{old}/versions", json={"theme": theme}).json()["version"] == version
+    assert [env.http.post(f"{old}/ratify", json={"version": v}).status_code for v in (2, 3)] == [409, 409]
 
 
 def test_an_approval_covers_only_the_submit_the_approver_was_shown(env):
