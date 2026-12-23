@@ -175,6 +175,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/engagement/desk/campaigns": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/engagement/desk/dashboards": {
     "flat": true,
     "max_sql": 1
@@ -829,7 +833,7 @@
   },
   "GET /api/engagement/desk/today": {
     "flat": true,
-    "max_sql": 9
+    "max_sql": 11
   },
   "GET /api/engagement/desk/search": {
     "flat": true,

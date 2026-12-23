@@ -37,7 +37,7 @@ export function CampaignLetter({ campaign, letter: l, mayEdit, onNext, onBack }:
   const edit = (what: Omit<LetterChange, "company_uuid">) => change.mutate((version) => campaigns.letters(campaign.id, version, [{ company_uuid: l.company_uuid, ...what }]));
   return (
     <>
-      <div className="dk-bar pf-filters">
+      <div className="dk-bar dk-letter-bar pf-filters">
         <button type="button" className="link-button" onClick={onBack}>All letters</button>
         <span className="pf-end wg-actions">
           {mayEdit && <button type="button" className="wg-button" onClick={() => edit({ left_out: !l.left_out })}>{l.left_out ? "Put back in" : "Leave out"}</button>}

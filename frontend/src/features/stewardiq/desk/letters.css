@@ -34,3 +34,9 @@
 .page.dk-page .dk-letters td > input { width: 100%; min-width: 150px; margin: 0; }
 @media (max-width: 900px) { .dk-letter { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .dk-reading li { flex-direction: column; } }
+.dk-page .dk-bar .wg-actions:has(.dk-inline) { flex: 1 1 auto; min-width: 0; }
+.page.pf-page.dk-page .dk-letter-bar > .link-button { margin: 0; padding-inline: 0; }
+@media (max-width: 720px) {
+  .dk-page .dk-bar .wg-actions { flex: 0 1 auto; min-width: 0; }
+  .dk-page .dk-bar .wg-actions:has(.dk-inline), .dk-bar .dk-grow { flex-basis: 100%; }
+}

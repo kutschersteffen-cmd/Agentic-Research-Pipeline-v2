@@ -37,7 +37,7 @@ def _item(kind: str, ref: str, title: str, company: str | None, staged_by: str |
 def _drafts(drafts: list[dict]) -> list[dict]:
     return [
         _item("outreach_draft", d["draft_id"], f"{d['type']} on {d['theme']}", d.get("company"), d["created_by"], d["created_at"],
-              authors_of(d), engagement_id=d["issue_id"])  # fmt: skip
+              authors_of(d), engagement_id=d.get("issue_id"))  # fmt: skip
         for d in drafts
         if waits_for_approval(d)
     ]

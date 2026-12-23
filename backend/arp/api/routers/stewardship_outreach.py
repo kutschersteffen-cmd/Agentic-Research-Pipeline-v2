@@ -98,7 +98,7 @@ def _second_person(streams: StreamStore, draft_id: str, principal: Principal) ->
 
 
 def _needs_legal(draft: dict) -> bool:
-    return legal_gate.is_needed(get_settings().postgres_dsn, draft["issue_id"])
+    return legal_gate.is_needed(get_settings().postgres_dsn, draft.get("issue_id", ""))
 
 
 @router.post("/drafts")
