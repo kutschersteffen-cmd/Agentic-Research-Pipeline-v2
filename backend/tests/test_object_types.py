@@ -1,5 +1,7 @@
 """Slice 4 of the spec page-reading-fact-vocabulary: object types, read by two models, one row per fact."""
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
@@ -14,6 +16,7 @@ from arp.schemas.object_types import ObjectType
 from arp.schemas.review import period_key
 from tests.pdf_fixtures import FILLER, make_pdf
 from tests.test_extraction_pipeline import _FixedDocSource
+from tests.test_langchain_client_retry import _message, _streamed, _streaming_client
 
 COMPANY = CompanyRef(company_id="c1", name="Acme Cement AG", ticker="ACME", isic_code="2394")
 EMISSIONS = ObjectType(
@@ -362,6 +365,17 @@ async def test_a_failed_call_is_read_in_halves():  # AC-45
     assert [_blocks(p) for p in llm.prompts] == [14, 7, 7] * 2
     assert [(r.field_id, r.value, r.verifier_notes) for r in rows] == [
         ("fc_scope1_t", 61.3, "Both readings agree."), ("fc_scope3_t", 12, "Both readings agree.")]
+
+
+async def test_a_claude_answer_cut_at_the_token_limit_is_read_in_halves(tmp_path):
+    whole = ObjectReading(objects=[_object(_gross(), _net())]).model_dump(mode="json")
+    halves = [ObjectReading(objects=[_object(f)]).model_dump(mode="json") for f in (_gross(), _net())]
+    cut = json.dumps(whole).index(json.dumps(NET)) - 40  # inside the second fact: what came before validates on its own
+    client, sent = _streaming_client(tmp_path, [
+        _streamed(_message("t0", whole), cut), *(_streamed(_message("t", h)) for h in halves), _streamed(_message("t3", whole))])
+    rows = await _run(client, _schema(SCOPE1))
+    assert len(sent) == 4
+    assert [(r.value, r.confidence) for r in rows] == [(61.3, 1.0), (55.0, 1.0)]
 
 
 async def test_a_half_without_an_answer_marks_the_fields_without_a_fact():  # AC-45a
