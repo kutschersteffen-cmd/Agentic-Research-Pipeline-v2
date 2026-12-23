@@ -176,8 +176,8 @@ def _compare_parts(session: Session, loads: list[Load], state_loads: list[Load])
 def _weight_changes(before: Snapshot | None, now: Snapshot) -> list[views.WeightChange]:
     if before is None:
         return []
-    old, new = before.weights(), now.weights()
-    names = {line.security_id: line.name for line in [*before.lines, *now.lines]}
+    old, new = before.weights_by_key(), now.weights_by_key()
+    names = {line.key: line.name for line in [*before.lines, *now.lines]}
     changed = sorted((s for s in names if abs(new.get(s, 0) - old.get(s, 0)) > 0.005), key=lambda s: -abs(new.get(s, 0) - old.get(s, 0)))
     return [views.WeightChange(name=names[s], before_pct=old.get(s), now_pct=new.get(s)) for s in changed[:MOST_CHANGES]]
 

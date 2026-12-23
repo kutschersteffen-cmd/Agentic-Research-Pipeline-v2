@@ -63,11 +63,12 @@ def _portfolios(snapshots: list[Snapshot]) -> dict[str, Snapshot]:
 
 
 def _company_names(picture: Picture) -> dict[str, str]:
-    """By security id; a security without a company goes by its own name."""
+    """By security id and ISIN; a security without a company goes by its own name."""
     def name(security: HeldSecurity) -> str:
         return (picture.registry.name_of(security.owner) if security.owner else "") or security.name
 
-    return {s.security_id: name(s) for s in (*picture.securities_in_use, *picture.securities_after)}
+    securities = (*picture.securities_in_use, *picture.securities_after)
+    return {key: name(s) for s in securities for key in (s.security_id, s.isin) if key}
 
 
 def _portfolio_change(before: Snapshot | None, now: Snapshot) -> views.PortfolioChange:
@@ -79,13 +80,13 @@ def _portfolio_change(before: Snapshot | None, now: Snapshot) -> views.Portfolio
 def _changed_positions(before: Snapshot | None, now: Snapshot, names: dict[str, str]) -> Iterator[views.ChangedPosition]:
     if before is now:
         return
-    old, new = before.weights() if before else {}, now.weights()
-    for security_id in sorted({*old, *new}, key=lambda s: -abs(new.get(s, 0) - old.get(s, 0))):
-        was, is_now = old.get(security_id), new.get(security_id)
+    old, new = before.weights_by_key() if before else {}, now.weights_by_key()
+    for key in sorted({*old, *new}, key=lambda k: -abs(new.get(k, 0) - old.get(k, 0))):
+        was, is_now = old.get(key), new.get(key)
         kind = "new" if was is None else "sold" if is_now is None else "changed"
         if kind == "changed" and round(abs((is_now or 0) - (was or 0)), 6) <= CHANGED:
             continue
-        yield views.ChangedPosition(company=names[security_id], portfolio=now.name, before_pct=was, now_pct=is_now, kind=kind)  # type: ignore[arg-type]
+        yield views.ChangedPosition(company=names[key], portfolio=now.name, before_pct=was, now_pct=is_now, kind=kind)  # type: ignore[arg-type]
 
 
 def _preview(snapshot: Snapshot, names: dict[str, str]) -> views.StatePortfolio:

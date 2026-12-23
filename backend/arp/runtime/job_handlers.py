@@ -32,6 +32,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
+from arp.domains.data_hub import public as data_hub
 from arp.domains.rd_lab import theme_graph
 from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
@@ -469,6 +470,15 @@ def agent_turn_gave_up(params: dict, error: str) -> None:
 
 def sweep_agent_turns(dsn: str) -> int:
     return agent_turns.sweep(dsn)
+
+
+async def data_state_release(params: dict) -> None:
+    await asyncio.to_thread(data_hub.apply_release, require_dsn(get_settings()), params["state_id"], datetime.now(UTC).date())
+
+
+def data_state_release_gave_up(params: dict, error: str) -> None:
+    del error  # a timeout or a lost worker; the approver reads what it means for the data
+    data_hub.fail_release(require_dsn(get_settings()), params["state_id"], data_hub.RELEASE_STOPPED)
 
 
 async def desk_upload(params: dict) -> None:

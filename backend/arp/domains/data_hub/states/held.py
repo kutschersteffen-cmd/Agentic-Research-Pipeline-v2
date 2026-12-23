@@ -32,6 +32,11 @@ class Line:
     value_eur: float
     weight_pct: float | None
 
+    @property
+    def key(self) -> str:
+        """The same in every snapshot, also where ARP has a security under an id of its own."""
+        return self.isin or self.security_id
+
 
 @dataclass
 class Snapshot:
@@ -51,6 +56,12 @@ class Snapshot:
         total = self.value_eur
         return {line.security_id: line.weight_pct if line.weight_pct is not None else (100 * line.value_eur / total if total else 0.0)
                 for line in self.lines}
+
+    def weights_by_key(self) -> dict[str, float]:
+        by_id, found = self.weights(), defaultdict(float)
+        for line in self.lines:
+            found[line.key] += by_id[line.security_id]
+        return dict(found)
 
 
 @dataclass

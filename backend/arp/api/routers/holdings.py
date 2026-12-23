@@ -11,9 +11,10 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
-from arp.api.deps import get_identifier_map, get_portfolio_store, settings_dep
+from arp.api.deps import before_first_release, get_identifier_map, get_portfolio_store, settings_dep
 from arp.config import Settings
 from arp.core.safe_path import safe_id
+from arp.domains.data_hub.public import decided_companies
 from arp.holdings.file_source import file_ref, load_mapping, read_rows, template
 from arp.holdings.intake import IntakeError, holder_status, ingest, previous_month_end
 from arp.holdings.validate import validate
@@ -35,7 +36,7 @@ def _intake_error(e: IntakeError, headers: dict[str, str] | None = None) -> HTTP
     return HTTPException(e.status, {"message": e.message, "errors": [asdict(x) for x in errors]})
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(before_first_release)])
 async def upload(
     file: UploadFile = File(...),
     holder_id: str = Form(...),
@@ -65,6 +66,7 @@ async def upload(
         return ingest(
             store, validated, kind=kind, holder_id=holder_id, as_of=as_of, source="file", source_ref=file_ref(data),
             principal=user, override_reason=override_reason, idmap=idmap, known_holders_only=True,
+            companies=decided_companies(settings.postgres_dsn),
         )
 
     try:
