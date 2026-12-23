@@ -173,7 +173,7 @@ export function RunProgress({
           )}
         </div>
       )}
-      {cancelling && <p className="help-text loading" role="status">Cancelling… the run stops after the item in progress.</p>}
+      {cancelling && <p className="help-text" role="status">Cancelling… the run stops after the item in progress.</p>}
       {actionError && <p className="error-text" role="alert">{actionError}</p>}
       {loadError && <p className="error-text" role="alert">Could not refresh: {loadError}</p>}
       {manifest.error && <p className="error-text" role="alert">{manifest.error}</p>}

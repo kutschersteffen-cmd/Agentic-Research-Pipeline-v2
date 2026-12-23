@@ -392,6 +392,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                               type="button"
                               className="link-button"
                               aria-label={`Remove ${r.name}`}
+                              aria-busy={busy}
                               aria-disabled={busy} // as Save: the button keeps the focus while, and after, a Remove fails
                               onClick={async () => {
                                 if (busy || !(await act(() => api.removeFlowCompany(flow.flow_id, r.company_id)))) return;
