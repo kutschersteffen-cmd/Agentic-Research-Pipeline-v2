@@ -277,45 +277,6 @@ def test_themelab(walk, tmp_path):
     w.finish()
 
 
-def test_design_studio_whatif(walk):
-    """Try on a company -> What-If -> the report download has content (F4-08). Custom indicators were removed in H6 (OP-12), so there is no step for them."""
-    w = walk("design-studio-whatif")
-    page = w.page
-
-    @w.step("open Scoring")
-    def _():
-        w.go("#/transition/scorecard")
-        return w.text()[:80]
-
-    @w.step("try on a company")
-    def _():
-        page.get_by_role("button", name="Open What-If").click()  # the What-If is a tab of the right pane
-        select = page.locator("label", has_text="Try it on a company").locator("select")
-        select.wait_for()
-        select.select_option(index=1)
-        page.wait_for_timeout(2500)
-        return (re.search(r"Final [\d.]+[^A-Z]*Grade\S* ?\w?", w.text()) or [w.text()[:100]])[0]
-
-    @w.step("Glass-Box What-If")
-    def _():
-        page.get_by_role("button", name="Glass-Box What-If").click()
-        page.get_by_role("button", name="Run What-If").click()
-        page.wait_for_timeout(2500)
-        return w.text('[aria-label="Glass-Box What-If Scorecard"]')[80:260]
-
-    @w.step("Export Report (.md) has content")
-    def _():
-        with page.expect_download() as dl:
-            page.get_by_text("Export Report (.md)").click()
-        download = dl.value
-        assert not download.failure(), f"download failed: {download.failure()}"
-        size = Path(download.path()).stat().st_size
-        assert size > 200, f"{download.suggested_filename} is {size} bytes"
-        return f"{download.suggested_filename} {size} bytes"
-
-    w.finish()
-
-
 def test_ledger_rwe(walk):
     """Company ledger of RWE: the four page tabs, the Value column is on screen, a value opens its source (F4-11)."""
     w = walk("ledger-rwe")

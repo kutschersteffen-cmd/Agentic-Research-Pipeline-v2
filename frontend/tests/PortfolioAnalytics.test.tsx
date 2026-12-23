@@ -22,17 +22,16 @@ const view = (view_id: string, name: string, author: string | null, extra = {}) 
   ({ view_id, name, metric_ids: ["market_value_eur"], group_by: "company_id", show: "table", author, created_at: null, ...extra });
 const metrics = ["Market value", "WACI", "Weight", "Holdings", "Emissions", "Capex", "Walk share"].map((name, i) => ({ field_id: i === 0 ? "market_value_eur" : `m${i}`, name, domain: i < 2 ? "climate" : null }));
 const analytics = {
-  as_of: null, group_by: "company_id", rows_before_filter: 1,
+  as_of: null, group_by: "company_id",
   metrics: [{ metric_id: "market_value_eur", name: "Market value", unit: "EUR", aggregation: "sum", covered_weight_pct: 100 }],
-  rows: [{ key: "u1", label: "Alpha Power", values: { market_value_eur: 120000000 }, matched_rule_ids: [] }],
+  rows: [{ key: "u1", label: "Alpha Power", values: { market_value_eur: 120000000 } }],
 };
 const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } });
 
-const rule = (rule_id: string, name: string, status = "ratified") => ({ rule_id, name, metric_id: "market_value_eur", comparator: "gt", threshold: 1, status });
 const programmes = [{ programme_id: "coal", name: "Coal exit" }];
 
-function setup(post: (path: string) => unknown, views = [view("standard", "Financed emissions", null), view("aview_1", "Mine", "monitor1")], rules: unknown[] = [], send?: () => unknown) {
-  const routes: Record<string, unknown> = { "analytics-views": { views }, "screen-rules": { rules }, programmes: { programmes } };
+function setup(post: (path: string) => unknown, views = [view("standard", "Financed emissions", null), view("aview_1", "Mine", "monitor1")], send?: () => unknown) {
+  const routes: Record<string, unknown> = { "analytics-views": { views }, programmes: { programmes } };
   api.GET.mockImplementation(async (path: string) => ok(Object.entries(routes).find(([k]) => path.includes(k))?.[1] ?? metrics));
   api.POST.mockImplementation(async (path: string) => post(path));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -95,31 +94,12 @@ describe("PortfolioAnalytics", () => {
     expect(await screen.findByRole("button", { name: "Delete view" })).toBeTruthy();
   });
 
-  describe("filter, save and send (slice 6)", () => {
-    const filtered = { ...analytics, rows_before_filter: 3, rows: [{ ...analytics.rows[0], matched_rule_ids: ["r1"] }] };
+  describe("save and send (slice 6)", () => {
     const post = (extra: Record<string, unknown> = {}) => (path: string) => {
       if (path.endsWith("/universe")) return ok({ path: "/u/x.json", company_count: 2, skipped: ["c3"] });
       if (path.endsWith("/handoff")) return ok({ programme_id: "p", programme_name: "New one", added: ["a"], already: ["b"], skipped: [] });
       return ok(extra.analytics ?? analytics);
     };
-
-    it("without a ratified rule it says so, links to Rules and counts the companies in scope", async () => {
-      setup(post());
-      expect(await screen.findByText("No ratified screen rule yet.")).toBeTruthy();
-      expect(screen.getByRole("link", { name: "Rules" }).getAttribute("href")).toBe("#/transition/rules");
-      expect(await screen.findByText("1 company in scope")).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Any rule" })).toBeNull();
-    });
-
-    it("a pressed rule chip sends rule_ids and match, adds the Matched column and counts matches; drafts get no chip", async () => {
-      setup(post({ analytics: filtered }), undefined, [rule("r1", "Big"), rule("r2", "Draft one", "draft")]);
-      fireEvent.click(await screen.findByRole("button", { name: "Big" }));
-      expect(await screen.findByText("1 company matches")).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Draft one" })).toBeNull();
-      expect(screen.getByRole("columnheader", { name: "Matched" })).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "All rules" }));
-      await waitFor(() => expect(api.POST.mock.calls.at(-1)?.[1].body).toMatchObject({ rule_ids: ["r1"], match: "all" }));
-    });
 
     it("Save as universe proposes the pane name, saves and reports companies without a universe id", async () => {
       setup(post());
@@ -154,7 +134,7 @@ describe("PortfolioAnalytics", () => {
 
     it("Extract data saves a universe and hands its path on", async () => {
       const send = vi.fn();
-      setup(post(), undefined, [], send);
+      setup(post(), undefined, send);
       await screen.findByText("1 company in scope");
       fireEvent.click(screen.getByRole("button", { name: "Extract data" }));
       await waitFor(() => expect(send).toHaveBeenCalledWith("argus", "/u/x.json", 2));
@@ -168,8 +148,8 @@ describe("PortfolioAnalytics", () => {
       }
     });
 
-    it("a rule refusal from the server shows in the figures message", async () => {
-      setup(() => ({ error: { detail: "Only ratified screen rules can be used: r1." }, response: { ok: false, status: 422 } }), undefined, [rule("r1", "Big")]);
+    it("a refusal from the server shows in the figures message", async () => {
+      setup(() => ({ error: { detail: "Unknown metric: x." }, response: { ok: false, status: 422 } }));
       expect(await screen.findByText(/The figures could not be loaded/)).toBeTruthy();
     });
   });

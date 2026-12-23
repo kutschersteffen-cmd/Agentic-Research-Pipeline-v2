@@ -70,7 +70,7 @@ Routes below are written `/votes/...`; the prefix is `/api/stewardship/voting/vo
 `GET /votes/report?format=xlsx` plus the filters above, 200 with the XLSX media type and
 `Content-Disposition: attachment; filename="votes-report-<scope>.xlsx"`; `<scope>` is `all`, `legal-entity-<name>`,
 `fund-<name>` or `group-<name>`, lower case, other characters `-`. An unfiltered call is scope `all` (every fund).
-More than 100,000 items: 422 `Too many rows to export; narrow the filters.`
+More than 250,000 items: 422 `Too many rows to export; narrow the filters.`
 
 - `Summary`: `A1:B4` hold `Scope` (`All funds`, `Legal entity: <name>`, `Fund: <name>`, `Fund group: <name>`), `Years`
   (`2024-2025`), `Source` (the filter or `all`), `Created` (UTC date). Row 6 is the header: `Category`, `Items`, `For`,

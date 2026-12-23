@@ -7,7 +7,14 @@ import { ticks } from "../src/components/charts/widget/text";
 import { squarify } from "../src/components/charts/widget/treemap";
 import { WidgetChart } from "../src/components/charts/widget/WidgetChart";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+/** Draws the charts at this width; without it they are 600 px wide. */
+const placeOf = (width: number) => vi.stubGlobal("ResizeObserver", class {
+  constructor(private readonly tell: (entries: { contentRect: { width: number } }[]) => void) {}
+  observe() { this.tell([{ contentRect: { width } }]); }
+  disconnect() { /* nothing to stop */ }
+});
 
 const row = (label: string, ...values: (number | null)[]) => ({ key: label, label, values });
 const figure = (over: Partial<Figure> = {}): Figure => ({
@@ -54,6 +61,44 @@ describe("widget charts", () => {
       expect(texts(container)).not.toContain("0%");
       unmount();
     }
+  });
+
+  it("puts several measures beside each other on their own scales, below each other where the place is narrow", () => {
+    const measures = figure({
+      ownScales: true, rows: [{ ...row("Utilities", 60, 0.5) }, row("Materials", 30, null)],
+      series: [{ name: "Items voted", color: 0 }, { name: "Share against", color: 1, format: (v) => `${100 * v} of 100` }],
+    });
+    const wide = render(<WidgetChart type="ranking" figure={measures} />).container;
+    expect(texts(wide)).toEqual(["Items voted", "Share against", "Utilities", "60%", "50 of 100", "Materials", "30%", "–"]);
+    cleanup();
+    placeOf(300);
+    const narrow = render(<WidgetChart type="ranking" figure={measures} />).container;
+    expect(texts(narrow).filter((t) => t === "Utilities")).toHaveLength(2); // the labels stand beside each block
+  });
+
+  it("turns the names of narrow heat map columns upright instead of cutting them", () => {
+    placeOf(500);
+    const names = ["Emerging Markets", "North America", "Europe (ex-UK)", "Asia-Pacific (Dev.)", "United Kingdom", "Latin America", "Middle East and Africa", "Other countries of the world", "Extraterritorial"];
+    const { container } = render(<WidgetChart type="heatmap" figure={figure({ rows: [row("Utilities", ...names.map((_, i) => i + 1))], series: names.map((name, i) => ({ name, color: i % 5 })) })} />);
+    const heads = [...container.querySelectorAll("svg text[transform]")];
+    expect(heads.map((t) => t.textContent)).toEqual(names);
+  });
+
+  it("gives long row labels more room before it cuts them", () => {
+    const start = (label: string) => {
+      const { container, unmount } = render(<WidgetChart type="ranking" figure={figure({ rows: [row(label, 60)] })} />);
+      const x = Number(container.querySelector("rect[data-tip]")!.getAttribute("x"));
+      unmount();
+      return x;
+    };
+    placeOf(400);
+    expect(start("Internationalisation of the board")).toBeGreaterThan(start("Utilities"));
+  });
+
+  it("labels the last point of a long line and its peak", () => {
+    const rows = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"].map((m, i) => row(m, i === 2 ? 50 : i + 1));
+    const { container } = render(<WidgetChart type="line" figure={figure({ overTime: true, rows })} />);
+    expect([...container.querySelectorAll(".wg-value")].map((t) => t.textContent).sort()).toEqual(["50%", "9%"]);
   });
 
   it("says so when there is nothing to show", () => {

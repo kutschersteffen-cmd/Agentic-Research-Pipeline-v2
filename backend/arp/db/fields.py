@@ -111,14 +111,27 @@ def _content(schema: DataPointSchema) -> dict:
     return content
 
 
+def _released_rows(s: Session, schema: DataPointSchema) -> dict[tuple[str, int], m.FieldDefinition]:
+    keys = {(f.field_id, f.version) for f in schema.fields}
+    return {(r.field_id, r.version): r for r in s.scalars(
+        select(m.FieldDefinition).where(tuple_(m.FieldDefinition.field_id, m.FieldDefinition.version).in_(keys),
+                                        m.FieldDefinition.released_at.is_not(None)))}
+
+
+def _dates_released(s: Session, fields: list[FieldDefinition]) -> bool:
+    """Whether a released schema already carries all of `fields` with these dates: an older release dated a shared field anew."""
+    dated = [{"field_id": f.field_id, "version": f.version, "effective_from": f.effective_from} for f in fields]
+    return bool(s.scalar(select(m.DataSchema.schema_id).where(
+        m.DataSchema.release_flag.is_(True), m.DataSchema.body.contains({"fields": dated})).limit(1)))
+
+
 def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
     """A field version that was ever released is immutable, whichever schema version carries it."""
-    keys = {(f.field_id, f.version) for f in schema.fields}
-    stored = {(r.field_id, r.version): r for r in s.scalars(
-        select(m.FieldDefinition).where(tuple_(m.FieldDefinition.field_id, m.FieldDefinition.version).in_(keys)))}
+    stored = _released_rows(s, schema)
+    other_date = []
     for f in schema.fields:
         row = stored.get((f.field_id, f.version))
-        if row is None or row.released_at is None:
+        if row is None:
             continue
         inc = f.model_dump(mode="json")
         kept = FieldDefinition.model_validate(row.definition).model_dump(mode="json")  # keys added since release take their default
@@ -126,12 +139,17 @@ def _check_released_rows(s: Session, schema: DataPointSchema) -> None:
             (row.name, row.data_type, row.unit) == (f.name, str(f.data_type.value), f.unit)
             and {k: v for k, v in inc.items() if k not in FIELD_LIFECYCLE}
             == {k: v for k, v in kept.items() if k not in FIELD_LIFECYCLE}
-            and (not f.effective_from or f.effective_from == row.effective_from.isoformat())
         )
         if not same:
-            raise FieldVersionError(
-                f"Field {f.field_id} ({f.name}) v{f.version} is released; changing it needs a higher field version."
-            )
+            raise _released_change(f)
+        if f.effective_from and f.effective_from != row.effective_from.isoformat():
+            other_date.append(f)
+    if other_date and not _dates_released(s, other_date):
+        raise _released_change(other_date[0])
+
+
+def _released_change(f: FieldDefinition) -> FieldVersionError:
+    return FieldVersionError(f"Field {f.field_id} ({f.name}) v{f.version} is released; changing it needs a higher field version.")
 
 
 def _used_by_a_run(s: Session, schema: DataPointSchema) -> bool:
@@ -352,9 +370,11 @@ class SchemaRegistry:
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             schema = DataPointSchema.model_validate(self._row(s, schema_id, version).body)
-            today = date.today().isoformat()
+            today = date.today()
+            since = {key: row.effective_from for key, row in _released_rows(s, schema).items()}  # another schema released the field first
             fields = [
-                f.model_copy(update={"status": FieldStatus.RELEASED, "effective_from": f.effective_from or today})
+                f.model_copy(update={"status": FieldStatus.RELEASED,
+                                     "effective_from": f.effective_from or since.get((f.field_id, f.version), today).isoformat()})
                 if f.status == FieldStatus.DRAFT else f
                 for f in schema.fields
             ]

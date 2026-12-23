@@ -54,7 +54,7 @@ function Overview() {
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle
         title="Plan Indicators"
-        lead="The walk/talk indicators the audit and scorecard read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence, Scorecard and Extraction Schemas."
+        lead="The walk/talk indicators the plan assessments read, with their validation rules. Analysts propose, approvers ratify; ratified edits flow into Evidence and the extraction schemas."
         aside={<a className="button-link" href={href("new")}>+ Add Indicator</a>}
       />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}

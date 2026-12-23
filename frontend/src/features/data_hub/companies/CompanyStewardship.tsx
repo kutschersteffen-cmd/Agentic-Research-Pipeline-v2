@@ -109,7 +109,7 @@ export function CompanyStewardship({ companyId, opened }: { companyId: string; o
         {engagements.map((row, i) => <Engagement key={row.engagement_id} row={row} room={room.data} open={opened ? row.engagement_id === opened : i === 0} />)}
       </section>
       <section className="wb-section cs-meetings">
-        <div className="wb-title"><h2>Shareholder meetings</h2><a href="#/proxybeacon">Open in ProxyBeacon</a></div>
+        <div className="wb-title"><h2>Shareholder meetings</h2><a href="#/proxybeacon">Open in Proxy Desk</a></div>
         {meetings.data.length === 0 && <p className="muted">None yet.</p>}
         {meetings.data.map((m) => <MeetingFold key={m.meeting_id} meeting={m} open={m === held} />)}
       </section>

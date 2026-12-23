@@ -5,7 +5,7 @@ import type { SchemaDraft } from "../../../types";
 export type Way = "describe" | "upload" | "library" | "copy";
 
 /** What a failed draft hands over, so nothing has to be typed twice. */
-export interface StartWith { way: Way; name: string; text: string; frameworkId: string | null }
+export interface StartWith { way: Way; name: string; text: string }
 
 /** What is picked: indicators of any standard, or exactly one activity of the EU Taxonomy. */
 export interface Picked { keys: string[]; activity: number | null }
