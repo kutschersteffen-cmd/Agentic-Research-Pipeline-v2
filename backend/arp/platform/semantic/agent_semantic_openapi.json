@@ -3554,6 +3554,14 @@
       "type": "array",
       "title": "Rows"
      },
+     "companies_without_value": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Companies Without Value",
+      "default": []
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      }

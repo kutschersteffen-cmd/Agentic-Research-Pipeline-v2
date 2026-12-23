@@ -14,6 +14,7 @@ from sqlalchemy import (
     ColumnElement,
     Integer,
     Numeric,
+    Result,
     Text,
     and_,
     any_,
@@ -43,6 +44,7 @@ from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_labels import FILING_SOURCE, issue, label
 
 UNKNOWN = "Unknown"
+ALL_SOURCES = "all"  # the value of the source filter that reads our own votes and the filed ones
 REGIONS = {
     "Europe (ex-UK)": ("DE", "FR", "IT", "CH", "NL", "ES", "SE", "FI", "DK", "NO", "BE", "AT", "IE", "PL", "PT", "LU"),
     "United Kingdom": ("GB", "JE", "GG"),
@@ -65,6 +67,8 @@ _FACTS = (
     .group_by(_D.item_id)
     .subquery("facts")
 )
+# the vote and reason of the decision with the greatest decision_id
+_LATEST = select(_D.item_id, _D.vote, _D.rationale).ext(distinct_on(_D.item_id)).order_by(_D.item_id, _D.decision_id.desc()).subquery("latest")
 _company = func.coalesce(func.nullif(_C.name, ""), func.nullif(_M.issuer_name, ""), UNKNOWN)
 _country = func.coalesce(func.nullif(_M.country, ""), func.nullif(func.upper(func.substr(_M.isin, 1, 2)), ""), UNKNOWN)
 _sector = func.coalesce(func.nullif(_C.sector, ""), func.nullif(_S.sector, ""), UNKNOWN)
@@ -249,22 +253,31 @@ def _agenda_order() -> tuple[ColumnElement, ...]:
 
 
 def _line_query(flt: VoteFilter, sort: str, desc: bool):
-    # the vote and rationale of the decision with the greatest decision_id
-    latest = (
-        select(_D.item_id, _D.vote, _D.rationale).ext(distinct_on(_D.item_id)).order_by(_D.item_id, _D.decision_id.desc()).subquery("latest")
-    )
-    by = {"date": _M.meeting_date, "company": _company, "item": _I.description, "category": func.array_to_string(_categories, ";"), "vote": latest.c.vote}[sort]
+    by = {"date": _M.meeting_date, "company": _company, "item": _I.description, "category": func.array_to_string(_categories, ";"), "vote": _LATEST.c.vote}[sort]
     first = (by.desc() if desc else by.asc()).nulls_last()
     return (
         _items(
             _M.meeting_id, func.date(func.timezone("UTC", _M.meeting_date)).label("meeting_date"), _company.label("company"), _M.isin,
             _country.label("country"), _M.meeting_type, _I.item_id, _I.item_number, _I.description, _I.categories, _proponent.label("proponent"),
-            _I.management_recommendation, latest.c.vote, _against.label("against_management"), latest.c.rationale, _M.source,
+            _I.management_recommendation, _LATEST.c.vote, _against.label("against_management"), _LATEST.c.rationale, _M.source,
             flt=flt,
         )  # fmt: skip
-        .outerjoin(latest, latest.c.item_id == _I.item_id)
+        .outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
         .order_by(first, _company, _M.meeting_date.desc().nulls_last(), _M.meeting_id, *_agenda_order())
     )
+
+
+def facts(session: Session) -> Result:
+    """Every stored item with what the fact file of the screen (`vote_cube`) folds."""
+    return session.execute(
+        _items(
+            _I.item_id, _M.meeting_id, _M.source, func.date(func.timezone("UTC", _M.meeting_date)).label("date"), _company.label("company"),
+            func.nullif(_M.isin, "").label("isin"), _country.label("country"), _region.label("region"), _sector.label("sector"),
+            _M.meeting_type, _I.description, _categories.label("categories"), _proponent.label("proponent"), _LATEST.c.vote,
+            _against.label("against"), func.coalesce(_LATEST.c.rationale, "").op("!=")("").label("reason"),
+            flt=VoteFilter(),
+        ).outerjoin(_LATEST, _LATEST.c.item_id == _I.item_id)
+    )  # fmt: skip
 
 
 def count_items(session: Session, flt: VoteFilter) -> int:
@@ -289,4 +302,4 @@ def lines(
     return [_with_labels(dict(zip(LINE_FIELDS, row, strict=True))) for row in session.execute(query)]
 
 
-__all__ = ["EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "lines", "stats"]
+__all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

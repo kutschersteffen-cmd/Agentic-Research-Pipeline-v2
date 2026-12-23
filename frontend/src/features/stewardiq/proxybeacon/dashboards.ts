@@ -5,9 +5,10 @@ import { CHARTS } from "../../../components/charts/charts";
 import { chartPng, type Measure } from "./voteCharts";
 import { ALL_SOURCES, GROUP_LABELS, query, type Filters, type Group, type StatsRow } from "./votingStats";
 
-export type Widget = S["Widget"];
-export type Dashboard = S["Dashboard"];
-export type WidgetFilters = S["WidgetFilters"];
+// What this screen knows of a saved layout; the pages of Voting Analytics (S["Dashboard"]) know more.
+export type WidgetFilters = Partial<S["WidgetFilters"]>;
+export type Widget = Pick<S["Widget"], "title" | "measure" | "chart"> & { group_by: Group; then_by?: Group | null; filters: WidgetFilters };
+export type Dashboard = Pick<S["Dashboard"], "id" | "title"> & { widgets: Widget[] };
 export type ExportFormat = "xlsx" | "pptx" | "docx" | "pdf";
 
 const DASHBOARDS = "/api/stewardship/voting/votes/dashboards";
@@ -46,9 +47,9 @@ export function widgetRows(w: Widget) {
 
 export const dashboardsApi = {
   list: () => typedApi.GET(DASHBOARDS).then((r) => unwrap(r)),
-  get: (id: string) => typedApi.GET(`${DASHBOARDS}/{dashboard_id}`, { params: { path: { dashboard_id: id } } }).then((r) => unwrap(r)),
+  get: (id: string) => typedApi.GET(`${DASHBOARDS}/{dashboard_id}`, { params: { path: { dashboard_id: id } } }).then((r) => unwrap(r) as Dashboard),
   put: (d: Dashboard) =>
-    typedApi.PUT(`${DASHBOARDS}/{dashboard_id}`, { params: { path: { dashboard_id: d.id } }, body: { title: d.title, widgets: d.widgets } }).then((r) => unwrap(r)),
+    typedApi.PUT(`${DASHBOARDS}/{dashboard_id}`, { params: { path: { dashboard_id: d.id } }, body: { title: d.title, widgets: d.widgets } as S["DashboardIn"] }).then((r) => unwrap(r) as Dashboard),
   remove: (id: string) => typedApi.DELETE(`${DASHBOARDS}/{dashboard_id}`, { params: { path: { dashboard_id: id } } }).then((r) => unwrap(r)),
 };
 
