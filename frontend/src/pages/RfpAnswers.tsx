@@ -106,7 +106,7 @@ function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <>
       {me && rank[me.role] >= rank.analyst && (
-        <form className="ag-drop" aria-label="New questionnaire" onSubmit={(ev) => void upload(ev)}>
+        <form className="ag-drop" data-box="card" aria-label="New questionnaire" onSubmit={(ev) => void upload(ev)}>
           <input ref={input} type="file" accept=".docx,.xlsx" hidden aria-label="Investor's questionnaire" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {file === null ? (
             <>
