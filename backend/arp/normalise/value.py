@@ -142,7 +142,7 @@ def base_unit(unit_text: str) -> tuple[str, float] | None:
     return info.canonical, scale * info.factor
 
 
-_AREA_OR_VOLUME = re.compile(r"\b[a-z]{0,2}m[23²³](?!\d)", re.IGNORECASE)  # the "m" of "m3" is no million
+_AREA_OR_VOLUME = re.compile(r"(?<![^\W\d])[a-z]{0,2}m(?:[²³]|[23](?!\d))", re.IGNORECASE)  # the "m" of "m3" is no million
 
 
 def _is_currency(text: str) -> bool:
