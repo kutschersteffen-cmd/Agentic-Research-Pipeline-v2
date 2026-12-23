@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import (
@@ -21,6 +21,7 @@ from arp.db.postgres_models import (
 )
 from arp.domains.stewardiq import vote_context, vote_store
 from arp.stewardship import voting, voting_rules
+from arp.stewardship.npx_load import SOURCE as FILING_SOURCE
 from arp.stewardship.voting_rules_check import leaves
 
 AGAINST = ("against", "withhold")
@@ -122,6 +123,8 @@ def _versions(item: VoteItemModel, versions: list[int], content_of: Callable[[in
 def _previous_items(s: Session, meeting: VoteMeetingModel) -> list[tuple[VoteMeetingModel, VoteItemModel]]:
     """The items of the company's previous meeting date, in a fixed order (a demo pack holds the same meeting twice)."""
     mine = vote_context.own(VoteMeetingModel, meeting.company_id, meeting.company_uuid)
+    if meeting.source != FILING_SOURCE:  # our own earlier meeting, not the index fund's
+        mine = and_(mine, VoteMeetingModel.source != FILING_SOURCE)
     day = s.scalar(select(func.max(VoteMeetingModel.meeting_date)).where(mine, VoteMeetingModel.meeting_date < meeting.meeting_date))
     if day is None:
         return []
