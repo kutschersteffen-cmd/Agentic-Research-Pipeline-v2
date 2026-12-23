@@ -201,7 +201,7 @@ describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardI
     expect(s.container.querySelector(".wb-proc-step")).not.toBeNull();
   });
 
-  it("wraps Home Running now table in .home-scroll", async () => {
+  it("scrolls Home's runs inside their own window", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({
       runs: [{ run_id: "r1", run_type: "extraction", status: "running", company_count: 4, completed_count: 1, failed_count: 0, created_at: "2026-12-19T00:00:00Z" }],
     } as never);
@@ -209,7 +209,7 @@ describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardI
 
     const h = wrap(<HomePage />);
     await waitFor(() => {
-      expect(h.container.querySelector(".home-scroll table.home-table")).not.toBeNull();
+      expect(h.container.querySelector(".scroll-box.home-runs table.home-table")).not.toBeNull();
     });
   });
 });

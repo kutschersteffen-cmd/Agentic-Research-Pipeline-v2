@@ -75,7 +75,7 @@ def _rows(page, label):
 def test_the_inbox_lists_a_found_document_and_argus_review_a_conflict_and_a_value(page, three_kinds):  # AC-53
     page.goto(f"{URL}/#/review/discovery/{three_kinds['Found document']}")  # a discovery run has no Argus Review: its items are in the Inbox
     page.wait_for_url("**/#/inbox")
-    page.locator("table.inbox-table tbody tr", has_text="Found document").first.wait_for()
+    page.locator("table.inbox-table tbody tr", has_text="Reports ARP found").first.wait_for()
     for label in ("Conflict", "Value"):
         page.goto(f"{URL}/#/review/extraction/{three_kinds[label]}")
         page.wait_for_url(f"**/#/argus/review/{three_kinds[label]}")
@@ -89,8 +89,8 @@ def test_tape_reader_is_the_inbox_and_j_k_step_through_its_rows(page, three_kind
     page.wait_for_url("**/#/inbox")
     rows = page.locator("table.inbox-table tbody tr")
     rows.first.wait_for()
-    assert rows.filter(has_text="Found document").count() >= 1
-    assert page.locator("tr[aria-selected=true]").count() == 1  # the first row is chosen on open
+    assert rows.filter(has_text="Reports ARP found").count() >= 1
+    assert page.locator("tr[aria-selected=true]").count() == 0  # nothing is chosen on open
     for _ in range(rows.count()):
         page.keyboard.press("j")
         assert page.locator("tr[aria-selected=true]").count() == 1

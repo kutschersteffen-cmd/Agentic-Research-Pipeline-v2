@@ -67,10 +67,16 @@ export function dayMonth(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
+/** A 24-hour time, in local time: "09:40". */
+export function clock(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 /** A date and a 24-hour time, in local time: "29 Nov 2026, 21:59". */
 export function when(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : `${dateText(d)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return Number.isNaN(d.getTime()) ? iso : `${dateText(d)}, ${clock(iso)}`;
 }
 
 /** An extraction run started on draft schema fields (manifest params.trial): its results are not final. */
@@ -89,9 +95,7 @@ export function waitingCount(r: RunManifest): number {
 
 /** The wait line for a run parked on an Anthropic message batch. */
 export function batchWaitText(wait: NonNullable<RunManifest["batch_wait"]>): string {
-  const t = new Date(wait.submitted_at);
-  const hhmm = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
-  return `Waiting on batch · ${wait.request_count.toLocaleString("en-US")} requests · submitted ${hhmm} · Anthropic usually finishes within an hour`;
+  return `Waiting on batch · ${wait.request_count.toLocaleString("en-US")} requests · submitted ${clock(wait.submitted_at)} · Anthropic usually finishes within an hour`;
 }
 
 /** "5 min ago", "3 h ago", "2 days ago". */
