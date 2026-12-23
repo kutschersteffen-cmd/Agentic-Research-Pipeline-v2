@@ -257,6 +257,13 @@
 .run-value-facts dt { color: var(--arp-ink3); }
 .run-value-facts dd { margin: 0; color: var(--arp-ink); overflow-wrap: anywhere; }
 
+/* The run page: a company's facts by object, below the grid. */
+.object-facts { margin-top: 32px; }
+.object-facts h2 { margin: 0 0 4px; font: 500 20px/1.2 var(--font-display); }
+.object-block h3 { font-size: 14px; }
+.object-block td button.secondary { height: 24px; margin: 0 0 0 8px; padding: 0 8px; font-size: 12px; }
+.object-block td:nth-child(3) { min-width: 8ch; }
+
 /* The panel's Run, Log and Step tabs. */
 .run-tab, .step-detail, .flow-setup, .run-log { padding: 12px 16px 24px; }
 .run-tab { display: grid; gap: 16px; }

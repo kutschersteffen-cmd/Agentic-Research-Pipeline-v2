@@ -413,7 +413,13 @@ export interface ExtractedField {
   route_reasons?: string[] | null;
   /** Absent on rows stored before auto-corrections. */
   corrections?: Correction[] | null;
+  /** On a fact about an object only: its type's id and its name as printed. */
+  object_type?: string | null;
+  object_name?: string | null;
 }
+
+/** A run's fields that describe an object: the name of its type, and whether its facts are for a reporting year. */
+export type ObjectFields = Record<string, { type: string; dated: boolean }>;
 
 export interface CheckResult {
   check_id: string;
