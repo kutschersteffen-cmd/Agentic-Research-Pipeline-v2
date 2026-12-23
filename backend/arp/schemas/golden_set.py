@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -108,3 +109,40 @@ def load_cases(path: Path | None = None, long: bool = False) -> list[GoldenSetCa
 
     raw = json.loads((path or (_LONG_CASES_PATH if long else _BUNDLED_CASES_PATH)).read_text())
     return [GoldenSetCase.model_validate(c) for c in raw]
+
+
+class TaggedField(BaseModel):
+    """One field of one company compared with the filer's own tagged value."""
+
+    company_id: str
+    field_id: str
+    period_end: str
+    outcome: Literal["right", "wrong", "missed"]
+    expected: float
+    expected_unit: str
+    actual: str | float | bool | None = Field(default=None, description="The read value after its scale word; None when missed.")
+    actual_unit: str | None = None
+    page: int | None = None
+    other_periods: str | None = Field(default=None, description="A missed value: what was read for other or unclear periods.")
+
+
+class TaggedCompany(BaseModel):
+    company_id: str
+    cost_usd: float = Field(default=0.0, description="Of the model calls made now; answers from the model cache cost nothing.")
+    error: str | None = Field(default=None, description="Why reading this company failed; none of its fields are scored.")
+    skipped: Literal["no documents", "no tagged facts"] | None = None
+
+
+class TaggedReport(BaseModel):
+    schema_id: str
+    reading: Literal["passages"] = "passages"
+    extractor_model: str
+    verifier_model: str
+    right: int
+    wrong: int
+    missed: int
+    precision: float | None = Field(description="right / (right + wrong); None when nothing was read.")
+    coverage: float | None = Field(description="(right + wrong) / scored; None when nothing was scored.")
+    error_upper_bound: float | None = Field(description="Upper end of the 95 % Wilson interval of wrong / (right + wrong).")
+    companies: list[TaggedCompany]
+    fields: list[TaggedField]
