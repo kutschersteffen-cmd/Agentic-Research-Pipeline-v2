@@ -32964,6 +32964,11 @@
    },
    "PresentationSources": {
     "properties": {
+     "brief": {
+      "default": "",
+      "title": "Brief",
+      "type": "string"
+     },
      "datasets": {
       "items": {
        "$ref": "#/components/schemas/SourceDataset"

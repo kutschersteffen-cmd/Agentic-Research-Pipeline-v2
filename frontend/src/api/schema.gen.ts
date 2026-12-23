@@ -23917,6 +23917,11 @@ export interface components {
         };
         /** PresentationSources */
         PresentationSources: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
             /** Datasets */
             datasets: components["schemas"]["SourceDataset"][];
             /** Images */
