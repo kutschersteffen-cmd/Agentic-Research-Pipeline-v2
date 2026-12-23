@@ -138,7 +138,7 @@ def test_a_timed_out_file_is_listed_and_the_next_file_still_runs(monkeypatch, ca
     assert _main(monkeypatch, ["arp/api/main.py", "arp/y.py"], mutate) == 0
     out = capsys.readouterr().out
     assert ran == ["arp/api/main.py", "arp/y.py"]
-    assert "| `arp/api/main.py` | 1 | – | – | **timed out** after 30 min: too many tests import it to mutate in CI |" in out
+    assert "| `arp/api/main.py` | 1 | – | – | **timed out** after 10 min: too many tests import it to mutate in CI |" in out
 
 
 def test_parts_split_the_changed_files_without_overlap_or_gaps():

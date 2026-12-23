@@ -24,7 +24,7 @@ def field_prefix(project_id: str) -> str:
     return project_id.replace("-", "_") + "__"
 
 
-def _copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinition:
+def copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinition:
     c = f.check_config
     check = c.model_copy(update={
         "part_of": new(c.part_of) if c.part_of else None, "sum_of": [new(i) for i in c.sum_of],
@@ -55,7 +55,7 @@ def build_copy(project_id: str, project_name: str, source: DataPointSchema, *, a
 
     return source.model_copy(deep=True, update={
         "schema_id": f"{scope}__{source.schema_id}", "name": f"{project_name}: {label or source.name}", "version": 1,
-        "fields": [_copy_field(f, new) for f in source.fields],
+        "fields": [copy_field(f, new) for f in source.fields],
         "release_flag": False, "released_by": None, "released_at": None})
 
 
