@@ -27,6 +27,7 @@ from sqlalchemy import (
     null,
     or_,
     select,
+    text,
     union_all,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
@@ -86,7 +87,6 @@ _sector = func.coalesce(func.nullif(_C.sector, ""), func.nullif(_S.sector, ""), 
 _proponent = func.coalesce(func.nullif(_I.proponent, ""), UNKNOWN)
 _year = cast(func.extract("year", func.timezone("UTC", _M.meeting_date)), Integer)
 _month = cast(func.extract("month", func.timezone("UTC", _M.meeting_date)), Integer)
-_vote = select(_D.vote).where(_D.item_id == _I.item_id).order_by(_D.decision_id.desc()).limit(1).scalar_subquery()  # as `_line_query` reads it
 _region = case(
     *[(_country.in_(codes), name) for name, codes in REGIONS.items()],
     (_country == UNKNOWN, UNKNOWN),
@@ -125,10 +125,12 @@ class VoteFilter:
             expr.in_(values)
             for expr, values in (
                 (_year, self.year), (_month, self.month), (_country, self.country), (_region, self.region), (_sector, self.sector),
-                (_M.source, self.source), (_proponent, self.proponent), (_M.meeting_type, self.meeting_type), (_vote, self.vote),
+                (_M.source, self.source), (_proponent, self.proponent), (_M.meeting_type, self.meeting_type),
             )
             if values
         ]  # fmt: skip
+        if self.vote:  # read as a set: looked up item by item it took over 8 s
+            out.append(_I.item_id.in_(select(_LATEST.c.item_id).where(_LATEST.c.vote.in_(self.vote))))
         if self.company:
             other_names = _company.in_(select(_ISIN_OF.c.name).where(_ISIN_OF.c.isin.in_(self.company)))
             out.append(or_(_company.in_(self.company), _M.isin.in_(self.company), and_(_isin.is_(None), other_names)))
@@ -174,6 +176,13 @@ def _items(*columns, flt: VoteFilter):
         .outerjoin(_FACTS, _FACTS.c.item_id == _I.item_id)
         .where(*flt.conditions())
     )
+
+
+def _read(session: Session, query):
+    """Rows of `query`, without nested loops: Postgres takes two filters on computed columns (year and country, say) for a
+    handful of items, then reads all decisions once per item, which took over 8 s."""
+    session.execute(text("SET LOCAL enable_nestloop = off"))
+    return session.execute(query)
 
 
 def _figures(rows) -> dict[str, Any]:
@@ -251,7 +260,7 @@ def stats(
     else:
         rows = select(first.c.place, first.c.key, null().label("key2"), *[first.c[n] for n in names])
     totals = select(literal(0).label("place"), null().label("key"), null().label("key2"), *_figure_columns(facts))
-    total, *found = sorted(session.execute(union_all(totals, rows)), key=lambda r: (r.place, r.key2 is None, r.key2))
+    total, *found = sorted(_read(session, union_all(totals, rows)), key=lambda r: (r.place, r.key2 is None, r.key2))
     split = (lambda r: {"key2": OTHER if r.key2 is None else r.key2}) if then_by else (lambda r: {})
     return {"totals": _figures(total), "rows": [{"key": r.key, **split(r), **_figures(r)} for r in found]}
 
@@ -295,7 +304,7 @@ def facts(session: Session) -> Result:
 
 
 def count_items(session: Session, flt: VoteFilter) -> int:
-    return session.scalar(_items(func.count(), flt=flt)) or 0
+    return _read(session, _items(func.count(), flt=flt)).scalar_one()
 
 
 def _with_labels(line: dict[str, Any]) -> dict[str, Any]:
@@ -313,7 +322,7 @@ def lines(
     query = _line_query(flt, sort, desc).offset(offset)
     if limit is not None:
         query = query.limit(limit)
-    return [_with_labels(dict(zip(LINE_FIELDS, row, strict=True))) for row in session.execute(query)]
+    return [_with_labels(dict(zip(LINE_FIELDS, row, strict=True))) for row in _read(session, query)]
 
 
 __all__ = ["ALL_SOURCES", "EXPORT_LIMIT", "GROUPS", "UNKNOWN", "VoteFilter", "both_sources_stored", "count_items", "facts", "lines", "stats"]

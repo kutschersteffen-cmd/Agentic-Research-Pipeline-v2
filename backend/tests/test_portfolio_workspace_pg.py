@@ -74,7 +74,8 @@ def test_positions_of_a_portfolio_with_the_facts_of_each_company(client):  # AC-
         "key": A, "company_id": A, "universe_keys": ["alpha"], "name": "Alpha Power", "sector": "Utilities", "country": "Germany",
         "region": "Europe ex UK", "market_value_eur": 100_000_000, "esg": 3, "esg_e": None, "esg_s": None, "esg_g": None, "controversy": 4,
         "norms_violation": False, "controversial_weapons": None, "transition_grade": "D", "coal": 0.1, "oil_gas": None,
-        "tobacco": None, "weapons": None, "green": None, "intensity": 400, "financed_12": 100, "financed_3": 300}  # fmt: skip
+        "tobacco": None, "weapons": None, "green": None, "intensity": 400, "financed_12": 100, "financed_3": 300,
+        "simulated": False}  # fmt: skip
     assert (cash["key"], cash["company_id"], cash["sector"], cash["country"], cash["region"]) == (
         "cash", None, "Cash and other", "Not linked", "Not linked")  # fmt: skip
 
@@ -138,6 +139,7 @@ def test_simulated_is_said_only_where_a_simulated_value_is_used(client, pg):  # 
         holding_sql("P2", "2026-09-30", {"S-EQ": 1}), observation_sql("sim", source="simulated", esg_score=5),
         observation_sql("alpha", source="simulated", esg_score=5))  # fmt: skip  # loses to Alpha's extracted value
     assert (positions(client, "P2")["simulated"], positions(client, "P1")["simulated"]) == (True, False)
+    assert [name for name, p in held(client, "all").items() if p["simulated"]] == ["Sim Corp"]
     assert {r["portfolio_id"]: r["simulated"] for r in call(client, "GET", "/summary").json()} == {"P1": False, "P2": True, "P0": False}
 
 

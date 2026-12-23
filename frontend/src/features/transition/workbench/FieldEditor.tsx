@@ -2,17 +2,24 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 import { ExcludedNote } from "../../../components/ExcludedNote";
 import { DOC_KINDS } from "../../../lib/argusProjects";
 import { toggledList } from "../../../lib/toggledList";
-import type { FieldDataType } from "../../../types";
+import type { FieldDataType, FieldDefinition } from "../../../types";
 import { docTypesText, TYPE_NAMES, type FieldForm } from "./fieldForm";
+import type { Problem } from "./fieldSettings";
 import { KeywordInput } from "./KeywordInput";
+import { MoreSettings } from "./MoreSettings";
 
 const TYPES = Object.entries(TYPE_NAMES) as [FieldDataType, string][];
 
-/** The form of one field. `missing` is the label of the input that still has to be filled: it gets the focus and the message. */
-export function FieldEditor({ form, onForm, missing, busy, onSubmit, preview, children }: {
+/** The form of one field. `missing` is the label of the input that still has to be filled: it gets the focus and the message, as does the
+ * input of a `problem`. */
+export function FieldEditor({ field, fields, form, onForm, missing, problem, busy, onSubmit, preview, children }: {
+  /** The field as it is stored, null for a new one, and all fields of its schema. */
+  field: FieldDefinition | null;
+  fields: FieldDefinition[];
   form: FieldForm;
   onForm: (form: FieldForm) => void;
   missing: string | null;
+  problem: Problem | null;
   /** While it is saved nothing can be typed: it would not be in what is stored. */
   busy: boolean;
   onSubmit: () => void;
@@ -66,6 +73,7 @@ export function FieldEditor({ form, onForm, missing, busy, onSubmit, preview, ch
             <label key={value}><input type="checkbox" checked={form.doc_types.includes(value)} onChange={() => set({ doc_types: toggledList(form.doc_types, value) })} /> {name}</label>
           ))}
         </fieldset>
+        <MoreSettings field={field} fields={fields} form={form} set={set} problem={problem} />
       </fieldset>
       {children}
     </form>

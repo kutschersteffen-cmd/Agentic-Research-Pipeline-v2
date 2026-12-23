@@ -10,7 +10,7 @@ import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
-import { draftKey, draftRow, matching, schemaRow, type WindowRow } from "./tables";
+import { draftKey, draftRow, matching, schemaRows, type WindowRow } from "./tables";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
@@ -35,7 +35,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const isNew = address === "new";
   const draftId = isNew ? query.get("draft") : null;
   const schemaId = isNew ? null : address ?? all[0]?.schema_id ?? null;
-  const rows = [...matching(drafts, search).map(draftRow), ...matching(all, search).map(schemaRow)];
+  const rows = [...matching(drafts, search).map(draftRow), ...schemaRows(all, search)];
   const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
   const mayEdit = useMayEdit();
   const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}>New schema</button>;
@@ -53,7 +53,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       <div className="swb-below">
         {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
         {noMatch && (
-          <WideSplit next="The search looks at schema names and field names.">
+          <WideSplit next="The search looks at schema names, field names and technical ids.">
             <h2>No schema named “{search.trim()}”</h2>
             <p className="muted">Check the spelling, or build a new schema.</p>
             <div className="toolbar">{newSchema}<button type="button" className="secondary" onClick={() => setSearch("")}>Show all schemas</button></div>

@@ -43,6 +43,13 @@ def test_country_and_regime_rules():
     assert "regimes" in not_applicable_reason(f, _co(country="DE", regimes=["SEC"]))
 
 
+def test_a_field_can_leave_out_companies_without_a_sector():  # schema-workbench-more-settings AC-22
+    rules = ApplicabilityRules(sector_codes=["35"], unknown_sector="exclude")
+    companies = [_co(), _co(isic_code="3510"), _co(isic_code="2410")]
+    assert [not_applicable_reason(_field(rules=rules), c) is None for c in companies] == [False, True, False]
+    assert not_applicable_reason(_field(rules=rules.model_copy(update={"unknown_sector": "include"})), _co()) is None
+
+
 def test_unknown_company_attributes_never_skip():
     f = _field(rules=ApplicabilityRules(sector_codes=["10"], countries=["DE"], regimes=["CSRD"]))
     assert not_applicable_reason(f, _co(isic_code=None, country=None, regimes=[])) is None

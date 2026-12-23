@@ -31829,6 +31829,11 @@
       "title": "Sector",
       "type": "string"
      },
+     "simulated": {
+      "default": false,
+      "title": "Simulated",
+      "type": "boolean"
+     },
      "tobacco": {
       "anyOf": [
        {
@@ -41010,6 +41015,10 @@
       "title": "Approved Count",
       "type": "integer"
      },
+     "decided_count": {
+      "title": "Decided Count",
+      "type": "integer"
+     },
      "due_date": {
       "anyOf": [
        {
@@ -41074,6 +41083,7 @@
      "not_located",
      "question_count",
      "approved_count",
+     "decided_count",
      "questions",
      "answered_count",
      "open_count",
@@ -41086,6 +41096,10 @@
     "properties": {
      "approved_count": {
       "title": "Approved Count",
+      "type": "integer"
+     },
+     "decided_count": {
+      "title": "Decided Count",
       "type": "integer"
      },
      "due_date": {
@@ -41133,7 +41147,8 @@
      "run_status",
      "not_located",
      "question_count",
-     "approved_count"
+     "approved_count",
+     "decided_count"
     ],
     "title": "RfpProjectSummary",
     "type": "object"
@@ -44155,6 +44170,24 @@
      "version"
     ],
     "title": "SchemaRef",
+    "type": "object"
+   },
+   "SchemaSource": {
+    "properties": {
+     "draft_id": {
+      "title": "Draft Id",
+      "type": "string"
+     },
+     "file_name": {
+      "title": "File Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "draft_id",
+     "file_name"
+    ],
+    "title": "SchemaSource",
     "type": "object"
    },
    "SchemaVersion": {
@@ -69992,6 +70025,57 @@
      }
     },
     "summary": "Get Runs",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/{schema_id}/source": {
+   "get": {
+    "description": "The uploaded file the schema was drafted from, null for a schema made another way.",
+    "operationId": "get_schema_source_api_extraction_schemas__schema_id__source_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "schema_id",
+      "required": true,
+      "schema": {
+       "title": "Schema Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/SchemaSource"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Get Schema Source Api Extraction Schemas  Schema Id  Source Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Schema Source",
     "tags": [
      "extraction"
     ]
