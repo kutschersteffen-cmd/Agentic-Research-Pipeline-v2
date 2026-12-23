@@ -167,7 +167,8 @@ jobs:
           fetch-depth: 0  # diff-cover compares with the base branch
 
       # `main` need not be merged into a PR, except one that adds or changes an Alembic revision when main gained a
-      # revision since the PR branched: two of those merged side by side make two heads. Checked against main as it is now; after main moves, re-run this job or merge main in.
+      # revision since the PR branched: two of those merged side
+      # by side make two heads. Checked against main as it is now; after main moves, re-run this job or merge main in.
       # PR run only: a queue entry is built on main already.
       - name: Migration PRs contain main
         if: github.event_name == 'pull_request'
