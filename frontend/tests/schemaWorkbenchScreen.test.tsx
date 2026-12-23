@@ -111,7 +111,7 @@ describe("Schema Workbench: read", () => {
     source = { draft_id: "sdr_1", file_name: "Green guide.pdf" };
     await open();
     const link = await screen.findByRole("link", { name: "Green guide.pdf" });
-    expect(link.getAttribute("href")).toBe("/api/extraction/schema-drafts/sdr_1/document");
+    expect(link.getAttribute("href")).toBe(api.schemaDraftDocumentUrl("sdr_1"));
     expect(link.parentElement!.textContent).toBe("v1 · draft · 2 fields · read from Green guide.pdf");
   });
 

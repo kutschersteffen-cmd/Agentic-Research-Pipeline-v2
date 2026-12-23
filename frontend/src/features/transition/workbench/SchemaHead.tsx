@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../../../api/client";
 import { FileLink } from "../../../components/FileLink";
 import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
@@ -42,7 +43,7 @@ export function SchemaHead({ latest, row, holds, hint, message, children }: {
       <h2>{latest.name}</h2>
       <p className="swb-line">
         {headLine(latest, row, holds)}
-        {source && <> · read from <FileLink open url={`/api/extraction/schema-drafts/${encodeURIComponent(source.draft_id)}/document`} name={source.file_name}>{source.file_name}</FileLink></>}
+        {source && <> · read from <FileLink open url={api.schemaDraftDocumentUrl(source.draft_id)} name={source.file_name}>{source.file_name}</FileLink></>}
       </p>
       <div className="toolbar">{children}</div>
       <div className="swb-note">

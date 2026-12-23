@@ -1,21 +1,19 @@
 const NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 
-/** Every country's English name with its two-letter code. The browser also names codes that are none of today's countries: groups, test codes,
- * islands without a code of their own, and codes of the past (`DD`), which it leads to a country of today. */
-const NOT_COUNTRIES = "AC CP CQ DG EA EU EZ IC QO TA UN XA XB ZZ".split(" ");
-const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-const CODES = new Map(
-  LETTERS.flatMap((a) => LETTERS.map((b) => a + b))
-    .filter((code) => NAMES.of(code) !== code && !NOT_COUNTRIES.includes(code) && Intl.getCanonicalLocales(`und-${code}`)[0] === `und-${code}`)
-    .map((code) => [NAMES.of(code)!, code]),
-);
-export const COUNTRY_NAMES = [...CODES.keys()].sort();
+/** The ISO 3166 codes of the countries of today, and Kosovo (`XK`). */
+const CODES = (
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR " +
+  "CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU " +
+  "ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ " +
+  "MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI " +
+  "SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW"
+).split(" ");
+export const COUNTRY_NAMES = CODES.map((code) => NAMES.of(code)!).sort();
 
 /** The code of a country typed as its English name or as its code, null when there is none. */
 export function countryCode(text: string): string | null {
   const wanted = text.trim().toLowerCase();
-  for (const [name, code] of CODES) if (name.toLowerCase() === wanted || code.toLowerCase() === wanted) return code;
-  return null;
+  return CODES.find((code) => code.toLowerCase() === wanted || NAMES.of(code)!.toLowerCase() === wanted) ?? null;
 }
 
 /** `DE` as `Germany`; a country stored as a name stays as it is. */

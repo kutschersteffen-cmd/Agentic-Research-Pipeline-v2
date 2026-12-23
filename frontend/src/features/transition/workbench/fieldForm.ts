@@ -2,7 +2,7 @@ import { DOC_KINDS } from "../../../lib/argusProjects";
 import { schemaRules } from "../../../lib/fieldRules";
 import { fieldPrefix, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import type { DataPointSchema, DocType, FieldDataType, FieldDefinition } from "../../../types";
-import { changedSettings, readsRest, settingsOf, type FieldSettings } from "./fieldSettings";
+import { changedSettings, fieldsIn, readsRest, settingsOf, type FieldSettings } from "./fieldSettings";
 
 // The field editor of the Schema Workbench without React: what the form holds, how it becomes a field again, and which
 // other fields read a field (spec schema-workbench-a, "Editing").
@@ -33,7 +33,8 @@ export const EMPTY_FORM: FieldForm = {
 export const docTypesOf = (field: FieldDefinition): DocType[] =>
   field.document_routing?.doc_types?.length ? field.document_routing.doc_types : field.source_doc_types;
 
-export const docTypesText = (types: DocType[], between = ", ") => types.map((t) => DOC_KINDS.find(([value]) => value === t)?.[1] ?? t).join(between) || "All documents";
+export const docName = (type: DocType) => DOC_KINDS.find(([value]) => value === type)?.[1] ?? type;
+export const docTypesText = (types: DocType[], between = ", ") => types.map(docName).join(between) || "All documents";
 
 export const formOf = (field: FieldDefinition): FieldForm => ({
   name: field.name,
@@ -117,11 +118,7 @@ export function withField(schema: DataPointSchema, field: FieldDefinition | null
 
 /** The ids of the fields that the rules, checks and formulas of `field` read. */
 function readsOf(field: FieldDefinition): Set<string> {
-  const { derived_rule: derived } = field;
-  const ids = [
-    ...schemaRules([field]).flatMap((r) => r.reads), ...(field.computed_from?.inputs ?? []), ...(derived?.all_of ?? []), ...(derived?.any_of ?? []),
-    field.planned_field_id,
-  ];
+  const ids = [...schemaRules([field]).flatMap((r) => r.reads), ...(field.computed_from?.inputs ?? []), ...fieldsIn(field.derived_rule), field.planned_field_id];
   return new Set(ids.filter((id): id is string => !!id));
 }
 

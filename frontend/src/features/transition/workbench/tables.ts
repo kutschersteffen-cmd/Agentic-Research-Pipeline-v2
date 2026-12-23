@@ -45,7 +45,9 @@ export function matching<T extends { name: string; field_names?: string[] }>(row
 export function schemaRows(rows: SchemaOverviewRow[], text: string): WindowRow[] {
   const named = new Set(matching(rows, text));
   const wanted = text.trim().toLowerCase();
-  return rows.flatMap((r) => (named.has(r) ? [schemaRow(r)] : r.schema_id.toLowerCase().includes(wanted) ? [{ ...schemaRow(r), technicalId: r.schema_id }] : []));
+  return rows
+    .filter((r) => named.has(r) || r.schema_id.toLowerCase().includes(wanted))
+    .map((r) => ({ ...schemaRow(r), technicalId: named.has(r) ? undefined : r.schema_id }));
 }
 
 /** What a version changed: `1 added, 2 changed`, and whether runs use it today. */

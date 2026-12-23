@@ -1,12 +1,11 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { DOC_KINDS } from "../../../lib/argusProjects";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { COUNTRY_NAMES, countryCode, countryName } from "../../../lib/country";
 import { isicName, SECTORS } from "../../../lib/isicNames";
 import { toggledList } from "../../../lib/toggledList";
-import type { DocType, FieldDefinition } from "../../../types";
-import type { FieldForm } from "./fieldForm";
-import { derivableFrom, derivedBlocked, HIGH_RISK, isNumeric, readsRest, REGIMES, settingsLine, WHEN_TEXTS, type Derived, type Problem } from "./fieldSettings";
-import { keepFocusInGroup } from "./useKeepFocus";
+import type { FieldDefinition } from "../../../types";
+import { docName, type FieldForm } from "./fieldForm";
+import { derivableFrom, derivedBlocked, derivedIn, HIGH_RISK, isNumeric, isRouted, readsRest, REGIMES, settingsLine, WHEN_TEXTS, type Derived, type Limit, type Problem } from "./fieldSettings";
+import { TagList } from "./TagList";
 
 interface Part { form: FieldForm; set: (patch: Partial<FieldForm>) => void; problem: Problem | null }
 
@@ -24,7 +23,7 @@ export function MoreSettings({ field, fields, ...part }: Part & { field: FieldDe
   useEffect(() => { if (problem) content.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [problem]);
 
   const computed = !!field?.computed_from;
-  const derived = form.data_type === "boolean" && !!form.derived;
+  const derived = !!derivedIn(form);
   const id = useId();
   return (
     <section className="swb-more">
@@ -60,7 +59,7 @@ const Check = ({ on, disabled, onChange, children }: { on: boolean; disabled?: b
 
 const Wrong = ({ problem, input }: { problem: Problem | null; input: Problem["input"] }) => (problem?.input === input ? <p className="error-text" role="alert">{problem.text}</p> : null);
 
-function Percent({ form, set, problem, input, children }: Part & { input: "priorChange" | "crossSource" | "acceptFrom"; children: ReactNode }) {
+function Percent({ form, set, problem, input, children }: Part & { input: Limit; children: ReactNode }) {
   return (
     <>
       <label className="swb-percent">
@@ -94,7 +93,7 @@ function AnswerFrom({ form, set, problem, field, fields }: Part & { field: Field
       {derived?.when === "other" && <p className="muted">This field has a rule that this form cannot show. It is kept.</p>}
       {derived && derived.when !== "other" && (
         <div className="swb-made">
-          <div className="swb-when">
+          <div className="swb-yes-when">
             <label><span>Yes when</span>
               <select value={derived.when} onChange={(e) => change({ when: e.target.value as Derived["when"] })}>
                 {WHEN_TEXTS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
@@ -116,8 +115,6 @@ function AnswerFrom({ form, set, problem, field, fields }: Part & { field: Field
   );
 }
 
-const docName = (type: DocType) => DOC_KINDS.find(([value]) => value === type)?.[1] ?? type;
-
 function Reading({ form, set }: Part) {
   const types = form.doc_types;
   const move = (at: number, by: number) => {
@@ -127,7 +124,7 @@ function Reading({ form, set }: Part) {
   };
   return (
     <Group title="Reading">
-      <div role="group" aria-label="Read the documents in this order" tabIndex={-1}>
+      <div role="group" aria-label="Read the documents in this order">
         <span className="swb-label">Read the documents in this order</span>
         {!types.length && <p>Any order. Tick document types above to set one.</p>}
         <ol className="swb-order">
@@ -142,16 +139,16 @@ function Reading({ form, set }: Part) {
         </ol>
         {types.length > 1 && (
           <p className="muted" role="status">
-            {form.ordered || form.sections.length > 0 ? "Only the first of these that a company has is read." : "All of these are read. Move one to set an order."}
+            {isRouted(form) ? "Only the first of these that a company has is read." : "All of these are read. Move one to set an order."}
           </p>
         )}
       </div>
       <Check on={readsRest(form)} disabled={!types.length && !form.sections.length} onChange={(fallback) => set({ fallback, ordered: true })}>
         Read other documents and sections when these are missing
       </Check>
-      <Chosen label="XBRL tags" entries={form.xbrl_tags} onChange={(xbrl_tags) => set({ xbrl_tags })}>
+      <TagList label="XBRL tags" entries={form.xbrl_tags} onChange={(xbrl_tags) => set({ xbrl_tags })}>
         <AddInput label="Add a tag" onAdd={(tag) => { set({ xbrl_tags: [...new Set([...form.xbrl_tags, tag])] }); return true; }} />
-      </Chosen>
+      </TagList>
       <p className="muted">Tried first, in this order. A hit needs no model.</p>
     </Group>
   );
@@ -170,15 +167,15 @@ function AppliesTo({ form, set }: Part) {
   };
   return (
     <Group title="Applies to">
-      <Chosen label="Sectors" none="All sectors" entries={form.sectors} nameOf={isicName} onChange={setSectors}>
+      <TagList label="Sectors" none="All sectors" entries={form.sectors} nameOf={isicName} onChange={setSectors}>
         <button type="button" className="link-button" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? "Done" : "+ Choose"}</button>
-      </Chosen>
+      </TagList>
       {picking && <SectorList chosen={form.sectors} onChange={setSectors} />}
       {form.sectors.length > 0 && <Check on={form.unknownSector} onChange={(unknownSector) => set({ unknownSector })}>Also companies whose sector is not known</Check>}
-      <Chosen label="Countries" none="All countries" entries={form.countries} nameOf={(c) => countryName(c) ?? c} onChange={(countries) => set({ countries })}>
+      <TagList label="Countries" none="All countries" entries={form.countries} nameOf={(c) => countryName(c) ?? c} onChange={(countries) => set({ countries })}>
         <AddInput label="Add a country" list={names} onAdd={addCountry} />
         <datalist id={names}>{COUNTRY_NAMES.map((name) => <option key={name} value={name} />)}</datalist>
-      </Chosen>
+      </TagList>
       {unknown && <p className="error-text" role="alert">No country named “{unknown}”.</p>}
       <div role="group" aria-label="Companies that report under">
         <span className="swb-label">Companies that report under</span>
@@ -190,27 +187,6 @@ function AppliesTo({ form, set }: Part) {
       </div>
       <p className="muted">None ticked means all companies. Companies whose country or regime is not known are always asked.</p>
     </Group>
-  );
-}
-
-/** Chosen entries as tags that can be removed, then what adds one (`children`); `none` stands there while nothing is chosen. */
-function Chosen({ label, none, entries, nameOf = (entry) => entry, onChange, children }: {
-  label: string; none?: string; entries: string[]; nameOf?: (entry: string) => string; onChange: (entries: string[]) => void; children: ReactNode;
-}) {
-  return (
-    <div role="group" aria-label={label} tabIndex={-1}>
-      <span className="swb-label">{label}</span>
-      <ul className="swb-words">
-        {!entries.length && none && <li>{none}</li>}
-        {entries.map((entry) => (
-          <li key={entry} className="swb-word">
-            <span>{nameOf(entry)}</span>
-            <button type="button" className="link-button" aria-label={`Remove ${nameOf(entry)}`} onClick={(e) => { keepFocusInGroup(e.currentTarget); onChange(entries.filter((x) => x !== entry)); }}>×</button>
-          </li>
-        ))}
-        <li>{children}</li>
-      </ul>
-    </div>
   );
 }
 
@@ -237,7 +213,7 @@ function SectorList({ chosen, onChange }: { chosen: string[]; onChange: (sectors
   return (
     <div>
       <input type="search" autoFocus aria-label="Find a sector" placeholder="Find a sector" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
-      <div className="wb-scroll swb-sectors" role="group" aria-label="All sectors" style={{ "--rows": 5 } as CSSProperties}>
+      <div className="wb-scroll swb-sectors" role="group" aria-label="All sectors">
         {found.map(([code, name]) => <Check key={code} on={chosen.includes(code)} onChange={() => onChange(toggledList(chosen, code))}>{name}</Check>)}
         {!found.length && <p className="muted">No sector named “{text.trim()}”</p>}
       </div>

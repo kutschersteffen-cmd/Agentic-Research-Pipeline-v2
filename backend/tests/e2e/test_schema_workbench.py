@@ -92,7 +92,7 @@ def test_more_settings_are_stored_and_the_others_stay(page):  # schema-workbench
     page.get_by_role("button", name="Edit field").wait_for()
     after = _field(_stored(page, sid), "green")
     assert after["applicability_rules"]["countries"] == ["DE"] and after["auto_accept_min"] == 0.95
-    assert {k for k in before if before[k] != after[k]} == {"applicability_rules", "auto_accept_min"}
+    assert {k for k in before if before[k] != after[k]} == {"applicability_rules", "auto_accept_min", "version"}  # a changed field counts up
 
 
 def test_a_rule_typed_in_is_stored_and_a_deleted_one_is_not(page):  # AC-56

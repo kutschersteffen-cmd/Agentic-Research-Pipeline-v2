@@ -128,8 +128,8 @@ def _drafts(settings: Settings = Depends(settings_dep)) -> DraftStore:
     return DraftStore(settings.postgres_dsn)
 
 
-def _draft(drafts: DraftStore, draft_id: str) -> dict:
-    record = drafts.get(draft_id)
+def _draft(drafts: DraftStore, draft_id: str, *, keep_saved: bool = False) -> dict:
+    record = drafts.get(draft_id, keep_saved=keep_saved)
     if record is None:
         raise HTTPException(404, "Draft not found.")
     return record
@@ -256,10 +256,7 @@ def get_draft(draft_id: str, drafts: DraftStore = Depends(_drafts)) -> Draft:
 
 @router.get("/schema-drafts/{draft_id}/document")
 def get_draft_document(draft_id: str, settings: Settings = Depends(settings_dep), drafts: DraftStore = Depends(_drafts)) -> Response:
-    try:
-        document = drafts.document_of(draft_id)
-    except KeyError:
-        raise HTTPException(404, "Draft not found.") from None
+    document = _draft(drafts, draft_id, keep_saved=True)["document"]
     if document is None:
         raise HTTPException(404, "This draft was written from a description.")
     name = _file_name(document)

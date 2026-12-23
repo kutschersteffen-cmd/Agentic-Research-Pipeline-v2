@@ -70,22 +70,14 @@ class DraftStore:
         self.repo.put(draft_id, record)
         return record
 
-    def get(self, draft_id: str, now: datetime | None = None) -> dict | None:
-        """The draft, or None when unknown or older than 30 days."""
+    def get(self, draft_id: str, now: datetime | None = None, *, keep_saved: bool = False) -> dict | None:
+        """The draft, or None when unknown or older than 30 days. With `keep_saved` a saved one never gets too old: its schema links to its file."""
         record = self.repo.get(draft_id)
-        return record if record and _young(record, now) else None
-
-    def document_of(self, draft_id: str) -> dict | None:
-        """The uploaded document of a draft, None for one from a description. A saved draft keeps it for good: its schema links to it.
-        Raises KeyError when the draft is unknown, or unsaved and older than 30 days."""
-        record = self.repo.get(draft_id)
-        if not record or not (record["status"] == "saved" or _young(record, None)):
-            raise KeyError(draft_id)
-        return record["document"]
+        return record if record and (_young(record, now) or (keep_saved and record["status"] == "saved")) else None
 
     def source_of(self, schema_id: str) -> dict | None:
         """The newest saved draft with a document that became this schema, however old it is."""
-        saved = [r for _, r in self.repo.list_items() if r["saved_schema_id"] == schema_id and r["document"]]
+        saved = [r for _, r in self.repo.list_items(saved_schema_id=schema_id) if r["document"]]
         return max(saved, key=lambda r: r["created_at"], default=None)
 
     def items(self) -> list[dict]:
