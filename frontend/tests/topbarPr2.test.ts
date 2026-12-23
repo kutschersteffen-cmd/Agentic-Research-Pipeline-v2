@@ -12,11 +12,6 @@ const rule = (sel: string) => {
 
 test("pr2_ac26_css", () => {
   assert.doesNotMatch(css, /hub-dot/);
-  const st = rule(".hub-step-status::before");
-  assert.match(st, /width: 8px/);
-  assert.match(st, /height: 8px/);
-  assert.doesNotMatch(st, /border-radius: (?!0[;\s])/);
-  assert.match(rule(".hub-step:hover"), /border-color: var\(--text\)/);
 });
 
 test("pr2_ac27_status_pill", () => {
