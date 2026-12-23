@@ -36,6 +36,7 @@ const OLD_NAMES: { name: string; to: string }[] = [
 const ACTIONS: { name: string; to: string }[] = [
   { name: "Start extraction", to: "#/argus/new" },
   { name: "New theme", to: "#/rdLab/graph" },
+  { name: "Match companies", to: "#/rdLab/companies" },
   { name: "New note", to: "#/agent" },
 ];
 

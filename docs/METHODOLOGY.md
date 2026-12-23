@@ -312,7 +312,7 @@ z-score with pinned cut-points.
 ## The indirect (input-output) exposure tier
 
 Disabled by default; enabling it requires the full-resolution EXIOBASE
-build the Value Chain Explorer reads (see below). When enabled, it runs alongside —
+build (see below). When enabled, it runs alongside —
 never instead of — the qualitative Advocate/Opposing/Adjudicator pipeline,
 and its main practical effect is on the *no-evidence* path: a company whose
 disclosures never mention an activity is normally excluded at full
@@ -337,7 +337,7 @@ region x sector (49 x 163 = 7,987 nodes) is a node, with its output `x`,
 GHG intensity, the Leontief inverse `L` and, when the archive has `Y.txt`,
 final demand per region of demand and category (`Y.npy`, `y_columns.csv`).
 `ARP_VALUE_CHAIN_DIR` points at it -- the same setting, and the same build,
-as the Value Chain Explorer, so the product has one input-output model.
+as the `/api/value-chain` endpoints, so the product has one input-output model.
 Unset, the tier is off; set to a directory without a build, a run fails with
 `value chain not built: run arp io build-full and set ARP_VALUE_CHAIN_DIR`.
 Only nodes with output take part in the arithmetic. `L` is copied into

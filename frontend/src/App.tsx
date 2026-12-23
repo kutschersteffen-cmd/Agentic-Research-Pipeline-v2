@@ -19,6 +19,7 @@ import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { DesignStudioList } from "./components/workbench/DesignStudioList";
 import { StewardIQList } from "./components/workbench/StewardIQList";
+import { ThemeLabNav } from "./pages/theme-builder/ThemeLabNav";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
 import { PaneGrip } from "./components/workbench/PaneGrip";
@@ -305,6 +306,7 @@ function App() {
         : list.name
           ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
+      {list.workspace === "rdLab" && <ThemeLabNav onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}

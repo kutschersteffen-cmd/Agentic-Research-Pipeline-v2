@@ -33,9 +33,6 @@ ROUTES = (
 ).split()
 
 
-# #/valueChain is left out: it answers 503 "not built" by design until value-chain data exists in the pack.
-
-
 def test_every_route_opens(walk):
     w = walk("all-routes")
     w.shoot_all = False
