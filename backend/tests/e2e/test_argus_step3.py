@@ -79,7 +79,7 @@ def test_step_3_shows_the_fields_and_the_trial_button(page, tmp_path):
     assert page.console_errors == []
 
 
-# Starting a run needs a model: CI's stack has neither a key nor stand-ins (see test_authority_taxonomy_walk.py);
+# Starting a run needs a model: CI's stack has neither a key nor stand-ins;
 # the start request itself is covered by tests/test_argus_start.py.
 @pytest.mark.skipif(not Settings().anthropic_api_key, reason="no model key -- a run cannot start on this stack")
 def test_step_3_starts_a_trial(page, tmp_path):

@@ -97,15 +97,11 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
   },
   "rdLab": {
     "screens": [
-      ["#/emergingThemes", "1 · Theme Radar"],
-      ["#/taxonomy", "2 · Define theme"],
-      ["#/theme", "3 · Theme Builder"],
+      ["#/emergingThemes", "Theme Radar"],
       ["#/argus/desk", "Research Desk"],
-      ["#/valueChain", "Value Chain Explorer"],
       ["#/drivers", "Drivers"]
     ],
-    "row": ["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"],
-    "more": ["#/valueChain"]
+    "row": ["#/emergingThemes", "#/argus/desk"]
   },
   "dataHub": {
     "screens": [

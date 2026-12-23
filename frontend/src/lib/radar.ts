@@ -144,14 +144,6 @@ export function layoutRadar(themes: RadarTheme[], height: number): Layout {
   };
 }
 
-// --- R&D Lab Overview ---
-
-/** The newest finished company-matching ("theme") run, for the Overview's screened and exposed counts. */
-export function latestThemeRun<R extends { run_type: string; status: string; created_at: string; params?: Record<string, unknown> }>(runs: R[] | null): R | null {
-  const done = (runs ?? []).filter((r) => r.run_type === "theme" && (r.status === "completed" || r.status === "partially_completed") && r.params?.trial !== true);
-  return done.sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
-}
-
 // --- R&D Lab Overview: the momentum map (zones) and the top-10 list ---
 
 

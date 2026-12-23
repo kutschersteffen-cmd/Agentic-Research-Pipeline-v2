@@ -1,6 +1,0 @@
-/* The theme stepper (spec rd-lab-stepper + theme-lab-unified Proposal D): crisp 2px corners, flush hairlines.
-   `.scr-page [role="tab"]` (screenLinear.css) restyles every tab as a pill, so these rules name the same attribute to win. */
-.ts-pills { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-.ts-next { font-weight: 500; }
-.ts-checks { margin: 0 0 var(--s-3); padding: 0; list-style: none; }
-.ts-checks li[data-met="false"] { color: var(--arp-ink2); }
