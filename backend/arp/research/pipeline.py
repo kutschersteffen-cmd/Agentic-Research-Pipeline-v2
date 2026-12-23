@@ -9,8 +9,10 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from arp.config import Settings
+from arp.db.company_universe import with_registry_ids
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
+from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
@@ -264,6 +266,8 @@ def create_theme_run(
     # run_company_batch, which reads the stored set) gets it too. API and CLI both create runs here.
     sectors = IssuerSectorStore(settings.postgres_dsn)
     companies = apply_master_all(companies, sectors)
+    with transaction(settings.postgres_dsn) as session:
+        companies = with_registry_ids(session, companies)
     job_manager = JobManager(run_store)
     manifest = job_manager.create_run(
         "theme",

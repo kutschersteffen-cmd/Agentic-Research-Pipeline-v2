@@ -44,7 +44,7 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
   recommendation (`policy_direction`): equal and no `cause` = confirmed; otherwise a correction, which needs a `cause`
   (422 `Say what was wrong`) and a reason of at least 10 characters after trimming (422 `Write a reason of at least 10 characters`). `cause`: `fact_wrong` (needs `fact_id`), `fact_missing`
   (needs `fact_key`), `rule_misfit` (needs `rule_id`), `rule_missing`, `judgement`. A needed
-  id that is absent, or a fact of another meeting → 422 `Name the fact or rule that was wrong`; a `fact_id` that does not exist gives the same 422; an unknown item → 404. The document keeps the policy
+  id that is absent, or a fact of another meeting → 422 `Name the fact or rule that was wrong`; a `fact_id` that does not exist gives the same 422; a missing director fact on an item without a director → 422 `This fact belongs to one director. Report it on that director's item`; an unknown item → 404. The document keeps the policy
   version and direction seen, `by`, `at`, `status` (`new`) and `history` (earlier ratings of the item, oldest first).
   An item without a recommendation → 409 `Evaluate the meeting first`. Rating an item again is a new rating with
   `status` `new`; the earlier one goes to `history` with its status.

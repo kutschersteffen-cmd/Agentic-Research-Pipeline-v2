@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Callable
 from uuid import UUID
 
 from sqlalchemy import select
@@ -14,7 +16,7 @@ from arp.domains.data_hub.semantic.facts import DATAPOINT_TIER
 from arp.domains.data_hub.semantic.resolver import describe_companies
 from arp.platform.semantic.ports import HoldingRow
 from arp.portfolio import aggregation
-from arp.portfolio.climate.metrics import compute_financed_emissions
+from arp.portfolio.climate.metrics import compute_financed_emissions, load_issuer_values
 from arp.schemas.portfolio import Holding, SecurityRef
 from arp.storage.postgres_portfolio_store import portfolio_directories
 
@@ -63,11 +65,14 @@ class PortfolioHoldingsSource:
     def _company_uuids(self, universe_ids: set[str]) -> dict[str, str]:
         """universe (legacy) company id -> registry UUID, through the active `UNIVERSE` alias or the id itself."""
         out: dict[str, str] = {}
+        spellings: dict[str, list[str]] = defaultdict(list)
+        for u in universe_ids:
+            spellings[u.upper()].append(u)
         with transaction(self.dsn) as s:
             for cid, value in s.execute(select(m.CompanyIdentifier.company_id, m.CompanyIdentifier.value).where(
                     m.CompanyIdentifier.scheme == m.IdScheme.UNIVERSE, m.CompanyIdentifier.valid_to.is_(None),
-                    m.CompanyIdentifier.value.in_({u.upper() for u in universe_ids}))):
-                out.update({u: str(cid) for u in universe_ids if u.upper() == value})
+                    m.CompanyIdentifier.value.in_(spellings))):
+                out.update(dict.fromkeys(spellings[value], str(cid)))
             for u in universe_ids - set(out):
                 try:
                     uid = UUID(u)
@@ -121,18 +126,29 @@ class PortfolioHoldingsSource:
                                        as_of=max(h.as_of_date for h in holdings), data_point_values=per_holding)
         return result.rows[0].weighted_avg_value if result.rows else None
 
-    def financed_emissions(self, holdings: list[HoldingRow], allowed_tiers: frozenset[str]) -> dict:
-        """`compute_financed_emissions` (PCAF) over exactly these holdings, on the data points the floor admits,
-        once per snapshot date so each holding's issuer data resolves as of its own snapshot; the parts are summed."""
-        keys = {(h.portfolio_id, h.security_id, h.as_of_date) for h in holdings}
+    def financed_emissions(
+        self, holdings: list[HoldingRow], allowed_tiers: frozenset[str],
+    ) -> Callable[[list[HoldingRow]], dict]:
+        """`compute_financed_emissions` (PCAF) on the data points the floor admits, once per snapshot date so each
+        holding's issuer data resolves as of its own snapshot; the parts are summed. Snapshots and issuer data are read
+        here, once; the returned function computes the figures of any part of `holdings`."""
         store = self.store
         securities, _companies = portfolio_directories(store)
         filtered = _TierFilteredStore(store, allowed_tiers)
-        total = {"financed_emissions_tco2e": 0.0, "covered_market_value_eur": 0.0, "uncovered_holding_count": 0}
-        for snap in sorted({k[2] for k in keys}):
-            real = [h for pid in sorted({k[0] for k in keys if k[2] == snap}) for h in store.load_snapshot(pid, snap)
-                    if (h.portfolio_id, h.security_id, h.as_of_date) in keys]
-            part = compute_financed_emissions(filtered, real, securities, as_of=snap)
-            for k in total:
-                total[k] += part[k]
-        return total
+        issuers = {snap: load_issuer_values(filtered, securities, snap) for snap in sorted({h.as_of_date for h in holdings})}
+        stored: dict[tuple[str, str, str], list[Holding]] = defaultdict(list)
+        for pid, snap in sorted({(h.portfolio_id, h.as_of_date) for h in holdings}):
+            for h in store.load_snapshot(pid, snap):
+                stored[(h.portfolio_id, h.security_id, h.as_of_date)].append(h)
+
+        def of(part: list[HoldingRow]) -> dict:
+            keys = dict.fromkeys((h.portfolio_id, h.security_id, h.as_of_date) for h in part)
+            total = {"financed_emissions_tco2e": 0.0, "covered_market_value_eur": 0.0, "uncovered_holding_count": 0}
+            for snap in sorted({k[2] for k in keys}):
+                real = [h for k in keys if k[2] == snap for h in stored[k]]
+                figures = compute_financed_emissions(filtered, real, securities, as_of=snap, issuers=issuers[snap])
+                for k in total:
+                    total[k] += figures[k]
+            return total
+
+        return of
