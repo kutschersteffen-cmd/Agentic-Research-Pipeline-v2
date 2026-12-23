@@ -185,7 +185,7 @@ def test_mine_knows_the_engagement_a_colleague_leads(db, api, one, x):  # noqa: 
 @needs_pg
 def test_mine_prefers_my_own_engagement_with_the_company(db, api, call, one, x):  # noqa: F811  # TC-19
     me = api("GET", "/api/me")["name"]
-    own = call("POST", status=201, company_uuid=x, purpose="change", goal=GOAL, theme_id="governance", until=UNTIL, lead=me)["engagement_id"]
+    own = call("POST", status=201, company_uuid=x, purpose="change", goal=GOAL, theme_id="corporate_governance", until=UNTIL, lead=me)["engagement_id"]
     api("POST", "/calendar", files={"file": ("a.ics", _ics(_event("a", 3, "Company X")))})
     assert [m["engagement_id"] for m in _of(api("GET", "/today?scope=mine"), "meetings")] == [own]
 
