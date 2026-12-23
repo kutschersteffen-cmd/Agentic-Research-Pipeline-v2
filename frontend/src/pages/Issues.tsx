@@ -71,7 +71,7 @@ export function Issues() {
                 <td><span className={SEVERITY[i.severity][1]}>{SEVERITY[i.severity][0]}</span></td>
                 <td>{i.title}</td>
                 <td className="muted">{i.detail}</td>
-                <td><a href={fixHref(i)}>{i.source === "check" ? "Review →" : "Fix →"}</a></td>
+                <td><a href={fixHref(i)}>{i.source === "check" ? "Review\u00a0→" : "Fix\u00a0→"}</a></td>
               </tr>
             ))}
           </tbody>

@@ -39,7 +39,8 @@ based, so they are repeatable and testable), rule versioning beyond the schema v
 3. **Export** is `GET /api/argus/projects/{id}/results.csv?addon=` (UTF-8, comma separated, quoted as RFC 4180, lines end with
    CRLF; unknown add-on → 404; no schema → 409 `Copy a schema first.`). Line 1: `# project: <name>; schema: <schema_id>
    v<version>; year: <year>`, written as is with line breaks in the name replaced by a space, `year` empty when there are no
-   values. Line 2: the column header `company_id`, `company`, then one column per field (header = the field name). Then one
+   values. Line 2: the column header `company_id`, `company`, then two columns per field: the value (header = the field name) and
+   its unit as stored with the value (header = the field name + ` unit`; empty without a unit). Then one
    row per universe company in universe order; a cell with no value is empty. Text cells go through `arp.core.csv_safe.csv_row`
    (a text that starts with `=`, `+`, `-` or `@` gets a leading `'`). The file name is `<project_id>-results.csv`, or
    `<project_id>-<addon_id>-results.csv`. Needs a signed-in user.
@@ -116,7 +117,7 @@ Backend rows use the stand-in setup of `argus-projects`.
 | AC-7 | 7 | a viewer | `POST`, `PUT`, `DELETE` on add-ons | 403 each | holdout |
 | AC-8 | 7 | `esg` with add-on `a1`, universe and files | `POST .../flows` with `{"addon_id": "a1"}`, then start | the flow's `schema_choice` is the add-on's schema and version; the run's `params.project_addon` is `a1` and `params.project_id` `esg`; without a body the main schema is used and `params` has no `project_addon` | holdout |
 | AC-10 | 7 | values stored for the add-on schema | `GET .../results?addon=a1` | the same shape as the main results; `fields` are the add-on schema's fields | holdout |
-| AC-11 | 7 | `esg` with 2 universe companies, values stored for the first | `GET .../results.csv` | status 200, `content-type` `text/csv; charset=utf-8`; `content-disposition` names `esg-results.csv`; line 1 is `# project: ESG; schema: <schema_id> v<version>; year: <year>`; line 2 is `company_id,company,` followed by the field names; 2 data lines in universe order; the second company's cells are empty | holdout |
+| AC-11 | 7 | `esg` with 2 universe companies, values stored for the first | `GET .../results.csv` | status 200, `content-type` `text/csv; charset=utf-8`; `content-disposition` names `esg-results.csv`; line 1 is `# project: ESG; schema: <schema_id> v<version>; year: <year>`; line 2 is `company_id,company,` followed by `<field name>,<field name> unit` per field; 2 data lines in universe order; the second company's cells are empty | holdout |
 | AC-12 | 7 | a field value containing a comma and a quote | `GET .../results.csv` | the cell is quoted and the quote doubled (`"a ""b"", c"`) | unit |
 | AC-13 | 7 | a database at head | `arp db upgrade` twice, then `arp db current` | no error; one head | unit |
 | AC-14 | 8 | `esg` with an add-on | open `#/argus/projects/esg/rules`, click `Add schema`, pick a version, enter the label `Allocation`, confirm, reload | the section `Add-on schemas` lists `Allocation` with `Rules version 1` | holdout |

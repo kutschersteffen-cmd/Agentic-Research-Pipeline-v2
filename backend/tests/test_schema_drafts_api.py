@@ -57,12 +57,16 @@ class Env:
         return self.as_(user).post("/api/extraction/schemas/draft-from-document", data=form,
                                    files={"file": (filename, pdf() if data is None else data)})
 
+    def _open_runs(self):
+        runs = self.client.get("/api/runs", params={"run_type": "schema_draft"}).json()["runs"]
+        return [m for m in runs if m["status"] in ("running", "pending")]
+
     def wait(self, draft_id, timeout=120.0):  # a PDF read starts slower on a runner busy with four xdist workers
         end = time.monotonic() + timeout
         while time.monotonic() < end:
             d = self.client.get(f"/api/extraction/schema-drafts/{draft_id}").json()
-            if d["status"] != "running":
-                return d
+            if d["status"] != "running" and not self._open_runs():
+                return d  # the job moves the draft to done, then ends its run: wait for both
             time.sleep(0.05)
         raise AssertionError("draft still running")
 

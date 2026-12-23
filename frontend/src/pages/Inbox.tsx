@@ -91,11 +91,9 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   }
   if (choices.length === 0) {
     // The legacy kinds decide through their own run's endpoint: today's controls.
-    const q = fromReviewItem(item!);
     return (
-      <div data-box="decision" className="inbox-decision">
-        <ReviewItemFields item={q.item} reviewKind={item!.kind} />
-        <ItemControls q={q} reviewer={me?.name ?? ""} onDone={onDone} />
+      <div data-box="decision" className="inbox-foot">
+        <ItemControls q={fromReviewItem(item!)} reviewer={me?.name ?? ""} onDone={onDone} />
       </div>
     );
   }
@@ -114,6 +112,9 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
     </div>
   );
 }
+
+/** The next record starts at its first line, not where the last one was scrolled to. */
+const toTop = (el: HTMLElement | null) => { const body = el?.closest(".ctx-body"); if (body) body.scrollTop = 0; };
 
 /** `#/inbox`: everything that waits for a person, one table. A classification, document or action row is chosen into the panel and
  * decided there (Action rows are pending ontology action proposals); a Fields, Runs or Stewardship row opens the page that decides it. */
@@ -166,13 +167,19 @@ export function Inbox({ search }: { search: string }) {
 
   const selection = useMemo<PanelSelection | null>(() => {
     if (!chosen) return null;
-    const tabs: PanelSelection["tabs"] = chosen.action
+    const { review } = chosen;
+    // A legacy kind has no context to check: its record is the page of the panel, its decision stays in view below it.
+    const legacy = !!review && decisionChoices(review.kind, review.run_type).length === 0;
+    const tabs: PanelSelection["tabs"] = !review
       ? { source: <ActionSource key={chosen.key} row={chosen} /> }
-      : itemTabs(chosen.review!, context.data, context.isError, false);
+      : legacy
+        ? { source: <div key={chosen.key} ref={toTop} className="inbox-results"><ReviewItemFields item={fromReviewItem(review).item} reviewKind={review.kind} /></div> }
+        : itemTabs(review, context.data, context.isError, false);
     return {
       title: chosen.item,
       detail: `${chosen.kind} · ${chosen.subject} · ${age(chosen.since, new Date())}`,
       actions: <DecisionBox key={chosen.key} row={chosen} onDone={() => latest.current()} />,
+      actionsAtFoot: legacy,
       tabs,
     };
   }, [chosen, context.data, context.isError]);
@@ -240,7 +247,7 @@ export function Inbox({ search }: { search: string }) {
                 : <a className="inbox-pick" href={r.href}>{r.item}</a>}</td>
               <td>{r.subject}</td>
               <td>{r.why}</td>
-              <td>{age(r.since, now)}</td>
+              <td className="inbox-age">{age(r.since, now)}</td>
             </tr>
           ))}
         </tbody>

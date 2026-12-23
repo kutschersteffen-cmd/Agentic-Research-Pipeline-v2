@@ -20,7 +20,7 @@ from arp import ask
 from arp.agent import loop, quant_loop, turn_run
 from arp.agent.explorations import ExplorationStore, NotDone, plan_context, write_miniapp
 from arp.agent.read_args import stored_portfolios, stored_themes
-from arp.agent.router import JOB_ROUTES, TurnRouting, TurnStore, failed, system_prompt, user_prompt
+from arp.agent.router import JOB_ROUTES, STOPPED, TurnRouting, TurnStore, failed, system_prompt, user_prompt
 from arp.agent.skills import Skill, match_skill, skills
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_llm_client, get_reporting_store, get_run_store, resolve, settings_dep
@@ -279,6 +279,19 @@ def accept_exploration(exploration_id: str, store: ExplorationStore = Depends(ex
     return found
 
 
+@router.post("/explorations/{exploration_id}/discard", response_model=Exploration)
+def discard_exploration(exploration_id: str, store: ExplorationStore = Depends(exploration_store),
+                        principal: Principal = Depends(current_user)) -> dict:
+    """A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record."""
+    current = store.get(exploration_id)
+    if current is None:
+        raise HTTPException(404, "exploration not found")
+    found = store.discard(exploration_id, principal.user_id)
+    if found is None:
+        raise HTTPException(409, "only a done exploration nobody accepted can be discarded")
+    return found
+
+
 @router.post("/explorations/{exploration_id}/miniapp", response_model=Exploration)
 async def create_miniapp(exploration_id: str, store: ExplorationStore = Depends(exploration_store),
                          settings: Settings = Depends(settings_dep)) -> dict:
@@ -365,6 +378,15 @@ class EarlierRead(BaseModel):
     result: Any = None
 
 
+class TurnStep(BaseModel):
+    """What ARP did for the answer, in order, for the Steps tab of Agent ARP."""
+
+    kind: Literal["read"]
+    capability: str
+    args: dict[str, Any] = {}
+    seconds: float | None = None
+
+
 class AgentTurn(BaseModel):
     turn_id: str
     thread_id: str
@@ -385,6 +407,7 @@ class AgentTurn(BaseModel):
     narrative: str | None = None
     narrative_unverified: list[float] = []
     earlier_reads: list[EarlierRead] = []  # oldest first
+    steps: list[TurnStep] = []  # empty on turns stored before 2026-12-23
 
 
 class LazyLLM:
@@ -597,16 +620,19 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, default=str)}\n\n"
 
 
+# what a person reads while a data read runs, where the capability's name does not say it
+_READING = {
+    "aggregate_holdings": "holdings", "query_facts": "company values", "query_operations": "runs and reviews",
+    "query_stewardship": "engagements", "query_voice_ledger": "engagement results", "search_sections": "reports",
+    "describe_ontology": "list of stored data", "ontology_context": "list of stored data", "resolve_entities": "company names",
+}
+_STAGES = {"code": "Calculating…", "documents": "Searching the reports…", "plan": "Drafting the plan…"}
+
+
 def _stage_label(route: str, capability: str | None) -> str:
     if route == "read" and capability:
-        return f"Reading {capability.replace('_', ' ')}…"
-    if route == "code":
-        return "Running analysis…"
-    if route == "documents":
-        return "Searching documents…"
-    if route == "plan":
-        return "Drafting plan…"
-    return "Applying edit…"
+        return f"Reading the {_READING.get(capability) or capability.removeprefix('query_').replace('_', ' ')}…"
+    return _STAGES.get(route, "Applying the edit…")
 
 
 def _extract_stream_text(outcome: dict[str, Any]) -> str:
@@ -668,7 +694,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
 
     async def events():
-        yield _sse("status", {"stage": "routing", "label": "Routing question…"})
+        yield _sse("status", {"stage": "routing", "label": "Reading the question…"})
         try:
             routing, prompt = await _route(req, skill, history, earlier, context, llm, effective_settings)
         except Exception as exc:  # noqa: BLE001
@@ -739,6 +765,9 @@ class TurnThread(BaseModel):
     workspace: str
     updated_at: str
     turns: int
+    status: str  # of its last turn
+    exploration_ids: list[str] = []  # what its turns made
+    plan_ids: list[str] = []
 
 
 @router.get("/turn-threads", response_model=list[TurnThread])
@@ -777,6 +806,15 @@ def get_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), princip
     if found is None:
         raise HTTPException(404, "turn not found")
     return _settled(found)
+
+
+@router.post("/turns/{turn_id}/stop", response_model=AgentTurn)
+def stop_agent_turn(turn_id: str, turns: TurnStore = Depends(turn_store), principal: Principal = Depends(current_user)) -> dict:
+    """The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped."""
+    if turns.get(turn_id, principal.user_id) is None:
+        raise HTTPException(404, "turn not found")
+    turns.finish(turn_id, failed(STOPPED))
+    return get_agent_turn(turn_id, turns, principal)
 
 
 class TurnExportRequest(BaseModel):

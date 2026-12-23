@@ -23,6 +23,7 @@ describe("Design Studio sidebar", () => {
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
       "#/transition/frameworks → Frameworks",
+      "#/transition/workbench → Schema Workbench (new)",
       "#/definitions/extraction → Schemas & Indicators",
       "#/transitionBarrier → Transition Barriers",
       "#/transition/plans → Plan Assessments",
