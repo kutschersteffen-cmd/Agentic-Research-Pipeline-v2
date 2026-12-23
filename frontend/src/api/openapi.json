@@ -516,6 +516,55 @@
     "title": "ActivateRequest",
     "type": "object"
    },
+   "ActiveObjective": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "target_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Date"
+     }
+    },
+    "required": [
+     "objective_id",
+     "description",
+     "target_date",
+     "measured_by"
+    ],
+    "title": "ActiveObjective",
+    "type": "object"
+   },
    "ActivitiesContent": {
     "properties": {
      "classifications": {
@@ -6311,6 +6360,21 @@
     "title": "Body_research_upload_api_transition_projects__project_id__research_upload_post",
     "type": "object"
    },
+   "Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post",
+    "type": "object"
+   },
    "Body_universe_from_holdings_api_universe_from_holdings_post": {
     "properties": {
      "file": {
@@ -6598,6 +6662,30 @@
      "file"
     ],
     "title": "Body_upload_image_api_reports_images_post",
+    "type": "object"
+   },
+   "Body_upload_project_document_api_argus_projects__project_id__documents_post": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "$ref": "#/components/schemas/DocType"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "doc_type",
+     "file"
+    ],
+    "title": "Body_upload_project_document_api_argus_projects__project_id__documents_post",
     "type": "object"
    },
    "Body_upload_source_api_benchmarks__benchmark_id__source_post": {
@@ -11975,6 +12063,38 @@
     "title": "CompanySearchHit",
     "type": "object"
    },
+   "CompanyStewardship": {
+    "properties": {
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipContact"
+      },
+      "title": "Contacts",
+      "type": "array"
+     },
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/StewardshipEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "programmes": {
+      "items": {
+       "$ref": "#/components/schemas/SelectedProgramme"
+      },
+      "title": "Programmes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "programmes",
+     "engagements",
+     "contacts"
+    ],
+    "title": "CompanyStewardship",
+    "type": "object"
+   },
    "CompanySummary": {
     "properties": {
      "country": {
@@ -12725,6 +12845,149 @@
      "role"
     ],
     "title": "Contact",
+    "type": "object"
+   },
+   "ContactIn": {
+    "properties": {
+     "answered": {
+      "default": false,
+      "title": "Answered",
+      "type": "boolean"
+     },
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "call",
+       "meeting",
+       "letter",
+       "email",
+       "shareholder_meeting"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "minutes": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DatedText"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "our_side": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Side"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     },
+     "points": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PointIn"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "promise": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DatedText"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sent_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Text"
+     },
+     "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+     },
+     "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "with_whom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Whom"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "kind",
+     "date",
+     "title",
+     "summary"
+    ],
+    "title": "ContactIn",
     "type": "object"
    },
    "ContentItem": {
@@ -13907,6 +14170,62 @@
     "title": "DataRule",
     "type": "object"
    },
+   "Dataset": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/DatasetCounts"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/DatasetValue"
+      },
+      "title": "Values",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "created_at",
+     "created_by",
+     "year",
+     "schema_ref",
+     "addon_id",
+     "counts",
+     "values"
+    ],
+    "title": "Dataset",
+    "type": "object"
+   },
    "DatasetColumn": {
     "properties": {
      "kind": {
@@ -13922,6 +14241,260 @@
      "name"
     ],
     "title": "DatasetColumn",
+    "type": "object"
+   },
+   "DatasetCounts": {
+    "properties": {
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "not_disclosed": {
+      "title": "Not Disclosed",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "approved",
+     "not_disclosed",
+     "open"
+    ],
+    "title": "DatasetCounts",
+    "type": "object"
+   },
+   "DatasetInfo": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/DatasetCounts"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "created_at",
+     "created_by",
+     "year",
+     "schema_ref",
+     "addon_id",
+     "counts"
+    ],
+    "title": "DatasetInfo",
+    "type": "object"
+   },
+   "DatasetList": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/DatasetInfo"
+      },
+      "title": "Datasets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "datasets"
+    ],
+    "title": "DatasetList",
+    "type": "object"
+   },
+   "DatasetRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "title": "DatasetRequest",
+    "type": "object"
+   },
+   "DatasetValue": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "reviewer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewer"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_id",
+     "company",
+     "field_id",
+     "field",
+     "value",
+     "unit",
+     "status",
+     "run_id",
+     "item_key",
+     "page",
+     "quote",
+     "reviewer"
+    ],
+    "title": "DatasetValue",
+    "type": "object"
+   },
+   "DatedText": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "DatedText",
     "type": "object"
    },
    "DatesIn": {
@@ -15598,6 +16171,30 @@
      "status"
     ],
     "title": "DiscoveryStatus",
+    "type": "object"
+   },
+   "DiscussedPoint": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "DiscussedPoint",
     "type": "object"
    },
    "DocType": {
@@ -18698,7 +19295,7 @@
      "sources": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -19228,6 +19825,31 @@
     "title": "EngagementRow",
     "type": "object"
    },
+   "EngagementStep": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "date"
+    ],
+    "title": "EngagementStep",
+    "type": "object"
+   },
    "EntityCandidate": {
     "properties": {
      "company_uuid": {
@@ -19425,7 +20047,7 @@
      "sources": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -21920,6 +22542,58 @@
     "title": "FieldDefinition",
     "type": "object"
    },
+   "FieldDifference": {
+    "properties": {
+     "change": {
+      "enum": [
+       "changed",
+       "added",
+       "removed"
+      ],
+      "title": "Change",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "project_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Text"
+     },
+     "source_field_id": {
+      "title": "Source Field Id",
+      "type": "string"
+     },
+     "source_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Text"
+     }
+    },
+    "required": [
+     "source_field_id",
+     "name",
+     "change",
+     "project_text",
+     "source_text"
+    ],
+    "title": "FieldDifference",
+    "type": "object"
+   },
    "FieldKind": {
     "enum": [
      "extracted",
@@ -22848,6 +23522,24 @@
     "title": "ForkDraftRequest",
     "type": "object"
    },
+   "FoundCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "FoundCompany",
+    "type": "object"
+   },
    "FreezeDetail": {
     "properties": {
      "change_reason": {
@@ -23699,7 +24391,7 @@
      },
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -23866,7 +24558,7 @@
      },
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -24030,7 +24722,7 @@
      },
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -27141,6 +27833,19 @@
     "title": "LogOutreachSentRequest",
     "type": "object"
    },
+   "LoggedContact": {
+    "properties": {
+     "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "contact_id"
+    ],
+    "title": "LoggedContact",
+    "type": "object"
+   },
    "LookedAt": {
     "properties": {
      "count": {
@@ -27371,6 +28076,174 @@
     ],
     "title": "MatchVerdict",
     "type": "string"
+   },
+   "MatrixCell": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "schema_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Schema Version"
+     },
+     "status": {
+      "enum": [
+       "approved",
+       "needs_you",
+       "calculated",
+       "not_disclosed",
+       "unreviewed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_id",
+     "field_id",
+     "year",
+     "value",
+     "unit",
+     "status",
+     "run_id",
+     "item_key",
+     "schema_version"
+    ],
+    "title": "MatrixCell",
+    "type": "object"
+   },
+   "MatrixCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "sector"
+    ],
+    "title": "MatrixCompany",
+    "type": "object"
+   },
+   "MatrixField": {
+    "properties": {
+     "data_type": {
+      "title": "Data Type",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "source_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The id the field had in the schema first copied.",
+      "title": "Source Field Id"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "unit",
+     "source_field_id",
+     "data_type"
+    ],
+    "title": "MatrixField",
+    "type": "object"
    },
    "MeetingDetail": {
     "properties": {
@@ -28799,6 +29672,31 @@
     "title": "NextMeeting",
     "type": "object"
    },
+   "NextStep": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "due"
+    ],
+    "title": "NextStep",
+    "type": "object"
+   },
    "NodeCode": {
     "properties": {
      "code": {
@@ -29084,7 +29982,7 @@
      "sources": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -29496,6 +30394,77 @@
      "quarantined"
     ],
     "title": "NpxFile",
+    "type": "object"
+   },
+   "ObjectiveIn": {
+    "properties": {
+     "description": {
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "next_step_due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step Due"
+     },
+     "target_date": {
+      "format": "date",
+      "title": "Target Date",
+      "type": "string"
+     },
+     "theme": {
+      "minLength": 1,
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "theme",
+     "description",
+     "target_date"
+    ],
+    "title": "ObjectiveIn",
     "type": "object"
    },
    "ObservationOut": {
@@ -30003,6 +30972,60 @@
      "theme"
     ],
     "title": "OpenIssueRequest",
+    "type": "object"
+   },
+   "OpenPromise": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "made_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made At"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "text",
+     "made_at",
+     "due",
+     "contact_id"
+    ],
+    "title": "OpenPromise",
     "type": "object"
    },
    "OtherVotes": {
@@ -30969,6 +31992,49 @@
     ],
     "title": "Pillar",
     "type": "string"
+   },
+   "PlanCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "PlanCompany",
+    "type": "object"
+   },
+   "PointIn": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "question": {
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "PointIn",
+    "type": "object"
    },
    "PolicyComparison": {
     "properties": {
@@ -34664,6 +35730,10 @@
       "$ref": "#/components/schemas/ProfileOverrides",
       "description": "Deviations from the default profile."
      },
+     "setup": {
+      "$ref": "#/components/schemas/ProjectSetup",
+      "description": "Company sources, run and page settings; they never change `rev`."
+     },
      "source_schema_ref": {
       "anyOf": [
        {
@@ -34769,9 +35839,78 @@
     "title": "ProjectList",
     "type": "object"
    },
+   "ProjectMatrix": {
+    "properties": {
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/MatrixCell"
+      },
+      "title": "Cells",
+      "type": "array"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/MatrixCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "default_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The year of `results`: the one with the most cells, the newer on a tie.",
+      "title": "Default Year"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/MatrixField"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "years": {
+      "description": "The newest years that hold a value, newest first.",
+      "items": {
+       "type": "integer"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "years",
+     "default_year",
+     "companies",
+     "fields",
+     "cells"
+    ],
+    "title": "ProjectMatrix",
+    "type": "object"
+   },
    "ProjectParams": {
     "description": "The Argus project a run belongs to (spec argus-projects), as the project was when the run started.",
     "properties": {
+     "document_kinds": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The only document types the run reads; None reads all.",
+      "title": "Document Kinds"
+     },
      "project_addon": {
       "anyOf": [
        {
@@ -35183,6 +36322,81 @@
      }
     },
     "title": "ProjectSettings",
+    "type": "object"
+   },
+   "ProjectSetup": {
+    "properties": {
+     "auto_run": {
+      "default": false,
+      "description": "The worker reads new reports by itself; off by default, because a run costs money.",
+      "title": "Auto Run",
+      "type": "boolean"
+     },
+     "bonds": {
+      "description": "Security ids; their issuers join the project's companies.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Bonds",
+      "type": "array"
+     },
+     "evidence_months": {
+      "default": 12,
+      "maximum": 60.0,
+      "minimum": 1.0,
+      "title": "Evidence Months",
+      "type": "integer"
+     },
+     "prior_years": {
+      "default": 2,
+      "maximum": 4.0,
+      "minimum": 1.0,
+      "title": "Prior Years",
+      "type": "integer"
+     },
+     "report_due_months": {
+      "default": 9,
+      "maximum": 24.0,
+      "minimum": 1.0,
+      "title": "Report Due Months",
+      "type": "integer"
+     },
+     "reports_accepted": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "description": "Security id -> the fiscal year accepted without a report.",
+      "title": "Reports Accepted",
+      "type": "object"
+     },
+     "revenue_share_field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue Share Field"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/arp__domains__argus__projects__model__Source"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "themes_taken": {
+      "description": "Ids of the theme sources that count in the project `themes`.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes Taken",
+      "type": "array"
+     }
+    },
+    "title": "ProjectSetup",
     "type": "object"
    },
    "ProjectSummary": {
@@ -40170,6 +41384,38 @@
     "title": "ResolveEntitiesResponse",
     "type": "object"
    },
+   "ResolvedCompanies": {
+    "properties": {
+     "found": {
+      "items": {
+       "$ref": "#/components/schemas/FoundCompany"
+      },
+      "title": "Found",
+      "type": "array"
+     },
+     "not_found": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Not Found",
+      "type": "array"
+     },
+     "unclear": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unclear",
+      "type": "array"
+     }
+    },
+    "required": [
+     "found",
+     "not_found",
+     "unclear"
+    ],
+    "title": "ResolvedCompanies",
+    "type": "object"
+   },
    "RestartRequest": {
     "properties": {
      "company_ids": {
@@ -42845,6 +44091,65 @@
     "title": "RunParams",
     "type": "object"
    },
+   "RunPlan": {
+    "properties": {
+     "blocked": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Blocked",
+      "type": "array"
+     },
+     "cost_limit_usd": {
+      "title": "Cost Limit Usd",
+      "type": "number"
+     },
+     "cost_per_company_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Per Company Usd"
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "scopes": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ScopePlan"
+      },
+      "propertyNames": {
+       "enum": [
+        "new",
+        "all",
+        "failed"
+       ]
+      },
+      "title": "Scopes",
+      "type": "object"
+     }
+    },
+    "required": [
+     "blocked",
+     "schema_ref",
+     "cost_limit_usd",
+     "cost_per_company_usd",
+     "scopes"
+    ],
+    "title": "RunPlan",
+    "type": "object"
+   },
    "RunProgress": {
     "properties": {
      "companies": {
@@ -43221,6 +44526,50 @@
      "total_fields"
     ],
     "title": "RunStageProgress",
+    "type": "object"
+   },
+   "RunStart": {
+    "additionalProperties": false,
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "company_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Ids"
+     },
+     "scope": {
+      "enum": [
+       "new",
+       "all",
+       "failed"
+      ],
+      "title": "Scope",
+      "type": "string"
+     }
+    },
+    "required": [
+     "scope"
+    ],
+    "title": "RunStart",
     "type": "object"
    },
    "RunStarted": {
@@ -44010,6 +45359,42 @@
     "title": "SchemaChoice",
     "type": "object"
    },
+   "SchemaComparison": {
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/FieldDifference"
+      },
+      "title": "Fields",
+      "type": "array"
+     },
+     "newest_version": {
+      "title": "Newest Version",
+      "type": "integer"
+     },
+     "same": {
+      "title": "Same",
+      "type": "integer"
+     },
+     "source_schema_id": {
+      "title": "Source Schema Id",
+      "type": "string"
+     },
+     "taken_version": {
+      "title": "Taken Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "source_schema_id",
+     "taken_version",
+     "newest_version",
+     "same",
+     "fields"
+    ],
+    "title": "SchemaComparison",
+    "type": "object"
+   },
    "SchemaDraftField": {
     "properties": {
      "data_type": {
@@ -44429,6 +45814,39 @@
      "required"
     ],
     "title": "ScopeField",
+    "type": "object"
+   },
+   "ScopePlan": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/PlanCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "documents": {
+      "title": "Documents",
+      "type": "integer"
+     },
+     "expected_cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expected Cost Usd"
+     }
+    },
+    "required": [
+     "companies",
+     "documents",
+     "expected_cost_usd"
+    ],
+    "title": "ScopePlan",
     "type": "object"
    },
    "ScorePart": {
@@ -45351,6 +46769,29 @@
     "title": "SelectedElsewhere",
     "type": "object"
    },
+   "SelectedProgramme": {
+    "properties": {
+     "covered": {
+      "title": "Covered",
+      "type": "boolean"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "programme_id": {
+      "title": "Programme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "programme_id",
+     "label",
+     "covered"
+    ],
+    "title": "SelectedProgramme",
+    "type": "object"
+   },
    "Selection": {
     "properties": {
      "confirmed_at": {
@@ -45638,6 +47079,116 @@
      "years"
     ],
     "title": "SeriesRule",
+    "type": "object"
+   },
+   "SetObjective": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "objective_id"
+    ],
+    "title": "SetObjective",
+    "type": "object"
+   },
+   "SetupPatch": {
+    "additionalProperties": false,
+    "description": "`PUT /api/argus/projects/{id}/setup`: only the given keys change. `themes_taken` and `reports_accepted` have their own routes.",
+    "properties": {
+     "auto_run": {
+      "default": false,
+      "description": "The worker reads new reports by itself; off by default, because a run costs money.",
+      "title": "Auto Run",
+      "type": "boolean"
+     },
+     "bonds": {
+      "description": "Security ids; their issuers join the project's companies.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Bonds",
+      "type": "array"
+     },
+     "evidence_months": {
+      "default": 12,
+      "maximum": 60.0,
+      "minimum": 1.0,
+      "title": "Evidence Months",
+      "type": "integer"
+     },
+     "prior_years": {
+      "default": 2,
+      "maximum": 4.0,
+      "minimum": 1.0,
+      "title": "Prior Years",
+      "type": "integer"
+     },
+     "report_due_months": {
+      "default": 9,
+      "maximum": 24.0,
+      "minimum": 1.0,
+      "title": "Report Due Months",
+      "type": "integer"
+     },
+     "revenue_share_field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue Share Field"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/arp__domains__argus__projects__model__Source"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "title": "SetupPatch",
+    "type": "object"
+   },
+   "SetupPreview": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "duplicates": {
+      "title": "Duplicates",
+      "type": "integer"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceCount"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "without_report": {
+      "title": "Without Report",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "companies",
+     "duplicates",
+     "without_report",
+     "sources"
+    ],
+    "title": "SetupPreview",
     "type": "object"
    },
    "ShareOut": {
@@ -45981,58 +47532,6 @@
     "title": "SmartSearchRequest",
     "type": "object"
    },
-   "Source": {
-    "additionalProperties": false,
-    "properties": {
-     "doc_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Doc Id"
-     },
-     "page": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Page"
-     },
-     "quote": {
-      "title": "Quote",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Url"
-     }
-    },
-    "required": [
-     "title",
-     "quote"
-    ],
-    "title": "Source",
-    "type": "object"
-   },
    "SourceAsk": {
     "properties": {
      "question": {
@@ -46144,6 +47643,24 @@
     "title": "SourceCitation",
     "type": "object"
    },
+   "SourceCount": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "companies"
+    ],
+    "title": "SourceCount",
+    "type": "object"
+   },
    "SourceCreate": {
     "properties": {
      "category": {
@@ -46243,6 +47760,23 @@
     ],
     "title": "SourceKind",
     "type": "string"
+   },
+   "SourceList": {
+    "additionalProperties": false,
+    "properties": {
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/arp__domains__argus__projects__model__Source"
+      },
+      "title": "Sources",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sources"
+    ],
+    "title": "SourceList",
+    "type": "object"
    },
    "SourceRef": {
     "description": "Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document).",
@@ -46844,6 +48378,19 @@
     "title": "StartedEngagement",
     "type": "object"
    },
+   "StartedRun": {
+    "properties": {
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "run_id"
+    ],
+    "title": "StartedRun",
+    "type": "object"
+   },
    "Stats": {
     "properties": {
      "rows": {
@@ -47415,6 +48962,228 @@
     "title": "StewardshipCohortResult",
     "type": "object"
    },
+   "StewardshipContact": {
+    "properties": {
+     "answered": {
+      "title": "Answered",
+      "type": "boolean"
+     },
+     "contact_id": {
+      "title": "Contact Id",
+      "type": "string"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File"
+     },
+     "kind": {
+      "enum": [
+       "call",
+       "meeting",
+       "letter",
+       "email",
+       "shareholder_meeting",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "logged_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Logged By"
+     },
+     "minutes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minutes"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "objective_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective Id"
+     },
+     "our_side": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Side"
+     },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/DiscussedPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "sent_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Text"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "step_after": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step After"
+     },
+     "step_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step Before"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "with_whom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Whom"
+     }
+    },
+    "required": [
+     "contact_id",
+     "engagement_id",
+     "objective_id",
+     "theme",
+     "simulated",
+     "date",
+     "kind",
+     "title",
+     "summary",
+     "with_whom",
+     "our_side",
+     "place",
+     "minutes",
+     "answered",
+     "notes",
+     "points",
+     "sent_text",
+     "step_before",
+     "step_after",
+     "logged_by",
+     "file"
+    ],
+    "title": "StewardshipContact",
+    "type": "object"
+   },
    "StewardshipContent": {
     "properties": {
      "engagements": {
@@ -47437,6 +49206,142 @@
      "votes"
     ],
     "title": "StewardshipContent",
+    "type": "object"
+   },
+   "StewardshipEngagement": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextStep"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "objectives": {
+      "items": {
+       "$ref": "#/components/schemas/ActiveObjective"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "open": {
+      "title": "Open",
+      "type": "boolean"
+     },
+     "promises": {
+      "items": {
+       "$ref": "#/components/schemas/OpenPromise"
+      },
+      "title": "Promises",
+      "type": "array"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "step": {
+      "title": "Step",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/EngagementStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_id",
+     "theme",
+     "open",
+     "simulated",
+     "lead",
+     "reason",
+     "started_at",
+     "step",
+     "steps",
+     "next_step",
+     "objectives",
+     "promises"
+    ],
+    "title": "StewardshipEngagement",
+    "type": "object"
+   },
+   "StoredDocument": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "doc_id": {
+      "title": "Doc Id",
+      "type": "string"
+     },
+     "doc_type": {
+      "$ref": "#/components/schemas/DocType"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "doc_id",
+     "company_id",
+     "doc_type",
+     "title"
+    ],
+    "title": "StoredDocument",
     "type": "object"
    },
    "Storyline": {
@@ -47932,6 +49837,28 @@
      "dataset_id"
     ],
     "title": "TableSpec",
+    "type": "object"
+   },
+   "TakeChanges": {
+    "additionalProperties": false,
+    "properties": {
+     "source_field_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Source Field Ids",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source_field_ids"
+    ],
+    "title": "TakeChanges",
     "type": "object"
    },
    "TalkingPointsRequest": {
@@ -49008,7 +50935,7 @@
      },
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -49321,6 +51248,43 @@
      "path"
     ],
     "title": "ThemePathway",
+    "type": "object"
+   },
+   "ThemeRating": {
+    "description": "One company's rating in a theme, as Theme Lab sent it; a later run there does not change it.",
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "rated_at": {
+      "title": "Rated At",
+      "type": "string"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The passage behind the rating: quote, title, page, url.",
+      "title": "Source"
+     }
+    },
+    "required": [
+     "company_id",
+     "rating",
+     "rated_at"
+    ],
+    "title": "ThemeRating",
     "type": "object"
    },
    "ThemeResults": {
@@ -50481,7 +52445,7 @@
      },
      "sources": {
       "items": {
-       "$ref": "#/components/schemas/Source"
+       "$ref": "#/components/schemas/arp__domains__rd_lab__theme_graph_models__Source"
       },
       "title": "Sources",
       "type": "array"
@@ -57685,6 +59649,59 @@
     "title": "NewProject",
     "type": "object"
    },
+   "arp__domains__argus__projects__model__Source": {
+    "additionalProperties": false,
+    "description": "Where companies of a project come from (spec argus-project-screens, decision 1).",
+    "properties": {
+     "company_ids": {
+      "description": "Registry company ids; empty for a `list`, whose companies are looked up.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Company Ids",
+      "type": "array"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`list`: its id in `/api/argus/company-lists`; `theme`: `<taxonomy_id>:<version>`.",
+      "title": "Id"
+     },
+     "kind": {
+      "enum": [
+       "list",
+       "theme",
+       "companies"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "label": {
+      "default": "",
+      "title": "Label",
+      "type": "string"
+     },
+     "ratings": {
+      "description": "`theme` only.",
+      "items": {
+       "$ref": "#/components/schemas/ThemeRating"
+      },
+      "title": "Ratings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "Source",
+    "type": "object"
+   },
    "arp__domains__rd_lab__drivers__TrendPoint": {
     "properties": {
      "mention_count": {
@@ -57706,6 +59723,58 @@
      "share"
     ],
     "title": "TrendPoint",
+    "type": "object"
+   },
+   "arp__domains__rd_lab__theme_graph_models__Source": {
+    "additionalProperties": false,
+    "properties": {
+     "doc_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doc Id"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "title": "Quote",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "title",
+     "quote"
+    ],
+    "title": "Source",
     "type": "object"
    },
    "arp__schemas__portfolio__TrendPoint": {
@@ -60757,6 +62826,247 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/datasets": {
+   "get": {
+    "operationId": "list_datasets_api_argus_projects__project_id__datasets_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DatasetList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Datasets",
+    "tags": [
+     "argus"
+    ]
+   },
+   "post": {
+    "description": "Freezes the project's settled values of one year as its next dataset version.",
+    "operationId": "create_dataset_api_argus_projects__project_id__datasets_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DatasetRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dataset"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Dataset",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/datasets/{version}": {
+   "get": {
+    "operationId": "get_dataset_api_argus_projects__project_id__datasets__version__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Dataset"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dataset",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/datasets/{version}.csv": {
+   "get": {
+    "operationId": "get_dataset_csv_api_argus_projects__project_id__datasets__version__csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Dataset Csv",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/documents": {
+   "post": {
+    "description": "Stores a report of one of the project's companies and registers it, so the next run plan counts it.",
+    "operationId": "upload_project_document_api_argus_projects__project_id__documents_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_project_document_api_argus_projects__project_id__documents_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoredDocument"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upload Project Document",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/flows": {
    "post": {
     "description": "An Argus flow prefilled from the project: its companies, schema (the main one, or an add-on's), settings and\ndocument kinds.",
@@ -60812,6 +63122,77 @@
      }
     },
     "summary": "Create Project Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/matrix": {
+   "get": {
+    "description": "The project's values of its newest years, a cell per company, field and year.",
+    "operationId": "get_matrix_api_argus_projects__project_id__matrix_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "years",
+      "required": false,
+      "schema": {
+       "default": 3,
+       "maximum": 5,
+       "minimum": 1,
+       "title": "Years",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "addon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Addon"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectMatrix"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Matrix",
     "tags": [
      "argus"
     ]
@@ -61070,6 +63451,117 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/run-plan": {
+   "get": {
+    "description": "What a run would read and cost, by scope, and what still stands in its way.",
+    "operationId": "get_run_plan_api_argus_projects__project_id__run_plan_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "addon",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Addon"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunPlan"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run Plan",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/runs": {
+   "post": {
+    "operationId": "start_project_run_api_argus_projects__project_id__runs_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunStart"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartedRun"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Project Run",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/schema": {
    "post": {
     "description": "Copies a released schema version into the project as its own schema.",
@@ -61123,6 +63615,49 @@
     ]
    }
   },
+  "/api/argus/projects/{project_id}/schema/compare": {
+   "get": {
+    "description": "The project's schema against the newest released version of the one it was copied from.",
+    "operationId": "compare_schema_api_argus_projects__project_id__schema_compare_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SchemaComparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare Schema",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}/schema/rules": {
    "put": {
     "description": "The next released version of the project's own schema with these rule changes.",
@@ -61171,6 +63706,218 @@
      }
     },
     "summary": "Save Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/schema/take": {
+   "post": {
+    "description": "The project's schema with the chosen changes of its source, as the next released version.",
+    "operationId": "take_schema_changes_api_argus_projects__project_id__schema_take_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TakeChanges"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take Schema Changes",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/setup": {
+   "put": {
+    "description": "Changes the given keys of the project's setup; the companies of its sources become its companies.",
+    "operationId": "save_setup_api_argus_projects__project_id__setup_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetupPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Setup",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/setup/preview": {
+   "post": {
+    "description": "How many companies these sources would bring; nothing is stored.",
+    "operationId": "preview_setup_api_argus_projects__project_id__setup_preview_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SourceList"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SetupPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Setup",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/setup/resolve": {
+   "post": {
+    "description": "The registered companies a CSV or text file names; nothing is stored.",
+    "operationId": "resolve_company_file_api_argus_projects__project_id__setup_resolve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResolvedCompanies"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Resolve Company File",
     "tags": [
      "argus"
     ]
@@ -67315,6 +70062,58 @@
     ]
    }
   },
+  "/api/engagement/companies/{ref}/contacts": {
+   "post": {
+    "operationId": "log_contact_api_engagement_companies__ref__contacts_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ContactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoggedContact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Log Contact",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/companies/{ref}/issues": {
    "post": {
     "description": "Starts an engagement with a registry company (any ref the ledger takes) from its company page.",
@@ -67363,6 +70162,59 @@
      }
     },
     "summary": "Start Engagement",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/companies/{ref}/objectives": {
+   "post": {
+    "description": "Adds an objective to the engagement on its theme; without one it starts the engagement.",
+    "operationId": "set_objective_api_engagement_companies__ref__objectives_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ObjectiveIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SetObjective"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Objective",
     "tags": [
      "engagement"
     ]
@@ -70183,7 +73035,7 @@
   },
   "/api/extraction/schemas/{schema_id}/versions/{version}/check-report": {
    "get": {
-    "description": "The latest trial of the version: its state, and once it is done the counts per field next to the baseline's.",
+    "description": "The latest trial of the version: its state, and once it is done the counts per field.",
     "operationId": "get_check_report_api_extraction_schemas__schema_id__versions__version__check_report_get",
     "parameters": [
      {
@@ -70428,7 +73280,7 @@
   },
   "/api/extraction/schemas/{schema_id}/versions/{version}/trials": {
    "post": {
-    "description": "A trial run of the version on these companies and, when an older version is released, of that baseline too.",
+    "description": "A trial run of the version on these companies.",
     "operationId": "start_trial_api_extraction_schemas__schema_id__versions__version__trials_post",
     "parameters": [
      {
@@ -70492,7 +73344,7 @@
   },
   "/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop": {
    "post": {
-    "description": "Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays.",
+    "description": "Ends the run of the version's latest trial now, without waiting for the readings in flight; what is read stays.",
     "operationId": "stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post",
     "parameters": [
      {
@@ -80866,6 +83718,48 @@
      }
     },
     "summary": "Get Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuers/{company_uuid}/stewardship": {
+   "get": {
+    "operationId": "get_company_stewardship_api_stewardship_issuers__company_uuid__stewardship_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyStewardship"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Stewardship",
     "tags": [
      "stewardship"
     ]

@@ -40,6 +40,7 @@ from arp.api.routers import (
     companies,
     company_gaps,
     company_ledger,
+    company_stewardship,
     design_studio,
     design_studio_analytics,
     design_studio_send,
@@ -239,6 +240,7 @@ app.include_router(bom.router, dependencies=[Depends(authorize)])
 app.include_router(overlap.router, dependencies=[Depends(authorize)])
 app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
+app.include_router(company_stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])

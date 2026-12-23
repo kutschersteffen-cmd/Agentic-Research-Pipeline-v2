@@ -578,6 +578,7 @@ class ProjectModel(Base):
         JSONB, server_default=sql_text("""'{"sample_pct": 0, "always_review_fields": []}'::jsonb""")
     )
     addons: Mapped[list] = mapped_column(JSONB, server_default=sql_text("'[]'::jsonb"))
+    setup: Mapped[dict] = mapped_column(JSONB, server_default=sql_text("'{}'::jsonb"))
     rev: Mapped[int] = mapped_column(Integer, server_default=sql_text("1"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_by: Mapped[str | None] = mapped_column(Text, nullable=True)

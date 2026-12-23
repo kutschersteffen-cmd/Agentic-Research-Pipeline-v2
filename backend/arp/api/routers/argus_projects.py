@@ -4,25 +4,32 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from anyio import from_thread
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import Response
 
 from arp.api.auth import Principal, current_user, require_role
-from arp.api.deps import get_flow_store, get_run_store, settings_dep
+from arp.api.deps import get_document_content_store, get_flow_store, get_run_store, settings_dep
+from arp.api.routers.documents import upload_document
+from arp.api.routers.extraction import start_extraction
 from arp.argus.flows import ArgusFlow, FlowSettings, FlowStore, SchemaChoice
 from arp.argus.profiles import ProfileStore
+from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.companies import register_refs
-from arp.domains.argus.projects import addons, calibration, readiness, rules, store
+from arp.domains.argus.projects import addons, calibration, datasets, readiness, rules, runs, schema_compare, setup, store
 from arp.domains.argus.projects import results as project_results
-from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.documents import StoredDocument, register_upload
+from arp.domains.argus.projects.model import Name, NewProject, Project, ProjectPatch, ReviewRules, SetupPatch
 from arp.domains.argus.projects.schema_copy import copy_schema
-from arp.schemas.common import CompanyRef
+from arp.schemas.common import CompanyRef, DocType
 from arp.schemas.datapoints import SchemaRef
+from arp.storage.document_store import DocumentContentStore
 
 router = APIRouter(prefix="/api/argus/projects", tags=["argus"])
 
@@ -63,6 +70,76 @@ async def patch_project(
     project_id: str, patch: ProjectPatch, principal: Principal = Depends(require_role("analyst")),
 ) -> Project:
     return await asyncio.to_thread(lambda: store.update_project(project_id, principal.user_id, patch=patch))
+
+
+@router.put("/{project_id}/setup")
+async def save_setup(project_id: str, patch: SetupPatch, principal: Principal = Depends(require_role("analyst"))) -> Project:
+    """Changes the given keys of the project's setup; the companies of its sources become its companies."""
+    return await asyncio.to_thread(setup.save_setup, project_id, patch, principal.user_id)
+
+
+@router.post("/{project_id}/setup/preview", dependencies=[Depends(require_role("analyst"))])
+async def preview_setup(project_id: str, body: setup.SourceList) -> setup.SetupPreview:
+    """How many companies these sources would bring; nothing is stored."""
+    return await asyncio.to_thread(setup.preview, project_id, body.sources)
+
+
+@router.post("/{project_id}/setup/resolve", dependencies=[Depends(require_role("analyst"))])
+async def resolve_company_file(
+    project_id: str, file: UploadFile = File(...), settings: Settings = Depends(settings_dep),
+) -> setup.ResolvedCompanies:
+    """The registered companies a CSV or text file names; nothing is stored."""
+    data = await file.read(settings.max_upload_bytes + 1)
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    return await asyncio.to_thread(setup.resolve_file, project_id, file.filename or "", data)
+
+
+@router.post("/{project_id}/documents", status_code=201)
+async def upload_project_document(
+    project_id: str, company_id: str = Form(...), doc_type: DocType = Form(...), file: UploadFile = File(...),
+    settings: Settings = Depends(settings_dep), content: DocumentContentStore = Depends(get_document_content_store),
+    _: Principal = Depends(require_role("analyst")),
+) -> StoredDocument:
+    """Stores a report of one of the project's companies and registers it, so the next run plan counts it."""
+    project = await asyncio.to_thread(store.get_project, project_id)
+    if company_id not in project.universe:
+        raise store.Invalid("Not in the project's companies.")
+    stored = await upload_document(company_id, doc_type, file, settings)
+    return await asyncio.to_thread(register_upload, company_id, doc_type, Path(stored["path"]), content)
+
+
+@router.get("/{project_id}/run-plan", dependencies=[Depends(current_user)])
+async def get_run_plan(
+    project_id: str, addon: str | None = None, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+) -> runs.RunPlan:
+    """What a run would read and cost, by scope, and what still stands in its way."""
+    return await asyncio.to_thread(lambda: runs.run_plan(store.get_project(project_id), addon or None, settings, run_store))
+
+
+@router.post("/{project_id}/runs", status_code=201)
+def start_project_run(  # not async: the start holds a database lock while it waits for `start_extraction`
+    project_id: str, body: runs.RunStart, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+    principal: Principal = Depends(require_role("analyst")),
+) -> runs.StartedRun:
+    async def start(req: StartRequest) -> dict:
+        return await start_extraction(req, settings=settings, run_store=run_store, principal=principal)
+
+    return runs.start_run(project_id, body, settings, run_store, lambda req: from_thread.run(start, req)["run_id"])
+
+
+@router.get("/{project_id}/schema/compare", dependencies=[Depends(current_user)])
+async def compare_schema(project_id: str) -> schema_compare.SchemaComparison:
+    """The project's schema against the newest released version of the one it was copied from."""
+    return await asyncio.to_thread(lambda: schema_compare.compare(store.get_project(project_id)))
+
+
+@router.post("/{project_id}/schema/take")
+async def take_schema_changes(
+    project_id: str, body: schema_compare.TakeChanges, principal: Principal = Depends(require_role("analyst")),
+) -> Project:
+    """The project's schema with the chosen changes of its source, as the next released version."""
+    return await asyncio.to_thread(schema_compare.take, project_id, body, principal.user_id)
 
 
 @router.post("/{project_id}/schema")
@@ -122,6 +199,41 @@ async def get_results_csv(
     text = await asyncio.to_thread(lambda: project_results.results_csv(store.get_project(project_id), run_store, flows, addon or None, sector or None))
     name = f"{project_id}-{addon + '-' if addon else ''}results.csv"  # an empty `addon` means the main schema
     return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/{project_id}/matrix", dependencies=[Depends(current_user)])
+async def get_matrix(
+    project_id: str, years: int = Query(3, ge=1, le=5), addon: str | None = None, run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store),
+) -> project_results.ProjectMatrix:
+    """The project's values of its newest years, a cell per company, field and year."""
+    return await asyncio.to_thread(lambda: project_results.matrix(store.get_project(project_id), run_store, flows, years, addon or None))
+
+
+@router.post("/{project_id}/datasets", status_code=201)
+async def create_dataset(
+    project_id: str, body: datasets.DatasetRequest, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
+    flows: FlowStore = Depends(get_flow_store), principal: Principal = Depends(require_role("analyst")),
+) -> datasets.Dataset:
+    """Freezes the project's settled values of one year as its next dataset version."""
+    return await asyncio.to_thread(lambda: datasets.create_dataset(store.get_project(project_id), body, principal.name, settings, run_store, flows))
+
+
+@router.get("/{project_id}/datasets", dependencies=[Depends(current_user)])
+async def list_datasets(project_id: str, settings: Settings = Depends(settings_dep)) -> datasets.DatasetList:
+    return await asyncio.to_thread(lambda: datasets.list_datasets(store.get_project(project_id).project_id, settings))
+
+
+@router.get("/{project_id}/datasets/{version}.csv", dependencies=[Depends(current_user)], response_class=Response)
+async def get_dataset_csv(project_id: str, version: int, settings: Settings = Depends(settings_dep)) -> Response:
+    text = await asyncio.to_thread(lambda: datasets.dataset_csv(datasets.get_dataset(project_id, version, settings)))
+    name = f"{project_id}-dataset-{version}.csv"
+    return Response(text, media_type="text/csv; charset=utf-8", headers={"content-disposition": f'attachment; filename="{name}"'})
+
+
+@router.get("/{project_id}/datasets/{version}", dependencies=[Depends(current_user)])
+async def get_dataset(project_id: str, version: int, settings: Settings = Depends(settings_dep)) -> datasets.Dataset:
+    return await asyncio.to_thread(datasets.get_dataset, project_id, version, settings)
 
 
 @router.post("/{project_id}/addons")

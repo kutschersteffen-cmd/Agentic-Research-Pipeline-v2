@@ -12,13 +12,14 @@ import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
 import { ExportFactSheet } from "./ExportFactSheet";
 import { ExtractMissing, type GapId } from "./ExtractMissing";
+import { LogContact } from "./LogContact";
 import { StartEngagement } from "./StartEngagement";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
 import { filingText, webUrl } from "./ledgerFormat";
 
-/** What a page asks the context panel's `Source` tab to show. */
-export type OpenSource = (source: { title: string; detail?: string; node: (close: () => void) => ReactNode }) => void;
+/** What a page asks the context panel to show: in the `Source` tab, or in a tab named `pane`. */
+export type OpenSource = (source: { title: string; detail?: string; pane?: string; node: (close: () => void) => ReactNode }) => void;
 
 /** The company's latest filing in the panel: the stored file when there is one, else the link the filing came from. */
 function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () => void }) {
@@ -39,8 +40,10 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
-type Action = "engage" | "extract" | "export";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["export", "Export fact sheet", "File"]];
+type Action = "engage" | "log" | "extract" | "export";
+const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["log", "Log contact", "Contact"], ["extract", "Extract missing values", "Values"], ["export", "Export fact sheet", "File"]];
+/** The middle button belongs to the tab: contacts on Stewardship, missing values on the others. */
+const isOn = (action: Action, tab: CompanyTab) => action !== (tab === "stewardship" ? "extract" : "log");
 
 /** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
@@ -52,27 +55,30 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   const [source, setSource] = useState<Parameters<OpenSource>[0] | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   const [onlyGap, setOnlyGap] = useState<GapId>(); // the one value a link asked to extract
-  const [started, setStarted] = useState<string>(); // the engagement started here, open on the Stewardship tab
   const showSource = useShowSource();
   const showPanel = useShowPanel();
   const me = useMe();
-  const openSource = useCallback<OpenSource>((s) => { setAction(null); setSource(s); showSource(); }, [showSource]);
+  const openSource = useCallback<OpenSource>((s) => { setAction(null); setSource(s); if (s.pane) showPanel(); else showSource(); }, [showPanel, showSource]);
   const openAction = (a: Action, gap?: GapId) => { setSource(null); setAction(a); setOnlyGap(gap); showPanel(); };
   const [companyId, name] = [head?.id, head?.name];
   const selection = useMemo<PanelSelection | null>(() => {
     if (action && companyId && name) {
       const done = () => setAction(null);
-      const onStarted = (id: string) => { setStarted(id); done(); window.location.hash = `#/companies/${encodeURIComponent(companyRef)}/stewardship`; };
+      const onStarted = () => { done(); window.location.hash = `#/companies/${encodeURIComponent(companyRef)}/stewardship`; };
       const [, title, pane] = ACTIONS.find(([id]) => id === action)!;
       const content = {
         engage: <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} />,
+        log: <LogContact companyRef={companyRef} companyId={companyId} onClose={done} />,
         extract: <ExtractMissing key={onlyGap} companyId={companyId} only={onlyGap} onCancel={done} />,
         export: <ExportFactSheet companyId={companyId} name={name} onCancel={done} />,
       }[action];
       return { title, detail: name, clearOnEscape: done, panes: [{ id: action, label: pane, content }], tabs: {} };
     }
     const close = () => setSource(null);
-    return source && { title: source.title, detail: source.detail, clearOnEscape: close, tabs: { source: source.node(close) } };
+    if (!source) return null;
+    const { title, detail, pane, node } = source;
+    const content = node(close);
+    return { title, detail, clearOnEscape: close, ...(pane ? { panes: [{ id: pane, label: pane, content }], tabs: {} } : { tabs: { source: content } }) };
   }, [action, companyId, companyRef, name, onlyGap, source]);
   useContextSelection(selection);
   useEffect(() => { setSource(null); setAction(null); }, [tab]);
@@ -101,7 +107,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         {mayAct && (
           <div className="scr-actions">
-            {ACTIONS.map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
           </div>
         )}
       </div>
@@ -113,7 +119,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} />}
       {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
-      {tab === "stewardship" && <CompanyStewardship companyId={head.id} opened={started} />}
+      {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} openSource={openSource} />}
     </div>
   );
 }

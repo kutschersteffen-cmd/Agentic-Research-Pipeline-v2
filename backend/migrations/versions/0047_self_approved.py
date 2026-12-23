@@ -9,8 +9,8 @@ Idempotent. Imports nothing from `arp`.
 The downgrade puts the old constraints (NOT VALID) and views back and drops the columns. Rows somebody approved alone
 stay, but cannot be edited until the next upgrade marks them again.
 
-Revision ID: 0045_self_approved
-Revises: 0044_drop_vds_tables
+Revision ID: 0047_self_approved
+Revises: 0046_argus_project_setup
 Create Date: 2026-12-23
 """
 
@@ -22,8 +22,8 @@ from types import ModuleType
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0045_self_approved"
-down_revision: str | Sequence[str] | None = "0044_drop_vds_tables"
+revision: str = "0047_self_approved"
+down_revision: str | Sequence[str] | None = "0046_argus_project_setup"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

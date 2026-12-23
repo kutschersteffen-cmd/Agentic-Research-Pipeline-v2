@@ -1,120 +1,111 @@
-import type { ReactNode } from "react";
-import { Fold } from "../../../components/workbench/Fold";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
-import type { S } from "../../../types";
-import { useStewardship } from "./companyQueries";
-import {
-  dateText, engagementRows, isUpcoming, lastActivity, lastMeeting, meetingName, meetingSentence, sourceNote, voteSummary, type EngagementRow, type Meeting, type MeetingItem,
-} from "./companyStewardship";
+import { dayMonth } from "../../../lib/issuer360";
+import type { OpenSource } from "./CompanyPage";
+import { useHolders, useStewardshipPage } from "./companyQueries";
+import { dateText, lastMeeting, meetingSentence, type Meeting } from "./companyStewardship";
+import { Interactions } from "./Interactions";
+import { weightText } from "./ledgerFormat";
+import { LogContact } from "./LogContact";
+import { SetObjective } from "./SetObjective";
+import { ShareholderMeetings } from "./ShareholderMeetings";
+import { StewardshipObjectives } from "./StewardshipObjectives";
+import { kindText, lastContact, people, since2024, themeColors, type Contact, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
+import { ThemeTimeline } from "./ThemeTimeline";
 import "./companyStewardship.css";
 
-/** `high_risk` as `High risk`. */
-const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
+type Holder = ReturnType<typeof useHolders>["holders"][number];
 
-const voteText = (i: MeetingItem) => i.vote?.toLowerCase().replace(/_/g, " ") ?? "—";
-
-function Lines({ title, rows }: { title: string; rows: { key: string; text: ReactNode; end?: string | null }[] }) {
-  if (!rows.length) return null;
-  return <><h3>{title}</h3><ul className="wb-lines">{rows.map((r) => <li key={r.key}><span>{r.text}</span>{r.end && <span className="cs-end">{r.end}</span>}</li>)}</ul></>;
+function Programmes({ programmes }: { programmes: Page["programmes"] }) {
+  return (
+    <p className="st-programmes">
+      <b>Engagement Programme</b>
+      {programmes.length ? programmes.map((p) => <span key={p.programme_id} className="st-tag">{p.label}</span>) : <span className="muted">Not in a programme.</span>}
+    </p>
+  );
 }
 
-function Commitments({ rows }: { rows: S["WarRoomWatchdogCommitment"][] }) {
+function Facts({ contacts, meetings, holders }: { contacts: Contact[]; meetings: Meeting[]; holders: Holder[] | null }) {
+  const last = lastContact(contacts);
+  const meeting = lastMeeting(meetings);
+  const held = holders && {
+    label: "Held", value: holders.length ? `${holders.length} ${holders.length === 1 ? "portfolio" : "portfolios"}` : "Not held",
+    note: holders[0]?.weight_pct != null ? `largest weight ${weightText(holders[0].weight_pct)}` : undefined,
+  };
+  return (
+    <KeyFigures figures={[
+      { label: "Last contact", value: last ? dayMonth(last.date) : "None yet", note: last && kindText(last).toLowerCase() },
+      { label: "Contacts since 2024", value: String(contacts.filter((c) => since2024(c.date)).length) },
+      { label: "Last shareholder meeting", value: meeting ? dateText(meeting.meeting_date) : "None yet", note: meeting && meetingSentence(meeting) },
+      ...(held ? [held] : []),
+    ]} />
+  );
+}
+
+function People({ contacts }: { contacts: Contact[] }) {
+  const rows = people(contacts);
   if (!rows.length) return null;
   return (
-    <>
-      <h3>Commitments by the company</h3>
+    <section className="wb-section">
+      <h2>People</h2>
       <div className="scroll-box">
-        <table className="co-table">
-          <thead><tr><th scope="col">Commitment</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
-          <tbody>{rows.map((c) => <tr key={c.commitment_id}><td>{c.text}</td><td className="mono">{c.target_date ? dateText(c.target_date) : "—"}</td><td>{words(c.status)}</td></tr>)}</tbody>
+        <table className="co-table st-plain">
+          <thead><tr><th scope="col">With</th><th scope="col">Last contact</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.who}><td>{r.who}</td><td className="mono">{dateText(r.last)}</td></tr>)}</tbody>
         </table>
       </div>
-    </>
+    </section>
   );
 }
 
-function Engagement({ row, room, open }: { row: EngagementRow; room: S["WarRoom"]; open: boolean }) {
-  const own = <T extends { engagement_id: string }>(rows: T[]) => rows.filter((r) => r.engagement_id === row.engagement_id);
-  const state = [row.stage && `Stage: ${words(row.stage)}`, row.priority && `Priority: ${words(row.priority)}`].filter(Boolean).join(" · ");
+function Holding({ holders }: { holders: Holder[] }) {
+  if (!holders.length) return null;
   return (
-    <Fold title={words(row.status ?? "open")} summary={row.theme ?? "No theme"} end={row.started_at && `since ${dateText(row.started_at)}`} open={open}>
-      {row.reason && <p>{row.reason}</p>}
-      {state && <p className="muted">{state}</p>}
-      <Lines title="Activity" rows={row.activities.map((a) => ({ key: a.id, text: <><span className="cs-date">{dateText(a.date)}</span>{a.summary}</> }))} />
-      <Lines title="Objectives" rows={own(room.objectives).map((o) => ({ key: o.objective_id, text: o.description ?? "—", end: o.objective_status }))} />
-      <Commitments rows={own(room.watchdog.commitments)} />
-      <Lines title="Our influence (VOICE)" rows={own(room.voice_assessments).map((v) => ({ key: v.assessment_id, text: `Level ${v.influence_level}, ${dateText(v.assessment_date)}`, end: v.validation_status }))} />
-    </Fold>
-  );
-}
-
-function Items({ title, items, ours }: { title: string; items: MeetingItem[]; ours: boolean }) {
-  if (!items.length) return null;
-  return (
-    <>
-      <h3>{title} · {items.length}</h3>
+    <section className="wb-section">
+      <h2>Holding</h2>
       <div className="scroll-box">
-        <table className="co-table cs-items">
-          <thead><tr><th scope="col">Item</th><th scope="col">Resolution</th><th scope="col">Management</th><th scope="col">{ours ? "Our vote" : "Vote"}</th></tr></thead>
-          <tbody>
-            {items.map((i, n) => (
-              <tr key={n} title={i.rationale ?? undefined}>
-                <td className="mono">{i.item_number ?? "—"}</td>
-                <td>{i.description ?? "—"}{i.proponent?.toLowerCase() === "shareholder" && <span className="muted"> · shareholder proposal</span>}</td>
-                <td>{i.management_recommendation?.toLowerCase() ?? "—"}</td>
-                <td>{i.against_management ? <b>{voteText(i)}</b> : voteText(i)}</td>
-              </tr>
-            ))}
-          </tbody>
+        <table className="co-table st-plain">
+          <thead><tr><th scope="col">Portfolio</th><th scope="col">Weight</th></tr></thead>
+          <tbody>{holders.map((h) => <tr key={h.holder_id}><td>{h.name}</td><td className="mono">{weightText(h.weight_pct)}</td></tr>)}</tbody>
         </table>
       </div>
-    </>
+    </section>
   );
 }
 
-function MeetingFold({ meeting, open }: { meeting: Meeting; open: boolean }) {
-  const against = meeting.items.filter((i) => i.against_management);
-  const others = meeting.items.filter((i) => !i.against_management);
-  const ours = !sourceNote(meeting);
-  return (
-    <Fold title={dateText(meeting.meeting_date)} summary={meetingName(meeting) + sourceNote(meeting)} end={isUpcoming(meeting) ? "upcoming" : voteSummary(meeting)} open={open}>
-      {meeting.items.length === 0 && <p className="muted">No items stored.</p>}
-      <Items title={ours ? "We voted against management" : "Votes against management"} items={against} ours={ours} />
-      <Items title={against.length ? "Other items" : "All items"} items={others} ours={ours} />
-    </Fold>
-  );
-}
+type Props = { companyRef: string; companyId: string; mayAct: boolean; openSource: OpenSource };
 
-/** The Stewardship tab (spec company-page, slice 2): the last contact and the last meeting on top, one click opens an engagement or the single votes.
- * `opened` is the engagement just started here; it starts open, else the one with the newest activity does. */
-export function CompanyStewardship({ companyId, opened }: { companyId: string; opened?: string }) {
-  const { room, dialogue, meetings } = useStewardship(companyId);
-  const error = [room, dialogue, meetings].find((q) => q.isError)?.error;
+/** The Stewardship tab (spec company-stewardship-page): goals, contacts and votes of one company. */
+export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }: Props) {
+  const { page, meetings } = useStewardshipPage(companyId);
+  const holding = useHolders(companyRef);
+  const error = page.error ?? meetings.error;
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (!room.data || !dialogue.data || !meetings.data) return <p className="muted" role="status">Loading…</p>;
+  if (!page.data || !meetings.data || holding.isPending) return <p className="muted" role="status">Loading…</p>;
 
-  const engagements = engagementRows(room.data.engagements, dialogue.data);
-  const activity = lastActivity(engagements);
-  const held = lastMeeting(meetings.data);
-  const programmes = room.data.programmes.filter((p) => p.status !== "none").map((p) => `${p.label} (${p.status})`);
+  const { contacts, engagements, programmes } = page.data;
+  const holders = holding.readable ? holding.holders : null;
+  const colorOf = themeColors(page.data);
+  const onSetObjective = (line: ThemeWithoutObjective) => openSource({
+    title: "Set objective", detail: line.theme, pane: "Goal",
+    node: (close) => <SetObjective key={line.theme} companyId={companyId} line={line} onClose={close} />,
+  });
+  const onLogMeeting = () => openSource({
+    title: "Log questions and statement", pane: "Contact",
+    node: (close) => <LogContact companyRef={companyRef} companyId={companyId} kind="shareholder_meeting" date={lastMeeting(meetings.data)?.meeting_date?.slice(0, 10)} onClose={close} />,
+  });
   return (
     <div className="cs-page">
-      <KeyFigures figures={[
-        { label: "Last engagement activity", value: activity ? dateText(activity.date) : "None yet", note: activity?.summary },
-        { label: "Last shareholder meeting", value: held ? dateText(held.meeting_date) : "None yet", note: held && meetingSentence(held) },
-      ]} />
-      <section className="wb-section">
-        <h2>Engagements</h2>
-        {engagements.length === 0 && <p className="muted">None yet.</p>}
-        {engagements.map((row, i) => <Engagement key={row.engagement_id} row={row} room={room.data} open={opened ? row.engagement_id === opened : i === 0} />)}
-      </section>
-      <section className="wb-section cs-meetings">
-        <div className="wb-title"><h2>Shareholder meetings</h2><a href="#/proxybeacon">Open in Proxy Desk</a></div>
-        {meetings.data.length === 0 && <p className="muted">None yet.</p>}
-        {meetings.data.map((m) => <MeetingFold key={m.meeting_id} meeting={m} open={m === held} />)}
-      </section>
+      <Programmes programmes={programmes} />
+      <Facts contacts={contacts} meetings={meetings.data} holders={holders} />
+      <StewardshipObjectives page={page.data} colorOf={colorOf} onSetObjective={mayAct ? onSetObjective : undefined} />
+      <ThemeTimeline companyRef={companyRef} contacts={contacts} meetings={meetings.data} colorOf={colorOf} />
+      <div className="st-columns">
+        <Interactions companyRef={companyRef} contacts={contacts} colorOf={colorOf} />
+        <div><People contacts={contacts} /><Holding holders={holders ?? []} /></div>
+      </div>
+      <ShareholderMeetings meetings={meetings.data} openSource={openSource} onLog={mayAct ? onLogMeeting : undefined} />
       <p className="muted">
-        {programmes.length > 0 && <>Programmes: {programmes.join(", ")} · </>}<a href={`#/issuerWarRoom/${encodeURIComponent(companyId)}`}>Open in Issuer 360</a>
+        {[...engagements, ...contacts].some((row) => row.simulated) && <>Some entries are example data. </>}<a href={`#/issuerWarRoom/${encodeURIComponent(companyId)}`}>Open in Issuer 360</a>
       </p>
     </div>
   );

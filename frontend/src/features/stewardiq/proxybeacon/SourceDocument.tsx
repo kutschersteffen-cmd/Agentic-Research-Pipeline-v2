@@ -45,6 +45,7 @@ function Filing({ fact, onEnlarge }: { fact: MeetingFact; onEnlarge?: () => void
   const original = useQuery({ queryKey: reviewKeys.original(id, fact.fact_id), queryFn: () => reviewsApi.original(id, fact.fact_id), retry: false, staleTime: Infinity });
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState<{ at: number; of: number } | null>(null);
+  const [picturesMissing, setPicturesMissing] = useState(false);
   if (original.isPending) return <div className="pd-paper pd-state">Loading the filing…</div>;
   if (original.isError) {
     const missing = errorDetail(original.error).includes(NOT_STORED);
@@ -53,6 +54,7 @@ function Filing({ fact, onEnlarge }: { fact: MeetingFact; onEnlarge?: () => void
   const loaded = () => {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
+    setPicturesMissing(markMissingPictures(doc));
     fit(doc);
     toQuote(doc);
     const update = () => setPage(pageOf(doc));
@@ -71,8 +73,20 @@ function Filing({ fact, onEnlarge }: { fact: MeetingFact; onEnlarge?: () => void
       </div>
       {/* Same origin so that this page can scroll it to the quote; without `allow-scripts` nothing in the filing can run. */}
       <iframe ref={frame} className="pd-paper" title="Original filing" sandbox="allow-same-origin" srcDoc={original.data} onLoad={loaded} />
+      {picturesMissing && <p className="pd-note">Pictures are not stored. A grey box marks a missing one, for example a tick or a cross in a table.</p>}
     </>
   );
+}
+
+/** The pictures of a filing are not stored. Their alternative text ("[MISSING IMAGE: …]") would make a table of icons
+ *  several times wider than the page, and an empty cell would read as "no", so a small box stands for each. */
+function markMissingPictures(doc: Document): boolean {
+  const missing = doc.querySelectorAll<HTMLImageElement>("img:not([src])");
+  for (const picture of missing) {
+    picture.title = picture.alt;
+    picture.style.cssText = "display:inline-block;box-sizing:border-box;width:.8em;height:.8em;overflow:hidden;border:1px solid #888;background:#ddd;color:transparent;vertical-align:middle";
+  }
+  return missing.length > 0;
 }
 
 /** Lay the filing out as a page and scale it to the frame, so that its tables keep their shape in a narrow column. */

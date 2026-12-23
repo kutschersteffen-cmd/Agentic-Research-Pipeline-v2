@@ -210,7 +210,8 @@ def test_stewardship_tab(head_db):  # AC-103
         alpha = resolve(s, [("ISIN", "US0000000001")], name="Alpha Supply Inc", allow_create=True).company_id
         s.add(m.CompanyIdentifier(company_id=alpha, scheme="TICKER", value="AAA"))
         s.execute(text("INSERT INTO vote_meetings (meeting_id, source, company_uuid, meeting_date, meeting_type) "
-                       "VALUES ('M1', 't', :a, '2026-05-01', 'AGM'), ('M2', 't', NULL, '2026-06-01', 'AGM')"), {"a": alpha})
+                       "VALUES ('M1', 't', :a, '2026-05-01', 'AGM'), ('M2', 't', NULL, '2026-06-01', 'AGM'), "
+                       "('M3', 'npx_urth_demo', :a, '2026-05-01', 'AGM')"), {"a": alpha})
         s.execute(text("INSERT INTO vote_items (item_id, source, meeting_id) VALUES ('I1', 't', 'M1'), ('I2', 't', 'M1')"))
         s.execute(text("INSERT INTO stw_companies (company_id, source, name, company_uuid) VALUES ('w1', 't', 'Alpha', :a)"), {"a": alpha})
         s.execute(text("INSERT INTO stw_engagements (engagement_id, source, company_id, company_uuid, status) "
