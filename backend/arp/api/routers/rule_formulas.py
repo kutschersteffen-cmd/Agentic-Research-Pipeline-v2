@@ -1,5 +1,5 @@
-"""Trying a rule formula while it is written (spec rule-formulas): what it means, what it reads and what it says about examples.
-Nothing is stored and no model is called."""
+"""Writing a rule formula (spec rule-formulas): what a text means, what it reads and what it says about examples, and a formula for a
+sentence in plain words. Nothing is stored."""
 
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, require_role
+from arp.api.deps import get_llm_client
 from arp.core.rule_formula import MAX_CHARACTERS, FormulaError, Outcome, Reason, Tree, parse, write
+from arp.extraction.formula_draft import FormulaDraft, draft_formula
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.rules import FormulaRule
 
@@ -83,3 +85,14 @@ def check_formula(body: FormulaCheck, _: Principal = Depends(require_role("analy
         test=test, only_if=only_if, formula=write(test, fields), only_if_text=only_if and write(only_if, fields), sentence=rule.sentence(fields),
         reads=[FormulaReads(key=r.key, field_id=r.field_id, years_back=r.years_back, list=r.all_rows) for r in rule.reads()],
         results=[ExampleResult.model_validate(rule.try_example(e.values, fields), from_attributes=True) for e in examples])
+
+
+class FormulaDraftRequest(BaseModel):
+    schema_: DataPointSchema = Field(alias="schema")
+    text: str = Field(description="What must be true, in plain words; at most 1,000 characters.")
+
+
+@router.post("/draft", response_model=FormulaDraft)
+async def draft_formula_endpoint(body: FormulaDraftRequest, _: Principal = Depends(require_role("analyst"))) -> FormulaDraft:
+    """A formula a model wrote for a sentence. It is only a proposal: the person sees what it means before adding the rule."""
+    return await draft_formula(body.schema_, body.text, get_llm_client())

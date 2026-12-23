@@ -23042,6 +23042,56 @@
     "title": "FormulaChecked",
     "type": "object"
    },
+   "FormulaDraft": {
+    "description": "What the model answers.",
+    "properties": {
+     "formula": {
+      "title": "Formula",
+      "type": "string"
+     },
+     "only_if": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Only If"
+     },
+     "sectors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     }
+    },
+    "required": [
+     "formula"
+    ],
+    "title": "FormulaDraft",
+    "type": "object"
+   },
+   "FormulaDraftRequest": {
+    "properties": {
+     "schema": {
+      "$ref": "#/components/schemas/DataPointSchema"
+     },
+     "text": {
+      "description": "What must be true, in plain words; at most 1,000 characters.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "schema",
+     "text"
+    ],
+    "title": "FormulaDraftRequest",
+    "type": "object"
+   },
    "FormulaExample": {
     "additionalProperties": false,
     "properties": {
@@ -69567,6 +69617,48 @@
      }
     },
     "summary": "Check Formula",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/rules/formula/draft": {
+   "post": {
+    "description": "A formula a model wrote for a sentence. It is only a proposal: the person sees what it means before adding the rule.",
+    "operationId": "draft_formula_endpoint_api_extraction_rules_formula_draft_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FormulaDraftRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FormulaDraft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Formula Endpoint",
     "tags": [
      "extraction"
     ]
