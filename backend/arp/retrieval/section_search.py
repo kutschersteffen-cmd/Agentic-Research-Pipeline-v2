@@ -11,7 +11,7 @@ import math
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import Numeric, case, cast, func, literal, select
+from sqlalchemy import Numeric, Select, case, cast, func, literal, select
 from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.orm import Session
 
@@ -100,7 +100,8 @@ def _rarity_score(s: Session, where: list, clauses: list):
                 for c, n in zip(clauses, counts[1:], strict=True) if n), literal(0))
 
 
-def search_sections(req: SearchSectionsRequest) -> SearchSectionsResponse:
+def search_sections(req: SearchSectionsRequest, *, without_docs: Select | None = None) -> SearchSectionsResponse:
+    """`without_docs`: a select of the document ids to leave out (the Data Library's hidden documents)."""
     check_company_ids(req.company_ids or [])
     with transaction(get_settings().postgres_dsn) as s:
         unmapped: list[str] = []
@@ -114,6 +115,8 @@ def search_sections(req: SearchSectionsRequest) -> SearchSectionsResponse:
                 return SearchSectionsResponse(hits=[], unmapped_ids=unmapped, match="syntax" if words is None else "all")
         where = [Chunk.chunker_version == CHUNKER_VERSION, current_parser(Chunk),
                  ~Chunk.company_id.startswith(CHAT_ONLY_PREFIX, autoescape=True)]
+        if without_docs is not None:
+            where.append(Chunk.doc_id.not_in(without_docs))
         if company_filter is not None:
             where.append(Chunk.company_id.in_(company_filter))
         if req.doc_types:

@@ -3,14 +3,17 @@
 # ruff: noqa: F811 - the fixtures are imported
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
+from uuid import UUID
 
 import pytest
 from sqlalchemy import text
 
 from arp.api.auth import current_user
 from arp.api.main import app
+from arp.db.models import Company
 from arp.db.session import transaction
+from arp.domains.data_hub.changes import merge_companies
 from arp.domains.data_hub.states import released_values
 from arp.domains.data_hub.states.store import Refused
 from tests.data_hub_helpers import ALONE, ANALYST, Hub
@@ -53,7 +56,9 @@ def test_a_version_counts_from_its_release_until_going_back(client, settings, ru
     [load] = client.get(f"{HUB}/state").json()["new"]["loads"]
     assert (load["feed"], load["source_id"], load["as_of"], load["rows"]) == ("dataset", "esg", "2025-12-31", 1)
     assert values(client, company=approved) == []
-    release(client, settings)
+    released = release(client, settings)
+    today = f"{date.today():%-d %b %Y}"  # it has no holdings, so it is named after the day of its release
+    assert client.get(f"{HUB}/states/{released}").json()["name"] == f"State of {today}"
     [value] = values(client, company=approved)
     assert {k: value[k] for k in ("project_id", "version", "value", "unit", "year", "page", "quote", "run_id")} == {
         "project_id": "esg", "version": 1, "value": 10, "unit": "t", "year": 2025, "page": 4, "quote": "ten", "run_id": "extraction_1"}
@@ -67,6 +72,28 @@ def test_a_version_counts_from_its_release_until_going_back(client, settings, ru
     client.post(f"{HUB}/states/{second}/go-back", json={"reason": "No"})
     assert client.post(f"{HUB}/states/{second}/go-back/approve").status_code == 200
     assert [v["value"] for v in values(client, company=approved)] == [10]
+
+
+def test_released_values_follow_their_company_through_a_merge(client, settings, approved):
+    client.post(f"{ESG}/datasets", json={})
+    release(client, settings)
+    with transaction(settings.postgres_dsn) as s:
+        kept = Company(name="Kept")
+        s.add(kept)
+        s.flush()
+        kept_id, dropped_id = kept.id, UUID(values(client, company=approved)[0]["company_id"])
+        merge_companies(s, kept_id, dropped_id, ALONE)
+    assert [v["company_id"] for v in values(client, company=str(kept_id))] == [str(kept_id)]
+
+
+def test_the_inbox_names_a_dataset_that_waits(client, settings, approved, monkeypatch):
+    client.post(f"{ESG}/datasets", json={})
+    client.post(f"{HUB}/states/{client.get(f'{HUB}/state').json()['new']['state_id']}/send", json={})
+    [task] = [t for t in client.get("/api/inbox").json()["you"] if t["workspace"] == "Data Hub"]
+    assert task["title"] == "Release the new data state"
+    [part] = client.get("/api/inbox/task", params={"id": task["id"]}).json()["parts"]
+    shown = client.get("/api/inbox/part", params={"task": task["id"], "key": part["key"]}).json()
+    assert shown["sections"][0] == {"title": "What it brings", "lines": ["ESG, 31 Dec 2025, version 1"]}
 
 
 def test_a_refused_version_is_stored_and_can_be_taken_in_later(client, settings, approved, monkeypatch):

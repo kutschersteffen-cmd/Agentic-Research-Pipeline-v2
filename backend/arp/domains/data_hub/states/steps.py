@@ -23,7 +23,7 @@ from arp.domains.data_hub.states.store import (
     SENT,
     START,
     Invalid,
-    Load,
+    LoadHead,
     Person,
     Refused,
     State,
@@ -31,13 +31,15 @@ from arp.domains.data_hub.states.store import (
     collect_again,
     day,
     get_state,
-    loads_of,
+    heads_of,
     lock,
+    name_of,
+    newest_day,
     read_states,
     save_accepted_between,
     save_state,
+    start_writing,
     state_date,
-    state_name,
     state_with,
 )
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, enqueue, has_active_job
@@ -149,6 +151,7 @@ def apply_release(dsn: str, state_id: str, today: date) -> None:
             state = get_state(session, state_id)
             if state.status != "applying" or state.released_by is None:
                 return  # taken back or failed before the job started
+            start_writing(session)
             picture, points = _releasable(session, state)
             figures, counts = figures_of(picture, points), counts_of(picture.after, picture, after=True, accepted=len(points.accepted))
             change_id = write_state(session, picture, _principal(state.released_by), today)
@@ -169,6 +172,7 @@ def _put_in_use(session: Session, state: State) -> None:
         before.status, before.refused, before.refused_to = "earlier", None, None
         save_state(session, before)
     state.before = before.state_id if before else START
+    state.newest_day = newest_day(session)
     state.status, state.released_at, state.applying_since = "in_use", now_iso(), None
     save_state(session, state)
 
@@ -213,6 +217,7 @@ def approve_going_back(dsn: str, state_id: str, by: Principal) -> views.HubState
     with changing(dsn) as session:
         state = _asked_to_go_back(session, state_id)
         _refuse_own(state.going_back_by, by)
+        start_writing(session)
         try:
             undo(session, state.change_id, by, keep_inserted=KEPT)  # type: ignore[arg-type]
             in_the_way = None
@@ -229,7 +234,7 @@ def approve_going_back(dsn: str, state_id: str, by: Principal) -> views.HubState
 
 
 def _put_back_in_use(session: Session, state: State) -> None:
-    for load in loads_of(session, state.state_id):
+    for load in heads_of(session, state.state_id):
         _record_taken_back(session, load)
     if state.before and state.before != START:
         before = get_state(session, state.before)
@@ -238,7 +243,7 @@ def _put_back_in_use(session: Session, state: State) -> None:
     collect_again(session, state)
 
 
-def _record_taken_back(session: Session, load: Load) -> None:
+def _record_taken_back(session: Session, load: LoadHead) -> None:
     """So that today's check for an unchanged file does not skip the values when they are released again."""
     if kind := _RECORD_OF_FEED.get(load.feed):
         store = ReleaseStore(session.connection())  # type: ignore[arg-type]
@@ -300,7 +305,7 @@ def _releasable(session: Session, state: State) -> tuple[Picture, Points]:
 
 def _refuse_while_sent(session: Session) -> None:
     if sent := state_with(session, *SENT):
-        raise Refused(f"{state_name(loads_of(session, sent.state_id))} waits for release. Take it back first.")
+        raise Refused(f"{name_of(session, sent)} waits for release. Take it back first.")
 
 
 def _refuse_own(author: Person | None, by: Principal) -> None:
@@ -311,7 +316,8 @@ def _refuse_own(author: Person | None, by: Principal) -> None:
 def _name_before(session: Session, state: State) -> str:
     if state.before in (None, START):
         return "the data loaded before the first release"
-    as_of = state_date(loads_of(session, state.before))  # type: ignore[arg-type]
+    before = get_state(session, state.before)  # type: ignore[arg-type]
+    as_of = state_date(heads_of(session, before.state_id), before.newest_day)
     return day(as_of) if as_of else "the state before"
 
 

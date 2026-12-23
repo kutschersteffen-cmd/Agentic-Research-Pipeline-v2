@@ -26,7 +26,6 @@ import { WorkbenchShell } from "./components/workbench/WorkbenchShell";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
-import { computeStatusDots } from "./lib/workbenchGuidance";
 import { AgentList } from "./features/agent/AgentList";
 import { useInboxCount, useOpenValues } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
@@ -49,6 +48,7 @@ import {
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
+  EngagementCaseStudies,
   EngagementFigures,
   DeskStandards,
   DeskSettings,
@@ -63,7 +63,7 @@ import {
   DriverPage,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, ParsedDocuments, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -246,12 +246,12 @@ function App() {
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
   const { closeForRoute, openForRoute } = panel;
-  const wasAgent = useRef(false);
+  const hadPanel = useRef(false);
   useLayoutEffect(() => {
-    const agent = /^\/(agent|reports)(\/|$)/.test(location.pathname);
-    closeForRoute(agent && wasAgent.current);
-    if (agent && !wasAgent.current) openForRoute();
-    wasAgent.current = agent;
+    const withPanel = /^\/(agent|reports|library\/(document|value))(\/|$)/.test(location.pathname);
+    closeForRoute(withPanel && hadPanel.current);
+    if (withPanel && !hadPanel.current) openForRoute();
+    hadPanel.current = withPanel;
   }, [location.pathname, closeForRoute, openForRoute]);
   // Over the page of the Inbox (a phone), the panel closes once the task it showed is gone: an empty one would only cover the list.
   const hadSelection = useRef(false);
@@ -327,7 +327,6 @@ function App() {
   const pageOwnsLeftPane = active === "argus" || active === "backgroundAgents" || active === "rdLab";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
   const listShown = !!list && (phone || (!leftHidden && !autoHideLeft)); // a phone always has the pane to show: the hide switch is for wide screens
-  const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
 
   // The workspace's own list pane, for every screen that is not a page of Argus or Theme Lab with its own left pane state.
   const leftPaneNode = !list ? null : (
@@ -338,8 +337,8 @@ function App() {
           ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabNav onPick={() => setPicked(true)} />}
-      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
     </>
   );
 
@@ -417,7 +416,7 @@ function App() {
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
-            {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
+            {route.params[0] === "docs" && <ParsedDocuments initialTab="parsed" />}
             {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
@@ -432,7 +431,7 @@ function App() {
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
-          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? <EngagementFigures view={route.params[2]} /> : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
+          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -455,7 +454,7 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
-        {active === "library" && <DataLibrary />}
+        {active === "library" && <DataLibrary params={route.params} />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : route.params[1] === "stewardship" && route.params[2] ? <ContactPage companyRef={route.params[0]} contactId={route.params[2]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}

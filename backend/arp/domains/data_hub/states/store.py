@@ -11,21 +11,25 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, func, select, text
 from sqlalchemy.orm import Session
 
 from arp.core.auth import Principal
 from arp.core.errors import ClientInputError
+from arp.db.change_journal import RELEASE
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.models import DataChange
+from arp.db.postgres_models import HoldingModel
 from arp.db.session import transaction
 from arp.domains.data_hub.states import views
 from arp.schemas.common import now_iso
 
-STATES, LOADS, BETWEEN = "data_hub_states", "data_hub_loads", "data_hub_accepted"
+STATES, LOADS, ROWS, BETWEEN = "data_hub_states", "data_hub_loads", "data_hub_load_rows", "data_hub_accepted"
 START = "start"  # the data stored before the first release, no document
 SENT = ("waiting", "scheduled", "applying", "failed")  # one of these at most, next to one collecting and one in use
 
 
+BEING_WRITTEN = "A release is being written. Try again in a few minutes."
 LOAD_IT_IN_THE_HUB = "Data counts only after a release now. Load the file in the Data Hub under Feeds, then send it for release."
 
 
@@ -106,6 +110,11 @@ class LoadHead(BaseModel):
 class Load(LoadHead):
     rows: list[dict[str, Any]] = []
 
+    def kept_rows(self) -> list[dict[str, Any]]:
+        """Of a load of ESG values: without those a person left out."""
+        left_out = {(jump.company_id, jump.field_id) for jump in self.jumps if jump.keep is False}
+        return [{field: value for field, value in row.items() if (row["company_id"], field) not in left_out} for row in self.rows]
+
 
 class State(BaseModel):
     state_id: str
@@ -128,6 +137,7 @@ class State(BaseModel):
     refused_to: Person | None = None
     before: str | None = None  # the state in use when this one was released
     change_id: str | None = None  # the release in the change journal
+    newest_day: str | None = None  # once released: the newest day of the holdings people saw from then on, also of portfolios it did not bring
     counts: views.StateCounts | None = None  # as released; the other figures of the release are a document of their own
     step: int = 0  # goes up with every step, so that a decision on an older look at the state is refused
 
@@ -152,6 +162,18 @@ def lock(session: Session) -> None:
     session.execute(text("SELECT pg_advisory_xact_lock(hashtext('data_hub_states'))"))
 
 
+def start_writing(session: Session) -> None:
+    """Held until the transaction ends. A release reads whose each security is and writes that minutes later: nobody may decide
+    otherwise in between, or the release would overwrite it. Waits for the decisions being saved right now."""
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtext('data_hub_companies'))"))
+
+
+def refuse_while_writing(session: Session) -> None:
+    """Before a match, a merge or the undo of one. Refused instead of kept waiting, because a large release takes minutes."""
+    if not session.scalar(text("SELECT pg_try_advisory_xact_lock_shared(hashtext('data_hub_companies'))")):
+        raise Refused(BEING_WRITTEN)
+
+
 def read_states(session: Session) -> list[State]:
     return [State.model_validate(doc) for _, doc in documents(session, STATES).list_items()]
 
@@ -169,20 +191,26 @@ def state_with(session: Session, *statuses: str) -> State | None:
 
 def loads_of(session: Session, state_id: str) -> list[Load]:
     """The loads a state holds, with their rows, in the order they came."""
-    loads = [Load.model_validate(doc) for _, doc in documents(session, LOADS).list_items(state_id=state_id)]
-    return sorted((load for load in loads if load.ended is None), key=lambda load: load.loaded_at)
+    heads = heads_of(session, state_id)
+    rows = documents(session, ROWS).get_many([head.load_id for head in heads])
+    return [Load(**dict(head), **rows[head.load_id]) for head in heads]
+
+
+def heads_of(session: Session, state_id: str) -> list[LoadHead]:
+    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items(state_id=state_id)]
+    return sorted((head for head in heads if head.ended is None), key=lambda head: (head.loaded_at, head.name))
 
 
 def load_heads(session: Session) -> list[LoadHead]:
     """Every load there ever was, without rows, newest first."""
-    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items("rows")]
+    heads = [LoadHead.model_validate(doc) for _, doc in documents(session, LOADS).list_items()]
     return sorted(heads, key=lambda load: load.loaded_at, reverse=True)
 
 
 def get_load(session: Session, load_id: str) -> Load:
     if (doc := documents(session, LOADS).get(load_id)) is None:
         raise Unknown("Unknown load.")
-    return Load.model_validate(doc)
+    return Load(**doc, **(documents(session, ROWS).get(load_id) or {}))
 
 
 # --- writing ---
@@ -193,8 +221,13 @@ def save_state(session: Session, state: State) -> None:
     documents(session, STATES).put(state.state_id, state.model_dump(mode="json"))
 
 
-def save_load(session: Session, load: Load) -> None:
-    documents(session, LOADS).put(load.load_id, load.model_dump(mode="json"))
+def save_load(session: Session, load: LoadHead) -> None:
+    documents(session, LOADS).put(load.load_id, load.model_dump(mode="json", exclude={"rows"}))
+
+
+def save_rows(session: Session, load: Load) -> None:
+    """Once, when the load comes in. A document of their own, because every list of loads reads the heads of all of them."""
+    documents(session, ROWS).put(load.load_id, load.model_dump(mode="json", include={"rows"}))
 
 
 def new_id() -> str:
@@ -211,9 +244,9 @@ def collecting_state(session: Session, by: Person) -> State:
     return state
 
 
-def put_load(session: Session, state: State, load: Load) -> None:
+def put_load(session: Session, state: State, load: LoadHead) -> None:
     """Into its slot; what was there is `replaced`."""
-    for other in loads_of(session, state.state_id):
+    for other in heads_of(session, state.state_id):
         if other.slot == load.slot:
             other.ended = "replaced"
             save_load(session, other)
@@ -223,7 +256,7 @@ def put_load(session: Session, state: State, load: Load) -> None:
 
 def drop_if_empty(session: Session, state: State) -> None:
     """A collecting state without a load is no state. Its accepted points wait for the next one."""
-    if loads_of(session, state.state_id):
+    if heads_of(session, state.state_id):
         return
     save_accepted_between(session, state.accepted)
     documents(session, STATES).delete(state.state_id)
@@ -233,14 +266,14 @@ def collect_again(session: Session, state: State) -> None:
     """`state` was sent or released and collects again. The state that collected meanwhile goes into it: its loads win."""
     newer = state_with(session, "collecting")
     state.status, state.effective_on, state.released_by, state.released_at, state.error = "collecting", None, None, None, None
-    state.before, state.change_id, state.counts, state.going_back, state.going_back_by = None, None, None, None, None
+    state.before, state.change_id, state.counts, state.going_back, state.going_back_by, state.newest_day = None, None, None, None, None, None
     newer_accepted = newer.accepted if newer else accepted_between(session)
     state.accepted = merge_accepted(state.accepted, newer_accepted)
     save_accepted_between(session, [])
     save_state(session, state)
     if newer is None:
         return
-    for load in loads_of(session, newer.state_id):
+    for load in heads_of(session, newer.state_id):
         put_load(session, state, load)
     documents(session, STATES).delete(newer.state_id)
 
@@ -266,13 +299,14 @@ def merge_accepted(old: list[Acceptance], new: list[Acceptance]) -> list[Accepta
 
 def refuse_after_release(dsn: str) -> None:
     """The uploads and commands from before the Data Hub kept states end with the first release (decision 15)."""
-    if is_released(dsn):
+    if ever_released(dsn):
         raise Refused(LOAD_IT_IN_THE_HUB)
 
 
-def is_released(dsn: str) -> bool:
+def ever_released(dsn: str) -> bool:
+    """Also after going back from the first release: what somebody took back must not come in again past the release."""
     with transaction(dsn) as session:
-        return state_with(session, "in_use") is not None
+        return session.scalar(select(DataChange.change_id).where(DataChange.kind == RELEASE).limit(1)) is not None
 
 
 # --- names and dates ---
@@ -289,20 +323,33 @@ def month_end(month: str) -> str:
     return f"{month[:7]}-{calendar.monthrange(year, number)[1]:02d}"
 
 
-def state_date(loads: list[Load] | list[LoadHead]) -> str | None:
-    """The newest date of the holdings, else of the index weights, else of the ESG values."""
+def newest_day(session: Session, state: State | None = None) -> str | None:
+    """The newest day of the portfolios in use; for a released `state` as it was then."""
+    if state and state.status in ("in_use", "earlier"):
+        return state.newest_day
+    newest = session.scalar(select(func.max(HoldingModel.as_of_date)).where(HoldingModel.kind == "portfolio"))
+    return str(newest) if newest else None
+
+
+def state_date(loads: list[Load] | list[LoadHead], newest: str | None) -> str | None:
+    """The newest date of the holdings, else of the index weights, else of the ESG values; never older than `newest`, the day
+    people see anyway."""
     for feed in ("holdings", "index", "esg"):
         if dates := [load.as_of for load in loads if load.feed == feed and load.as_of]:
-            return max(dates)
+            return max([*dates, newest or ""])
     return None
 
 
-def state_name(loads: list[Load] | list[LoadHead]) -> str:
-    as_of = state_date(loads)
-    return f"State of {day(as_of)}" if as_of else "New state"
+def state_name(as_of: str | None, released_at: str | None = None) -> str:
+    """By its date; a state without one, only an Argus dataset or issuers, by the day of its release."""
+    named_after = as_of or released_at
+    return f"State of {day(named_after)}" if named_after else "New state"
 
 
-def name_in_text(loads: list[Load] | list[LoadHead]) -> str:
+def name_of(session: Session, state: State) -> str:
+    return state_name(state_date(heads_of(session, state.state_id), newest_day(session, state)), state.released_at)
+
+
+def name_in_text(name: str) -> str:
     """After `the`: `state of 30 Nov 2026`."""
-    name = state_name(loads)
     return name[0].lower() + name[1:]

@@ -12,7 +12,7 @@ from arp.db.session import transaction
 from arp.domains.data_hub.states import views
 from arp.domains.data_hub.states.files import Upload
 from arp.domains.data_hub.states.loads import LoadOptions, load_file, note_rejected
-from arp.domains.data_hub.states.store import ARP, Invalid, Person, is_released, load_heads, month_end
+from arp.domains.data_hub.states.store import ARP, Invalid, Person, ever_released, load_heads, month_end
 from arp.portfolio.climate.esg_api_source import check_pull, fetch_esg
 
 PROVIDER = "default"  # the scheduled pull's
@@ -40,8 +40,8 @@ def pull_esg(settings: Settings, wanted: Upload, by: Person, *, replace: bool) -
 
 
 def scheduled_esg_pull(settings: Settings, month: str) -> bool:
-    """Once per month into the new state. False before the first release: then the values count at once, as they always did."""
-    if not is_released(settings.postgres_dsn):
+    """Once per month into the new state. False as long as nothing was ever released here: then the values count at once, as they always did."""
+    if not ever_released(settings.postgres_dsn):
         return False
     with transaction(settings.postgres_dsn) as session:
         there = any(load.feed == "esg" and load.source_id == PROVIDER and load.as_of == month_end(month) and load.ended != "rejected"

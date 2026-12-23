@@ -11,7 +11,9 @@ from pydantic import BaseModel, ConfigDict
 from arp.api.auth import Principal, require_role
 from arp.api.deps import settings_dep
 from arp.config import Settings
+from arp.core.errors import ClientInputError
 from arp.db.change_journal import recent
+from arp.db.models import DataChange
 from arp.db.session import require_dsn, transaction
 from arp.domains.data_hub import public as data_hub
 
@@ -29,6 +31,16 @@ class DataChangeOut(BaseModel):
     undone_at: datetime | None
     undone_by_name: str | None
     can_undo: bool
+    detail: str = ""  # what the title does not say
+
+    @classmethod
+    def of(cls, change: DataChange) -> DataChangeOut:
+        out = cls.model_validate(change)
+        if master := change.payload.get("master"):  # a release that brought a Security Master file
+            out.detail = f"Security Master: {master['new']} new, {master['changed']} changed, {master['gone']} gone"
+        elif known_by := change.payload.get("drop_known_by"):  # both companies often have the same name
+            out.detail = f"Merged entry: {known_by}"
+        return out
 
 
 class MergeIn(BaseModel):
@@ -50,7 +62,9 @@ def merge_companies(body: MergeIn, user: Principal = Depends(require_role("analy
     """Moves everything of `drop` to `keep`. Can be undone."""
     try:
         with transaction(require_dsn(settings)) as session:
-            return DataChangeOut.model_validate(data_hub.merge_companies(session, body.keep, body.drop, user))
+            return DataChangeOut.of(data_hub.merge_companies(session, body.keep, body.drop, user))
+    except ClientInputError:  # a ValueError too, with a status of its own: a release is being written
+        raise
     except ValueError as exc:  # the pair cannot be merged; nothing was changed
         raise HTTPException(422, str(exc)) from None
 
@@ -73,11 +87,11 @@ def list_changes(
 ) -> list[DataChangeOut]:  # fmt: skip
     """The recorded changes, newest first; `before` is the `at` of the last one shown."""
     with transaction(require_dsn(settings)) as session:
-        return [DataChangeOut.model_validate(c) for c in recent(session, kind, limit, before)]
+        return [DataChangeOut.of(c) for c in recent(session, kind, limit, before)]
 
 
 @router.post("/changes/{change_id}/undo", response_model=DataChangeOut)
 def undo_change(change_id: UUID, user: Principal = Depends(require_role("analyst")), settings: Settings = Depends(settings_dep)) -> DataChangeOut:
     """Puts back every row the change wrote, or none and says which later changes are in the way."""
     with transaction(require_dsn(settings)) as session:
-        return DataChangeOut.model_validate(data_hub.undo_change(session, change_id, user))
+        return DataChangeOut.of(data_hub.undo_change(session, change_id, user))

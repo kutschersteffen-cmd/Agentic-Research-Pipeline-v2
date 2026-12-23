@@ -996,17 +996,6 @@ export interface DataIssue {
   ref: string;
   run_id?: string;
 }
-export interface UnmatchedSecurity {
-  holder_id: string;
-  kind: "index" | "portfolio";
-  as_of: string;
-  isin: string | null;
-  security_id: string;
-  reason: "not in security master" | "ambiguous";
-  issuer_key: string;
-  candidates: string[];
-}
-
 // --- Data library ---
 
 // From /api/runs/known-companies -- every company_id seen across a run

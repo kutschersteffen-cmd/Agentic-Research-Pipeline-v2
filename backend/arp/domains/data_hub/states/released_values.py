@@ -21,9 +21,8 @@ from arp.domains.data_hub.states.store import (
     Person,
     changing,
     documents,
-    loads_of,
+    name_of,
     new_id,
-    state_name,
     state_with,
 )
 
@@ -49,7 +48,7 @@ def take(dsn: str, handed: HandedOver, by: Person) -> tuple[list[views.HubLoad],
     with changing(dsn) as session:
         loaded = store_loads(session, [load], by, replace=True)
         state = state_with(session, "collecting")
-        return loaded, state_name(loads_of(session, state.state_id)) if state else ""
+        return loaded, name_of(session, state) if state else ""
 
 
 def store_dataset(session: Session, load: Load) -> None:
@@ -99,9 +98,13 @@ def values_of_portfolio(dsn: str, portfolio_id: str) -> list[views.ReleasedValue
 
 
 def _values_of(session: Session, registry: Registry, owners: set[Owner]) -> list[views.ReleasedValue]:
-    return [views.ReleasedValue(project_id=load.dataset.project_id, project=load.dataset.project, version=load.dataset.version, year=load.dataset.year, **_shown(row))
-            for load in _released(session).values() if load.dataset for row in load.rows if registry.of_text_id(row["company_id"]) in owners]  # fmt: skip
+    return [views.ReleasedValue(project_id=load.dataset.project_id, project=load.dataset.project, version=load.dataset.version, year=load.dataset.year,
+                                **_shown(row, owner))
+            for load in _released(session).values() if load.dataset
+            for row in load.rows if (owner := registry.of_text_id(row["company_id"])) in owners]  # fmt: skip
 
 
-def _shown(row: dict) -> dict:
-    return {field: row[field] for field in views.ReleasedValue.model_fields if field in row}
+def _shown(row: dict, owner: Owner) -> dict:
+    """Under the company's id of today: the row still has the one of a company merged since."""
+    shown = {field: row[field] for field in views.ReleasedValue.model_fields if field in row}
+    return {**shown, "company_id": str(owner.company_id)} if owner.company_id else shown

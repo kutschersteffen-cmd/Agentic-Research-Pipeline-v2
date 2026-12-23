@@ -29,7 +29,7 @@
 .rl-table :is(th, td) {
   padding: 8px 10px; border-bottom: 1px solid var(--arp-line); text-align: left; vertical-align: top; overflow-wrap: break-word;
 }
-.rl-table th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font-size: 12px; font-weight: 500; }
+.rl-table th { position: sticky; top: 0; z-index: 1; background: var(--arp-ground); }
 .rl-table tbody tr { cursor: pointer; }
 .rl-table tbody tr:hover { background: var(--arp-hover); }
 .rl-table tbody tr { scroll-margin-top: 34px; } /* clear of the sticky head */

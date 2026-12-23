@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import StwEngagementModel
 from arp.db.session import transaction
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import OPEN_ENGAGEMENT, _day, _is_active
 from arp.domains.stewardiq.desk import lists
 from arp.domains.stewardiq.desk.engagements import (
@@ -149,6 +150,7 @@ class Editing:
         self.store, self.session, self.by = store, session, by
         self.row = row = session.get(StwEngagementModel, engagement_id)
         self.ids = (row.company_id, row.engagement_id)
+        self.last_title: str | None = None  # of what was logged last
 
     @property
     def details(self) -> dict:
@@ -160,6 +162,7 @@ class Editing:
         self.row.extension_metadata = {k: v for k, v in merged.items() if v is not None}
 
     def log(self, kind: str, title: str, *texts: str | None) -> None:
+        self.last_title = title
         text = " ".join(t if t.endswith((".", "!", "?")) else f"{t}." for t in texts if t)
         self.store.log_desk_event(*self.ids, kind=kind, title=title, text=text or None, by=self.by)
 
@@ -190,7 +193,8 @@ class Desk:
 
     @contextmanager
     def editing(self, engagement_id: str, closed: bool = False) -> Iterator[Editing]:
-        """The engagement, which must be open (`closed`: must be closed), until the end of the block; an error stores nothing."""
+        """The engagement, which must be open (`closed`: must be closed), until the end of the block; an error stores nothing.
+        What changed the case study gets its version afterwards."""
         with transaction(self.store.dsn) as session:
             found = session.get(StwEngagementModel, engagement_id)
             if found is None:
@@ -201,6 +205,7 @@ class Desk:
             if (engagement.row.status in OPEN_ENGAGEMENT) == closed:
                 raise DeskError(409, "This engagement is open." if closed else "This engagement is closed.")
             yield engagement
+        CaseStudies(self.store.dsn, self.store).after_change(engagement_id, engagement.last_title)
 
     @contextmanager
     def company(self, company_uuid: uuid.UUID) -> Iterator[LockedCompany]:
@@ -234,7 +239,9 @@ class Desk:
             else:
                 _add_goal(engagement, body.goal, body.until, body.measured_by)
                 engagement.log("started", "Goal set", body.goal, f"Until {body.until}")
-            return engagement.row.engagement_id
+            engagement_id = engagement.row.engagement_id
+        CaseStudies(self.store.dsn, self.store).after_change(engagement_id, engagement.last_title)
+        return engagement_id
 
     def set_goal(self, engagement_id: str, body: GoalIn) -> None:
         with self.editing(engagement_id) as e:

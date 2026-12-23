@@ -23,6 +23,7 @@ from arp.domains.data_hub.states.store import (
     accepted_between,
     get_state,
     load_heads,
+    newest_day,
     read_states,
     state_date,
     state_name,
@@ -32,16 +33,18 @@ from arp.domains.data_hub.states.store import (
 
 def read_overview(settings: Settings, today: date) -> views.HubOverview:
     with transaction(settings.postgres_dsn) as session:
-        states = {state.status: state for state in read_states(session) if state.status != "earlier"}
+        every_state, heads = read_states(session), load_heads(session)
+        states = {state.status: state for state in every_state if state.status != "earlier"}
         new, waiting = states.get("collecting"), next((states[s] for s in SENT if s in states), None)
         picture = read_picture(session, new)
         points = split_points(picture, new.accepted if new else accepted_between(session))
-        heads, loads = load_heads(session), history(session)
+        loads = history(session, every_state, heads)
         before = counts_of(picture.in_use, picture, after=False)
+        newest = max((s.as_of for s in picture.in_use if s.kind == "portfolio"), default=None)
         now = counts_of(picture.after, picture, after=True, accepted=len(points.accepted))
         return views.HubOverview(
-            in_use=state_view(states["in_use"], heads, before) if "in_use" in states else start_view(picture, before, loads),
-            new=state_view(new, heads, now) if new else None, waiting=state_view(waiting, heads) if waiting else None,
+            in_use=state_view(states["in_use"], heads, states["in_use"].newest_day, before) if "in_use" in states else start_view(picture, before, loads),
+            new=state_view(new, heads, newest, now) if new else None, waiting=state_view(waiting, heads, newest) if waiting else None,
             steps=steps_of(picture, points, waiting is not None, "in_use" in states),
             feeds=feed_rows(FeedFacts.read(session, settings, picture, before, loads), today),
             points=[p.view for p in points.open], accepted=[accepted_view(p, a) for p, a in points.accepted], coming_up=coming_up(picture, loads, today))
@@ -58,7 +61,7 @@ def read_released_states(dsn: str) -> views.HubStates:
         released = [s for s in read_states(session) if s.status in ("in_use", "earlier")]
         heads = load_heads(session)
         released.sort(key=lambda s: (s.status == "in_use", s.released_at or ""), reverse=True)
-        return views.HubStates(states=[state_view(s, heads) for s in released])
+        return views.HubStates(states=[state_view(s, heads, s.newest_day) for s in released])
 
 
 def read_state(dsn: str, state_id: str) -> views.HubState:
@@ -69,18 +72,19 @@ def read_state(dsn: str, state_id: str) -> views.HubState:
 def view_of(session: Session, state: State) -> views.HubState:
     heads = load_heads(session)
     if state.status != "collecting":
-        return state_view(state, heads)
+        return state_view(state, heads, newest_day(session, state))
     picture = read_picture(session, state)
     accepted = split_points(picture, state.accepted).accepted
-    return state_view(state, heads, counts_of(picture.after, picture, after=True, accepted=len(accepted)))
+    return state_view(state, heads, newest_day(session, state), counts_of(picture.after, picture, after=True, accepted=len(accepted)))
 
 
-def state_view(state: State, heads: list[LoadHead], counts: views.StateCounts | None = None) -> views.HubState:
-    """`counts`: computed now; without it those of the day it was sent or released."""
+def state_view(state: State, heads: list[LoadHead], newest: str | None, counts: views.StateCounts | None = None) -> views.HubState:
+    """`newest`: the newest day of the portfolios in use, see `state_date`. `counts`: computed now; without it those of the day it was sent or released."""
     loads = [head for head in heads if head.state_id == state.state_id and head.ended is None]
+    as_of = state_date(loads, newest)
     prepared_by, released_by = state.sent_by or state.created_by, state.released_by
     return views.HubState(
-        state_id=state.state_id, name=state_name(loads), as_of=state_date(loads), status=state.status, prepared_by=prepared_by.name,
+        state_id=state.state_id, name=state_name(as_of, state.released_at), as_of=as_of, status=state.status, prepared_by=prepared_by.name,
         released_by=released_by.name if released_by else None, counts=counts or state.counts or _NO_COUNTS, loads=[load_view(h, state.status) for h in loads],
         **state.model_dump(include={"sent_at", "sent_note", "effective_on", "released_at", "returned", "going_back", "error"}))
 

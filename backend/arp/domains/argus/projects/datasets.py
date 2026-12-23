@@ -148,6 +148,11 @@ def newest_datasets(settings: Settings) -> list[tuple[str, Dataset]]:
     return [(slot[0], Dataset.model_validate(documents[key])) for slot, (_, key) in sorted(newest.items())]
 
 
+def all_datasets(settings: Settings) -> list[tuple[str, DatasetInfo]]:
+    """(project id, version) of every project's datasets, without their values."""
+    return [(d["project_id"], DatasetInfo.model_validate(d)) for _, d in _repo(settings).list_items("values")]
+
+
 def get_dataset(project_id: str, version: int, settings: Settings) -> Dataset:
     found = _repo(settings).get(f"{project_id}:{version}")
     if found is None:

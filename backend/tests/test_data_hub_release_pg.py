@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
+from threading import Event
+from uuid import UUID
 
 import pytest
 
@@ -11,7 +14,8 @@ from arp.db.models import Company
 from arp.db.session import transaction
 from arp.domains.data_hub.changes import merge_companies, undo_change
 from arp.domains.data_hub.states import apply, steps
-from arp.domains.data_hub.states.matching import match
+from arp.domains.data_hub.states.matching import match, set_aside
+from arp.domains.data_hub.states.store import BEING_WRITTEN, Refused
 from arp.schemas.portfolio import DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 from tests.data_hub_helpers import ALONE, ANALYST, APPROVER, FUND, NEW, OLD, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
@@ -250,3 +254,73 @@ def test_a_later_merge_is_in_the_way(hub):
         undo_change(s, change_id, ANALYST)
     hub.step(state_id, "go-back/approve", APPROVER)
     assert hub.state()["in_use"]["state_id"] == "start"
+
+
+def test_nobody_decides_whose_a_security_is_while_a_release_is_written(hub, monkeypatch):
+    """Both at once: the release has read the companies and writes; a match, a merge or an undo would be overwritten."""
+    hub.load(both())
+    state_id = hub.new_id()
+    hub.step(state_id, "send")
+    hub.step(state_id, "release", APPROVER)
+    with transaction(hub.dsn) as s, recording(s, "match", "Matched Fund", ANALYST) as earlier:
+        match(s, FUND, UUID(hub.siemens), "Ann")
+        earlier_id = earlier.change_id
+    reading_done, go_on, write = Event(), Event(), steps.write_state
+
+    def slow_write(*args):
+        reading_done.set()
+        assert go_on.wait(20)
+        return write(*args)
+
+    monkeypatch.setattr(steps, "write_state", slow_write)
+    decisions = [
+        lambda s: match(s, SIEMENS, UUID(hub.sap), "Ann"), lambda s: set_aside(s, [SIEMENS], "Ann"),
+        lambda s: merge_companies(s, UUID(hub.sap), UUID(hub.siemens), ANALYST), lambda s: undo_change(s, earlier_id, ANALYST),
+    ]  # fmt: skip
+    with ThreadPoolExecutor(1) as pool:
+        released = pool.submit(hub.work)
+        assert reading_done.wait(20)
+        try:
+            for decide in decisions:
+                with pytest.raises(Refused, match=BEING_WRITTEN), transaction(hub.dsn) as s:
+                    decide(s)
+            merged = hub.client.post("/api/data-hub/companies/merge", json={"keep": hub.sap, "drop": hub.siemens})
+            assert (merged.status_code, merged.json()["detail"]) == (409, BEING_WRITTEN)
+        finally:
+            go_on.set()
+        released.result(20)
+    assert hub.get(f"/states/{state_id}")["status"] == "in_use"
+    with transaction(hub.dsn) as s:
+        match(s, SIEMENS, UUID(hub.sap), "Ann")
+    assert {str(row[-1]) for row in hub.in_use()["holdings"] if row[3] == SIEMENS} == {hub.sap}
+
+
+def test_a_release_waits_for_a_match_that_is_being_saved(hub):
+    hub.load(both())
+    state_id = hub.new_id()
+    hub.step(state_id, "send")
+    hub.step(state_id, "release", APPROVER)
+    with ThreadPoolExecutor(1) as pool:
+        with transaction(hub.dsn) as s:
+            match(s, SIEMENS, UUID(hub.sap), "Ann")
+            released = pool.submit(hub.work)
+            with pytest.raises(TimeoutError):
+                released.result(1)
+        released.result(20)
+    assert {str(row[-1]) for row in hub.in_use()["holdings"] if row[3] == SIEMENS} == {hub.sap}
+
+
+def test_a_state_is_never_older_than_what_people_see(hub):
+    """AC-120: P1 comes with an older day than the one in use; the older day shows on its load."""
+    hub.load(both())
+    hub.release()
+    older = "2026-11-15"
+    hub.load(holdings_file(P1=[(SIEMENS, "Siemens", 60), (SAP, "SAP", 40)]), as_of=older)
+    new = hub.state()["new"]
+    assert (new["name"], new["as_of"], [load["as_of"] for load in new["loads"]]) == ("State of 30 Nov 2026", NEW, [older])
+    state_id = hub.release()
+    assert (hub.state()["in_use"]["name"], hub.state()["in_use"]["as_of"]) == ("State of 30 Nov 2026", NEW)
+    hub.load(both(), as_of="2026-12-15")
+    hub.release()
+    assert [state["as_of"] for state in hub.get("/states")["states"]] == ["2026-12-15", NEW, NEW]
+    assert hub.get(f"/states/{state_id}")["as_of"] == NEW
