@@ -62,6 +62,7 @@ describe("Transition Barriers", () => {
     expect(screen.getByRole("img", { name: "European Union: 1 H, 0 M, 1 L" }).textContent).toBe("H 1L 1");
     expect(screen.getByRole("link", { name: /^STL-T1, China: Low feasibility, .*stale: last verified 2024-01-01/ }).getAttribute("href")).toBe("#/transitionBarrier/cell/STL-T1/China");
     expect(within(screen.getByText("Carbon price").closest("tr")!).getByText("—")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Source refresh" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Framework" })).toBeNull();
     expect(calls.some((u) => u.includes("/api/design-studio/frameworks"))).toBe(false);
   });
