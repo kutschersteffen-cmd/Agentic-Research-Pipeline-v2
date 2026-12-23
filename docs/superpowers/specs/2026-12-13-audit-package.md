@@ -25,7 +25,7 @@ now, no replay, no DDL.
 
 | Piece | Where |
 |-------|-------|
-| The value: `field_observations` (`id`, `company_id`, `field_id`, `field_version`, `source_kind`, `run_id`, `load_id`, `period_start`, `period_end`, `basis`, `value`, `value_state`, `unit`, `canonical_value`, `canonical_unit`, `scale_applied`, `fx_rate`, `confidence`, `checks`, `route`, `method`, `created_at`) | `arp/db/models.py::FieldObservation` |
+| The value: `field_observations` (`id`, `company_id`, `field_id`, `field_version`, `source_kind`, `run_id`, `load_id`, `period_start`, `period_end`, `basis`, `value`, `value_state`, `unit`, `canonical_value`, `canonical_unit`, `scale_applied`, `fx_rate`, `fx_rate_ref`, `qualifiers`, `confidence`, `checks`, `route`, `method`, `created_at`) | `arp/db/models.py::FieldObservation` |
 | The facts built on it: `company_facts` (`id`, `status`, `valid_from`, `valid_to`, `superseded_by`, `decision_id`, `observation_id`) | `arp/db/models.py::CompanyFact` |
 | Evidence: `value_citations` (`doc_id`, `content_key`, `page`, `sheet`, `location`, `quote`, `span_text`, `char_start`, `char_end`, `table_ref`, `passage_id`, `grounded`, `match_method`, `match_score`, `role`) | `arp/db/models.py::ValueCitation` |
 | The chunk a citation's `passage_id` names (`chunk_id` = `passage_id`): `parser_version`, `chunker_version`, `page`, `char_start`, `char_end` | `arp/db/postgres_models.py::DocumentChunkModel` |
