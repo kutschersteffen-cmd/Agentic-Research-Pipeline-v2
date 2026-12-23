@@ -19,8 +19,8 @@ export function CaseStudyList() {
   const themes = useMemo(() => [...new Set(rows.map((r) => r.theme))].sort(), [rows]);
   const filtered = rows.filter((r) => (!themeFilter || r.theme === themeFilter) && (!releasedOnly || r.released.named || r.released.anonymous));
   const { shown, search } = useListSearch(filtered, (r) => `${r.company} ${theme(r.theme)} ${r.period}`, "Search case studies");
-  // Only what the list shows goes into the collection: a ticked row the filter hides is not sent.
-  const chosen = new Set(shown.filter((r) => ticked.has(r.issue_id)).map((r) => r.issue_id));
+  // A ticked row the filter hides is not sent. One the search hides is: people search, tick, and search for the next one.
+  const chosen = new Set(filtered.filter((r) => ticked.has(r.issue_id)).map((r) => r.issue_id));
   const block = collectionBlock(rows, chosen, anonymous);
   const download = useMutation({ mutationFn: () => caseStudyApi.collection(rows.filter((r) => chosen.has(r.issue_id)), anonymous, format) });
   const toggle = (r: CaseStudyRow) => setTicked((old) => { const next = new Set(old); if (!next.delete(r.issue_id)) next.add(r.issue_id); return next; });

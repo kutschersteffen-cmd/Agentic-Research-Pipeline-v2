@@ -17,6 +17,8 @@ html { overflow-y: scroll; }
     max-height: var(--scroll-h, 560px);
     overflow: auto;
   }
+  #main .scroll-box { scroll-padding-top: 34px; } /* a row reached with the keyboard stops below the head, not under it */
+  #main .scroll-groups { scroll-padding-top: 64px; }
   .rl-list { --scroll-h: max(360px, calc(100dvh - 180px)); }
   .rv-table { --scroll-h: max(360px, calc(100dvh - 240px)); }
   .i360-dossier, .eng-page, .wb-lines, .pf-rules > ul, .wb-page [aria-labelledby^="sc-"] { --scroll-h: 380px; } /* several of these stand under one another */
@@ -39,6 +41,6 @@ html { overflow-y: scroll; }
 }
 
 /* The search above a long list (lib/useListSearch.tsx). */
-.list-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.list-search { display: flex; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
 #main .list-search input { box-sizing: border-box; flex: 0 1 320px; min-width: 0; width: auto; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: 13px; }
-.list-search span { font-size: 13px; }
+.list-search span { flex: none; font-size: 13px; }
