@@ -39,10 +39,10 @@ function reveal(box: HTMLElement | null, el: HTMLElement | null) {
   if (top < view.top) box.scrollTop += top - view.top;
   else if (bottom > view.bottom) box.scrollTop += Math.min(bottom - view.bottom, top - view.top);
 }
-/** The next question below `from` that is not settled; after the last one, the first. Null when none is left. */
-function nextOpen(questions: RfpQuestion[], from: number): number | null {
+/** The next question below `from` that is shown and not settled; after the last one, the first. Null when none is left. */
+function nextOpen(questions: RfpQuestion[], from: number, shown: (q: RfpQuestion) => boolean): number | null {
   const at = questions.findIndex((q) => q.id === from);
-  return [...questions.slice(at + 1), ...questions.slice(0, at + 1)].find((q) => !settled(q))?.id ?? null;
+  return [...questions.slice(at + 1), ...questions.slice(0, at + 1)].find((q) => shown(q) && !settled(q))?.id ?? null;
 }
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const WRONG_TYPE = "Only Excel (.xlsx) and Word (.docx) files can be read.";
@@ -84,13 +84,13 @@ export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion,
     return () => onSelection(null);
   }, [onSelection, selection]);
 
-  const toast = useRef<number>(undefined);
   useEffect(() => {
-    const refuse = (text: string) => {
-      setNotice(text);
-      window.clearTimeout(toast.current);
-      toast.current = window.setTimeout(() => setNotice(null), 6000);
-    };
+    if (!notice) return;
+    const gone = window.setTimeout(() => setNotice(null), 6000); // its own effect: the drop listeners below are set again whenever `onOpen` changes
+    return () => window.clearTimeout(gone);
+  }, [notice]);
+  useEffect(() => {
+    const refuse = (text: string) => setNotice(text);
     const over = (e: DragEvent) => { if (hasFiles(e)) { e.preventDefault(); setDragging(canEdit); } };
     const leave = (e: DragEvent) => { if (e.relatedTarget === null) setDragging(false); };
     const drop = (e: DragEvent) => {
@@ -98,7 +98,7 @@ export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion,
       e.preventDefault(); // else the browser opens the file
       setDragging(false);
       const file = e.dataTransfer?.files?.[0];
-      if (!canEdit || !file) return;
+      if (!canEdit || !file || (e.target as Element | null)?.closest?.(".ctx-panel")) return; // the panel has its own drop places (Library)
       if (unsaved.current) return refuse(UNSAVED);
       if (!/\.(xlsx|docx)$/i.test(file.name)) return refuse(WRONG_TYPE);
       setNotice(null);
@@ -112,7 +112,6 @@ export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion,
       document.removeEventListener("dragover", over);
       document.removeEventListener("dragleave", leave);
       document.removeEventListener("drop", drop);
-      window.clearTimeout(toast.current);
     };
   }, [canEdit, projectId, onOpen]);
 
@@ -281,7 +280,8 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
       setPicked((p) => p ?? first);
     }
   }, [first, focusQuestion, project]);
-  const open = project?.questions.find((q) => q.id === picked) ?? null;
+  const inView = (q: RfpQuestion) => (!mine || q.assignee === me?.user_id) && (filter === "all" || !settled(q)); // the questions the list shows
+  const open = project?.questions.find((q) => q.id === picked && inView(q)) ?? null; // a question the list does not show is not open
   const openId = open?.id ?? null;
   const advanced = useRef(false); // an approval moved the open question: the keyboard follows it
   useEffect(() => {
@@ -331,7 +331,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
   if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="ag-lead loading" role="status">Loading the questionnaire…</p>;
 
   const number = (q: RfpQuestion) => project.questions.indexOf(q) + 1;
-  const shownQuestions = project.questions.filter((q) => (!mine || q.assignee === me?.user_id) && (filter === "all" || !settled(q)));
+  const shownQuestions = project.questions.filter(inView);
   // "Approve unchanged" sends the questions the list shows, so an answer that arrived later is never approved unseen
   const unchanged = shownQuestions.filter((q) => q.unchanged);
   const notRead = project.not_checked ?? [];
@@ -347,7 +347,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
   const moveOn = (from: number) => (p: RfpProject | null) => {
     if (!p) return false;
     advanced.current = true;
-    openQuestion(nextOpen(p.questions, from));
+    openQuestion(nextOpen(p.questions, from, inView));
     return true;
   };
   const status = (q: RfpQuestion): [StepMark, string] =>

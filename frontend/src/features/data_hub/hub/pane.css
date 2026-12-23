@@ -1,0 +1,4 @@
+/* The left pane of the Data Hub. It stands beside every page of the Data Hub, so its rules do not come with one of them. */
+.dh-count { color: var(--arp-ink2); font-variant-numeric: tabular-nums; }
+.dh-in-use { margin: 16px 0 0; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
+.dh-in-use span { display: block; color: var(--arp-ink2); }

@@ -6,57 +6,39 @@ import { api } from "../api/client";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { useRuns } from "../lib/hubData";
-import { WORKSPACES, type WorkspaceId } from "../lib/processes";
+import { WORKSPACES } from "../lib/processes";
 import { queryKeys } from "../lib/queryClient";
 import { canResumeRun, dayMonth, runTypeLabel } from "../lib/runs";
 import { reviewItemsQuery } from "../lib/sharedQueries";
 import { useResume } from "../lib/useResume";
 import { itemsOf, oldestFirst, percentDone, workspaceActivity } from "../lib/workspacePage";
-import { exportRows, feedRows, issueRows, schemaRows, securityMasterRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
+import { schemaRows, taxonomyRows, type InventoryRow } from "../lib/workbenchInventory";
 import type { RunManifest, Taxonomy } from "../types";
 
-// The overview of Design Studio and Data Hub (spec research-workbench, slice 9; prototype `#methods` and `#reference`): what the workspace
+// The overview of Design Studio (spec research-workbench, slice 9; prototype `#methods`): what the workspace
 // holds, one table per kind with a name, a detail and a status. Then what needs a decision and what runs. No frames.
 
 type TableProps = { columns: Columns; query: string; selectedKey: string | null; onPick: (r: InventoryRow) => void };
 type Body = ComponentType<TableProps>;
 type Columns = [string, string, string];
 type Kind = { id: string; label: string; Body: Body };
-const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Columns; kinds: Kind[]; note: string }> = {
-  transitionIntel: {
-    lead: "How the house measures. Every schema and taxonomy is versioned and ratified.",
-    columns: ["Name", "Scope", "Status"],
-    kinds: [
-      { id: "schemas", label: "Schemas", Body: Schemas },
-      { id: "taxonomies", label: "Taxonomies", Body: Taxonomies },
-    ],
-    note: "Benchmarks have their own page.",
-  },
-  dataHub: {
-    lead: "Everything every page reads.",
-    columns: ["Item", "Detail", "Status"],
-    kinds: [
-      { id: "securities", label: "Security master", Body: SecurityMaster },
-      { id: "feeds", label: "Feeds", Body: Feeds },
-      { id: "issues", label: "Data issues", Body: Issues },
-      { id: "exports", label: "Exports", Body: Exports },
-    ],
-    note: "The issuer view is under Library & Search.",
-  },
-};
+const COLUMNS: Columns = ["Name", "Scope", "Status"];
+const KINDS: Kind[] = [
+  { id: "schemas", label: "Schemas", Body: Schemas },
+  { id: "taxonomies", label: "Taxonomies", Body: Taxonomies },
+];
 
-export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transitionIntel" | "dataHub"> }) {
-  const w = WORKSPACES.find((x) => x.id === id)!;
+export function WorkbenchOverview() {
+  const w = WORKSPACES.find((x) => x.id === "transitionIntel")!;
   const showPanel = useContext(PanelShowContext);
   const { runs, error, retry } = useRuns();
   const itemsQuery = useQuery(reviewItemsQuery);
   const items = oldestFirst(itemsOf(w, itemsQuery.data ?? []), runs ?? []);
   const running = runs ? workspaceActivity(w, runs) : null;
-  const { lead, columns, kinds, note } = KINDS[id];
-  const [kind, setKind] = useState(kinds[0].id);
+  const [kind, setKind] = useState(KINDS[0].id);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<InventoryRow | null>(null);
-  const Active = kinds.find((k) => k.id === kind)!.Body;
+  const Active = KINDS.find((k) => k.id === kind)!.Body;
 
   const panelSelection = useMemo<PanelSelection | null>(() => {
     if (!picked) return null;
@@ -71,14 +53,14 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
         label: "Details",
         content: (
           <dl className="run-facts">
-            <dt>{columns[0]}</dt><dd>{picked.name}</dd>
-            <dt>{columns[1]}</dt><dd>{picked.detail}</dd>
-            <dt>{columns[2]}</dt><dd className="mono">{picked.status}</dd>
+            <dt>{COLUMNS[0]}</dt><dd>{picked.name}</dd>
+            <dt>{COLUMNS[1]}</dt><dd>{picked.detail}</dd>
+            <dt>{COLUMNS[2]}</dt><dd className="mono">{picked.status}</dd>
           </dl>
         ),
       }],
     };
-  }, [picked, w.name, columns]);
+  }, [picked, w.name]);
   useContextSelection(panelSelection);
 
   const onPick = (row: InventoryRow) => {
@@ -89,7 +71,7 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
   return (
     <div className="page scr-page scr-flat wb-overview">
       <header className="page-bar"><h1>{w.name}</h1></header>
-      <p className="scr-lead">{lead}</p>
+      <p className="scr-lead">How the house measures. Every schema and taxonomy is versioned and ratified.</p>
       {error && (
         <p className="error-text" role="alert">
           Runs could not be loaded: {error}. <button type="button" className="link-button" onClick={retry}>Retry</button>
@@ -99,7 +81,7 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
       {running && <RunsNow {...running} onResumed={retry} />}
       <section aria-label={`What ${w.name} holds`}>
         <div className="sub-nav" role="group" aria-label="Kind">
-          {kinds.map((k) => (
+          {KINDS.map((k) => (
             <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setPicked(null); }}>{k.label}</button>
           ))}
         </div>
@@ -111,8 +93,8 @@ export function WorkbenchOverview({ id }: { id: Extract<WorkspaceId, "transition
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Active key={kind} columns={columns} query={query} selectedKey={picked?.key ?? null} onPick={onPick} />
-        <p className="muted wbo-note">{note}</p>
+        <Active key={kind} columns={COLUMNS} query={query} selectedKey={picked?.key ?? null} onPick={onPick} />
+        <p className="muted wbo-note">Benchmarks have their own page.</p>
       </section>
     </div>
   );
@@ -155,18 +137,6 @@ function Schemas(props: TableProps) {
 }
 function Taxonomies(props: TableProps) {
   return <Table {...props} {...useTable(["taxonomies"], async () => (await api.listTaxonomies()).taxonomies as Taxonomy[], taxonomyRows)} />;
-}
-function SecurityMaster(props: TableProps) {
-  return <Table {...props} {...useTable(["security-master"], api.securityMasterStatus, securityMasterRows)} />;
-}
-function Feeds(props: TableProps) {
-  return <Table {...props} {...useTable(["feeds"], async () => (await api.listFeeds()).feeds, feedRows)} />;
-}
-function Issues(props: TableProps) {
-  return <Table {...props} {...useTable(["data-issues"], async () => (await api.listIssues()).issues, issueRows)} />;
-}
-function Exports(props: TableProps) {
-  return <Table {...props} {...useTable(["outputs"], async () => (await api.listOutputs()).outputs, exportRows)} />;
 }
 
 /** The first three review items of the workspace, each decided in place. */

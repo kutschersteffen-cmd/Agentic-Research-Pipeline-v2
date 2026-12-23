@@ -138,7 +138,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
         </>
       )}
       {portfolio?.positions.length === 0 && (
-        <p>This portfolio has no holdings yet. <a className="button-link btn-primary" href="#/portfolios/load">Load holdings</a></p>
+        <p>This portfolio has no holdings yet. <a className="button-link btn-primary" href="#/feeds/load/holdings">Load holdings</a></p>
       )}
       {portfolio && portfolio.positions.length > 0 && (
         <>

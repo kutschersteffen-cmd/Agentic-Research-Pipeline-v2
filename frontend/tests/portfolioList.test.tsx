@@ -121,7 +121,7 @@ describe("the list", () => {
     const again = await screen.findByRole("button", { name: "Try again" });
     answer({ data: [] });
     fireEvent.click(again);
-    expect((await screen.findByRole("link", { name: "Load holdings" })).getAttribute("href")).toBe("#/portfolios/load");
+    expect((await screen.findByRole("link", { name: "Load holdings" })).getAttribute("href")).toBe("#/feeds/load/holdings");
   });
 });
 
@@ -138,8 +138,8 @@ describe("the left pane", () => {
 
   it("opens the portfolio opened last in this tab, unless it is gone", async () => {
     rememberPortfolio("P2");
-    const { unmount } = show(<PortfolioListPane hash="#/portfolios/load" onPick={() => {}} />);
-    await vi.waitFor(() => expect(links().slice(0, 2)).toEqual([["Portfolios", "#/portfolios", "true"], ["Portfolio Analytics", "#/portfolios/P2/overview", null]]));
+    const { unmount } = show(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
+    await vi.waitFor(() => expect(links().slice(0, 2)).toEqual([["Portfolios", "#/portfolios", "page"], ["Portfolio Analytics", "#/portfolios/P2/overview", null]]));
     expect(api.GET).not.toHaveBeenCalled();
     unmount();
     rememberPortfolio("GONE");

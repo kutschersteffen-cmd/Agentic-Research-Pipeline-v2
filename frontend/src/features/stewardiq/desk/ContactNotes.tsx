@@ -6,7 +6,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "../../data_hub/companies/api";
 import { useStewardshipPage } from "../../data_hub/companies/companyQueries";
-import { byNewestContact, contactPath, dated, KIND_WORDS, type Engagement } from "../../data_hub/companies/stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, wasDue, type Engagement } from "../../data_hub/companies/stewardshipPage";
 import { NewestVersion } from "../case_studies/NewestVersion";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
@@ -44,8 +44,8 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
   const answered = written && ticked;
   const engagement = open.find((e) => e.engagement_id === form.engagement);
   const planned = engagement?.next_step;
-  const [doneTick, setDoneTick] = useState<boolean | null>(null);
-  const done = doneTick ?? (!!planned?.due && planned.due <= date); // a step that was due is what this contact was for
+  const [tick, setTick] = useState<{ engagement: string; done: boolean } | null>(null); // counts for the engagement it was set on
+  const done = tick?.engagement === form.engagement ? tick.done : wasDue(planned, date);
   const step = stepAfter(engagement?.step ?? FIRST_STEP, kind, answered, !!form.promise.trim());
   const start = useStart();
   const [startedId, setStartedId] = useState<string | null>(null); // so that a second try does not start another one
@@ -95,7 +95,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       <Field label="Promise" note={from("promise")}><input required={!!form.promiseDue} placeholder="Leave empty if there is none" {...bind("promise")} /></Field>
       <Field label="Promise due" note={from("promise_due")}><input type="date" {...bind("promiseDue")} /></Field>
       {planned && !form.nextStep.trim() && (
-        <div className="dk-row"><span>Planned step</span><label className="dk-tick"><input type="checkbox" checked={done} onChange={(e) => setDoneTick(e.target.checked)} />{withDay(planned.text, planned.due ?? "")} is done</label></div>
+        <div className="dk-row"><span>Planned step</span><label className="dk-tick"><input type="checkbox" checked={done} onChange={(e) => setTick({ engagement: form.engagement, done: e.target.checked })} />{withDay(planned.text, planned.due ?? "")} is done</label></div>
       )}
       <Field label="Next step" note={from("next_step")}><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
       <Field label="Next step due" note={from("next_step_due")}><input type="date" {...bind("nextStepDue")} /></Field>

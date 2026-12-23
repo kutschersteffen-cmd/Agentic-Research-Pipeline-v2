@@ -3,6 +3,7 @@ Nothing is stored here. `loads.py` puts the checked loads into the new state."""
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -85,7 +86,8 @@ def _refuse_bad_date(upload: Upload) -> None:
 
 def _check_positions(session: Session, upload: Upload, sheet: Sheet, state_loads: list[Load], today: date) -> Checked:
     raw = [mapped_row(n, rec, sheet.mapping) for n, rec in sheet.rows]
-    names = _holder_names(session, upload.feed)
+    waiting = {load.source_id: load.name for load in state_loads if load.feed == upload.feed}
+    names = {**waiting, **_holder_names(session, upload.feed)}
     parts, errors = _split(raw, upload, names)
     loads = []
     for holder_id, rows in parts.items():
@@ -110,11 +112,11 @@ def _holder_names(session: Session, feed: views.FileFeed) -> dict[str, str]:
 def _split(raw: list[dict], upload: Upload, names: dict[str, str]) -> tuple[dict[str, list[dict]], list[RowError]]:
     """The rows by portfolio or index: the file's own column says which, else the one chosen."""
     column = "portfolio" if upload.feed == "holdings" else "index"
+    ids = {name.casefold(): holder_id for holder_id, name in names.items()}
     if not any(column in row for row in raw):
         if not upload.source_id:
             raise Invalid(_CHOOSE[upload.feed])
-        return {_usable_id(upload.source_id): raw}, []
-    ids = {name.casefold(): holder_id for holder_id, name in names.items()}
+        return {_chosen_id(upload.source_id, names, ids): raw}, []
     parts, errors = defaultdict(list), []
     for row in raw:
         given = str(row.get(column) or "").strip()
@@ -123,6 +125,20 @@ def _split(raw: list[dict], upload: Upload, names: dict[str, str]) -> tuple[dict
         except Invalid:
             errors.append(RowError(row["_row"], column, f"unknown {column}" if given else "required"))
     return parts, errors
+
+
+def _chosen_id(chosen: str, names: dict[str, str], ids: dict[str, str]) -> str:
+    """The id of the portfolio or index a person chose, or of a new one: made from its name, which goes into `names`."""
+    if chosen in names or chosen.casefold() in ids:
+        return chosen if chosen in names else ids[chosen.casefold()]
+    holder_id = re.sub(r"[^A-Za-z0-9._-]+", "_", chosen).strip("._-")[:128]
+    if not holder_id:
+        raise Invalid("The name needs at least one letter from A to Z or a digit.")
+    _usable_id(holder_id)
+    if holder_id in names:
+        raise Invalid(f"'{chosen}' is too close to '{names[holder_id]}', which ARP has already. Choose another name.")
+    names[holder_id] = chosen
+    return holder_id
 
 
 def _usable_id(holder_id: str) -> str:
@@ -177,7 +193,8 @@ def _weight_changes(before: Snapshot | None, now: Snapshot) -> list[views.Weight
     if before is None:
         return []
     old, new = before.weights_by_key(), now.weights_by_key()
-    names = {line.key: line.name for line in [*before.lines, *now.lines]}
+    names = {line.key: line.name for line in [*now.lines, *before.lines]}
+    names |= {line.key: line.name for line in now.lines if line.name != line.security_id}  # a file without names shows those in use
     changed = sorted((s for s in names if abs(new.get(s, 0) - old.get(s, 0)) > 0.005), key=lambda s: -abs(new.get(s, 0) - old.get(s, 0)))
     return [views.WeightChange(name=names[s], before_pct=old.get(s), now_pct=new.get(s)) for s in changed[:MOST_CHANGES]]
 

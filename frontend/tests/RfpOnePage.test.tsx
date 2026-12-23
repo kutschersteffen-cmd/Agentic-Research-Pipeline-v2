@@ -69,6 +69,25 @@ it("opens the next open question after a decision, and the first after the last 
   await waitFor(() => expect(answer()!.value).toBe("Answer 1"));
 });
 
+it("opens only a question the list shows: none after the last of mine, none when the open one leaves the selection", async () => {
+  signIn("approver");
+  const mine = (id: number, extra = {}) => q(id, { assignee: "ada", ...extra });
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(project([mine(1), q(2), q(3)]) as never);
+  vi.spyOn(api, "approveRfp").mockResolvedValue(project([mine(1, { status: "approved" }), q(2), q(3)]) as never);
+  render(<Page />);
+  await screen.findByRole("textbox", { name: "Answer" });
+  fireEvent.click(screen.getByLabelText("Assigned to me"));
+  expect(answer()!.value).toBe("Answer 1");
+  fireEvent.click(button("Approve"));
+  await waitFor(() => expect(answer()).toBeNull()); // Q2 is not in the list, so it is not opened
+  fireEvent.click(screen.getByLabelText("Assigned to me")); // everything again; Q1 is settled, Q2 is not opened by itself
+  expect(answer()).toBeNull();
+  fireEvent.click(button("Question 3?"));
+  expect(answer()!.value).toBe("Answer 3");
+  fireEvent.click(screen.getByLabelText("Assigned to me")); // Q3 is not mine: it leaves the list and with it the field
+  expect(answer()).toBeNull();
+});
+
 it("keeps typed text when another question is opened, with Discard and Save answer (AC-9)", async () => {
   signIn("analyst");
   vi.spyOn(api, "getRfpProject").mockResolvedValue(three() as never);
@@ -128,6 +147,20 @@ it("a dropped questionnaire opens the list with the file chosen, whichever RFP i
   expect(await screen.findByText("new.xlsx")).toBeTruthy();
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Investor")));
   expect(create).not.toHaveBeenCalled();
+});
+
+it("leaves a file dropped on the side panel to the panel, as the Library tab has its own place for it", async () => {
+  signIn("analyst");
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(three() as never);
+  render(<Page />);
+  await screen.findByRole("textbox", { name: "Answer" });
+  const panel = document.createElement("div");
+  panel.className = "ctx-panel";
+  document.body.append(panel);
+  fireEvent.drop(panel, { dataTransfer: { files: [new File(["x"], "new.xlsx")], types: ["Files"] } });
+  expect(screen.queryByLabelText("Investor")).toBeNull();
+  expect(answer()).toBeTruthy();
+  panel.remove();
 });
 
 it("refuses other file types and a drop while text is unsaved, and a viewer cannot drop (AC-13, AC-77)", async () => {

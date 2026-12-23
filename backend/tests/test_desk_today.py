@@ -83,9 +83,9 @@ def test_what_comes_in_90_days_is_approaching_and_what_is_due_today_is_not_late(
 @needs_pg
 def test_a_goal_whose_date_has_passed_is_missed(db, api, one, x):  # noqa: F811  # TC-4
     _sql(db, "UPDATE stw_objectives SET target_date = :d", d=_day(-3))
-    one("POST", "/escalate", step="letter_to_chair", reason="Late")
+    one("POST", "/escalate", step="escalation_to_chair", reason="Late")
     [goal] = _of(api("GET", "/today"), "missed")
-    assert (goal["kind"], goal["text"], goal["days"], goal["note"]) == ("goal", GOAL, 3, "Escalated: Letter to the chair · No contact yet")
+    assert (goal["kind"], goal["text"], goal["days"], goal["note"]) == ("goal", GOAL, 3, "Escalated: Escalation to Chair · No contact yet")
 
 
 @needs_pg
@@ -124,14 +124,14 @@ def test_a_shareholder_meeting_counts_with_an_open_engagement(db, api, one, x): 
 
 
 @pytest.mark.parametrize(("counts", "step", "text"), [
-    ({"for": 12, "against": 2}, "recommend_vote_against", "Recommended: 12 for, 2 against"),
-    ({"for": 14}, "recommend_vote_against", "Recommended: 14 for · A vote against was planned here"),
-    ({"for": 13, "open": 1}, "recommend_vote_against", "Recommended: 13 for, 1 open"),
-    ({"for": 14}, "letter_to_chair", "Recommended: 14 for"),
+    ({"for": 12, "against": 2}, "vote_against_management", "Recommended: 12 for, 2 against"),
+    ({"for": 14}, "vote_against_management", "Recommended: 14 for · A vote against was planned here"),
+    ({"for": 13, "open": 1}, "vote_against_management", "Recommended: 13 for, 1 open"),
+    ({"for": 14}, "escalation_to_chair", "Recommended: 14 for"),
 ])
 def test_a_vote_that_goes_against_the_engagement_is_named(counts, step, text):  # TC-8
     meeting = {"for": 0, "against": 0, "abstain": 0, "open": 0, "not_evaluated": 0, "items": 14, **counts}
-    assert expected_vote(meeting, [SimpleNamespace(escalation=[SimpleNamespace(step=step)])]) == text
+    assert expected_vote(meeting, [SimpleNamespace(escalation_stage=step)]) == text
 
 
 def _ics(*events: str) -> bytes:
@@ -241,6 +241,15 @@ def test_a_contact_ends_the_step_it_was_logged_for(db, api, one, x):  # noqa: F8
     assert [w["text"] for w in api("GET", "/today")["waiting"]] == ["Ask again"]
     _contact(api, x, one.id, next_step_done=True)
     assert api("GET", "/today")["waiting"] == [] and one()["next_step"] is None
+
+
+@needs_pg
+def test_a_meeting_ends_the_steps_of_its_ticked_themes(db, api, desk, x):  # noqa: F811
+    _add(desk, x, themes=["ai", "nature"], lead="L. Lead")
+    first = api("POST", "/meetings", 201, json=_meeting(x, next_step={"text": "Ask again", "due": TODAY.isoformat()}))["contacts"]
+    _contact(api, x, first[1]["engagement_id"], next_step={"text": "Read the plan", "due": TODAY.isoformat()})
+    api("POST", "/meetings", 201, json=_meeting(x, next_step=None, steps_done=["nature"]))
+    assert [w["text"] for w in api("GET", "/today")["waiting"]] == ["Ask again"]
 
 
 @needs_pg

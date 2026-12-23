@@ -49,6 +49,7 @@ class MeetingIn(BaseModel):
     themes: Annotated[list[ThemeId], Field(min_length=1)]
     add_to_list: AddThemes | None = None
     next_step: DatedText | None = None
+    steps_done: list[ThemeId] = []  # themes of the meeting whose step planned before is done
 
     @model_validator(mode="after")
     def _themes_fit(self) -> MeetingIn:
@@ -163,6 +164,7 @@ def _store(desk: Desk, company: LockedCompany, body: MeetingIn, theme_id: ThemeI
     contact = ContactIn(
         engagement_id=engagement_id, kind="shareholder_meeting", date=body.date, title=body.title, summary=body.summary, with_whom=body.with_whom,
         points=points, answered=any(p.answer for p in points), sent_text=body.statement, shared_id=shared_id,
-        next_step=body.next_step if theme_id == body.themes[0] else None)  # one step, so it waits once
+        next_step=body.next_step if theme_id == body.themes[0] else None,  # one step, so it waits once
+        next_step_done=theme_id in body.steps_done)
     company_id = company.session.get(StwEngagementModel, engagement_id).company_id
     return StoredTheme(theme_id=theme_id, engagement_id=engagement_id, contact_id=store_contact(desk.store, company_id, contact, desk.by))
