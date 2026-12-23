@@ -15,9 +15,11 @@ from arp.api.deps import get_engagement_store, settings_dep
 from arp.api.routers.engagement import StartEngagementRequest, open_engagement, registry_company
 from arp.api.routers.standard_reports import MEDIA, Format, released_file
 from arp.config import Settings
+from arp.db.postgres_models import StwActivityModel
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import contact_log, war_room
 from arp.domains.stewardiq.company_stewardship import company_stewardship, find_engagement, open_engagement_on
+from arp.domains.stewardiq.desk.engagements import open_on_named_theme
 from arp.reporting.standard.company_stewardship import contact_content, page_content
 from arp.reporting.standard.content import prepare
 from arp.schemas.war_room import CompanyStewardship, IssuerMeeting
@@ -57,6 +59,8 @@ def set_objective(
         else:
             with transaction(require_dsn(settings)) as session:
                 found = open_engagement_on(session, company.registry_id, body.theme)
+                if found is None and (named := open_on_named_theme(session, str(company.registry_id), body.theme)):
+                    found = find_engagement(session, company.registry_id, named), named
             company_id, engagement_id = found or (company.stewardship_id, open_engagement(store, company, StartEngagementRequest(theme=body.theme)))
         try:
             objective_id = contact_log.add_objective(store, company_id, engagement_id, body)
@@ -75,6 +79,25 @@ def log_contact(
         return LoggedContact(contact_id=contact_log.log_contact(store, company_id, body, principal.name))
     except contact_log.EngagementClosed as e:
         raise HTTPException(409, str(e)) from None
+
+
+@router.post("/contacts/{contact_id}/answers")
+def add_answers(
+    ref: str, contact_id: str, body: contact_log.AnswersIn, settings: Settings = Depends(settings_dep),
+    store: PostgresEngagementStore = Depends(get_engagement_store),
+) -> LoggedContact:
+    """Answers that came later, for questions of a stored contact that have none."""
+    registry_id = registry_company(settings, ref).registry_id
+    with transaction(require_dsn(settings)) as session:
+        contact = session.get(StwActivityModel, contact_id)
+        engagement_id = contact.engagement_id if contact else None
+    if engagement_id is None:
+        raise HTTPException(404, "Contact not found.")
+    try:
+        contact_log.add_answers(store, _company_of(settings, registry_id, engagement_id), engagement_id, contact_id, body)
+    except (contact_log.EngagementClosed, contact_log.NoSuchQuestion) as e:
+        raise HTTPException(409, str(e)) from None
+    return LoggedContact(contact_id=contact_id)
 
 
 PAGE_PARTS = {"objectives", "interactions", "votes"}

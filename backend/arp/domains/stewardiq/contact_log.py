@@ -8,7 +8,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE
+from arp.db.postgres_models import StwActivityModel
+from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE, _kind
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
     MILESTONE_ORDER,
@@ -71,6 +72,20 @@ class ContactIn(BaseModel):
     place: OptionalText = None
     minutes: Annotated[int, Field(ge=1)] | None = None
     our_side: OptionalText = None
+    shared_id: Annotated[str, StringConstraints(pattern=r"^[\w-]{1,64}$")] | None = None  # the same on every row of one letter or meeting
+
+
+class AnswerIn(BaseModel):
+    index: Annotated[int, Field(ge=0)]
+    answer: Text
+
+
+class AnswersIn(BaseModel):
+    answers: Annotated[list[AnswerIn], Field(min_length=1)]
+
+
+class NoSuchQuestion(ValueError):
+    """An answer to a question that was not asked, or that has its answer."""
 
 
 class EngagementClosed(ValueError):
@@ -80,7 +95,7 @@ class EngagementClosed(ValueError):
 _ACTIVITY_TYPE = {"shareholder_meeting": ActivityType.AGM_INTERVENTION}
 
 
-def stage_after(current: MilestoneStage, kind: LoggedKind, answered: bool, promised: bool) -> MilestoneStage:
+def stage_after(current: MilestoneStage, kind: str, answered: bool, promised: bool) -> MilestoneStage:
     """Where a contact brings the engagement: a call or a meeting means the company answered, a letter alone does not.
     It never goes back."""
     if promised:
@@ -123,7 +138,7 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
             date=day, summary=body.summary, logged_by=by, activity_type=activity_type,
             type=CorrespondenceType.OTHER if body.kind == "shareholder_meeting" else CorrespondenceType(body.kind))
         details = {
-            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side"}, exclude_none=True),
+            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side", "shared_id"}, exclude_none=True),
             "answered": body.answered or body.promise is not None,
             **({"step_before": steps[0], "step_after": steps[1]} if moved else {}),
         }
@@ -137,3 +152,22 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
         if after != before:
             store.set_milestone_stage(company_id, engagement_id, after, reason=body.title, changed_at=day)
     return entry.entry_id
+
+
+def add_answers(store: PostgresEngagementStore, company_id: str, engagement_id: str, contact_id: str, body: AnswersIn) -> None:
+    """Fills in answers that came after the contact was stored; the company has answered it now."""
+    with store.lock(company_id) as session:
+        before = _open_issue(store, company_id, engagement_id).milestone_stage
+        row = session.get(StwActivityModel, contact_id)
+        contact = (row.extension_metadata or {}).get("contact") or {}
+        points = [dict(p) for p in contact.get("points") or []]
+        for new in body.answers:
+            if new.index >= len(points) or points[new.index].get("answer"):
+                raise NoSuchQuestion("This question has an answer, or was not asked.")
+            points[new.index]["answer"] = new.answer
+        after = stage_after(before, _kind(row.activity_type, row.type), answered=True, promised=False)
+        steps = (STEP_OF_STAGE[before], STEP_OF_STAGE[after])
+        moved = {"step_before": contact.get("step_before") or steps[0], "step_after": steps[1]} if steps[0] != steps[1] else {}
+        store.set_contact(company_id, contact_id, {**contact, **moved, "points": points, "answered": True})
+        if after != before:
+            store.set_milestone_stage(company_id, engagement_id, after, reason="Answers added")

@@ -188,6 +188,24 @@ class EngagementLists:
             self._repo.update(str(year), updated)
 
 
+    def add_themes(self, year: int, company_uuid: str, themes: list[str], change: Change) -> None:
+        """The company stands on the list for these themes too, whatever else changed; a company not on it is put there."""
+
+        def updated(doc: dict | None) -> dict:
+            lst = EngagementList.model_validate(doc or {})
+            entry = lst.entry(company_uuid)
+            if entry is None:
+                add(lst, Entry(company_uuid=company_uuid, themes=themes, why=change.reason), change)
+            elif new := [t for t in themes if t not in entry.themes]:
+                edit(lst, company_uuid, {"themes": entry.themes + new}, change)
+            else:
+                return lst.model_dump()
+            lst.version += 1
+            return lst.model_dump()
+
+        self._repo.update(str(year), updated)
+
+
 def entry_of(session: Session, year: int, company_uuid: str) -> Entry | None:
     """One company's entry, read in the caller's session."""
     document = session.get(AppDocument, (NAMESPACE, str(year)))
