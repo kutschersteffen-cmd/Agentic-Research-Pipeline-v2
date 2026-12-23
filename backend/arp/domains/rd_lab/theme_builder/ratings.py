@@ -197,7 +197,7 @@ def submit_ratings(
     if unrated:
         raise GovernanceError(f"These companies belong to the theme but have no rating: {', '.join(unrated[:5])}. Correct their rating first.", 409)
     if not _rated(rows):
-        raise GovernanceError("No company has a rating, so there is nothing to submit.", 409)
+        raise GovernanceError("Every company is rated None, so there is nothing to submit.", 409)
     submit_for_review(workspaces, workspace.taxonomy_id, SubmitReviewRequest(
         expected_version=workspace.version, company_count=_rated(rows)), actor=user, ratings=[r.model_dump(mode="json") for r in rows])
     builder.change(taxonomy.taxonomy_id, taxonomy.version, lambda r: setattr(r, "ratings_reason", None))
