@@ -461,6 +461,25 @@ def test_a_company_without_a_report_is_not_read_and_has_no_rating(env):
     assert [r["company_id"] for r in env.call("GET", f"{at(state)}/ratings")] == ["NEL"]
 
 
+def test_an_undecided_company_of_an_earlier_run_can_still_be_decided(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"GHS": ("significant", True), "SAP": ("minor", True)})
+    env.finished_run(state, {"NEL": ("pure_play", False)}, failed=("SAP",))  # SAP was read again and failed
+    rows = lambda: [(r["company_id"], r["status"]) for r in env.call("GET", f"{at(state)}/run")["rows"]]  # noqa: E731
+    assert rows() == [("NEL", "done"), ("SAP", "unclear"), ("GHS", "unclear")]
+    for company_id in ("GHS", "SAP"):
+        env.call("POST", f"{at(state)}/companies/{company_id}/assignment", {"decision": "belongs"})
+    assert rows() == [("NEL", "done"), ("SAP", "failed"), ("GHS", "belongs")]
+    assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["state"] == "in_review"
+
+
+def test_a_refusal_of_the_model_service_is_told_in_plain_words(env):
+    state = env.approved_theme()
+    run_id = env.finished_run(state, {"NEL": ("pure_play", False)}, failed=("SUN",))
+    env.runs.append_error(run_id, {"key": "SUN", "error": "500 Internal Server Error. {'message': 'x', 'status': 'Internal'}"})
+    assert env.call("GET", f"{at(state)}/run")["rows"][1]["error"] == "The model service did not answer. Try it again later."
+
+
 def test_a_run_that_read_no_company_leads_back_to_the_companies(env):
     state = env.approved_theme()
     env.finished_run(state, {"SAP": ("no_documents", False)})
