@@ -92,11 +92,11 @@ export const WORKSPACES: Workspace[] = [
         id: "vote",
         title: "Vote",
         cadence: "Per meeting",
-        outcome: "Every item of a proxy meeting has a recommendation from the house guidelines, with its evidence, that a person approved.",
+        outcome: "Every item of a proxy meeting has a recommendation from the house guidelines, with its evidence, that a person checked.",
         steps: [
-          { tab: "proxybeacon", sub: "lab", label: "SEC lab", does: "Fetch the proxy statement and extract governance facts with their quotes.", handsOn: "Extracted facts", carried: true },
-          { tab: "proxybeacon", sub: "ballots", label: "Ballots and grounding", does: "Evaluate the meeting against the guidelines; a person approves or overrides each recommendation.", handsOn: "Ballots", carried: true },
-          { tab: "proxybeacon", sub: "shadow", label: "Shadow and audit", does: "Compare the frozen recommendations with the votes filed and keep the audit trail." },
+          { tab: "proxybeacon", label: "Verify research", does: "Check the facts against the filing, then confirm or correct the recommendation of the house policy.", handsOn: "Ratings", carried: true },
+          { tab: "proxybeacon", sub: "corrections", label: "Corrections", does: "What was wrong, and how many other recommendations it changes.", handsOn: "Corrections", carried: true },
+          { tab: "proxybeacon", sub: "policy", label: "Policies", does: "Define policies, compare them with the provider and test them on past votes." },
         ],
       },
     ],
@@ -270,16 +270,5 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
   if (UNLISTED[tab]) return UNLISTED[tab];
   return WORKSPACES.find((w) => w.processes.some((p) => p.steps.some((s) => s.tab === tab)))?.id ?? null;
 }
-
-const pick = (w: Workspace, hrefs: string[]) => hrefs.map((h) => w.screens.find(([href]) => href === h)!);
-
-/** The workspace row's links: the workspace itself, then its row screens. */
-export const rowLinks = (w: Workspace): [href: string, label: string][] => [[`#/${w.id}`, w.rowLabel ?? w.short ?? w.name], ...(w.row ? pick(w, w.row) : w.screens)];
-
-/** The row's "More" menu, empty when the workspace has none. */
-export const moreLinks = (w: Workspace): [href: string, label: string][] => (w.more ? pick(w, w.more) : []);
-
-/** Steward Workflow stages owned by a step; their open decisions are what StewardIQ waits on. */
-export const DECISION_STAGES: string[] = [...new Set(PROCESSES.flatMap((p) => p.steps.map((s) => s.stage).filter((s): s is string => !!s)))];
 
 export const stepHref = (step: Step) => `#/${[step.tab, step.sub].filter(Boolean).map((p) => encodeURIComponent(p!)).join("/")}`;

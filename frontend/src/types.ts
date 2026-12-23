@@ -364,6 +364,9 @@ export interface FieldDefinition {
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
+  /** XBRL concepts, tried in order before any model call. */
+  xbrl_tags?: string[];
+  high_risk?: boolean;
   computed_from?: S["ComputedFrom"] | null;
   source_field_id?: string | null;
   planned_field_id?: string | null;
@@ -711,34 +714,8 @@ export interface ItemDecisionBody {
 
 // --- Discovery ---
 
-interface DiscoveredDocument {
-  company_id: string;
-  doc_type: DocType;
-  url: string;
-  local_path?: string | null;
-  sha256?: string | null;
-  discovered_at: string;
-}
 
-export interface DiscoveryCompanyResult {
-  company_id: string;
-  name: string;
-  homepage_used?: string | null;
-  homepage_unreachable: boolean;
-  crawl_error?: string | null;
-  documents_found: DiscoveredDocument[];
-  new_events: DocumentEvent[];
-  generated_at: string;
-}
 
-interface DocumentEvent {
-  event_id: string;
-  event_type: "new_document" | "updated_document";
-  company_id: string;
-  company_name?: string | null;
-  document: DiscoveredDocument;
-  created_at: string;
-}
 
 // --- Identity resolution ---
 

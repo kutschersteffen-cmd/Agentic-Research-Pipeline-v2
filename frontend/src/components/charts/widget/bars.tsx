@@ -1,4 +1,4 @@
-import type { Figure } from "./figure";
+import type { Figure, FigureRow } from "./figure";
 import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
 import { isCut, textWidth, ticks } from "./text";
 
@@ -131,15 +131,17 @@ export function Line({ figure, width, values }: Drawing) {
           const last = points.length - 1;
           const peak = points.reduce((best, p, n) => (p.v > points[best].v ? n : best), 0);
           const written = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
+          /** The number of the lower of two lines stands below it, so the two do not overprint. */
+          const below = (p: { row: FigureRow; v: number; y: number }) => series.length === 2 && (p.row.values[1 - j] ?? p.v) > p.v && p.y + 26 < at.base;
           const labelled = (n: number) => values && series.length < 3 && (written?.includes(n) ?? true);
           return (
             <g key={j}>
               <polyline fill="none" stroke={seriesColor(figure, j)} strokeWidth={2.5} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
               {points.map((p, n) => (
-                <g key={p.row.key}>
+                <RowMarks figure={figure} key={p.row.key} row={p.row} area={[p.x - 14, p.y - 14, 28, 28]}>
                   <circle className="wg-dot" cx={p.x} cy={p.y} r={5} fill={seriesColor(figure, j)} data-tip={tipOf(figure, p.row, j)} />
-                  {labelled(n) && <Value x={p.x} y={p.y - 12} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
-                </g>
+                  {labelled(n) && <Value x={p.x} y={p.y + (below(p) ? 24 : -12)} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
+                </RowMarks>
               ))}
             </g>
           );

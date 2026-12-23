@@ -121,3 +121,28 @@ class DraftMachine(RuleBasedStateMachine):
 
 def test_schema_draft(pg, tmp_path):
     run_state_machine_as_test(lambda: DraftMachine(pg, tmp_path / "runs"), settings=settings.get_profile("state-models"))
+
+
+PATH_TO = {"running": (), "done": ("done",), "failed": ("failed",), "saved": ("done", "saved")}
+ALLOWED = {("running", "done"), ("running", "failed"), ("done", "saved")}
+
+
+def test_every_move_between_two_statuses_follows_the_table(pg, tmp_path):
+    """The model above searches at random and can miss a single wrong entry of the table (SD1-1 survived 60 sequences);
+    this tries all 16 moves from each status, so a draft that may go where it may not, or may not go where it may, fails."""
+    settings_, runs, store = get_settings(), RunStore(pg, tmp_path / "runs"), DraftStore(pg)
+    record = {"name": "n", "schema_id": "sch_n", "kind": "description", "focus": None, "author": "a", "document": None, "text": "t"}
+    for source, path in PATH_TO.items():
+        for target in STATUSES:
+            started = start_draft(settings_, runs, record=record, started_by=("a", "a"))
+            draft_id = started["draft_id"]
+            for step in path:
+                store.move(draft_id, step, report={}, schema={}, saved_schema_id="sch_n")
+            if (source, target) in ALLOWED:
+                assert store.move(draft_id, target, report={}, schema={}, saved_schema_id="sch_n")["status"] == target
+            else:
+                with contextlib.suppress(DraftStateError):
+                    store.move(draft_id, target)
+                    rule_id = {"running": "SD1", "saved": "SD2"}.get(target, "SD3")  # the rule the move breaks
+                    raise AssertionError(f"{rule_id}: a {source} draft moved to {target}")
+                assert store.repo.get(draft_id)["status"] == source

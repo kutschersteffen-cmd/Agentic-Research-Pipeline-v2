@@ -25,7 +25,7 @@ function RfpHarness({ projectId = 7 }: { projectId?: number | null }) {
   return (
     <PanelShowContext.Provider value={() => {}}>
       <RfpAnswers projectId={projectId} onOpen={() => {}} onSelection={setSel} />
-      <aside data-testid="rfp-library-panel">{sel?.tabs?.library}</aside>
+      <aside data-testid="rfp-library-panel">{sel?.panes?.map((p) => <div key={p.id}>{p.content}</div>)}{sel?.tabs?.library}</aside>
     </PanelShowContext.Provider>
   );
 }
@@ -168,9 +168,12 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
 
     render(<RfpHarness projectId={7} />);
 
+    const fold = (await screen.findByText("Draft again")).parentElement as HTMLDetailsElement; // in the Steps pane
+    fold.open = true;
+    fireEvent(fold, new Event("toggle"));
     const liveToggle = await screen.findByLabelText(/Live StewardIQ evidence/i);
     fireEvent.click(liveToggle);
-    fireEvent.click(screen.getByRole("button", { name: "Auto-fill again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Draft open questions" }));
     await waitFor(() => expect(autofillSpy).toHaveBeenCalledWith(7, true));
     expect(screen.queryByRole("button", { name: /Sync AM Stewardship Statement/ })).toBeNull();
   });

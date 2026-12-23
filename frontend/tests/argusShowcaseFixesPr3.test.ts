@@ -2,9 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { noteSentence, notesInWords, reasonSentence, reasonSentences, routedSentences } from "../src/lib/routeReasons.ts";
-import { steps, verifyNote } from "../src/lib/walkthrough.ts";
 import { companyHref } from "../src/pages/company/companyQuery.ts";
-import type { Walkthrough } from "../src/types.ts";
 
 // showcase-argus-fixes, PR 3: steps 4 and 5, walkthrough, company link.
 
@@ -50,20 +48,6 @@ test("AC-116: the unit converter's note reads as a sentence; other notes stay", 
   assert.equal(noteSentence("The value is outside the field's allowed range."), "The value is outside the field's allowed range.");
 });
 
-test("AC-126: a blind re-extraction that failed shows the verdict's note", () => {
-  const w = {
-    run_id: "r", run_type: "extraction", company_id: "c", company_name: "C", item: "f", item_name: "F", recorded: true, trace_run_id: "r",
-    rows: [{ field_id: "f", period_end: "2025-12-31", route: "review", route_reasons: [], citations: [] }], passages: [],
-    extractor: { model: "m", prompt_version: "p", answer: { values: [] } },
-    verifier: { model: "v", prompt_version: "p", blind: true, answer: null,
-      verdict: { agrees: false, notes: "Blind re-extraction failed: the answer did not fit the field type." } },
-    adjudicator: null, vision: null, skipped: null, not_recorded_reason: null,
-  } as unknown as Walkthrough;
-  const blind = steps(w, { periodEnd: "2025-12-31" }).find((s) => s.name === "Verify, blind")!;
-  assert.ok(verifyNote(blind, w)!.includes("Blind re-extraction failed: the answer did not fit the field type."));
-  assert.equal(verifyNote({ answer: { agrees: true } }, w), null); // an answer is shown in its tabs instead
-});
-
 test("AC-128: a company with no central id links its universe id, as on main; with one, that record", () => {
   assert.equal(companyHref("AAPL"), "#/companies/UNIVERSE%3AAAPL");
   assert.equal(companyHref("AAPL", null), "#/companies/UNIVERSE%3AAAPL");
@@ -76,16 +60,6 @@ test("the unit note is rewritten only when it is the whole note", () => {
   for (const note of ["note: cannot convert 'a' to 'b' (unknown_unit)", "cannot convert 'a' to 'b' (unknown_unit); see above"]) {
     assert.equal(noteSentence(note), note);
   }
-});
-
-test("a verify step's note: only a non-empty text, and none without a verifier", () => {
-  const w = (verifier: unknown) => ({ recorded: true, verifier }) as never;
-  const none = { answer: null };
-  assert.equal(verifyNote(none, w(null)), null);
-  assert.equal(verifyNote(none, w({ verdict: { notes: "" } })), null);
-  assert.equal(verifyNote(none, w({ verdict: { notes: 5 } })), null);
-  assert.equal(verifyNote(none, w({ verdict: {} })), null);
-  assert.equal(verifyNote(none, { recorded: false, verifier: { verdict: { notes: "x" } } } as never), null); // not recorded: the stored row speaks
 });
 
 test("AC-114, AC-156 in the review detail: Routed for review, then one sentence per reason, checks left out", () => {

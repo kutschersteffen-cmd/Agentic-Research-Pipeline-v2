@@ -31,12 +31,14 @@ const row = (schema_id: string, name: string, over: Partial<SchemaOverviewRow> =
 let stored: DataPointSchema[]; // every stored version, oldest first
 let puts: { base: DataPointSchema; schema: DataPointSchema }[];
 let refuse: string | null;
+let source: { draft_id: string; file_name: string } | null;
 
 beforeEach(() => {
   role = "analyst";
   stored = [schema(1)];
   puts = [];
   refuse = null;
+  source = null;
   vi.spyOn(api, "schemasOverview").mockResolvedValue([row("sch_s", "Capex plan"), row("sch_n", "Nature", { field_names: ["Water"], workspace: "R&D Lab" })]);
   vi.spyOn(api, "getSchema").mockImplementation(async (id, version) => {
     if (id === "sch_none") throw new Error("404: Schema not found");
@@ -53,6 +55,7 @@ beforeEach(() => {
         { ...common, version: 1, state: "released", current: true, added: 0, changed: 0 },
       ] });
     }
+    if (request.url.endsWith("/source")) return json(source);
     if (refuse) return json({ detail: refuse }, 409);
     const body = await request.json();
     puts.push(body);
@@ -98,6 +101,20 @@ describe("Schema Workbench: read", () => {
     expect(within(list).getAllByRole("row")).toHaveLength(3);
   });
 
+  it("finds a schema by its technical id and shows it", async () => { // schema-workbench-more-settings AC-23
+    await open();
+    type("Find a schema", "SCH_N");
+    expect(within(screen.getByRole("region", { name: "Schemas" })).getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual(["NatureTechnical id sch_nTheme Lab2Draft"]);
+  });
+
+  it("links to the file a schema was drafted from", async () => { // schema-workbench-more-settings AC-24
+    source = { draft_id: "sdr_1", file_name: "Green guide.pdf" };
+    await open();
+    const link = await screen.findByRole("link", { name: "Green guide.pdf" });
+    expect(link.getAttribute("href")).toBe(api.schemaDraftDocumentUrl("sdr_1"));
+    expect(link.parentElement!.textContent).toBe("v1 · draft · 2 fields · read from Green guide.pdf");
+  });
+
   it("goes to the address of the chosen schema, by keyboard too", async () => {
     await open();
     fireEvent.keyDown((await screen.findByText("Nature")).closest("tr")!, { key: "Enter" });
@@ -118,6 +135,20 @@ describe("Schema Workbench: read", () => {
 });
 
 describe("Schema Workbench: edit a draft", () => {
+  it("does not save while a typed country is unknown", async () => { // schema-workbench-more-settings AC-41
+    await open();
+    await screen.findByText(/^v1 · draft/);
+    pick("Green capex");
+    click("Edit field");
+    click(/More settings/);
+    type("Add a country", "Atlantis");
+    fireEvent.blur(screen.getByLabelText("Add a country"));
+    click("Save");
+    expect(screen.getByText("No country named “Atlantis”.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Add a country"));
+    expect(puts).toEqual([]);
+  });
+
   it("stores a field at once; the first version shows no marks", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");

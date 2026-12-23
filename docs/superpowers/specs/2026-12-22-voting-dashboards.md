@@ -148,7 +148,7 @@ have fund 1 (as F's meetings file). Items of F: meeting 1 has three (`Elect Jane
 | AC-25 | Same | Read `Funds` of the three items of meeting 1 | `Alpha Growth;Beta Index 600` | holdout |
 | AC-26 | G loaded | The call with `legal_entity=Beta Funds S.A.` | Filename `votes-report-legal-entity-beta-funds-s-a.xlsx`; `B1` `Legal entity: Beta Funds S.A.`; `Votes` has 3 rows, `Funds` reads `Beta Index 600`; the `Total` row is 3 | holdout |
 | AC-27 | G loaded, a group `Beta only` of fund `1:2` saved | The call with `fund=1:2` | Same rows as AC-26; `B1` `Fund: Beta Index 600` | holdout |
-| AC-28 | 100,001 matching items | `GET /votes/report?format=xlsx` | 422 `Too many rows to export; narrow the filters.` | unit |
+| AC-28 | 250,001 matching items | `GET /votes/report?format=xlsx` | 422 `Too many rows to export; narrow the filters.` | unit |
 | ~~AC-29~~ | ~~The demo-pack app with G loaded. Journey~~ | ~~On Overview click `Excel report`, pick scope `Fund`, `Alpha Growth`, download~~ | Retired by the amendment: the report moves to the page export, AC-85 | holdout |
 | ~~AC-30~~ | ~~The app. Journey~~ | ~~`Dashboards` tab, `+ New dashboard`, title `T1`, add the widget `Heat map`, category by year, items; `Save`; reload~~ | Retired by the amendment: replaced by AC-69 | holdout |
 | ~~AC-31~~ | ~~The Overview view~~ | ~~Click `Save as dashboard`~~ | Retired by the amendment: every page is a layout that can be saved, AC-68 | holdout |
@@ -441,7 +441,7 @@ empty database, then `e2e_stack.sh up` on it.
 | AC-81 | Company page | Type another name in the search and pick it | The search field does not move; there is no button `Change company` | evaluator |
 | AC-82 | Demo-pack app. Journey | Overview: click the bar `Say on pay` of `Where we vote against management` | The page `Proposals` opens with the chip `Say on pay`; its heading names the `total` of `GET /votes` with that category | holdout |
 | AC-83 | Proposals page | Click the column `Company` twice | The first row is the last company of the alphabet in the selection | evaluator |
-| AC-84 | Any page | `Export` on one widget, `PowerPoint` | A deck of one slide with that widget's chart and table | evaluator |
+| AC-84 | Any page | `Export` on one widget, `PowerPoint` | A deck of one slide with that widget's chart and table; a table too wide to be read beside the chart gets the next slide, and a tall chart as many slides as it needs to stay readable | evaluator |
 | AC-85 | Demo-pack app. Journey | Company `Continental AG`, `Export report`, `Excel` | A workbook with one sheet per widget of the layout; the sheet of the timeline has its header in row 3 and one row per vote against management | holdout |
 | AC-86 | Demo-pack app | Page `Benchmark` | It names the number of meetings where both voted; the rows are sorted by the size of the gap, largest first; `What is compared`, `How to read it`, `What to do with it` each have a text | evaluator |
 | AC-87 | Same | Choose `Category` | The comparison is with our own average and the page says why | evaluator |

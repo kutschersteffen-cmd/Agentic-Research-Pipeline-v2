@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listText, multipliersText, parseList, parseMultipliers, parseNumberList } from "../src/lib/draftInput.ts";
+import { listText, parseList } from "../src/lib/draftInput.ts";
 import { excerptView } from "../src/lib/sourceText.ts";
 import { waiting } from "../src/lib/argusStart.ts";
 import { refineDoc, rfpId } from "../src/lib/agent.ts";
@@ -11,17 +11,7 @@ test("parseList and listText", () => {
   assert.equal(listText([]), "");
 });
 
-test("parseNumberList keeps finite numbers only", () => {
-  assert.deepEqual(parseNumberList("0.5, -1, 2"), [0.5, -1, 2]);
-  assert.deepEqual(parseNumberList("2., -, 1e, x, , -0.25"), [2, -0.25]);
-});
 
-test("parseMultipliers and multipliersText", () => {
-  assert.deepEqual(parseMultipliers("Energy = 1.5\nUtilities=0.5"), { Energy: 1.5, Utilities: 0.5 });
-  assert.deepEqual(parseMultipliers("Energy\nUtilities = \nTech = 0\nBank = -1\n = 2\nOil = x\nGas = 1.2"), { Gas: 1.2 });
-  assert.deepEqual(Object.entries(parseMultipliers("Oil = 1\nGas = 2\nOil = 3")), [["Oil", 3], ["Gas", 2]]);
-  assert.equal(multipliersText({ Energy: 1.5, Oil: 2 }), "Energy = 1.5\nOil = 2");
-});
 
 const T = "Intro here. In 2025 revenue grew to €39bn, up 16%. Backlog hit €136bn. Outro.";
 const s = T.indexOf("revenue grew to €39bn");

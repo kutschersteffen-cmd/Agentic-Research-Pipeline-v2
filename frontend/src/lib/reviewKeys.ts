@@ -6,6 +6,8 @@ export interface Me {
   role: "viewer" | "analyst" | "approver";
   /** Grants, for example `holdings_reader`. */
   roles?: string[];
+  /** The dev sign-in without a token: one person works alone and may approve their own work in Theme Lab. */
+  approves_own?: boolean;
 }
 
 const LIST_BASIS = /^(action|region|target|phaseout|object):/;

@@ -15,6 +15,7 @@ export type Direction = RatingIn["direction"];
 export const reviewKeys = {
   all: ["stewardiq", "vote", "desk"] as const,
   meetings: ["stewardiq", "vote", "desk", "meetings"] as const,
+  loadable: (company: string) => ["stewardiq", "vote", "desk", "loadable", company] as const,
   reviews: (id: string) => ["stewardiq", "vote", "desk", "reviews", id] as const,
   corrections: ["stewardiq", "vote", "desk", "corrections"] as const,
   original: (document: string, fact: string | null) => ["stewardiq", "vote", "original", document, fact] as const,
@@ -30,6 +31,10 @@ async function done(call: Promise<{ error?: unknown; response: Response }>): Pro
 
 export const reviewsApi = {
   meetings: () => typedApi.GET(`${V}/researched-meetings`).then((r) => unwrap(r)),
+  /** The meetings without research whose proxy statement ARP can fetch. */
+  loadable: (company: string) => typedApi.GET(`${V}/loadable-meetings`, { params: { query: { company } } }).then((r) => unwrap(r).meetings),
+  /** Fetch the proxy statement of a meeting and read its facts. It takes some minutes. */
+  load: (meeting_id: string) => typedApi.POST(`${V}/meetings/{meeting_id}/lab`, { params: { path: { meeting_id } } }).then((r) => unwrap(r)),
   reviews: (meeting_id: string) => typedApi.GET(`${V}/meetings/{meeting_id}/reviews`, { params: { path: { meeting_id } } }).then((r) => unwrap(r)),
   rate: (item_id: string, body: RatingIn) => typedApi.PUT(`${V}/items/{item_id}/rating`, { ...itemPath(item_id), body }).then((r) => unwrap(r)),
   withdraw: (item_id: string) => done(typedApi.DELETE(`${V}/items/{item_id}/rating`, itemPath(item_id))),

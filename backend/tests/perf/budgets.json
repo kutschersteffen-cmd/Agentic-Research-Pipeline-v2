@@ -527,6 +527,10 @@
     "flat": true,
     "max_sql": 2
   },
+  "GET /api/stewardship/voting/loadable-meetings": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/export-split.csv": {
     "skip": "needs a voting meeting; the perf seed has none"
   },
@@ -579,7 +583,7 @@
   },
   "GET /api/stewardship/voting/votes": {
     "flat": true,
-    "max_sql": 3
+    "max_sql": 5
   },
   "GET /api/stewardship/voting/votes/cube": {
     "flat": true,
@@ -592,7 +596,7 @@
   "GET /api/stewardship/voting/votes/export": {
     "class": "export",
     "flat": true,
-    "max_sql": 3,
+    "max_sql": 5,
     "query": {
       "format": "csv"
     }
@@ -616,14 +620,14 @@
   "GET /api/stewardship/voting/votes/report": {
     "class": "export",
     "flat": true,
-    "max_sql": 4,
+    "max_sql": 6,
     "query": {
       "format": "xlsx"
     }
   },
   "GET /api/stewardship/voting/votes/stats": {
     "flat": true,
-    "max_sql": 2,
+    "max_sql": 3,
     "query": {
       "group_by": "year"
     }

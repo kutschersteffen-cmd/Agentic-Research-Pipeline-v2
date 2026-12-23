@@ -196,6 +196,7 @@ def ratify_workspace(
     req: RatifyWorkspaceRequest,
     *,
     approver_id: str,
+    approves_own: bool = False,
 ) -> ThemeWorkspace:
     """Four-Eyes ratification (`in_review -> ratified`) + immutable version snapshot (AC-11, AC-12)."""
     ws = store.get(taxonomy_id)
@@ -206,7 +207,7 @@ def ratify_workspace(
             f"Workspace must be in 'in_review' state before ratification (current: '{ws.lifecycle_state}').",
             status_code=409,
         )
-    if ws.submitted_by and ws.submitted_by == approver_id:
+    if ws.submitted_by and ws.submitted_by == approver_id and not approves_own:
         raise GovernanceError(
             "Four-eyes violation: approver cannot ratify a workspace they submitted.",
             status_code=403,
