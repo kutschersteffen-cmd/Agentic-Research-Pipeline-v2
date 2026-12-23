@@ -49,6 +49,15 @@ describe("dates and links on the Data Hub pages", () => {
     expect((await screen.findByRole("option", { name: /extraction_1/ })).textContent).toMatch(/^extraction_1 — 1 Dec 2026, \d\d:\d\d \(1\/2 companies\)$/);
   });
 
+  it("Documents: a company by its stored name, else its id made readable", async () => {
+    const doc = { doc_type: null, title: "t", char_len: 10, parser_version: "docling=2.1.0", created_at: AT };
+    stub("listCachedDocuments", { total: 2, documents: [{ ...doc, id: 1, company_id: "EOAN" }, { ...doc, id: 2, company_id: "quest_one" }] });
+    stub("listKnownCompanies", { companies: [{ company_id: "EOAN", name: "E.ON SE", ticker: "EOAN" }] });
+    render(<QueryClientProvider client={createQueryClient()}><DataLibrary initialTab="parsed" /></QueryClientProvider>);
+    expect((await screen.findByText("E.ON SE")).getAttribute("title")).toBe("EOAN");
+    expect(screen.getByText("Quest One")).toBeTruthy();
+  });
+
   it("Security Master: the last load", async () => {
     stub("securityMasterStatus", { issuers: 2, identifiers: { isin: 2 }, last_load: { at: AT, status: "ok", detail: "2 issuers" } });
     stub("unmatchedSecurities", { rows: [] });
