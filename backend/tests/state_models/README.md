@@ -14,6 +14,7 @@ break: it is not a proof.
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
 | `test_schema_draft.py` | a schema draft's status (from a document or a description), also when it is stopped | SD1, SD2, SD3 |
 | `test_schema_versions.py` | an extraction schema's versions: save, save over a draft, release, used by a run | SV1, SV2 |
+| `test_rule_formulas.py` | a formula rule and its examples: save, edit, copy into a project, release | F1 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
