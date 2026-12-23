@@ -3,8 +3,8 @@
 
 The CSV header is `provider,isin,meeting_date,proposal_text,recommendation`; `meeting_date` is YYYY-MM-DD and
 `recommendation` is for, against, abstain, withhold or none. Each row is matched to the meeting of that ISIN on that day
-(UTC) and to the item whose description equals `proposal_text` after trimming, collapsing whitespace and casefolding, or
-quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
+(UTC), of two such meetings to the one with research, and to the item whose description equals `proposal_text` after
+trimming, collapsing whitespace and casefolding, or quarantined with a reason. Provider files are licensed data: they are read from a path, never committed."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 from sqlalchemy import delete, or_, select, tuple_
 
 from arp.core.errors import ClientInputError
-from arp.db.postgres_models import VoteItemModel, VoteMeetingModel, VoteProviderRecommendationModel
+from arp.db.postgres_models import VoteGovernanceFactModel, VoteItemModel, VoteMeetingModel, VoteProviderRecommendationModel
 from arp.db.session import transaction
 from arp.domains.stewardiq import vote_season
 
@@ -49,6 +49,15 @@ def _read(path: Path) -> list[dict]:
     return rows
 
 
+def _prefer_researched(meetings: dict[tuple[str, date], list[str]], s) -> None:
+    """The same meeting may be stored twice, from our voting platform and from the research: keep the researched one."""
+    doubles = [m for ids in meetings.values() if len(ids) > 1 for m in ids]
+    researched = set(s.scalars(select(VoteGovernanceFactModel.meeting_id).where(VoteGovernanceFactModel.meeting_id.in_(doubles)))) if doubles else set()
+    for key, ids in meetings.items():
+        if len(ids) > 1 and len(kept := [m for m in ids if m in researched]) == 1:
+            meetings[key] = kept
+
+
 def _classify(rows: list[dict], s) -> list[dict]:
     """Each row with its `recommendation`, `item_id`, `status` and `reason`."""
     meetings: dict[tuple[str, date], list[str]] = defaultdict(list)
@@ -56,6 +65,7 @@ def _classify(rows: list[dict], s) -> list[dict]:
                                             .where(VoteMeetingModel.isin.in_({r["isin"].strip() for r in rows}))):  # fmt: skip
         if when is not None:
             meetings[(isin, when.astimezone(UTC).date())].append(meeting_id)
+    _prefer_researched(meetings, s)
     items: dict[str, dict[str, list[str]]] = {}
     out = []
     for r in rows:

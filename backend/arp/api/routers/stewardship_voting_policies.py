@@ -1,0 +1,278 @@
+"""Own voting policies (spec proxy-desk, slice 3): saving, sending for release and comparing them, a correction that
+becomes a draft, and the provider file they are compared with. Activating stays in `stewardship_policies`."""
+
+from __future__ import annotations
+
+import tempfile
+from datetime import date, datetime
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from arp.api.auth import Principal, current_user, require_role
+from arp.api.deps import settings_dep
+from arp.api.routers.stewardship_voting import POLICY, BacktestIn, _run, start_backtest
+from arp.api.routers.stewardship_voting_reviews import PastVoteRating
+from arp.config import Settings
+from arp.core.errors import ClientInputError
+from arp.db.session import require_dsn
+from arp.domains.stewardiq import vote_compare, vote_effects, vote_provider, vote_reviews
+from arp.domains.stewardiq.vote_workflow import VoteRefused
+from arp.job_runtime.jobs import enqueue, settings_patch
+from arp.stewardship import voting_policies
+from arp.stewardship.config_store import PolicyStore
+from arp.stewardship.sample import load_sample
+
+router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
+MAX_PROVIDER_FILE = 20_000_000
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
+class OwnPolicyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+    from_version: int
+    limits: dict[str, dict[str, bool | int | float | str | None]] = {}
+    content: dict | None = None
+
+
+class SavedVersion(BaseModel):
+    version: int
+
+
+class PolicyNumbers(BaseModel):
+    version: int
+    for_: int = Field(alias="for")
+    against: int
+    abstain: int
+    refer: int
+    decided: int
+    compared: int
+    agree: int
+
+
+class LastPolicyNumbers(PolicyNumbers):
+    comparison_id: str
+    compared_with: Literal["own", "provider", "fund"]
+    provider: str | None
+
+
+class ChangedLimit(BaseModel):
+    issue_id: str
+    parameter: str
+    house: bool | int | float | str | None
+    value: bool | int | float | str | None
+
+
+class VotingPolicy(BaseModel):
+    version: int
+    name: str
+    status: Literal["active", "own", "waiting"]
+    author: str
+    created_at: datetime | None  # None: the bundled draft
+    changed_limits: list[ChangedLimit]
+    numbers: LastPolicyNumbers | None
+
+
+class VotingPolicies(BaseModel):
+    policies: list[VotingPolicy]
+
+
+class ComparisonIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    versions: list[int] = Field(min_length=1, max_length=5)
+    against: Literal["own", "provider", "fund"] = "own"
+    provider: str | None = None
+    with_corrections: bool = False
+
+
+class ComparisonStarted(BaseModel):
+    comparison_id: str
+
+
+class ComparedItem(BaseModel):
+    item_id: str
+    meeting_id: str
+    description: str | None
+    company_name: str | None
+    meeting_date: date | None
+    directions: dict[str, str]  # version -> direction
+    vote: str | None
+
+
+class ComparedYear(BaseModel):
+    year: int
+    own_items: int
+    researched_items: int
+
+
+class PolicyComparison(BaseModel):
+    comparison_id: str
+    status: Literal["queued", "running", "done", "failed"]
+    requested: list[int]  # the versions asked for; `versions` has their numbers once it is done
+    against: Literal["own", "provider", "fund"]
+    provider: str | None
+    with_corrections: bool
+    created_by: str
+    created_at: datetime
+    error: str | None
+    versions: list[PolicyNumbers]
+    items: list[ComparedItem]
+    items_total: int
+    years: list[ComparedYear]
+    left_out: int  # corrections that contradict each other
+
+
+class PolicyComparisons(BaseModel):
+    comparisons: list[PolicyComparison]
+
+
+class ProviderFileLoaded(BaseModel):
+    message: str
+
+
+# --- Policies ----------------------------------------------------------------------------------------------------
+
+
+@router.get("/policies", response_model=VotingPolicies)
+def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    """The house policy, then the newest version of every own policy that was never activated."""
+    dsn = require_dsn(settings)
+    store = PolicyStore(dsn)
+    active, activated = store.active_version(POLICY), {a["version"] for a in store.activations(POLICY)}
+    house, sent = store.active(POLICY), voting_policies.released(dsn)
+    done = [d for d in vote_compare.listed(dsn) if d["status"] == "done"]
+    meta = next(v for v in store.versions(POLICY) if v["version"] == active)
+    rows = [{**meta, "name": voting_policies.HOUSE, "status": "active", "content": house}]
+    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in store.named(POLICY) if p["version"] not in activated]
+    return {"policies": [
+        {**row, "author": row["created_by"], "changed_limits": voting_policies.changed_limits(row["content"], house),
+         "numbers": vote_compare.newest_numbers(done, row["version"])}
+        for row in rows
+    ]}  # fmt: skip
+
+
+@router.post("/policies", status_code=201, response_model=SavedVersion)
+def post_policy(body: OwnPolicyIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    """Save an own policy and compare it with the active version."""
+    if body.name.casefold() == voting_policies.HOUSE.casefold():
+        raise HTTPException(422, "This name is reserved")
+    return {"version": _save(settings, principal, body.name, body.from_version, body.limits, body.content)}
+
+
+def _save(settings: Settings, principal: Principal, name: str, source: int, limits: dict, content: dict | None = None) -> int:
+    store = PolicyStore(require_dsn(settings))
+    try:
+        base = store.content(POLICY, source)
+    except KeyError:
+        raise HTTPException(404, f"Unknown version {source}") from None
+    try:
+        changed = voting_policies.with_limits(content or base, limits)
+        version = store.save(POLICY, {**changed, "name": name}, f"{name}, from version {source}", principal.user_id, load_sample())
+    except (ValueError, KeyError, TypeError) as e:
+        raise HTTPException(422, str(e)) from None
+    _compare(settings, principal, {"versions": [store.active_version(POLICY), version], "against": "own", "provider": None, "with_corrections": False})
+    return version
+
+
+@router.post("/policies/{version}/release", status_code=202)
+def post_release(version: int, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    """Send an own policy for release: it waits for a second person, and its backtest against the active version starts."""
+    dsn = require_dsn(settings)
+    store = PolicyStore(dsn)
+    if version not in store.names(POLICY):
+        raise HTTPException(404, f"Unknown own policy {version}")
+    seasons = _run(settings, vote_reviews.researched_years)
+    if not seasons:
+        raise HTTPException(422, "No meeting has finished research, so there is nothing to test the policy on")
+    try:
+        voting_policies.release(dsn, version, principal.user_id)
+    except voting_policies.AlreadyReleased:
+        raise HTTPException(409, "Already sent for release") from None
+    try:
+        return start_backtest(BacktestIn(version=version, baseline_version=store.active_version(POLICY), seasons=seasons), settings, principal)
+    except Exception:
+        voting_policies.take_back(dsn, version)
+        raise
+
+
+@router.post("/corrections/{item_id}/draft", response_model=PastVoteRating)
+def post_draft(item_id: str, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    """Put a rule correction into the own policy `House policy, draft`."""
+    dsn = require_dsn(settings)
+
+    def draft(s) -> dict:
+        correction = vote_reviews.correction(dsn, item_id)
+        if correction["cause"] not in vote_reviews.RULE_CAUSES:
+            raise VoteRefused(422, "Only a rule can go into a draft")
+        cases = vote_effects.researched_cases(s)
+        return vote_reviews.use(dsn, item_id, "in_draft", lambda: _add_to_draft(correction, cases, settings, principal))
+
+    return _run(settings, draft)
+
+
+def _add_to_draft(correction: dict, cases: list[vote_effects.Case], settings: Settings, principal: Principal) -> None:
+    store = PolicyStore(require_dsn(settings))
+    active = store.active_version(POLICY)
+    newer = [p["version"] for p in store.named(POLICY) if p["name"].casefold() == voting_policies.DRAFT.casefold() and p["version"] > active]
+    source = newer[0] if newer else active
+    limits = vote_effects.fitting_limits(correction, store.content(POLICY, source), cases)
+    _save(settings, principal, voting_policies.DRAFT, source, limits)
+
+
+# --- Comparisons -------------------------------------------------------------------------------------------------
+
+
+def _compare(settings: Settings, principal: Principal, body: dict) -> str:
+    dsn = require_dsn(settings)
+    comparison_id = vote_compare.create(dsn, _run(settings, vote_compare.check_request, dsn, body), principal.user_id)
+    try:
+        enqueue(dsn, "vote_comparison", {"comparison_id": comparison_id, "settings": settings_patch(settings)})
+    except Exception:  # no job: nothing would ever end the comparison
+        vote_compare.fail(dsn, comparison_id, "The comparison could not be started")
+        raise
+    return comparison_id
+
+
+def _comparison_out(doc: dict, with_items: bool = True) -> dict:
+    result = doc.get("result") or {"versions": [], "items": [], "items_total": 0, "years": [], "left_out": 0}
+    return {**doc, "requested": doc["versions"], **result, "items": result["items"] if with_items else []}
+
+
+@router.post("/comparisons", status_code=202, response_model=ComparisonStarted)
+def post_comparison(body: ComparisonIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    return {"comparison_id": _compare(settings, principal, body.model_dump())}
+
+
+@router.get("/comparisons", response_model=PolicyComparisons)
+def list_comparisons(latest: bool = False, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    """The comparisons, newest first and without their items; `latest` gives only the newest one, with its items."""
+    docs = vote_compare.listed(require_dsn(settings))
+    return {"comparisons": [_comparison_out(d, latest) for d in (docs[:1] if latest else docs)]}
+
+
+@router.get("/comparisons/{comparison_id}", response_model=PolicyComparison)
+def get_comparison(comparison_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
+    return _comparison_out(_run(settings, lambda _s: vote_compare.get(require_dsn(settings), comparison_id)))
+
+
+# --- The provider's file -----------------------------------------------------------------------------------------
+
+
+@router.post("/provider-file", response_model=ProviderFileLoaded)
+def post_provider_file(file: UploadFile, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst"))) -> dict:
+    """Load a voting provider's recommendations, as `arp voting load-provider` does."""
+    data = file.file.read(MAX_PROVIDER_FILE + 1)
+    if len(data) > MAX_PROVIDER_FILE:
+        raise HTTPException(413, "The file is larger than 20 MB")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / (Path(file.filename or "").name or "provider.csv")
+        path.write_bytes(data)
+        try:
+            return {"message": vote_provider.load_provider(path, require_dsn(settings))}
+        except UnicodeDecodeError:
+            raise HTTPException(422, "The file is not a UTF-8 CSV file") from None
+        except ClientInputError as e:
+            raise HTTPException(422, str(e)) from None

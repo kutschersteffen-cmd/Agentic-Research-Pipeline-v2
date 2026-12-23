@@ -23,6 +23,7 @@ FACT_CHECKS = "vote_fact_checks"
 MIN_REASON = 10
 MAX_MEETINGS = 200  # the newest researched meetings a list or an effect looks at
 FACT_CAUSES = ("fact_wrong", "fact_missing")
+RULE_CAUSES = ("rule_misfit", "rule_missing")
 _NEEDS = {"fact_wrong": "fact_id", "fact_missing": "fact_key", "rule_misfit": "rule_id"}
 
 
@@ -216,6 +217,13 @@ def researched_meetings(s: Session) -> dict:
     rows = s.execute(text(_RESEARCHED), {"limit": MAX_MEETINGS}).mappings().all()
     total = s.scalar(text("SELECT count(*) FROM vote_meetings WHERE source = 'vds'"))
     return {"meetings": [dict(r) for r in rows], "total_meetings": total}
+
+
+def researched_years(s: Session) -> list[int]:
+    """The years (UTC) of the meetings that carry research."""
+    return list(s.scalars(text(
+        "SELECT DISTINCT extract(year FROM timezone('UTC', meeting_date))::int FROM vote_meetings m WHERE meeting_date IS NOT NULL "
+        "AND EXISTS (SELECT 1 FROM vote_governance_facts f WHERE f.meeting_id = m.meeting_id) ORDER BY 1")))  # fmt: skip
 
 
 def item_lines(s: Session, item_ids: list[str]) -> dict[str, dict]:

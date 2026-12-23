@@ -477,7 +477,7 @@
   },
   "GET /api/stewardship/review-queue": {
     "flat": true,
-    "max_sql": 11
+    "max_sql": 13
   },
   "GET /api/stewardship/triage": {
     "flat": true,
@@ -507,6 +507,10 @@
     "flat": true,
     "max_sql": 5
   },
+  "GET /api/stewardship/voting/comparisons": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/corrections": {
     "flat": true,
     "max_sql": 1
@@ -528,6 +532,10 @@
   "GET /api/stewardship/voting/npx-coverage": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/stewardship/voting/policies": {
+    "flat": true,
+    "max_sql": 7
   },
   "GET /api/stewardship/voting/providers": {
     "flat": true,

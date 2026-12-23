@@ -34,6 +34,7 @@ from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
 from arp.domains.stewardiq import vote_analysis as vote_analysis_job
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
+from arp.domains.stewardiq import vote_compare
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
@@ -509,6 +510,20 @@ async def vote_backtest(params: dict) -> None:
 
 def vote_backtest_gave_up(params: dict, error: str) -> None:
     voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
+
+
+async def vote_comparison(params: dict) -> None:
+    """Kind `vote_comparison`: evaluate the stored request, with two attempts like `vote_backtest`."""
+    dsn = require_dsn(restore_settings(params.get("settings") or {}))
+    try:
+        await asyncio.to_thread(vote_compare.run_job, dsn, params["comparison_id"])
+    except Exception as exc:
+        vote_compare.fail(dsn, params["comparison_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_comparison_gave_up(params: dict, error: str) -> None:
+    vote_compare.fail(require_dsn(restore_settings(params.get("settings") or {})), params["comparison_id"], error)
 
 
 async def vote_analysis(params: dict) -> None:

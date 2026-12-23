@@ -955,6 +955,10 @@ def _backtest_out(doc: dict, with_changes: bool) -> dict:
 
 @router.post("/backtests", status_code=202)
 def post_backtest(body: BacktestIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
+    return start_backtest(body, settings, principal)
+
+
+def start_backtest(body: BacktestIn, settings: Settings, principal: Principal) -> dict:
     dsn = require_dsn(settings)
     try:
         vote_backtest.check_request(dsn, body.model_dump())
