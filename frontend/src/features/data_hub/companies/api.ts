@@ -12,6 +12,9 @@ export const companyListPage = async (f: ListFilters, offset: number) =>
 export const companyLedger = async (ref: string, tab: LedgerTab) =>
   unwrap(await typedApi.GET("/api/companies/{ref}/ledger", { params: { path: { ref }, query: { tab } } }));
 
+export const companyRiskFactors = async (ref: string) =>
+  unwrap(await typedApi.GET("/api/companies/{ref}/risk-factors", { params: { path: { ref } } }));
+
 /** The saved groups (spec research-workbench, slices 3 and 4): `GET /api/portfolio/groups`. */
 export const portfolioGroups = async () => unwrap(await typedApi.GET("/api/portfolio/groups"));
 

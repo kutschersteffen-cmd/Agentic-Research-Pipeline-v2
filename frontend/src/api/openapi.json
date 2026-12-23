@@ -9277,6 +9277,17 @@
      "source": {
       "title": "Source",
       "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
      }
     },
     "required": [
@@ -13154,6 +13165,27 @@
     "title": "DescriptionDraft",
     "type": "object"
    },
+   "DeskAmbiguousName": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/DeskNamedCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "term": {
+      "title": "Term",
+      "type": "string"
+     }
+    },
+    "required": [
+     "term",
+     "companies"
+    ],
+    "title": "DeskAmbiguousName",
+    "type": "object"
+   },
    "DeskChatCreated": {
     "properties": {
      "created_at": {
@@ -13380,6 +13412,24 @@
     "title": "DeskField",
     "type": "object"
    },
+   "DeskNamedCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name"
+    ],
+    "title": "DeskNamedCompany",
+    "type": "object"
+   },
    "DeskOrigin": {
     "description": "The Research Desk chat a flow was started from, and how many fields it took over from that answer.",
     "properties": {
@@ -13402,6 +13452,54 @@
      "fields"
     ],
     "title": "DeskOrigin",
+    "type": "object"
+   },
+   "DeskQuestionIn": {
+    "properties": {
+     "question": {
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "DeskQuestionIn",
+    "type": "object"
+   },
+   "DeskQuestionScope": {
+    "description": "The companies a question reads. `named` is false when it names none: `companies` then holds the ones with a\nreport, at most as many as a scope takes, out of `total`.",
+    "properties": {
+     "ambiguous": {
+      "items": {
+       "$ref": "#/components/schemas/DeskAmbiguousName"
+      },
+      "title": "Ambiguous",
+      "type": "array"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/DeskNamedCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "named": {
+      "title": "Named",
+      "type": "boolean"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "named",
+     "companies",
+     "ambiguous",
+     "total"
+    ],
+    "title": "DeskQuestionScope",
     "type": "object"
    },
    "DeskScopeIn": {
@@ -30743,6 +30841,42 @@
      "theme"
     ],
     "title": "OpenIssueRequest",
+    "type": "object"
+   },
+   "OtherVotes": {
+    "properties": {
+     "earlier": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Earlier",
+      "type": "object"
+     },
+     "own": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own"
+     },
+     "providers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "object"
+     }
+    },
+    "required": [
+     "own",
+     "earlier",
+     "providers"
+    ],
+    "title": "OtherVotes",
     "type": "object"
    },
    "OutcomeCounts": {
@@ -53918,6 +54052,13 @@
       "title": "Fact Checks",
       "type": "object"
      },
+     "others": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/OtherVotes"
+      },
+      "title": "Others",
+      "type": "object"
+     },
      "ratings": {
       "additionalProperties": {
        "$ref": "#/components/schemas/VoteRating"
@@ -53928,7 +54069,8 @@
     },
     "required": [
      "ratings",
-     "fact_checks"
+     "fact_checks",
+     "others"
     ],
     "title": "VoteReviews",
     "type": "object"
@@ -64634,6 +64776,48 @@
      }
     },
     "summary": "List Companies",
+    "tags": [
+     "desk"
+    ]
+   }
+  },
+  "/api/desk/question-scope": {
+   "post": {
+    "description": "Which companies a question is about; reads only, the caller puts them into a chat's scope.",
+    "operationId": "question_scope_api_desk_question_scope_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeskQuestionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskQuestionScope"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Question Scope",
     "tags": [
      "desk"
     ]

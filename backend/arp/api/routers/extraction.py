@@ -21,6 +21,7 @@ from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
+from arp.core.fixed_model import refuse_latest
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.runs import RunStore
@@ -413,7 +414,7 @@ def get_run_steps(run_id: str, company_id: str | None = None, run_store: RunStor
     return {
         **view,
         "live": live,
-        "settings": StepSettings.model_validate(settings) if settings else None,
+        "settings": StepSettings.model_construct(**settings) if settings else None,  # as stored: today's rules are for new runs
         "restarted_from": json.loads(restarted) if restarted else None,
         "restartable": run_store.get_input(run_id, "start_request") is not None,
     }
@@ -435,7 +436,7 @@ def run_companies(run_store: RunStore, run_id: str, results: list[dict], errors:
     review = {r.get("key") for r in errors if r.get("review")} - done
     failed = {r.get("key") for r in errors} - done - review
     if saved:
-        companies = StartRequest.model_validate(saved).companies or []
+        companies = [CompanyRef.model_validate(c) for c in saved.get("companies") or []]
         # entity_id: the central id the company was matched to, so its company link opens that record
         rows = [{"company_id": c.company_id, "name": c.name, "entity_id": str(c.entity_id) if c.entity_id else None} for c in companies]
     else:  # a run started before /start saved its companies: only those with an outcome
@@ -472,6 +473,7 @@ async def restart_run(
     saved = run_store.get_input(run_id, "start_request")
     if saved is None:
         raise HTTPException(400, "This run was not started from the Extraction screen, so there is nothing to restart it from.")
+    refuse_latest((saved.get("step_settings") or {}).values())
     original = StartRequest.model_validate(saved)
     if "trial" not in original.model_fields_set:  # saved before the release gate existed: it ran ungated
         original = original.model_copy(update={"trial": True})

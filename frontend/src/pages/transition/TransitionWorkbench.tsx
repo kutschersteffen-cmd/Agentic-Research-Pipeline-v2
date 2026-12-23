@@ -16,7 +16,7 @@ import { ScoringScreen } from "./Scoring";
 export function TransitionWorkbench({ params }: { params: string[] }) {
   const [screen = "plans", ...rest] = params;
   if (screen === "plans") return <PlanAnalysis />;
-  if (screen === "company" && rest[0]) return <CompanyTransition key={rest[0]} companyRef={rest[0]} />;
+  if (screen === "company" && rest[0]) return <CompanyTransition companyRef={rest[0]} />;
   if (screen === "pathways") return <PolicyPathways key={rest.join("/")} params={rest} />;
   if (screen === "indicators") return <PlanIndicators key={rest.join("/")} params={rest} />;
   if (screen === "evidence") return <EvidenceAudit key={rest.join("/")} params={rest} />;
@@ -32,7 +32,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
       <ScreenHead reportTitle title="Not found" />
       <div className="card ti-empty">
         <p>This Design Studio screen does not exist.</p>
-        <a href="#/transition/plans">Open Plan assessment →</a>
+        <a href="#/transition/plans">Open Plan Assessments →</a>
       </div>
     </div>
   );

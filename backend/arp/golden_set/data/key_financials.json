@@ -1,0 +1,128 @@
+{
+  "schema_id": "sch_key_financials",
+  "name": "Key financials",
+  "description": "Seven group figures every filer tags in XBRL, to compare what the model reads with the tagged value (arp golden-set tagged). Not a preset.",
+  "created_at": "2026-12-22T00:00:00+00:00",
+  "fields": [
+    {
+      "field_id": "kf_revenue",
+      "name": "Revenue",
+      "description": "Total revenue (net sales) of the group for the fiscal year.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "The consolidated total from the income statement, not a segment and not one revenue stream. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "total revenues",
+        "net sales",
+        "revenue",
+        "consolidated statements of income"
+      ],
+      "xbrl_tags": [
+        "us-gaap:Revenues",
+        "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
+        "ifrs-full:Revenue"
+      ]
+    },
+    {
+      "field_id": "kf_operating_income",
+      "name": "Operating income",
+      "description": "Operating income (operating profit) of the group for the fiscal year.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "The consolidated line of the income statement as reported, before interest and taxes; no adjusted figure. A loss is negative. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "operating income",
+        "operating profit",
+        "income from operations",
+        "consolidated statements of income"
+      ],
+      "xbrl_tags": [
+        "us-gaap:OperatingIncomeLoss",
+        "ifrs-full:ProfitLossFromOperatingActivities"
+      ]
+    },
+    {
+      "field_id": "kf_net_income",
+      "name": "Net income attributable to the parent",
+      "description": "Net income for the fiscal year attributable to the shareholders of the parent company.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "After non-controlling interests, as reported; no adjusted figure. A loss is negative. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "net income attributable to",
+        "net income",
+        "profit attributable to owners of the parent",
+        "net earnings"
+      ],
+      "xbrl_tags": [
+        "us-gaap:NetIncomeLoss",
+        "ifrs-full:ProfitLossAttributableToOwnersOfParent"
+      ]
+    },
+    {
+      "field_id": "kf_operating_cash_flow",
+      "name": "Cash flow from operating activities",
+      "description": "Net cash provided by (used in) operating activities of the group for the fiscal year.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "The total line of the cash flow statement's operating section. Cash used is negative. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "net cash provided by operating activities",
+        "cash flow from operating activities",
+        "consolidated statements of cash flows"
+      ],
+      "xbrl_tags": [
+        "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+        "ifrs-full:CashFlowsFromUsedInOperatingActivities"
+      ]
+    },
+    {
+      "field_id": "kf_capital_expenditure",
+      "name": "Capital expenditure",
+      "description": "Cash paid in the fiscal year for property, plant and equipment.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "The line of the cash flow statement's investing section, for the whole group. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "purchases of property, plant and equipment",
+        "capital expenditures",
+        "additions to property, plant and equipment",
+        "consolidated statements of cash flows"
+      ],
+      "xbrl_tags": [
+        "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        "us-gaap:PaymentsToAcquireProductiveAssets",
+        "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"
+      ]
+    },
+    {
+      "field_id": "kf_total_assets",
+      "name": "Total assets",
+      "description": "Total assets of the group at the end of the fiscal year.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "The total line of the consolidated balance sheet. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "total assets",
+        "consolidated balance sheets",
+        "statement of financial position"
+      ],
+      "xbrl_tags": [
+        "us-gaap:Assets",
+        "ifrs-full:Assets"
+      ]
+    },
+    {
+      "field_id": "kf_total_equity",
+      "name": "Total equity attributable to the parent",
+      "description": "Equity attributable to the shareholders of the parent company at the end of the fiscal year.",
+      "data_type": "currency_amount",
+      "extraction_instructions": "From the consolidated balance sheet, without non-controlling interests. Give the value in the report's own currency, with the unit as printed (for example \"USD million\").",
+      "seed_keywords": [
+        "total stockholders' equity",
+        "total shareholders' equity",
+        "equity attributable to owners of the parent",
+        "consolidated balance sheets"
+      ],
+      "xbrl_tags": [
+        "us-gaap:StockholdersEquity",
+        "ifrs-full:EquityAttributableToOwnersOfParent"
+      ]
+    }
+  ]
+}
