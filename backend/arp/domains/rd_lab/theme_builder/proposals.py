@@ -7,17 +7,20 @@ that stands word for word in an added document, else the user's own description 
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from arp.config import Settings
+from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.db.session import transaction
 from arp.domains.rd_lab.theme_builder.describe import require_built, require_editable
 from arp.domains.rd_lab.theme_builder.store import BuilderRecord, BuilderSource, BuilderStore, BuildState, builder_key
-from arp.domains.rd_lab.theme_graph import insert_edge, insert_node, read_graph
+from arp.domains.rd_lab.theme_graph import in_graph, insert_edge, insert_node, read_graph
 from arp.domains.rd_lab.theme_graph_models import EdgeIn, Graph, NodeIn, Proposer, Source
 from arp.grounding import is_grounded
 from arp.ingestion.local_files import parse_file_to_text_with_pages
@@ -26,10 +29,13 @@ from arp.platform.llm.base import LLMClient
 from arp.research.taxonomy_sources.fetch import fetch_source_text
 from arp.schemas.taxonomy import Taxonomy
 
+logger = logging.getLogger(__name__)
+
 JOB_KIND = "theme_graph_proposals"
 METHODOLOGY = "theme-builder-1"
 INTERRUPTED = "The step was interrupted. Start it again."
 CHARS_PER_SOURCE = 20_000
+MAX_NEW_WORDS = 20  # for one activity in one build
 
 BoxKind = Literal["material", "technology", "activity", "application"]
 _NODE_KIND = {"material": "InputMaterial", "technology": "ProductTechnology", "activity": "BusinessActivity", "application": "Application"}
@@ -55,7 +61,13 @@ propose something the user says does not belong to the theme. Propose a new acti
 the theme has a clear gap.
 
 For each box say in one or two sentences why it belongs. When a source excerpt supports it, copy one sentence from it \
-word for word into `quote` and put the source's title into `source_title`; else leave both empty. Never invent a quote."""
+word for word into `quote` and put the source's title into `source_title`; else leave both empty. Never invent a quote.
+
+For every activity, those already in the graph included, also give its search words: the terms at least one of which \
+stands in the report of any company in this activity. ARP does not read a report that has none of them. Give the plain \
+single words in every form a report uses (electrolyser, electrolysis), the British and the American spelling, the \
+wording of a report that avoids the technical word (hydrogen generation, hydrogen generator), and the German, French \
+and Japanese word. Leave out words that most reports use, such as water or technology."""
 
 
 class ProposedBox(BaseModel):
@@ -69,8 +81,14 @@ class ProposedBox(BaseModel):
     links_to: list[str] = Field(default_factory=list, description="Names of the boxes it is directly linked to.")
 
 
+class ActivityWords(BaseModel):
+    activity: str = Field(description="The name of the activity box.")
+    words: list[str]
+
+
 class ProposedBoxes(BaseModel):
     boxes: list[ProposedBox]
+    search_words: list[ActivityWords] = Field(default_factory=list, description="The search words of every activity.")
 
 
 def _prompt(taxonomy: Taxonomy, record: BuilderRecord, graph: Graph, texts: list[tuple[BuilderSource, str]]) -> str:
@@ -151,6 +169,20 @@ def add_boxes(taxonomy: Taxonomy, graph: Graph, proposed: list[ProposedBox], tex
     return len(added)
 
 
+def add_search_words(taxonomy: Taxonomy, proposed: list[ActivityWords]) -> None:
+    """Adds the words to the synonyms of the activity boxes, where the Activities step shows them and the run finds them."""
+    # The prompt lists a box as "Name (BusinessActivity)", so a model may answer with that.
+    words = {entry.activity.strip().removesuffix("(BusinessActivity)").strip().casefold(): entry.words for entry in proposed}
+    with transaction() as session:
+        for node in session.scalars(select(ThemeGraphNodeModel).where(
+                in_graph(ThemeGraphNodeModel, taxonomy), ThemeGraphNodeModel.kind == "BusinessActivity")):
+            given = dict.fromkeys(w.strip() for w in words.pop(node.name.casefold(), []))
+            new = [w for w in given if w and w not in node.synonyms][:MAX_NEW_WORDS]
+            node.synonyms = [*node.synonyms, *new]
+    if words:
+        logger.warning("Search words for activities that are not in the graph of %s: %s", taxonomy.taxonomy_id, ", ".join(words))
+
+
 def begin(builder: BuilderStore, taxonomy: Taxonomy, instruction: str) -> None:
     """Marks the graph as being built; a second start while it runs is refused."""
     require_editable(taxonomy, builder)
@@ -205,6 +237,7 @@ async def run_proposals(builder: BuilderStore, taxonomy: Taxonomy, llm: LLMClien
         answer, _ = await llm.complete_structured(
             system=_SYSTEM, prompt=_prompt(taxonomy, record, graph, texts), output_model=ProposedBoxes)
         add_boxes(taxonomy, graph, answer.boxes, texts, settings.llm_model)
+        add_search_words(taxonomy, answer.search_words)
     except Exception as exc:  # noqa: BLE001 - whatever went wrong is told on the screen
         finish(builder, taxonomy.taxonomy_id, taxonomy.version, str(exc) or type(exc).__name__)
         return

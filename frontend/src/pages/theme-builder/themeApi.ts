@@ -11,6 +11,12 @@ export type ThemeCompanies = Schemas["ThemeCompanies"];
 export type RunView = Schemas["RunView"];
 export type CompanyRating = Schemas["CompanyRating"];
 
+/** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
+export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
+  no_search_word: "No search word in the report",
+  no_matching_chunks: "No matching passage in the report",
+};
+
 const POLL_MS = 3000;
 const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });

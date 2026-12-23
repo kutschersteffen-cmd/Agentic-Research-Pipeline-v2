@@ -9,7 +9,7 @@ is; from then on that stored list counts, so what the second person approves can
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Literal
+from typing import Literal, get_args
 from urllib.parse import quote
 
 from pydantic import BaseModel
@@ -40,6 +40,7 @@ from arp.schemas.taxonomy import Taxonomy
 
 Tier = Literal["High", "Medium", "Low", "None"]
 Decision = Literal["open", "belongs", "left_out"]
+NotRead = Literal["no_search_word", "no_matching_chunks"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
 UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}
@@ -71,6 +72,7 @@ class CompanyRating(BaseModel):
     confidence: float
     rationale: str
     source: RatingSource | None = None
+    not_read: NotRead | None = None  # why no model read the company's report; its rating None then rests on the word search alone
     decision: Decision | None = None  # only a company with an unclear assignment has one
     correction: Correction | None = None
 
@@ -113,7 +115,8 @@ def _rating(run: RunManifest, matches: list[dict]) -> CompanyRating:
     return CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
-        rating="None" if decision == "left_out" else _tier(best), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision)
+        rating="None" if decision == "left_out" else _tier(best), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
+        not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None)
 
 
 def without_report(matches: list[dict]) -> bool:

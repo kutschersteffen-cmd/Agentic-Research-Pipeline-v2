@@ -119,6 +119,11 @@ function BoxPanel({ node, nodes, edges, editable, busy, error, onApprove, onReje
       {quote && <blockquote>“{long && !showAll ? `${quote.slice(0, 400)}…` : quote}”</blockquote>}
       {long && <button type="button" className="secondary" onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : "Show all"}</button>}
       {source && <p>Source: {source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> : source.title}{source.page ? `, page ${source.page}` : ""}</p>}
+      {node.kind === "BusinessActivity" && node.synonyms.length > 0 && <>
+        <h3>Search words</h3>
+        <p>{node.synonyms.join(", ")}</p>
+        <p className="muted">ARP does not read an English report that has none of these words and no name of another box.</p>
+      </>}
       {node.reviewed_by && <p>{node.status === "approved" ? "Approved" : "Decided"} by {node.reviewed_by}.</p>}
       <Failure of={error} />
       {editable && (
