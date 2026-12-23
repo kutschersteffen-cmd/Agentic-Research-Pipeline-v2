@@ -12,9 +12,10 @@ export function markPressed(button: HTMLElement) {
   const label = document.createRange();
   label.selectNodeContents(button);
   const free = button.clientWidth - label.getBoundingClientRect().width;
+  const width = button.getBoundingClientRect().width / (parseFloat(look.scale) || 1); // a held button is shown a little smaller (index.css)
   button.dataset.pressed = free >= WHEEL ? "beside" : "instead"; // no room for both: the wheel covers the label
   for (const [name, value] of Object.entries({
-    "--pressed-width": `${button.getBoundingClientRect().width}px`, "--pressed-gap": `${parseFloat(look.columnGap) || 0}px`,
+    "--pressed-width": `${width}px`, "--pressed-gap": `${parseFloat(look.columnGap) || 0}px`,
     "--pressed-left": `${Math.max(0, left - WHEEL / 2)}px`, "--pressed-right": `${Math.max(0, right - WHEEL / 2)}px`,
     "--pressed-ink": look.color, "--pressed-ground": look.backgroundColor, "--pressed-edge": look.borderColor, "--pressed-line": look.borderStyle,
   })) button.style.setProperty(name, value);
