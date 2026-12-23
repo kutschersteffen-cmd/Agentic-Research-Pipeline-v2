@@ -13,8 +13,8 @@ import { PanelHost } from "./PanelHost";
 
 const YEAR = new Date().getUTCFullYear();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const LINE = { company_uuid: "c-a", company: "Alpha Steel", engagement_id: "e1", due: "2026-01-02" };
-const NOTHING = { waiting: [], planned: [], promises: [], next: [], setup: null };
+const LINE = { category: "missed", company_uuid: "c-a", company: "Alpha Steel", engagement_id: "e1", due: "2026-01-02", days: 3, note: "Last contact 2026-01-01", meeting_id: null, event_id: null };
+const NOTHING = { waiting: [], next: [], calendar: null, setup: null };
 const OBJECTIVE = { objective_id: "o1", description: "Publish a plan", target_date: "2099-01-01" };
 const OPEN = { engagement_id: "e1", company_id: "isin_A", theme: "AI", open: true, step: "Contacted", steps: [], promises: [], objectives: [OBJECTIVE] };
 const CONTACT = {
@@ -40,7 +40,7 @@ beforeEach(() => {
     const { pathname, searchParams } = new URL(request.url);
     if (request.method !== "GET") {
       if (pathname.endsWith("/meetings/text")) return json({ detail: "This file has no readable text. Paste the text instead." }, 422);
-      sent.push({ path: pathname, body: await request.json() });
+      sent.push({ path: pathname, body: await request.json().catch(() => ({})) });
       if (failOnce && pathname.endsWith(failOnce)) { failOnce = null; return json({ detail: "Try again" }, 500); }
       const key = Object.keys(answer).find((end) => pathname.endsWith(end));
       return key ? json(answer[key], 201) : json({}, 404);
@@ -92,7 +92,37 @@ describe("Today", () => {
     open("/stewardiq");
     expect(await screen.findByRole("heading", { name: "Set up in four steps" })).toBeTruthy();
     expect(screen.getAllByText("Done")).toHaveLength(1);
-    expect(screen.queryByText("Needs you")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Category" })).toBeNull();
+  });
+  it("counts each category and shows the one that is picked", async () => { // TC-1
+    today = { ...NOTHING, waiting: [{ ...LINE, kind: "promise", text: "Publish the audits", action: "Check" }, { ...LINE, category: "stalled", kind: "stalled", text: "Set a target", action: "Open", due: null, days: 200, note: null }] };
+    open("/stewardiq");
+    const missed = await screen.findByRole("button", { name: "1Missed timelines" });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Missed timelines", "Stalled"]);
+    expect(screen.getByText("3 days late")).toBeTruthy();
+    expect(screen.getByText("Last contact 1 Jan 2026")).toBeTruthy();
+    fireEvent.click(missed);
+    expect(screen.queryByText("Set a target")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "0Meetings" }));
+    expect(screen.getByText("No meeting is planned, and none is without an entry.")).toBeTruthy();
+    expect(screen.getByLabelText("Load calendar")).toBeTruthy();
+  });
+  it("looks 30 days ahead, or further when asked", async () => { // TC-3
+    const ahead = { ...LINE, category: "approaching", kind: "promise", action: "Prepare" };
+    today = { ...NOTHING, waiting: [{ ...ahead, text: "Soon", days: 30 }, { ...ahead, text: "Later", days: 31 }] };
+    open("/stewardiq");
+    expect(await screen.findByText("Soon")).toBeTruthy();
+    expect(screen.queryByText("Later")).toBeNull();
+    await press("60 days");
+    expect(screen.getByText("Later")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "2Approaching timelines" })).toBeTruthy();
+  });
+  it("logs a forgotten meeting on its day and can leave it out", async () => { // TC-10, TC-12
+    today = { ...NOTHING, waiting: [{ ...LINE, category: "meetings", kind: "unlogged", text: "Climate call", action: "Log contact", event_id: "v1" }] };
+    open("/stewardiq");
+    expect((await screen.findByRole("link", { name: "Log contact" })).getAttribute("href")).toBe("#/stewardiq/log?company=c-a&engagement=e1&date=2026-01-02");
+    await press("Not needed");
+    await waitFor(() => expect(sent.map((s) => s.path)).toEqual(["/api/engagement/desk/calendar/events/v1/dismiss"]));
   });
   it("starts with one's own, or with the team where nobody signs in", async () => {
     open("/stewardiq");

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import io
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 from docx import Document
 from pypdf import PdfWriter
 
+from arp.domains.stewardiq.desk.calendars import match, read_ics
 from arp.domains.stewardiq.desk.meetings import split_questions
+from arp.domains.stewardiq.desk.today_meetings import expected_vote
 from arp.platform.llm.base import LLMUsage
 from tests.test_desk_engagements import GOAL, TODAY, UNTIL, call, one  # noqa: F401
 from tests.test_engagement_list import ANALYST, MONITOR, VIEWER, Y0, _add, desk, x, y  # noqa: F401
@@ -26,7 +29,7 @@ def api(desk, client):  # noqa: F811
     def run(method: str, path: str, status: int = 200, user=MONITOR, **kwargs):
         r = client.request(method, path if path.startswith("/api") else f"{DESK}{path}", headers=user, **kwargs)
         assert r.status_code == status, r.text
-        return r.json()
+        return r.json() if r.content else None
 
     return run
 
@@ -40,28 +43,139 @@ def _contacts(api, company: str) -> list[dict]:
     return api("GET", f"/api/stewardship/issuers/{company}/stewardship")["contacts"]
 
 
+def _day(n: int) -> str:
+    return (TODAY + timedelta(days=n)).isoformat()
+
+
+def _of(page: dict, category: str) -> list[dict]:
+    return [w for w in page["waiting"] if w["category"] == category]
+
+
 @needs_pg
 def test_today_holds_what_is_due_and_only_of_open_engagements(db, api, call, one, x):  # noqa: F811  # AC-74, AC-155
     _contact(api, x, one.id, date=YESTERDAY, promise={"text": "Publish the plan", "due": YESTERDAY}, next_step={"text": "Ask again", "due": YESTERDAY})
     page = api("GET", "/today?scope=team")
-    assert [(w["kind"], w["text"], w["action"], w["due"]) for w in page["waiting"]] == [
-        ("next_step", "Ask again", "Log contact", YESTERDAY), ("promise", "Publish the plan", "Check", YESTERDAY)]
-    assert [p["text"] for p in page["promises"]] == ["Publish the plan"] and page["next"] == []
+    assert {(w["category"], w["kind"], w["text"], w["action"], w["due"], w["days"]) for w in page["waiting"]} == {
+        ("missed", "next_step", "Ask again", "Log contact", YESTERDAY, 1), ("missed", "promise", "Publish the plan", "Check", YESTERDAY, 1)}
+    assert {w["note"] for w in page["waiting"]} == {f"Last contact {YESTERDAY}"} and page["next"] == []
     assert api("GET", "/today?scope=mine")["waiting"] == []  # S. Lead leads it
     api("GET", "/today?scope=everyone", 422)
     one("POST", "/close", result="not_reached", what_changed="Done", our_part="not_known")
-    closed = api("GET", "/today?scope=team")
-    assert (closed["waiting"], closed["promises"], closed["planned"]) == ([], [], [])
+    assert api("GET", "/today?scope=team")["waiting"] == []
 
 
 @needs_pg
-def test_today_names_what_is_planned_in_the_next_seven_days(db, api, one, x):  # noqa: F811
-    days = [(TODAY + timedelta(days=n)).isoformat() for n in (7, 8, 0)]
-    _contact(api, x, one.id, next_step={"text": "Call", "due": days[0]})
-    _sql(db, "UPDATE stw_engagements SET planned_meeting_date = :d", d=days[2])
-    assert [(p["kind"], p["text"], p["due"]) for p in api("GET", "/today")["planned"]] == [("meeting", GOAL, days[2]), ("next_step", "Call", days[0])]
-    _contact(api, x, one.id, next_step={"text": "Call", "due": days[1]})
-    assert [p["kind"] for p in api("GET", "/today")["planned"]] == ["meeting"]
+def test_what_comes_in_90_days_is_approaching_and_what_is_due_today_is_not_late(db, api, one, x):  # noqa: F811  # TC-2, TC-3
+    for n in (0, 90, 91):
+        _contact(api, x, one.id, promise={"text": f"P{n}", "due": _day(n)})
+    found = _of(api("GET", "/today"), "approaching")
+    assert [(w["text"], w["days"], w["action"], w["note"]) for w in found] == [
+        ("P0", 0, "Check", "No meeting planned before"), ("P90", 90, "Prepare", "No meeting planned before")]
+    _sql(db, "UPDATE stw_engagements SET planned_meeting_date = :d", d=_day(5))
+    page = api("GET", "/today")
+    assert [w["note"] for w in _of(page, "approaching")] == ["No meeting planned before", f"Meeting planned on {_day(5)}"]
+    assert [(w["kind"], w["text"], w["days"], w["action"]) for w in _of(page, "meetings")] == [("meeting", GOAL, 5, "Prepare")]
+
+
+@needs_pg
+def test_a_goal_whose_date_has_passed_is_missed(db, api, one, x):  # noqa: F811  # TC-4
+    _sql(db, "UPDATE stw_objectives SET target_date = :d", d=_day(-3))
+    one("POST", "/escalate", step="letter_to_chair", reason="Late")
+    [goal] = _of(api("GET", "/today"), "missed")
+    assert (goal["kind"], goal["text"], goal["days"], goal["note"]) == ("goal", GOAL, 3, "Escalated: Letter to the chair · No contact yet")
+
+
+@needs_pg
+def test_an_engagement_without_movement_or_plan_is_stalled(db, api, one, x):  # noqa: F811  # TC-5, TC-6
+    def moved(n: int) -> None:
+        for table, column in (("stw_engagements", "started_at"), ("stw_objectives", "started_at"), ("stw_transitions", "changed_at")):
+            _sql(db, f"UPDATE {table} SET {column} = :d", d=_day(-n))
+
+    moved(179)
+    assert api("GET", "/today")["waiting"] == []
+    moved(180)
+    [still] = api("GET", "/today")["waiting"]
+    assert (still["category"], still["days"], still["due"], still["note"]) == ("stalled", 180, None, "Goal set · No contact yet")
+    settings = api("GET", "/settings")
+    api("PUT", "/settings", json={**settings, "stalled_days": 200})
+    assert api("GET", "/today")["waiting"] == []
+    api("PUT", "/settings", json={**settings, "version": settings["version"] + 1})
+    _sql(db, "UPDATE stw_engagements SET planned_meeting_date = :d", d=_day(40))
+    assert api("GET", "/today")["waiting"] == []
+
+
+def _shareholder_meeting(db, company: str, day: str, items: int = 2) -> None:  # noqa: F811
+    _sql(db, "INSERT INTO vote_meetings (meeting_id, source, company_uuid, meeting_date) VALUES ('m1', 'filing', :c, :d)", c=company, d=f"{day}T10:00:00+00:00")
+    for n in range(items):
+        _sql(db, "INSERT INTO vote_items (item_id, meeting_id, source, item_number, description, categories) VALUES (:i, 'm1', 'filing', :n, 'Item', '{}')", i=f"i{n}", n=str(n))
+
+
+@needs_pg
+def test_a_shareholder_meeting_counts_with_an_open_engagement(db, api, one, x):  # noqa: F811  # TC-7
+    _shareholder_meeting(db, x, _day(20))
+    [meeting] = _of(api("GET", "/today"), "shareholder_meetings")
+    assert (meeting["text"], meeting["days"], meeting["meeting_id"], meeting["note"], meeting["action"]) == (
+        "Shareholder meeting, 1 open engagement", 20, "m1", "No vote recommended yet", "Open vote")
+    one("POST", "/close", result="not_reached", what_changed="Done", our_part="not_known")
+    assert api("GET", "/today")["waiting"] == []
+
+
+@pytest.mark.parametrize(("counts", "step", "text"), [
+    ({"for": 12, "against": 2}, "recommend_vote_against", "Recommended: 12 for, 2 against"),
+    ({"for": 14}, "recommend_vote_against", "Recommended: 14 for · A vote against was planned here"),
+    ({"for": 13, "open": 1}, "recommend_vote_against", "Recommended: 13 for, 1 open"),
+    ({"for": 14}, "letter_to_chair", "Recommended: 14 for"),
+])
+def test_a_vote_that_goes_against_the_engagement_is_named(counts, step, text):  # TC-8
+    meeting = {"for": 0, "against": 0, "abstain": 0, "open": 0, "not_evaluated": 0, "items": 14, **counts}
+    assert expected_vote(meeting, [SimpleNamespace(escalation=[SimpleNamespace(step=step)])]) == text
+
+
+def _ics(*events: str) -> bytes:
+    return "\r\n".join(["BEGIN:VCALENDAR", *(f"BEGIN:VEVENT\r\n{e}\r\nEND:VEVENT" for e in events), "END:VCALENDAR"]).encode()
+
+
+def _event(uid: str, n: int, title: str, more: str = "") -> str:
+    return f"UID:{uid}\r\nDTSTART;TZID=Europe/Berlin:{(TODAY + timedelta(days=n)):%Y%m%d}T100000\r\nSUMMARY:{title}{more}"
+
+
+@needs_pg
+def test_a_calendar_shows_meetings_without_an_entry(db, api, one, x):  # noqa: F811  # TC-9, TC-10, TC-11
+    def load(*events: str) -> dict:
+        return api("POST", "/calendar", files={"file": ("team.ics", _ics(*events))})
+
+    loaded = load(_event("a", -5, "Company X\\, climate"), _event("b", 3, "Call", '\r\nATTENDEE;CN="J. Doe (Company X)":mailto:j@x.example'),
+                  _event("c", -5, "Dentist"), _event("d", -61, "Company X"), _event("e", -2, "Company X", "\r\nSTATUS:CANCELLED"))
+    assert (loaded["events_read"], loaded["kept"], loaded["file_name"]) == (4, 2, "team.ics")
+    page = api("GET", "/today")
+    assert [(m["kind"], m["text"], m["days"], m["action"], m["engagement_id"]) for m in _of(page, "meetings")] == [
+        ("unlogged", "Company X, climate", 5, "Log contact", one.id), ("meeting", "Call", 3, "Prepare", one.id)]
+    assert "Dentist" not in str(_sql(db, "SELECT payload FROM app_documents WHERE namespace = 'engagement_calendars'"))
+    assert page["calendar"] == loaded and api("GET", "/today", user=ANALYST)["calendar"] is None
+    assert api("GET", "/today?scope=mine", user=ANALYST)["waiting"] == []
+    _contact(api, x, one.id, date=_day(-4))
+    assert [m["text"] for m in _of(api("GET", "/today"), "meetings")] == ["Call"]
+
+
+@needs_pg
+def test_a_dismissed_meeting_does_not_come_back(db, api, one, x):  # noqa: F811  # TC-12
+    file = {"file": ("team.ics", _ics(_event("a", -5, "Company X")))}
+    api("POST", "/calendar", files=file)
+    [meeting] = _of(api("GET", "/today"), "meetings")
+    path = f"/api/engagement/desk/calendar/events/{meeting['event_id']}/dismiss"
+    assert api("POST", path, 403, user=VIEWER)
+    api("POST", path, 204)
+    assert api("POST", "/calendar", files=file)["kept"] == 0 and _of(api("GET", "/today"), "meetings") == []
+    api("POST", path, 404)
+    assert api("POST", "/calendar", 422, files={"file": ("a.ics", b"no calendar")}) == {"detail": "This is not a calendar file (.ics)."}
+
+
+@pytest.mark.parametrize(("title", "found"), [
+    ("Siemens climate call", "s"), ("SIEMENS ENERGY pre-AGM", "e"), ("Simensa", None), ("Engie/E.ON sync", "o"), ("Lunch", None)])
+def test_an_event_belongs_to_the_company_it_names(title, found):  # TC-13
+    companies = {"s": "SIEMENS N AG", "e": "Siemens Energy AG", "o": "E.ON SE"}
+    events = read_ics(_ics(f"UID:1\r\nDTSTART:{TODAY:%Y%m%d}T090000Z\r\nSUMMARY:{title[:4]}\r\n {title[4:]}\r\nBEGIN:VALARM\r\nSUMMARY:Siemens\r\nEND:VALARM"))
+    assert [e.company_uuid for e in match(events, companies, TODAY)] == ([found] if found else [])
 
 
 @needs_pg

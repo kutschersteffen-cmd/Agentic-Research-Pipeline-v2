@@ -10,16 +10,17 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
 
-from arp.api.deps import get_llm_client, settings_dep
+from arp.api.deps import get_llm_client, read_capped, settings_dep
 from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.engagement_desk_engagements import Engagements
 from arp.config import Settings
 from arp.core.errors import NotConfigured
 from arp.domains.stewardiq.desk import meetings, proposals
+from arp.domains.stewardiq.desk.calendars import Calendars
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
 from arp.domains.stewardiq.desk.search import Found, search
-from arp.domains.stewardiq.desk.today import Today, today_page
+from arp.domains.stewardiq.desk.today import LoadedCalendar, Today, Viewer, load_calendar, today_page
 from arp.platform.llm.base import LLMClient
 
 router = APIRouter(prefix="/api/engagement/desk", tags=["engagement"])
@@ -64,7 +65,18 @@ def model() -> LLMClient:
 
 @router.get("/today")
 def get_today(scope: Literal["mine", "team"] = "team", user: DeskUser = Depends()) -> Today:
-    return today_page(user.dsn, user.name if scope == "mine" else None, user.held)
+    return today_page(user.dsn, Viewer(user.name, scope == "mine", user.held))
+
+
+@router.post("/calendar")
+async def post_calendar(file: UploadFile = File(...), settings: Settings = Depends(settings_dep), user: DeskUser = Depends()) -> LoadedCalendar:
+    data = await read_capped(file, settings)
+    return await asyncio.to_thread(load_calendar, user.dsn, user.name, file.filename or "calendar.ics", data)
+
+
+@router.post("/calendar/events/{event_id}/dismiss", status_code=204)
+def dismiss_event(event_id: str, user: DeskUser = Depends()) -> None:
+    Calendars(user.dsn).dismiss(event_id)
 
 
 @router.get("/search")
