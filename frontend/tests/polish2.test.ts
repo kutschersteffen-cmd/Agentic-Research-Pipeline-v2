@@ -41,8 +41,8 @@ test("p2_small_card_titles_keep_600", () => {
 // Final review: a meta line under a title is not the page intro, so it stays muted, not a lead.
 test("p2_meta_lines_not_lead", () => {
   const src = (f: string) => readFileSync(new URL(`../src/pages/${f}`, import.meta.url), "utf8");
-  // transition-intel-linear: the Barriers cell page's meta line is ScreenHead's `id` line (p.scr-id), not its lead.
-  assert.match(src("BarrierCellDetail.tsx"), /<ScreenHead [^\n]*title=\{`\$\{cell\.code\} — \$\{cell\.region\}`\} id=\{`\$\{cell\.sector\}/);
+  // transition-intel-linear: the Barriers cell page's meta line is an id line (p.scr-id), not a lead.
+  assert.match(src("BarrierCellDetail.tsx"), /<p className="scr-id">\{cell\.sector\}/);
   assert.ok(css.includes(":where(.page, .page-body) > h1 + :is(.help-text, .muted):not(.meta) {"), "intro rule skips .meta");
 });
 

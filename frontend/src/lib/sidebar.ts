@@ -81,7 +81,7 @@ export const NOTES_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Design Studio: four consolidated methodology workbenches. */
+/** Design Studio: its methodology workbenches. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
     title: "Design Studio",
@@ -89,7 +89,8 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
       ["#/transition/reference", "Reference Library"],
       ["#/transition/frameworks", "Frameworks"],
       ["#/definitions/extraction", "Schemas & Indicators"],
-      ["#/transition/plans", "Plans & Barriers"],
+      ["#/transitionBarrier", "Transition Barriers"],
+      ["#/transition/plans", "Plan Assessments"],
       ["#/transition/scorecard", "Rules & Scoring"],
     ],
   },
@@ -143,6 +144,7 @@ export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger"
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
+  if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents is reached from Run History
   if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);

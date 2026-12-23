@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from arp.core.nace import nace_title
 from arp.db import company_view as view
 from arp.db import models as m
 from arp.db.company_data import company_names, relations_at
@@ -48,7 +49,7 @@ from arp.db.company_ledger_models import (
 from arp.db.company_list import HEAD_METRICS, latest_filings, metric_of, metrics_of, pct, strata_like, strata_points
 from arp.db.origin_facts import segment_facts
 from arp.db.postgres_models import ThemeGraphNodeModel
-from arp.db.strata_dataset import shown_source
+from arp.db.strata_dataset import gics_titles, shown_source
 from arp.db.theme_exposure_read import current_exposures
 from arp.db.to_observations import theme_field_id
 from arp.schemas.segment_fields import EXTERNAL, GROUP
@@ -152,6 +153,12 @@ def _exposures(ctx: Ctx) -> list[ExposureRow]:
     return sorted(out, key=lambda x: (x.share is None, -(x.share or 0), x.node_name, x.taxonomy_id))
 
 
+def _class_title(scheme: str, code: str) -> str | None:
+    if scheme == "GICS":
+        return gics_titles().get(code)
+    return nace_title(code, scheme.removeprefix("NACE")) if scheme in ("NACE2", "NACE2.1") else None
+
+
 def _activities(ctx: Ctx) -> ActivitiesContent:
     s, k = ctx.session, m.CompanyClassification
     classes = s.scalars(select(k).where(k.company_id == ctx.company_id, k.valid_to.is_(None)).order_by(k.scheme, k.code))
@@ -160,7 +167,7 @@ def _activities(ctx: Ctx) -> ActivitiesContent:
         .where(m.Run.run_type == "theme", m.RunCompany.company_id == ctx.company_id).order_by(m.Run.created_at.desc(), m.Run.run_id))
     return ActivitiesContent(
         classifications=[ClassificationRow(
-            scheme=c.scheme, code=c.code, share_pct=None if c.share_pct is None else float(c.share_pct), basis=c.basis,
+            scheme=c.scheme, code=c.code, title=_class_title(c.scheme, c.code), share_pct=None if c.share_pct is None else float(c.share_pct), basis=c.basis,
             source=shown_source(c.source), marks=["mapped"] if c.basis == "mapped" else []) for c in classes],
         themes=[ThemeRun(run_id=r, created_at=t) for r, t in runs], exposures=_exposures(ctx))
 
