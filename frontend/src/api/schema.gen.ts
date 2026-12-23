@@ -25244,7 +25244,7 @@ export interface components {
             fields: components["schemas"]["MatrixField"][];
             /**
              * Years
-             * @description The newest years that hold a value, newest first; always with `default_year`.
+             * @description The years that hold a value, newest first: the asked number back from `default_year`, and every later one.
              */
             years: number[];
         };

@@ -138,11 +138,12 @@ def _holds(c: GridCell) -> bool:
 
 
 def _newest_years(cells: list[GridCell], count: int, default_year: int | None) -> list[int]:
-    """The newest years with a value. When planned values for coming years would push the default year out, the years up to it."""
+    """`count` years with a value back from the default year, and every later one: a target for 2030 must not hide last year."""
     held = sorted({c.year for c in cells if _holds(c)}, reverse=True)
-    if default_year in held[:count]:
+    if default_year is None:
         return held[:count]
-    return [y for y in held if y <= default_year][:count]
+    later = [y for y in held if y > default_year]
+    return later + [y for y in held if y <= default_year][:count]
 
 
 def _year_shown(cells: list[GridCell]) -> int | None:
@@ -209,7 +210,7 @@ class MatrixCell(BaseModel):
 
 
 class ProjectMatrix(BaseModel):
-    years: list[int] = Field(description="The newest years that hold a value, newest first; always with `default_year`.")
+    years: list[int] = Field(description="The years that hold a value, newest first: the asked number back from `default_year`, and every later one.")
     default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie.")
     companies: list[MatrixCompany]
     fields: list[MatrixField]
@@ -230,7 +231,7 @@ def _sector_of_companies(universe: list[tuple[str, str, str]]) -> dict[str, str 
 
 
 def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int = 3, addon_id: str | None = None) -> ProjectMatrix:
-    """The project's values of its newest `years` years. A cell nobody has read is left out."""
+    """The project's values of `years` years back from the default year, and of later (planned) ones. A cell nobody has read is left out."""
     ref = schema_ref_of(project, addon_id)
     schema = _schema(ref)
     universe = _universe(project)
