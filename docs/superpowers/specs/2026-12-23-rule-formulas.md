@@ -150,7 +150,8 @@ Code: parser, sentence and evaluator in `backend/arp/core/rule_formula.py`, whic
 `<sentence>. Failed. Found <name> = <value> <unit> (p. <n>), …` with every value that was read, in the order of the formula, as `canonical_value` and its unit (`Segment revenue, all rows = …` for `total`, without a page). Values of `only_if` come first, the years of `falls` and `rises` run from oldest to newest, also in `Not found:`. Each value stands once.
 Yes/no reads `yes` or `no`, a text as stored. Missing values are left out; without any value the part from `Found` on is left out. The answer of a question reads `“<question>” = no (p. <n>)`. Of an unchecked rule
 it is `Not checked. ` and the text above. Of a kept rule or one that does not apply it is empty. The check endpoint and the test give the text without `Not checked. `, and for a broken rule only the part from `Found` on. A broken rule never changes or removes the value.
-A broken rule with `note` shows in the Argus results (`ExtractionResults.tsx`) under the value as `Note: <sentence>.`, in quiet text, not in the colour of a failed check.
+A broken rule with `note` shows as one line `Note: <sentence>.`, in quiet text, not in the colour of a failed check, in two places: on the Argus results page (`#/argus/run/<run id>`) in the panel that a click on the value opens, between the facts and the source
+(`ValueDetails` in `pages/ArgusRunPage.tsx`), and in the Data Library in the details of the value (`FieldDetail` in `components/ExtractionResults.tsx`). In both, the rule is then left out of the failed checks, so it does not stand there twice. The sentence is the stored detail up to ` Failed.`.
 
 **During extraction** works as for the other kinds in `rules`: the rule belongs to its holding field. Only `Broken` causes the second reading. `Not checked` never does, also not with `if_missing` `review`, although its stored check says `fail`.
 
@@ -365,7 +366,8 @@ Unless a row says otherwise: the app as `backend/scripts/e2e_stack.sh up` starts
 | AC-57 | 2 | as AC-56 | `Write the formula` in the editor | that text under the button; the formula field is unchanged | holdout |
 | AC-58 | 2 | `F` with a formula rule without examples, role `approver` | open the release page | the rule is named with `Add examples`, `Release` is disabled | holdout |
 | AC-59 | 2 | as AC-58 | `Add examples`, add a kept and a broken one, `Save`, `Release`, reload | `v1 · released` (journey: release a formula rule) | holdout |
-| AC-59b | 2 | an Argus run with stand-ins whose row breaks a rule with `if_broken` `note` | open the value in the results | `Note: Green capex is not larger than 3 × Taxonomy-aligned capex.` under the value; the value is not in Review because of it | holdout |
+| AC-59b | 2 | an Argus run with stand-ins whose row breaks a rule with `if_broken` `note` | open `#/argus/run/<run id>` and click the value | the panel that opens has the line `Note: Green capex is not larger than 3 × Taxonomy-aligned capex.`; the value is not in Review because of it | holdout |
+| AC-59c | 2 | a field with a failed check `rule.<id>` of severity `info` from a formula rule, and one failed check of severity `warn` | render `FieldDetail` and the panel of the Argus results page | the first stands once, as `Note: <sentence>.`; only the second stands among the failed checks | unit |
 | AC-60 | 2 | 390 × 844 | open the tab `Formula` | the page does not scroll sideways (`scrollWidth` 390); formula, sentence and `Add rule` can be reached | holdout |
 | AC-61 | 3 | stand-in `RuleAnswer` says yes with a quote that is in the passage; rule `answer("Is it firm?")` on `B` | the row is checked | `pass`; the check has one entry in `answers` with question, `yes`, quote, page and document | unit |
 | AC-62 | 3 | as AC-61 with `no` | same | `fail`, `warn`; the value is unchanged | unit |

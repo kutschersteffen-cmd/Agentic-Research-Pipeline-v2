@@ -518,7 +518,7 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "1 unclear assignments are still to decide."
     assignment = f"{at(state)}/companies/GHS/assignment"
     env.call("POST", assignment, {"decision": "left_out"})
-    assert [(r["company_id"], r["rating"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", None), ("GHS", "None", "left_out")]
+    assert [(r["company_id"], r["rating"], r["verdict"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", "include", None), ("GHS", "None", "exclude", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
         "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "submission": None, "sent_at": None, "sent_count": 0}
@@ -663,6 +663,7 @@ def test_a_company_that_belongs_needs_a_rating_before_the_submit(env):
     env.call("POST", f"{at(state)}/companies/SAP/assignment", {"decision": "belongs"})
     assert "SAP. Correct their rating first." in env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"]
     env.call("POST", f"{at(state)}/ratings/SAP/correction", {"rating": "Low", "reason": "A small line of business"})
+    assert {r["company_id"]: r["verdict"] for r in env.call("GET", f"{at(state)}/ratings")}["SAP"] == "include"  # the correction counts
     assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["rated"] == 2
 
 

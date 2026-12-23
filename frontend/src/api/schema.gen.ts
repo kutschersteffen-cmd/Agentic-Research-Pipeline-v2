@@ -16991,6 +16991,8 @@ export interface components {
             /** Run Id */
             run_id: string;
             source?: components["schemas"]["RatingSource"] | null;
+            /** Verdict */
+            verdict?: ("include" | "exclude" | "uncertain") | null;
         };
         /**
          * CompanyRef

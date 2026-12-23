@@ -118,11 +118,20 @@ describe("Schema Workbench: test", () => {
     fireEvent.change(screen.getByLabelText("Add a company"), { target: { value: "delt" } });
     fireEvent.click(await screen.findByRole("button", { name: "Delta" }));
     click("Remove Beta");
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Companies" })); // the keyboard goes on from there
     click("Run test");
     await screen.findByText("Test is running");
     expect(api.startTrial).toHaveBeenCalledWith("sch_s", 1, ["c1", "c3", "c4"]);
     expect(screen.getByText("Capex plan, 4 companies, 2 fields each")).toBeTruthy();
     expect(table("Progress")).toEqual([["Alpha", "Done, 2 of 2"], ["Beta", "Reading, 1 of 2"], ["Gamma", "Waiting"], ["Delta", "Failed"]]);
+  });
+
+  it("shows the answers of the company that was being read when the test was stopped", async () => {
+    const stopped = { ...running(), state: "stopped" as const };
+    answers = stopped;
+    await open("/test", "Capex plan, draft v1. The test was stopped. 1 of 6 found.");
+    answers = done({ state: "stopped", found: 3 });
+    await screen.findByText("Capex plan, draft v1. The test was stopped. 3 of 6 found.", {}, { timeout: 4000 });
   });
 
   it("cannot test without a company that has reports", async () => {
@@ -243,6 +252,20 @@ describe("Schema Workbench: release", () => {
     click("Release");
     await screen.findByText(released.detail);
     expect(button("Release")!.disabled).toBe(false);
+  });
+
+  it("says that the last test failed", async () => {
+    answers = done({ state: "failed" });
+    await open("/release", "The last test failed. You can still release.");
+  });
+
+  it("names the released version when the next one was started meanwhile", async () => {
+    role = "approver";
+    await open("/release", "No test for this version. You can still release.");
+    vi.mocked(api.getSchema).mockImplementation(async () => ({ ...stored, version: 2, release_flag: false }));
+    click("Release");
+    await screen.findByText("v1 is released. You can now choose it in Argus View.");
+    expect(screen.getByText(/^v2 · draft/)).toBeTruthy();
   });
 
   it("has no button for an analyst", async () => { // AC-78

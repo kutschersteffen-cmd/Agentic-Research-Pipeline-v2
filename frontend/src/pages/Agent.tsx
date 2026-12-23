@@ -26,6 +26,7 @@ import { askErrorText } from "../lib/askError";
 import { PANEL_DOCKED, PanelHideContext, PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { miniappAction } from "../lib/miniapp";
 import { ACTIVE, type Plan } from "../lib/plans";
+import { presentTurnCopy } from "../lib/present";
 import { queryKeys } from "../lib/queryClient";
 import { changeRequest } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
@@ -108,19 +109,20 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   const plan = useQuery({ queryKey: queryKeys.agentPlan(planId ?? ""), queryFn: () => api.getPlan(planId!), enabled: planId !== null,
     refetchInterval: (q) => (q.state.data && ACTIVE.has(q.state.data.status) ? POLL_MS : false) });
-  // A step that starts to wait for a person, or a plan that ends, changes what the lists and the Inbox badge count.
-  const progress = plan.data ? `${plan.data.id} ${plan.data.status} ${(plan.data.calls ?? []).map((c) => c.status).join()}` : null;
-  useEffect(() => {
-    if (progress === null) return;
-    void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
-  }, [progress, queryClient]);
   const exploration = useExploration(explorationId);
   const oldAsks = useQuery({ queryKey: ["agent", "ask", askId], queryFn: () => api.getAskThread(askId!), enabled: askId !== null });
   const refine = useRefine(refineId ? refineDoc(refineId) : rfp !== null ? { kind: "rfp", docId: String(rfp) } : null);
   const refineCtl = refineControls(canAsk);
   const reloadLists = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.agentLists }), [queryClient]);
   const present = usePresent(presentId, () => void reloadLists());
+  // A step or a storyline that starts to wait for a person, or a plan that ends, changes what the lists and the Inbox badge count.
+  const planState = plan.data ? `${plan.data.id} ${plan.data.status} ${(plan.data.calls ?? []).map((c) => c.status).join()}` : null;
+  const progress = presentId !== null && present.manifest ? `${presentId} ${present.manifest.status}` : planState;
+  useEffect(() => {
+    if (progress === null) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+  }, [progress, queryClient]);
 
   const { newChat, openThread, threadId, at, setDraft: setText } = chat;
   const isChat = selected === null ? !document : chatId !== null;
@@ -179,12 +181,12 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const byHand = changed !== null && changing?.how === "hand";
   useFocusAfter(byHand, "agent-brief"); // the box was closed meanwhile
   const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
-  const copy = rfp !== null ? RFP_TURN_COPY : refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.kind ?? "storyline"] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
+  const copy = rfp !== null ? RFP_TURN_COPY : refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.working === "approve" ? "building" : presentTurnCopy(present.manifest)] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
-  const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
+  const sending = refine.doc ? refine.busy : presentId !== null ? present.changing : changed !== null ? busy : making !== null;
   const loading = chatId !== null && threadId !== chatId;
   const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null) || byHand;
-  const canSend = canAsk && !closed && !sending && !asking && !loading;
+  const canSend = canAsk && !closed && !sending && !asking && !loading && !(presentId !== null && present.busy);
 
   /** Runs a call on the open thread. When the person moved on, its error shows only with a name for what failed (`what`). */
   async function act(fn: () => Promise<unknown>, what?: string): Promise<boolean> {
