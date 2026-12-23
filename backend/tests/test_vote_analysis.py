@@ -120,6 +120,7 @@ def test_the_route_refuses_what_an_item_cannot_have(db):  # AC-65
     seed_facts()
     r = _as("analyst1").post(f"{BASE}/items/M1-6/analysis")
     assert (r.status_code, r.json()["detail"]) == (422, "No analysis questions for other")
+    assert _as("viewer1").get(f"{BASE}/items/M1-6/analysis").json()["questions"] == 0  # AC-70d: the screen has no button then
     assert _as("viewer1").post(f"{BASE}/items/M1-3/analysis").status_code == 403
     assert _as("analyst1").post(f"{BASE}/items/NOPE/analysis").status_code == 404
     with db.begin() as conn:
@@ -136,7 +137,7 @@ def test_the_route_starts_an_analysis_and_shows_it(db, monkeypatch):  # AC-64a (
 
     seed_facts()
     assert _as("viewer1").get(f"{BASE}/items/M1-3/analysis").json() == {
-        "item_id": "M1-3", "status": None, "started_by": None, "queued_at": None, "finished_at": None, "error": None, "model": None, "answers": [],
+        "item_id": "M1-3", "status": None, "started_by": None, "queued_at": None, "finished_at": None, "error": None, "model": None, "answers": [], "questions": 5,
     }  # fmt: skip
     monkeypatch.setattr(job_handlers, "build_llm_client", lambda settings: Llm({}))
     r = _as("analyst1").post(f"{BASE}/items/M1-3/analysis")
