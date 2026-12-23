@@ -163,7 +163,8 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
   };
   return (
     <form className="rv-override" onSubmit={submit}>
-      <input autoFocus aria-label="Corrected value" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
+      <label htmlFor="rv-corrected">Corrected value</label>
+      <input id="rv-corrected" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
       <button type="submit" disabled={!typed.trim()}>Confirm</button>
       <button type="button" className="rv-ghost" onClick={onCancel}>Cancel</button>
     </form>

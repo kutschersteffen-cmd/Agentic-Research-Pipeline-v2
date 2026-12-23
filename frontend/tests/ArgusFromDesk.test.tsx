@@ -1,6 +1,7 @@
 // Argus target state, slice 10 (spec argus-target-state): step 3 of a flow handed over from a Research Desk answer.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
+import { renderWithQuery } from "./withQuery";
 import { api } from "../src/api/client";
 import { ArgusSchema } from "../src/pages/ArgusSchema";
 import type { ArgusFlow } from "../src/types";
@@ -22,7 +23,7 @@ function step3(f: ArgusFlow) {
   vi.spyOn(api, "getTransitionPlanIndicators").mockResolvedValue([] as never);
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue([]);
   vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: {} } as never);
-  render(<ArgusSchema flow={f} busy={false} act={vi.fn()} />);
+  renderWithQuery(<ArgusSchema flow={f} busy={false} act={vi.fn()} />);
 }
 
 describe("Step 3 of a flow from the Research Desk", () => {

@@ -26,6 +26,7 @@ from arp.api.routers import (
     argus_profiles,
     argus_project_workbench,
     argus_projects,
+    argus_saved,
     argus_schedules,
     ask,
     audit_package,
@@ -216,6 +217,7 @@ app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
+app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
 app.include_router(benchmarks.router, dependencies=[Depends(authorize)])
 app.include_router(taxonomies.router, dependencies=[Depends(authorize)])
 app.include_router(authority_taxonomy.router, dependencies=[Depends(authorize)])

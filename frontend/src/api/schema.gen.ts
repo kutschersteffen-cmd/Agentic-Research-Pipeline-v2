@@ -482,6 +482,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/company-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Company Lists
+         * @description The indices and portfolios whose companies step 1 can add together.
+         */
+        get: operations["list_company_lists_api_argus_company_lists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/extraction-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Extraction Profiles */
+        get: operations["list_extraction_profiles_api_argus_extraction_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows": {
         parameters: {
             query?: never;
@@ -700,6 +737,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/flows/{flow_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Flow Rules
+         * @description Replaces the rules this extraction uses instead of its schema's own. The saved schema does not change.
+         */
+        put: operations["save_flow_rules_api_argus_flows__flow_id__rules_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/save-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Extraction Profile
+         * @description Saves the flow's schema, settings and rules under a name. A taken name is a 409 unless `replace` is set.
+         */
+        post: operations["save_extraction_profile_api_argus_flows__flow_id__save_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/flows/{flow_id}/start": {
         parameters: {
             query?: never;
@@ -714,6 +791,43 @@ export interface paths {
          * @description Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.
          */
         post: operations["start_flow_api_argus_flows__flow_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/use-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use Extraction Profile */
+        post: operations["use_extraction_profile_api_argus_flows__flow_id__use_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/flows/{flow_id}/use-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Saved Study
+         * @description Copies another extraction into this one: its companies (each once), year, documents, schema, settings and rules.
+         */
+        post: operations["use_saved_study_api_argus_flows__flow_id__use_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -792,6 +906,26 @@ export interface paths {
         put?: never;
         /** Create Profile */
         post: operations["create_profile_api_argus_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/profiles/app-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get App Settings
+         * @description Per mode: what a run uses for a key its profile leaves empty.
+         */
+        get: operations["get_app_settings_api_argus_profiles_app_settings_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -12098,6 +12232,11 @@ export interface components {
              * @description Companies picked from `GET /api/argus/held-companies`.
              */
             company_ids?: string[];
+            /**
+             * List Id
+             * @description An index or a portfolio of `GET /api/argus/company-lists`: all its companies.
+             */
+            list_id?: string | null;
             /** Universe Path */
             universe_path?: string | null;
         };
@@ -12700,6 +12839,35 @@ export interface components {
             views: components["schemas"]["AnalyticsView"][];
         };
         /**
+         * AppSettings
+         * @description What a run uses for each key a profile leaves empty.
+         */
+        AppSettings: {
+            /** Adjudicator Model */
+            adjudicator_model: string;
+            /** Model */
+            model: string;
+            /**
+             * Parser
+             * @enum {string}
+             */
+            parser: "docling" | "hybrid" | "text";
+            /** Rerank Candidates */
+            rerank_candidates: number;
+            /**
+             * Reranker
+             * @enum {string}
+             */
+            reranker: "off" | "cross-encoder" | "minilm-en" | "colbert";
+            /**
+             * Search
+             * @enum {string}
+             */
+            search: "words" | "words_and_meaning";
+            /** Verifier Model */
+            verifier_model: string;
+        };
+        /**
          * ApplicabilityRules
          * @description A field applies only to companies matching every non-empty list; unknown company attributes never exclude.
          */
@@ -12834,12 +13002,23 @@ export interface components {
              * @default []
              */
             doc_types: components["schemas"]["DocType"][];
+            /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
             /** Flow Id */
             flow_id: string;
             /** Identity Applied */
             identity_applied?: string | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /**
              * Problems
              * @default {}
@@ -12866,6 +13045,10 @@ export interface components {
             };
             /** Reporting Year */
             reporting_year?: number | null;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
             /** Run Id */
             run_id?: string | null;
             schema_choice?: components["schemas"]["SchemaChoice"] | null;
@@ -12938,6 +13121,15 @@ export interface components {
              */
             doc_types: components["schemas"]["DocType"][];
             /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /**
              * Files
              * @default []
              */
@@ -12949,6 +13141,8 @@ export interface components {
             identity_applied?: string | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /**
              * Problems
              * @default {}
@@ -12980,6 +13174,10 @@ export interface components {
             repeat_rows: components["schemas"]["RepeatRow"][];
             /** Reporting Year */
             reporting_year?: number | null;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Rows
              * @default []
@@ -13674,6 +13872,8 @@ export interface components {
             profile: "custom" | "transition_plan";
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description Argus: rules this run uses instead of the schema's own. */
+            run_rules?: components["schemas"]["RunRules"] | null;
             /** @description custom: use a saved schema version by reference. */
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Per-run step settings from the node editor. */
@@ -15575,15 +15775,6 @@ export interface components {
             talk_pct?: number | null;
             /** Walk Pct */
             walk_pct?: number | null;
-        };
-        /** CompanyList */
-        CompanyList: {
-            /** Countries */
-            countries: string[];
-            /** Rows */
-            rows: components["schemas"]["CompanyListRow"][];
-            /** Total */
-            total: number;
         };
         /** CompanyListRow */
         CompanyListRow: {
@@ -19159,6 +19350,8 @@ export interface components {
             companies_confirmed?: boolean | null;
             /** Identity Run Id */
             identity_run_id?: string | null;
+            /** Name */
+            name?: string | null;
             /** Repeat */
             repeat?: {
                 [key: string]: "skip" | "run";
@@ -19199,6 +19392,20 @@ export interface components {
             problem: string | null;
             /** Sector */
             sector: string | null;
+        };
+        /** FlowRules */
+        FlowRules: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldChange"];
+            };
+            /**
+             * @default {
+             *       "always_review_fields": [],
+             *       "sample_pct": 0
+             *     }
+             */
+            review: components["schemas"]["ReviewRules"];
         };
         /** FlowSettings */
         FlowSettings: {
@@ -25794,6 +26001,20 @@ export interface components {
             /** Traceback */
             traceback: string | null;
         };
+        /**
+         * RunFieldRules
+         * @description One field's rules in full, not as changes.
+         */
+        RunFieldRules: {
+            /** Auto Accept Min */
+            auto_accept_min: number;
+            check_config: components["schemas"]["CheckConfig"];
+            /**
+             * Rules
+             * @default []
+             */
+            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+        };
         /** RunLine */
         RunLine: {
             /**
@@ -25887,6 +26108,23 @@ export interface components {
             status: "none" | "running" | "done" | "failed";
             /** Suggestions */
             suggestions: components["schemas"]["Suggestion"][];
+        };
+        /** RunRules */
+        RunRules: {
+            /**
+             * Fields
+             * @default {}
+             */
+            fields: {
+                [key: string]: components["schemas"]["RunFieldRules"];
+            };
+            /**
+             * Review
+             * @description `{"sample_pct", "always_review_fields"}`, applied after routing.
+             */
+            review?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** RunStageProgress */
         RunStageProgress: {
@@ -26018,6 +26256,16 @@ export interface components {
              */
             note: string;
         };
+        /** SaveProfile */
+        SaveProfile: {
+            /** Name */
+            name: string;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+        };
         /** SaveRunRequest */
         SaveRunRequest: {
             /**
@@ -26029,6 +26277,37 @@ export interface components {
             /** Markdown */
             markdown: string;
             toggles?: components["schemas"]["LayerBToggles"];
+        };
+        /** SavedProfile */
+        SavedProfile: {
+            /**
+             * Field Rules
+             * @default {}
+             */
+            field_rules: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Name */
+            name: string;
+            /** Review Rules */
+            review_rules?: {
+                [key: string]: unknown;
+            } | null;
+            /** Saved At */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            schema_choice: components["schemas"]["SchemaChoice"];
+            /**
+             * @default {
+             *       "batch": false,
+             *       "mode": "normal",
+             *       "overrides": {}
+             *     }
+             */
+            settings: components["schemas"]["FlowSettings"];
         };
         /** ScenarioGroupOut */
         ScenarioGroupOut: {
@@ -27132,6 +27411,8 @@ export interface components {
             profile: "custom" | "transition_plan";
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description Argus: rules this run uses instead of the schema's own. */
+            run_rules?: components["schemas"]["RunRules"] | null;
             /** @description custom: use a saved schema version by reference. */
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Per-run step settings from the node editor. */
@@ -28959,6 +29240,16 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** UseProfile */
+        UseProfile: {
+            /** Name */
+            name: string;
+        };
+        /** UseStudy */
+        UseStudy: {
+            /** Flow Id */
+            flow_id: string;
+        };
         /** ValidateMeetingSummaryRequest */
         ValidateMeetingSummaryRequest: {
             /**
@@ -30429,6 +30720,8 @@ export interface components {
             outputs: ("database" | "excel" | "csv")[];
             /** @description Argus: the settings profile the run was started with. */
             profile_params?: components["schemas"]["RunParams"] | null;
+            /** @description Argus: rules this run uses instead of the schema's own. */
+            run_rules?: components["schemas"]["RunRules"] | null;
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /**
              * Trial
@@ -30546,6 +30839,32 @@ export interface components {
             history?: components["schemas"]["HistoryTurn"][];
             /** Question */
             question: string;
+        };
+        /** CompanyList */
+        arp__db__company_ledger_models__CompanyList: {
+            /** Countries */
+            countries: string[];
+            /** Rows */
+            rows: components["schemas"]["CompanyListRow"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * CompanyList
+         * @description An index or a portfolio whose companies step 1 can add together.
+         */
+        arp__domains__argus__companies__CompanyList: {
+            /** Companies */
+            companies: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "portfolio" | "index";
+            /** Name */
+            name: string;
         };
         /**
          * NewProject
@@ -31418,6 +31737,46 @@ export interface operations {
             };
         };
     };
+    list_company_lists_api_argus_company_lists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["arp__domains__argus__companies__CompanyList"][];
+                };
+            };
+        };
+    };
+    list_extraction_profiles_api_argus_extraction_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfile"][];
+                };
+            };
+        };
+    };
     list_flows_api_argus_flows_get: {
         parameters: {
             query?: never;
@@ -31893,6 +32252,76 @@ export interface operations {
             };
         };
     };
+    save_flow_rules_api_argus_flows__flow_id__rules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlowRules"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_extraction_profile_api_argus_flows__flow_id__save_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedProfile"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_flow_api_argus_flows__flow_id__start_post: {
         parameters: {
             query?: never;
@@ -31903,6 +32332,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_extraction_profile_api_argus_flows__flow_id__use_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArgusFlowView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_saved_study_api_argus_flows__flow_id__use_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UseStudy"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -32033,6 +32532,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_app_settings_api_argus_profiles_app_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["AppSettings"];
+                    };
                 };
             };
         };
@@ -34409,7 +34930,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CompanyList"];
+                    "application/json": components["schemas"]["arp__db__company_ledger_models__CompanyList"];
                 };
             };
             /** @description Validation Error */

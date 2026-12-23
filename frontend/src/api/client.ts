@@ -18,8 +18,6 @@ import type {
   ArgusProfile,
   ArgusProfileSettings,
   ArgusProfileTemplate,
-  ArgusProfileTest,
-  ArgusProfileTestView,
   FlowAssist,
   ItemAssist,
   ItemPassages,
@@ -462,7 +460,7 @@ export const api = {
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
   /** The open review items counted by kind, and the runs with an open value: what the Inbox badge needs, no payloads. */
-  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[] }>("/api/review/items/summary"),
+  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[]; values_waiting?: number }>("/api/review/items/summary"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
@@ -786,7 +784,7 @@ export const api = {
     request<ArgusFlow>("/api/argus/flows/from-desk", { method: "POST", body: JSON.stringify({ chat_id: chatId, fields }) }),
   patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
-  // Argus settings profiles (#/argus/settings)
+  // Argus settings profiles (the Settings templates of the Extraction Profile step)
   listArgusProfiles: () => request<{ profiles: ArgusProfile[] }>("/api/argus/profiles").then((r) => r.profiles),
   createArgusProfile: (name: string, settings: ArgusProfileSettings) =>
     request<ArgusProfile>("/api/argus/profiles", { method: "POST", body: JSON.stringify({ name, settings }) }),
@@ -799,8 +797,6 @@ export const api = {
     await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
   },
   listArgusProfileTemplates: () => request<{ templates: ArgusProfileTemplate[] }>("/api/argus/profiles/templates").then((r) => r.templates),
-  startArgusProfileTest: (name: string) => request<ArgusProfileTest>(`/api/argus/profiles/${encodeURIComponent(name)}/test`, { method: "POST" }),
-  getArgusProfileTest: (name: string) => request<ArgusProfileTestView>(`/api/argus/profiles/${encodeURIComponent(name)}/test`),
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>
@@ -842,7 +838,7 @@ export const api = {
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
   decideFlowFiles: (flowId: string, body: { keys?: string[]; state?: "kept" | "removed"; all_that_pass?: boolean; all?: boolean }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/files`, { method: "POST", body: JSON.stringify(body) }),
-  addFlowCompanies: (flowId: string, body: { universe_path?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
+  addFlowCompanies: (flowId: string, body: { universe_path?: string; list_id?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies`, { method: "POST", body: JSON.stringify(body) }),
 
   // Universe from an in-hand company list (e.g. filtered thematic-run matches)
