@@ -121,6 +121,8 @@ def get_item(run_store: RunStore, run_id: str, item_key: str, principal: Princip
     m = run_store.load_manifest(run_id)
     if m is None or m.run_type not in REVIEWABLE_RUN_TYPES:
         return None
+    if queued := run_store.read_queued_item(run_id, item_key):  # most items: read this row alone, not the whole run
+        return _items(run_store, m, principal, [queued], [], [], item_states(run_store, run_id), load_run_schema(run_store, run_id))[0]
     unqueued = _field_row(run_store, run_id, item_key) if m.run_type == "extraction" else ()
     return next((i for i in run_items(run_store, m, principal, unqueued=unqueued) if i.item_key == item_key), None)
 

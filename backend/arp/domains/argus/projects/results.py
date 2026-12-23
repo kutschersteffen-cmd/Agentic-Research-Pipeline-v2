@@ -24,6 +24,7 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
+from arp.normalise.value import base_unit
 from arp.planning.applicability import not_applicable_reason
 from arp.presets.sector_kpis import SECTORS, sector_of
 from arp.review.items import list_open_items
@@ -206,7 +207,13 @@ class MatrixCell(BaseModel):
     status: Status
     run_id: str
     item_key: str
+    hidden_scale: bool = Field(description="The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.")
     schema_version: int | None
+
+
+class UnitBase(BaseModel):
+    base: str
+    factor: float
 
 
 class ProjectMatrix(BaseModel):
@@ -214,6 +221,8 @@ class ProjectMatrix(BaseModel):
     default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie.")
     companies: list[MatrixCompany]
     fields: list[MatrixField]
+    units: dict[str, UnitBase] = Field(
+        description="A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.")
     cells: list[MatrixCell]
 
 
@@ -222,6 +231,10 @@ def _inputs(schema: DataPointSchema) -> dict[str, list[str]]:
     computed = {f.field_id: f.computed_from.inputs for f in schema.fields if f.computed_from}
     derived = {f.field_id: [*f.derived_rule.all_of, *f.derived_rule.any_of] for f in schema.fields if f.derived_rule}
     return computed | derived
+
+
+def _unit_bases(units: set[str | None]) -> dict[str, UnitBase]:
+    return {u: UnitBase(base=known[0], factor=known[1]) for u in units if u and (known := base_unit(u))}
 
 
 def _sector_of_companies(universe: list[tuple[str, str, str]]) -> dict[str, str | None]:
@@ -247,7 +260,8 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
         companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],
-        cells=[MatrixCell(**c.model_dump(), schema_version=_schema_version(run_store, c.run_id, versions))
+        units=_unit_bases({c.unit for c in cells} | {f.unit for f in (schema.fields if schema else [])}),
+        cells=[MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions))
                for c in sorted(cells, key=lambda c: (row[c.company_id], column[c.field_id], -c.year)) if c.year in shown])
 
 

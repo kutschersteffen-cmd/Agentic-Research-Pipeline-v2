@@ -24875,6 +24875,11 @@ export interface components {
             company_id: string;
             /** Field Id */
             field_id: string;
+            /**
+             * Hidden Scale
+             * @description The report states a scale the unit lacks (1.2 "€" for "€1.2 billion"): do not compare the value.
+             */
+            hidden_scale: boolean;
             /** Item Key */
             item_key: string;
             /** Run Id */
@@ -24931,6 +24936,13 @@ export interface components {
             default_year: number | null;
             /** Fields */
             fields: components["schemas"]["MatrixField"][];
+            /**
+             * Units
+             * @description A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.
+             */
+            units: {
+                [key: string]: components["schemas"]["UnitBase"];
+            };
             /**
              * Years
              * @description The years that hold a value, newest first: the asked number back from `default_year`, and every later one.
@@ -25007,6 +25019,13 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** UnitBase */
+        UnitBase: {
+            /** Base */
+            base: string;
+            /** Factor */
+            factor: number;
         };
         /** CalibrationStatus */
         CalibrationStatus: {
