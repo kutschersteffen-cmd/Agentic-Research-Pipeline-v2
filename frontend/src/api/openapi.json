@@ -42971,16 +42971,13 @@
       "title": "Reports Accepted",
       "type": "object"
      },
-     "revenue_share_field": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Revenue Share Field"
+     "revenue_share_fields": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Theme (`<taxonomy_id>`, any version) -> the field Results shows as its revenue share.",
+      "title": "Revenue Share Fields",
+      "type": "object"
      },
      "sources": {
       "items": {
@@ -54298,16 +54295,13 @@
       "title": "Report Due Months",
       "type": "integer"
      },
-     "revenue_share_field": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Revenue Share Field"
+     "revenue_share_fields": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "Theme (`<taxonomy_id>`, any version) -> the field Results shows as its revenue share.",
+      "title": "Revenue Share Fields",
+      "type": "object"
      },
      "sources": {
       "items": {

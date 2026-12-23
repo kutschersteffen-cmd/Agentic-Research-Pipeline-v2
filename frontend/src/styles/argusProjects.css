@@ -452,6 +452,7 @@
 }
 
 .aprj-set-body {
+  position: relative; /* keeps a hidden file input inside, else it makes the whole app longer */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
@@ -555,6 +556,20 @@
 
 .aprj-three > section {
   min-width: 0;
+}
+
+/* Three narrow columns: what the search found stands on its own line, so the field keeps its width. */
+.aprj-three .list-search {
+  flex-wrap: wrap;
+}
+
+#main .aprj-three .list-search input {
+  flex: 1 0 100%;
+}
+
+.aprj-three .list-search span {
+  min-height: 20px;
+  line-height: 20px;
 }
 
 .aprj-ticks .mono {
@@ -927,7 +942,25 @@
     padding-inline: 4px;
   }
 
-  .ag-pd-main .aprj table.plain-table.aprj-compared thead th {
+  .ag-pd-main .aprj table.plain-table.aprj-compared :is(thead th, td) {
     white-space: normal;
+  }
+
+  /* The company column leaves room for a value beside it. */
+  .ag-pd-main .aprj .aprj-results table.plain-table th[scope="row"] {
+    width: 40vw;
+    min-width: 40vw;
+    max-width: 40vw;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ag-pd-main .aprj .aprj-results table.plain-table thead th {
+    min-width: 120px; /* a long field name wraps in two or three lines, not word by word */
+    white-space: normal;
+  }
+
+  .ag-pd-main .aprj table.plain-table.aprj-compared tbody th {
+    overflow-wrap: anywhere;
   }
 }
