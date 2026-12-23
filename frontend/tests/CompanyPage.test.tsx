@@ -93,6 +93,12 @@ beforeEach(() => {
         return json({ path: "x" });
       }
       if (p === "/api/reports/standard/company") return new Response("file", { headers: { "Content-Disposition": 'attachment; filename="company.xlsx"' } });
+      if (p.endsWith("/objectives")) {
+        const { theme, description, target_date } = posts.at(-1)![1];
+        stewardship = { ...stewardship, engagements: (stewardship.engagements as Record<string, unknown>[]).map((e) => (e.theme === theme ? { ...e, objectives: [{ objective_id: "o1", description, target_date, measured_by: null }] } : e)) };
+        return json({ engagement_id: "E9", objective_id: "o1" }, 201);
+      }
+      if (p.endsWith("/contacts")) return json({ contact_id: "a9" }, 201);
       warRoom = { ...WARROOM, engagements: [{ engagement_id: "E9", theme: "Board elections", status: "open", started_at: "2020-01-01T00:00:00+00:00", reason: "r", stage: null, priority: "high" }, ...((warRoom as typeof WARROOM).engagements)] };
       stewardship = { ...stewardship, engagements: [{ engagement_id: "E9", company_id: "acme", theme: "Board elections", open: true, simulated: false, lead: null, reason: "r", started_at: "2020-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [] }] };
       return json({ engagement_id: "E9" }, 201);
@@ -221,7 +227,7 @@ describe("the buttons (company-page AC-34 to AC-36, AC-38)", () => {
     expect(document.querySelector(".ctx-panel")).toBeNull();
     rerender(page("stewardship"));
     await screen.findByText("Board elections");
-    expect(document.querySelector(".st-missing")?.textContent).toBe("Board electionsNo objective yet");
+    expect(document.querySelector(".st-missing")?.textContent).toBe("Board electionsNo objective yetSet objective");
     window.location.hash = "";
   });
 
@@ -445,6 +451,101 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
   });
 });
 
+describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-43, AC-65, AC-67)", () => {
+  const engagement = (id: string, theme: string, more = {}) => ({ engagement_id: id, company_id: "acme", theme, open: true, simulated: false, lead: null, reason: null, started_at: "2026-01-01", step: "Goal set", steps: [], next_step: null, objectives: [], promises: [], ...more });
+  const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+  afterEach(() => { window.location.hash = ""; });
+
+  it("a viewer sees none of the buttons", async () => {
+    signIn("viewer");
+    stewardship = { ...stewardship, engagements: [engagement("E9", "Pay")] };
+    renderPage("stewardship");
+    await screen.findByText("No objective yet");
+    expect(screen.queryByRole("button", { name: /engagement|Log |Set objective|Export/ })).toBeNull();
+  });
+
+  it("sets an objective on the engagement of its line and shows it at once", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [engagement("E9", "Pay")] };
+    renderPage("stewardship");
+    await press("Set objective");
+    expect(field("Theme").readOnly && field("Theme").value).toBe("Pay");
+    type("Objective", "Tie pay to the climate target");
+    type("Target date", "2027-12-31");
+    await press("Save");
+    expect((await screen.findByText("Target date: 31 Dec 2027")).closest("article")!.textContent).toContain("Tie pay to the climate target");
+    expect(posts).toEqual([["/api/engagement/companies/c-rwe/objectives", { theme: "Pay", engagement_id: "E9", description: "Tie pay to the climate target", target_date: "2027-12-31", measured_by: null, next_step: null, next_step_due: null }]]);
+    expect(document.querySelector(".ctx-panel")).toBeNull();
+  });
+
+  it("sends no engagement for the line of a programme", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, programmes: [{ programme_id: "nature", label: "Nature", covered: false }] };
+    renderPage("stewardship");
+    await press("Set objective");
+    type("Objective", "Publish water use");
+    type("Target date", "2027-12-31");
+    await press("Save");
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0][1]).not.toHaveProperty("engagement_id");
+  });
+
+  it("logs a call on the engagement with the newest contact and opens the contact's page", async () => {
+    signIn("analyst");
+    stewardship = {
+      programmes: [], engagements: [engagement("E1", "Pay"), engagement("E2", "Water"), engagement("E3", "Old", { open: false })],
+      contacts: [{ contact_id: "a1", engagement_id: "E2", theme: "Water", kind: "letter", date: "2026-05-01", title: "Letter", summary: null, with_whom: null, simulated: false, points: [] }],
+    };
+    renderPage("stewardship");
+    await press("Log contact");
+    expect([...(await screen.findByLabelText<HTMLSelectElement>("Theme")).options].map((o) => o.text)).toEqual(["Water", "Pay"]);
+    expect(field("Date").value).toBe(field("Date").max);
+    expect(screen.queryByLabelText("The company answered")).toBeNull();
+    type("Title", "Call with IR");
+    type("Summary", "They answered.");
+    type("Question 1", "When?");
+    type("Answer 1", "In spring.");
+    await press("Add question");
+    type("Promise", "Plan in spring");
+    type("Promise due", "2027-03-31");
+    type("Minutes", "45");
+    await press("Save");
+    await waitFor(() => expect(window.location.hash).toBe("#/companies/c-rwe/stewardship/a9"));
+    expect(posts[0]).toEqual(["/api/engagement/companies/c-rwe/contacts", expect.objectContaining({
+      engagement_id: "E2", kind: "call", title: "Call with IR", points: [{ question: "When?", answer: "In spring." }], answered: false, sent_text: null,
+      promise: { text: "Plan in spring", due: "2027-03-31" }, next_step: null, minutes: 45,
+    })]);
+  });
+
+  it("logs a shareholder meeting on the day of the last one, and an error keeps what was typed", async () => {
+    signIn("analyst");
+    meetings = [AGM];
+    stewardship = { ...stewardship, engagements: [engagement("E1", "Pay")] };
+    postError = "This engagement is closed.";
+    renderPage("stewardship");
+    await press("Log questions and statement");
+    expect((await screen.findByLabelText<HTMLSelectElement>("Kind")).value).toBe("shareholder_meeting");
+    expect(field("Date").value).toBe("2026-05-20");
+    type("Title", "AGM");
+    type("Summary", "We asked about pay.");
+    type("Our statement", "Pay must follow results.");
+    fireEvent.click(field("The company answered"));
+    await press("Save");
+    expect((await screen.findByRole("alert")).textContent).toContain("This engagement is closed.");
+    expect(field("Our statement").value).toBe("Pay must follow results.");
+    expect(posts[0][1]).toMatchObject({ sent_text: "Pay must follow results.", answered: true });
+  });
+
+  it("asks for an engagement first when none is open", async () => {
+    signIn("analyst");
+    renderPage("stewardship");
+    await press("Log contact");
+    await screen.findByText("Start an engagement first.");
+  });
+});
+
 describe("the four tabs (AC-27)", () => {
   it("Ledger: topics that open and close, documents with an upload, no tabs of its own", async () => {
     renderPage("ledger");
@@ -497,7 +598,7 @@ describe("the four tabs (AC-27)", () => {
     expect(goal.textContent).toContain("Set a targetTarget date: 5 May 2027Measured by: Published planLead: M. Test");
     expect(goal.textContent).toContain("Next stepCall the chairLate since 5 Jan 2026Promised on 24 Sep 2026Plan in springDue 31 Mar 2099");
     expect(goal.querySelector('[aria-current="step"]')?.textContent).toBe("Contacted11 Mar 2026");
-    expect(missing.textContent).toBe("NatureNo objective yet");
+    expect(missing.textContent).toBe("NatureNo objective yetSet objective");
 
     const chart = screen.getByRole("group", { name: "Contacts by theme and votes since 2024" });
     expect([...chart.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["#/companies/c-rwe/stewardship/a3", "#/companies/c-rwe/stewardship/a2"]);
