@@ -7,16 +7,17 @@ import { meetingTypeName } from "./companyStewardship";
 import { Details } from "./Details";
 import { contactPath, kindText, type Page } from "./stewardshipPage";
 
-const ICONS: Record<Icon, string> = {
-  call: "M5 3h3l1.5 3.5-2 1.2a8 8 0 0 0 3.8 3.8l1.2-2L16 11v3a2 2 0 0 1-2 2A11 11 0 0 1 3 5a2 2 0 0 1 2-2z",
-  meeting: "M2 5h9v7H6l-3 3v-3H2zM13 7h3v7h-1v2l-2-2h-3",
-  letter: "M2 4h14v10H2zM2 4l7 5.5L16 4",
-  escalation: "M3 14h3v-3h3V8h3V5h3",
-  vote: "M3 9.5l3.5 3.5L15 4.5",
-  planned: "M3 5h12v10H3zM3 8h12M6 3v3M12 3v3",
+// The Lucide drawings of the app's one icon set, 24 × 24: phone, users, mail, trending-up, vote, calendar.
+const ICONS: Record<Icon, ReactNode> = {
+  call: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />,
+  meeting: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+  letter: <><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></>,
+  escalation: <><path d="M16 7h6v6" /><path d="m22 7-8.5 8.5-5-5L2 17" /></>,
+  vote: <><path d="m9 12 2 2 4-4" /><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7z" /><path d="M22 19H2" /></>,
+  planned: <><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
 };
 const Glyph = ({ icon }: { icon: Icon }) => (
-  <svg className="c3-icon" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[icon]} /></svg>
+  <svg className="c3-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[icon]}</svg>
 );
 
 /** `24 Sep`: the year stands in the heading above. */
