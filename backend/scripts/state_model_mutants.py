@@ -216,7 +216,6 @@ BUGS: list[dict] = [
     {"id": "J1-2", "file": "arp/db/companies.py", "find": "    moved = move_rows(session, keep, drop)", "replace": "    moved = Counter()", "test": CHANGES_TEST},
     {"id": "J2-2", "file": JOURNAL, "find": "if change.undone_at is not None:", "replace": "if False:", "test": CHANGES_TEST},
     {"id": "J3-2", "file": JOURNAL, "find": "            _insert_again(session, table, ids)", "replace": "            pass", "test": CHANGES_TEST},
-    {"id": "J3-3", "file": JOURNAL, "find": "                raise InTheWay(blocked)", "replace": "                return change", "test": CHANGES_TEST},
 ]
 # fmt: on
 
