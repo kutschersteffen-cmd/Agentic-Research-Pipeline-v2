@@ -284,7 +284,7 @@ def test_nobody_decides_whose_a_security_is_while_a_release_is_written(hub, monk
             for decide in decisions:
                 with pytest.raises(Refused, match=BEING_WRITTEN), transaction(hub.dsn) as s:
                     decide(s)
-            merged = hub.client.post("/api/companies/merge", json={"keep": hub.sap, "drop": hub.siemens})
+            merged = hub.client.post("/api/data-hub/companies/merge", json={"keep": hub.sap, "drop": hub.siemens})
             assert (merged.status_code, merged.json()["detail"]) == (409, BEING_WRITTEN)
         finally:
             go_on.set()
