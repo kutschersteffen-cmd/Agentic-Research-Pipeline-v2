@@ -47,6 +47,7 @@ beforeEach(() => {
     }
     if (pathname.endsWith("/desk/today")) return json({ ...today, scope: searchParams.get("scope") });
     if (pathname.endsWith("/versions")) return json([{ version: 1, at: "2026-01-02", cause: "Goal set" }, { version: 2, at: "2026-05-01", cause: pathname.includes("/e2/") ? "Shareholder meeting" : "Call" }]);
+    if (pathname.endsWith("/desk/engagements")) return json({ engagements: (engagements as object[]).map((e) => ({ company_uuid: "c-a", ...e })) });
     if (pathname.endsWith("/desk/model")) return json({ ready });
     if (pathname.endsWith("/desk/search")) return json({ companies: [], people: [{ name: "R. Lind", company_uuid: "c-a", company: "Alpha Steel" }], contacts: [{ contact_id: "c1", company_uuid: "c-a", company: "Alpha Steel", title: "Call", date: "2026-05-01" }] });
     if (pathname.includes("/desk/lists/")) return json({ year: YEAR, version: 1, holdings_as_of: null, held_companies: null, history: [], companies: [{ company_uuid: "c-a", themes: ["ai", ...sent.flatMap((s) => (s.body.add_to_list as { themes: string[] } | null)?.themes ?? [])], individual_theme: null, lead: "Ben" }] });
@@ -227,6 +228,20 @@ describe("a shareholder meeting", () => {
       themes: ["nature", "ai"], add_to_list: { themes: ["nature"], reason: "Raised at the meeting" }, next_step: null,
       questions: [{ question: "A?", theme_id: "ai", answer: "Yes" }, { question: "B?", theme_id: "ai", answer: null }, { question: "C?", theme_id: "nature", answer: null }],
     });
+  });
+  it("ends the planned step of a theme that was due", async () => {
+    engagements = [{ ...OPEN, theme_id: "ai", next_step: { text: "Ask again", due: "2026-01-02" } }];
+    answer = { "/meetings/questions": { questions: ["A?"] }, "/desk/meetings": { contacts: [{ theme_id: "ai", contact_id: "c1", engagement_id: "e1" }] } };
+    open(`${LOG}&kind=shareholder_meeting`);
+    await screen.findByText("No model is set up. Fill in by hand.");
+    type("Our questions", "1. A?");
+    await press("Fill in by hand");
+    await screen.findByLabelText("Question 1");
+    type("Summary", "We asked."); type("Theme of question 1", "ai");
+    expect(((await screen.findByLabelText(/^AI: Ask again.* is done$/)) as HTMLInputElement).checked).toBe(true);
+    await press("Save");
+    expect((await screen.findByText("Planned step done")).nextSibling?.textContent).toBe("AI");
+    expect(lastBody()).toMatchObject({ next_step: null, steps_done: ["ai"] });
   });
   it("takes a missing answer later", async () => { // AC-84
     answer = { "/answers": { contact_id: "c1" } };

@@ -6,7 +6,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "../../data_hub/companies/api";
 import { useStewardshipPage } from "../../data_hub/companies/companyQueries";
-import { byNewestContact, contactPath, dated, KIND_WORDS, type Engagement } from "../../data_hub/companies/stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, wasDue, type Engagement } from "../../data_hub/companies/stewardshipPage";
 import { NewestVersion } from "../case_studies/NewestVersion";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
@@ -45,7 +45,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
   const engagement = open.find((e) => e.engagement_id === form.engagement);
   const planned = engagement?.next_step;
   const [doneTick, setDoneTick] = useState<boolean | null>(null);
-  const done = doneTick ?? (!!planned?.due && planned.due <= date); // a step that was due is what this contact was for
+  const done = doneTick ?? wasDue(planned, date);
   const step = stepAfter(engagement?.step ?? FIRST_STEP, kind, answered, !!form.promise.trim());
   const start = useStart();
   const [startedId, setStartedId] = useState<string | null>(null); // so that a second try does not start another one

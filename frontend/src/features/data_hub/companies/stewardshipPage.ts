@@ -23,6 +23,9 @@ export const FILTERS = [["all", "All", () => true], ["talk", "Calls and meetings
 export type Filter = (typeof FILTERS)[number][0];
 
 /** A promise or a next step as it is stored: a text with an optional date, or nothing. */
+/** A planned step that was due on the day of a contact is what the contact was for, so its tick starts set. */
+export const wasDue = (planned: { due?: string | null } | null | undefined, date: string): boolean => !!planned?.due && planned.due <= date;
+
 export const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
 export const today = (): string => new Date().toISOString().slice(0, 10);

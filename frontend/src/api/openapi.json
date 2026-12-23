@@ -41499,6 +41499,24 @@
       ],
       "title": "Statement"
      },
+     "steps_done": {
+      "default": [],
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "title": "Steps Done",
+      "type": "array"
+     },
      "summary": {
       "minLength": 1,
       "title": "Summary",

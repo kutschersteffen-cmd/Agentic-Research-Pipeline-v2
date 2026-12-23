@@ -561,6 +561,20 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     expect((await screen.findByLabelText<HTMLInputElement>("Title")).value).toBe("");
   });
 
+  it("ends the step planned before, ticked when it was due", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [{ ...engagement("E1", "Pay"), next_step: { text: "Call the chair", due: "2026-01-02" } }] };
+    renderPage("stewardship");
+    await press("Log contact");
+    expect((await screen.findByLabelText<HTMLInputElement>("Planned step “Call the chair” is done")).checked).toBe(true);
+    type("Next step", "Write");
+    expect(screen.queryByLabelText(/is done$/)).toBeNull(); // the new step takes its place
+    type("Next step", "");
+    type("Title", "Call"); type("Summary", "They answered.");
+    await press("Save");
+    await waitFor(() => expect(posts[0][1]).toMatchObject({ next_step: null, next_step_done: true }));
+  });
+
   it("asks for an engagement first when none is open", async () => {
     signIn("analyst");
     renderPage("stewardship");
