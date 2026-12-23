@@ -16059,7 +16059,7 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
-            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "not_assessed") | null;
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed") | null;
             exposure_estimate: components["schemas"]["ExposureEstimate"];
             /**
              * Flagged For Review

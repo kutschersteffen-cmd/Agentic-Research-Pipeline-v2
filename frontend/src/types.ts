@@ -252,7 +252,7 @@ export interface CompanyMatch {
   indirect_exposure?: IndirectExposureResult | null;
   revenue_exposure?: RevenueExposureResult | null;
   flagged_for_review: boolean;
-  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "not_assessed" | null;
+  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed" | null;
   generated_at: string;
 }
 
