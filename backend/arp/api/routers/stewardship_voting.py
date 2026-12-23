@@ -12,7 +12,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 from arp.api.auth import Principal, current_user, require_role
@@ -41,6 +41,7 @@ from arp.storage.portfolio_store_factory import build_portfolio_store
 
 router = APIRouter(prefix="/api/stewardship/voting", tags=["stewardship"])
 POLICY = "voting_guidelines"
+MAX_DOSSIER_VERSIONS = 6
 
 
 class MeetingRow(BaseModel):
@@ -535,6 +536,20 @@ class DossierEngagement(BaseModel):
     missed_commitments: int
 
 
+class DossierVersion(BaseModel):
+    version: int
+    direction: str
+    reason: str
+    proposal: str | None
+    trace: list[TraceEntry]
+
+
+class DossierProvider(BaseModel):
+    provider: str
+    recommendation: str | None  # None: the provider has no recommendation for the item
+    file: str
+
+
 class Dossier(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     item_id: str
@@ -551,6 +566,9 @@ class Dossier(BaseModel):
     peers: list[DossierPeer]
     engagement: DossierEngagement
     deadline: datetime | None
+    versions: list[DossierVersion]  # the versions asked for with `?versions=`, evaluated now
+    providers: list[DossierProvider]  # empty without a provider file
+    votes: list[FiledVote]  # the votes filed on this item
 
 
 class AnalysisAnswer(BaseModel):
@@ -743,10 +761,19 @@ async def post_lab(
 
 
 @router.get("/items/{item_id}/dossier", response_model=Dossier)
-def get_dossier(item_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
-    """What an analyst needs to decide an item: the decision, its reasons, what is open and the context."""
+def get_dossier(
+    item_id: str,
+    versions: list[int] = Query([], max_length=MAX_DOSSIER_VERSIONS, description="Guideline versions to evaluate the item under, besides the recommendation's own."),
+    settings: Settings = Depends(settings_dep),
+    _: Principal = Depends(current_user),
+) -> dict:
+    """What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other
+    guideline versions, the providers' recommendations and the votes filed on it."""
     policies = PolicyStore(require_dsn(settings))
-    return _run(settings, vote_dossier.build, item_id, lambda version: policies.content(POLICY, version))
+    known = {v["version"] for v in policies.versions(POLICY)}
+    if unknown := [v for v in versions if v not in known]:
+        raise HTTPException(404, f"Unknown version {unknown[0]}")
+    return _run(settings, vote_dossier.build, item_id, lambda version: policies.content(POLICY, version), versions)
 
 
 @router.post("/items/{item_id}/analysis", status_code=202)

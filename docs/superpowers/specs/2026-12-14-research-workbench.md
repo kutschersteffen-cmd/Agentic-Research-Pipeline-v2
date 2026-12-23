@@ -420,7 +420,9 @@ All Theme Lab pages use today's endpoints of the pages whose job they take over 
   - `Upcoming engagements`: engagements with a next action due in the next 30 days;
   - `Statistics`: a segment `Region` / `Sector` / `Topic` and a table with engagements, votes against and financed
     emissions covered per group (Data gaps);
-  - `Voting`: votes for / against / abstain this year;
+  - `Voting`: items voted, with management and against management this year, from
+    `GET /api/stewardship/voting/votes/stats` like Voting Analytics (changed 2026-12-23: the meeting rows count only votes
+    decided in the app, so imported votes were missing);
   - `Pipeline`: engagements per stage as a horizontal `DotStepper` with counts.
 - The list pane `h2` "StewardIQ" has three groups (`h3`) with these links:
   - Engage: Issuer 360 `#/issuer360`, Engagements `#/engagements`, Universes `#/engagements/universes`, Drafting

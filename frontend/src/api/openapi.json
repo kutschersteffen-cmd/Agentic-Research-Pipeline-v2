@@ -983,6 +983,18 @@
       "title": "Company Ids",
       "type": "array"
      },
+     "list_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "An index or a portfolio of `GET /api/argus/company-lists`: all its companies.",
+      "title": "List Id"
+     },
      "universe_path": {
       "anyOf": [
        {
@@ -1349,6 +1361,14 @@
       "title": "Status",
       "type": "string"
      },
+     "steps": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TurnStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -1461,6 +1481,17 @@
       "title": "Key",
       "type": "string"
      },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      },
@@ -1555,6 +1586,11 @@
       ],
       "title": "Group By"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "metric_id": {
       "title": "Metric Id",
       "type": "string"
@@ -1572,6 +1608,19 @@
        }
       ],
       "title": "Portfolio Ids"
+     },
+     "top_n": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top N"
      },
      "trust_floor": {
       "default": "accepted",
@@ -1609,6 +1658,17 @@
       ],
       "title": "Denominator Count"
      },
+     "group_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group Count"
+     },
      "groups": {
       "anyOf": [
        {
@@ -1627,6 +1687,17 @@
       "title": "Metric Id",
       "type": "string"
      },
+     "metric_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metric Name"
+     },
      "numerator_count": {
       "anyOf": [
        {
@@ -1638,8 +1709,38 @@
       ],
       "title": "Numerator Count"
      },
+     "portfolio_names": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Names",
+      "type": "array"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "top_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
      },
      "value": {
       "anyOf": [
@@ -2719,6 +2820,65 @@
     "title": "AnalyticsViewList",
     "type": "object"
    },
+   "AppSettings": {
+    "description": "What a run uses for each key a profile leaves empty.",
+    "properties": {
+     "adjudicator_model": {
+      "title": "Adjudicator Model",
+      "type": "string"
+     },
+     "model": {
+      "title": "Model",
+      "type": "string"
+     },
+     "parser": {
+      "enum": [
+       "docling",
+       "hybrid",
+       "text"
+      ],
+      "title": "Parser",
+      "type": "string"
+     },
+     "rerank_candidates": {
+      "title": "Rerank Candidates",
+      "type": "integer"
+     },
+     "reranker": {
+      "enum": [
+       "off",
+       "cross-encoder",
+       "minilm-en",
+       "colbert"
+      ],
+      "title": "Reranker",
+      "type": "string"
+     },
+     "search": {
+      "enum": [
+       "words",
+       "words_and_meaning"
+      ],
+      "title": "Search",
+      "type": "string"
+     },
+     "verifier_model": {
+      "title": "Verifier Model",
+      "type": "string"
+     }
+    },
+    "required": [
+     "parser",
+     "search",
+     "reranker",
+     "rerank_candidates",
+     "model",
+     "verifier_model",
+     "adjudicator_model"
+    ],
+    "title": "AppSettings",
+    "type": "object"
+   },
    "ApplicabilityRules": {
     "description": "A field applies only to companies matching every non-empty list; unknown company attributes never exclude.",
     "properties": {
@@ -2932,6 +3092,15 @@
       "title": "Doc Types",
       "type": "array"
      },
+     "field_rules": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "Field Rules",
+      "type": "object"
+     },
      "flow_id": {
       "title": "Flow Id",
       "type": "string"
@@ -2957,6 +3126,17 @@
        }
       ],
       "title": "Identity Run Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
      },
      "problems": {
       "additionalProperties": {
@@ -3033,6 +3213,18 @@
        }
       ],
       "title": "Reporting Year"
+     },
+     "review_rules": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rules"
      },
      "run_id": {
       "anyOf": [
@@ -3231,6 +3423,15 @@
       "title": "Doc Types",
       "type": "array"
      },
+     "field_rules": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "Field Rules",
+      "type": "object"
+     },
      "files": {
       "default": [],
       "items": {
@@ -3274,6 +3475,17 @@
        }
       ],
       "title": "Identity Run Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
      },
      "problems": {
       "additionalProperties": {
@@ -3358,6 +3570,18 @@
        }
       ],
       "title": "Reporting Year"
+     },
+     "review_rules": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rules"
      },
      "rows": {
       "default": [],
@@ -5212,6 +5436,17 @@
        }
       ],
       "description": "Argus: the settings profile the run was started with."
+     },
+     "run_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: rules this run uses instead of the schema's own."
      },
      "schema_ref": {
       "anyOf": [
@@ -10630,35 +10865,6 @@
     "title": "CompanyInputs",
     "type": "object"
    },
-   "CompanyList": {
-    "properties": {
-     "countries": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Countries",
-      "type": "array"
-     },
-     "rows": {
-      "items": {
-       "$ref": "#/components/schemas/CompanyListRow"
-      },
-      "title": "Rows",
-      "type": "array"
-     },
-     "total": {
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "total",
-     "rows",
-     "countries"
-    ],
-    "title": "CompanyList",
-    "type": "object"
-   },
    "CompanyListRow": {
     "properties": {
      "capex": {
@@ -10889,6 +11095,7 @@
          "selected",
          "no_documents",
          "no_matching_chunks",
+         "no_search_word",
          "not_assessed"
         ],
         "type": "string"
@@ -13366,6 +13573,36 @@
     "title": "DescribeOntologyResponse",
     "type": "object"
    },
+   "DescriptionDraft": {
+    "properties": {
+     "framework_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Framework Id"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "text": {
+      "description": "What the person wants to know from the reports; at most 4,000 characters.",
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "text"
+    ],
+    "title": "DescriptionDraft",
+    "type": "object"
+   },
    "DeskAmbiguousName": {
     "properties": {
      "companies": {
@@ -14952,8 +15189,29 @@
       ],
       "title": "Proposal"
      },
+     "providers": {
+      "items": {
+       "$ref": "#/components/schemas/DossierProvider"
+      },
+      "title": "Providers",
+      "type": "array"
+     },
      "question": {
       "$ref": "#/components/schemas/DossierQuestion"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/DossierVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/FiledVote"
+      },
+      "title": "Votes",
+      "type": "array"
      }
     },
     "required": [
@@ -14970,7 +15228,10 @@
      "prior_year",
      "peers",
      "engagement",
-     "deadline"
+     "deadline",
+     "versions",
+     "providers",
+     "votes"
     ],
     "title": "Dossier",
     "type": "object"
@@ -15550,6 +15811,36 @@
     "title": "DossierPrior",
     "type": "object"
    },
+   "DossierProvider": {
+    "properties": {
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommendation"
+     }
+    },
+    "required": [
+     "provider",
+     "recommendation",
+     "file"
+    ],
+    "title": "DossierProvider",
+    "type": "object"
+   },
    "DossierQuestion": {
     "properties": {
      "company": {
@@ -15652,6 +15943,49 @@
      "href"
     ],
     "title": "DossierStep",
+    "type": "object"
+   },
+   "DossierVersion": {
+    "properties": {
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "trace": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "Trace",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "direction",
+     "reason",
+     "proposal",
+     "trace"
+    ],
+    "title": "DossierVersion",
     "type": "object"
    },
    "DossierView": {
@@ -15810,7 +16144,15 @@
    "Draft": {
     "properties": {
      "document": {
-      "$ref": "#/components/schemas/DraftDocument"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftDocument"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "None for a draft from a description."
      },
      "draft_id": {
       "title": "Draft Id",
@@ -15904,6 +16246,18 @@
       ],
       "title": "Status",
       "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The description it was drafted from.",
+      "title": "Text"
      }
     },
     "required": [
@@ -15967,6 +16321,11 @@
       ],
       "title": "Pages"
      },
+     "suffix": {
+      "description": "The file type, with its dot; with the title it is the name as uploaded.",
+      "title": "Suffix",
+      "type": "string"
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -15975,6 +16334,7 @@
     "required": [
      "document_id",
      "title",
+     "suffix",
      "pages"
     ],
     "title": "DraftDocument",
@@ -20182,9 +20542,31 @@
       "title": "Company Id",
       "type": "string"
      },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
      "field_id": {
       "title": "Field Id",
       "type": "string"
+     },
+     "field_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Name"
      },
      "period_end": {
       "anyOf": [
@@ -21369,6 +21751,18 @@
       ],
       "title": "Identity Run Id"
      },
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
      "repeat": {
       "anyOf": [
        {
@@ -21565,6 +21959,30 @@
      "document_types"
     ],
     "title": "FlowRow",
+    "type": "object"
+   },
+   "FlowRules": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldChange"
+      },
+      "title": "Fields",
+      "type": "object"
+     },
+     "review": {
+      "$ref": "#/components/schemas/ReviewRules",
+      "default": {
+       "always_review_fields": [],
+       "sample_pct": 0.0
+      }
+     }
+    },
+    "required": [
+     "fields"
+    ],
+    "title": "FlowRules",
     "type": "object"
    },
    "FlowSettings": {
@@ -26254,6 +26672,29 @@
     "title": "IndicatorProposal",
     "type": "object"
    },
+   "IndicatorSchemaDraft": {
+    "properties": {
+     "indicator_keys": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Indicator Keys",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "indicator_keys"
+    ],
+    "title": "IndicatorSchemaDraft",
+    "type": "object"
+   },
    "IndirectExposure": {
     "properties": {
      "downstream": {
@@ -26666,6 +27107,157 @@
      "programme_gaps"
     ],
     "title": "Issuer",
+    "type": "object"
+   },
+   "IssuerMeeting": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerMeetingItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "meeting_date",
+     "meeting_type",
+     "source",
+     "items"
+    ],
+    "title": "IssuerMeeting",
+    "type": "object"
+   },
+   "IssuerMeetingItem": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "item_number",
+     "description",
+     "proponent",
+     "management_recommendation",
+     "vote",
+     "against_management",
+     "rationale"
+    ],
+    "title": "IssuerMeetingItem",
+    "type": "object"
+   },
+   "IssuerMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "IssuerMeetings",
     "type": "object"
    },
    "ItemAssistOut": {
@@ -36652,6 +37244,11 @@
       "title": "Include Citations",
       "type": "boolean"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "limit": {
       "default": 500,
       "maximum": 5000.0,
@@ -43254,6 +43851,60 @@
     "title": "RunFailure",
     "type": "object"
    },
+   "RunFieldRules": {
+    "description": "One field's rules in full, not as changes.",
+    "properties": {
+     "auto_accept_min": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Auto Accept Min",
+      "type": "number"
+     },
+     "check_config": {
+      "$ref": "#/components/schemas/CheckConfig"
+     },
+     "rules": {
+      "default": [],
+      "items": {
+       "discriminator": {
+        "mapping": {
+         "computed": "#/components/schemas/ComputedRule",
+         "label": "#/components/schemas/LabelRule",
+         "requires": "#/components/schemas/RequiresRule",
+         "series": "#/components/schemas/SeriesRule",
+         "threshold": "#/components/schemas/ThresholdRule"
+        },
+        "propertyName": "kind"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/RequiresRule"
+        },
+        {
+         "$ref": "#/components/schemas/ThresholdRule"
+        },
+        {
+         "$ref": "#/components/schemas/SeriesRule"
+        },
+        {
+         "$ref": "#/components/schemas/LabelRule"
+        },
+        {
+         "$ref": "#/components/schemas/ComputedRule"
+        }
+       ]
+      },
+      "title": "Rules",
+      "type": "array"
+     }
+    },
+    "required": [
+     "check_config",
+     "auto_accept_min"
+    ],
+    "title": "RunFieldRules",
+    "type": "object"
+   },
    "RunLine": {
     "properties": {
      "created_at": {
@@ -43538,6 +44189,33 @@
      "cost_by_stage"
     ],
     "title": "RunReviewSuggestions",
+    "type": "object"
+   },
+   "RunRules": {
+    "properties": {
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/RunFieldRules"
+      },
+      "default": {},
+      "title": "Fields",
+      "type": "object"
+     },
+     "review": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`{\"sample_pct\", \"always_review_fields\"}`, applied after routing.",
+      "title": "Review"
+     }
+    },
+    "title": "RunRules",
     "type": "object"
    },
    "RunStageProgress": {
@@ -43945,6 +44623,27 @@
     "title": "SavePolicyRequest",
     "type": "object"
    },
+   "SaveProfile": {
+    "properties": {
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+$",
+      "title": "Name",
+      "type": "string"
+     },
+     "replace": {
+      "default": false,
+      "title": "Replace",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SaveProfile",
+    "type": "object"
+   },
    "SaveRunRequest": {
     "properties": {
      "framework": {
@@ -43970,6 +44669,62 @@
      "markdown"
     ],
     "title": "SaveRunRequest",
+    "type": "object"
+   },
+   "SavedProfile": {
+    "properties": {
+     "field_rules": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "default": {},
+      "title": "Field Rules",
+      "type": "object"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "review_rules": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Rules"
+     },
+     "saved_at": {
+      "title": "Saved At",
+      "type": "string"
+     },
+     "saved_by": {
+      "title": "Saved By",
+      "type": "string"
+     },
+     "schema_choice": {
+      "$ref": "#/components/schemas/SchemaChoice"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/FlowSettings",
+      "default": {
+       "batch": false,
+       "mode": "normal",
+       "overrides": {}
+      }
+     }
+    },
+    "required": [
+     "name",
+     "schema_choice",
+     "saved_at",
+     "saved_by"
+    ],
+    "title": "SavedProfile",
     "type": "object"
    },
    "SavedVersion": {
@@ -47313,6 +48068,17 @@
        }
       ],
       "description": "Argus: the settings profile the run was started with."
+     },
+     "run_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: rules this run uses instead of the schema's own."
      },
      "schema_ref": {
       "anyOf": [
@@ -52017,8 +52783,65 @@
     "title": "TurnExportRequest",
     "type": "object"
    },
+   "TurnStep": {
+    "description": "What ARP did for the answer, in order, for the Steps tab of Agent ARP.",
+    "properties": {
+     "args": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Args",
+      "type": "object"
+     },
+     "capability": {
+      "title": "Capability",
+      "type": "string"
+     },
+     "kind": {
+      "const": "read",
+      "title": "Kind",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     }
+    },
+    "required": [
+     "kind",
+     "capability"
+    ],
+    "title": "TurnStep",
+    "type": "object"
+   },
    "TurnThread": {
     "properties": {
+     "exploration_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Exploration Ids",
+      "type": "array"
+     },
+     "plan_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Plan Ids",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -52045,7 +52868,8 @@
      "title",
      "workspace",
      "updated_at",
-     "turns"
+     "turns",
+     "status"
     ],
     "title": "TurnThread",
     "type": "object"
@@ -52386,6 +53210,32 @@
      "path"
     ],
     "title": "UploadResponse",
+    "type": "object"
+   },
+   "UseProfile": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "UseProfile",
+    "type": "object"
+   },
+   "UseStudy": {
+    "properties": {
+     "flow_id": {
+      "title": "Flow Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "flow_id"
+    ],
+    "title": "UseStudy",
     "type": "object"
    },
    "ValidateMeetingSummaryRequest": {
@@ -55527,6 +56377,39 @@
       "title": "Max Allowed Influence",
       "type": "integer"
      },
+     "priority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Priority"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
      "started_at": {
       "anyOf": [
        {
@@ -55591,6 +56474,17 @@
        }
       ],
       "title": "Actor"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "id": {
       "title": "Id",
@@ -56911,6 +57805,17 @@
       ],
       "description": "Argus: the settings profile the run was started with."
      },
+     "run_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunRules"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Argus: rules this run uses instead of the schema's own."
+     },
      "schema_ref": {
       "anyOf": [
        {
@@ -57196,6 +58101,68 @@
      "question"
     ],
     "title": "AskRequest",
+    "type": "object"
+   },
+   "arp__db__company_ledger_models__CompanyList": {
+    "properties": {
+     "countries": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Countries",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CompanyListRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows",
+     "countries"
+    ],
+    "title": "CompanyList",
+    "type": "object"
+   },
+   "arp__domains__argus__companies__CompanyList": {
+    "description": "An index or a portfolio whose companies step 1 can add together.",
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "portfolio",
+       "index"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id",
+     "name",
+     "companies"
+    ],
+    "title": "CompanyList",
     "type": "object"
    },
    "arp__domains__argus__projects__model__NewProject": {
@@ -57861,6 +58828,49 @@
     ]
    }
   },
+  "/api/agent/explorations/{exploration_id}/discard": {
+   "post": {
+    "description": "A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.",
+    "operationId": "discard_exploration_api_agent_explorations__exploration_id__discard_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "exploration_id",
+      "required": true,
+      "schema": {
+       "title": "Exploration Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Exploration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discard Exploration",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/explorations/{exploration_id}/miniapp": {
    "post": {
     "description": "\"Show as mini-app\" (and \"Regenerate mini-app\"): one model call writes a script-free page and follow-up questions\nfor the done exploration's result, cleaned and stored on it.",
@@ -58377,6 +59387,100 @@
     "summary": "Get Agent Turn",
     "tags": [
      "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/stop": {
+   "post": {
+    "description": "The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.",
+    "operationId": "stop_agent_turn_api_agent_turns__turn_id__stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/argus/company-lists": {
+   "get": {
+    "description": "The indices and portfolios whose companies step 1 can add together.",
+    "operationId": "list_company_lists_api_argus_company_lists_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/arp__domains__argus__companies__CompanyList"
+         },
+         "title": "Response List Company Lists Api Argus Company Lists Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Company Lists",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/extraction-profiles": {
+   "get": {
+    "operationId": "list_extraction_profiles_api_argus_extraction_profiles_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SavedProfile"
+         },
+         "title": "Response List Extraction Profiles Api Argus Extraction Profiles Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Extraction Profiles",
+    "tags": [
+     "argus"
     ]
    }
   },
@@ -59058,6 +60162,112 @@
     ]
    }
   },
+  "/api/argus/flows/{flow_id}/rules": {
+   "put": {
+    "description": "Replaces the rules this extraction uses instead of its schema's own. The saved schema does not change.",
+    "operationId": "save_flow_rules_api_argus_flows__flow_id__rules_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FlowRules"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Flow Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/save-profile": {
+   "post": {
+    "description": "Saves the flow's schema, settings and rules under a name. A taken name is a 409 unless `replace` is set.",
+    "operationId": "save_extraction_profile_api_argus_flows__flow_id__save_profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveProfile"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedProfile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Extraction Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/flows/{flow_id}/start": {
    "post": {
     "description": "Starts the flow's run through the same path as `/api/extraction/start`, reading only the kept files.",
@@ -59096,6 +60306,111 @@
      }
     },
     "summary": "Start Flow",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/use-profile": {
+   "post": {
+    "operationId": "use_extraction_profile_api_argus_flows__flow_id__use_profile_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UseProfile"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Extraction Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/flows/{flow_id}/use-study": {
+   "post": {
+    "description": "Copies another extraction into this one: its companies (each once), year, documents, schema, settings and rules.",
+    "operationId": "use_saved_study_api_argus_flows__flow_id__use_study_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "flow_id",
+      "required": true,
+      "schema": {
+       "title": "Flow Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UseStudy"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ArgusFlowView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Use Saved Study",
     "tags": [
      "argus"
     ]
@@ -59230,6 +60545,32 @@
      }
     },
     "summary": "Create Profile",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/profiles/app-settings": {
+   "get": {
+    "description": "Per mode: what a run uses for a key its profile leaves empty.",
+    "operationId": "get_app_settings_api_argus_profiles_app_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "$ref": "#/components/schemas/AppSettings"
+         },
+         "title": "Response Get App Settings Api Argus Profiles App Settings Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get App Settings",
     "tags": [
      "argus"
     ]
@@ -63003,7 +64344,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/CompanyList"
+         "$ref": "#/components/schemas/arp__db__company_ledger_models__CompanyList"
         }
        }
       },
@@ -64809,6 +66150,48 @@
      }
     },
     "summary": "Design Studio Eu Taxonomy Schema Draft",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/design-studio/reference-library/schema-draft": {
+   "post": {
+    "description": "A schema with one field per picked indicator. It is not registered: the page saves it as v1.",
+    "operationId": "reference_library_schema_draft_api_design_studio_reference_library_schema_draft_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IndicatorSchemaDraft"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataPointSchema"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reference Library Schema Draft",
     "tags": [
      "design-studio"
     ]
@@ -69773,6 +71156,49 @@
     ]
    }
   },
+  "/api/extraction/schema-drafts/{draft_id}/cancel": {
+   "post": {
+    "description": "Stops a draft that is still being written, whoever started it; answers the draft, now failed with `Stopped.`",
+    "operationId": "cancel_draft_api_extraction_schema_drafts__draft_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Draft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Draft",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
   "/api/extraction/schema-drafts/{draft_id}/document": {
    "get": {
     "operationId": "get_draft_document_api_extraction_schema_drafts__draft_id__document_get",
@@ -69895,19 +71321,21 @@
     "operationId": "register_schema_api_extraction_schemas_post",
     "parameters": [
      {
+      "description": "The version the content was made from; 0 for a new schema, which must not exist yet.",
       "in": "query",
       "name": "base_version",
       "required": false,
       "schema": {
        "anyOf": [
         {
-         "minimum": 1,
+         "minimum": 0,
          "type": "integer"
         },
         {
          "type": "null"
         }
        ],
+       "description": "The version the content was made from; 0 for a new schema, which must not exist yet.",
        "title": "Base Version"
       }
      }
@@ -70029,6 +71457,48 @@
      }
     },
     "summary": "Draft From Document",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/schemas/draft-from-text": {
+   "post": {
+    "description": "Starts drafting a schema from a description; the draft is read at /schema-drafts/{draft_id}.",
+    "operationId": "draft_from_text_api_extraction_schemas_draft_from_text_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DescriptionDraft"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft From Text",
     "tags": [
      "extraction"
     ]
@@ -80876,6 +82346,48 @@
     ]
    }
   },
+  "/api/stewardship/issuers/{company_uuid}/meetings": {
+   "get": {
+    "operationId": "get_meetings_api_stewardship_issuers__company_uuid__meetings_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IssuerMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/issuers/{company_uuid}/warroom": {
    "get": {
     "operationId": "get_war_room_api_stewardship_issuers__company_uuid__warroom_get",
@@ -83353,7 +84865,7 @@
   },
   "/api/stewardship/voting/items/{item_id}/dossier": {
    "get": {
-    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context.",
+    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other\nguideline versions, the providers' recommendations and the votes filed on it.",
     "operationId": "get_dossier_api_stewardship_voting_items__item_id__dossier_get",
     "parameters": [
      {
@@ -83363,6 +84875,22 @@
       "schema": {
        "title": "Item Id",
        "type": "string"
+      }
+     },
+     {
+      "description": "Guideline versions to evaluate the item under, besides the recommendation's own.",
+      "in": "query",
+      "name": "versions",
+      "required": false,
+      "schema": {
+       "default": [],
+       "description": "Guideline versions to evaluate the item under, besides the recommendation's own.",
+       "items": {
+        "type": "integer"
+       },
+       "maxItems": 6,
+       "title": "Versions",
+       "type": "array"
       }
      }
     ],

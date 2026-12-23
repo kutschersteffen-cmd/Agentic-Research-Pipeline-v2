@@ -31,7 +31,7 @@ export function useInboxCount() {
   );
   const count = useMemo(() => Object.values(byKind).reduce((n, c) => n + c, 0), [byKind]);
   // Argus Review lists every open value, not one row per run as the Inbox does.
-  const openValues = (summary.data?.by_kind?.value ?? 0) + (summary.data?.by_kind?.conflict ?? 0);
+  const openValues = (summary.data?.by_kind?.value ?? 0) + (summary.data?.by_kind?.conflict ?? 0) - (summary.data?.values_waiting ?? 0); // what the viewer decided waits for somebody else
   return { count, byKind, openValues, loaded: !summary.isPending && !queue.isPending, failed: summary.isError };
 }
 

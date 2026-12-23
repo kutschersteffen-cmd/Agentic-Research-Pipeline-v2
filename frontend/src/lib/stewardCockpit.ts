@@ -36,23 +36,28 @@ export const SEGMENTS: Segment[] = ["Region", "Sector", "Topic"];
 export type Where = { sector: string | null; country: string | null };
 export type StatRow = { group: string; engagements: number; against: number | null };
 
-/** Engagements and votes against per group. `where` says where a company sits (by id or by name); a Topic has engagements only
- * (a meeting row carries no topic), so its votes against read `null`. */
-export function statistics(segment: Segment, records: EngagementRecord[], where: (id: string | null | undefined, name: string | null | undefined) => Where, meetings: { company_uuid?: string | null; company_name: string | null; against_items: number }[]): StatRow[] {
+const REGIONS = new Intl.DisplayNames(["en"], { type: "region" });
+/** "DE" as "Germany"; the vote files also carry whole names, which stay. */
+const countryName = (code: string) => (/^[A-Z]{2}$/.test(code) ? (REGIONS.of(code) ?? code) : code);
+
+/** Engagements and votes against management per group, most engagements first, then most votes against. `where` says where a
+ * company sits (by id or by name), `votes` are the vote figures by country or sector; a Topic has engagements only, so its votes
+ * against read `null`. */
+export function statistics(segment: Segment, records: EngagementRecord[], where: (id: string | null | undefined, name: string | null | undefined) => Where, votes: { key: string; against_management: number }[]): StatRow[] {
   const rows = new Map<string, StatRow>();
   const row = (group: string) => rows.get(group) ?? rows.set(group, { group, engagements: 0, against: segment === "Topic" ? null : 0 }).get(group)!;
-  const groupOf = (w: Where) => (segment === "Region" ? w.country : w.sector) || "Unclassified";
+  const groupOf = (w: Where) => (segment === "Region" ? countryName(w.country ?? "") : w.sector) || "Unclassified";
   for (const { record, issue } of openIssues(records)) {
     const w = where(record.company_id, record.name);
     row(segment === "Topic" ? issue.theme.replace(/_/g, " ") : groupOf({ ...w, sector: w.sector ?? record.sector ?? null })).engagements += 1;
   }
   if (segment !== "Topic") {
-    for (const m of meetings) {
-      const r = row(groupOf(where(m.company_uuid, m.company_name)));
-      r.against = (r.against ?? 0) + m.against_items;
+    for (const v of votes) {
+      const r = row(segment === "Region" ? countryName(v.key) : v.key);
+      r.against = (r.against ?? 0) + v.against_management; // a country can come as code and as name
     }
   }
-  return [...rows.values()].filter((r) => r.engagements > 0 || r.against).sort((a, b) => b.engagements - a.engagements || a.group.localeCompare(b.group));
+  return [...rows.values()].filter((r) => r.engagements > 0 || r.against).sort((a, b) => b.engagements - a.engagements || (b.against ?? 0) - (a.against ?? 0) || a.group.localeCompare(b.group));
 }
 
 export const STAGES: [MilestoneStage, string][] = [
@@ -64,14 +69,4 @@ export const STAGES: [MilestoneStage, string][] = [
 export const pipeline = (issues: EngagementIssue[]): { label: string; count: number }[] =>
   STAGES.map(([id, label]) => ({ label, count: issues.filter((i) => i.milestone_stage === id).length }));
 
-/** The figures the cockpit opens with: companies engaged (open issues), meetings voted this year (a meeting with items, none open)
- * and the share of items voted against. */
-export function keyFigures(records: EngagementRecord[], meetings: { items: number; open_items: number; against_items: number }[]) {
-  const items = meetings.reduce((n, m) => n + m.items, 0);
-  const against = meetings.reduce((n, m) => n + m.against_items, 0);
-  return {
-    companies: new Set(openIssues(records).map((r) => r.record.company_id)).size,
-    voted: meetings.filter((m) => m.items > 0 && m.open_items === 0).length,
-    againstShare: items > 0 ? Math.round((against / items) * 100) : null,
-  };
-}
+export const companiesEngaged = (records: EngagementRecord[]) => new Set(openIssues(records).map((r) => r.record.company_id)).size;

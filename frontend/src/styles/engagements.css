@@ -50,3 +50,9 @@
 .eng-table tr[aria-selected="true"] td { background: var(--arp-sel); }
 .eng-page .eng-table button.eng-issue { display: inline; width: auto; padding: 0; background: transparent; font: inherit; }
 .eng-page .eng-table button.eng-issue:hover:not(:disabled), .eng-page .eng-table button.eng-issue[aria-expanded="true"] { background: transparent; }
+/* The issue in the panel: its two links sit in a row under the title, and a field never touches the button above it. */
+.eng-panel .section-heading { flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px; }
+.eng-panel .section-heading h2 { flex-basis: 100%; }
+.eng-panel .section-heading .link-button { margin: 0; white-space: nowrap; }
+.eng-panel .inline-fields + textarea { margin-top: 8px; }
+.eng-page .table-wrap .data-table td:first-child { white-space: normal; } /* beside the panel the last column, a button, still fits */
