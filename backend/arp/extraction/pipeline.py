@@ -142,9 +142,19 @@ def _published_values(settings: Settings, issuer_key_: str) -> dict[str, tuple[f
     return {x.item_key: (x.canonical_value, x.canonical_unit) for x in facts if x.canonical_value is not None}
 
 
+def _reading_settings(settings: Settings) -> dict:
+    """What a person can change about finding the passages, only where it differs from the app's default: values stored
+    before these settings counted keep their hash."""
+    names = ["pdf_parser", "evidence_max_chunks", "evidence_profile", "rerank_enabled"]
+    if settings.rerank_enabled or settings.evidence_profile == "rerank":
+        names += ["rerank_model", "evidence_rerank_top"]
+    return {n: getattr(settings, n) for n in names if getattr(settings, n) != Settings.model_fields[n].default}
+
+
 def input_settings(settings: Settings) -> dict:
     """The settings that go into a field's input hash."""
     return {
+        **_reading_settings(settings),
         "llm_model": settings.llm_model,
         "llm_verifier_model": settings.llm_verifier_model,
         # only when they differ from the verifier's model, which they follow by default: a resume restates them
