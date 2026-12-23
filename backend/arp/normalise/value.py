@@ -142,9 +142,15 @@ def base_unit(unit_text: str) -> tuple[str, float] | None:
     return info.canonical, scale * info.factor
 
 
+def _scale_of(word: str) -> tuple[float, bool] | None:
+    currency = lookup_unit(word[:3])
+    glued = word[3:] if currency and currency.dimension == "currency" else ""  # "SEKm"
+    return lookup_scale(word) or lookup_scale(glued)
+
+
 def _scales_in(text: str) -> set[float]:
-    """The factors of all scale words, wherever they stand: "1.2 EUR billion", "€bn 1.2"."""
-    return {hit[0] for word in re.findall(r"[^\W\d]+", _unglued(text)) if (hit := lookup_scale(word))}
+    """The factors of all scale words, wherever they stand: "1.2 EUR billion", "€bn 1.2". The "m" of "m3" is none."""
+    return {hit[0] for word in re.findall(r"[^\W\d]+(?![\w²³])", _unglued(text)) if (hit := _scale_of(word))}
 
 
 def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
@@ -154,11 +160,14 @@ def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
         return False
     scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
     info = lookup_unit(base) if base else None
-    if info is None and unit_text.casefold() not in raw_text.casefold():  # "year" for 2030 in "by 2030, 5 million tonnes"
+    printed = unit_text.casefold() in raw_text.casefold()
+    if info is None and not printed:  # "year" for 2030 in "by 2030, 5 million tonnes"
         return False
     if info is not None and info.dimension == "percent":  # "12% of €5 billion" is 12
         return False
-    of_unit = _scales_in(unit_text) | {scale, info.factor if info else 1.0}  # "1.2 million tonnes" stored as 1.2 "Mt" fits
+    of_unit = _scales_in(unit_text) | {scale}
+    if info and not printed:  # "1.2 million tonnes" stored as 1.2 "Mt" fits, "1.2 thousand Mt" does not
+        of_unit.add(info.factor)
     return not stated & of_unit
 
 
