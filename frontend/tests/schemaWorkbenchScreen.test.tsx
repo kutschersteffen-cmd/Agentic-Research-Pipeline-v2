@@ -135,6 +135,20 @@ describe("Schema Workbench: read", () => {
 });
 
 describe("Schema Workbench: edit a draft", () => {
+  it("does not save while a typed country is unknown", async () => { // schema-workbench-more-settings AC-41
+    await open();
+    await screen.findByText(/^v1 · draft/);
+    pick("Green capex");
+    click("Edit field");
+    click(/More settings/);
+    type("Add a country", "Atlantis");
+    fireEvent.blur(screen.getByLabelText("Add a country"));
+    click("Save");
+    expect(screen.getByText("No country named “Atlantis”.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Add a country"));
+    expect(puts).toEqual([]);
+  });
+
   it("stores a field at once; the first version shows no marks", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");

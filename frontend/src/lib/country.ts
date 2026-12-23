@@ -10,10 +10,13 @@ const CODES = (
 ).split(" ");
 export const COUNTRY_NAMES = CODES.map((code) => NAMES.of(code)!).sort();
 
+/** Common names that the browser does not use for these countries. */
+const ALSO: Record<string, string> = { turkey: "TR", usa: "US", "united states of america": "US", uk: "GB", "great britain": "GB", "czech republic": "CZ" };
+
 /** The code of a country typed as its English name or as its code, null when there is none. */
 export function countryCode(text: string): string | null {
   const wanted = text.trim().toLowerCase();
-  return CODES.find((code) => code.toLowerCase() === wanted || NAMES.of(code)!.toLowerCase() === wanted) ?? null;
+  return ALSO[wanted] ?? CODES.find((code) => code.toLowerCase() === wanted || NAMES.of(code)!.toLowerCase() === wanted) ?? null;
 }
 
 /** `DE` as `Germany`; a country stored as a name stays as it is. */
