@@ -76,9 +76,15 @@ describe("Stepper step 4", () => {
     mockSchema(schema());
     render(<TaxonomyStepSchema ratified={taxonomy} />);
     expect(await screen.findByText(/Not released/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open in Schema Workbench" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Schema Workbench" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_grid_v1?theme=grid");
     expect(screen.getByRole("button", { name: "Release schema" })).toBeTruthy();
+  });
+
+  it("offers a new schema with the theme's name while none is generated", async () => {
+    vi.spyOn(api, "getTaxonomySchema").mockRejectedValue(new Error("404 none"));
+    render(<TaxonomyStepSchema ratified={taxonomy} />);
+    expect(await screen.findByText(/Not generated/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/new?theme=grid");
   });
 
   it("asks for a ratified version first", () => {
@@ -114,80 +120,20 @@ describe("Schema line", () => {
     const dialog = await screen.findByText(/Releasing lets Theme Builder runs/);
     const buttons = within(dialog.closest("div")!.parentElement!).getAllByRole("button");
     fireEvent.click(buttons.find((b) => b.textContent === "Release schema")!);
-    await waitFor(() => expect(release).toHaveBeenCalledWith("sch_grid_v1", 1));
+    await waitFor(() => expect(release).toHaveBeenCalledWith(schema())); // the server compares it with what is stored
     expect(await screen.findByText(/Released by approver on 2026-12-06/)).toBeTruthy();
   });
 
-  it("opens a released version in Argus pinned, and a viewer cannot edit or open it", async () => {
-    mockSchema(schema({ release_flag: true }));
+  it.each([[true, "Use in Argus"], [false, "Try in Argus"]])("opens the schema in Argus pinned and in the Schema Workbench; a viewer only gets the link (released: %s)", async (release_flag, name) => { // schema-workbench-a AC-84b
+    mockSchema(schema({ release_flag }));
     const open = vi.spyOn(argusStart, "openNewFlow").mockResolvedValue(undefined as never);
     const { unmount } = render(<TaxonomySchemaLine taxonomy={taxonomy} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
-    const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
-    expect(await bench.findByText("Grid · schema v1 · released")).toBeTruthy();
-    expect(bench.getByText("All available types")).toBeTruthy();
-    fireEvent.click(bench.getByRole("button", { name: "Use in Argus" }));
+    fireEvent.click(await screen.findByRole("button", { name }));
     await waitFor(() => expect(open).toHaveBeenCalledWith({ schema: { schema_id: "sch_grid_v1", version: 1 } }));
     unmount();
     role = "viewer";
     render(<TaxonomySchemaLine taxonomy={taxonomy} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
-    expect(screen.queryByRole("button", { name: "Edit fields" })).toBeNull();
-  });
-
-  it("offers 'Try in Argus' for a draft, shows the routing of a field and reports a conflict", async () => {
-    const routed = { ...field, status: "draft" as const, document_routing: { doc_types: ["10-K" as const], sections: ["Segments"], fallback: false } };
-    mockSchema(schema({ fields: [routed, { ...field, field_id: "other", name: "Other" }] }));
-    const save = vi.spyOn(api, "registerSchema").mockRejectedValue(new Error("409 Grid now has version 2. Reload before saving."));
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
-    const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
-    expect(bench.getByRole("button", { name: "Try in Argus" })).toBeTruthy();
-    expect(await bench.findByText("Segments")).toBeTruthy();
-    expect(bench.getByText("Keep the preferred scope")).toBeTruthy();
-    fireEvent.click(bench.getByRole("button", { name: /Other/ }));
-    expect(bench.getByRole("button", { name: /Other/ }).getAttribute("aria-current")).toBe("true");
-    fireEvent.click(bench.getByRole("button", { name: "Edit fields" }));
-    fireEvent.click(bench.getByRole("button", { name: "Save new draft version" }));
-    await waitFor(() => expect(save).toHaveBeenCalled());
-    expect((await screen.findByRole("alert")).textContent).toContain("Reload before saving");
-    fireEvent.click(bench.getByRole("button", { name: "Cancel" }));
-    expect(bench.getByRole("button", { name: "Edit fields" })).toBeTruthy();
-  });
-
-  it("adds a field by hand and leaves out one without a name", async () => {
-    mockSchema(schema());
-    const save = vi.spyOn(api, "registerSchema").mockImplementation(async (draft) => ({ ...draft, version: 2 }));
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
-    const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
-    fireEvent.click(await bench.findByRole("button", { name: "Edit fields" }));
-    fireEvent.click(bench.getByRole("button", { name: "Add field" }));
-    expect(bench.getByRole("button", { name: /New field/ }).getAttribute("aria-current")).toBe("true");
-    fireEvent.click(bench.getByRole("button", { name: "Add field" }));
-    fireEvent.change(bench.getByLabelText("Field 1 name"), { target: { value: "Capex" } });
-    fireEvent.click(bench.getByRole("button", { name: "Save new draft version" }));
-    await waitFor(() => expect(save).toHaveBeenCalled());
-    expect(save.mock.calls[0][0].fields.map((f) => f.name)).toEqual(["Grid revenue", "Capex"]);
-    expect(save.mock.calls[0][0].fields[1].field_id).toMatch(/^fld_[0-9a-f]{12}$/);
-  });
-
-  it("orders, removes and relaxes the preferred document types of a field", async () => {
-    const routed = { ...field, document_routing: { doc_types: ["10-K" as const, "other" as const], sections: [], fallback: true } };
-    mockSchema(schema({ release_flag: true, fields: [routed] }));
-    const save = vi.spyOn(api, "registerSchema").mockImplementation(async (draft) => ({ ...draft, version: 2, release_flag: false }));
-    render(<TaxonomySchemaLine taxonomy={taxonomy} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Schema Workbench" }));
-    const bench = within(screen.getByRole("region", { name: "Schema Workbench" }));
-    fireEvent.click(await bench.findByRole("button", { name: "Edit fields" }));
-    fireEvent.click(bench.getByText("Source routing"));
-    fireEvent.click(bench.getByLabelText("Search Other earlier"));
-    fireEvent.click(bench.getByLabelText("Search SEC annual report (10-K) later"));
-    fireEvent.click(bench.getByLabelText("Remove Other"));
-    fireEvent.click(bench.getByLabelText("Broaden the search if a preferred source or section is unavailable"));
-    fireEvent.click(bench.getByRole("button", { name: "Save new draft version" }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
-      fields: [expect.objectContaining({ document_routing: { doc_types: ["10-K"], sections: [], fallback: false } })],
-    }), 1));
+    expect((await screen.findByRole("link", { name: "Open in Schema Workbench" })).getAttribute("href")).toBe("#/transition/workbench/sch_grid_v1");
+    expect(screen.queryAllByRole("button")).toEqual([]);
   });
 });

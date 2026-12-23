@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { copySchema, fieldTags, newSchemaId, prepareSave, schemaChanges, taxonomyOfSchemaId, termKey } from "../src/features/data_hub/definitions/schemaEdit.ts";
+import { copySchema, fieldTags, newSchemaId, schemaChanges, taxonomyOfSchemaId } from "../src/features/data_hub/definitions/schemaEdit.ts";
 import type { DataPointSchema, FieldDefinition } from "../src/types.ts";
 
 const field = (id: string, over: Partial<FieldDefinition> = {}): FieldDefinition => ({
@@ -18,23 +18,6 @@ test("changes name the added, removed and changed fields and the attributes that
   assert.deepEqual(changes.removed.map((f) => f.field_id), ["f3"]);
   assert.deepEqual(changes.changed.map((c) => [c.field.field_id, c.attributes]), [["f2", ["extraction_instructions", "unit"]]]);
   assert.deepEqual([...fieldTags(changes)], [["f4", "new"], ["f2", "changed"]]);
-});
-
-test("a save sends the next version of a changed field, keeps an unchanged one and starts a new one at 1 (AC-107)", () => {
-  const latest = schema([field("f1", { version: 2, name: "F1 new" }), field("f2", { version: 3 })], { version: 2 });
-  const draft = schema([field("f1", { name: "F1" }), field("f2"), field("f3", { version: 7 })]);
-  const sent = prepareSave(draft, latest, new Set());
-  assert.deepEqual(sent.fields.map((f) => [f.field_id, f.version, f.status]), [["f1", 3, "draft"], ["f2", 3, "released"], ["f3", 1, "draft"]]);
-  assert.deepEqual(prepareSave(draft, null, new Set()).fields.map((f) => f.version), [1, 1, 7]);
-});
-
-test("a save drops the graph terms the editor left out, and a graph term no longer in the seed keywords", () => {
-  const f = field("f1", { seed_keywords: ["a", "PEM stack", "stack"], graph_keywords: ["PEM stack", "stack", "gone"] });
-  const sent = prepareSave(schema([f]), schema([f]), new Set([termKey("f1", "PEM stack")]));
-  assert.deepEqual(sent.fields[0].seed_keywords, ["a", "stack"]);
-  assert.deepEqual(sent.fields[0].graph_keywords, ["stack"]);
-  assert.equal(sent.fields[0].version, 2); // the left-out term is a change against the latest
-  assert.equal(termKey("f1", "x"), "f1\u0000x");
 });
 
 test("a new schema's id is sch_ and the name with every run of other characters one underscore (AC-66)", () => {

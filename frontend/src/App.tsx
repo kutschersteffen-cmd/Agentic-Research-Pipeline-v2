@@ -40,6 +40,7 @@ import { useRunBeat } from "./lib/runList";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
+import { WORKBENCH } from "./lib/schemaAddress";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
@@ -69,7 +70,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -104,7 +105,6 @@ const TABS = [
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
-  { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
@@ -120,7 +120,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
   { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
-  { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
+  { label: "Schema Workbench", hint: "Design Studio", href: `#${WORKBENCH}` },
+  { label: "Benchmarks", hint: "Design Studio", href: "#/transition/benchmarks" },
 ];
 
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
@@ -449,7 +450,6 @@ function App() {
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "results" && <ThemeBuilder key={route.params[1]} initialRunId={route.params[1]} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={null} onPendingTaxonomyTaken={() => undefined} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

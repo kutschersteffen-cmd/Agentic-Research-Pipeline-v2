@@ -300,7 +300,7 @@ describe("step 3, Schema", () => {
     expect(await screen.findByText("Makes electrolysers, 2 values")).toBeTruthy();
     expect(screen.getByText("Added in the Schema Workbench, 1 values")).toBeTruthy();
     expect(screen.getByText(/schema version 2 is released/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch_t1_v1");
+    expect(screen.getByRole("link", { name: "Open in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_t1_v1");
     await press("Revenue share");
     expect(await screen.findByText("Find Makes electrolysers: revenue share.")).toBeTruthy();
   });

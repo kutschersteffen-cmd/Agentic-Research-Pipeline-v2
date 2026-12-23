@@ -1,11 +1,11 @@
-// Provider benchmark, slice 2 (spec provider-benchmark): the Benchmarks tab of Definitions, its four steps, the Argus step 2 line.
+// Provider benchmark, slice 2 (spec provider-benchmark): the Benchmarks page, its four steps, the Argus step 2 line.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render as plainRender, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { currentHref } from "../src/lib/sidebar";
-import { Definitions } from "../src/features/data_hub/definitions/Definitions";
+import { Benchmarks as BenchmarksPage } from "../src/features/data_hub/definitions/benchmarks/Benchmarks";
 import { ArgusDocuments } from "../src/pages/ArgusDocuments";
 import type { ArgusFlow } from "../src/types";
 
@@ -20,6 +20,8 @@ HTMLDialogElement.prototype.close = function close() { this.removeAttribute("ope
 
 const render = (ui: ReactElement) => plainRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const BM = "bm_000000000001";
+const Benchmarks = ({ params, search = "" }: { params: string[]; search?: string }) =>
+  <MemoryRouter initialEntries={[`/transition/benchmarks${search}`]}><BenchmarksPage params={params} /></MemoryRouter>;
 
 afterEach(() => {
   cleanup();
@@ -56,45 +58,31 @@ function stubApi(answers: Record<string, unknown>) {
   return calls;
 }
 
-describe("Benchmarks list and tabs", () => {
+describe("Benchmarks list", () => {
   it("shows the empty text and starts a benchmark at step 1 (AC-42, AC-41)", async () => {
     const calls = stubApi({ "GET /api/benchmarks": { benchmarks: [] }, "POST /api/benchmarks": view() });
-    render(<Definitions benchmarks={[]} />);
-    expect(screen.getByRole("tab", { name: "Benchmarks" }).getAttribute("aria-selected")).toBe("true");
-    expect(await screen.findByText("No benchmarks yet. A benchmark compares a data provider's values with what ARP extracts.")).toBeTruthy();
+    render(<Benchmarks params={[]} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Benchmarks" })).toBeTruthy();
+    expect(await screen.findByText("No benchmarks yet.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "New benchmark" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Pilot " } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
-    await waitFor(() => expect(window.location.hash).toBe(`#/definitions/benchmarks/${BM}/1`));
+    await waitFor(() => expect(window.location.hash).toBe(`#/transition/benchmarks/${BM}/1`));
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ name: "Pilot" });
   });
 
   it("lists benchmarks with provider, companies, runs and date", async () => {
     stubApi({ "GET /api/benchmarks": { benchmarks: [{ benchmark_id: BM, name: "Pilot", provider: "MSCI", companies: 2, runs: 1, updated_at: "2026-12-13T08:00:00+00:00" }] } });
-    render(<Definitions benchmarks={[]} />);
+    render(<Benchmarks params={[]} />);
     const cells = within(await screen.findByRole("row", { name: /Pilot/ })).getAllByRole("cell").map((c) => c.textContent);
     expect(cells).toEqual(["Pilot", "MSCI", "2", "1", "2026-12-13"]);
-    expect(screen.getByRole("link", { name: "Pilot" }).getAttribute("href")).toBe(`#/definitions/benchmarks/${BM}/1`);
-  });
-
-  it("switches tabs by address (AC-54)", () => {
-    stubApi({ "GET /api/benchmarks": { benchmarks: [] } });
-    render(<Definitions benchmarks={[]} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Extraction" }));
-    expect(window.location.hash).toBe("#/definitions/extraction");
-    fireEvent.click(screen.getByRole("tab", { name: "Benchmarks" }));
-    expect(window.location.hash).toBe("#/definitions/benchmarks");
-  });
-
-  it("keeps Definitions marked in the sidebar on the Benchmarks tab", () => {
-    const links = ["#/argus/ledger", "#/definitions/extraction"];
-    expect([currentHref("#/definitions/benchmarks", links), currentHref(`#/definitions/benchmarks/${BM}/3`, links), currentHref("#/definitions/benchmarks", ["#/argus/ledger"])]).toEqual(["#/definitions/extraction", "#/definitions/extraction", null]);
+    expect(screen.getByRole("link", { name: "Pilot" }).getAttribute("href")).toBe(`#/transition/benchmarks/${BM}/1`);
   });
 
   it("hides New benchmark from a viewer (AC-45b)", async () => {
     role = "viewer";
     stubApi({ "GET /api/benchmarks": { benchmarks: [] } });
-    render(<Definitions benchmarks={[]} />);
+    render(<Benchmarks params={[]} />);
     await screen.findByText(/No benchmarks yet/);
     expect(screen.queryByRole("button", { name: "New benchmark" })).toBeNull();
   });
@@ -103,19 +91,19 @@ describe("Benchmarks list and tabs", () => {
 describe("Benchmark steps", () => {
   it("marks the open step and replaces an unknown step with step 1 (AC-45)", async () => {
     stubApi({ [`GET /api/benchmarks/${BM}`]: view() });
-    render(<Definitions benchmarks={[BM, "9"]} />);
-    await waitFor(() => expect(window.location.href).toContain(`#/definitions/benchmarks/${BM}/1`));
+    render(<Benchmarks params={[BM, "9"]} />);
+    await waitFor(() => expect(window.location.href).toContain(`#/transition/benchmarks/${BM}/1`));
     cleanup();
-    render(<Definitions benchmarks={[BM, "1"]} />);
+    render(<Benchmarks params={[BM, "1"]} />);
     const steps = within(await screen.findByRole("navigation", { name: "Benchmark steps" }));
     expect(steps.getAllByRole("link").map((a) => a.textContent)).toEqual(["1 Source", "2 Schema", "3 Run", "4 Compare"]);
     expect(steps.getByRole("link", { name: "1 Source" }).getAttribute("aria-current")).toBe("step");
-    expect(screen.getByRole("link", { name: "All benchmarks" }).getAttribute("href")).toBe("#/definitions/benchmarks");
+    expect(screen.getByRole("link", { name: "All benchmarks" }).getAttribute("href")).toBe("#/transition/benchmarks");
   });
 
   it("step 1 reports the upload and the companies not in the register; Other asks for a name (AC-41, AC-46)", async () => {
     const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }), [`POST /api/benchmarks/${BM}/source`]: view({ upload }) });
-    render(<Definitions benchmarks={[BM, "1"]} />);
+    render(<Benchmarks params={[BM, "1"]} />);
     expect((await screen.findByRole("status")).textContent).toBe("4 rows, 2 data points, 2 of 3 companies matched.");
     expect(screen.getByText("Not in the company register (1)")).toBeTruthy();
     expect(screen.getByText("DE000X · Gone AG")).toBeTruthy();
@@ -141,13 +129,13 @@ describe("Benchmark steps", () => {
   it("step 1 uses the singular for one row, data point and company", async () => {
     const one = { ...upload, rows: 1, issuers: 1, matched: 1, metrics: [upload.metrics[0]], unmatched: [] };
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload: one }) });
-    render(<Definitions benchmarks={[BM, "1"]} />);
+    render(<Benchmarks params={[BM, "1"]} />);
     expect((await screen.findByRole("status")).textContent).toBe("1 row, 1 data point, 1 of 1 company matched.");
   });
 
   it("step 2 blocks Save mapping while a tolerance is empty", async () => {
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a", mapping }) });
-    render(<Definitions benchmarks={[BM, "2"]} />);
+    render(<Benchmarks params={[BM, "2"]} />);
     const first = within(await screen.findByRole("table", { name: "Field mapping" })).getAllByRole("row")[1];
     fireEvent.change(within(first).getByLabelText("Tolerance %"), { target: { value: "" } });
     expect(screen.getByText("Enter a tolerance and a scale for every row.")).toBeTruthy();
@@ -158,33 +146,33 @@ describe("Benchmark steps", () => {
 
   it("step 3 says why Open in Argus is off when no schema is picked", async () => {
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }) });
-    render(<Definitions benchmarks={[BM, "3"]} />);
+    render(<Benchmarks params={[BM, "3"]} />);
     expect(await screen.findByText(/Pick a schema first\./)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Open in Argus" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("link", { name: "Go to step 2" }).getAttribute("href")).toBe(`#/definitions/benchmarks/${BM}/2`);
+    expect(screen.getByRole("link", { name: "Go to step 2" }).getAttribute("href")).toBe(`#/transition/benchmarks/${BM}/2`);
   });
 
   it("step 1 offers a viewer no upload (AC-45b)", async () => {
     role = "viewer";
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }) });
-    render(<Definitions benchmarks={[BM, "1"]} />);
+    render(<Benchmarks params={[BM, "1"]} />);
     await screen.findByRole("status");
     expect(screen.queryByRole("button", { name: "Upload" })).toBeNull();
   });
 
   it("step 2 waits for an upload, then confirms suggestions and saves the mapping (AC-45, AC-48b)", async () => {
     stubApi({ [`GET /api/benchmarks/${BM}`]: view() });
-    render(<Definitions benchmarks={[BM, "2"]} />);
+    render(<Benchmarks params={[BM, "2"]} />);
     expect(await screen.findByText(/Upload the provider's data first\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to step 1" }).getAttribute("href")).toBe(`#/definitions/benchmarks/${BM}/1`);
+    expect(screen.getByRole("link", { name: "Go to step 1" }).getAttribute("href")).toBe(`#/transition/benchmarks/${BM}/1`);
     cleanup();
 
     const saved = view({ upload, schema_id: "sch_a", mapping: mapping.map((m) => ({ ...m, confirmed: !!m.field_id })) });
     const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a", mapping }), [`PUT /api/benchmarks/${BM}/mapping`]: saved });
-    render(<Definitions benchmarks={[BM, "2"]} />);
+    render(<Benchmarks params={[BM, "2"]} />);
     await screen.findByRole("table", { name: "Field mapping" });
     expect((screen.getByLabelText("Schema") as HTMLSelectElement).value).toBe("sch_a");
-    expect(screen.getByRole("link", { name: "Edit fields and rules in Schema Workbench" }).getAttribute("href")).toBe("#/definitions/extraction/sch_a");
+    expect(screen.getByRole("link", { name: "Edit fields and rules in Schema Workbench" }).getAttribute("href")).toBe("#/transition/workbench/sch_a");
     const [first, second] = within(screen.getByRole("table", { name: "Field mapping" })).getAllByRole("row").slice(1);
     expect((within(second).getByLabelText("Confirmed") as HTMLInputElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Confirm all suggestions" }));
@@ -208,7 +196,7 @@ describe("Benchmark steps", () => {
       const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload }), [`PATCH /api/benchmarks/${BM}`]: ready() });
       const start = vi.spyOn(api, "startSchemaDraft").mockResolvedValue({ draft_id: "dr_1", run_id: "r", schema_id: "sch_x" });
       draftIs("running");
-      render(<Definitions benchmarks={[BM, "2"]} />);
+      render(<Benchmarks params={[BM, "2"]} />);
       fireEvent.click(await screen.findByRole("button", { name: "Draft from the methodology document" }));
       expect((screen.getByLabelText("Schema name") as HTMLInputElement).value).toBe("Pilot schema");
       expect((screen.getByLabelText("Kind") as HTMLSelectElement).selectedOptions[0].textContent).toBe("Disclosure requirements");
@@ -223,24 +211,24 @@ describe("Benchmark steps", () => {
     it("links a finished draft to the Workbench with a return address (AC-50)", async () => {
       stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
       draftIs("done");
-      render(<Definitions benchmarks={[BM, "2"]} />);
+      render(<Benchmarks params={[BM, "2"]} />);
       const link = await screen.findByRole("link", { name: "Review in Schema Workbench" });
-      expect(link.getAttribute("href")).toBe(`#/definitions/extraction?draft=dr_1&return=%23%2Fdefinitions%2Fbenchmarks%2F${BM}%2F2`);
+      expect(link.getAttribute("href")).toBe(`#/transition/workbench/new?draft=dr_1&return=%23%2Ftransition%2Fbenchmarks%2F${BM}%2F2`);
     });
 
     it("says why a draft failed (AC-52)", async () => {
       stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
       draftIs("failed", "The document has no text.");
-      render(<Definitions benchmarks={[BM, "2"]} />);
+      render(<Benchmarks params={[BM, "2"]} />);
       expect(await screen.findByText("Drafting failed: The document has no text.")).toBeTruthy();
     });
 
     it("picks the saved schema once and drops schema and draft from the address (AC-51)", async () => {
       const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: ready(), [`PATCH /api/benchmarks/${BM}`]: ready({ schema_id: "sch_a", mapping }) });
       draftIs("saved");
-      window.location.hash = `/definitions/benchmarks/${BM}/2?schema=sch_a&draft=dr_1`;
-      render(<Definitions benchmarks={[BM, "2"]} search="?schema=sch_a&draft=dr_1" />);
-      await waitFor(() => expect(window.location.hash).toBe(`#/definitions/benchmarks/${BM}/2`));
+      window.location.hash = `/transition/benchmarks/${BM}/2?schema=sch_a&draft=dr_1`;
+      render(<Benchmarks params={[BM, "2"]} search="?schema=sch_a&draft=dr_1" />);
+      await waitFor(() => expect(window.location.hash).toBe(`#/transition/benchmarks/${BM}/2`));
       expect(calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([{ schema_id: "sch_a" }]);
     });
 
@@ -248,9 +236,9 @@ describe("Benchmark steps", () => {
       role = "viewer";
       const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
       draftIs("saved");
-      window.location.hash = `/definitions/benchmarks/${BM}/2?schema=sch_a&draft=dr_1`;
-      render(<Definitions benchmarks={[BM, "2"]} search="?schema=sch_a&draft=dr_1" />);
-      await waitFor(() => expect(window.location.hash).toBe(`#/definitions/benchmarks/${BM}/2`));
+      window.location.hash = `/transition/benchmarks/${BM}/2?schema=sch_a&draft=dr_1`;
+      render(<Benchmarks params={[BM, "2"]} search="?schema=sch_a&draft=dr_1" />);
+      await waitFor(() => expect(window.location.hash).toBe(`#/transition/benchmarks/${BM}/2`));
       expect(calls.some((c) => c.method === "PATCH")).toBe(false);
     });
 
@@ -258,7 +246,7 @@ describe("Benchmark steps", () => {
       role = "viewer";
       stubApi({ [`GET /api/benchmarks/${BM}`]: ready() });
       draftIs("running");
-      render(<Definitions benchmarks={[BM, "2"]} />);
+      render(<Benchmarks params={[BM, "2"]} />);
       expect(await screen.findByText("Drafting…")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Draft from the methodology document" })).toBeNull();
     });
@@ -267,7 +255,7 @@ describe("Benchmark steps", () => {
   it("step 2 is read-only for a viewer (AC-45b)", async () => {
     role = "viewer";
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a", mapping }) });
-    render(<Definitions benchmarks={[BM, "2"]} />);
+    render(<Benchmarks params={[BM, "2"]} />);
     await screen.findByRole("table", { name: "Field mapping" });
     expect((screen.getByLabelText("Schema") as HTMLSelectElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Save mapping" })).toBeNull();
@@ -280,7 +268,7 @@ describe("Benchmark steps", () => {
       [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a", runs: [waiting], period_ends: ["2023-12-31", "2024-12-31"] }),
       [`POST /api/benchmarks/${BM}/runs`]: { flow_id: "f9" },
     });
-    render(<Definitions benchmarks={[BM, "3"]} />);
+    render(<Benchmarks params={[BM, "3"]} />);
     const row = within(await screen.findByRole("row", { name: /2024/ })).getAllByRole("cell");
     expect(row.map((c) => c.textContent)).toEqual(["2024", "Alpha v1", "default", "–", "–"]);
     expect(within(row[0]).getByRole("link").getAttribute("href")).toBe("#/argus/f1/2");
@@ -293,9 +281,9 @@ describe("Benchmark steps", () => {
 
   it("step 4 asks to run first when nothing has started (AC-45)", async () => {
     stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a" }) });
-    render(<Definitions benchmarks={[BM, "4"]} />);
+    render(<Benchmarks params={[BM, "4"]} />);
     expect(await screen.findByText(/Run the benchmark first\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to step 3" }).getAttribute("href")).toBe(`#/definitions/benchmarks/${BM}/3`);
+    expect(screen.getByRole("link", { name: "Go to step 3" }).getAttribute("href")).toBe(`#/transition/benchmarks/${BM}/3`);
   });
 });
 
@@ -319,7 +307,7 @@ describe("Benchmark comparison (step 4)", () => {
 
   it("shows the field result, the default Differences filter and the sources (AC-43)", async () => {
     stubCompare();
-    render(<Definitions benchmarks={[BM, "4"]} />);
+    render(<Benchmarks params={[BM, "4"]} />);
     const fields = within(await screen.findByRole("table", { name: "Fields" }));
     expect(fields.getAllByRole("cell").map((c) => c.textContent)).toEqual(["Scope 1", "1", "1", "1", "1", "0", "1", "50 %", "9–91 %", "67 %", "No"]);
     expect(screen.getByText("Pass: agreement ≥ 99 % and coverage ≥ 98 %.")).toBeTruthy();
@@ -340,7 +328,7 @@ describe("Benchmark comparison (step 4)", () => {
 
   it("saves a class, and a stage for ARP wrong (AC-44)", async () => {
     const calls = stubCompare();
-    render(<Definitions benchmarks={[BM, "4"]} />);
+    render(<Benchmarks params={[BM, "4"]} />);
     const beta = await screen.findByRole("row", { name: /Beta Inc/ });
     expect(within(beta).queryByLabelText("Stage")).toBeNull();
     fireEvent.change(within(beta).getByLabelText("Class"), { target: { value: "arp_wrong" } });
@@ -351,7 +339,7 @@ describe("Benchmark comparison (step 4)", () => {
   it("sends the stage with ARP wrong, and shows the Stage select once the class is saved (AC-44)", async () => {
     const marked = { ...comparison, rows: comparison.rows.map((r) => (r.company_id === "b" ? { ...r, class: "arp_wrong", stage: null } : r)) };
     const calls = stubApi({ [`GET /api/benchmarks/${BM}`]: view({ upload, schema_id: "sch_a", runs: [run] }), [`GET /api/benchmarks/${BM}/comparison`]: marked, [`PUT /api/benchmarks/${BM}/classes`]: view() });
-    render(<Definitions benchmarks={[BM, "4"]} />);
+    render(<Benchmarks params={[BM, "4"]} />);
     const beta = await screen.findByRole("row", { name: /Beta Inc/ });
     fireEvent.change(within(beta).getByLabelText("Stage"), { target: { value: "ranking" } });
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
@@ -361,7 +349,7 @@ describe("Benchmark comparison (step 4)", () => {
   it("shows a viewer the table without Class selects (AC-45b)", async () => {
     role = "viewer";
     stubCompare();
-    render(<Definitions benchmarks={[BM, "4"]} />);
+    render(<Benchmarks params={[BM, "4"]} />);
     await screen.findByRole("row", { name: /Beta Inc/ });
     expect(screen.queryByLabelText("Class")).toBeNull();
   });
@@ -374,7 +362,7 @@ describe("Argus step 2 of a flow from a benchmark", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
     plainRender(<ArgusDocuments flow={flow({ benchmark_id: BM, name: "Pilot" })} busy={false} act={() => {}} refresh={() => {}} onContinue={() => {}} />);
     expect(screen.getByText(/^From benchmark Pilot\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to the benchmark" }).getAttribute("href")).toBe(`#/definitions/benchmarks/${BM}/3`);
+    expect(screen.getByRole("link", { name: "Back to the benchmark" }).getAttribute("href")).toBe(`#/transition/benchmarks/${BM}/3`);
   });
 
   it("has no such line on other flows (AC-53)", () => {

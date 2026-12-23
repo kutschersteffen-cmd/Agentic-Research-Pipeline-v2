@@ -366,10 +366,19 @@ class SchemaRegistry:
         saved = self.save(built)
         return self.release(saved.schema_id, saved.version, released_by=released_by), True
 
-    def release(self, schema_id: str, version: int, released_by: str | None = None) -> DataPointSchema:
+    def changed_since(self, read: DataPointSchema) -> bool:
+        """Whether the stored version `read` was read from has other content now. Waits for a save that is under way."""
+        with transaction(self.dsn) as s:
+            s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
+            return _content(DataPointSchema.model_validate(self._row(s, read.schema_id, read.version).body)) != _content(read)
+
+    def release(self, schema_id: str, version: int, released_by: str | None = None, *, expected: DataPointSchema | None = None) -> DataPointSchema:
+        """Releases the version; with `expected`, the content the person saw, only when that is what is stored."""
         with transaction(self.dsn) as s:
             s.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _REGISTRY_LOCK})
             schema = DataPointSchema.model_validate(self._row(s, schema_id, version).body)
+            if expected is not None and _content(expected) != _content(schema):
+                raise SchemaVersionConflict(f"{schema.name} was changed since you opened it. Reload before releasing.")
             today = date.today()
             since = {key: row.effective_from for key, row in _released_rows(s, schema).items()}  # another schema released the field first
             fields = [
