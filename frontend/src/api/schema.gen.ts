@@ -3556,6 +3556,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/companies/{ref}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export
+         * @description The Stewardship page, or one contact, as a file. Notes and names are in it only when they are asked for.
+         */
+        post: operations["export_api_engagement_companies__ref__export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/companies/{ref}/issues": {
         parameters: {
             query?: never;
@@ -20108,6 +20128,21 @@ export interface components {
              * @enum {string}
              */
             audience: "public" | "internal";
+        };
+        /**
+         * ExportRequest
+         * @description `names` adds the names of contact persons to either kind of file; without it they are left out.
+         */
+        ExportRequest: {
+            /** Contact Id */
+            contact_id?: string | null;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pptx" | "docx" | "pdf" | "xlsx";
+            /** Parts */
+            parts: ("objectives" | "interactions" | "votes" | "points" | "followed" | "notes" | "names")[];
         };
         /** ExportRow */
         ExportRow: {
@@ -40504,6 +40539,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoggedContact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_api_engagement_companies__ref__export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
                 };
             };
             /** @description Validation Error */
