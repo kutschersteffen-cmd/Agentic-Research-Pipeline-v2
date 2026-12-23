@@ -138,6 +138,14 @@ async def test_documents_without_pages_keep_their_passages(fake_llm, pdf_doc):  
     assert "no spills." in llm.prompts[0] and len(llm.images[0]) == 3
 
 
+@pytest.mark.parametrize("pages, passages", [(1, 1), (1, 12), (3, 1)])
+async def test_the_smallest_settings_still_reach_the_page_with_the_figure(fake_llm, pdf_doc, pages, passages):
+    llm = fake_llm({"ExtractionDraft": [_draft()], "VerifierOutput": [_AGREE]})
+    row, _ = await _extract(llm, [pdf_doc], _pages(evidence_max_pages=pages, evidence_max_chunks=passages))
+    blocks = _blocks(llm.prompts[0])
+    assert "page:r1:5" in blocks and len(blocks) == pages and (row.value, row.grounded) == (104, True)
+
+
 async def test_a_figure_only_in_the_image_goes_to_review(fake_llm, pdf_doc):  # AC-16
     llm = fake_llm({"ExtractionDraft": [_draft(quote="Steam as drawn in the chart: 104")], "VerifierOutput": [_AGREE]})
     row, needs_review = await _extract(llm, [pdf_doc], _pages(vision_fallback_enabled=False))

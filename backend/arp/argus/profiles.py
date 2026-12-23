@@ -134,6 +134,8 @@ class AppSettings(BaseModel):
     model: str
     verifier_model: str
     adjudicator_model: str
+    reading: Reading
+    pages_per_field: int
 
 
 class ProfileList(BaseModel):
@@ -147,7 +149,8 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
     return AppSettings(
         parser=s.pdf_parser, search="words" if s.evidence_profile == "fulltext" else "words_and_meaning",
         reranker=resolve_rerank_model(s.rerank_model) if reranks else "off", rerank_candidates=s.evidence_rerank_top,
-        model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model)
+        model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
+        reading=s.evidence_reading, pages_per_field=s.evidence_max_pages)
 
 
 class ProfileTemplate(BaseModel):

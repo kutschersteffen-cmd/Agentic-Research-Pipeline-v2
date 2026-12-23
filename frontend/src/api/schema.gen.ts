@@ -13335,11 +13335,18 @@ export interface components {
             adjudicator_model: string;
             /** Model */
             model: string;
+            /** Pages Per Field */
+            pages_per_field: number;
             /**
              * Parser
              * @enum {string}
              */
             parser: "docling" | "hybrid" | "text";
+            /**
+             * Reading
+             * @enum {string}
+             */
+            reading: "passages" | "pages";
             /** Rerank Candidates */
             rerank_candidates: number;
             /**

@@ -2831,6 +2831,10 @@
       "title": "Model",
       "type": "string"
      },
+     "pages_per_field": {
+      "title": "Pages Per Field",
+      "type": "integer"
+     },
      "parser": {
       "enum": [
        "docling",
@@ -2838,6 +2842,14 @@
        "text"
       ],
       "title": "Parser",
+      "type": "string"
+     },
+     "reading": {
+      "enum": [
+       "passages",
+       "pages"
+      ],
+      "title": "Reading",
       "type": "string"
      },
      "rerank_candidates": {
@@ -2874,7 +2886,9 @@
      "rerank_candidates",
      "model",
      "verifier_model",
-     "adjudicator_model"
+     "adjudicator_model",
+     "reading",
+     "pages_per_field"
     ],
     "title": "AppSettings",
     "type": "object"
