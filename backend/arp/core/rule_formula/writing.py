@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from arp.core.rule_formula.tree import YES_NO_CALLS, FormulaField, Tree, by_name
 from arp.core.rule_formula.units import Unit, number_text
 
@@ -12,7 +14,12 @@ _ALONE = 5
 def _is_chain(node: Tree) -> bool:
     """`20 <= [X] <= 300`: two comparisons that share the middle part."""
     parts = node.get("all", ())
-    return len(parts) == 2 and all("op" in p for p in parts) and parts[0]["right"] == parts[1]["left"]
+    return len(parts) == 2 and all("op" in p for p in parts) and _same_part(parts[0]["right"], parts[1]["left"])
+
+
+def _same_part(a: Tree, b: Tree) -> bool:
+    """Compared as JSON, because `no` equals 0 and `yes` equals 1 in Python."""
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
 class _Writer:

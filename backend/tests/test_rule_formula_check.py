@@ -50,6 +50,12 @@ def test_a_stored_rule_is_sent_in_place_of_its_text(client):  # AC-24
     assert got["formula"] == "[Green capex] <= 3 * [Taxonomy-aligned capex]" and [r["outcome"] for r in got["results"]] == ["kept"]
 
 
+def test_a_request_no_formula_needs_is_refused(client):
+    schema = _schema().model_dump(mode="json")
+    for wrong in ({"rule": {"rule_id": "r1", "kind": "formula", "test": {}}}, {"sectors": [""]}, {"examples": [{"values": {"b": 10**400}}]}):
+        assert client.post(URL, json={"schema": schema, "formula": "[Green capex] > 1", **wrong}).status_code == 422
+
+
 def test_the_longest_tree_can_be_sent_back(client):
     """JSON nesting has its own limit; the deepest formula ARP reads stays below it."""
     text = "not " * 45 + "[Claims progress]"

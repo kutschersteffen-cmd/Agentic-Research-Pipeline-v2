@@ -13,13 +13,13 @@ from arp.api.deps import get_llm_client
 from arp.core.rule_formula import MAX_CHARACTERS, FormulaError, Outcome, Reason, Tree, parse, write
 from arp.extraction.formula_draft import FormulaDraft, draft_formula
 from arp.schemas.datapoints import DataPointSchema
-from arp.schemas.rules import FormulaRule
+from arp.schemas.rules import ExampleValue, FormulaRule, SectorPrefix
 
 router = APIRouter(prefix="/api/extraction/rules/formula", tags=["extraction"])
 
 
 class TriedExample(BaseModel):
-    values: dict[str, bool | float | str | list[float]] = Field(default={}, description="By the `key` of `reads`; others are ignored.")
+    values: dict[str, ExampleValue] = Field(default={}, description="By the `key` of `reads`; others are ignored.")
 
 
 class FormulaCheck(BaseModel):
@@ -27,7 +27,7 @@ class FormulaCheck(BaseModel):
     field_id: str | None = Field(default=None, description="The field the rule is checked at; null while none is chosen.")
     formula: str = ""
     only_if: str | None = None
-    sectors: list[str] = []
+    sectors: list[SectorPrefix] = []
     examples: list[TriedExample] = []
     rule: FormulaRule | None = Field(default=None, description="A stored rule, in place of the formula, condition, sectors and examples.")
 

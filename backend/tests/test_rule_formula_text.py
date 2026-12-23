@@ -101,6 +101,11 @@ def test_what_a_formula_says_about_values(text, values, result):
     assert (verdict.outcome, verdict.reason, verdict.detail) == result
 
 
+@pytest.mark.parametrize("text", ["[Claims progress] = no and 0 < [Scope 1]", "[Claims progress] = yes and 1 <= [Scope 1]"])
+def test_a_yes_or_no_beside_the_same_number_is_no_chain(text):
+    assert write(parse(text, FIELDS), FIELDS) == text
+
+
 def test_a_field_is_named_by_its_id_where_its_name_is_shared():  # AC-23
     assert write(parse("[x2] > 1", FIELDS), FIELDS) == "[x2] > 1"
 
@@ -110,6 +115,8 @@ def test_a_field_is_named_by_its_id_where_its_name_is_shared():  # AC-23
     {"calc": "^", "args": [{"value": 2}]}, {"call": "falls", "field": "a", "years": "5"}, {"call": "falls", "field": "a", "years": 5.0},
     {"call": "about", "args": [{"value": 1}, {"value": 1}], "pct": True}, {"call": "eval", "args": []}, {"value": -1},
     {"call": "answer", "question": 'is "it" firm'}, {"call": "answer", "question": 5},
+    {"call": "falls", "field": "a", "years": 10**30}, {"call": "rises", "field": "a", "years": 1}, {"calc": []}, {"calc": {}, "args": []},
+    {"value": 10**400}, {"call": "about", "args": [{"value": 1}, {"value": 1}], "pct": 10**400},
 ])
 def test_a_tree_no_text_gives_is_refused(tree):  # AC-26
     with pytest.raises(FormulaError, match="does not fit here"):

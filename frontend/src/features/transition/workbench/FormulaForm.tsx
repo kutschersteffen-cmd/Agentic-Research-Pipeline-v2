@@ -134,7 +134,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
           <option value="review">Send the value to Review</option>
           <option value="note">Only show a note at the value</option>
         </select></label>
-      <AppliesChoice during={form.during} notDuring={notDuring} onChange={(during) => onForm({ ...form, during })} />
+      <AppliesChoice during={form.during} notDuring={notDuring} noteOnly={input.broken === "note"} onChange={(during) => onForm({ ...form, during })} />
       {(rule.problem || rule.error) && <p className="error-text" role="alert">{rule.problem ?? apiMessage(rule.error)}</p>}
     </RuleFrame>
   );

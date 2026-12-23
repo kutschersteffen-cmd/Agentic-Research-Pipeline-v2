@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import math
+import sys
 from typing import Any
 
 from arp.core.rule_formula.reading import parse
@@ -39,12 +39,12 @@ def _right_count(node: Tree) -> bool:
 
 
 def _right_values(node: Tree) -> bool:
-    value, question = node.get("value", 0), node.get("question", "")
+    value, question, years = node.get("value", 0), node.get("question", ""), node.get("years", 2)
     if not isinstance(value, (bool, int, float, str)) or not isinstance(question, str) or any('"' in t for t in (value, question) if isinstance(t, str)):
         return False
     numbers = [node.get("pct", 0), node.get("abs", 0), *([] if isinstance(value, (bool, str)) else [value])]
-    return (all(is_number(n) and 0 <= n < math.inf for n in numbers) and type(node.get("years", 2)) is int and isinstance(node.get("field", ""), str)
-            and node.get("op", "=") in COMPARE and (node.get("calc", "+") in LEVEL))
+    return (all(is_number(n) and 0 <= n <= sys.float_info.max for n in numbers) and type(years) is int and 2 <= years <= 10 and isinstance(node.get("field", ""), str)
+            and node.get("op", "=") in COMPARE and node.get("calc", "+") in tuple(LEVEL))  # a tuple, because what was sent may be a list
 
 
 def check_stored(node: Any, deep: int = 1) -> int:
@@ -57,7 +57,7 @@ def check_stored(node: Any, deep: int = 1) -> int:
         if key not in _KNOWN_KEYS:
             raise FormulaError(misfit(key))
     forms = [{"call", *keys} for keys in _CALL_KEYS.get(str(node["call"]), ())] if "call" in node else _NODE_KEYS
-    if set(node) not in forms or not _right_count(node) or not _right_values(node):
+    if set(node) not in forms or not _right_values(node) or not _right_count(node):
         raise FormulaError(misfit(", ".join(node) or "{}"))
     size = 1 + sum(check_stored(child, deep + 1) for child in children(node))
     if size > MAX_NODES:
