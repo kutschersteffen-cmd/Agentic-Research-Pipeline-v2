@@ -96,7 +96,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
       {plan.status === "failed" && plan.error && <p className="error-text" role="alert">{plan.error}</p>}
       {canAsk && script === null && (
         plan.status === "draft" && changing ? (
-          <div className="ag-dec" data-box="decision">
+          <div key="change" className="ag-dec" data-box="decision">
             <p><b>What should be different?</b><br />Describe it in the box below. Nothing runs yet.</p>
             <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => setScript(plan.script)}>Edit the stored steps</button>
             <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging(false)}>Cancel</button>
