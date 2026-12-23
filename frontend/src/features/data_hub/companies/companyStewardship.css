@@ -91,6 +91,7 @@
 .cs-page > .st-summary { max-width: 72ch; margin: 0 0 24px; color: var(--arp-ink2); font-size: 14px; }
 .cs-page p.st-text { max-width: 72ch; font-size: 14px; line-height: 1.6; white-space: pre-line; }
 .st-halves { table-layout: fixed; }
+.st-followed a { color: var(--arp-teal); }
 .st-followed td:first-child { width: 130px; color: var(--arp-ink2); }
 .st-followed td:last-child { width: 110px; }
 .st-details { display: grid; gap: 10px; margin: 0 0 16px; font-size: 13px; }

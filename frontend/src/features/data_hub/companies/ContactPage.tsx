@@ -73,7 +73,9 @@ function File({ file }: { file: string | null }) {
 }
 
 function ContactDetails({ contact: c, engagement: e }: { contact: Contact; engagement: Engagement }) {
-  const objective = e.objectives.find((o) => o.objective_id === c.objective_id) ?? e.objectives[0];
+  // `objectives` holds the active ones only: a contact on a closed objective shows none rather than another one.
+  const [only, ...others] = e.objectives;
+  const objective = c.objective_id ? e.objectives.find((o) => o.objective_id === c.objective_id) : others.length ? undefined : only;
   return (
     <Details rows={[
       ["Date", c.date && dayMonth(c.date)],

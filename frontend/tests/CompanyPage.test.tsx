@@ -536,6 +536,24 @@ describe("the four tabs (AC-27)", () => {
     expect(screen.queryByText("Held")).toBeNull();
   });
 
+  it.each([
+    ["its own objective", "o2", 2, "Second"], ["none when its objective is closed", "o9", 1, null], ["none when it could be either", null, 2, null], ["the only one", null, 1, "First"],
+  ])("a contact shows %s", async (_, objective_id, count, shown) => {
+    const objectives = ["First", "Second"].slice(0, count).map((description, i) => ({ objective_id: `o${i + 1}`, description, target_date: null, measured_by: null }));
+    stewardship = { programmes: [], engagements: [engagement({ objectives })], contacts: [contactRow("a2", { title: "Call with IR", objective_id })] };
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={() => undefined}><div id="main"><ContactPage companyRef="c-rwe" contactId="a2" /></div></PanelHost></MemoryRouter></QueryClientProvider>);
+    await screen.findByText("Written by");
+    expect(screen.queryByText("Objective")?.nextElementSibling?.textContent ?? null).toBe(shown);
+  });
+
+  it("keeps the search field when a filter leaves few contacts", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: Array.from({ length: 11 }, (_, i) => contactRow(`a${i}`, { title: `Contact ${i}`, kind: i ? "call" : "letter" })) };
+    renderPage("stewardship");
+    fireEvent.click(await screen.findByRole("button", { name: "Letters and e-mails" }));
+    expect(document.querySelectorAll(".st-contacts li")).toHaveLength(1);
+    expect(screen.getByRole("searchbox", { name: "Search interactions" })).toBeTruthy();
+  });
+
   it("a contact's page shows everything stored on it, and nothing that is not", async () => {
     stewardship = {
       programmes: [], engagements: [engagement({})],

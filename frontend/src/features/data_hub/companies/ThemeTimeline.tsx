@@ -77,7 +77,7 @@ export function ThemeTimeline({ companyRef, contacts, meetings, colorOf }: Props
             <g>
               {name("Our votes", x(votes[votes.length - 1].meeting_date!), voteLine)}
               {votes.map((m) => (
-                <rect key={m.meeting_id} className="st-vote" x={x(m.meeting_date!) - 6} y={voteLine - 6} width={12} height={12} rx={2} data-against={votesText(m) !== "All for" || undefined}>
+                <rect key={m.meeting_id} className="st-vote" x={x(m.meeting_date!) - 6} y={voteLine - 6} width={12} height={12} rx={2} data-against={m.items.some((i) => i.against_management) || undefined}>
                   <title>{`${dayMonth(m.meeting_date)}, shareholder meeting\n${votesText(m)}`}</title>
                 </rect>
               ))}

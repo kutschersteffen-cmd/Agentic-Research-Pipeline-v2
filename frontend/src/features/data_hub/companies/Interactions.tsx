@@ -27,8 +27,9 @@ type Props = { companyRef: string; contacts: Contact[]; colorOf: (theme: string)
 /** Every contact, newest first, in a window of a fixed size; a click opens the contact. */
 export function Interactions({ companyRef, contacts, colorOf }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
-  const ofKind = contacts.filter(FILTERS.find(([id]) => id === filter)![2]);
-  const { shown, search } = useListSearch(ofKind, searched, "Search interactions");
+  // Searched before it is filtered, so that the search field stays where it is when the filter leaves few rows.
+  const { shown: found, search } = useListSearch(contacts, searched, "Search interactions");
+  const shown = found.filter(FILTERS.find(([id]) => id === filter)![2]);
   return (
     <section className="wb-section st-interactions">
       <div className="st-head">
@@ -40,7 +41,7 @@ export function Interactions({ companyRef, contacts, colorOf }: Props) {
         )}
       </div>
       {search}
-      {ofKind.length === 0 ? <p className="muted">{contacts.length ? "None of this kind." : "None yet."}</p> : (
+      {shown.length === 0 ? <p className="muted">{contacts.length ? "No such contact." : "None yet."}</p> : (
         <div className="scroll-box" tabIndex={0} role="region" aria-label="Interactions">
           {byYear(shown).map(([year, rows]) => (
             <div key={year}>
