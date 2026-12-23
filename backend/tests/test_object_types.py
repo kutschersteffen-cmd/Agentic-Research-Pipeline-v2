@@ -181,9 +181,25 @@ async def test_one_model_for_both_roles_confirms_nothing(fake_llm):  # AC-35b
     assert [_reasons(r) for r in rows] == [["unverified_list_item"]] * 2 and rows[0].confidence == 0.5
 
 
-async def test_the_object_name_does_not_count_for_numbers(fake_llm):  # AC-36
+async def test_the_same_quote_confirms_a_number_under_another_name(fake_llm):  # AC-36
     rows = await _run(fake_llm(_script([_object(_gross(), _net())], [_object(_gross(), _net(), name="Acme group")])), _schema(SCOPE1))
     assert [(r.verifier_notes, r.object_name) for r in rows] == [("Both readings agree.", "Group")] * 2
+
+
+async def test_equal_numbers_of_different_objects_do_not_confirm_each_other(fake_llm):  # AC-36a
+    weight = _spec("fp_metric_weight_pct", "pay_metric", "percentage", "%", name="Metric weight")
+    ebit, roce, cash = (f"The performance measure {name} has a weight of 25 %" for name in ("EBIT", "ROCE", "Free cash flow"))
+    report = _document([_page("Contents"), _page("Performance measure of the bonus plan", ebit, roce, cash)])
+
+    def metric(name, quote):
+        return _object(_fact(25, quote, weight.field_id, "%"), name=name)
+
+    first, second = [metric("EBIT", ebit), metric("ROCE", roce)], [metric("ROCE", roce), metric("Free cash flow", cash)]
+    rows = await _run(fake_llm(_script(first, second)), _schema(weight, types=(METRIC,)), report)
+    assert [(r.object_name, r.value, r.route, r.verifier_notes) for r in rows] == [
+        ("EBIT", 25, "review", "Only the first reading found this."),
+        ("ROCE", 25, "auto_accept", "Both readings agree."),
+        ("Free cash flow", 25, "review", "Only the second reading found this.")]
 
 
 async def test_another_answer_for_the_same_value_is_a_conflict(fake_llm):  # AC-37
@@ -204,7 +220,7 @@ async def test_a_yes_of_another_object_confirms_nothing(fake_llm, paged):  # AC-
         ("Metric A", True, True, ["unverified_list_item"]), ("Metric B", True, True, ["unverified_list_item"])]
 
 
-async def test_a_yes_from_the_same_block_is_confirmed_under_another_name(fake_llm):
+async def test_a_yes_from_the_same_quote_is_confirmed_under_another_name(fake_llm):
     report = _document([_page("Contents"), _page("The bonus plan has a performance measure", QUANTIFIED_A)])
     fact = _fact("yes", QUANTIFIED_A, "fp_metric_quantified", None)
     (row,) = await _run(fake_llm(_script([_object(fact, name="Metric A")], [_object(fact, name="A")])),

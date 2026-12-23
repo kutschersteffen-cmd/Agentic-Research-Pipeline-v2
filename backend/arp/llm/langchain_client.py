@@ -36,6 +36,9 @@ _CACHE_CONTROL = {"type": "ephemeral"}
 # 4 retries = 5 attempts total, as before.
 _MAX_NETWORK_RETRIES = 4
 
+# The SDK refuses a request with a higher token limit unless its answer is streamed (it may take over 10 minutes).
+_MAX_TOKENS_WITHOUT_STREAM = 21_333
+
 
 def _drop_paths(errors: list[dict]) -> set[tuple] | None:
     """The list elements to remove so the answer validates, as paths of names and indexes; None when any
@@ -162,6 +165,9 @@ class LangChainAnthropicClient(LLMClient):
 
     async def _send(self, params: dict) -> Message:
         """One request; the seam a batch subclass overrides. `params` is plain JSON."""
+        if params["max_tokens"] > _MAX_TOKENS_WITHOUT_STREAM:
+            async with self._client.messages.stream(**params) as stream:
+                return await stream.get_final_message()
         return await self._client.messages.create(**params)
 
     async def complete_structured(
