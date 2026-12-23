@@ -149,6 +149,7 @@ describe("the results", () => {
 
   it("AC-50: a column per field, a row per company, a value that needs review in amber, the schema version as tooltip", async () => {
     mount(world({ results }), "results", "?view=all");
+    expect(await screen.findByRole("heading", { level: 1, name: /ESG/ })).toBeTruthy();
     const table = await screen.findByRole("region", { name: "Results" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Scope 1 tCO2e", "Scope 2 tCO2e"]);
     expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Acme", "Beta"]);
