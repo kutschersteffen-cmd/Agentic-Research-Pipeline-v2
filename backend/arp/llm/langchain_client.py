@@ -9,6 +9,7 @@ from pathlib import Path
 from anthropic import AsyncAnthropic
 from anthropic.types import Message
 from pydantic import ValidationError
+from pydantic_core import PydanticCustomError
 
 from arp.llm.cache import DiskLLMCache
 from arp.platform.llm.base import LLMClient, LLMUsage, T
@@ -293,6 +294,12 @@ class LangChainAnthropicClient(LLMClient):
             total_output_tokens += u.output_tokens or 0
             total_cache_read_tokens += cache_read
             total_cache_creation_tokens += cache_write
+
+            if response.stop_reason == "max_tokens":
+                # A cut tool call can still validate, as a shorter list: never use or cache it. The same limit would cut it again.
+                raise ValidationError.from_exception_data(
+                    output_model.__name__,
+                    [{"type": PydanticCustomError("answer_cut", f"answer cut off at max_tokens={max_tokens}"), "loc": (), "input": None}])
 
             tool_call = next((b for b in response.content if b.type == "tool_use" and b.name == _TOOL_NAME), None)
             if tool_call is None:
