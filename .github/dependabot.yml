@@ -44,3 +44,8 @@ updates:
     groups:
       npm-deps:
         update-types: ["minor", "patch"]
+    ignore:
+      # Vitest 5.1.2 cannot read a file upload under jsdom 31.3 ("cannot read the bytes of a jsdom Blob"), so every
+      # upload test fails. Take this out when a later Vitest release passes with it.
+      - dependency-name: "jsdom"
+        versions: [">=31.3"]
