@@ -128,6 +128,8 @@ class ReviewItem(BaseModel):
     escalated: bool = False
     high_risk: bool = False
     decision: dict | None = None  # a public_decision; None when blind or undecided
+    reviewers: list[str | None] = Field(default=[], exclude=True)  # user ids of the live decisions, oldest first; never leaves the server
+    decided_at: str | None = Field(default=None, exclude=True)  # time of the last live decision; internal, as whether there is one may be hidden
 
 
 class ItemDecisionRequest(BaseModel):

@@ -13,6 +13,7 @@ check (E8), approved at the checkpoint (stage 5) before anything is sent.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -68,6 +69,15 @@ class DraftStore:
             raise KeyError(draft["draft_id"])
         self.repo.put(draft["draft_id"], draft)
         return draft
+
+    def change(self, draft_id: str, how: Callable[[dict], dict]) -> dict:
+        """The draft as `how` makes it, read and saved under one lock, so an edit and an approval never overwrite each other."""
+        self.get(draft_id)  # KeyError for an unknown id
+        return self.repo.update(draft_id, lambda draft: how(draft or {}))
+
+
+class DraftChanged(ValueError):
+    """The text is no longer the one the approver read."""
 
 
 def _issue(engagements: EngagementStore, company_id: str, issue_id: str):
@@ -128,36 +138,47 @@ def update(
 ) -> dict:
     """Edits the text (an approved draft goes back to draft, and the editor becomes
     an author) or changes the tag (a retag, which the approver may do)."""
-    draft = store.get(draft_id)
-    if draft["status"] == "sent":
-        raise ValueError("A sent draft cannot change")
     if not updated_by.strip():
         raise ValueError("An edit needs updated_by")
-    _, issue = _issue(engagements, draft["company_id"], draft["issue_id"])
-    if text is not None:
-        proposed, why = propose_interaction_type(text, issue)
-        draft |= {
-            "text": text,
-            "style_flags": check(text, blocklist),
-            "proposed_interaction_type": proposed.value,
-            "proposed_because": why,
-        }
-    if interaction_type is not None:
-        draft["interaction_type"] = interaction_type.value
-    if text is not None or draft["status"] == "approved":  # any change to an approved draft needs a new approval
-        draft["status"] = "draft"
-        draft.pop("approved_by", None)
-    action = "edited" if text is not None else "retagged"  # the checkpoint may retag without becoming an author
-    draft["history"].append({"at": datetime.now(UTC).isoformat(), "by": updated_by, "action": action})
-    return store.save(draft)
+    found = store.get(draft_id)
+    _, issue = _issue(engagements, found["company_id"], found["issue_id"])
+    proposal = propose_interaction_type(text, issue) if text is not None else None
+
+    def edit(draft: dict) -> dict:
+        if draft["status"] == "sent":
+            raise ValueError("A sent draft cannot change")
+        if proposal is not None:
+            proposed, why = proposal
+            draft |= {
+                "text": text,
+                "style_flags": check(text, blocklist),
+                "proposed_interaction_type": proposed.value,
+                "proposed_because": why,
+            }
+        if interaction_type is not None:
+            draft["interaction_type"] = interaction_type.value
+        if text is not None or draft["status"] == "approved":  # any change to an approved draft needs a new approval
+            draft["status"] = "draft"
+            draft.pop("approved_by", None)
+        action = "edited" if text is not None else "retagged"  # the checkpoint may retag without becoming an author
+        draft["history"].append({"at": datetime.now(UTC).isoformat(), "by": updated_by, "action": action})
+        return draft
+
+    return store.change(draft_id, edit)
 
 
-def approve(store: DraftStore, draft_id: str, approved_by: str, note: str = "", approves_own: bool = False) -> dict:
-    draft = store.get(draft_id)
+def approve(store: DraftStore, draft_id: str, approved_by: str, note: str = "", approves_own: bool = False, seen_text: str | None = None) -> dict:
+    """`seen_text`: the text the approver read (DraftChanged when it is another one by now)."""
+    return store.change(draft_id, lambda draft: _approved(draft, approved_by, note, approves_own, seen_text))
+
+
+def _approved(draft: dict, approved_by: str, note: str, approves_own: bool, seen_text: str | None) -> dict:
     if draft["status"] != "draft":
         raise ValueError(f"Only a draft can be approved (this one is {draft['status']})")
     if not approved_by.strip():
         raise ValueError("Approving needs approved_by")
+    if seen_text is not None and draft["text"] != seen_text:
+        raise DraftChanged("This changed in the meantime. Check it again.")
     authors = {h["by"].strip().lower() for h in draft["history"] if h["action"] in ("created", "edited")}
     if not approves_own and approved_by.strip().lower() in authors:
         raise ValueError("Four-eyes rule: outreach is approved by someone who did not write or edit it")
@@ -167,15 +188,38 @@ def approve(store: DraftStore, draft_id: str, approved_by: str, note: str = "", 
         )
     draft |= {"status": "approved", "approved_by": approved_by}
     draft["history"].append({"at": datetime.now(UTC).isoformat(), "by": approved_by, "action": "approved", "note": note})
-    return store.save(draft)
+    return draft
+
+
+def reopen(store: DraftStore, draft_id: str, by: str, approved_until: str) -> dict:
+    """Takes back `by`'s own approval, given no later than `approved_until`, of a draft that is not sent yet. ValueError when
+    anything happened to the draft since."""
+
+    def back(draft: dict) -> dict:
+        last = draft["history"][-1]
+        if draft["status"] != "approved" or (last["action"], last["by"]) != ("approved", by) or last["at"] > approved_until:
+            raise ValueError("The draft changed after this approval")
+        history = [*draft["history"], {"at": datetime.now(UTC).isoformat(), "by": by, "action": "reopened"}]
+        return {k: v for k, v in draft.items() if k != "approved_by"} | {"status": "draft", "history": history}
+
+    return store.change(draft_id, back)
 
 
 def mark_sent(store: DraftStore, engagements: EngagementStore, draft_id: str, sent_by: str) -> dict:
-    draft = store.get(draft_id)
-    if draft["status"] != "approved":
-        raise ValueError("Only an approved draft can be sent")
     if not sent_by.strip():
         raise ValueError("Sending needs sent_by")
+
+    def send(draft: dict) -> dict:
+        if draft["status"] != "approved":
+            raise ValueError("Only an approved draft can be sent")
+        _log_outreach(engagements, draft, sent_by)
+        history = [*draft["history"], {"at": datetime.now(UTC).isoformat(), "by": sent_by, "action": "sent"}]
+        return draft | {"status": "sent", "history": history}
+
+    return store.change(draft_id, send)
+
+
+def _log_outreach(engagements: EngagementStore, draft: dict, sent_by: str) -> None:
     _, issue = _issue(engagements, draft["company_id"], draft["issue_id"])
     engagements.add_correspondence(
         draft["company_id"],
@@ -183,7 +227,7 @@ def mark_sent(store: DraftStore, engagements: EngagementStore, draft_id: str, se
         CorrespondenceEntry(
             type=CorrespondenceType(draft["type"]),
             summary=draft["text"][:2000],
-            doc_ref=f"draft:{draft_id}",
+            doc_ref=f"draft:{draft['draft_id']}",
             logged_by=sent_by,
             interaction_type=InteractionType(draft["interaction_type"]),
         ),
@@ -192,6 +236,3 @@ def mark_sent(store: DraftStore, engagements: EngagementStore, draft_id: str, se
         engagements.set_milestone_stage(
             draft["company_id"], draft["issue_id"], MilestoneStage.CONTACTED, reason=f"Outreach sent by {sent_by}."
         )
-    draft["status"] = "sent"
-    draft["history"].append({"at": datetime.now(UTC).isoformat(), "by": sent_by, "action": "sent"})
-    return store.save(draft)
