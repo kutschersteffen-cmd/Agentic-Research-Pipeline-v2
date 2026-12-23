@@ -19,7 +19,7 @@ from arp.db.fields import SchemaRegistry
 from arp.db.postgres_models import DocumentChunkModel, DocumentSectionModel
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.extraction.schema_trials import _filed_under
+from arp.extraction.schema_trials import filed_under
 from arp.job_runtime.job_manager import JobManager
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef
@@ -320,11 +320,11 @@ def test_trial_stands_without_a_baseline_that_did_not_start(api, monkeypatch):
     assert [r.run_id for r in store.list_runs()] == [body["run_id"]]
 
 
-def test_a_company_is_filed_under_the_folder_its_documents_are_in(tmp_path):
+def test_a_company_isfiled_under_the_folder_its_documents_are_in(tmp_path):
     (tmp_path / "nel").mkdir()
     (tmp_path / "BAS").mkdir()
-    assert [_filed_under(k, tmp_path) for k in ("NEL", "BAS", "NUE")] == ["nel", "BAS", "NUE"]
-    assert _filed_under("NEL", tmp_path / "missing") == "NEL"
+    assert [filed_under(k, tmp_path) for k in ("NEL", "BAS", "NUE")] == ["nel", "BAS", "NUE"]
+    assert filed_under("NEL", tmp_path / "missing") == "NEL"
 
 
 def test_reference_cases_are_only_worked_out_for_a_finished_trial(api, monkeypatch):

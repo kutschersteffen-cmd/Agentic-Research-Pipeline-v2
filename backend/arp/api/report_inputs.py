@@ -12,14 +12,17 @@ from fastapi import Depends, HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from arp.api import company_overview_inputs as overview_inputs
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db import company_view as view
 from arp.db import models as m
-from arp.db.company_list import metric_of, pct
+from arp.db.company_ledger import segment_axes
+from arp.db.company_list import metric_of
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.public import ProjectError, project_results
 from arp.domains.data_hub.semantic.facts import SIMULATED_SLUG
+from arp.domains.stewardiq import war_room
 from arp.domains.stewardiq.public import (
     HouseUniverseSetting,
     PostgresEngagementStore,
@@ -30,15 +33,16 @@ from arp.domains.stewardiq.public import (
     vote_funds,
     vote_lines,
 )
-from arp.reporting.standard import company, stewardship, voting_season
+from arp.reporting.standard import company, fact_sheet, stewardship, voting_season
 from arp.reporting.standard import project_results as project_report
 from arp.reporting.standard.content import ReportContent
 from arp.reporting.standard.project_results import ProjectInputs, ResultCellIn
 
 SAMPLE_REFUSED = "This report needs real holdings. The house universe is set to the sample."
 _NOT_SHOWN = (m.FactStatus.PENDING_REVIEW, m.FactStatus.HELD)
-_METRICS = ("revenue", "capex", "rnd")
+_METRICS = ("revenue", "capex", "rnd", "operating_income", "free_cash_flow", "net_debt")
 _EXTRACTED = {"tc_capex_total": "capex"}  # extracted fields that stand in for a provider total of the same year
+_PROVIDER_UNIT = "USD million"  # of a segment that names none, as the ledger reads it
 _MAX_FACTS = 5000  # `facts()` needs a limit; no company has more current facts
 
 
@@ -145,17 +149,13 @@ def _latest_per_year(facts: list[view.CompanyFactRow], metric: str) -> dict[int,
     return _extracted_totals(facts, metric) | _provider_totals(facts, metric)
 
 
-def _segments(facts: list[view.CompanyFactRow]) -> tuple[int | None, list[company.Segment]]:
-    parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and _number(f.value) is not None]
-    if not parts:
-        return None, []
-    end = max(f.period_end for f in parts)
-    total = next((f.value for f in facts if metric_of(f.field_id) == "revenue" and f.basis == "" and f.period_end == end and _number(f.value) is not None), None)
-    items = []
-    for f in sorted((f for f in parts if f.period_end == end), key=lambda f: (-f.value, f.basis)):
-        axis, _, name = f.basis.partition(":")
-        items.append(company.Segment(axis, name, float(f.value), f.unit or "", None if total is None else pct(f.value, total)))
-    return end.year, items
+def _segments(session: Session, company_id: UUID, facts: list[view.CompanyFactRow]) -> tuple[int | None, list[company.Segment]]:
+    """The breakdowns of revenue as the ledger reads them. One year for all of them, or none and each breakdown names its own."""
+    axes = segment_axes(session, company_id, facts)
+    years = {a.fy for a in axes}
+    shared = years.pop() if len(years) == 1 else None
+    return shared, [company.Segment(a.axis, i.name, float(i.value), i.unit or _PROVIDER_UNIT, i.share_pct, a.fy)
+                    for a in axes for i in a.items]
 
 
 def _engagements(session: Session, company_id: UUID) -> list[tuple[str, str, date | None]]:
@@ -164,7 +164,8 @@ def _engagements(session: Session, company_id: UUID) -> list[tuple[str, str, dat
     return [(theme.replace("_", " "), status, started.date() if started else None) for theme, status, started in rows]
 
 
-def company_report(dsn: str, ref: str, today: date) -> ReportContent:
+def company_report(dsn: str, ref: str, today: date, holdings=None, one_page: bool = False) -> ReportContent:
+    """`holdings`: the portfolio store, or None when the reader may not see holdings. `one_page`: the fact sheet instead of the long report."""
     with transaction(dsn) as session:
         company_id = view.resolve_ref(session, ref)
         if company_id is None:
@@ -176,17 +177,19 @@ def company_report(dsn: str, ref: str, today: date) -> ReportContent:
         shown = [f for f in all_facts if f.fact_id not in simulated and f.status not in _NOT_SHOWN]
         wanted = [f for f in shown if _metric(f.field_id) in _METRICS]
         pending = frozenset(k for f in in_review if (f.basis == "" or metric_of(f.field_id) is None) and (k := _metric(f.field_id)) in _METRICS)
-        segment_year, segments = _segments(wanted)
-        flt = VoteFilter(company=[row.name])
-        votes = _figures(vote_figures(session, flt, group_by="year")["totals"])
+        segment_year, segments = _segments(session, company_id, wanted)
+        metrics = {k: _latest_per_year(wanted, k) for k in _METRICS}
+        meetings = war_room.meetings(session, company_id)
+        votes, against = overview_inputs.votes(meetings, row.name)
         inputs = company.CompanyInputs(
-            name=row.name, country=row.country, sector=row.sector, metrics={k: _latest_per_year(wanted, k) for k in _METRICS},
+            name=row.name, country=row.country, sector=row.sector, metrics=metrics,
             segment_year=segment_year, segments=segments, votes=votes,
-            vote_lines=_vote_lines(session, VoteFilter(company=[row.name], against_only=True)),
+            vote_lines=against,
             engagements=_engagements(session, company_id),
             sources=sorted(Counter(f.source_label for f in wanted).items()), in_review=len(in_review), simulated=len(simulated), pending=pending,
-            own_report=tuple(sorted(set(_extracted_totals(wanted, "capex")) - set(_provider_totals(wanted, "capex")))))
-        return company.build(inputs, today)
+            own_report=tuple(sorted(set(_extracted_totals(wanted, "capex")) - set(_provider_totals(wanted, "capex")))),
+            overview=overview_inputs.read(session, company_id, metrics, meetings, holdings, today))
+        return (fact_sheet if one_page else company).build(inputs, today)
 
 
 def project_report_content(project_id: str, addon: str | None, sector: str | None, run_store, flows, today: date) -> ReportContent:

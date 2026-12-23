@@ -47,16 +47,18 @@ from arp.db.company_ledger_models import (
     VoteMeetingLine,
 )
 from arp.db.company_list import HEAD_METRICS, latest_filings, metric_of, metrics_of, pct, strata_like, strata_points
-from arp.db.origin_facts import segment_facts
+from arp.db.origin_facts import PUBLISHED, origin_facts, segment_facts
 from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.db.strata_dataset import gics_titles, shown_source
 from arp.db.theme_exposure_read import current_exposures
 from arp.db.to_observations import theme_field_id
+from arp.schemas.company_profile_fields import DESCRIPTION, EMPLOYEES
 from arp.schemas.segment_fields import EXTERNAL, GROUP
 
 TREND_METRICS = HEAD_METRICS
 FINANCE_METRICS = ("operating_income", "free_cash_flow", "net_debt")
 TREND_YEARS = 5
+SEGMENT_AXES = ("segment", "operating_segment")  # the breakdowns shown as `By segment`
 RISKS_SHOWN = 10
 VOTES_SHOWN = 10
 _ALL = 5000  # `facts()` needs a limit; no company has more current facts of one tab
@@ -120,10 +122,25 @@ def _head(ctx: Ctx) -> LedgerHead:
         **{k: v for k, v in figures if k != "top_segment"})
 
 
+def profile_values(session: Session, company_id: UUID) -> dict[str, ValueRow]:
+    """The newest published value of each field of the company profile, by field id."""
+    origins = {(o.field_id, o.period_end): o.origin_id for o in origin_facts((DESCRIPTION, EMPLOYEES), [company_id], session=session)}
+    if not origins:
+        return {}
+    ids = {field_id.replace("_", "\\_") for field_id, _ in origins}  # a project's copy of the schema publishes under its own ids
+    facts = [f for f in view.facts(session, company_id, field_like=sorted(ids), limit=_ALL)
+             if f.status in PUBLISHED and (f.field_id, f.period_end) in origins]
+    rows = _value_rows(facts, session)
+    newest = sorted(facts, key=lambda f: (f.period_end or date.min, f.valid_from))
+    return {origins[f.field_id, f.period_end]: rows[f.fact_id] for f in newest}  # the newest comes last and wins
+
+
 def _profile(ctx: Ctx) -> ProfileContent:
     risks = view.risk_factors(ctx.session, ctx.company_id).risks
     figures = metrics_of(strata_points(ctx.session, [ctx.company_id]).get(ctx.company_id, []), None)
-    return ProfileContent(risks=[RiskLine(title=r.heading, theme=r.theme) for r in risks[:RISKS_SHOWN]], risk_count=len(risks),
+    said = profile_values(ctx.session, ctx.company_id)
+    return ProfileContent(description=said.get(DESCRIPTION), employees=said.get(EMPLOYEES),
+                          risks=[RiskLine(title=r.heading, theme=r.theme) for r in risks[:RISKS_SHOWN]], risk_count=len(risks),
                           concentration=Concentration(top_segment=figures.top_segment))
 
 
@@ -209,9 +226,9 @@ def _finances(ctx: Ctx) -> SeriesContent:
     return SeriesContent(years=years, series=_aligned(ctx, picked, years, FINANCE_METRICS))
 
 
-def _published_segments(ctx: Ctx) -> SegmentsContent | None:
+def _published_segments(session: Session, company_id: UUID) -> SegmentAxis | None:
     """The published `seg_revenue_external` of the latest year, one run per year (`segment_facts`); none when there is none."""
-    facts = segment_facts([ctx.company_id], session=ctx.session)
+    facts = segment_facts([company_id], session=session)
     external = [f for f in facts if f.origin_id == EXTERNAL and f.period_end and isinstance(f.value, int | float)]
     if not external:
         return None
@@ -223,23 +240,35 @@ def _published_segments(ctx: Ctx) -> SegmentsContent | None:
     total = next((amount(f) for f in facts if f.origin_id == GROUP and f.period_end == end and isinstance(f.value, int | float)), None)
     items = [SegmentItem(name=f.basis.removeprefix("segment:"), value=f.value, share_pct=None if total is None else pct(amount(f), total), unit=f.unit)
              for f in sorted((f for f in external if f.period_end == end), key=lambda f: (-amount(f), f.basis))]
-    return SegmentsContent(fy=end.year, axes=[SegmentAxis(axis="segment", items=items)])
+    return SegmentAxis(axis="segment", fy=end.year, items=items)
 
 
-def _segments(ctx: Ctx) -> SegmentsContent:
-    if (published := _published_segments(ctx)) is not None:
-        return published
-    facts = _facts_like(ctx, strata_like("revenue"))
+def _provider_segments(facts: list[view.CompanyFactRow]) -> list[SegmentAxis]:
+    """The provider's breakdowns of the latest year that has one."""
     parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and isinstance(f.value, int | float)]
     if not parts:
-        return SegmentsContent(fy=None, axes=[])
+        return []
     end = max(f.period_end for f in parts)
     total = next((f.value for f in facts if _is_total(f, "revenue") and f.period_end == end), None)
     axes: dict[str, list[SegmentItem]] = {}
     for f in sorted((f for f in parts if f.period_end == end), key=lambda f: (-f.value, f.basis)):
         axis, _, name = f.basis.partition(":")
         axes.setdefault(axis, []).append(SegmentItem(name=name, value=f.value, share_pct=None if total is None else pct(f.value, total)))
-    return SegmentsContent(fy=end.year, axes=[SegmentAxis(axis=a, items=i) for a, i in sorted(axes.items())])
+    return [SegmentAxis(axis=a, fy=end.year, items=i) for a, i in axes.items()]
+
+
+def segment_axes(session: Session, company_id: UUID, facts: list[view.CompanyFactRow]) -> list[SegmentAxis]:
+    """Where the revenue comes from: the published segments of the company's own report stand in for the provider's segments;
+    the provider's regions and product lines (read from `facts`) stay."""
+    provider = _provider_segments(facts)
+    if (own := _published_segments(session, company_id)) is not None:
+        provider = [own, *(a for a in provider if a.axis not in SEGMENT_AXES)]
+    return sorted(provider, key=lambda a: a.axis)
+
+
+def _segments(ctx: Ctx) -> SegmentsContent:
+    axes = segment_axes(ctx.session, ctx.company_id, _facts_like(ctx, strata_like("revenue")))
+    return SegmentsContent(fy=max((a.fy for a in axes if a.fy), default=None), axes=axes)
 
 
 def _relations(ctx: Ctx) -> RelationsContent:

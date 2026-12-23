@@ -1,0 +1,44 @@
+[
+ {
+  "case_id": "basf",
+  "company": {
+   "company_id": "basf",
+   "name": "BASF SE"
+  },
+  "expected": [
+   {
+    "field_id": "cp_employees",
+    "value": 108251.0,
+    "value_state": "found"
+   }
+  ]
+ },
+ {
+  "case_id": "nucor",
+  "company": {
+   "company_id": "nucor",
+   "name": "Nucor Corporation"
+  },
+  "expected": [
+   {
+    "field_id": "cp_employees",
+    "value": 33000.0,
+    "value_state": "found"
+   }
+  ]
+ },
+ {
+  "case_id": "dow",
+  "company": {
+   "company_id": "dow",
+   "name": "Dow Inc."
+  },
+  "expected": [
+   {
+    "field_id": "cp_employees",
+    "value": 34600.0,
+    "value_state": "found"
+   }
+  ]
+ }
+]

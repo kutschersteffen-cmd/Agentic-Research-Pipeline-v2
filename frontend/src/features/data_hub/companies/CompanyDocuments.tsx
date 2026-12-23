@@ -3,31 +3,28 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { DOC_TYPES } from "../../../lib/argusFlow";
 import type { DocType, S } from "../../../types";
-import { CompanyLedger } from "./CompanyLedger";
-import { useLedgerTab, useStoredFiles } from "./companyQueries";
+import { useStoredFiles } from "./companyQueries";
 
-/** The company's documents as plain lines: title, type, year, and whether a file is stored; a line without a file has an `Upload` action. */
-function Documents({ head }: { head: S["LedgerHead"] }) {
+/** The company's documents as plain lines: title, type, year, and whether a file is stored; a line without a file has an `Upload` action. A stored file that no document names is listed too. */
+export function CompanyDocuments({ companyId, docs }: { companyId: string; docs: S["SourcesContent"]["documents"] }) {
   const qc = useQueryClient();
-  const sources = useLedgerTab(head.id, "sources");
-  const files = useStoredFiles(head.id);
+  const files = useStoredFiles(companyId);
   const [error, setError] = useState("");
-  const docs = (sources.data?.content as S["SourcesContent"] | undefined)?.documents ?? [];
   const stored = new Set((files.data ?? []).map((f) => f.doc_type));
+  const named = new Set(docs.map((d) => d.doc_type));
+  const onlyFiles = (files.data ?? []).filter((f) => !named.has(f.doc_type));
 
   async function upload(docType: string, file: File | undefined) {
     if (!file) return;
     setError("");
     try {
-      await api.uploadDocument(head.id, docType as DocType, file);
-      await qc.invalidateQueries({ queryKey: ["company-files", head.id] });
+      await api.uploadDocument(companyId, docType as DocType, file);
+      await qc.invalidateQueries({ queryKey: ["company-files", companyId] });
     } catch (err) {
       setError((err as Error).message);
     }
   }
 
-  if (sources.isError) return <p className="error-text" role="alert">{sources.error.message}</p>;
-  if (sources.data && docs.length === 0) return <p className="muted">No documents yet.</p>;
   return (
     <>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -49,23 +46,8 @@ function Documents({ head }: { head: S["LedgerHead"] }) {
             </li>
           );
         })}
+        {onlyFiles.map((f) => <li key={`${f.doc_type}/${f.filename}`}><span>{f.filename}</span><span className="muted mono">{f.doc_type}</span><span className="muted">file stored</span></li>)}
       </ul>
-    </>
-  );
-}
-
-/** The Ledger tab: the ledger (its ten tabs as filter chips, `?tab=`), then the documents. */
-export function CompanyData({ head, companyRef }: { head: S["LedgerHead"]; companyRef: string }) {
-  return (
-    <>
-      <section className="wb-section">
-        <h2>Ledger</h2>
-        <CompanyLedger companyRef={companyRef} bare />
-      </section>
-      <section className="wb-section">
-        <h2>Documents</h2>
-        <Documents head={head} />
-      </section>
     </>
   );
 }

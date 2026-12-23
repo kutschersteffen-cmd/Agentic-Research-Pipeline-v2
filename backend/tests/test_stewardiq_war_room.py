@@ -6,6 +6,7 @@ the shared test schema). Skipped without ARP_TEST_POSTGRES_DSN, except the repo-
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
@@ -16,6 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import create_engine, make_url, pool, text
 
 DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
@@ -28,13 +30,14 @@ BASE = "/api/stewardship/issuers"
 @pytest.fixture
 def db(monkeypatch):
     """A new database at Alembic head, also the app's DSN. Dropped afterwards."""
-    from arp.api.deps import get_engagement_store, get_stream_store
+    from arp.api.deps import get_engagement_store, get_portfolio_store, get_stream_store
     from arp.config import get_settings
     from arp.db.migrations import alembic_config
 
     def clear_caches():  # the routes cache stores built on this throwaway database
         get_settings.cache_clear()
         get_engagement_store.cache_clear()
+        get_portfolio_store.cache_clear()
         get_stream_store.cache_clear()
 
     name = f"arp_wr_{uuid.uuid4().hex[:10]}"
@@ -443,3 +446,69 @@ def test_ac_35_needs_a_token(tmp_path, monkeypatch):
         assert (r.status_code, r.json()["detail"]) == (401, "Missing or invalid bearer token")
     finally:
         get_settings.cache_clear()
+
+
+# --- company-page slice 4: start an engagement from the company page (AC-30..AC-33, AC-65) ---
+
+def _start(client, ref: str, **body):
+    return client.post(f"/api/engagement/companies/{ref}/issues", json={"theme": "Pay", "reason": "r", "severity": "high"} | body)
+
+
+@needs_pg
+@pytest.mark.parametrize("isin", ["DE000TEST0001", None])
+def test_started_engagement_shows_in_the_war_room_and_the_ledger(db, client, isin):  # AC-30, AC-31
+    company = _company(db, isin=isin)
+    started = _start(client, company)
+    assert started.status_code == 201
+    (row,) = client.get(f"{BASE}/{company}/warroom").json()["engagements"]
+    assert (row["engagement_id"], row["theme"], row["reason"], row["priority"]) == (started.json()["engagement_id"], "Pay", "r", "high")
+    listed = client.get(f"/api/companies/{company}/ledger?tab=stewardship").json()["content"]["engagements"]
+    assert [e["theme"] for e in listed] == ["Pay"]
+    assert _sql(db, "SELECT company_id FROM stw_companies WHERE company_uuid = :u", u=company) == (f"isin_{isin}" if isin else company)
+
+
+@needs_pg
+@pytest.mark.parametrize("stored, linked", [("acme", True), ("isin_DE000TEST0001", False)])
+def test_started_engagement_uses_the_stewardship_company_that_is_there(db, client, stored, linked):  # AC-32
+    company = _company(db)
+    _sql(db, "INSERT INTO stw_companies (source, company_id, name, company_uuid) VALUES ('test', :c, 'Acme', :u)", c=stored, u=company if linked else None)
+    assert _start(client, company).status_code == 201
+    assert _sql(db, "SELECT string_agg(company_id, ',') FROM stw_companies") == stored
+    assert _sql(db, "SELECT company_id FROM stw_engagements") == stored
+
+
+@needs_pg
+def test_start_engagement_refusals(db, client, monkeypatch):  # AC-33
+    from arp.api.auth import Principal, authorize, current_user
+    from arp.api.main import app
+
+    company = _company(db)
+    assert _start(client, company, theme="  ").status_code == 422
+    assert _start(client, "no-such-company").status_code == 404
+    monkeypatch.delitem(app.dependency_overrides, authorize)
+    monkeypatch.setitem(app.dependency_overrides, current_user, lambda: Principal(user_id="v", name="v", role="viewer"))
+    assert _start(client, company).status_code == 403
+    assert _sql(db, "SELECT count(*) FROM stw_engagements") == 0
+
+
+# --- company-page slice 4: the fact sheet's stewardship part (AC-63) ---
+
+def _sheet(client, company: str) -> list[str]:
+    r = client.post("/api/reports/standard/company", json={"format": "xlsx", "scope": {"company": company}})
+    assert r.status_code == 200, r.text
+    return [str(c.value) for row in load_workbook(io.BytesIO(r.content)).active.iter_rows() for c in row if c.value is not None]
+
+
+@needs_pg
+def test_fact_sheet_counts_the_agm_once_and_names_the_last_contact(db, client):  # AC-63
+    company = _company(db)
+    _start(client, company)
+    _meeting(db, "own", company, "2026-05-20")
+    _item(db, "own", "1", ("FOR", False, None))
+    _item(db, "own", "2", ("AGAINST", True, "Too few women on the board"))
+    _meeting(db, "fund", company, "2026-05-20", source="npx_urth_demo", kind=None)
+    _item(db, "fund", "1", ("FOR", False, None))
+    cells = _sheet(client, company)
+    assert "20 May 2026" in cells and "1 of 2 against management" in cells
+    assert any(c.startswith("1 meeting in the votes data: 2 items, 1 against management") for c in cells)
+    assert "Held in" not in cells and "Main risks" not in cells and "Transition" not in cells

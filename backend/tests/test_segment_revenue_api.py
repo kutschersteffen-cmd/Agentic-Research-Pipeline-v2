@@ -57,7 +57,7 @@ def test_ac57_the_segments_tab_shows_the_published_segment_revenue(client, setti
     _facts(uuid.UUID(cid), 100, 60, 50)
     content = client.get(f"/api/companies/{cid}/ledger", params={"tab": "segments"}).json()["content"]
     assert content["fy"] == 2025
-    assert content["axes"] == [{"axis": "segment", "items": [{"name": "A", "value": 60, "share_pct": 60.0}, {"name": "B", "value": 50, "share_pct": 50.0}]}]
+    assert content["axes"] == [{"axis": "segment", "fy": 2025, "items": [{"name": "A", "value": 60, "share_pct": 60.0}, {"name": "B", "value": 50, "share_pct": 50.0}]}]
 
 
 def test_ac101_a_renamed_segment_of_a_later_project_run_replaces_the_old_one(client, settings):  # AC-101
