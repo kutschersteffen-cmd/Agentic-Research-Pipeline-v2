@@ -58,7 +58,7 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
             <input id={id} type="date" value={periodEnd} disabled={!canEdit || busy} onChange={(e) => setPeriodEnd(e.target.value)} />
           )}
         </Labeled>
-        {canEdit && <button type="submit" disabled={busy || !file}>Upload</button>}
+        {canEdit && <button type="submit" disabled={busy || !file} aria-busy={busy}>Upload</button>}
         <a href={TEMPLATE_URL} onClick={(e) => { e.preventDefault(); void downloadTemplate().catch((err: Error) => setError(err.message)); }}>
           Download the template
         </a>

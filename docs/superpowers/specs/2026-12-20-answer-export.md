@@ -97,7 +97,7 @@ three off the list.
    buttons `PowerPoint (.pptx)`, `Excel (.xlsx)` and `PDF (.pdf)`. Each downloads from `/api/agent/turns/export/<fmt>` with
    the body `downloadTurnDocx` sends today, as `arp-answer-<first 8 characters of turn_id>.<fmt>`, through a new
    `downloadTurnFile(turn, fmt)` in `frontend/src/lib/turnExport.ts`. They are disabled with the same title as
-   `Word (.docx)` when the disclosure scan blocks. While a download runs, the clicked button reads `Exporting…` and all
+   `Word (.docx)` when the disclosure scan blocks. While a download runs, the clicked button keeps its label, shows the loading wheel and all
    four file buttons (Word included) are disabled; the others keep their labels. An error shows in the same place as a
    Word export error. `Copy brief`, `Print / PDF` and `Export CSV` stay as they are. `TurnCard.tsx` is in open PR #747:
    slice 2 starts after #747 merges.
@@ -171,7 +171,7 @@ company_name: "RWE AG", share: 0.5}, {company_id: "00000000-0000-4000-8000-00000
 | AC-33 | — | `unverified_numbers("SAP is 11.77%.", {"weight_pct": 11.765069175883152})` | `[]` (regression) | unit |
 | AC-34 | Stand-in routing `{route: read, capability: describe_ontology, args: {}}` | in the browser, open `#/`, ask `What does the ontology hold?` in the Ask panel, wait for the answer, click the button named exactly `Excel (.xlsx)` | a download starts named `arp-answer-<first 8 chars of the turn id>.xlsx` and opens with openpyxl; after a page reload the answer is still listed with the button `Excel (.xlsx)` | holdout |
 | AC-35 | as AC-34 | click the buttons named exactly `PowerPoint (.pptx)`, then `PDF (.pdf)` | downloads named `arp-answer-<8 chars>.pptx` and `arp-answer-<8 chars>.pdf` | holdout |
-| AC-35a | `TurnCard` rendered with a turn, `fetch` for `/api/agent/turns/export/xlsx` pending | click `Excel (.xlsx)` | that button reads `Exporting…`; `Word (.docx)`, `PowerPoint (.pptx)` and `PDF (.pdf)` are disabled with their labels unchanged | unit |
+| AC-35a | `TurnCard` rendered with a turn, `fetch` for `/api/agent/turns/export/xlsx` pending | click `Excel (.xlsx)` | that button keeps its label and has `aria-busy="true"`; `Word (.docx)`, `PowerPoint (.pptx)` and `PDF (.pdf)` are disabled with their labels unchanged | unit |
 | AC-36 | `TurnCard` rendered with a turn whose `narrative` is the AC-28 phrase | render | `PowerPoint (.pptx)`, `Excel (.xlsx)` and `PDF (.pdf)` are disabled and have the same `title` as `Word (.docx)` | unit |
 | AC-36a | as AC-34 | after slice 2 | `Word (.docx)` still downloads `arp-brief-<8 chars>.docx`; `Copy brief`, `Print / PDF` and `Export CSV` are shown (regression) | holdout |
 | AC-36b | — | Export `pptx` of DAX | `slide_width` 12192000 and `slide_height` 6858000 (16:9); slide 1 `placeholders[1].text` = `ARP answer · <today, YYYY-MM-DD>` | holdout |

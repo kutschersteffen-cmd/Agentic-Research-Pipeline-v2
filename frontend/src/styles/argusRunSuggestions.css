@@ -6,8 +6,7 @@
 .rs h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); }
 .rs-start, .rs-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--arp-ink2); }
 .rs-start p, .rs-empty p { margin: 0; }
-.rs-running { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--arp-run); }
-.rs-running i { width: 8px; height: 8px; border-radius: 50%; background: var(--arp-run); }
+.rs-running { margin: 0; color: var(--arp-run); }
 .rs-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid var(--arp-line); border-radius: 6px; color: var(--arp-ink2); }
 .rs-card.rs-open { border-color: var(--arp-amber); }
 .rs-card p { margin: 0; }

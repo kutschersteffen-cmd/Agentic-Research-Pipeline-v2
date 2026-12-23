@@ -76,7 +76,7 @@ export function Proposals({ widget, filters, names, sort, onSort }: { widget: Wi
     initialPageParam: 0, getNextPageParam: (last, pages) => (pages.length * page < last.total ? pages.length * page : undefined), placeholderData: keepPreviousData,
   });
   if (lines.isError) return <p className="error-text" role="alert">{apiMessage(lines.error)}</p>;
-  if (!lines.data) return <p className="wg-note va-lines-wait" role="status">Loading proposals…</p>;
+  if (!lines.data) return <p className="wg-note va-lines-wait loading" role="status">Loading proposals…</p>;
   const items = lines.data.pages.flatMap((p) => p.items);
   if (!items.length) return <p className="wg-note va-lines-wait">No proposal fits these filters. Remove one of them above.</p>;
   const columns = COLUMNS.map(({ by, ...column }): Column => (by ? {
@@ -89,7 +89,7 @@ export function Proposals({ widget, filters, names, sort, onSort }: { widget: Wi
       <DataTable label={widget.title} columns={columns} rows={items.map((line) => ({ key: line.item_id, onOpen: () => open({ kind: "vote", line }), cells: cellsOf(line, names) }))} total={total} />
       <div className="va-under">
         <p className="wg-note" data-screen>{total > items.length ? `${count(items.length)} of ${count(total)} are listed.` : ""} A filled dot is a vote against management.</p>
-        {lines.hasNextPage && <button type="button" className="va-link" disabled={lines.isFetchingNextPage} onClick={() => void lines.fetchNextPage()}>{lines.isFetchingNextPage ? "Loading…" : `List ${count(Math.min(page, total - items.length))} more`}</button>}
+        {lines.hasNextPage && <button type="button" className="va-link" disabled={lines.isFetchingNextPage} aria-busy={lines.isFetchingNextPage} onClick={() => void lines.fetchNextPage()}>{`List ${count(Math.min(page, total - items.length))} more`}</button>}
       </div>
     </>
   );

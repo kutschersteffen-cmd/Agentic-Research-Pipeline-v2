@@ -80,7 +80,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
 
   const reference = report.data?.reference;
   const read = (query: { isError: boolean; error: unknown; isPending: boolean }, text: () => string): ReactNode =>
-    query.isError ? <span className="error-text">{apiMessage(query.error)}</span> : query.isPending ? "Loading…" : text();
+    query.isError ? <span className="error-text">{apiMessage(query.error)}</span> : query.isPending ? <span className="loading">Loading…</span> : text();
   const rows: [string, ReactNode][] = [
     ["Fields", schema.fields.length],
     ["Rules", read(answers, () => rulesText(schema, test))],
@@ -105,7 +105,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
       {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        {me?.role === "approver" && <button type="button" disabled={busy} onClick={() => void submit()}>Release</button>}
+        {me?.role === "approver" && <button type="button" disabled={busy} aria-busy={busy} onClick={() => void submit()}>Release</button>}
         <button type="button" className="secondary" disabled={busy} onClick={() => back()}>Back to the draft</button>
       </div>
     </WideSplit>

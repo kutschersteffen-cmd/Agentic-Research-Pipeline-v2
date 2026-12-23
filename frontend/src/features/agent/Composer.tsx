@@ -1,7 +1,8 @@
 import { type ReactNode, type Ref } from "react";
+import { markPressed } from "../../lib/pressedButton";
 import { MODE_LABEL, MODES, READ_ONLY_PLACEHOLDER, sendsComposer, type Mode } from "../../lib/agent";
 
-type Copy = { label: string; submit: string; sending: string; help: string; placeholder: string };
+type Copy = { label: string; submit: string; help: string; placeholder: string };
 
 /** The chat box: the same size at the same place on every screen of Agent ARP. Its text scrolls inside; its options open over the page. */
 export function Composer({ copy, mode, onMode, options, text, onText, maxLength, input, readOnly, closed, sending, canSend, onSend, onStop }: {
@@ -40,6 +41,8 @@ export function Composer({ copy, mode, onMode, options, text, onText, maxLength,
           onKeyDown={(e) => {
             if (!sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) return;
             e.preventDefault();
+            const submit = e.currentTarget.form!.querySelector<HTMLElement>('[type="submit"]');
+            if (submit) markPressed(submit);
             onSend();
           }}
         />
@@ -52,7 +55,7 @@ export function Composer({ copy, mode, onMode, options, text, onText, maxLength,
           {options}
           <p id="agent-brief-help" title="Enter sends, Shift+Enter adds a line">{readOnly ? "" : copy.help}</p>
           {onStop ? <button type="button" className="secondary ag-submit" onClick={onStop}>Stop</button>
-            : <button type="submit" className="ag-submit" disabled={!canSend || !text.trim()}>{sending ? copy.sending : copy.submit}</button>}
+            : <button type="submit" className="ag-submit" disabled={!canSend || !text.trim()} aria-busy={sending}>{copy.submit}</button>}
         </div>
       </form>
     </div>

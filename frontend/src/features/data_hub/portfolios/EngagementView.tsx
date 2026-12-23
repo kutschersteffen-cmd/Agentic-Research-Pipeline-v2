@@ -29,7 +29,7 @@ export function EngagementView({ portfolios, alerts, onOpen, note }: {
   note: ReactNode;
 }) {
   const reads = useQueries({ queries: portfolios.map((p) => engagementQuery(p.portfolio_id)) });
-  if (alerts.loading || reads.some((r) => r.isPending)) return <p className="muted" role="status">Loading the engagement figures…</p>;
+  if (alerts.loading || reads.some((r) => r.isPending)) return <p className="muted loading" role="status">Loading the engagement figures…</p>;
   if (alerts.failed || reads.some((r) => r.isError)) {
     return (
       <>

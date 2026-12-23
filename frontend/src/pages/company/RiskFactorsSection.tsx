@@ -23,7 +23,7 @@ export function RiskFactorsSection({ companyRef, onOpenTrail }: { companyRef: st
     <section className="page-body risk-factors" aria-labelledby="risk-factors-heading">
       <h2 id="risk-factors-heading">Risk factors</h2>
       {error && <p className="error-text" role="alert">{error}</p>}
-      {!data && !error && <p className="muted" role="status">Loading…</p>}
+      {!data && !error && <p className="muted loading" role="status">Loading…</p>}
       {data && (
         <>
           <p className="muted company-meta">{riskMeta(data)}</p>

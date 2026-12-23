@@ -66,7 +66,7 @@ export function HomePage() {
           </table>
         </div>
       ) : (
-        <p className="home-none">{failed ? "Decisions could not be loaded." : loaded ? "Nothing waits for you." : "Loading…"}</p>
+        <p className={failed || loaded ? "home-none" : "home-none loading"}>{failed ? "Decisions could not be loaded." : loaded ? "Nothing waits for you." : "Loading…"}</p>
       )}
 
       <h2>Workspaces</h2>
@@ -100,7 +100,7 @@ export function HomePage() {
           </table>
         </div>
       ) : (
-        !error && <p className="home-none">{runs === null ? "Loading…" : "Nothing running."}</p>
+        !error && <p className={runs === null ? "home-none loading" : "home-none"}>{runs === null ? "Loading…" : "Nothing running."}</p>
       )}
     </div>
   );

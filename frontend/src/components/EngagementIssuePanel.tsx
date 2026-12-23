@@ -255,7 +255,7 @@ export function EngagementIssuePanel({
               </option>
             ))}
           </select>
-          <button onClick={escalate} disabled={busy || !actor || closed}>
+          <button onClick={escalate} disabled={busy || !actor || closed} aria-busy={busy}>
             Set escalation stage
           </button>
           {closed && <span className="help-text">A resolved or closed issue cannot be escalated.</span>}
@@ -322,7 +322,7 @@ export function EngagementIssuePanel({
                   Evidence (required)
                   <input value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="e.g. Board minutes, p. 3" />
                 </label>
-                <button onClick={() => verifyCommitment(c.commitment_id)} disabled={busy || !actor || !evidence.trim()}>
+                <button onClick={() => verifyCommitment(c.commitment_id)} disabled={busy || !actor || !evidence.trim()} aria-busy={busy}>
                   Confirm verification
                 </button>
                 <button className="link-button" onClick={() => setVerifying(null)}>
@@ -336,7 +336,7 @@ export function EngagementIssuePanel({
 
       <div className="panel-section">
         <h3>Research Agent</h3>
-        <button onClick={draftDossier} disabled={busy}>
+        <button onClick={draftDossier} disabled={busy} aria-busy={busy}>
           {dossier ? "Redraft dossier" : "Draft dossier"}
         </button>
         {dossier && (
@@ -370,10 +370,10 @@ export function EngagementIssuePanel({
               <textarea rows={2} value={houseStyle} onChange={(e) => setHouseStyle(e.target.value)} />
             </label>
             <div className="toolbar">
-              <button onClick={draftLetter} disabled={busy || !recipient}>
+              <button onClick={draftLetter} disabled={busy || !recipient} aria-busy={busy}>
                 Draft outreach letter
               </button>
-              <button onClick={draftPoints} disabled={busy}>
+              <button onClick={draftPoints} disabled={busy} aria-busy={busy}>
                 Draft talking points
               </button>
             </div>
@@ -387,7 +387,7 @@ export function EngagementIssuePanel({
                 </p>
                 <p style={{ whiteSpace: "pre-wrap" }}>{letter.body}</p>
                 <div className="toolbar">
-                  <button onClick={logSent} disabled={busy || !actor}>
+                  <button onClick={logSent} disabled={busy || !actor} aria-busy={busy}>
                     Log outreach sent (human-authorized)
                   </button>
                 </div>
@@ -423,7 +423,7 @@ export function EngagementIssuePanel({
           Meeting notes or transcript
           <textarea rows={4} value={notesOrTranscript} onChange={(e) => setNotesOrTranscript(e.target.value)} placeholder="Paste raw notes or a transcript..." />
         </label>
-        <button onClick={draftSummary} disabled={busy || !notesOrTranscript.trim()}>
+        <button onClick={draftSummary} disabled={busy || !notesOrTranscript.trim()} aria-busy={busy}>
           Draft summary
         </button>
         {meetingSummary && (
@@ -449,7 +449,7 @@ export function EngagementIssuePanel({
                 </ul>
               </>
             )}
-            <button onClick={validateAndLogSummary} disabled={busy || !actor}>
+            <button onClick={validateAndLogSummary} disabled={busy || !actor} aria-busy={busy}>
               Validate &amp; log (human checkpoint)
             </button>
           </div>
@@ -471,7 +471,7 @@ export function EngagementIssuePanel({
           <input aria-label="Contact name" placeholder="Name" value={newContactName} onChange={(e) => setNewContactName(e.target.value)} />
           <input aria-label="Contact role" placeholder="Role" value={newContactRole} onChange={(e) => setNewContactRole(e.target.value)} />
           <input aria-label="Contact email" placeholder="Email (optional)" value={newContactEmail} onChange={(e) => setNewContactEmail(e.target.value)} />
-          <button onClick={addContact} disabled={busy || !newContactName.trim()}>
+          <button onClick={addContact} disabled={busy || !newContactName.trim()} aria-busy={busy}>
             Add contact
           </button>
         </div>

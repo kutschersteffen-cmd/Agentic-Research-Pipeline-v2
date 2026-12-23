@@ -68,7 +68,7 @@ export function Feeds() {
             <tr><th>Feed</th><th>Source</th><th>Via</th><th>Data as of</th><th>Last load</th><th>Status</th><th /></tr>
           </thead>
           <tbody>
-            {!rows && !error && <tr><td colSpan={7} className="muted">Loading…</td></tr>}
+            {!rows && !error && <tr><td colSpan={7} className="muted loading">Loading…</td></tr>}
             {rows?.map((r) => (
               <tr key={`${r.feed}/${r.source_id}`}>
                 <td>{LABEL[r.feed]}</td>
@@ -91,8 +91,8 @@ export function Feeds() {
                 </td>
                 <td>
                   {(r.feed === "news" || r.feed === "esg") && (
-                    <button className="secondary" onClick={() => void pull(r)} disabled={pulling !== null}>
-                      {pulling === key(r) ? "Pulling…" : "Pull now"}
+                    <button className="secondary" onClick={() => void pull(r)} disabled={pulling !== null} aria-busy={pulling !== null}>
+                      Pull now
                     </button>
                   )}{" "}
                   {LOAD_HREF[r.feed] && <a href={LOAD_HREF[r.feed]}>{"Load\u00a0→"}</a>}

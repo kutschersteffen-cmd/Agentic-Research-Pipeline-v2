@@ -46,7 +46,7 @@ export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: 
         </p>
         {taken && <p className="error-text" role="alert">A ready-made dashboard has this name. Choose another one.</p>}
         {same && !save.isSuccess && <p className="muted">{`This replaces the saved dashboard "${same.name}".`}</p>}
-        <button type="submit" className="wg-done" disabled={save.isPending || taken || !name.trim()}>Save dashboard</button>
+        <button type="submit" className="wg-done" disabled={save.isPending || taken || !name.trim()} aria-busy={save.isPending}>Save dashboard</button>
         {save.isSuccess && <p role="status">{`Saved as "${save.data.name}". You find it under My dashboards.`}</p>}
         {failure && <p className="error-text" role="alert">{`That did not work. ${detailOf(failure)}`}</p>}
         {dashboard.id && !deleting && <button type="button" className="wg-button" onClick={() => setDeleting(true)}>Delete this dashboard</button>}
@@ -54,7 +54,7 @@ export function SaveDashboardPanel({ dashboard, onOpen, onClose }: { dashboard: 
           <>
             <p>{`Delete "${dashboard.name}" for everybody?`}</p>
             <div className="wg-actions">
-              <button type="button" className="wg-button" disabled={remove.isPending} onClick={() => remove.mutate(dashboard.id!)}>Delete</button>
+              <button type="button" className="wg-button" disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate(dashboard.id!)}>Delete</button>
               <button type="button" className="wg-button" onClick={() => setDeleting(false)}>Keep</button>
             </div>
           </>

@@ -349,7 +349,7 @@ function PresentControls({ draft, onChange, disabled }: { draft: PresentDraft; o
           <li><button type="button" className="link-button" disabled={disabled} onClick={() => onChange({ ...draft, run_refs: [], datasets: [], images: [] })}>Clear</button></li>
         </ul>
       )}
-      {attaching && <p className="muted" role="status">Attaching…</p>}
+      {attaching && <p className="muted loading" role="status">Attaching…</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
     </div>
   );

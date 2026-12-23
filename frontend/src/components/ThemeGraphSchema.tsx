@@ -29,7 +29,7 @@ export function ThemeGraphSchema({ taxonomyId, version }: Props) {
       unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}/schema-preview", { params: { path: { taxonomy_id: taxonomyId, version } } })),
     retry: false,
   });
-  if (preview.isPending) return <p className="muted" role="status">Loading the preview…</p>;
+  if (preview.isPending) return <p className="muted loading" role="status">Loading the preview…</p>;
   if (preview.isError) return <p className="error-text" role="alert">The preview could not be loaded: {errorDetail(preview.error)}</p>;
   const { activities, left_out: leftOut } = preview.data;
   const current = activities.find((a) => a.node_id === picked) ?? activities[0];

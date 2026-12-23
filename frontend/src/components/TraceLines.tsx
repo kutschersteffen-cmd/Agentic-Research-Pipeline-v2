@@ -35,7 +35,7 @@ export function CallTrace({ runId, companyId, fieldId, last, live = false }: { r
     refetchInterval: live ? POLL_MS : false,
   });
   if (calls.isError) return <p className="error-text ctx-empty" role="alert">The model calls could not be loaded.</p>;
-  if (!calls.data) return <p className="muted ctx-empty" role="status">Loading…</p>;
+  if (!calls.data) return <p className="muted ctx-empty loading" role="status">Loading…</p>;
   return <TraceLines calls={calls.data} last={last} live={live} />;
 }
 

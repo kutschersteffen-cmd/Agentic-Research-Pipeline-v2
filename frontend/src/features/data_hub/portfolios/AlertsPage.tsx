@@ -59,17 +59,17 @@ export function AlertsPage() {
       <header><div className="page-bar"><h1>Alerts &amp; Rules</h1></div></header>
       <div className="pf-filters">
         <span className="pf-message">
-          {check.isPending && <span role="status">Checking the rules…</span>}
+          {check.isPending && <span className="loading" role="status">Checking the rules…</span>}
           {check.isSuccess && <span role="status">{`All rules checked against the latest holdings. ${check.data === 1 ? "1 new alert" : `${check.data} new alerts`}.`}</span>}
           {check.isError && <span className="error-text" role="alert">{`The rules were not checked. ${detailOf(check.error)}`}</span>}
         </span>
         <span className="pf-end wg-actions">
           <button type="button" className="wg-button" onClick={() => setPanel({ kind: "style" })}>Style</button>
-          <button type="button" className="wg-button" disabled={check.isPending} onClick={() => check.mutate()}>Check now</button>
+          <button type="button" className="wg-button" disabled={check.isPending} aria-busy={check.isPending} onClick={() => check.mutate()}>Check now</button>
           <button type="button" className="btn-primary" onClick={() => setPanel({ kind: "new" })}>New rule</button>
         </span>
       </div>
-      {all.loading && <p className="muted" role="status">Loading the alerts…</p>}
+      {all.loading && <p className="muted loading" role="status">Loading the alerts…</p>}
       {all.failed && (
         <>
           <p className="error-text" role="alert">The alerts could not be loaded.</p>

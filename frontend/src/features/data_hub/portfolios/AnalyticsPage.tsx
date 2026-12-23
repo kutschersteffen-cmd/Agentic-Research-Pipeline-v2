@@ -37,6 +37,7 @@ import { ownContentOf } from "./viewWidgets";
 import { VIEWS } from "./views";
 import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
 import type { OpenRow, PortfolioWidget, Side } from "./widgets";
+import { WorkButton } from "../../../components/WorkButton";
 
 type View = (typeof VIEWS)[number]["id"];
 
@@ -70,6 +71,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   const portfolio = useMemo(() => inScopes(query.data, scope3), [query.data, scope3]);
   // While another second portfolio loads, the former one stays, dimmed, so that nothing moves.
   const second = useQuery({ ...positionsQuery(compare ?? ""), enabled: compare !== null, placeholderData: keepPreviousData });
+  const comparing = second.isFetching && second.isPlaceholderData;
   const compared = useMemo(() => (compare !== null && second.data?.positions.length ? inScopes(second.data, scope3) : undefined), [compare, second.data, scope3]);
   const sides = useMemo<Side[]>(() => [portfolio, compared].flatMap((p) => p ?? []), [portfolio, compared]);
 
@@ -122,16 +124,16 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   const noAccess = lacksHoldingsAccess(query.error);
   const simulatedNote = simulated(portfolio, compared) && <p className="wg-note">ESG and climate values are simulated.</p>;
   return (
-    <div className={compared && second.isPlaceholderData ? "page wb-page pf-page pf-stale" : "page wb-page pf-page"} aria-busy={second.isFetching && second.isPlaceholderData} style={paletteStyle(style.palette)}>
+    <div className={compared && second.isPlaceholderData ? "page wb-page pf-page pf-stale" : "page wb-page pf-page"} aria-busy={comparing} style={paletteStyle(style.palette)}>
       <header><div className="page-bar"><h1>Portfolio Analytics</h1></div></header>
       {noAccess
         ? <p className="error-text" role="alert">{NO_HOLDINGS_ACCESS}</p>
-        : <AnalyticsHead shown={shown} portfolio={portfolio} compared={compared} onPanel={(kind) => setPanel({ kind })} />}
+        : <AnalyticsHead shown={shown} portfolio={portfolio} compared={compared} comparing={comparing} onPanel={(kind) => setPanel({ kind })} />}
       {query.isPending && <LoadingFigures />}
       {query.isError && !noAccess && (
         <>
           <p className="error-text" role="alert">The figures could not be loaded.</p>
-          <button type="button" onClick={() => void query.refetch()}>Try again</button>
+          <WorkButton onClick={() => query.refetch()}>Try again</WorkButton>
         </>
       )}
       {portfolio?.positions.length === 0 && (
@@ -249,7 +251,7 @@ function ViewTabs({ shown }: { shown: Shown }) {
 function NoComparison({ id, alone, failed, loading, onRetry }: { id: string; alone: string; failed: boolean; loading: boolean; onRetry: () => void }) {
   const names = useQuery(portfoliosQuery).data ?? [];
   const name = id === ALL ? "All portfolios" : names.find((p) => p.portfolio_id === id)?.name ?? id;
-  if (loading) return <p className="muted" role="status">{`Loading ${name}…`}</p>;
+  if (loading) return <p className="muted loading" role="status">{`Loading ${name}…`}</p>;
   if (!failed) return <p className="muted" role="status">{`${name} has no holdings yet, so there is nothing to compare. Load its holdings or pick another portfolio.`}</p>;
   return (
     <>

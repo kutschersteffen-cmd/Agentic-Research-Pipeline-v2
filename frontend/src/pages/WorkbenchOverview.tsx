@@ -124,7 +124,7 @@ function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: 
   query: string; selectedKey: string | null; onPick: (r: InventoryRow) => void;
 }) {
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (isPending) return <p className="muted" role="status">Loading…</p>;
+  if (isPending) return <p className="muted loading" role="status">Loading…</p>;
   const q = query.trim().toLowerCase();
   const visible = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q) || r.status.toLowerCase().includes(q)) : rows;
   if (visible.length === 0) return <p className="muted">{q ? "Nothing matches." : "Nothing here yet."}</p>;
@@ -203,7 +203,7 @@ function RunsNow({ running, failed, onResumed }: ReturnType<typeof workspaceActi
             <tr key={r.run_id}>
               <td><a href={`#/history/${encodeURIComponent(r.run_id)}`}>{runTypeLabel(r.run_type)}</a></td>
               <td className="wbo-failed">Failed · {dayMonth(r.created_at)}</td>
-              <td>{canResumeRun(r.run_type, r.status) && <button type="button" className="secondary" disabled={busyId !== null} onClick={() => void resume(r.run_id, onResumed)}>Resume</button>}</td>
+              <td>{canResumeRun(r.run_type, r.status) && <button type="button" className="secondary" disabled={busyId !== null} aria-busy={busyId !== null} onClick={() => void resume(r.run_id, onResumed)}>Resume</button>}</td>
             </tr>
           ))}
         </tbody>

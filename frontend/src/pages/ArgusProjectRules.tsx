@@ -122,7 +122,7 @@ function ReadinessSection({ project, review, disabled, onChange }: { project: Pr
           </select>
         </label>
       )}
-      {ready.isPending && <p className="muted" role="status">Loading…</p>}
+      {ready.isPending && <p className="muted loading" role="status">Loading…</p>}
       {ready.isError && <p className="error-text" role="alert">The readiness could not be loaded: {errorDetail(ready.error)}</p>}
       {ready.data && !all.some((f) => f.decided > 0) && <p className="scr-empty">No decided values yet</p>}
       {ready.data && all.some((f) => f.decided > 0) && (
@@ -209,7 +209,7 @@ function CopySchema({ project, disabled }: { project: Project; disabled: boolean
       <p className="muted">The project gets its own copy of a released schema. Its rules change only this project.</p>
       <div className="aprj-copy">
         <ReleasedSelect pick={pick} onPick={setPick} disabled={disabled} />
-        <button type="button" className="primary-button" disabled={disabled || !chosen || copy.isPending} onClick={() => chosen && copy.mutate(chosen)}>Copy schema</button>
+        <button type="button" className="primary-button" disabled={disabled || !chosen || copy.isPending} aria-busy={copy.isPending} onClick={() => chosen && copy.mutate(chosen)}>Copy schema</button>
       </div>
       {copy.isError && <p className="error-text" role="alert">{errorDetail(copy.error)}</p>}
       {disabled && <p className="muted">Only analysts can change a project.</p>}
@@ -237,7 +237,7 @@ function AddonRules({ project, addon, disabled }: { project: Project; addon: Add
     <section aria-labelledby={`aprj-addon-${addon.addon_id}`} className="aprj-addon">
       <h3 id={`aprj-addon-${addon.addon_id}`} className="aprj-sub">{addon.label}</h3>
       {stored.isError && <p className="error-text" role="alert">The add-on's schema could not be loaded: {stored.error.message}.</p>}
-      {!draft && !stored.isError && <p className="muted" role="status">Loading…</p>}
+      {!draft && !stored.isError && <p className="muted loading" role="status">Loading…</p>}
       {draft && (
         <>
           <p>{draft.name} <span className="mono aprj-version">Rules version {ref.version}</span></p>
@@ -245,8 +245,8 @@ function AddonRules({ project, addon, disabled }: { project: Project; addon: Add
         </>
       )}
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={disabled || !dirty || save.isPending} onClick={() => save.mutate()}>Save {addon.label} rules</button>
-        <button type="button" className="btn-ghost" disabled={disabled || remove.isPending} onClick={() => remove.mutate()}>Remove {addon.label}</button>
+        <button type="button" className="primary-button" disabled={disabled || !dirty || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save {addon.label} rules</button>
+        <button type="button" className="btn-ghost" disabled={disabled || remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate()}>Remove {addon.label}</button>
         {saved && !dirty && <span className="muted" role="status">Saved.</span>}
         {(save.isError || remove.isError) && <span className="error-text" role="alert">{errorDetail((save.error ?? remove.error)!)}</span>}
       </div>
@@ -283,7 +283,7 @@ function AddonsSection({ project, disabled }: { project: Project; disabled: bool
             Label
             <input type="text" maxLength={60} value={label} disabled={disabled} onChange={(e) => setLabel(e.target.value)} />
           </label>
-          <button type="button" className="primary-button" disabled={disabled || !chosen || !label.trim() || add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
+          <button type="button" className="primary-button" disabled={disabled || !chosen || !label.trim() || add.isPending} aria-busy={add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
           <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
         </div>
       ) : (
@@ -329,7 +329,7 @@ function OwnRules({ project, schemaRef: ref, disabled }: { project: Project; sch
   const touch = () => setSaved(false);
 
   if (stored.isError) return <p className="error-text" role="alert">The project's schema could not be loaded: {stored.error.message}.</p>;
-  if (!draft) return <p className="muted" role="status">Loading…</p>;
+  if (!draft) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <>
       <section aria-labelledby="aprj-own">
@@ -341,7 +341,7 @@ function OwnRules({ project, schemaRef: ref, disabled }: { project: Project; sch
       <ReviewSection fields={draft.fields} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
       <ReadinessSection project={project} review={review} disabled={disabled} onChange={(r) => { touch(); setReview(r); }} />
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={disabled || !(rulesDirty || reviewDirty) || save.isPending} onClick={() => save.mutate()}>Save rules</button>
+        <button type="button" className="primary-button" disabled={disabled || !(rulesDirty || reviewDirty) || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save rules</button>
         {saved && !rulesDirty && !reviewDirty && <span className="muted" role="status">Saved.</span>}
         {disabled && <span className="muted">Only analysts can change a project.</span>}
         {save.isError && <span className="error-text" role="alert">{errorDetail(save.error)}</span>}
