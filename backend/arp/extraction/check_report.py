@@ -21,7 +21,8 @@ def _cited(row: dict) -> bool:
 
 
 def _broken(row: dict) -> bool:
-    return any(c.get("outcome") == "fail" for c in row.get("checks", []))
+    # a formula rule that could not be checked may be stored as failed, with its reason, so that a person looks
+    return any(c.get("outcome") == "fail" and not c.get("reason") for c in row.get("checks", []))
 
 
 def _uncertain(row: dict) -> bool:

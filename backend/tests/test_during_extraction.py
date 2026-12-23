@@ -16,7 +16,7 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, CompanyRef, DocType, SourceDocument
 from arp.schemas.datapoints import CheckConfig, CheckOutcome, DataPointSchema, FieldDataType, RouteKind
-from arp.schemas.rules import ComputedFrom, RequiresRule
+from arp.schemas.rules import ComputedFrom, FormulaRule, RequiresRule
 from tests.postgres_helpers import pg_dsn  # noqa: F401  (the pg fixture of the pipeline tests)
 from tests.test_computed_fields import _field, _row, _schema, _settings
 from tests.test_extraction_pipeline import _FixedDocSource
@@ -160,6 +160,17 @@ async def test_ac64_two_broken_rules_are_one_question(tmp_path, monkeypatch):
     rows, reads, _ = await _extract(tmp_path, monkeypatch, [_a(), b], {
         "A": [[_row("A", 3.9, P24)]], "B": [[_row("B", 4.2, P24)], [_row("B", 2.4, P24)]]})
     assert reads.counts()["B"] == 2 and rows["B"][0].second_reading.rules == ["le_of:A", "range"]
+
+
+@pytest.mark.parametrize("total, if_missing, readings, outcome", [
+    (3.9, "not_checked", 2, CheckOutcome.FAIL), (None, "not_checked", 1, CheckOutcome.NOT_APPLICABLE), (None, "review", 1, CheckOutcome.FAIL)])
+async def test_only_a_broken_formula_asks_again(tmp_path, monkeypatch, total, if_missing, readings, outcome):  # spec rule-formulas, AC-41
+    test = {"left": {"field": "B"}, "op": "<=", "right": {"field": "A"}}
+    b = _b(during=["rule:r1"], check_config=CheckConfig(), rules=[FormulaRule(rule_id="r1", kind="formula", test=test, if_missing=if_missing)])
+    row = _row("B", 4.2, P24)
+    rows, reads, _ = await _extract(tmp_path, monkeypatch, [_a(), b], {"A": [[_row("A", total, P24 if total else None)]], "B": [[row], [row]]})
+    assert reads.counts() == {"A": 1, "B": readings}
+    assert _outcomes(rows["B"][0], "rule.r1") == [outcome]
 
 
 async def test_a_reading_that_breaks_another_rule_is_not_kept(tmp_path, monkeypatch):

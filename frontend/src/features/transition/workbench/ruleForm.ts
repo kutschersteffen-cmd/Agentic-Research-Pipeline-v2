@@ -1,4 +1,4 @@
-import { NUMERIC, ruleIdOf, schemaRules, unitOf, type SchemaRule } from "../../../lib/fieldRules";
+import { NUMERIC, ruleIdOf, schemaRules, typedRule, unitOf, type SchemaRule } from "../../../lib/fieldRules";
 import { fractionToPercent, percentToFraction } from "../../../lib/monitoringLabels";
 import type { FieldDefinition, FieldRule, RuleSuggestion } from "../../../types";
 
@@ -43,8 +43,6 @@ export function formOfRule(rule: SchemaRule, fields: FieldDefinition[]): RuleFor
 
 /** The form `Edit rule` starts with. A rule without a form only has its `during`. */
 export const formToChange = (rule: SchemaRule, fields: FieldDefinition[]): RuleForm => formOfRule(rule, fields) ?? { ...newRuleForm("compare"), during: rule.during };
-
-const typedRule = (field: FieldDefinition, key: string) => field.rules?.find((r) => key === `rule:${r.rule_id}`);
 
 // --- which fields can be chosen ----------------------------------------------------------------------------------
 

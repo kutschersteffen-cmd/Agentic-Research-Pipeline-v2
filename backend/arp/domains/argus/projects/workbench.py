@@ -224,7 +224,7 @@ async def start_dry_run(project_id: str, req: DryRunRequest, by: str, settings: 
         raise Invalid(str(exc)) from exc
     check_review_fields(project, candidate_review)
     ref_b = _draft(registry, project, variant.rules, by) if variant.rules else project.schema_ref
-    companies = company_refs(ids, settings.postgres_dsn, settings.documents_dir)
+    companies = company_refs(ids, settings)
     wid = new_id("wb")
     plan = {"A": (project.schema_ref, project.settings, project.review), "B": (ref_b, candidate_settings, candidate_review)}
     # With `require_ready` a dry run routes as a real run would: the fields that are not ready now go to review in both variants.

@@ -21,7 +21,7 @@ KNOWN_BROKEN: dict[str, str] = {}
 
 # The production files this model checks (from backend/) and the commit they were last read against.
 COVERS = ("arp/domains/stewardiq/contact_log.py",)
-SYNC = "236120fa"
+SYNC = "14f97634"
 
 KINDS = ["call", "meeting", "letter", "email", "shareholder_meeting"]
 

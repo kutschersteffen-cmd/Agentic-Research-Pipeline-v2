@@ -159,11 +159,10 @@ def test_a_meeting_without_research_can_be_loaded(db, with_cik):  # AC-73
 
     with db.begin() as conn:
         name = conn.scalar(text("SELECT name FROM companies WHERE id = :c"), {"c": CU1})
-        items_of_m1 = conn.scalar(text("SELECT count(*) FROM vote_items WHERE meeting_id = 'M1'"))
         conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001', company_uuid = :c WHERE meeting_id = 'M1'"), {"c": CU1})
-        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date, company_uuid) SELECT 'A-OWN', 'vds', isin, meeting_date, company_uuid FROM vote_meetings WHERE meeting_id = 'M1'"))
-        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, description) VALUES ('A-OWN-1', 'vds', 'A-OWN', 'x')"))
-    assert loadable() == loadable(f" {name[1:4].upper()} ") == [("M1", items_of_m1)]  # once, and not our own copy
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date, company_uuid) SELECT 'Z-OWN', 'vds', isin, meeting_date, company_uuid FROM vote_meetings WHERE meeting_id = 'M1'"))
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, description) VALUES ('Z-OWN-1', 'vds', 'Z-OWN', 'x')"))
+    assert loadable() == loadable(f" {name[1:4].upper()} ") == [("Z-OWN", 1)]  # once: our own copy, which gets the research
     assert loadable("%") == []
     seed_facts()
     assert loadable() == []

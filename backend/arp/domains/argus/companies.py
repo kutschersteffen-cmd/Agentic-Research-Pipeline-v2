@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from arp.argus.flows import safe_key
 from arp.config import get_settings
-from arp.db.companies import universe_keys
+from arp.db.companies import run_company, universe_keys
 from arp.db.company_merge import not_merged_away
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.origin_facts import activity_codes
@@ -87,9 +87,4 @@ def register_refs(session: Session, ids: list[UUID]) -> list[CompanyRef]:
     known = [k for k in ids if k in by_id]
     filed = universe_keys(session, known)
     activities = activity_codes(known, min_pct=get_settings().sector_activity_min_pct, session=session)
-    return [
-        CompanyRef(
-            company_id=safe_key(filed[k]), entity_id=k, name=by_id[k].name, country=by_id[k].country,
-            sector=by_id[k].sector, isic_code=by_id[k].isic_code, activity_codes=activities.get(k, []),
-            fiscal_year_end=by_id[k].fiscal_year_end, regimes=list(by_id[k].regimes or []))
-        for k in known]
+    return [run_company(by_id[k], safe_key(filed[k]), activities.get(k, [])) for k in known]
