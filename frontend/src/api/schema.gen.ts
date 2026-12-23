@@ -2690,6 +2690,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Changes
+         * @description The recorded changes, newest first; `before` is the `at` of the last one shown.
+         */
+        get: operations["list_changes_api_data_hub_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/changes/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Change
+         * @description Puts back every row the change wrote, or none and says which later changes are in the way.
+         */
+        post: operations["undo_change_api_data_hub_changes__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/companies/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Companies
+         * @description Moves everything of `drop` to `keep`. Can be undone.
+         */
+        post: operations["merge_companies_api_data_hub_companies_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/companies/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Merge
+         * @description What a merge would move. Changes nothing.
+         */
+        get: operations["preview_merge_api_data_hub_companies_merge_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/data-hub/datasets": {
         parameters: {
             query?: never;
@@ -2882,6 +2962,241 @@ export interface paths {
          * @description Takes a load out of the new state.
          */
         post: operations["undo_load_api_data_hub_loads__load_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Master Companies
+         * @description By name; `q` finds names, ISIN, LEI, CIK and ticker, also ended ones.
+         */
+        get: operations["list_master_companies_api_data_hub_master_companies_get"];
+        put?: never;
+        /**
+         * Create Company
+         * @description A company with at least one identifier; with `security_id` that security is matched to it, as a change of its own.
+         */
+        post: operations["create_company_api_data_hub_master_companies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Master Companies */
+        get: operations["export_master_companies_api_data_hub_master_companies_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Master Company
+         * @description Master data, identifiers with their validity and, for readers of holdings, where it is held.
+         */
+        get: operations["get_master_company_api_data_hub_master_companies__company_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Company Changes */
+        get: operations["list_company_changes_api_data_hub_master_companies__company_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/identifiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Identifier */
+        post: operations["add_identifier_api_data_hub_master_companies__company_id__identifiers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/companies/{company_id}/identifiers/{identifier_id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Identifier
+         * @description A typing error is replaced; a value that changed ends on its day and the new one starts there.
+         */
+        post: operations["correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/keep-apart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep Companies Apart
+         * @description These are different companies: they get names that say so and are not asked about again.
+         */
+        post: operations["keep_companies_apart_api_data_hub_master_keep_apart_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match Security
+         * @description The security belongs to the company, in every holding stored and in every later file.
+         */
+        post: operations["match_security_api_data_hub_master_match_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/set-aside": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Securities Aside
+         * @description These securities need no company, also in later files.
+         */
+        post: operations["set_securities_aside_api_data_hub_master_set_aside_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/twice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Companies Twice
+         * @description Groups of companies of one name, with what ARP advises.
+         */
+        get: operations["list_companies_twice_api_data_hub_master_twice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/twice/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Follow Advice
+         * @description Merges or keeps apart every group as ARP advises, each as changes of its own.
+         */
+        post: operations["follow_advice_api_data_hub_master_twice_follow_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/master/unmatched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Unmatched
+         * @description Held securities without a company, with ARP's suggestion, and what is set aside.
+         */
+        get: operations["list_unmatched_api_data_hub_master_unmatched_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15396,6 +15711,19 @@ export interface components {
             /** Value State */
             value_state: string;
         };
+        /** AsideSecurity */
+        AsideSecurity: {
+            /** Asset Class */
+            asset_class: string;
+            /** Held In */
+            held_in: components["schemas"]["Holder"][];
+            /** Isin */
+            isin: string | null;
+            /** Name */
+            name: string;
+            /** Security Id */
+            security_id: string;
+        };
         /**
          * AskAnswer
          * @description The ask's answer plus the chart of its figures (spec stewardiq-portfolio-monitor-design D10).
@@ -17309,6 +17637,13 @@ export interface components {
              */
             anonymous: boolean;
         };
+        /** CashLines */
+        CashLines: {
+            /** Currencies */
+            currencies: string[];
+            /** Lines */
+            lines: number;
+        };
         /** CatalogCandidate */
         CatalogCandidate: {
             /** Candidate Id */
@@ -18000,6 +18335,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** CompanyChanges */
+        CompanyChanges: {
+            /** Changes */
+            changes: components["schemas"]["DataChangeOut"][];
         };
         /** CompanyClassificationSummary */
         CompanyClassificationSummary: {
@@ -19088,6 +19428,36 @@ export interface components {
             title: string;
             /** Widgets */
             widgets: number;
+        };
+        /** DataChangeOut */
+        DataChangeOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By Name */
+            by_name: string;
+            /** Can Undo */
+            can_undo: boolean;
+            /**
+             * Change Id
+             * Format: uuid
+             */
+            change_id: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Undone At */
+            undone_at: string | null;
+            /** Undone By Name */
+            undone_by_name: string | null;
         };
         /** DataHubState */
         DataHubState: {
@@ -22451,6 +22821,15 @@ export interface components {
             /** Addon Id */
             addon_id?: string | null;
         };
+        /** Followed */
+        Followed: {
+            /** Failed */
+            failed: components["schemas"]["NotApplied"][];
+            /** Kept Apart */
+            kept_apart: number;
+            /** Merged */
+            merged: number;
+        };
         /** ForkDraftRequest */
         ForkDraftRequest: {
             /** Expected Version */
@@ -23118,6 +23497,15 @@ export interface components {
             /** Skipped */
             skipped: string[];
         };
+        /** HeldAs */
+        HeldAs: {
+            /** Portfolio */
+            portfolio: string;
+            /** Security */
+            security: string;
+            /** Value Eur */
+            value_eur: number | null;
+        };
         /** HeldBond */
         HeldBond: {
             /**
@@ -23367,6 +23755,13 @@ export interface components {
             page: number;
             /** Text */
             text: string;
+        };
+        /** Holder */
+        Holder: {
+            /** Portfolio */
+            portfolio: string;
+            /** Value Eur */
+            value_eur: number | null;
         };
         /**
          * HolderConfig
@@ -23709,6 +24104,18 @@ export interface components {
         Identifier: {
             /** Scheme */
             scheme: string;
+            /** Value */
+            value: string;
+        };
+        /** IdentifierCorrection */
+        IdentifierCorrection: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "typo" | "changed";
+            /** On */
+            on?: string | null;
             /** Value */
             value: string;
         };
@@ -24059,6 +24466,18 @@ export interface components {
             field_id: string;
             /** Keep */
             keep: boolean;
+        };
+        /** KeepApartIn */
+        KeepApartIn: {
+            /** Company Ids */
+            company_ids: string[];
+            /**
+             * Names
+             * @default {}
+             */
+            names: {
+                [key: string]: string;
+            };
         };
         /** KindCount */
         KindCount: {
@@ -24647,6 +25066,11 @@ export interface components {
             /** Why */
             why: string;
         };
+        /** ListedTwice */
+        ListedTwice: {
+            /** Groups */
+            groups: components["schemas"]["TwinGroup"][];
+        };
         /** LoadCheck */
         LoadCheck: {
             /** Columns */
@@ -24885,6 +25309,94 @@ export interface components {
             new: number;
             /** Rows */
             rows: components["schemas"]["MasterChange"][];
+        };
+        /** MasterCompany */
+        MasterCompany: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Country */
+            country: string | null;
+            /** Held In */
+            held_in: components["schemas"]["HeldAs"][] | null;
+            /** Identifiers */
+            identifiers: components["schemas"]["MasterIdentifier"][];
+            /** Name */
+            name: string;
+            /** Restricted */
+            restricted: boolean;
+            /** Sector */
+            sector: string | null;
+        };
+        /** MasterIdentifier */
+        MasterIdentifier: {
+            /** Identifier Id */
+            identifier_id: number;
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "ISIN" | "LEI" | "CIK" | "TICKER";
+            /**
+             * Valid From
+             * Format: date
+             */
+            valid_from: string;
+            /** Valid To */
+            valid_to: string | null;
+            /** Value */
+            value: string;
+        };
+        /** MasterPage */
+        MasterPage: {
+            /** Countries */
+            countries: string[];
+            /** Rows */
+            rows: components["schemas"]["MasterRow"][];
+            /** Sectors */
+            sectors: string[];
+            /** Total */
+            total: number;
+        };
+        /** MasterRow */
+        MasterRow: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Country */
+            country: string | null;
+            /** Identifiers */
+            identifiers: components["schemas"]["MasterIdentifier"][];
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
+        };
+        /** MatchIn */
+        MatchIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Security Id */
+            security_id: string;
+        };
+        /** MatchSuggestion */
+        MatchSuggestion: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Reasons */
+            reasons: string[];
         };
         /**
          * MatchVerdict
@@ -25143,6 +25655,31 @@ export interface components {
          * @enum {string}
          */
         MentionSourceType: "edgar_fts" | "gdelt" | "regulatory_rss";
+        /** MergeIn */
+        MergeIn: {
+            /**
+             * Drop
+             * Format: uuid
+             */
+            drop: string;
+            /**
+             * Keep
+             * Format: uuid
+             */
+            keep: string;
+        };
+        /** MergeMove */
+        MergeMove: {
+            /** Rows */
+            rows: number;
+            /** What */
+            what: string;
+        };
+        /** MergePreview */
+        MergePreview: {
+            /** Moves */
+            moves: components["schemas"]["MergeMove"][];
+        };
         /** MergeRequest */
         MergeRequest: {
             /**
@@ -25388,6 +25925,24 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** NewCompany */
+        NewCompany: {
+            /** Country */
+            country?: string | null;
+            /**
+             * Even So
+             * @default false
+             */
+            even_so: boolean;
+            /** Identifiers */
+            identifiers: components["schemas"]["NewIdentifier"][];
+            /** Name */
+            name: string;
+            /** Sector */
+            sector?: string | null;
+            /** Security Id */
+            security_id?: string | null;
+        };
         /** NewCriterion */
         NewCriterion: {
             /**
@@ -25409,6 +25964,16 @@ export interface components {
              * @default
              */
             sector: string;
+        };
+        /** NewIdentifier */
+        NewIdentifier: {
+            /**
+             * Scheme
+             * @enum {string}
+             */
+            scheme: "ISIN" | "LEI" | "CIK" | "TICKER";
+            /** Value */
+            value: string;
         };
         /** NewIndicator */
         NewIndicator: {
@@ -25582,6 +26147,13 @@ export interface components {
             translations: {
                 [key: string]: string;
             };
+        };
+        /** NotApplied */
+        NotApplied: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * NotableVote
@@ -31956,6 +32528,11 @@ export interface components {
             /** Years */
             years: number;
         };
+        /** SetAsideIn */
+        SetAsideIn: {
+            /** Security Ids */
+            security_ids: string[];
+        };
         /** SetObjective */
         SetObjective: {
             /** Engagement Id */
@@ -33933,6 +34510,14 @@ export interface components {
          * @enum {string}
          */
         Tier: "primary" | "secondary" | "news";
+        /** ToMatch */
+        ToMatch: {
+            cash: components["schemas"]["CashLines"];
+            /** Rows */
+            rows: components["schemas"]["UnmatchedSecurity"][];
+            /** Set Aside */
+            set_aside: components["schemas"]["AsideSecurity"][];
+        };
         /**
          * Tone
          * @enum {string}
@@ -34632,6 +35217,42 @@ export interface components {
             /** Workspace */
             workspace: string;
         };
+        /** TwinEntry */
+        TwinEntry: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Country */
+            country: string | null;
+            /** Engagements */
+            engagements: number;
+            /** Held In */
+            held_in: components["schemas"]["Holder"][];
+            /** Identifiers */
+            identifiers: components["schemas"]["MasterIdentifier"][];
+            /** Name */
+            name: string;
+            /** Name Apart */
+            name_apart: string;
+            /** Sector */
+            sector: string | null;
+            /** Votes */
+            votes: number;
+        };
+        /** TwinGroup */
+        TwinGroup: {
+            /**
+             * Advice
+             * @enum {string}
+             */
+            advice: "Merge" | "Keep apart";
+            /** Entries */
+            entries: components["schemas"]["TwinEntry"][];
+            /** Name */
+            name: string;
+        };
         /** UncoveredSector */
         UncoveredSector: {
             /** Nace2 Codes */
@@ -34679,6 +35300,20 @@ export interface components {
             lei: string | null;
             /** Name */
             name: string | null;
+        };
+        /** UnmatchedSecurity */
+        UnmatchedSecurity: {
+            /** Asset Class */
+            asset_class: string;
+            /** Held In */
+            held_in: components["schemas"]["Holder"][];
+            /** Isin */
+            isin: string | null;
+            /** Name */
+            name: string;
+            /** Security Id */
+            security_id: string;
+            suggestion: components["schemas"]["MatchSuggestion"] | null;
         };
         /** UnreadSource */
         UnreadSource: {
@@ -41584,6 +42219,135 @@ export interface operations {
             };
         };
     };
+    list_changes_api_data_hub_changes_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_change_api_data_hub_changes__change_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_companies_api_data_hub_companies_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_merge_api_data_hub_companies_merge_preview_get: {
+        parameters: {
+            query: {
+                keep: string;
+                drop: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_received_datasets_api_data_hub_datasets_get: {
         parameters: {
             query?: never;
@@ -41923,6 +42687,397 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_master_companies_api_data_hub_master_companies_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                q?: string;
+                sector?: string | null;
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_company_api_data_hub_master_companies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompany"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_master_companies_api_data_hub_master_companies_csv_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                sector?: string | null;
+                country?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_master_company_api_data_hub_master_companies__company_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterCompany"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_company_changes_api_data_hub_master_companies__company_id__changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyChanges"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_identifier_api_data_hub_master_companies__company_id__identifiers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewIdentifier"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_identifier_api_data_hub_master_companies__company_id__identifiers__identifier_id__correct_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_id: string;
+                identifier_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentifierCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_companies_apart_api_data_hub_master_keep_apart_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepApartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_security_api_data_hub_master_match_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_securities_aside_api_data_hub_master_set_aside_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAsideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_companies_twice_api_data_hub_master_twice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListedTwice"];
+                };
+            };
+        };
+    };
+    follow_advice_api_data_hub_master_twice_follow_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Followed"];
+                };
+            };
+        };
+    };
+    list_unmatched_api_data_hub_master_unmatched_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToMatch"];
                 };
             };
         };

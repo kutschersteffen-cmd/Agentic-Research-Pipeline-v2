@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from itertools import combinations
 from uuid import UUID
 
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, exists, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -82,6 +82,21 @@ def link_security(session: Session, security_id: str, company_id: UUID) -> None:
     session.execute(update(HoldingModel).where(HoldingModel.security_id == security_id).values(company_id=company_id))
 
 
+def is_linked(session: Session, security_id: str, company_id: UUID) -> bool:
+    """Whether a stored row still names the company for this security."""
+    s, h = SecurityModel, HoldingModel
+    return bool(session.scalar(select(
+        exists().where(s.security_id == security_id, s.company_uuid == company_id) | exists().where(h.security_id == security_id, h.company_id == company_id))))
+
+
+def unlink_security(session: Session, security_id: str, company_id: UUID) -> None:
+    """Takes `company_id` off the security, its resolution and its holdings rows. Rows that name another company stay."""
+    s, r, h = SecurityModel, SecurityResolutionModel, HoldingModel
+    session.execute(update(s).where(s.security_id == security_id, s.company_uuid == company_id).values(company_uuid=None, company_id=None))
+    session.execute(delete(r).where(r.security_id == security_id, r.company_uuid == company_id))
+    session.execute(update(h).where(h.security_id == security_id, h.company_id == company_id).values(company_id=None))
+
+
 def text_key(session: Session, company_id: UUID) -> str:
     """The company's id in `legacy_companies`, its oldest one; a company without a row there gets one under its registry id."""
     known = session.scalar(text("""
@@ -113,4 +128,3 @@ def kept_apart(session: Session) -> set[Pair]:
 def _documents(session: Session, namespace: str) -> JsonDocumentRepo:
     session.flush()
     return JsonDocumentRepo(session.connection(), namespace)
-

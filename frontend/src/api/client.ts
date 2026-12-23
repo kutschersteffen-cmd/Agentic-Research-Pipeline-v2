@@ -66,7 +66,6 @@ import type {
   OutputKind,
   FeedRow,
   SecurityMasterStatus,
-  UnmatchedSecurity,
   AlertRule,
   CompanyRef,
   DataPointSchema,
@@ -503,7 +502,6 @@ export const api = {
     request<{ status: "written" | "unchanged"; rows: number }>(`/api/feeds/esg/pull${buildQuery({ provider })}`, { method: "POST" }),
   listFeeds: () => request<{ feeds: FeedRow[] }>("/api/feeds"),
   securityMasterStatus: () => request<SecurityMasterStatus>("/api/security-master"),
-  unmatchedSecurities: () => request<{ rows: UnmatchedSecurity[] }>("/api/security-master/unmatched"),
   uploadSecurityMaster: (file: File) => {
     const form = new FormData();
     form.append("file", file);

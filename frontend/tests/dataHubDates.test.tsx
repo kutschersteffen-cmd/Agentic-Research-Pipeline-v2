@@ -1,4 +1,5 @@
 // Dates, arrows and links on the Data Hub pages and in the engagement panel read as on every other page: "1 Dec 2026", "Fix →".
+import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -7,12 +8,19 @@ import { EngagementIssuePanel } from "../src/components/EngagementIssuePanel";
 import { DataLibrary } from "../src/pages/DataLibrary";
 import { Feeds } from "../src/pages/Feeds";
 import { Issues } from "../src/pages/Issues";
-import { SecurityMaster } from "../src/pages/SecurityMaster";
+import { LoadMasterPanel } from "../src/features/data_hub/master/LoadMasterPanel";
 import { LoadHoldingsPage } from "../src/features/data_hub/portfolios/LoadHoldingsPage";
+import { PanelSelectionContext, type PanelSelection } from "../src/lib/contextPanel";
 import { createQueryClient } from "../src/lib/queryClient";
 
 const AT = "2026-12-01T12:00:00Z";
 const stub = (method: keyof typeof api, value: unknown) => vi.spyOn(api, method as never).mockResolvedValue(value as never);
+
+/** Shows what a page puts into the right panel. */
+function InPanel({ children }: { children: ReactNode }) {
+  const [panel, setPanel] = useState<PanelSelection | null>(null);
+  return <PanelSelectionContext.Provider value={setPanel}>{children}{panel?.panes?.[0].content}</PanelSelectionContext.Provider>;
+}
 
 afterEach(() => {
   cleanup();
@@ -52,8 +60,7 @@ describe("dates and links on the Data Hub pages", () => {
 
   it("Security Master: the last load", async () => {
     stub("securityMasterStatus", { issuers: 2, identifiers: { isin: 2 }, last_load: { at: AT, status: "ok", detail: "2 issuers" } });
-    stub("unmatchedSecurities", { rows: [] });
-    render(<SecurityMaster />);
+    render(<QueryClientProvider client={createQueryClient()}><InPanel><LoadMasterPanel onClose={() => undefined} /></InPanel></QueryClientProvider>);
     expect((await screen.findByText(/^Last load/)).textContent).toMatch(/^Last load 1 Dec 2026, \d\d:\d\d: loaded, 2 issuers$/);
   });
 

@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { findingText } from "../src/lib/findings.ts";
-import { unmatchedEmptyText } from "../src/lib/holdings.ts";
 import { WORKSPACES } from "../src/lib/processes.ts";
 import { processState, stepActivity, stepState, stepStatusLine, type Activity } from "../src/lib/workspaceCard.ts";
 
@@ -14,11 +13,6 @@ const ALERTS = step("Monthly monitoring", "Alerts");
 const load = (feed: string, status: string, at: string) => ({ feed, last_load: { status, at } });
 const line = (s: typeof MASTER, activity?: Activity | null) =>
   stepStatusLine(stepState(s, [], null, activity), 0, 0, stepActivity(s, activity)?.at ?? null, "en-GB").text;
-
-test("12a: Security Master's empty row says nothing was loaded when there is no master", () => {
-  assert.equal(unmatchedEmptyText(0), "No holdings have been loaded yet.");
-  assert.equal(unmatchedEmptyText(3), "Every held security is matched.");
-});
 
 test("12b: without activity the four steps are idle, as before", () => {  // AC-145
   for (const s of [MASTER, MAP, INTAKE, ALERTS]) {
