@@ -1,4 +1,4 @@
-// Spec transition-intel-linear, item 1: the head with breadcrumb, and the loading and error states that keep it.
+// Spec transition-intel-linear, item 1: the head with the way back, and the loading and error states that keep it.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
