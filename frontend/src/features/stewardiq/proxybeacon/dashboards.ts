@@ -3,7 +3,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { CHARTS } from "../../../components/charts/charts";
 import { chartPng, type Measure } from "./voteCharts";
-import { GROUP_LABELS, query, type Filters, type Group, type StatsRow } from "./votingStats";
+import { ALL_SOURCES, GROUP_LABELS, query, type Filters, type Group, type StatsRow } from "./votingStats";
 
 export type Widget = S["Widget"];
 export type Dashboard = S["Dashboard"];
@@ -34,7 +34,7 @@ export function widgetRows(w: Widget) {
     country: filters.country?.length ? filters.country : undefined,
     region: filters.region?.length ? filters.region : undefined,
     sector: filters.sector?.length ? filters.sector : undefined,
-    source: filters.source?.length ? filters.source : undefined,
+    source: filters.source?.length ? filters.source : [ALL_SOURCES],
     proponent: filters.proponent?.length ? filters.proponent : undefined,
     fund: filters.fund?.length ? filters.fund : undefined,
     legal_entity: filters.legal_entity?.length ? filters.legal_entity : undefined,
@@ -75,7 +75,7 @@ function widgetFilters(f: Filters): WidgetFilters {
   const q = query(f);
   return {
     year: q.year ?? [], company: q.company ?? [], category: q.category ?? [], country: [], region: q.region ?? [], sector: q.sector ?? [],
-    source: q.source ?? [], proponent: [], fund: [], legal_entity: [], against_only: !!q.against_only, q: q.q ?? null,
+    source: f.source ? [f.source] : [], proponent: [], fund: [], legal_entity: [], against_only: !!q.against_only, q: q.q ?? null,
   };
 }
 

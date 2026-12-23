@@ -131,7 +131,7 @@ def build(session: Session, flt: VoteFilter, group: str | None = None) -> tuple[
         sheet.freeze_panes = f"A{header_row + 1}"
     facts = (
         ("Scope", scope), ("Years", f"{years[0]}-{years[-1]}" if len(years) > 1 else str(years[0]) if years else "none"),
-        ("Source", ", ".join(flt.source) or "all"), ("Created", datetime.now(UTC).date().isoformat()),
+        ("Source", ", ".join(flt.source) or ("Own votes" if flt.without_filing else "All")), ("Created", datetime.now(UTC).date().isoformat()),
     )  # fmt: skip
     for key, value in facts:
         summary.append([_bold(summary, [key])[0], _text(value)])

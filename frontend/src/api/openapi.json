@@ -25280,6 +25280,29 @@
     "title": "GroupRequest",
     "type": "object"
    },
+   "Guideline": {
+    "properties": {
+     "expects": {
+      "title": "Expects",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "expects"
+    ],
+    "title": "Guideline",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -27727,6 +27750,36 @@
      }
     },
     "title": "LightScanScheduleConfig",
+    "type": "object"
+   },
+   "LineGuideline": {
+    "properties": {
+     "expects": {
+      "title": "Expects",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "section": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Section"
+     }
+    },
+    "required": [
+     "id",
+     "section",
+     "expects"
+    ],
+    "title": "LineGuideline",
     "type": "object"
    },
    "LinkRule": {
@@ -30865,6 +30918,42 @@
      "theme"
     ],
     "title": "OpenIssueRequest",
+    "type": "object"
+   },
+   "OtherVotes": {
+    "properties": {
+     "earlier": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Earlier",
+      "type": "object"
+     },
+     "own": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own"
+     },
+     "providers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "object"
+     }
+    },
+    "required": [
+     "own",
+     "earlier",
+     "providers"
+    ],
+    "title": "OtherVotes",
     "type": "object"
    },
    "OutcomeCounts": {
@@ -53482,6 +53571,17 @@
       "title": "Against Management",
       "type": "boolean"
      },
+     "area": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Area"
+     },
      "categories": {
       "items": {
        "type": "string"
@@ -53507,6 +53607,28 @@
        }
       ],
       "title": "Description"
+     },
+     "guidelines": {
+      "items": {
+       "$ref": "#/components/schemas/LineGuideline"
+      },
+      "title": "Guidelines",
+      "type": "array"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issue": {
+      "title": "Issue",
+      "type": "string"
      },
      "item_id": {
       "title": "Item Id",
@@ -53550,6 +53672,26 @@
       "title": "Meeting Id",
       "type": "string"
      },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "pillar": {
+      "enum": [
+       "E",
+       "S",
+       "G"
+      ],
+      "title": "Pillar",
+      "type": "string"
+     },
      "proponent": {
       "title": "Proponent",
       "type": "string"
@@ -53569,6 +53711,17 @@
       "title": "Source",
       "type": "string"
      },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     },
      "vote": {
       "anyOf": [
        {
@@ -53585,7 +53738,9 @@
      "meeting_id",
      "meeting_date",
      "company",
+     "isin",
      "country",
+     "meeting_type",
      "item_id",
      "item_number",
      "description",
@@ -53595,7 +53750,12 @@
      "vote",
      "against_management",
      "rationale",
-     "source"
+     "source",
+     "pillar",
+     "topic",
+     "issue",
+     "area",
+     "guidelines"
     ],
     "title": "VoteLine",
     "type": "object"
@@ -53924,6 +54084,13 @@
       "title": "Fact Checks",
       "type": "object"
      },
+     "others": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/OtherVotes"
+      },
+      "title": "Others",
+      "type": "object"
+     },
      "ratings": {
       "additionalProperties": {
        "$ref": "#/components/schemas/VoteRating"
@@ -53934,7 +54101,8 @@
     },
     "required": [
      "ratings",
-     "fact_checks"
+     "fact_checks",
+     "others"
     ],
     "title": "VoteReviews",
     "type": "object"
@@ -83591,6 +83759,7 @@
   },
   "/api/stewardship/voting/votes": {
    "get": {
+    "description": "`desc` is true by default for the date, false for the other columns.",
     "operationId": "get_votes_api_stewardship_voting_votes_get",
     "parameters": [
      {
@@ -83614,6 +83783,39 @@
        "minimum": 0,
        "title": "Offset",
        "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "date",
+       "enum": [
+        "date",
+        "company",
+        "item",
+        "category",
+        "vote"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "desc",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Desc"
       }
      },
      {
@@ -83770,6 +83972,104 @@
         }
        ],
        "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "month",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "maximum": 12,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "title": "Month",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vote",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Vote",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "meeting_type",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Meeting Type",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pillar",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       "title": "Pillar",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "topic",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Topic",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "area",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Area",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "guideline",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Guideline",
+       "type": "array"
       }
      }
     ],
@@ -84170,6 +84470,104 @@
        ],
        "title": "Q"
       }
+     },
+     {
+      "in": "query",
+      "name": "month",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "maximum": 12,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "title": "Month",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vote",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Vote",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "meeting_type",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Meeting Type",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pillar",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       "title": "Pillar",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "topic",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Topic",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "area",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Area",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "guideline",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Guideline",
+       "type": "array"
+      }
      }
     ],
     "responses": {
@@ -84290,6 +84688,32 @@
      }
     },
     "summary": "Get Funds",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/votes/guidelines": {
+   "get": {
+    "description": "Every guideline a vote can refer to, in our own words.",
+    "operationId": "get_guidelines_api_stewardship_voting_votes_guidelines_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Guideline"
+         },
+         "title": "Response Get Guidelines Api Stewardship Voting Votes Guidelines Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Guidelines",
     "tags": [
      "stewardship"
     ]
@@ -84480,6 +84904,104 @@
         }
        ],
        "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "month",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "maximum": 12,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "title": "Month",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vote",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Vote",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "meeting_type",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Meeting Type",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pillar",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       "title": "Pillar",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "topic",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Topic",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "area",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Area",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "guideline",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Guideline",
+       "type": "array"
       }
      }
     ],
@@ -84766,6 +85288,104 @@
         }
        ],
        "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "month",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "maximum": 12,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "title": "Month",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vote",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Vote",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "meeting_type",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Meeting Type",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pillar",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       "title": "Pillar",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "topic",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Topic",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "area",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Area",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "guideline",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Guideline",
+       "type": "array"
       }
      }
     ],
