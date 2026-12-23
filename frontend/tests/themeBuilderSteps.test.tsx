@@ -173,12 +173,12 @@ describe("the graph in Theme Lab", () => {
     open("#/rdLab/activities/t1/1");
     expect(await screen.findByText(new RegExp(`^4 nodes · ${EDGES.length} edges`))).toBeTruthy();
   });
-  it.each([["ana", "ana"], ["strata-pilot", "ARP"], ["system", "ARP"]])("says who proposed a box: %s is shown as %s", async (id, shown) => {
+  it.each([["ana", "Proposed by ana on"], ["strata-pilot", "Proposed by ARP on"], ["system", "Proposed on"]])("says who proposed a box: for %s it reads %s", async (id, shown) => {
     answers["GET /api/theme-graph/t1/1"] = { nodes: NODES.map((n) => ({ ...n, proposer: { kind: "user", id } })), edges: EDGES, entries: [] };
     answers[`GET ${T}`] = theme({ boxes: 4 });
     open("#/rdLab/activities/t1/1");
     await press(/PEM electrolyser/);
-    expect(await screen.findByText(new RegExp(`Proposed by ${shown} on`))).toBeTruthy();
+    expect(await screen.findByText(new RegExp(shown))).toBeTruthy();
   });
   it("says when nothing comes before the chosen box", async () => {
     answers[`GET ${T}`] = theme({ boxes: 4 });
@@ -210,6 +210,11 @@ describe("the overview of a theme", () => {
     open("#/rdLab/overview/t1/1");
     await stands();
     expect(document.body.textContent).not.toContain("tests/golden");
+  });
+  it("keeps a description that speaks of tests", async () => {
+    answers[`GET ${T}`] = theme({ description: "Laboratory tests/inspections of cables." });
+    open("#/rdLab/overview/t1/1");
+    expect(await screen.findByText("Laboratory tests/inspections of cables.")).toBeTruthy();
   });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/overview");
