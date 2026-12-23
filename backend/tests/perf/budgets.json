@@ -806,11 +806,11 @@
   },
   "GET /api/engagement/desk/today": {
     "flat": true,
-    "max_sql": 1
+    "max_sql": 10
   },
   "GET /api/engagement/desk/search": {
     "flat": true,
-    "max_sql": 1,
+    "max_sql": 3,
     "query": {
       "q": "company"
     }

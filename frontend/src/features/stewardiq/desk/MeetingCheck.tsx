@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { detailOf } from "../../../lib/board";
+import { dayMonth } from "../../../lib/issuer360";
+import { contactPath } from "../../data_hub/companies/stewardshipPage";
+import { useEngagementList } from "./api";
+import { countsText, logPath } from "./contacts";
+import { Field } from "./DeskForm";
+import { THEME_IDS, yearOf, type ThemeId } from "./engagementList";
+import type { Company } from "./LogContactPage";
+import type { Proposal } from "./MeetingForm";
+import { useThemeNames } from "./standardsApi";
+import { Stored } from "./Stored";
+import { saveMeeting, useStore } from "./todayApi";
+import { useFields } from "./useFields";
+
+type Question = { question: string; theme: ThemeId | ""; answer: string };
+
+function Questions({ rows, onChange }: { rows: Question[]; onChange: (rows: Question[]) => void }) {
+  const names = useThemeNames();
+  const set = (at: number, change: Partial<Question>) => onChange(rows.map((row, i) => (i === at ? { ...row, ...change } : row)));
+  return (
+    <fieldset className="dk-questions">
+      <legend>Questions and answers</legend>
+      {rows.length > 0 && <p className="muted" role="status">{rows.filter((r) => r.answer.trim()).length} of {rows.length} answered</p>}
+      {rows.map((row, i) => (
+        <div key={i}>
+          <textarea rows={2} required aria-label={`Question ${i + 1}`} value={row.question} onChange={(e) => set(i, { question: e.target.value })} />
+          <select required aria-label={`Theme of question ${i + 1}`} value={row.theme} onChange={(e) => set(i, { theme: e.target.value as ThemeId })}>
+            <option value="" disabled>Theme</option>
+            {THEME_IDS.map((id) => <option key={id} value={id}>{names[id]}</option>)}
+          </select>
+          <textarea rows={2} aria-label={`Answer ${i + 1}`} placeholder="Not answered" value={row.answer} onChange={(e) => set(i, { answer: e.target.value })} />
+          <button type="button" className="link-button" aria-label={`Remove question ${i + 1}`} onClick={() => onChange(rows.filter((_, at) => at !== i))}>Remove</button>
+        </div>
+      ))}
+      <button type="button" className="wg-button" onClick={() => onChange([...rows, { question: "", theme: "", answer: "" }])}>Add question</button>
+    </fieldset>
+  );
+}
+
+type Props = { company: Company; date: string; statement: string; answers: string; proposal: Proposal; onBack: () => void; onStored: () => void };
+
+/** What a person confirms before a shareholder meeting is stored: one contact per theme. */
+export function MeetingCheck({ company, date, statement, answers, proposal: { questions, read }, onBack, onStored }: Props) {
+  const names = useThemeNames();
+  const year = yearOf(null);
+  const list = useEngagementList(year).data;
+  const [rows, setRows] = useState<Question[]>(questions.map((question, index) => ({
+    question, theme: read.question_themes?.find((t) => t.index === index)?.theme_id ?? "", answer: read.answers?.find((a) => a.index === index)?.answer ?? "",
+  })));
+  const [others, setOthers] = useState<ThemeId[]>((read.themes ?? []).map((t) => t.theme_id));
+  const [adding, setAdding] = useState<ThemeId[]>([]);
+  const { form, bind } = useFields({ summary: read.summary?.text ?? "", nextStep: "", nextStepDue: "", reason: "" });
+  const asked = new Set(rows.map((r) => r.theme));
+  const themes = THEME_IDS.filter((id) => asked.has(id) || others.includes(id));
+  const listed = list?.companies.find((c) => c.company_uuid === company.id)?.themes ?? [];
+  // `Individual` needs its own text on the list, so it is added there.
+  const missing = list?.version && date.startsWith(`${year}-`) ? themes.filter((id) => id !== "individual" && !listed.includes(id)) : [];
+  const toAdd = missing.filter((id) => adding.includes(id));
+  const toggle = (ids: ThemeId[], id: ThemeId) => (ids.includes(id) ? ids.filter((t) => t !== id) : [...ids, id]);
+  const answered = rows.filter((r) => r.answer.trim()).length;
+  const save = useStore(saveMeeting);
+  if (save.data) {
+    return (
+      <Stored
+        rows={[
+          ...save.data.map((c): [string, React.ReactNode] => [names[c.theme_id], <a href={contactPath(company.id, c.contact_id)}>Shareholder meeting of {company.name}, {dayMonth(date)}</a>]),
+          ...(rows.length ? [["Questions", `${answered} of ${rows.length} answered`] as [string, string]] : []),
+          ...(toAdd.length ? [["Added to the list", toAdd.map((id) => names[id]).join(", ")] as [string, string]] : []),
+          ...(form.nextStep.trim() ? [["Next step", form.nextStepDue ? `${form.nextStep}, ${dayMonth(form.nextStepDue)}` : form.nextStep] as [string, string]] : []),
+          ["Engagement list", countsText("shareholder_meeting", answered > 0, date)],
+        ]}
+        links={[["Open the meeting", contactPath(company.id, save.data[0].contact_id)], ["Log another contact", logPath()], ["Back to Today", "#/stewardiq"]]} />
+    );
+  }
+  const submit = () => save.mutate({
+    company_uuid: company.id, date, title: "Shareholder meeting", summary: form.summary, statement: statement || null, themes,
+    questions: rows.map((r) => ({ question: r.question, theme_id: r.theme as ThemeId, answer: r.answer || null })),
+    add_to_list: toAdd.length ? { themes: toAdd, reason: form.reason } : null, next_step: form.nextStep.trim() ? { text: form.nextStep, due: form.nextStepDue || null } : null,
+  }, { onSuccess: onStored });
+  const passage = (id: ThemeId) => read.themes?.find((t) => t.theme_id === id)?.passage;
+  return (
+    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <Field label="Summary" note={read.summary ? `From the text: “${read.summary.passage}”` : undefined}><textarea rows={4} required placeholder="Two or three sentences" {...bind("summary")} /></Field>
+      <Questions rows={rows} onChange={setRows} />
+      {answers.trim() && <details className="dk-given"><summary>The answers as given</summary><p>{answers}</p></details>}
+      <fieldset className="dk-themes">
+        <legend>Themes addressed</legend>
+        {THEME_IDS.map((id) => (
+          <div key={id}><label><input type="checkbox" checked={themes.includes(id)} disabled={asked.has(id)} onChange={() => setOthers(toggle(others, id))} />{names[id]}</label>{themes.includes(id) && passage(id) && <small>“{passage(id)}”</small>}</div>
+        ))}
+      </fieldset>
+      {missing.length > 0 && (
+        <div className="dk-row"><span>Engagement list {year}</span><div className="dk-choice">
+          {missing.map((id) => <label key={id}><input type="checkbox" checked={adding.includes(id)} onChange={() => setAdding(toggle(adding, id))} />Add {names[id]} for {company.name}</label>)}
+        </div></div>
+      )}
+      {toAdd.length > 0 && <Field label="Reason"><textarea rows={2} required {...bind("reason")} /></Field>}
+      <Field label="Next step"><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
+      <Field label="Next step due"><input type="date" {...bind("nextStepDue")} /></Field>
+      {themes.length === 0 && <p className="muted">Choose at least one theme.</p>}
+      {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
+      <div className="dk-actions">
+        <button type="submit" className="btn-primary" disabled={themes.length === 0 || save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="button" className="wg-button" onClick={onBack}>Back to the texts</button>
+      </div>
+    </form>
+  );
+}

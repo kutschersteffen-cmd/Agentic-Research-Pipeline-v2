@@ -17,6 +17,7 @@ const SCREEN_META: Record<string, string> = {
   "#/stewardship/review": "four-eyes queue",
   "#/stewardship/engagements": "dialogues · milestones",
   "#/stewardship/votes": "ballots · policies",
+  "#/stewardiq": "what needs you",
   "#/stewardiq/companies": "engagement list",
   "#/stewardiq/standards": "guidelines · themes",
   "#/stewardiq/settings": "checks · team · data",
