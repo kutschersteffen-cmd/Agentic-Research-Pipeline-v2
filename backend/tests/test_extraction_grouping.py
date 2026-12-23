@@ -67,6 +67,20 @@ async def test_a_field_the_group_call_left_out_is_extracted_on_its_own(fake_llm,
     assert (fields["spills"].value, fields["fines"].value) == (7.0, 3.0)
 
 
+async def test_a_field_with_excluded_keywords_never_shares_the_groups_evidence(fake_llm, tmp_path, monkeypatch):
+    asked = []
+
+    async def group(_company, fields, *_a):
+        asked.extend(f.field_id for f in fields)
+        raise ValueError("stop here: each field is then extracted on its own")
+
+    monkeypatch.setattr("arp.extraction.pipeline.extract_group", group)
+    monkeypatch.setattr("tests.test_extraction_grouping._field", lambda name, make=_field: make(name).model_copy(
+        update={"exclusion_keywords": ["target"] if name == "water" else []}))
+    fields, _, _ = await _run(fake_llm, tmp_path, {"ExtractionDraft": [_SPILLS, _FINES, _WATER], "VerifierOutput": [_AGREE] * 3})
+    assert asked == ["spills", "fines"] and fields["water"].value is not None
+
+
 async def test_a_failed_group_call_falls_back_to_one_call_per_field(fake_llm, tmp_path):
     class Failing(fake_llm):
         async def complete_structured(self, *, output_model, **kw):

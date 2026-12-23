@@ -14,7 +14,7 @@ from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
-from arp.extraction.page_evidence import passages_wanted, ranked_pages, with_images
+from arp.extraction.page_evidence import PageChunk, passages_wanted, ranked_pages, with_images
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.outline import pages_of
@@ -24,7 +24,15 @@ from arp.job_runtime.step_tally import run_graph
 from arp.normalise.value import typed_value
 from arp.planning.doc_routing import route_documents
 from arp.platform.llm.base import LLMClient, LLMUsage
-from arp.retrieval.evidence import EvidencePackage, EvidenceRequest, Passage, chunk_ids_at, find_evidence, first_passages
+from arp.retrieval.evidence import (
+    EvidencePackage,
+    EvidenceRequest,
+    Passage,
+    chunk_ids_at,
+    contains_phrase,
+    find_evidence,
+    first_passages,
+)
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
 from arp.schemas.common import Citation, DocumentChunk, ProvenanceInfo, SourceDocument
@@ -136,7 +144,7 @@ def _route_after_tagged(state: FieldState) -> str:
 
 def field_evidence(
     field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None, on_unranked_fallback=None,
-    explain: dict | None = None,
+    explain: dict | None = None, best_first: bool = False,
 ) -> list[DocumentChunk]:
     """The ranked evidence one field's extraction sees: the documents are indexed once (arp/retrieval/index.py), then
     `find_evidence` ranks their stored chunks. Blocking (database and model calls); `golden-set retrieval` replays it,
@@ -150,11 +158,12 @@ def field_evidence(
     package = find_evidence(EvidenceRequest(
         doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
-        keywords=with_german(field.seed_keywords),
-        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile), settings)
+        keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
+        best_first=best_first), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
-        passages = first_passages(versions, settings.evidence_max_chunks, settings)
+        passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
         if on_unranked_fallback:
             on_unranked_fallback()
     by_id = {d.doc_id: d for d in routed}
@@ -168,12 +177,16 @@ def reading_evidence(
     explain: dict | None = None,
 ) -> list[DocumentChunk]:
     """What a run ranks for one field, best first: `field_evidence`'s passages, or the pages they stand on when
-    `evidence_reading` is "pages". Blocking."""
+    `evidence_reading` is "pages" and a document has pages. Blocking."""
     settings = settings or get_settings()
-    if settings.evidence_reading != "pages":
+    if settings.evidence_reading != "pages" or not any(d.page_breaks for d in documents):
         return field_evidence(field, documents, settings, on_unranked_fallback, explain)
     wide = settings.model_copy(update={"evidence_max_chunks": passages_wanted(settings)})
-    return ranked_pages(field_evidence(field, documents, wide, on_unranked_fallback, explain), documents, settings)
+    passages = field_evidence(field, documents, wide, on_unranked_fallback, explain, best_first=True)
+    evidence = ranked_pages(passages, documents, settings)
+    if explain is not None:  # a page shows the scores of its best passage
+        explain["scores"] |= {c.chunk_id: explain["scores"][c.passage_ids[0]] for c in evidence if isinstance(c, PageChunk)}
+    return evidence
 
 
 def document_evidence(
@@ -236,7 +249,7 @@ async def _gather_evidence(state: FieldState) -> dict:
     evidence = await asyncio.to_thread(  # keep the CPU-bound ranking off the event loop
         reading_evidence, state["field"], state["documents"], state["settings"], lambda: unranked.append(True), explain
     )
-    if (state["settings"] or get_settings()).evidence_reading == "pages":
+    if any(isinstance(c, PageChunk) for c in evidence):
         evidence = await asyncio.to_thread(with_images, evidence, state["documents"])
         return {"evidence": evidence, "evidence_unranked": bool(unranked), "explain": explain,
                 "gate": gate.skip(evidence, "pages") if gate else None}
@@ -348,8 +361,32 @@ async def _aggregate(state: FieldState) -> dict:
     usages = state["usages"]
     if state["settings"] and state["settings"].vision_fallback_enabled:
         extracted, usages = await _apply_vision_checks(state, extracted, usages)
+    extracted = [_flag_excluded_quote(f, state["field"]) for f in extracted]
     extracted = _with_chunk_ids(extracted, state["settings"] or get_settings())
     return {"extracted": extracted, "needs_review": any(f.review_reasons for f in extracted), "usages": usages}
+
+
+def _flag_excluded_quote(f: ExtractedField, field: FieldDefinition) -> ExtractedField:
+    """The text around a passage may still hold an excluded keyword and the model may cite it: then a person decides."""
+    if not any(contains_phrase(c.quote, field.exclusion_keywords) for c in f.citations):
+        return f
+    return f.model_copy(update={"review_reasons": [*f.review_reasons, ReasonCode.CITES_EXCLUDED_KEYWORD]})
+
+
+def _not_found_because(f: ExtractedField, reason: str) -> ExtractedField:
+    if reason not in ("some_excluded", "all_excluded"):
+        return f.model_copy(update={"not_found_reason": reason})
+    notes = [f.verifier_notes if reason == "some_excluded" else None, "Passages with an excluded keyword of this field were not read."]
+    return f.model_copy(update={"not_found_reason": reason, "verifier_notes": " ".join(filter(None, notes)),
+                                "review_reasons": [*f.review_reasons, ReasonCode.EXCLUDED_NOT_READ]})
+
+
+def _hits_left_out(field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None) -> bool:
+    """Whether the field, without its excluded keywords, would have read text that holds one of them."""
+    if not field.exclusion_keywords:
+        return False
+    unfiltered = field.model_copy(update={"exclusion_keywords": [], "high_risk": False})
+    return any(contains_phrase(c.text, field.exclusion_keywords) for c in reading_evidence(unfiltered, documents, settings))
 
 
 _NUMERIC_FIELD_TYPES = frozenset({
@@ -573,10 +610,14 @@ async def extract_one_field(
         final_state = await run_graph(_COMPILED_GRAPH, initial)
     rows = final_state["extracted"]
     if any(f.value_state == ValueState.NOT_FOUND for f in rows):  # every not-found period row, not only all-missing
-        reason = ("extraction_failed" if final_state.get("extract_failed")  # the answer never fit: not "the passages say nothing"
-                  else "passages_silent" if final_state["evidence"] else "no_passage")
-        final_state["extracted"] = [f.model_copy(update={"not_found_reason": reason})
-                                    if f.value_state == ValueState.NOT_FOUND else f for f in rows]
+        if final_state.get("extract_failed"):  # the answer never fit: not "the passages say nothing"
+            reason = "extraction_failed"
+        elif await asyncio.to_thread(_hits_left_out, field, documents, settings):  # the value may stand there: a person decides
+            reason = "some_excluded" if final_state["evidence"] else "all_excluded"
+            final_state["needs_review"] = True
+        else:
+            reason = "passages_silent" if final_state["evidence"] else "no_passage"
+        final_state["extracted"] = [_not_found_because(f, reason) if f.value_state == ValueState.NOT_FOUND else f for f in rows]
     if trace_sink is not None:
         try:
             trace_sink[field.field_id] = _trace_entry(final_state, grouped is not None)

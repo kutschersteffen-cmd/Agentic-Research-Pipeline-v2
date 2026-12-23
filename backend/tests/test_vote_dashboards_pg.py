@@ -44,7 +44,7 @@ def test_dashboard_is_stored_listed_read_and_deleted(client):  # AC-32, AC-33
     third = {**WIDGET, "title": "Third", "chart": "table"}
     res = client.put(f"{URL}/d1", json={"title": "T1", "widgets": [WIDGET, other, third]})
     assert res.status_code == 200 and res.json()["id"] == "d1"
-    assert client.get(URL).json() == [{"id": "d1", "title": "T1", "widgets": 3}]
+    assert client.get(URL).json() == [{"id": "d1", "title": "T1", "page": "overview", "widgets": 3}]
     client.put(f"{URL}/d1", json={"title": "T1", "widgets": [WIDGET, third]})
     assert [w["title"] for w in client.get(f"{URL}/d1").json()["widgets"]] == ["Items by year", "Third"]
     assert client.delete(f"{URL}/d1").status_code == 204

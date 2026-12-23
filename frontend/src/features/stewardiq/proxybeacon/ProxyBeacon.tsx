@@ -13,7 +13,7 @@ import { reviewKeys, reviewsApi } from "./reviews";
 import { SecLab } from "./SecLab";
 import { Shadow } from "./Shadow";
 import { VerifyResearch } from "./VerifyResearch";
-import { VotingStats } from "./VotingStats";
+import { VotingAnalytics } from "../voting/VotingAnalytics";
 
 const TABS = [
   { id: "verify", label: "Verify research", path: "" },
@@ -44,7 +44,7 @@ export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: 
       {tab === "verify" && <div className="pd-page"><VerifyResearch meetingId={meeting} itemId={params.get("item")} /></div>}
       {tab === "corrections" && <div className="pd-page"><Corrections /></div>}
       {tab === "policy" && <Policy meetingParam={meeting} />}
-      {tab === "analytics" && <VotingStats />}
+      {tab === "analytics" && <VotingAnalytics />}
       {MORE.some((t) => t.id === tab) && <KpiStrip />}
       {tab === "ballots" && <Ballots key={meeting ?? ""} meetingParam={meeting} />}
       {tab === "lab" && <SecLab key={meeting ?? ""} meetingId={meeting} onPick={(id) => navigate(`/proxybeacon/lab?meeting=${encodeURIComponent(id)}`)} />}
@@ -59,7 +59,7 @@ function DeskTabs({ tab, meeting }: { tab: string; meeting: string | null }) {
   const more = MORE.find((t) => t.id === tab);
   const count = corrections.data?.length;
   return (
-    <nav className="pd-tabs" aria-label="ProxyDesk">
+    <nav className="pd-tabs" aria-label="Proxy Desk">
       {TABS.map((t) => (
         <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}{t.id === "corrections" && count ? ` (${count})` : ""}</a>
       ))}

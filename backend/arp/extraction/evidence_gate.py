@@ -65,7 +65,7 @@ class EvidenceGate:
         if reason:
             return self.skip(evidence, reason)
         passages = "\n\n".join(f"[{i}] {c.text}" for i, c in enumerate(evidence, start=1))
-        prompt = (f"Field: {f.name}\nDescription: {f.description}\nExtraction instructions: {f.extraction_instructions}"
+        prompt = (f"Field: {f.name}\nDescription: {f.description}\nExtraction instructions: {f.model_instructions}"
                   f"\n\nPassages:\n\n{passages}")
         answer = usage = None
         try:

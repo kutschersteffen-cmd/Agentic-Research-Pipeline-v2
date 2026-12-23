@@ -32,6 +32,11 @@ def _is_plain(word: str) -> bool:
     return len(word) >= _PLAIN_LENGTH and not word.isupper() and " " not in _normalised(word)
 
 
+def plain_words(words: list[str]) -> list[str]:
+    """The search words that name the activity on their own ("electrolyser", not "PEM electrolysis" or "SOEC")."""
+    return [w for w in words if _is_plain(w)]
+
+
 def _in(text: str, word: str) -> bool:
     if len(word) >= _LONG_LENGTH:
         return re.sub(r"(ies|y|s)$", "", word) in text  # "batteries" also finds "battery"
@@ -45,7 +50,7 @@ def _is_english(document: SourceDocument) -> bool:
 def words_not_found(documents: list[SourceDocument], activity_words: list[str], more_words: tuple[str, ...] = ()) -> list[str]:
     """The words that were looked for when no report holds any of them; empty when the model should read the reports."""
     words = [w for w in dict.fromkeys([*activity_words, *more_words]) if _normalised(w)]
-    if not documents or not any(_is_plain(w) for w in activity_words):
+    if not documents or not plain_words(activity_words):
         return []
     wanted = [_normalised(w) for w in words]
     for document in documents:

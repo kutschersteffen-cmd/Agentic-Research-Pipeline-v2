@@ -94,7 +94,7 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(t.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 
-    const p = wrap(<PortfolioListPane hash="#/portfolios" search="" onPick={() => {}} />);
+    const p = wrap(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
     expect(p.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 

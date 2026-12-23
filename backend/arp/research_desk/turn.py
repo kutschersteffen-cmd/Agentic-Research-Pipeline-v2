@@ -37,6 +37,8 @@ from arp.retrieval.evidence import EvidenceRequest, Passage, Profile, find_evide
 from arp.retrieval.index import index_documents
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
+from arp.storage.document_store import DocumentContentStore
+from arp.storage.parsed_content_cache import ParsedContent
 from arp.storage.xbrl_models import FactView
 from arp.storage.xbrl_store import XbrlStore
 from arp.universe import load_saved_universe_file
@@ -162,6 +164,13 @@ def _plain(v) -> str:
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
+def _field_labels(run_store: RunStore, run_id: str) -> dict[str, str]:
+    """{field_id: label} of the schema the run used; a yes/no field is labelled with its question, others by name."""
+    schema = run_store.get_input(run_id, "schema") or {}
+    return {f["field_id"]: (f.get("data_type") == "boolean" and f.get("description")) or f["name"]
+            for f in schema.get("fields", [])}
+
+
 def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[dict]:
     """The scope's saved rows as sources (without `n`), the best `MAX_SAVED_ROWS` for the question."""
     allowed: dict[str, set[str] | None] = {}
@@ -172,9 +181,14 @@ def _saved_sources(pairs: list[tuple[str, str | None]], question: str) -> list[d
             allowed.setdefault(key.upper(), set()).add(run)
     names = company_names()
     rows = []
-    for v in review_values(allowed):
+    values = [v for v in review_values(allowed) if v["value"] not in (None, "")]
+    settings = get_settings()
+    run_store = RunStore(require_dsn(settings), settings.runs_dir)
+    labels = {run: _field_labels(run_store, run) for run in {v["run_id"] for v in values}}
+    for v in values:
         name = names.get(v["company_id"].upper(), v["company_id"])
-        text = _line((name,), (v["field_id"],), (v["period_end"],), (v["value"], v["unit"]),
+        value = (v["value"], v["unit"]) if not isinstance(v["value"], bool) else ("Yes" if v["value"] else "No",)
+        text = _line((name,), (labels[v["run_id"]].get(v["field_id"], v["field_id"]),), (v["period_end"],), value,
                      (f"reviewed value, run {v['run_id']}",))
         rows.append({"kind": "review_value", **v, "company_name": name, "text": text, "used": False})
     for ids, facts in xbrl_facts(set(allowed)):
@@ -285,6 +299,15 @@ def _save(turn_id: int, **values) -> None:
                   .values(**values, updated_at=func.now()))
 
 
+def _read_report(store: DocumentContentStore, path: Path, settings: Settings) -> tuple[ParsedContent, str]:
+    """The report's text and the parser version it was read with. A PDF the app has not parsed yet is read with the text
+    reader: docling takes minutes per report, and every company would wait for it. Once parsed, that parse is used."""
+    if path.suffix.lower() == ".pdf" and store.lookup(store.content_key_for_file(path), parser_version(settings)) is None:
+        settings = settings.model_copy(update={"pdf_parser": "text"})
+    parsed = cached_parse(store, path, partial(parse_file_to_text_with_pages, settings=settings), settings)
+    return parsed, parser_version(settings)  # read after the parse: a failed docling run falls back to pypdf
+
+
 def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]:
     """The scope's report files, parsed and indexed (a document already in the index is skipped), by `doc_id`, and the
     companies of whose files at least one could not be read. Over `MAX_FILES`, every company keeps its newest files."""
@@ -297,7 +320,7 @@ def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]
     docs, unreadable = {}, set()
     for _, key, doc_type, path in sorted(ranked, key=lambda x: x[0])[:MAX_FILES]:
         try:
-            parsed = cached_parse(store, path, parse_file_to_text_with_pages)
+            parsed, version = _read_report(store, path, settings)
         except Exception:  # noqa: BLE001 -- each parser has its own errors; the other companies still get their answer
             log.exception("Reading %s for the Research Desk failed", path)
             unreadable.add(key)
@@ -311,9 +334,11 @@ def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]
             doc_id=derive_doc_id(key, doc_type.value, parsed.content_key), company_id=key, doc_type=doc_type,
             title=path.name, local_path=str(path), full_text=parsed.full_text, page_breaks=page_breaks,
             table_spans=parsed.table_spans, content_key=parsed.content_key,
-            parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
+            parser_version=version)
         docs[doc.doc_id] = doc
-    index_documents(list(docs.values()), settings, embed=settings.evidence_profile != "fulltext")
+    # no vectors here: embedding one new report takes minutes, and every company would wait for it. A report without
+    # vectors is searched by its words.
+    index_documents(list(docs.values()), settings, embed=False)
     return docs, unreadable
 
 
@@ -523,7 +548,8 @@ async def _write_answers(progress: _Progress, rows: list[CompanyRow], ask: Calla
     await _gather(PARALLEL_ANSWERS, [partial(write, r) for r in readable])
     if all(r.status == "failed" for r in readable):
         raise RuntimeError(readable[0].error)
-    progress.done({"calculations": sum(len(r.checked["calculations"]) for r in readable if r.checked)})
+    progress.done({"calculations": sum(len(r.checked["calculations"]) for r in readable if r.checked),
+                   "companies": [r.as_dict() for r in rows]})  # the page shows these until it has read the finished answer
 
 
 def _mark_cited(answer: dict, sources: list[dict]) -> None:

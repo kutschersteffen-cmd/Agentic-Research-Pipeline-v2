@@ -110,8 +110,8 @@ beforeEach(() => {
       const tab = url.searchParams.get("tab") ?? "profile";
       return json({ head, tab, content: content[tab] });
     }
-    if (url.pathname === "/api/design-studio/frameworks/fw_climate_transition/company-refs") {
-      return json({ framework_id: "fw_climate_transition", refs: ["isin_IE000S9YS762"] });
+    if (url.pathname === "/api/transition-projects/climate_transition/analysis") {
+      return json({ companies: [{ issuer_ref: "isin_IE000S9YS762" }] });
     }
     if (url.pathname === "/api/facts/2/trail") return json(TRAIL);
     return json({ detail: "unexpected " + url.pathname }, 500);
@@ -130,7 +130,7 @@ const renderAt = (path: string) =>
   render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><PanelHost><CompanyLedger companyRef={path.split("/")[2]?.split("?")[0]} /></PanelHost><Where /></MemoryRouter></QueryClientProvider>);
 
 describe("company ledger", () => {
-  it("AC-254b: links Open in Design Studio with the isin_ ref when the Climate transition framework has the company", async () => {
+  it("AC-254b: links Open in Design Studio with the isin_ ref when the plan assessments have the company", async () => {
     renderAt("/companies/c-lin");
     const link = await screen.findByRole("link", { name: "Open in Design Studio" });
     expect(link.getAttribute("href")).toBe("#/transition/company/isin_IE000S9YS762");
@@ -138,9 +138,8 @@ describe("company ledger", () => {
     head = { ...HEAD, identifiers: [] };
     renderAt("/companies/c-lin");
     await screen.findByRole("heading", { name: "Linde plc", level: 1 });
-    await waitFor(() => expect(calls.some((c) => c.endsWith("/company-refs"))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.endsWith("/analysis"))).toBe(true));
     expect(screen.queryByRole("link", { name: "Open in Design Studio" })).toBeNull();
-    expect(calls.some((c) => c.includes("/framework") && c.includes("/companies/"))).toBe(false);
   });
 
   it("AC-108: head with figures and percentages, the ten tabs in order, Filing link", async () => {

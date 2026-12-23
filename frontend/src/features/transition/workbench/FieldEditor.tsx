@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
+import { ExcludedNote } from "../../../components/ExcludedNote";
 import { DOC_KINDS } from "../../../lib/argusProjects";
 import { toggledList } from "../../../lib/toggledList";
 import type { FieldDataType } from "../../../types";
@@ -15,7 +16,7 @@ export function FieldEditor({ form, onForm, missing, busy, onSubmit, preview, ch
   /** While it is saved nothing can be typed: it would not be in what is stored. */
   busy: boolean;
   onSubmit: () => void;
-  /** Stands under the seed keywords. */
+  /** Stands under the seed and excluded keywords. */
   preview: ReactNode;
   /** The form's message and buttons. */
   children: ReactNode;
@@ -50,7 +51,12 @@ export function FieldEditor({ form, onForm, missing, busy, onSubmit, preview, ch
         {needed("Extraction instructions", <label><span className="swb-label">Extraction instructions</span>
           <textarea rows={4} placeholder="How ARP should read the report" value={form.extraction_instructions} onChange={(e) => set({ extraction_instructions: e.target.value })} /></label>)}
         <div className="swb-form-pair">
-          <div><KeywordInput label="Seed keywords" words={form.seed_keywords} onChange={(seed_keywords) => set({ seed_keywords })} />{preview}</div>
+          <div className="swb-keywords">
+            <KeywordInput label="Seed keywords" words={form.seed_keywords} onChange={(seed_keywords) => set({ seed_keywords })} />
+            <KeywordInput label="Excluded keywords" words={form.exclusion_keywords} onChange={(exclusion_keywords) => set({ exclusion_keywords })} />
+            <ExcludedNote seeds={form.seed_keywords} excluded={form.exclusion_keywords} />
+            {preview}
+          </div>
           <KeywordInput label="Section headings" whole words={form.sections} onChange={(sections) => set({ sections })} />
         </div>
         <fieldset className="swb-types">

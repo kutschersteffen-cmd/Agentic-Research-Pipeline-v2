@@ -25,6 +25,7 @@ from arp.agent.narrative_check import unverified_numbers
     ("Es waren -1.234 Punkte.", {"points": -1234}, []),
     ("SAP holds about 11.8% of it.", {"weight_pct": 11.765}, []),  # stated at one decimal
     ("SAP holds about 11.9% of it.", {"weight_pct": 11.765}, [11.9]),
+    ("Financials hold 17.7 %.", {"value": 17.65233461888662}, []),  # 17.65 alone would round to 17.6
     ("SAP hält 11,7651 % und RWE 0,305 %.", {"sap": 11.7651, "rwe": 0.305}, []),  # German decimals of any length
     ("Es waren 11,7651 und 0,305.", {}, [11.7651, 0.305]),
     ("Es waren 1,234 Punkte.", {"points": 1.234}, []),

@@ -23,10 +23,16 @@ class PageChunk(DocumentChunk):
     """One page of a document as an evidence block; `image` is set only for the prompt (`with_images`)."""
 
     image: bytes | None = Field(default=None, exclude=True, repr=False)
+    passage_ids: list[str] = Field(default_factory=list, exclude=True)  # the ranked passages that stand on it, best first
+
+    @property
+    def index_ids(self) -> list[str]:
+        return self.passage_ids
 
 
 def passages_wanted(settings: Settings) -> int:
-    return min(MAX_PASSAGES, PASSAGES_PER_PAGE * settings.evidence_max_pages)
+    """Never fewer than a run with passages asks for: documents without pages keep theirs."""
+    return max(settings.evidence_max_chunks, min(MAX_PASSAGES, PASSAGES_PER_PAGE * settings.evidence_max_pages))
 
 
 def ranked_pages(passages: list[DocumentChunk], documents: list[SourceDocument], settings: Settings) -> list[DocumentChunk]:
@@ -40,8 +46,12 @@ def ranked_pages(passages: list[DocumentChunk], documents: list[SourceDocument],
         if not doc.page_breaks:
             if rank < settings.evidence_max_chunks:
                 unpaged.append(passage)
-        elif passage.page and (doc.doc_id, passage.page) not in pages and len(pages) < settings.evidence_max_pages:
-            pages[doc.doc_id, passage.page] = _page(doc, passage.page)
+        elif passage.page:
+            key = doc.doc_id, passage.page
+            if key not in pages and len(pages) < settings.evidence_max_pages:
+                pages[key] = _page(doc, passage.page)
+            if key in pages:
+                pages[key].passage_ids.append(passage.chunk_id)
     return [*pages.values(), *unpaged]
 
 
