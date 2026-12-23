@@ -1,6 +1,6 @@
 /* Engagements (spec stewardiq-stewardos, slice 7): rows between hairlines, no cards. Colours only through --arp-* tokens; amber only where a person must act. */
 .eng-page section { margin-top: 28px; min-width: 0; }
-.eng-page h2 { margin: 0 0 10px; font: 600 20px/1.2 var(--font-display); color: var(--arp-ink); }
+.eng-page h2 { margin: 0 0 10px; font: 600 16px/1.3 var(--font-display); color: var(--arp-ink); }
 .eng-page h3 { margin: 20px 0 6px; font: 600 16px/1.3 var(--font-display); color: var(--arp-ink); }
 .eng-page h4 { margin: 12px 0 6px; font-size: 14px; font-weight: 600; }
 .eng-amber { color: var(--arp-amber); }

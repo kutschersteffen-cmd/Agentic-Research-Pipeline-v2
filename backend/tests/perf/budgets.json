@@ -115,6 +115,13 @@
     "flat": true,
     "max_sql": 6
   },
+  "GET /api/data-hub/changes": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/data-hub/companies/merge-preview": {
+    "skip": "needs two company ids; it runs a whole merge and rolls it back"
+  },
   "GET /api/design-studio/analytics-views": {
     "flat": true,
     "max_sql": 1
@@ -263,7 +270,7 @@
   },
   "GET /api/inbox/part": {
     "flat": true,
-    "max_sql": 82,
+    "max_sql": 21,
     "query": {
       "key": "k050",
       "task": "values:perf-run-01"

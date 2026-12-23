@@ -302,7 +302,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Browser surfaces follow the palette: bare links, file pickers. :where keeps
    these at zero specificity so any component rule still wins. */
 :where(a) { color: var(--accent); text-decoration: none; }
-::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--accent); border-radius: var(--r-sm); background: transparent; color: var(--accent-ink); font: inherit; font-weight: 500; cursor: pointer; }
+::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: transparent; color: var(--arp-ink); font: inherit; font-weight: 500; cursor: pointer; }
 ::file-selector-button:hover { background: var(--hover-fill); }
 input[type="file"] { color: var(--muted); font-size: var(--text-sm); }
 td,
@@ -350,7 +350,7 @@ a.nav-tab { text-decoration: none; }
 .page { max-width: none; }
 /* Section headings are h2/h3 under the page's h1; they keep the sizes the
    old h3/h4 had. */
-:where(h2) { font-size: 1.17em; margin-block: 1em; }
+:where(h2) { font-size: 16px; font-weight: 600; margin-block: 1em; }
 :where(h3) { font-size: 1em; margin-block: 1.33em; }
 /* Page titles use the start page's display voice, one step down from its hero. */
 .page h1 { margin-top: 0; font-family: var(--font-display); font-size: clamp(1.75rem, 1.25rem + 1.4vw, 2.5rem); font-weight: 500; line-height: 1.05; letter-spacing: var(--track-display); text-wrap: balance; }
@@ -394,7 +394,7 @@ a.nav-tab { text-decoration: none; }
 }
 .card:not([data-box]) { background: none; border: 0; border-top: 1px solid var(--arp-line); border-radius: 0; box-shadow: none; padding: var(--s-6) 0 0; margin-bottom: var(--s-6); }
 .card:not([data-box]):first-of-type { border-top: 0; padding-top: 0; }
-.card h2 { margin-top: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 500; letter-spacing: var(--track-title); }
+.card h2 { margin-top: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: var(--track-title); }
 
 .field-label {
   display: block;
@@ -455,8 +455,8 @@ input[type="number"] { max-width: 16rem; }
 }
 
 button {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--arp-btn);
+  color: var(--arp-onBtn);
   border: none;
   border-radius: var(--r-md);
   padding: 9px var(--s-4);
@@ -466,7 +466,7 @@ button {
   cursor: pointer;
   margin-top: var(--s-3);
 }
-button:hover:not(:disabled) { background: var(--accent-ink); }
+button:hover:not(:disabled) { background: color-mix(in srgb, var(--arp-btn) 92%, var(--arp-ink)); }
 /* A press answers at once: the control dips a little. `scale`, not `transform`, so a button that positions itself with a transform keeps it. */
 button, a.button-link { transition-property: background, border-color, color, scale; transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), 160ms; transition-timing-function: var(--ease), var(--ease), var(--ease), var(--ease-out); }
 button:active:not(:disabled), a.button-link:active { scale: 0.97; }
@@ -476,8 +476,8 @@ button:active:not(:disabled), a.button-link:active { scale: 0.97; }
 button:disabled { background: var(--well); color: var(--muted); cursor: not-allowed; }
 button:is(.link-button, .nav-tab, .secondary, .danger-outline):disabled { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; }
 button.danger { background: var(--low); }
-a.button-link, .toolbar a.button-link { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: var(--r-md); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
-a.button-link:hover, .toolbar a.button-link:hover { background: var(--accent-ink); }
+a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-md); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
+a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 92%, var(--arp-ink)); }
 /* Reject in a decision bar: clearly dangerous, but not a second solid button
    competing with Approve. */
 button.danger-outline { background: transparent; color: color-mix(in oklch, var(--low) 80%, var(--text)); border: 1px solid var(--low); }
@@ -487,8 +487,8 @@ button.link-button:hover:not(:disabled) { background: transparent; color: var(--
 
 /* The quiet action beside a primary one: a real button, bordered, never
    bare text. */
-button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--panel-border); }
-button.secondary:hover:not(:disabled) { background: var(--accent-tint); border-color: var(--accent); }
+button.secondary { background: transparent; color: var(--arp-ink); border: 1px solid var(--arp-ghostEdge); }
+button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-2) 0; }
 
@@ -1327,7 +1327,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .argus-companies .xbrl-name { min-width: 14ch; overflow-wrap: anywhere; } /* 14ch fits "Aktiengesellschaft"; only a longer word breaks */
 /* The open edit form is one form at a time, not a per-row action, so its Save stays the page's primary button. */
 .argus-companies .argus-one button[type="submit"] { background: var(--well); color: var(--muted); border: none; padding: 9px var(--s-4); font-size: var(--text-base); }
-.argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--accent); color: var(--on-accent); }
+.argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--arp-btn); color: var(--arp-onBtn); }
 .argus-companies .link-button[aria-disabled="true"] { color: var(--muted); }
 .argus-companies button[aria-disabled="true"] { cursor: not-allowed; }
 .argus-flow-actions { margin-top: var(--s-4); flex-wrap: wrap; white-space: normal; }
@@ -1634,9 +1634,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 
 /* Workbench side panel (pages/steward/WorkbenchPanel.tsx): non-modal, so the table stays usable beside it. From
    1280px it takes over half the window; below that, the whole screen. Built like the Ask panel. */
-.wb-list { margin: 0; padding-left: var(--s-4); }
-.wb-list li { margin: var(--s-1) 0; }
-.wb-list .chip { margin-left: var(--s-1_5); }
 /* The open row takes the well fill (a ticked row keeps its accent tint). */
 /* Phone: the five Why columns fit without a sideways scroll, so Points stays in view. */
 @media (max-width: 760px) {
@@ -1702,8 +1699,8 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .refine-frame iframe { border: 0; transform-origin: 0 0; display: block; background: #fff; }
 .refine-overflow { margin: var(--s-1_5) 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--low); }
 /* A link styled as a secondary button (Refine in Agent beside a primary button); in a toolbar it lines up with buttons. */
-a.button-link.secondary, .toolbar a.button-link.secondary { background: transparent; color: var(--accent); border: 1px solid var(--panel-border); padding: 8px var(--s-4); }
-a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { background: var(--accent-tint); border-color: var(--accent); }
+a.button-link.secondary, .toolbar a.button-link.secondary { background: transparent; color: var(--arp-ink); border: 1px solid var(--arp-ghostEdge); padding: 8px var(--s-4); }
+a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { background: var(--arp-hover); }
 .toolbar a.button-link.secondary { margin-top: var(--s-3); }
 /* The selected thumbnail is tinted, so it differs from the keyboard focus ring. */
 .refine-thumb.active, .refine-thumb.active:hover { background: var(--accent-tint); }

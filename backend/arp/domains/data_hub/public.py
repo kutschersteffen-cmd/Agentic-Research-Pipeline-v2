@@ -5,6 +5,7 @@ from __future__ import annotations
 from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
+from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
 from arp.domains.data_hub.portfolios import documents as portfolio_documents
 from arp.domains.data_hub.portfolios import facts as portfolio_facts
 from arp.domains.data_hub.portfolios import labels as portfolio_labels
@@ -56,6 +57,8 @@ __all__ = [
     "import_backbone",
     "legacy_keys",
     "lookup_backbone_code",
+    "merge_companies",
+    "merge_preview",
     "origin_facts",
     "portfolio_documents",
     "portfolio_facts",
@@ -64,4 +67,5 @@ __all__ = [
     "register_default_action_executors",
     "security_master",
     "stw_company_uuid",
+    "undo_change",
 ]

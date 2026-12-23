@@ -2690,6 +2690,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Changes
+         * @description The recorded changes, newest first; `before` is the `at` of the last one shown.
+         */
+        get: operations["list_changes_api_data_hub_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/changes/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Change
+         * @description Puts back every row the change wrote, or none and says which later changes are in the way.
+         */
+        post: operations["undo_change_api_data_hub_changes__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/companies/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Companies
+         * @description Moves everything of `drop` to `keep`. Can be undone.
+         */
+        post: operations["merge_companies_api_data_hub_companies_merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/companies/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Merge
+         * @description What a merge would move. Changes nothing.
+         */
+        get: operations["preview_merge_api_data_hub_companies_merge_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/analytics": {
         parameters: {
             query?: never;
@@ -15960,6 +16040,56 @@ export interface components {
             /** Objective Id */
             objective_id: string;
         };
+        /** DataChangeOut */
+        DataChangeOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By Name */
+            by_name: string;
+            /** Can Undo */
+            can_undo: boolean;
+            /**
+             * Change Id
+             * Format: uuid
+             */
+            change_id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Undone At */
+            undone_at: string | null;
+            /** Undone By Name */
+            undone_by_name: string | null;
+        };
+        /** MergeIn */
+        MergeIn: {
+            /**
+             * Drop
+             * Format: uuid
+             */
+            drop: string;
+            /**
+             * Keep
+             * Format: uuid
+             */
+            keep: string;
+        };
+        /** MergeMove */
+        MergeMove: {
+            /** Rows */
+            rows: number;
+            /** What */
+            what: string;
+        };
+        /** MergePreview */
+        MergePreview: {
+            /** Moves */
+            moves: components["schemas"]["MergeMove"][];
+        };
         /** IndicatorSchemaDraft */
         IndicatorSchemaDraft: {
             /** Indicator Keys */
@@ -23559,6 +23689,11 @@ export interface components {
             company_id: string;
             /** Field Id */
             field_id: string;
+            /**
+             * Hidden Scale
+             * @description The report states a scale the unit lacks (1.2 "€" for "€1.2 billion"): do not compare the value.
+             */
+            hidden_scale: boolean;
             /** Item Key */
             item_key: string;
             /** Run Id */
@@ -23615,6 +23750,13 @@ export interface components {
             default_year: number | null;
             /** Fields */
             fields: components["schemas"]["MatrixField"][];
+            /**
+             * Units
+             * @description A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.
+             */
+            units: {
+                [key: string]: components["schemas"]["UnitBase"];
+            };
             /**
              * Years
              * @description The years that hold a value, newest first: the asked number back from `default_year`, and every later one.
@@ -23691,6 +23833,13 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** UnitBase */
+        UnitBase: {
+            /** Base */
+            base: string;
+            /** Factor */
+            factor: number;
         };
         /** CalibrationStatus */
         CalibrationStatus: {
@@ -42703,6 +42852,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["arp__db__company_ledger_models__CompanyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_changes_api_data_hub_changes_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_change_api_data_hub_changes__change_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_companies_api_data_hub_companies_merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_merge_api_data_hub_companies_merge_preview_get: {
+        parameters: {
+            query: {
+                keep: string;
+                drop: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreview"];
                 };
             };
             /** @description Validation Error */
