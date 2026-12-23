@@ -294,17 +294,8 @@ export type SchemaDraft = Omit<Served<S["Draft"]>, "schema"> & { schema: DataPoi
 export type SchemaDraftRow = Served<S["DraftRow"]>;
 export type SchemaDraftKind = "criteria" | "disclosures";
 
-/** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list shows it. */
-export interface SchemaOverviewRow {
-  schema_id: string;
-  name: string;
-  workspace: "Argus" | "R&D Lab" | "Transition";
-  latest_version: number;
-  latest_released_version: number | null;
-  state: "draft" | "released" | "read-only";
-  field_count: number;
-  read_only: boolean;
-}
+/** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list and the Schema Workbench show it. */
+export type SchemaOverviewRow = Served<S["SchemaOverviewRow"]>;
 
 /** A company of the proposed trial sample (`GET .../trial-sample`). */
 export interface TrialCompany {

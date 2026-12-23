@@ -21,7 +21,7 @@
 .scr-page .data-table thead th { background-color: var(--arp-ground); }
 .scr-page .data-table td { border-bottom: 1px solid var(--arp-line); }
 .scr-page .data-table tbody tr:hover > td { background: var(--arp-hover); }
-.scr-page .card a, .scr-page .data-table a, .scr-page .toolbar a { color: var(--arp-teal); text-decoration: none; }
+.scr-page .card a:not(.muted a, .help-text a), .scr-page .data-table a, .scr-page .toolbar a { color: var(--arp-teal); text-decoration: none; }
 .scr-page .card a:hover, .scr-page .data-table a:hover, .scr-page .toolbar a:hover { text-decoration: underline; }
 
 /* Pills */

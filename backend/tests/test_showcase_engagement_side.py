@@ -106,7 +106,7 @@ def test_evidence_is_stored_on_verify(store):  # AC-77
     assert (c["status"], c["evidence"]) == ("verified", "Board minutes 2026-11-01, p. 3")
 
 
-@pytest.mark.parametrize("target_date", [None, YESTERDAY])
+@pytest.mark.parametrize("target_date", [None, YESTERDAY], ids=["undated", "due"])
 def test_missing_evidence_passes_when_due_or_undated(store, target_date):  # AC-78, 79 (must not change)
     client = _client(store)
     issue_id, cid = _issue_with_commitment(client, store, "C78", target_date)

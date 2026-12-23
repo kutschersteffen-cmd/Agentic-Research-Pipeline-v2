@@ -68,8 +68,8 @@ def _parse_value(fact_def: FactDef, raw: str):
     return number
 
 
-def _page_found(pages: list[str], quote: str) -> int | None:
-    """The 1-indexed page where the quote grounds in the PDF text, or None."""
+def _grounded(pages: list[str], quote: str) -> Citation | None:
+    """The quote's citation with the 1-indexed page and the document's own words, or None when it is not in the text."""
     starts, text = [], ""
     for page in pages:
         starts.append(len(text))
@@ -79,7 +79,11 @@ def _page_found(pages: list[str], quote: str) -> int | None:
     )
     cite = Citation(doc_id=DOC_ID, doc_type=DocType.OTHER, quote=quote)
     [grounded] = ground_citations([cite], {DOC_ID: source}, get_settings().grounding_fuzzy_threshold)
-    return grounded.page if grounded.grounded else None
+    return grounded if grounded.grounded else None
+
+
+def _states(text: str, number: float) -> bool:
+    return any(math.isclose(abs(number), abs(n), rel_tol=1e-9) for n in candidates(text))
 
 
 def check_fact(
@@ -106,7 +110,7 @@ def check_fact(
         raise FactRefused(422, f"Unit not convertible: {unit}")
     if not quote.strip():
         raise FactRefused(422, "A quote is required.")
-    if numeric and not any(math.isclose(abs(parsed), abs(n), rel_tol=1e-9) for n in candidates(quote)):
+    if numeric and not _states(quote, parsed):
         raise FactRefused(422, "Number not in quote.")
     if upload is None or pdf is None:
         return CheckedFact(parsed, page, False)
@@ -114,7 +118,9 @@ def check_fact(
         pages = pdf_pages(pdf)
     except Exception:  # noqa: BLE001 - any unreadable PDF is the caller's bad upload
         raise FactRefused(422, "Upload a PDF document.") from None
-    found = _page_found(pages, quote)
+    found = _grounded(pages, quote)
     if found is None:
         raise FactRefused(422, "Quote not found in the uploaded document.")
-    return CheckedFact(parsed, found, True, pages)
+    if numeric and not _states(found.span_text, parsed):  # typed "100 114" is one number, the document's "100  114" two
+        raise FactRefused(422, "Number not in quote.")
+    return CheckedFact(parsed, found.page, True, pages)
