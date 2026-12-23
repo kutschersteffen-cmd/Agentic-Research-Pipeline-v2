@@ -1,0 +1,83 @@
+/* The Data Library (spec data-hub, slice 4): hairlines only, one window that scrolls, amber only where a person must look. */
+.app-main .lib-page input.wb-search { max-width: 460px; }
+.lib-page .lib-kinds label { min-width: 0; }
+.app-main .lib-page a.lib-add { display: inline-flex; align-items: center; box-sizing: border-box; height: 32px; margin: 0 0 0 auto; padding: 0 12px; font-size: 14px; }
+.lib-page .lib-counts { margin: 0 0 8px; color: var(--arp-ink3); font-size: 13px; }
+#main .lib-below-counts { --scroll-h: max(360px, calc(100dvh - 224px)); }
+.lib-page .lib-details { margin-left: 12px; }
+@media (min-width: 1101px) { .lib-page .lib-details { display: none; } }
+.lib-page .scr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.app-main .lib-page .scr-actions :is(button, a) { display: inline-flex; align-items: center; box-sizing: border-box; height: 32px; min-height: 0; margin: 0; padding: 0 12px; font-size: 13px; }
+.lib-page h2 { margin: 0; color: var(--arp-ink); font: 500 16px/1.3 var(--font-display); }
+.lib-page .scroll-groups h2 .link-button { margin-left: 12px; font-size: 13px; }
+.lib-page .scroll-groups > section + section { margin-top: 20px; }
+.lib-none { display: grid; gap: 8px; padding: 32px 0; }
+.lib-none p { margin: 0; }
+.lib-table { table-layout: fixed; }
+.lib-table th:first-child { width: 32%; }
+.lib-documents th:nth-child(2) { width: 18%; }
+.lib-documents th:nth-child(3) { width: 26%; }
+.lib-values th:first-child { width: 24%; }
+.lib-values th:nth-child(2) { width: 17%; }
+.lib-values th:nth-child(3) { width: 30%; }
+.lib-values th:nth-child(n + 4) { width: 7%; }
+.lib-values th:nth-child(6) { width: 15%; }
+.lib-results th:nth-child(6), .lib-lists th:nth-child(5) { width: 22%; }
+.lib-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.lib-table td { overflow-wrap: anywhere; }
+.lib-table tr[data-still] { cursor: default; }
+.lib-status { color: var(--arp-ink2); }
+.lib-status[data-tone="person"] { color: var(--arp-amber); }
+.lib-status[data-tone="run"] { color: var(--arp-run); }
+.lib-page mark { padding: 0 1px; border-radius: 2px; background: var(--arp-sel); color: var(--arp-ink); }
+.lib-passages { margin: 0; padding: 0; list-style: none; }
+.lib-passages li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
+.lib-passages a { color: var(--arp-ink); font-weight: 500; }
+.lib-passages p { flex-basis: 100%; max-width: 96ch; margin: 0; color: var(--arp-ink2); display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+
+/* a document and a value */
+.lib-find .wb-toolbar { margin-bottom: 8px; }
+.lib-matches { max-height: 176px; margin: 0 0 12px; overflow-y: auto; }
+.lib-matches .link-button { color: var(--arp-ink2); text-align: left; }
+.lib-text { max-height: max(360px, calc(100dvh - 260px)); padding: 0 12px 24px 0; overflow-y: auto; color: var(--arp-ink); font: 16px/1.6 var(--font-serif, Georgia, serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lib-value { margin: 0 0 4px; font-size: 14px; }
+.lib-value b { margin-right: 8px; color: var(--arp-ink); font: 500 20px/1.3 var(--font-display); font-variant-numeric: tabular-nums; }
+.lib-quote { max-width: 90ch; max-height: 120px; margin: 0 0 12px; padding: 0; overflow-y: auto; border: 0; color: var(--arp-ink2); font: 15px/1.5 var(--font-serif, Georgia, serif); }
+.lib-pane { display: grid; gap: 16px; align-content: start; }
+.lib-facts { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; }
+.lib-facts dt { color: var(--arp-ink3); }
+.lib-facts dd { margin: 0; color: var(--arp-ink); overflow-wrap: anywhere; }
+.lib-pane :is(.wb-lines, p) { font-size: 13px; }
+.lib-pane .lib-values { max-height: 320px; overflow-y: auto; }
+
+/* adding */
+.lib-from { margin: 0 0 12px; }
+.lib-drop { display: grid; justify-items: center; gap: 4px; padding: 32px 16px; border-radius: var(--r-md); background: var(--arp-band); color: var(--arp-ink); cursor: pointer; }
+.lib-drop:is([data-over], :hover) { background: var(--arp-hover); }
+.lib-drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lib-entries { --scroll-h: max(240px, calc(100dvh - 330px)); margin: 16px 0; padding: 0; list-style: none; }
+.lib-entries > li { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
+.lib-entries p { margin: 0; }
+.lib-entry-name { display: flex; justify-content: space-between; gap: 12px; overflow-wrap: anywhere; }
+.lib-confirm { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 88px minmax(0, 1fr); gap: 8px 16px; align-items: start; }
+.lib-confirm > p { align-self: end; line-height: 32px; }
+.lib-confirm label, .lib-company { display: grid; gap: 4px; color: var(--arp-ink3); font-size: 13px; }
+.lib-page .lib-confirm :is(input, select) { box-sizing: border-box; width: 100%; height: 32px; min-height: 0; margin: 0; padding: 0 8px; font-size: 14px; }
+.lib-company b { color: var(--arp-ink); font-size: 14px; font-weight: 500; }
+.lib-company-hits { max-height: 160px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.lib-company-hits li { padding: 4px 0; }
+.lib-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.lib-progress progress { width: 200px; height: 4px; accent-color: var(--arp-run); }
+
+/* On a phone a row is its name and, below it, what belongs to it. */
+@media (max-width: 759px) {
+  .app-main .lib-page a.lib-add { margin-left: 0; }
+  .lib-table, .lib-table tbody, .lib-table tr, .lib-table td { display: block; }
+  .lib-table thead { display: none; }
+  .lib-table tr { padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+  .lib-table td { padding: 2px 0; border: 0; }
+  .lib-table td[data-head] { display: flex; gap: 8px; color: var(--arp-ink2); font-size: 13px; }
+  .lib-table td[data-head]::before { flex: 0 0 104px; color: var(--arp-ink3); content: attr(data-head); }
+  .lib-confirm { grid-template-columns: minmax(0, 1fr); }
+  .lib-text { max-height: none; }
+}

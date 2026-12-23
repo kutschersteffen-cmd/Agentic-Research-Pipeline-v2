@@ -10,12 +10,14 @@ import io
 import json
 import logging
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Literal
 
 import openpyxl
+from sqlalchemy.orm import Session
 
 from arp.db.fields import normalise_metric_code
 from arp.db.models import IdScheme, Licence
@@ -101,23 +103,22 @@ def _hash(rows: list[dict]) -> str:
     return hashlib.sha256(json.dumps(sorted(rows, key=lambda r: r["company_id"]), sort_keys=True).encode()).hexdigest()
 
 
-def ingest_esg(store, validated: ValidatedEsg, *, provider: str, month: str, source_ref: str | None) -> EsgIntakeResult:
+def ingest_esg(store, validated: ValidatedEsg, *, provider: str, month: str, source_ref: str | None, session: Session | None = None) -> EsgIntakeResult:
+    """`session`: the transaction to write in; without it the provider load is a transaction of its own."""
     if validated.errors:
         record_file_load(store, LoadRecord(kind="esg", source_id=provider, month=month, status="failed", content_hash="",
                                            detail=f"{len(validated.errors)} row errors"))
         raise IntakeError(422, "file rejected", validated.errors)
-    _record_provider_load(validated.rows, provider=provider, month=month, source_ref=source_ref)
+    _record_provider_load(validated.rows, provider=provider, month=month, source_ref=source_ref, session=session)
     digest = _hash(validated.rows)
     last = latest_load(store, "esg", provider, month)
     if last and last.status == "ok" and last.content_hash == digest:
         return EsgIntakeResult("unchanged", len(validated.rows))
     names = {f.field_id: f for f in schemas.build_climate_schema().fields}
-    for r in validated.rows:
-        for fid in (f for f in FIELD_IDS if f in r):
-            store.append_observation(DataPointObservation(
-                company_id=r["company_id"], field_id=fid, field_name=names[fid].name, value=r[fid], unit=names[fid].unit,
-                period=month, source="internal_api", notes=f"file:{source_ref}" if source_ref else "",
-            ))
+    store.append_observations([DataPointObservation(
+        company_id=r["company_id"], field_id=fid, field_name=names[fid].name, value=r[fid], unit=names[fid].unit,
+        period=month, source="internal_api", notes=f"file:{source_ref}" if source_ref else "",
+    ) for r in validated.rows for fid in FIELD_IDS if fid in r])
     record_file_load(store, LoadRecord(kind="esg", source_id=provider, month=month, status="ok", content_hash=digest,
                                        detail=f"{len(validated.rows)} rows"))
     return EsgIntakeResult("written", len(validated.rows))
@@ -161,8 +162,8 @@ def record_esg_load(session, rows: list[dict], *, provider: str, month: str, sou
     return None if load.unchanged else ingest_rows(session, load.load_id, _provider_rows(payload))
 
 
-def _record_provider_load(rows: list[dict], *, provider: str, month: str, source_ref: str | None) -> None:
-    with transaction() as session:
+def _record_provider_load(rows: list[dict], *, provider: str, month: str, source_ref: str | None, session: Session | None) -> None:
+    with nullcontext(session) if session else transaction() as session:
         report = record_esg_load(session, rows, provider=provider, month=month, source_ref=source_ref)
     if report and (report.unmatched_issuers or report.collisions):
         logger.warning("ESG %s %s: unmatched issuers %s, colliding codes %s",

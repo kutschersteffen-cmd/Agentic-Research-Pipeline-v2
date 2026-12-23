@@ -7,15 +7,16 @@ way": then nothing is undone, and `InTheWay` names the later changes. Rows the c
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
+from graphlib import CycleError, TopologicalSorter
 from itertools import groupby
 from typing import NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import Row, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -117,10 +118,10 @@ def _play_back(session: Session, change: DataChange, keep_inserted: Collection[s
     J, change_id = ChangeJournalRow, change.change_id
     rows = session.execute(select(J.id, J.table_name, J.op).where(J.change_id == change_id).order_by(J.id.desc())).all()
     blocked: dict[tuple[UUID | None, str], Blocker] = {}
-    for (table_name, op), run in groupby(rows, key=lambda r: (r.table_name, r.op)):
+    for table_name, op, ids in _runs(session, rows):
         if op == "I" and table_name in keep_inserted:
             continue
-        table, ids = _read_table(session, table_name), [r.id for r in run]
+        table = _read_table(session, table_name)
         if change.kind == RELEASE:
             table = table._replace(owner_columns=OWNER_COLUMNS.get(table_name, ()))
         if op == "D":
@@ -138,6 +139,31 @@ def _play_back(session: Session, change: DataChange, keep_inserted: Collection[s
                 if not (_only_owner_edits(later, table) and _update_back(session, table, journal_id, table.owner_columns)):
                     _add(blocked, later)
     return list(blocked.values())
+
+
+def _runs(session: Session, rows: Sequence[Row]) -> Iterator[tuple[str, str, list[int]]]:
+    """The journal rows in runs of one table and one kind of write. A load adds rows to several tables in turn, which would be a
+    statement per row: inserts that follow each other are taken table by table instead, a table before those it points at."""
+    order = _tables_by_reference(session, {r.table_name for r in rows if r.op == "I"})
+    for inserted, stretch in groupby(rows, key=lambda r: r.op == "I" and r.table_name in order):
+        taken = list(stretch)
+        if inserted:
+            taken.sort(key=lambda r: order[r.table_name])  # within a table the newest stays first
+        for (table_name, op), run in groupby(taken, key=lambda r: (r.table_name, r.op)):
+            yield table_name, op, [r.id for r in run]
+
+
+def _tables_by_reference(session: Session, names: set[str]) -> dict[str, int]:
+    """The place of each table: one that has a foreign key comes before the table it points at. Empty when they point at each other."""
+    points_at = session.execute(text("""
+        SELECT DISTINCT conrelid::regclass::text, confrelid::regclass::text FROM pg_constraint
+        WHERE contype = 'f' AND conrelid <> confrelid AND conrelid::regclass::text = ANY(:names) AND confrelid::regclass::text = ANY(:names)"""),
+        {"names": list(names)}).all()  # fmt: skip
+    sorter = TopologicalSorter({name: {child for child, parent in points_at if parent == name} for name in names})
+    try:
+        return {name: place for place, name in enumerate(sorter.static_order())}
+    except CycleError:
+        return {}
 
 
 def _only_owner_edits(later: list[Blocker], table: _Table) -> bool:

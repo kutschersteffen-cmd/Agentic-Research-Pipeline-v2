@@ -8,6 +8,8 @@ import typer
 
 from arp.cli._shared import cli_principal
 from arp.config import Settings, get_settings
+from arp.core.errors import ClientInputError
+from arp.domains.data_hub.public import decided_companies, refuse_after_release
 from arp.holdings.file_source import file_ref, load_mapping, read_rows, template
 from arp.holdings.intake import IntakeError, ingest
 from arp.holdings.validate import validate
@@ -38,6 +40,10 @@ def import_cmd(
     """Imports a CSV or Excel holdings file; a rejected file prints one line per error."""
     settings = get_settings()
     principal = cli_principal(settings)
+    try:
+        refuse_after_release(settings.postgres_dsn)
+    except ClientInputError as e:
+        _fail(str(e))
     store, idmap = _stores(settings)
     if kind not in ("index", "portfolio"):
         _fail(f"--kind must be index or portfolio, not {kind!r}")
@@ -47,7 +53,8 @@ def import_cmd(
         validated = validate(read_rows(data, file.name, mapping), kind=kind, as_of=as_of, decimal=mapping.decimal,
                              weight_unit=mapping.weight_unit)
         result = ingest(store, validated, kind=kind, holder_id=holder, as_of=as_of, source="file",
-                        source_ref=file_ref(data), principal=principal, override_reason=override_reason, idmap=idmap)
+                        source_ref=file_ref(data), principal=principal, override_reason=override_reason, idmap=idmap,
+                        companies=decided_companies(settings.postgres_dsn))
     except IntakeError as e:
         for err in e.errors:
             typer.echo(f"row {err.row if err.row is not None else '-'}, {err.column or '-'}: {err.message}", err=True)
