@@ -142,7 +142,9 @@ class EngagementMachine(RuleBasedStateMachine):
 
     @rule(step=st.sampled_from(STAGES))
     def escalate(self, step):
-        self.on_desk(lambda: self.desk.escalate(self.engagement, act.EscalateIn(step=step, reason="R")))
+        was_open = self.is_open()
+        stored = self.on_desk(lambda: self.desk.escalate(self.engagement, act.EscalateIn(step=step, reason="R")))
+        assert stored == (was_open and STAGES.index(step) > self.level), "E5: a stage not above the current one was taken, or a higher one refused"
 
     @rule(names=st.lists(st.sampled_from(["A", "B", "C"]), min_size=1, max_size=2, unique=True))
     def join(self, names):

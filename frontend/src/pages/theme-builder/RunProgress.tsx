@@ -95,7 +95,7 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
 }) {
   return (
     <ListWindow rows={rows} name={(r) => r.name} find="Find a company">{(shown) => (
-      <table className="tb-table" aria-label={label}>
+      <table className="tb-table phone-rows" aria-label={label}>
         <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
         <tbody>
           {shown.map((r) => (
@@ -103,7 +103,7 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
               <td>{r.name}</td>
               {FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
               <td>{r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
-              <td>
+              <td data-do>
                 {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
                 {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
               </td>

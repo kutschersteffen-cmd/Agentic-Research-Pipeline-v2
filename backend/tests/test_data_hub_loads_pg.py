@@ -67,6 +67,16 @@ def test_an_unknown_needed_column_is_asked_for_once(hub):
     assert not again["needs_columns"] and {"header": "Anteil", "example": "50", "field": "weight", "known": True} in again["columns"]
 
 
+def test_the_column_names_the_load_page_asks_for_are_known(hub):
+    """`Needed columns: ISIN, Weight, Market value in local currency, Currency` (frontend `hub/columns.ts`)."""
+    data = holdings_file(P1=BOTH).replace(b"Weight (%)", b"Weight").replace(b"Market value", b"Market value in local currency")
+    asked = hub.upload("/loads/check", data).json()
+    assert (asked["needs_columns"], asked["errors"]) == (False, [])
+    master = b"Company id,Company name,ISIN,NACE revision\nc_new,New,,2.1\n"
+    known = {c["header"]: c["field"] for c in hub.upload("/loads/check", master, feed="security_master").json()["columns"]}
+    assert known == {"Company id": "issuer_id", "Company name": "issuer_name", "ISIN": "isin", "NACE revision": "nace_rev"}
+
+
 def test_cash_rows_of_one_currency_are_one_position_without_a_company(hub):
     load = hub.load(holdings_file(P1=[(SIEMENS, "Siemens", 97), ("", "cash", 1), ("", "cash", 2)]))[0]
     assert load["rows"] == 2
@@ -82,6 +92,26 @@ def test_the_check_compares_with_the_snapshot_in_use_and_stores_nothing(hub):
     assert part["changes"] == [{"name": "Unknown", "before_pct": None, "now_pct": 50}, {"name": "SAP", "before_pct": 40, "now_pct": None},
                                {"name": "Siemens", "before_pct": 60, "now_pct": 50}]  # fmt: skip
     assert hub.state()["new"] is None
+
+
+@pytest.mark.parametrize("feed", ["holdings", "index"])
+def test_a_new_one_gets_its_id_from_its_name_and_keeps_the_name(hub, feed):
+    data = f"ISIN,Weight (%),Market value (local),Currency\n{SIEMENS},70,70000,EUR\n{SAP},30,30000,EUR\n".encode()
+    load = hub.load(data, feed, source_id="Zeta Fund (A)")[0]
+    assert (load["source_id"], load["name"]) == ("Zeta_Fund_A", "Zeta Fund (A)")
+    assert hub.upload("/loads/check", data, feed, source_id="Zeta Fund A").status_code == 422  # not a file for the one that waits
+    assert "at least one letter" in hub.upload("/loads/check", data, feed, source_id="基金").json()["detail"]
+    hub.release()
+    again = hub.upload("/loads/check", data, feed, source_id="zeta fund (a)").json()["parts"][0]
+    assert (again["source_id"], again["name"]) == ("Zeta_Fund_A", "Zeta Fund (A)")
+    refused = hub.upload("/loads/check", data, feed, source_id="Zeta Fund A")
+    assert (refused.status_code, refused.json()["detail"]) == (422, "'Zeta Fund A' is too close to 'Zeta Fund (A)', which ARP has already. Choose another name.")
+
+
+def test_a_file_without_names_shows_the_names_in_use(hub):
+    data = f"ISIN,Weight (%),Market value (local),Currency\n{SIEMENS},70,70000,EUR\n{SAP},30,30000,EUR\n".encode()
+    part = hub.upload("/loads/check", data, source_id="P1").json()["parts"][0]
+    assert {(change["name"], change["now_pct"]) for change in part["changes"]} == {("Siemens", 70), ("SAP", 30)}
 
 
 def test_a_value_that_jumped_is_asked_about(hub):
@@ -131,3 +161,12 @@ def test_the_data_before_the_first_release_shows_only_the_loads_it_came_from(hub
     record_load(store, LoadRecord(kind="holdings", source_id="P3", month=OLD[:7], status="ok", content_hash="demo"))  # its holdings are gone
     shown = [(load["feed"], load["source_id"], load["as_of"], load["rows"]) for load in hub.state()["in_use"]["loads"]]
     assert sorted(shown) == [("holdings", "P1", OLD, 2), ("holdings", "P2", OLD, 2)]
+
+
+def test_an_earlier_load_shows_the_positions_of_its_month(hub):
+    store = PostgresPortfolioStore(hub.dsn)
+    hub.hold("P1", [(SAP, "SAP", 100)], as_of="2026-09-30")
+    for month in ("2026-08", "2026-09", OLD[:7]):
+        record_load(store, LoadRecord(kind="holdings", source_id="P1", month=month, status="ok", content_hash="demo"))
+    shown = {(load["as_of"], load["rows"]) for load in hub.get("/loads")["loads"]}
+    assert shown == {(OLD, 2), ("2026-09-30", 1), ("2026-08-31", 0)}

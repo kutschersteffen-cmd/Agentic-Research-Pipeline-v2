@@ -15,7 +15,7 @@ ROUTES = (
     f"argus/review/{RUN} argus/run-review/{RUN} argus/run/{RUN} argus/runs "
     f"backgroundAgents companies companies/{KM} companies/{KM}/ledger companies/{KM}/stewardship companies/{KM}/transition "
     f"companies/{OTHER} dataHub definitions definitions/extraction/sch_transition_capex definitions/benchmarks designStrategy "
-    "drivers drivers/drv_eu_cbam emergingThemes engagements engagements/universes feeds "
+    "drivers drivers/drv_eu_cbam emergingThemes engagements engagements/universes feeds feeds/holdings feeds/load/holdings feeds/load/security_master feeds/load/esg "
     f"issuer360 issuer360/{OTHER} issues library outputs portfolios portfolios/alerts portfolios/load portfolios/all/overview "
     "portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings portfolios/portfolio_msci_world/allocation portfolios/portfolio_msci_world/esg "
     "portfolios/portfolio_msci_world/emissions portfolios/portfolio_msci_world/exclusions portfolios/portfolio_msci_world/engagement "

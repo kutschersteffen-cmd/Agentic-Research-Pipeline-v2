@@ -239,7 +239,8 @@ describe("Results", () => {
 
   it("without a picked bond leads to Setup", async () => {
     open("results", { bonds: [] });
-    expect(await screen.findByRole("link", { name: "Pick bonds in Setup" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Open Setup" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Hand over dataset" })).toBeNull();
   });
 });
 

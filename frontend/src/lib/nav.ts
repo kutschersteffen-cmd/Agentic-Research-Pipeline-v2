@@ -134,8 +134,18 @@ function schemasMoved(path: string, query: string): string | null {
   return `#/transition/workbench${kept || (/[?&](draft|theme)=/.test(query) ? "/new" : "")}${query}`;
 }
 
+/** The pages of the Data Hub before spec data-hub, decision 37. Both searches are the Data Library's, with what was searched for. */
+function dataHubMoved(path: string, query: string): string | null {
+  const root = path.split("/")[1];
+  if (root === "issues") return "#/dataHub";
+  if (root === "outputs") return "#/library?kind=results";
+  if (root !== "search" && root !== "smartSearch") return null;
+  const q = new URLSearchParams(query).get("q");
+  return `#/library${q ? `?${new URLSearchParams({ q })}` : ""}`;
+}
+
 const PORTFOLIO_MONITORING: Record<string, string> = {
-  holdings: "#/portfolios/load",
+  holdings: "#/feeds/load/holdings",
   monitoring: "#/portfolios/alerts",
   analytics: "#/portfolios/all/overview",
   ask: "#/portfolios/all/overview",
@@ -148,6 +158,7 @@ function portfoliosMoved(path: string, query: string): string | null {
   const [, root, first, second] = path.split("/");
   if (root === "portfolio-monitoring") return PORTFOLIO_MONITORING[first] ?? "#/portfolios";
   if (root !== "portfolios") return null;
+  if (first === "load" && !second) return PORTFOLIO_MONITORING.holdings;
   if (second === "climate") return `#/portfolios/${first}/emissions${query}`;
   return !first && query ? "#/portfolios" : null;
 }
@@ -169,6 +180,8 @@ export function redirectHash(full: string): string | null {
   if (schemas) return schemas;
   const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
+  const dataHub = dataHubMoved(hash, query);
+  if (dataHub) return dataHub;
   const review = reviewMoved(hash);
   if (review) return review;
   const agentMode = agentModeMoved(hash);

@@ -12,6 +12,17 @@ export function Stored({ rows, links }: { rows: [what: string, now: ReactNode][]
   );
 }
 
+/** The next buttons before a company is chosen: they are there, and say what they wait for. */
+export function ChooseFirst({ read }: { read: string }) {
+  return (
+    <div className="dk-actions">
+      <button type="button" className="btn-primary" disabled aria-describedby="dk-waits">{read}</button>
+      <button type="button" className="wg-button" disabled aria-describedby="dk-waits">Fill in by hand</button>
+      <span id="dk-waits" className="muted">Choose a company first.</span>
+    </div>
+  );
+}
+
 /** Reads the notes or the files, or lets a person fill the fields in. */
 export function ReadOrFill({ read, ready, missing, pending, onRead, onFill }: { read: string; ready: boolean | undefined; missing: boolean; pending: boolean; onRead: () => void; onFill: () => void }) {
   return (

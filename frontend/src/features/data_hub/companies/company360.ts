@@ -64,7 +64,7 @@ export const voteWord = (vote: string): string => { const v = vote.toLowerCase()
 
 // The timeline
 
-export type Icon = "call" | "meeting" | "letter" | "escalation" | "vote" | "planned";
+export type Icon = "call" | "meeting" | "letter" | "email" | "shareholder_meeting" | "escalation" | "vote" | "planned";
 type Word = { text: string; amber?: boolean };
 type Detail =
   | { kind: "contact"; contact: Contact; promises: string[] }
@@ -81,7 +81,7 @@ export type TimelineEvent = {
 export type Section = { heading: string; events: TimelineEvent[] };
 
 const firstSentence = (text: string | null | undefined): string | null => text?.trim().split(/(?<=[.!?])\s/)[0] || null;
-const CONTACT_ICON: Record<Contact["kind"], Icon> = { call: "call", meeting: "meeting", shareholder_meeting: "meeting", other: "meeting", letter: "letter", email: "letter" };
+const CONTACT_ICON: Record<Contact["kind"], Icon> = { call: "call", meeting: "meeting", shareholder_meeting: "shareholder_meeting", other: "meeting", letter: "letter", email: "email" };
 
 function contactEvents(page: Page): TimelineEvent[] {
   const promises = (id: string) => page.engagements.flatMap((e) => e.commitments).filter((c) => c.contact_id === id).map((c) => c.text);

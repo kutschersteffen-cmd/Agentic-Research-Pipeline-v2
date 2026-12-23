@@ -65,7 +65,7 @@ export function ArgusView({ search }: { search: string }) {
       </div>
       {list.isError && <p className="error-text" role="alert">Runs could not be loaded: {list.error.message}.</p>}
       <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
-        <table className="plain-table">
+        <table className="plain-table phone-rows">
           <thead>
             <tr><th scope="col">Run</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Started</th><th scope="col"><span className="visually-hidden">Open</span></th></tr>
           </thead>

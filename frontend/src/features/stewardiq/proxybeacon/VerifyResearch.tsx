@@ -68,19 +68,19 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
       </div>
       {search}
       <div className="pd-scroll scroll-box" tabIndex={0} role="region" aria-label="Meetings with finished research">
-        <table className="pd-table pd-big">
+        <table className="pd-table pd-big phone-rows">
           <thead><tr><th>Company</th><th>Meeting</th><th className="pd-n">Items</th><th className="pd-n">For</th><th className="pd-n">Against</th><th className="pd-n">Analyst decides</th><th className="pd-n">Checked</th><th><span className="visually-hidden">Open</span></th></tr></thead>
           <tbody>
             {shown.map((m) => (
               <tr key={m.meeting_id} data-row onClick={() => onOpen(m.meeting_id)}>
                 <td><strong>{m.company_name ?? m.meeting_id}</strong></td>
                 <td>{m.meeting_date ? dateText(m.meeting_date) : "No date"}</td>
-                <td className="pd-n">{m.items}</td>
-                <td className="pd-n">{m.for_items}</td>
-                <td className="pd-n">{m.against_items}</td>
-                <td className={m.refer_items ? "pd-n pd-need" : "pd-n"}>{m.refer_items}</td>
-                <td className="pd-n">{m.rated} of {m.items}</td>
-                <td className="pd-n"><button type="button" className="secondary" aria-label={`${m.rated === m.items ? "Open" : "Check"} ${m.company_name ?? m.meeting_id}`} onClick={(e) => { e.stopPropagation(); onOpen(m.meeting_id); }}>{m.rated === m.items ? "Open" : "Check"}</button></td>
+                <td className="pd-n" data-wide>{m.items}</td>
+                <td className="pd-n" data-label="For">{m.for_items}</td>
+                <td className="pd-n" data-label="Against">{m.against_items}</td>
+                <td className={m.refer_items ? "pd-n pd-need" : "pd-n"} data-label="Analyst decides">{m.refer_items}</td>
+                <td className="pd-n" data-label="Checked">{m.rated} of {m.items}</td>
+                <td className="pd-n" data-do><button type="button" className="secondary" aria-label={`${m.rated === m.items ? "Open" : "Check"} ${m.company_name ?? m.meeting_id}`} onClick={(e) => { e.stopPropagation(); onOpen(m.meeting_id); }}>{m.rated === m.items ? "Open" : "Check"}</button></td>
               </tr>
             ))}
           </tbody>

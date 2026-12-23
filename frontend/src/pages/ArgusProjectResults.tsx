@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useValuePanel, type Picked } from "../features/argus/projects/ValueDetail";
 import { valueText } from "../features/argus/projects/compare";
+import { Missing } from "../features/argus/projects/Missing";
 import { ResultsActions } from "../features/argus/projects/ResultsActions";
 import { useShowPanel } from "../lib/contextPanel";
 import { matrixQuery, projectHref, projectResultsQuery } from "../lib/argusProjects";
@@ -48,7 +49,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
   const matrix = useQuery({ ...matrixQuery(project.project_id, addon), enabled: picked !== null });
   useValuePanel(project, matrix.data, matrix.isError ? null : picked);
 
-  if (!project.schema_ref) return <p className="scr-empty">This project has no schema yet. Copy one first.</p>;
+  if (!project.schema_ref) return <div className="aprj-body">{views && <div className="aprj-results-head">{views}</div>}<Missing project={project} what="This project has no schema yet." /></div>;
   const hasRows = !!data && data.rows.length > 0;
   return (
     <div className="aprj-body">
@@ -77,7 +78,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {matrix.isError && <p className="error-text" role="alert">The value could not be loaded: {matrix.error.message}.</p>}
       {!data && !results.isError && <p className="muted loading" role="status">Loading…</p>}
-      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Setup."}</p>}
+      {data && !hasRows && (sector ? <p className="scr-empty">No company of this project has this sector.</p> : <Missing project={project} what="This project has no companies yet." />)}
       {data && hasRows && (
         <>
           {!hasValues && <p className="scr-empty">No values yet. They appear once a run has read them and a person has decided the open ones.</p>}
