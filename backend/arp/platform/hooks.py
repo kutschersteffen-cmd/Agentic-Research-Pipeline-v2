@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
+from datetime import date
 from typing import Any, NamedTuple
 
 CreateExtractionFn = Callable[..., str]
@@ -113,3 +114,20 @@ def get_portfolio_emissions_provider() -> PortfolioEmissionsProvider:
     if _portfolio_emissions_provider is None:
         raise RuntimeError("Portfolio emissions provider not registered; call arp.runtime.container.wire() at startup.")
     return _portfolio_emissions_provider
+
+
+RfpFigures = Callable[[date, bool], Callable[[str, Iterable], list]]
+
+_rfp_figures: RfpFigures | None = None
+
+
+def register_rfp_figures(fn: RfpFigures) -> None:
+    """Register `fn(today, holdings) -> offer(question, used) -> [Figure]`: the StewardIQ figures an RFP answer may use
+    (`holdings`: the person who asks may see holdings)."""
+    global _rfp_figures
+    _rfp_figures = fn
+
+
+def get_rfp_figures() -> RfpFigures | None:
+    """The registered provider, or None before `wire()` (no figures are offered then)."""
+    return _rfp_figures

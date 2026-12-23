@@ -23,7 +23,6 @@ from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
 from arp.rfp.locations import SUFFIXES
-from arp.rfp.stewardship_bridge import cites_live
 from arp.rfp.text import has_figures, normalise, plus_12_months
 from arp.schemas.rfp import (
     RfpAnswerIn,
@@ -194,6 +193,11 @@ def retire_document(document_id: int) -> RfpDocumentOut:
 # --- projects ----------------------------------------------------------------------------------
 
 
+def _sees_holdings(user: Principal) -> bool:
+    """Whether the person who starts a run may see holdings: only then is the share of financed emissions offered."""
+    return "holdings_reader" in user.roles
+
+
 @router.get("/projects", response_model=list[RfpProjectSummary])
 def list_projects() -> list[RfpProjectSummary]:
     with transaction() as s:
@@ -205,7 +209,7 @@ async def create_project(
     file: UploadFile = File(...),
     investor: str = Form(..., min_length=1),
     due_date: date | None = Form(None),
-    include_live_stewardship: bool = Form(False),
+    include_live_stewardship: bool = Form(False, deprecated=True),  # ignored: figures are offered by the words of the question
     user: Principal = Depends(current_user),
     blobs=Depends(blob_store_dep),
     settings=Depends(settings_dep),
@@ -234,7 +238,7 @@ async def create_project(
         return run_id
 
     schedule_job("rfp_detect", create_fn=create, settings=settings, run_store=run_store,
-                 params=lambda _run_id: {"project_id": created["id"], "include_live_stewardship": include_live_stewardship})
+                 params=lambda _run_id: {"project_id": created["id"], "holdings": _sees_holdings(user)})
     return get_project(created["id"])
 
 
@@ -248,13 +252,13 @@ def get_project(project_id: int) -> RfpProjectOut:
 def autofill_project(
     project_id: int,
     body: RfpAutofillIn | None = None,
+    user: Principal = Depends(current_user),
     settings=Depends(settings_dep),
     run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Drafts every `no source` question again, e.g. after the library has grown. A project whose questions were not
     all found (its detection failed, or parts of the file were not read) finds them first; `only_not_checked` reads only
     those parts and drafts only the questions that adds."""
-    live = bool(body.include_live_stewardship) if body is not None else False
     only_new = bool(body.only_not_checked) if body is not None else False
     # One transaction with the project row locked from the check to the new run_id, so two quick clicks start one run.
     with transaction() as s:
@@ -277,7 +281,7 @@ def autofill_project(
             return run_id
 
         schedule_job("rfp_draft", create_fn=create, settings=settings, run_store=run_store,
-                     params={"project_id": project_id, "redetect": redetect, "include_live_stewardship": live,
+                     params={"project_id": project_id, "redetect": redetect, "holdings": _sees_holdings(user),
                              "only_new": only_new})
     return get_project(project_id)
 
@@ -364,7 +368,10 @@ def take_back_approval(project_id: int, qid: int, before: dict, by: str) -> bool
         e, renewed = store.library_match(s, q), before["renewed"]
         if q.status != APPROVED or (q.answer, q.last_editor) != (before["answer"], before["last_editor"]):
             return False
-        if cites_live(q.sources):  # its approval made no library entry
+        if store.not_library(q.sources):  # its approval made no library entry; only its approver takes it back
+            if any(src.get("approved_by", by) != by for src in q.sources if store.is_dated(src)):
+                return False
+            q.sources = [{k: v for k, v in src.items() if k != "approved_by"} for src in q.sources]
             q.status = before["status"]
             return True
         if e is None or e.owner != by:

@@ -3,7 +3,9 @@ figures, which have their own version: a change here leaves every other key as i
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -18,6 +20,14 @@ class DeskSettings(BaseModel):
     no_reply_days: int = Field(60, ge=7, le=365)
     stalled_days: int = Field(180, ge=30, le=730)
     second_reader_reports: bool = True
+    engagement_targets: dict[str, Annotated[int, Field(ge=1, le=100_000)]] = Field(default_factory=dict)  # year -> engagements planned
+
+    @field_validator("engagement_targets")
+    @classmethod
+    def _years(cls, targets: dict[str, int]) -> dict[str, int]:
+        if bad := [k for k in targets if not (len(k) == 4 and k.isdigit())]:
+            raise ValueError(f"{bad[0]!r} is not a year of four digits")
+        return targets
 
 
 def desk_settings(session: Session) -> DeskSettings:
@@ -34,6 +44,8 @@ def change_settings(dsn: str, new: DeskSettings, may_approve: bool) -> DeskSetti
             raise DeskError(403, "Only an approver changes who reads reports.")
         if stored.version != new.version:
             raise DeskError(409, STALE)
-        return {**(doc or {}), **new.model_dump(), "version": stored.version + 1}
+        # a request without `engagement_targets` keeps the stored map; one with it replaces the map
+        sent = new.model_dump(exclude=set() if "engagement_targets" in new.model_fields_set else {"engagement_targets"})
+        return {**(doc or {}), **sent, "version": stored.version + 1}
 
     return DeskSettings.model_validate(JsonDocumentRepo(dsn, NAMESPACE).update(KEY, updated))
