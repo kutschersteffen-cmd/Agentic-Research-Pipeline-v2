@@ -68,8 +68,8 @@ export function BarrierBulkAccept({ runId, itemKeys, onResult }: { runId: string
       <span className="muted">
         Transition barrier ratings · <span className="mono">{runId}</span>
       </span>
-      <button type="button" className="secondary" onClick={() => void run()} disabled={busy || itemKeys.length === 0}>
-        {busy ? "Accepting…" : `Bulk accept (${itemKeys.length})`}
+      <button type="button" className="secondary" onClick={() => void run()} disabled={busy || itemKeys.length === 0} aria-busy={busy}>
+        {`Bulk accept (${itemKeys.length})`}
       </button>
       {error && <span className="error-text" role="alert">{error}</span>}
     </div>

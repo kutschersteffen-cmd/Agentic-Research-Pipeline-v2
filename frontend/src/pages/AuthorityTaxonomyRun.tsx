@@ -55,7 +55,7 @@ function StartFormView() {
         <input type="checkbox" checked={form.value_chain} onChange={(e) => set({ value_chain: e.target.checked })} />
         Value chain
       </label>
-      <button disabled={busy} onClick={start}>Start</button>
+      <button disabled={busy} aria-busy={busy} onClick={start}>Start</button>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function Sources({ run, onRun }: { run: AuthorityRunState; onRun: (r: AuthorityR
       <ul className="plain-list">
         {sel.files.map((f) => <li key={f.path}>{f.name} <button aria-label={`Remove ${f.name}`} onClick={() => setSel((s) => ({ ...s, files: s.files.filter((x) => x.path !== f.path) }))}>Remove</button></li>)}
       </ul>
-      <button disabled={busy || !canBuild(sel)} onClick={() => act(async () => onRun(await api.selectAuthoritySources(run.run_id, sourcesBody(sel))))}>Build draft</button>
+      <button disabled={busy || !canBuild(sel)} aria-busy={busy} onClick={() => act(async () => onRun(await api.selectAuthoritySources(run.run_id, sourcesBody(sel))))}>Build draft</button>
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function AuthorityTaxonomyRun({ runId }: { runId?: string }) {
     <div className="page authority-run scr-page scr-flat">
       <ScreenHead title={missing ? "Run not found" : (run?.theme_name ?? "Authority sources")} />
       {error && <p className="error-text" role="alert">{error}</p>}
-      {view === null && !error && <p className="muted">Loading…</p>}
+      {view === null && !error && <p className="muted loading">Loading…</p>}
       {view === "not_found" && <p><a href={BASE}>Start a new run</a></p>}
       {run && view === "working" && (
         <div>

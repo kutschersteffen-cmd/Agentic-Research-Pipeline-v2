@@ -1,8 +1,8 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { choosable, type WindowRow } from "./tables";
 
 /** The list of schemas: always five rows high, more scroll inside, so nothing below it moves (Steffen 2026-12-22). */
-export function SchemaWindow({ rows, chosen, empty, onChoose }: { rows: WindowRow[]; chosen: string | null; empty: string; onChoose: (row: WindowRow) => void }) {
+export function SchemaWindow({ rows, chosen, empty, onChoose }: { rows: WindowRow[]; chosen: string | null; empty: ReactNode; onChoose: (row: WindowRow) => void }) {
   const chosenRow = useRef<HTMLTableRowElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const shown = rows.some((r) => r.key === chosen);

@@ -35,7 +35,7 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
     <section className="scr rs">
       <ScreenHead title="Run review" what={<span className="mono scr-run">{runId}{run ? ` · ${label(run)}` : ""}</span>}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Back to the run</a>
-        {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} onClick={() => start.mutate()}>Review again</button>}
+        {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
       {start.isError && <p className="decision-error" role="alert">{errorDetail(start.error)}</p>}
       {review.isError && <p className="decision-error" role="alert">{errorDetail(review.error)}</p>}
@@ -65,11 +65,11 @@ function Status({ data, canAct, starting, onStart }: { data: RunReviewSuggestion
     return (
       <div className="rs-start">
         <p>Suggestions for the next run, from this run's values, decisions and trace.</p>
-        {canAct && <button type="button" disabled={starting} onClick={onStart}>Suggest changes</button>}
+        {canAct && <button type="button" disabled={starting} aria-busy={starting} onClick={onStart}>Suggest changes</button>}
       </div>
     );
   }
-  if (data.status === "running") return <p className="rs-running" role="status"><i aria-hidden="true" />Reading the run…</p>;
+  if (data.status === "running") return <p className="rs-running loading" role="status">Reading the run…</p>;
   if (data.status === "failed") return <p className="decision-error" role="alert">{data.error}</p>;
   if (data.suggestions.length > 0) return null;
   return (
@@ -123,8 +123,8 @@ function Card({ runId, s, canAct }: { runId: string; s: ReviewSuggestion; canAct
       <p className="rs-effect">Expected effect: {s.expected_effect}</p>
       {open && canAct && (
         <div className="rs-buttons">
-          <button type="button" className="rs-primary" disabled={busy} onClick={() => void apply()}>{s.action.label}</button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => record("dismissed"))}>Dismiss</button>
+          <button type="button" className="rs-primary" disabled={busy} aria-busy={busy} onClick={() => void apply()}>{s.action.label}</button>
+          <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => record("dismissed"))}>Dismiss</button>
         </div>
       )}
       {error && <p className="decision-error" role="alert">{errorDetail(new Error(error))}</p>}

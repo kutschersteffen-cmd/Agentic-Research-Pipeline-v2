@@ -113,7 +113,7 @@ export function RunProgress({
         </button>
       </p>
     ) : (
-      <p className="status-text">Loading run status…</p>
+      <p className="status-text loading">Loading run status…</p>
     );
   }
 
@@ -162,12 +162,12 @@ export function RunProgress({
       {(canCancel || canResume) && (
         <div className="toolbar">
           {canCancel && (
-            <button onClick={cancelRun} disabled={actionBusy || cancelling}>
+            <button onClick={cancelRun} disabled={actionBusy || cancelling} aria-busy={actionBusy}>
               Cancel run
             </button>
           )}
           {canResume && (
-            <button onClick={resumeRun} disabled={actionBusy}>
+            <button onClick={resumeRun} disabled={actionBusy} aria-busy={actionBusy}>
               Resume run
             </button>
           )}

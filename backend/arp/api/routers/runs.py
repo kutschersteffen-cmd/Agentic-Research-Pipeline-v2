@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+from contextlib import nullcontext
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,6 +18,7 @@ from arp.db import trace_store
 from arp.db.company_view import known_companies
 from arp.db.runs import RunStore
 from arp.db.session import transaction
+from arp.domains.argus.projects.runs import only_run
 from arp.extraction.run_outputs import extraction_csv, extraction_xlsx, read_documents
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import RunBusy, cancel_queued, enqueue_run
@@ -122,14 +124,19 @@ def resume_run_endpoint(
     """Continues a killed, failed or cancelled run of any batch run type in
     the background (see arp.orchestration.jobs.resume_run)."""
     # An extraction run that did not store the settings it started with is refused unless `use_current_settings`.
-    if run_store.load_manifest(run_id) is None:
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None:
         raise HTTPException(404, "Run not found")
     try:
         check_resumable(run_store, run_id, use_current_settings=use_current_settings)
     except NotResumable as exc:
         raise HTTPException(400, str(exc)) from exc
+    params = manifest.params
+    of_project = params.get("project_id") and not params.get("workbench_id")
+    alone = only_run(params["project_id"], params.get("project_addon") or None, run_store, resumed=run_id) if of_project else nullcontext()
     try:
-        enqueue_run(run_store, run_id, settings, mode="resume", use_current_settings=use_current_settings)
+        with alone:
+            enqueue_run(run_store, run_id, settings, mode="resume", use_current_settings=use_current_settings)
     except RunBusy as exc:
         raise HTTPException(409, str(exc)) from exc
     return {"run_id": run_id, "status": "resumed"}

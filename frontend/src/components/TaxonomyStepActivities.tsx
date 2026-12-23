@@ -60,7 +60,7 @@ export function TaxonomyStepActivities({ latest, versions, activities, onActivit
         <input value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       <div className="toolbar">
-        <button onClick={save} disabled={busy}>
+        <button onClick={save} disabled={busy} aria-busy={busy}>
           {latest.status === "ratified" ? `Start version ${latest.version + 1}` : "Save as new version"}
         </button>
       </div>
@@ -73,7 +73,7 @@ export function TaxonomyStepActivities({ latest, versions, activities, onActivit
           <input type="checkbox" checked={useSampleStandards} onChange={(e) => setUseSampleStandards(e.target.checked)} />
           sample NACE/NAICS/SIC/GICS reference data
         </label>
-        <button onClick={map} disabled={busy}>Map to NACE / NAICS / SIC / GICS</button>
+        <button onClick={map} disabled={busy} aria-busy={busy}>Map to NACE / NAICS / SIC / GICS</button>
         <FileLink url={api.standardsCsvUrl(id)} name={`${id}_standards.csv`}>Export standards CSV</FileLink>
       </div>
       <p className="help-text">

@@ -29,7 +29,7 @@ export function CaseStudyList() {
     <section aria-labelledby="cs-list" className="cs">
       <h2 id="cs-list">Case studies</h2>
       {list.isError && <p className="error-text" role="alert">{errorDetail(list.error)}</p>}
-      {list.isPending && <p className="muted" role="status">Loading…</p>}
+      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
       {list.data && (
         <>
           <div className="eng-form cs-filters">
@@ -70,7 +70,7 @@ export function CaseStudyList() {
               </select>
             </label>
             <label className="cs-check"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />Anonymous</label>
-            <button type="button" disabled={block !== null || download.isPending} aria-describedby="cs-reason" onClick={() => download.mutate()}>Download collection</button>
+            <button type="button" disabled={block !== null || download.isPending} aria-busy={download.isPending} aria-describedby="cs-reason" onClick={() => download.mutate()}>Download collection</button>
             <p id="cs-reason" className="muted cs-reason">{block ?? `${chosen.size} ticked.`}</p>
             {download.isError && <p className="error-text" role="alert">{errorDetail(download.error)}</p>}
           </div>

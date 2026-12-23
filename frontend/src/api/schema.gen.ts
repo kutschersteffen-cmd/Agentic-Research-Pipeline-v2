@@ -1152,6 +1152,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Datasets */
+        get: operations["list_datasets_api_argus_projects__project_id__datasets_get"];
+        put?: never;
+        /**
+         * Create Dataset
+         * @description Freezes the project's settled values of one year as its next dataset version.
+         */
+        post: operations["create_dataset_api_argus_projects__project_id__datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/datasets/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset */
+        get: operations["get_dataset_api_argus_projects__project_id__datasets__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/datasets/{version}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset Csv */
+        get: operations["get_dataset_csv_api_argus_projects__project_id__datasets__version__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Project Document
+         * @description Stores a report of one of the project's companies and registers it, so the next run plan counts it.
+         */
+        post: operations["upload_project_document_api_argus_projects__project_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/flows": {
         parameters: {
             query?: never;
@@ -1167,6 +1242,26 @@ export interface paths {
          *     document kinds.
          */
         post: operations["create_project_flow_api_argus_projects__project_id__flows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Matrix
+         * @description The project's values of its newest years, a cell per company, field and year.
+         */
+        get: operations["get_matrix_api_argus_projects__project_id__matrix_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1248,6 +1343,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/run-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run Plan
+         * @description What a run would read and cost, by scope, and what still stands in its way.
+         */
+        get: operations["get_run_plan_api_argus_projects__project_id__run_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Project Run */
+        post: operations["start_project_run_api_argus_projects__project_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/schema": {
         parameters: {
             query?: never;
@@ -1268,6 +1400,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/schema/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Schema
+         * @description The project's schema against the newest released version of the one it was copied from.
+         */
+        get: operations["compare_schema_api_argus_projects__project_id__schema_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/schema/rules": {
         parameters: {
             query?: never;
@@ -1282,6 +1434,86 @@ export interface paths {
          */
         put: operations["save_rules_api_argus_projects__project_id__schema_rules_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/schema/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Schema Changes
+         * @description The project's schema with the chosen changes of its source, as the next released version.
+         */
+        post: operations["take_schema_changes_api_argus_projects__project_id__schema_take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Setup
+         * @description Changes the given keys of the project's setup; the companies of its sources become its companies.
+         */
+        put: operations["save_setup_api_argus_projects__project_id__setup_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/setup/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Setup
+         * @description How many companies these sources would bring; nothing is stored.
+         */
+        post: operations["preview_setup_api_argus_projects__project_id__setup_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/setup/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Company File
+         * @description The registered companies a CSV or text file names; nothing is stored.
+         */
+        post: operations["resolve_company_file_api_argus_projects__project_id__setup_resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14986,6 +15218,14 @@ export interface components {
             /** Session Id */
             session_id?: string | null;
         };
+        /** Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post */
+        Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_universe_from_holdings_api_universe_from_holdings_post */
         Body_universe_from_holdings_api_universe_from_holdings_post: {
             /**
@@ -15121,6 +15361,17 @@ export interface components {
         };
         /** Body_upload_image_api_reports_images_post */
         Body_upload_image_api_reports_images_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_upload_project_document_api_argus_projects__project_id__documents_post */
+        Body_upload_project_document_api_argus_projects__project_id__documents_post: {
+            /** Company Id */
+            company_id: string;
+            doc_type: components["schemas"]["DocType"];
             /**
              * File
              * Format: binary
@@ -17672,12 +17923,92 @@ export interface components {
             /** Value */
             value?: number | string | string[] | null;
         };
+        /** Dataset */
+        Dataset: {
+            /** Addon Id */
+            addon_id: string | null;
+            counts: components["schemas"]["DatasetCounts"];
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            schema_ref: components["schemas"]["SchemaRef"];
+            /** Values */
+            values: components["schemas"]["DatasetValue"][];
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
         /** DatasetColumn */
         DatasetColumn: {
             /** @default number */
             kind: components["schemas"]["ColumnKind"];
             /** Name */
             name: string;
+        };
+        /** DatasetCounts */
+        DatasetCounts: {
+            /** Approved */
+            approved: number;
+            /** Not Disclosed */
+            not_disclosed: number;
+            /** Open */
+            open: number;
+        };
+        /** DatasetInfo */
+        DatasetInfo: {
+            /** Addon Id */
+            addon_id: string | null;
+            counts: components["schemas"]["DatasetCounts"];
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            schema_ref: components["schemas"]["SchemaRef"];
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
+        /** DatasetList */
+        DatasetList: {
+            /** Datasets */
+            datasets: components["schemas"]["DatasetInfo"][];
+        };
+        /** DatasetRequest */
+        DatasetRequest: {
+            /** Addon Id */
+            addon_id?: string | null;
+            /** Year */
+            year?: number | null;
+        };
+        /** DatasetValue */
+        DatasetValue: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Item Key */
+            item_key: string;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            /** Reviewer */
+            reviewer: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
         };
         /** DatedText */
         DatedText: {
@@ -19262,7 +19593,7 @@ export interface components {
              * Sources
              * @default []
              */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /** Specificity */
             specificity?: ("dedicated" | "specialised" | "multi_use" | "generic") | null;
             /** Substitutability */
@@ -19501,7 +19832,7 @@ export interface components {
              * Sources
              * @default []
              */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
         };
         /** EscalateRequest */
         EscalateRequest: {
@@ -20410,6 +20741,22 @@ export interface components {
              */
             xbrl_tags?: string[];
         };
+        /** FieldDifference */
+        FieldDifference: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "changed" | "added" | "removed";
+            /** Name */
+            name: string;
+            /** Project Text */
+            project_text: string | null;
+            /** Source Field Id */
+            source_field_id: string;
+            /** Source Text */
+            source_text: string | null;
+        };
         /**
          * FieldKind
          * @enum {string}
@@ -20686,6 +21033,13 @@ export interface components {
         ForkDraftRequest: {
             /** Expected Version */
             expected_version: number;
+        };
+        /** FoundCompany */
+        FoundCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
         };
         /** FreezeDetail */
         FreezeDetail: {
@@ -20994,7 +21348,7 @@ export interface components {
             /** Reviewed By */
             reviewed_by: string | null;
             /** Sources */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /** Specificity */
             specificity: string | null;
             /**
@@ -21041,7 +21395,7 @@ export interface components {
             /** Reviewed By */
             reviewed_by: string | null;
             /** Sources */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /**
              * Status
              * @enum {string}
@@ -21088,7 +21442,7 @@ export interface components {
             /** Reviewed By */
             reviewed_by: string | null;
             /** Sources */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /**
              * Status
              * @enum {string}
@@ -22280,6 +22634,55 @@ export interface components {
          * @enum {string}
          */
         MatchVerdict: "include" | "exclude" | "uncertain";
+        /** MatrixCell */
+        MatrixCell: {
+            /** Company Id */
+            company_id: string;
+            /** Field Id */
+            field_id: string;
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+            /** Schema Version */
+            schema_version: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "approved" | "needs_you" | "calculated" | "not_disclosed" | "unreviewed";
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+            /** Year */
+            year: number;
+        };
+        /** MatrixCompany */
+        MatrixCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string | null;
+        };
+        /** MatrixField */
+        MatrixField: {
+            /** Data Type */
+            data_type: string;
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Source Field Id
+             * @description The id the field had in the schema first copied.
+             */
+            source_field_id: string | null;
+            /** Unit */
+            unit: string | null;
+        };
         /** MeetingDetail */
         MeetingDetail: {
             /** Company Id */
@@ -22830,7 +23233,7 @@ export interface components {
              * Sources
              * @default []
              */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /**
              * Synonyms
              * @default []
@@ -23581,6 +23984,13 @@ export interface components {
          * @enum {string}
          */
         Pillar: "Technology" | "Regulation" | "Demand & Economics";
+        /** PlanCompany */
+        PlanCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+        };
         /** PointIn */
         PointIn: {
             /** Answer */
@@ -24763,6 +25173,8 @@ export interface components {
             schema_ref?: components["schemas"]["SchemaRef"] | null;
             /** @description Deviations from the default profile. */
             settings?: components["schemas"]["ProfileOverrides"];
+            /** @description Company sources, run and page settings; they never change `rev`. */
+            setup?: components["schemas"]["ProjectSetup"];
             /** @description What the schema was copied from. */
             source_schema_ref?: components["schemas"]["SchemaRef"] | null;
             /**
@@ -24796,11 +25208,35 @@ export interface components {
             /** Projects */
             projects: components["schemas"]["ProjectSummary"][];
         };
+        /** ProjectMatrix */
+        ProjectMatrix: {
+            /** Cells */
+            cells: components["schemas"]["MatrixCell"][];
+            /** Companies */
+            companies: components["schemas"]["MatrixCompany"][];
+            /**
+             * Default Year
+             * @description The year of `results`: the one with the most cells, the newer on a tie.
+             */
+            default_year: number | null;
+            /** Fields */
+            fields: components["schemas"]["MatrixField"][];
+            /**
+             * Years
+             * @description The newest years that hold a value, newest first.
+             */
+            years: number[];
+        };
         /**
          * ProjectParams
          * @description The Argus project a run belongs to (spec argus-projects), as the project was when the run started.
          */
         ProjectParams: {
+            /**
+             * Document Kinds
+             * @description The only document types the run reads; None reads all.
+             */
+            document_kinds?: string[] | null;
             /** Project Addon */
             project_addon?: string | null;
             /** Project Id */
@@ -24893,6 +25329,51 @@ export interface components {
             send_below_score?: number | null;
             /** Verifier Model */
             verifier_model?: string | null;
+        };
+        /** ProjectSetup */
+        ProjectSetup: {
+            /**
+             * Auto Run
+             * @description The worker reads new reports by itself; off by default, because a run costs money.
+             * @default false
+             */
+            auto_run: boolean;
+            /**
+             * Bonds
+             * @description Security ids; their issuers join the project's companies.
+             */
+            bonds?: string[];
+            /**
+             * Evidence Months
+             * @default 12
+             */
+            evidence_months: number;
+            /**
+             * Prior Years
+             * @default 2
+             */
+            prior_years: number;
+            /**
+             * Report Due Months
+             * @default 9
+             */
+            report_due_months: number;
+            /**
+             * Reports Accepted
+             * @description Security id -> the fiscal year accepted without a report.
+             */
+            reports_accepted?: {
+                [key: string]: number;
+            };
+            /** Revenue Share Field */
+            revenue_share_field?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+            /**
+             * Themes Taken
+             * @description Ids of the theme sources that count in the project `themes`.
+             */
+            themes_taken?: string[];
         };
         /** ProjectSummary */
         ProjectSummary: {
@@ -26880,6 +27361,15 @@ export interface components {
              */
             status: "exact" | "ambiguous" | "not_found";
         };
+        /** ResolvedCompanies */
+        ResolvedCompanies: {
+            /** Found */
+            found: components["schemas"]["FoundCompany"][];
+            /** Not Found */
+            not_found: string[];
+            /** Unclear */
+            unclear: string[];
+        };
         /** RestartRequest */
         RestartRequest: {
             /**
@@ -27749,6 +28239,20 @@ export interface components {
             /** Settings Profile */
             settings_profile: string;
         };
+        /** RunPlan */
+        RunPlan: {
+            /** Blocked */
+            blocked: string[];
+            /** Cost Limit Usd */
+            cost_limit_usd: number;
+            /** Cost Per Company Usd */
+            cost_per_company_usd: number | null;
+            schema_ref: components["schemas"]["SchemaRef"] | null;
+            /** Scopes */
+            scopes: {
+                [key: string]: components["schemas"]["ScopePlan"];
+            };
+        };
         /** RunProgress */
         RunProgress: {
             /** Companies */
@@ -27860,6 +28364,18 @@ export interface components {
             status: string;
             /** Total Fields */
             total_fields: number | null;
+        };
+        /** RunStart */
+        RunStart: {
+            /** Addon Id */
+            addon_id?: string | null;
+            /** Company Ids */
+            company_ids?: string[] | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "new" | "all" | "failed";
         };
         /** RunStarted */
         RunStarted: {
@@ -28139,6 +28655,19 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** SchemaComparison */
+        SchemaComparison: {
+            /** Fields */
+            fields: components["schemas"]["FieldDifference"][];
+            /** Newest Version */
+            newest_version: number;
+            /** Same */
+            same: number;
+            /** Source Schema Id */
+            source_schema_id: string;
+            /** Taken Version */
+            taken_version: number;
+        };
         /** SchemaDraftField */
         SchemaDraftField: {
             /** Data Type */
@@ -28282,6 +28811,15 @@ export interface components {
             name: string;
             /** Required */
             required: boolean;
+        };
+        /** ScopePlan */
+        ScopePlan: {
+            /** Companies */
+            companies: components["schemas"]["PlanCompany"][];
+            /** Documents */
+            documents: number;
+            /** Expected Cost Usd */
+            expected_cost_usd: number | null;
         };
         /** ScorePart */
         ScorePart: {
@@ -28745,6 +29283,53 @@ export interface components {
             /** Objective Id */
             objective_id: string;
         };
+        /**
+         * SetupPatch
+         * @description `PUT /api/argus/projects/{id}/setup`: only the given keys change. `themes_taken` and `reports_accepted` have their own routes.
+         */
+        SetupPatch: {
+            /**
+             * Auto Run
+             * @description The worker reads new reports by itself; off by default, because a run costs money.
+             * @default false
+             */
+            auto_run: boolean;
+            /**
+             * Bonds
+             * @description Security ids; their issuers join the project's companies.
+             */
+            bonds?: string[];
+            /**
+             * Evidence Months
+             * @default 12
+             */
+            evidence_months: number;
+            /**
+             * Prior Years
+             * @default 2
+             */
+            prior_years: number;
+            /**
+             * Report Due Months
+             * @default 9
+             */
+            report_due_months: number;
+            /** Revenue Share Field */
+            revenue_share_field?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+        };
+        /** SetupPreview */
+        SetupPreview: {
+            /** Companies */
+            companies: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Sources */
+            sources: components["schemas"]["SourceCount"][];
+            /** Without Report */
+            without_report: number;
+        };
         /** ShareOut */
         ShareOut: {
             /** Fact Ids */
@@ -28876,19 +29461,6 @@ export interface components {
             /** Question */
             question: string;
         };
-        /** Source */
-        Source: {
-            /** Doc Id */
-            doc_id?: string | null;
-            /** Page */
-            page?: number | null;
-            /** Quote */
-            quote: string;
-            /** Title */
-            title: string;
-            /** Url */
-            url?: string | null;
-        };
         /** SourceAsk */
         SourceAsk: {
             /** Question */
@@ -28945,6 +29517,13 @@ export interface components {
             /** Source Url */
             source_url: string;
         };
+        /** SourceCount */
+        SourceCount: {
+            /** Companies */
+            companies: number;
+            /** Label */
+            label: string;
+        };
         /** SourceCreate */
         SourceCreate: {
             /**
@@ -28986,6 +29565,11 @@ export interface components {
          * @enum {string}
          */
         SourceKind: "extraction" | "provider" | "xbrl" | "manual";
+        /** SourceList */
+        SourceList: {
+            /** Sources */
+            sources: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+        };
         /**
          * SourceRef
          * @description Where in a source document a field comes from (a field drafted from a standard, spec schema-from-document).
@@ -29227,6 +29811,11 @@ export interface components {
         StartedEngagement: {
             /** Engagement Id */
             engagement_id: string;
+        };
+        /** StartedRun */
+        StartedRun: {
+            /** Run Id */
+            run_id: string;
         };
         /** Stats */
         Stats: {
@@ -29470,6 +30059,16 @@ export interface components {
             /** Theme */
             theme: string;
         };
+        /** StoredDocument */
+        StoredDocument: {
+            /** Company Id */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            doc_type: components["schemas"]["DocType"];
+            /** Title */
+            title: string;
+        };
         /** Storyline */
         Storyline: {
             /**
@@ -29662,6 +30261,13 @@ export interface components {
              * @default 0
              */
             row_offset: number;
+        };
+        /** TakeChanges */
+        TakeChanges: {
+            /** Source Field Ids */
+            source_field_ids: string[];
+            /** Version */
+            version: number;
         };
         /** TalkingPointsRequest */
         TalkingPointsRequest: {
@@ -30073,7 +30679,7 @@ export interface components {
             /** Reviewed By */
             reviewed_by: string | null;
             /** Sources */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /**
              * Status
              * @enum {string}
@@ -30169,6 +30775,25 @@ export interface components {
              * @description Edge ids from the activity node to the theme node; empty when distance is None.
              */
             path: string[];
+        };
+        /**
+         * ThemeRating
+         * @description One company's rating in a theme, as Theme Lab sent it; a later run there does not change it.
+         */
+        ThemeRating: {
+            /** Company Id */
+            company_id: string;
+            /** Rated At */
+            rated_at: string;
+            /** Rating */
+            rating: string;
+            /**
+             * Source
+             * @description The passage behind the rating: quote, title, page, url.
+             */
+            source?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ThemeResults */
         ThemeResults: {
@@ -30581,7 +31206,7 @@ export interface components {
             /** Reviewed By */
             reviewed_by: string | null;
             /** Sources */
-            sources: components["schemas"]["Source"][];
+            sources: components["schemas"]["arp__domains__rd_lab__theme_graph_models__Source"][];
             /**
              * Status
              * @enum {string}
@@ -33028,6 +33653,37 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * Source
+         * @description Where companies of a project come from (spec argus-project-screens, decision 1).
+         */
+        arp__domains__argus__projects__model__Source: {
+            /**
+             * Company Ids
+             * @description Registry company ids; empty for a `list`, whose companies are looked up.
+             */
+            company_ids?: string[];
+            /**
+             * Id
+             * @description `list`: its id in `/api/argus/company-lists`; `theme`: `<taxonomy_id>:<version>`.
+             */
+            id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "list" | "theme" | "companies";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Ratings
+             * @description `theme` only.
+             */
+            ratings?: components["schemas"]["ThemeRating"][];
+        };
         /** TrendPoint */
         arp__domains__rd_lab__drivers__TrendPoint: {
             /** Mention Count */
@@ -33036,6 +33692,19 @@ export interface components {
             period: string;
             /** Share */
             share: number;
+        };
+        /** Source */
+        arp__domains__rd_lab__theme_graph_models__Source: {
+            /** Doc Id */
+            doc_id?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Quote */
+            quote: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url?: string | null;
         };
         /** TrendPoint */
         arp__schemas__portfolio__TrendPoint: {
@@ -35203,6 +35872,169 @@ export interface operations {
             };
         };
     };
+    list_datasets_api_argus_projects__project_id__datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dataset_api_argus_projects__project_id__datasets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DatasetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dataset_api_argus_projects__project_id__datasets__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dataset"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dataset_csv_api_argus_projects__project_id__datasets__version__csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_project_document_api_argus_projects__project_id__documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_project_document_api_argus_projects__project_id__documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredDocument"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_project_flow_api_argus_projects__project_id__flows_post: {
         parameters: {
             query?: never;
@@ -35225,6 +36057,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArgusFlow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matrix_api_argus_projects__project_id__matrix_get: {
+        parameters: {
+            query?: {
+                years?: number;
+                addon?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMatrix"];
                 };
             };
             /** @description Validation Error */
@@ -35372,6 +36238,74 @@ export interface operations {
             };
         };
     };
+    get_run_plan_api_argus_projects__project_id__run_plan_get: {
+        parameters: {
+            query?: {
+                addon?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_project_run_api_argus_projects__project_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     copy_project_schema_api_argus_projects__project_id__schema_post: {
         parameters: {
             query?: never;
@@ -35407,6 +36341,37 @@ export interface operations {
             };
         };
     };
+    compare_schema_api_argus_projects__project_id__schema_compare_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_rules_api_argus_projects__project_id__schema_rules_put: {
         parameters: {
             query?: never;
@@ -35429,6 +36394,146 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_schema_changes_api_argus_projects__project_id__schema_take_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeChanges"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_setup_api_argus_projects__project_id__setup_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetupPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_setup_api_argus_projects__project_id__setup_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceList"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_company_file_api_argus_projects__project_id__setup_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_resolve_company_file_api_argus_projects__project_id__setup_resolve_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolvedCompanies"];
                 };
             };
             /** @description Validation Error */

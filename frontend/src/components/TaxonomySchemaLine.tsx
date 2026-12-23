@@ -61,12 +61,12 @@ export function TaxonomySchemaLine({ taxonomy, flow = false }: { taxonomy: Taxon
             : "Not released"}
       </span>
       {schema === null && canEdit && (
-        <button onClick={() => act(() => api.generateTaxonomySchema(taxonomy.taxonomy_id, taxonomy.version))} disabled={busy}>
+        <button onClick={() => act(() => api.generateTaxonomySchema(taxonomy.taxonomy_id, taxonomy.version))} disabled={busy} aria-busy={busy}>
           Generate schema
         </button>
       )}
       {schema && canEdit && (
-        <button type="button" className="secondary" disabled={busy} onClick={() => act(async () => {
+        <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => act(async () => {
           await openNewFlow({ schema: { schema_id: schema.schema_id, version: schema.version ?? 1 } });
           return schema;
         })}>

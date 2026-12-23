@@ -16,7 +16,18 @@ from arp.argus.profiles import ProfileOverrides, check_models
 from arp.db.models import Company
 from arp.db.postgres_models import ProjectModel
 from arp.db.session import transaction
-from arp.domains.argus.projects.model import DEFAULT_KINDS, PROJECTS, Addon, Project, ProjectPatch, ReviewRules
+from arp.domains.argus.projects.model import (
+    DEFAULT_KINDS,
+    OWN_LIST,
+    PROJECTS,
+    Addon,
+    Project,
+    ProjectPatch,
+    ProjectSetup,
+    ReviewRules,
+    Source,
+)
+from arp.domains.argus.projects.sources import members
 from arp.schemas.datapoints import SchemaRef
 
 
@@ -38,11 +49,18 @@ class Invalid(ProjectError):
     status_code = 422
 
 
+def _setup(row: ProjectModel) -> ProjectSetup:
+    """The stored setup. A project whose setup nobody has written reads its companies as one list of single companies."""
+    if row.setup or not row.universe:
+        return ProjectSetup.model_validate(row.setup)
+    return ProjectSetup(sources=[Source(kind="companies", label=OWN_LIST, company_ids=row.universe)])
+
+
 def _project(row: ProjectModel) -> Project:
     return Project(
         project_id=row.project_id, name=row.name, universe=row.universe, document_kinds=row.document_kinds,
         settings=row.settings, schema_ref=row.schema_ref, source_schema_ref=row.source_schema_ref, review=row.review,
-        addons=[Addon.model_validate(a) for a in row.addons if not a.get("removed")], rev=row.rev)
+        addons=[Addon.model_validate(a) for a in row.addons if not a.get("removed")], setup=_setup(row), rev=row.rev)
 
 
 def _ensure_rows(session) -> None:
@@ -98,7 +116,7 @@ def _locked(session, project_id: str, *, lock: bool = True) -> ProjectModel:
     return row
 
 
-def _registry_ids(session, universe: list[str]) -> list[str]:
+def registry_ids(session, universe: list[str]) -> list[str]:
     """`universe` without repeats; every id must be a company of the registry."""
     ids = list(dict.fromkeys(universe))
     try:
@@ -110,6 +128,27 @@ def _registry_ids(session, universe: list[str]) -> list[str]:
     if missing:
         raise Invalid(f"Not in the company registry: {', '.join(missing)}.")
     return [str(k) for k in keys]
+
+
+def _only_companies(setup: ProjectSetup, ids: list[str]) -> ProjectSetup:
+    """The setup with `ids` in place of every source."""
+    return setup.model_copy(update={"sources": [Source(kind="companies", label=OWN_LIST, company_ids=ids)] if ids else [], "themes_taken": []})
+
+
+def _write_setup(session, row: ProjectModel, setup: ProjectSetup) -> None:
+    row.setup = setup.model_dump(mode="json")
+    row.universe = members(session, row.project_id, setup)
+
+
+def refresh_universe(project_id: str) -> Project:
+    """Looks the project's sources up again, so a list's new holdings join and sold ones leave. Nobody edited the project,
+    so who changed it last stays."""
+    with transaction() as session:
+        row = _locked(session, project_id)
+        if (now := members(session, project_id, _setup(row))) != row.universe:
+            row.universe = now
+            session.flush()
+        return _project(row)
 
 
 def _fixed_models(settings: ProfileOverrides) -> None:
@@ -128,12 +167,14 @@ def update_project(
     source_schema_ref: SchemaRef | None = None,
     review: ReviewRules | None = None,
     addons: Callable[[list[dict]], list[dict]] | None = None,
+    setup: Callable[[ProjectSetup], ProjectSetup] | None = None,
     require: Callable[[Project], None] | None = None,
 ) -> Project:
     """Applies the given changes to one project in one transaction. `rev` rises by 1 when `settings`, `schema_ref` or
     `review` end up different from what was stored. `require(project)` may raise to refuse the change (it sees the locked
     row), so a caller's own check and the write cannot be separated by another writer. `addons(stored)` gets the stored
-    add-on entries, removed ones included, and returns the new list; it never raises `rev`."""
+    add-on entries, removed ones included, and returns the new list; `setup(stored)` returns the new setup, and the
+    companies of its sources become `universe`. Neither raises `rev`."""
     with transaction() as session:
         row = _locked(session, project_id)
         if require is not None:
@@ -142,7 +183,7 @@ def update_project(
         if patch.name is not None:
             row.name = patch.name
         if patch.universe is not None:
-            row.universe = _registry_ids(session, patch.universe)
+            _write_setup(session, row, _only_companies(_setup(row), registry_ids(session, patch.universe)))
         if patch.document_kinds is not None:
             row.document_kinds = [str(k) for k in dict.fromkeys(patch.document_kinds)]
         changed = False
@@ -160,6 +201,8 @@ def update_project(
             rules = review.model_dump()
             changed |= rules != row.review
             row.review = rules
+        if setup is not None:
+            _write_setup(session, row, setup(_setup(row)))
         if addons is not None:
             row.addons = addons(list(row.addons))
         if changed:

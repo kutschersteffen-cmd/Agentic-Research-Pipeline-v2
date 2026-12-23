@@ -219,10 +219,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-steps small { grid-column: 2; color: var(--arp-ink3); font-size: 13px; overflow-wrap: anywhere; }
 .ag-secs { color: var(--arp-ink3); font-size: 13px; }
 .ag-mark { flex: none; margin-top: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  .ag-mark-run { animation: ag-turn 2.4s linear infinite; }
-  @keyframes ag-turn { to { transform: rotate(360deg); } }
-}
+.ag-mark-run { width: 14px; height: 14px; color: var(--arp-run); }
+.ag-mark-run::before { display: block; }
 .ag-sources { margin-bottom: 14px; }
 .ag-sources button { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 8px; width: 100%; margin: 0; padding: 9px 6px; border-bottom: 1px solid var(--arp-line); border-radius: 4px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; text-align: left; }
 .ag-sources button:is(:hover, [aria-pressed="true"]):not(:disabled) { background: var(--arp-hover); }

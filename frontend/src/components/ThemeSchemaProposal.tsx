@@ -103,7 +103,7 @@ export function ThemeSchemaProposal({ activity, origin, words }: Props) {
         ))}
       </div>
       {draft.isError && <p className="error-text" role="alert">{apiMessage(draft.error)}</p>}
-      <button type="button" disabled={!selected.length || draft.isPending} onClick={() => draft.mutate()}>
+      <button type="button" disabled={!selected.length || draft.isPending} aria-busy={draft.isPending} onClick={() => draft.mutate()}>
         Open draft in Schema Workbench
       </button>
     </details>

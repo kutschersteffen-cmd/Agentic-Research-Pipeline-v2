@@ -372,13 +372,13 @@ class DataPointSchema(BaseModel):
         for f in self.fields:
             if f.computed_from:
                 self._computed_problem(f, by_id, computed, numeric)
-            for i in self._references(f):
+            for i in self.references(f):
                 if i in computed:
                     raise ValueError(f"{f.field_id}: names computed field {i}")
         return self
 
     @staticmethod
-    def _references(f: FieldDefinition) -> list[str]:
+    def references(f: FieldDefinition) -> list[str]:
         c = f.check_config
         refs = [*c.sum_of, *c.le_of, *c.ratio_of, *([c.part_of] if c.part_of else []), *([c.sum_target_field] if c.sum_target_field else [])]
         for r in f.rules:

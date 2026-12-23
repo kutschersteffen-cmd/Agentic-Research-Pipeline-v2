@@ -34,7 +34,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
       </div>
       {d && <p className="scr-id">{[d.sector, d.region, d.issuer_ref].filter(Boolean).join(" · ")}</p>}
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
-      {q.isPending && <p className="muted" role="status">Loading…</p>}
+      {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && (
         <>
           <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">

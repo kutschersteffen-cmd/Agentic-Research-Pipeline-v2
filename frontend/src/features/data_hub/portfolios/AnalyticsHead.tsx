@@ -13,11 +13,13 @@ export const addressOf = ({ portfolioId, view, compare }: Shown) =>
   `#/portfolios/${encodeURIComponent(portfolioId)}/${view}${compare && compare !== portfolioId ? `?compare=${encodeURIComponent(compare)}` : ""}`;
 
 /** Which portfolio, what it is compared with, and the buttons for the whole page. It stands while the figures load. */
-export function AnalyticsHead({ shown, portfolio, compared, onPanel }: {
+export function AnalyticsHead({ shown, portfolio, compared, comparing, onPanel }: {
   shown: Shown;
   portfolio: Portfolio | undefined;
   /** The second portfolio, once it is loaded. */
   compared: Portfolio | undefined;
+  /** Another second portfolio is on its way, the former one still stands. */
+  comparing: boolean;
   onPanel: (kind: "ask" | "style" | "export" | "details") => void;
 }) {
   const names = useQuery(portfoliosQuery).data ?? [];
@@ -31,7 +33,7 @@ export function AnalyticsHead({ shown, portfolio, compared, onPanel }: {
           <select value={portfolioId} onChange={(e) => go({ portfolioId: e.target.value })}>{options.map((o) => o.option)}</select>
         </label>
         <label className="pf-field pf-wide">Compare with
-          <select value={compare ?? ""} onChange={(e) => go({ compare: e.target.value || null })}>
+          <select aria-busy={comparing} value={compare ?? ""} onChange={(e) => go({ compare: e.target.value || null })}>
             <option value="">No comparison</option>
             {options.filter((o) => o.id !== portfolioId).map((o) => o.option)}
           </select>

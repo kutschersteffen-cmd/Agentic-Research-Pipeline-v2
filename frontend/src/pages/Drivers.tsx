@@ -45,7 +45,7 @@ export function Drivers() {
             </Field>
           </div>
           {list.isError && <p className="error-text" role="alert">The drivers could not be loaded: {errorDetail(list.error)}</p>}
-          {list.isPending && <p className="muted" role="status">Loading the drivers…</p>}
+          {list.isPending && <p className="muted loading" role="status">Loading the drivers…</p>}
           {list.data?.length === 0 && <p className="help-text">{filtered ? "No drivers match these filters." : EMPTY}</p>}
           {list.data && list.data.length > 0 && (
             <div className="table-wrap">
@@ -113,7 +113,7 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
       <Field label="Search words"><input name="keywords" placeholder="comma separated" /></Field>
       {error && <p className="error-text drv-wide" role="alert">{error}</p>}
       <p className="drv-actions drv-wide">
-        <button type="submit" disabled={create.isPending}>Save driver</button>
+        <button type="submit" disabled={create.isPending} aria-busy={create.isPending}>Save driver</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </p>
     </form>

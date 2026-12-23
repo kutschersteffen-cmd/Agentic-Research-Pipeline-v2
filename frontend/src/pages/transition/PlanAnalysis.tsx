@@ -26,7 +26,7 @@ export function PlanAnalysis() {
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle title="Plan Assessments" lead="Each issuer's transition plan against the live, ratified barriers and sector pathways. Click a company for its page, or a cell to open that dimension." />
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
-      {q.isPending && <p className="muted" role="status">Loading…</p>}
+      {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {t && (
         <div className="stat-tile-grid">
           <Tile value={String(t.in_scope)} label="In-scope issuers" />
