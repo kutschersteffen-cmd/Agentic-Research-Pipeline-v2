@@ -28,7 +28,7 @@ function Trend({ cells }: { cells: (Cell | undefined)[] }) {
 function ThemeResults({ project, theme }: { project: Project; theme: ProjectTheme }) {
   const matrix = useQuery({ ...matrixQuery(project.project_id, theme.revenue_share?.addon_id ?? undefined), enabled: !!theme.revenue_share });
   if (matrix.isError) return <p className="error-text" role="alert">{errorDetail(matrix.error)}</p>;
-  if (theme.revenue_share && !matrix.data) return <p className="muted" role="status">Loading…</p>;
+  if (theme.revenue_share && !matrix.data) return <p className="muted loading" role="status">Loading…</p>;
   const { years, of } = revenueShares(theme, matrix.data);
   const none = theme.revenue_share ? "Not stated" : "No field chosen";
   return (
@@ -81,7 +81,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
   const theme = themes.find((t) => t.id === params.get("theme")) ?? themes[0];
   const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, theme?.addon_id ?? undefined) });
   if (query.isError) return <p className="error-text" role="alert">{errorDetail(query.error)}</p>;
-  if (!query.data) return <p className="muted" role="status">Loading…</p>;
+  if (!query.data) return <p className="muted loading" role="status">Loading…</p>;
   if (!theme) return <ArgusProjectResults project={project} search={search} />;
   if (page === "company") return <ThemeCompanyPage key={params.get("company")} project={project} theme={theme} companyId={params.get("company") ?? ""} />;
   const choose = (value: string) => { window.location.hash = value === ALL ? `${projectHref(project.project_id, "results")}?view=${ALL}` : themeHref(project, themes.find((t) => t.id === value)!); };
@@ -104,7 +104,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
         <div className="scr-actions">
           {canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
           <a className="btn-ghost" href={report}>Export report</a>
-          <button type="button" className="btn-ghost" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>
+          <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>
         </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}

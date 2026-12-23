@@ -26,7 +26,7 @@ function ShareBars({ project, themes }: { project: Project; themes: ProjectTheme
         {themes.length > 1 && <select aria-label="Theme" value={theme.id} onChange={(e) => setPicked(e.target.value)}>{themes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
       </div>
       {matrix.isError && <p className="error-text" role="alert">{errorDetail(matrix.error)}</p>}
-      {matrix.isPending && <p className="muted" role="status">Loading…</p>}
+      {matrix.isPending && <p className="muted loading" role="status">Loading…</p>}
       {matrix.data && (
         <SearchList label="Companies" items={theme.companies} text={(c) => c.name}>
           {(shown) => (
@@ -102,7 +102,7 @@ export function ThemesOverview({ project, summary, search }: { project: Project;
   const query = useQuery(themesQuery(project.project_id));
   const { runs, tested } = useProjectRuns(project.project_id);
   if (query.isError) return <p className="error-text" role="alert">{errorDetail(query.error)}</p>;
-  if (!query.data) return <p className="muted" role="status">Loading…</p>;
+  if (!query.data) return <p className="muted loading" role="status">Loading…</p>;
   const themes = query.data;
   const waiting = themes.filter((t) => !t.taken);
   const taken = themes.filter((t) => t.taken);

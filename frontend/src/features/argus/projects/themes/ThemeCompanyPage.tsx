@@ -82,7 +82,7 @@ export function ThemeCompanyPage({ project, theme, companyId }: { project: Proje
     <div className="aprj-body">
       <p className="aprj-back"><a href={themeHref(project, theme)}>← {theme.name}</a> <strong>{company.name}</strong> <span className="muted">{company.rating}</span> <CompanyStatus project={project} theme={theme} company={company} /> <a href={`#/companies/${encodeURIComponent(companyId)}`}>Open company page</a></p>
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
-      {values.isPending && <p className="muted" role="status">Loading…</p>}
+      {values.isPending && <p className="muted loading" role="status">Loading…</p>}
       {(shares.data || !theme.revenue_share) && <ShareYears theme={theme} matrix={shares.data} companyId={companyId} />}
       {values.data && years.length === 0 && <p className="scr-empty">No values yet. They appear after the first run.</p>}
       {years.length > 0 && (

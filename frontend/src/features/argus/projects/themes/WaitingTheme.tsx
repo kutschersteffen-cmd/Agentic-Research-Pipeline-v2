@@ -12,8 +12,8 @@ function Decide({ project, theme, before }: { project: Project; theme: ProjectTh
   if (!useCanEdit()) return null;
   return (
     <>
-      <button type="button" className="primary-button" disabled={decide.isPending} onClick={() => decide.mutate(true)}>{before ? `Take version ${theme.version}` : "Take over"}</button>
-      {before && <button type="button" className="btn-ghost" disabled={decide.isPending} onClick={() => decide.mutate(false)}>Keep version {before.version}</button>}
+      <button type="button" className="primary-button" disabled={decide.isPending} aria-busy={decide.isPending && decide.variables === true} onClick={() => decide.mutate(true)}>{before ? `Take version ${theme.version}` : "Take over"}</button>
+      {before && <button type="button" className="btn-ghost" disabled={decide.isPending} aria-busy={decide.isPending && decide.variables === false} onClick={() => decide.mutate(false)}>Keep version {before.version}</button>}
       {decide.isError && <span className="error-text" role="alert">{errorDetail(decide.error)}</span>}
     </>
   );
