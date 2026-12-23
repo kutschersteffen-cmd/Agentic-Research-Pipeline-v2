@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { scanTurnDisclosure } from "../lib/disclosureGuard";
-import { copyTurnToClipboard, downloadTurnFile, tableColumns } from "../lib/turnExport";
+import { copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
 
@@ -46,24 +46,26 @@ function renderInline(text: string): ReactNode[] {
   });
 }
 
-/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, paragraphs). */
-function RichText({ text }: { text: string }) {
+/** Renders plain text or lightweight Markdown (headings, bullets, numbered lists, paragraphs); `end` follows the last word. */
+export function RichText({ text, end }: { text: string; end?: ReactNode }) {
   const trimmed = text.trim();
   if (!trimmed.includes("\n") && !/^(#{1,3}\s|[-*]\s|\d+\.\s)/.test(trimmed)) {
-    return <p className="ask-answer">{renderInline(trimmed)}</p>;
+    return <p className="ask-answer">{renderInline(trimmed)}{end}</p>;
   }
   const blocks: ReactNode[] = [];
-  let bullets: string[] = [];
+  let bullets: ReactNode[] = [];
+  const lines = trimmed.split("\n");
+  const inline = (part: string, idx: number) => (idx === lines.length - 1 ? <>{renderInline(part)}{end}</> : renderInline(part));
   const flushBullets = (key: string) => {
     if (!bullets.length) return;
     blocks.push(
       <ul key={key} className="ask-md-list">
-        {bullets.map((b, i) => <li key={i}>{renderInline(b)}</li>)}
+        {bullets.map((b, i) => <li key={i}>{b}</li>)}
       </ul>,
     );
     bullets = [];
   };
-  trimmed.split("\n").forEach((raw, idx) => {
+  lines.forEach((raw, idx) => {
     const line = raw.trim();
     if (!line) {
       flushBullets(`b-${idx}`);
@@ -72,16 +74,16 @@ function RichText({ text }: { text: string }) {
     const heading = /^#{1,3}\s+(.+)$/.exec(line);
     if (heading) {
       flushBullets(`b-${idx}`);
-      blocks.push(<h4 key={`h-${idx}`} className="ask-md-h">{renderInline(heading[1])}</h4>);
+      blocks.push(<h4 key={`h-${idx}`} className="ask-md-h">{inline(heading[1], idx)}</h4>);
       return;
     }
     const bullet = /^(?:[-*]|\d+\.)\s+(.+)$/.exec(line);
     if (bullet) {
-      bullets.push(bullet[1]);
+      bullets.push(inline(bullet[1], idx));
       return;
     }
     flushBullets(`b-${idx}`);
-    blocks.push(<p key={`p-${idx}`} className="ask-answer">{renderInline(line)}</p>);
+    blocks.push(<p key={`p-${idx}`} className="ask-answer">{inline(line, idx)}</p>);
   });
   flushBullets("b-end");
   return <div className="ask-md">{blocks}</div>;
@@ -169,7 +171,8 @@ function ComplianceFootnote({ found }: { found: Row }) {
   );
 }
 
-function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
+function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
+  const rows = plainRows(raw);
   if (rows.length === 0) return <p className="muted">No rows.</p>;
   const columns = tableColumns(rows, COLUMNS_SHOWN);
   return (
@@ -196,8 +199,10 @@ function RowTable({ rows, csvName }: { rows: Row[]; csvName: string }) {
 
 /** What a typed read returned (spec agent-panel D3): its `answer_text`, else its first list as a table, else its scalars.
  * A model-written `narrative` comes first; a `query_votes` read shows its scope and four fixed tiles (spec ask-voting-answers). */
-function ReadResult({ result, csvName, turn, capability, quiet }: {
+export function ReadResult({ result, csvName, turn, capability, quiet, written }: {
   result: unknown; csvName: string; turn?: AgentTurn; capability?: string; quiet?: boolean;
+  /** The caller shows the written answer itself, so the read's own `answer_text` is left out. */
+  written?: boolean;
 }) {
   const found = isRow(result) ? result : {};
   const votes = (capability ?? turn?.capability) === "query_votes";
@@ -207,7 +212,7 @@ function ReadResult({ result, csvName, turn, capability, quiet }: {
       {turn && !quiet && <Narrative turn={turn} />}
     </>
   );
-  const hasNarrative = typeof turn?.narrative === "string" && turn.narrative.trim() !== "";
+  const hasNarrative = written || (typeof turn?.narrative === "string" && turn.narrative.trim() !== "");
   const tiles = votes ? <VoteTiles found={found} /> : <SummaryStrip found={found} />;
   if (typeof found.answer_text === "string") {
     return (
@@ -293,6 +298,7 @@ export function ReadSection({ read: r }: { read: EarlierRead }) {
 
 function TurnBody({ turn: t }: { turn: AgentTurn }) {
   const exploration = t.exploration_id ? <a href={`#/agent/exploration/${encodeURIComponent(t.exploration_id)}`}>Open exploration</a> : null;
+  if (t.status === "failed" && t.error === "stopped") return <p className="muted">You stopped this answer.</p>;
   if (t.status === "failed") {
     return (
       <>

@@ -71,6 +71,9 @@ beforeEach(() => {
       if (url.includes("/api/theme-graph")) {
         return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
       }
+      if (/\/api\/(agent\/|plans|refine\/threads)/.test(url)) {
+        return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }

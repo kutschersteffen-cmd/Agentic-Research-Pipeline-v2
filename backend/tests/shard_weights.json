@@ -11,7 +11,6 @@
 "tests/db/test_schema.py": 2.4,
 "tests/db/test_transition_alignment_api.py": 124.1,
 "tests/db/test_vote_identity.py": 1.7,
-"tests/e2e/test_agent_ask_actions_focus.py": 0.0,
 "tests/e2e/test_agent_board.py": 0.0,
 "tests/e2e/test_agent_miniapp.py": 0.0,
 "tests/e2e/test_agent_turn_into_plan.py": 0.0,

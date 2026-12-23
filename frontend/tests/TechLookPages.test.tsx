@@ -6,7 +6,7 @@ import { api } from "../src/api/client";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { centreStep } from "../src/pages/ProcessHub";
 import { StewardWorkflow } from "../src/pages/StewardWorkflow";
-import { Agent } from "../src/pages/Agent";
+import { AgentScreen } from "./AgentScreen";
 import { PanelHost } from "./PanelHost";
 import { ReviewControls } from "../src/components/ReviewControls";
 import * as reviewer from "../src/lib/reviewer";
@@ -52,20 +52,19 @@ describe("Agent empty state (F10)", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }))));
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<Agent selected={null} onSelect={() => {}} canAsk focusToken={0} />);
-    const q = await screen.findByRole("button", { name: "What is our total equity exposure by sector?" });
+    render(<AgentScreen />);
+    const q = await screen.findByRole("button", { name: /What are the ten largest holdings in our DAX portfolio/ });
     fireEvent.click(q);
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("What is our total equity exposure by sector?");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("What are the ten largest holdings in our DAX portfolio?");
   });
 
-  it("says Steps on the tab and in the placeholder when no plan is selected (AC-20)", async () => {
+  it("names the panes Steps and Sources and says what they will show before the first question (AC-20)", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } }))));
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
-    render(<PanelHost><Agent selected={{ kind: "plan", id: "p1" }} onSelect={() => {}} canAsk focusToken={0} /></PanelHost>);
-    fireEvent.click(await screen.findByRole("tab", { name: "Steps" }));
-    expect(screen.getByText("The selected plan’s steps, changes and audit trail show here.")).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Script" })).toBeNull();
+    render(<AgentScreen />);
+    expect((await screen.findByRole("tabpanel", { name: "Steps" })).textContent).toContain("The steps and sources of an answer show up here.");
+    expect(screen.getByRole("tabpanel", { name: "Sources" })).toBeTruthy();
   });
 });
 

@@ -65,7 +65,7 @@ def test_plan_step_waiting_links_to_review(page):  # AC-62, AC-64, AC-128
     page.route("**/api/plans", lambda r: r.fulfill(json=[plan]))
     page.route("**/api/plans/p1", lambda r: r.fulfill(json=plan))
     page.goto(f"{URL}/#/plans/p1")
-    links = page.locator("main").get_by_role("link", name="Review", exact=True)  # not the sidebar's Review row
+    links = page.locator("main").get_by_role("link", name="Review it", exact=True)
     links.first.wait_for()
     assert [links.nth(i).get_attribute("href") for i in range(links.count())] == ["#/review/extraction/r_1", "#/reporting"]
 
@@ -75,6 +75,6 @@ def test_plans_list_follows_the_open_plan(page):  # AC-90
     detail = Counter(page, "**/api/plans/p1", lambda n: _plan("running" if n < 2 else "failed", calls))
     page.route("**/api/plans", lambda r: r.fulfill(json=[_plan("running" if detail.count < 2 else "failed", calls)]))
     page.goto(f"{URL}/#/plans/p1")
-    row = page.locator("li").filter(has=page.get_by_role("link", name="b", exact=True))
-    row.get_by_text("running").wait_for()
-    row.get_by_text("failed").wait_for(timeout=8_000)
+    row = page.get_by_role("complementary", name="Agent ARP").locator("a", has_text="b").last
+    row.get_by_role("img", name="Working").wait_for()
+    row.get_by_role("img", name="Problem").wait_for(timeout=8_000)

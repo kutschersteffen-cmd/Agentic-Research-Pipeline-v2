@@ -28,7 +28,7 @@ import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { computeStatusDots } from "./lib/workbenchGuidance";
-import { SlotListPane } from "./components/workbench/ListSlot";
+import { AgentList } from "./features/agent/AgentList";
 import { useInboxCount } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
@@ -122,6 +122,8 @@ function parsePath(pathname: string): { tab: TabId; params: string[] } {
 function buildPath(tab: TabId, ...params: string[]) {
   return "/" + [tab, ...params].map(encodeURIComponent).join("/");
 }
+
+const noPanel = () => undefined;
 
 function App() {
   const location = useLocation();
@@ -220,20 +222,33 @@ function App() {
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
-  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
+  // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
+  const onAgent = active === "agent";
+  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, onAgent ? noPanel : panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`));
   const [picked, setPicked] = useState(false);
   // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
   const phone = useNarrow("(max-width: 759px)");
   const [phoneList, setPhoneList] = useState(false);
-  useEffect(() => { setPicked(false); setPhoneList(false); }, [location.pathname]);
+  useEffect(() => setPicked(false), [location.pathname]);
+  useEffect(() => setPhoneList(false), [location.pathname, location.search]);
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
-  const { closeForRoute } = panel;
-  useLayoutEffect(() => closeForRoute(), [location.pathname, closeForRoute]);
-  const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
-  // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer.
+  // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
+  const { closeForRoute, openForRoute } = panel;
+  const wasAgent = useRef(false);
+  useLayoutEffect(() => {
+    const agent = /^\/agent(\/|$)/.test(location.pathname);
+    closeForRoute(agent && wasAgent.current);
+    if (agent && !wasAgent.current) openForRoute();
+    wasAgent.current = agent;
+  }, [location.pathname, closeForRoute, openForRoute]);
+  const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
+  // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
+  const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
+  // The palette's ask on the Agent screen sends a new ask thread there.
+  const askAgent = (question: string) => { setAgentAsk({ id: Date.now(), question }); navigate("agent"); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -304,7 +319,7 @@ function App() {
       {!list.workspace && (list.root === "#/companies"
         ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
         : list.name
-          ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+          ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabNav onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
@@ -359,7 +374,7 @@ function App() {
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
           onClose={() => setPaletteOpen(false)}
-          onAsk={canAsk ? chat.askNow : undefined}
+          onAsk={canAsk ? (onAgent ? askAgent : chat.askNow) : undefined}
           keys={[...(active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), ASK_KEY]}
         />
       )}
@@ -368,9 +383,9 @@ function App() {
         listW={listW}
         onListW={updateListW}
         onPick={() => setPicked(true)}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
-        {list && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
+        {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
@@ -415,8 +430,8 @@ function App() {
         {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
-          <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus}
-            search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
+          <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
+            onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "reports" && <StandardReports />}

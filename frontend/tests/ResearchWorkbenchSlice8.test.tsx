@@ -1,12 +1,8 @@
 // Spec research-workbench, slice 8: Agent ARP (the Agent page) with its Presentation and RFP answers modes (AC-62, AC-64, AC-65).
-import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
-import { PanelHost } from "./PanelHost";
-import { Agent } from "../src/pages/Agent";
-import { SlotListPane } from "../src/components/workbench/ListSlot";
-import type { Selection } from "../src/lib/agent";
+import { AgentScreen as Screen } from "./AgentScreen";
 
 type Handler = (body: unknown) => unknown;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -23,24 +19,11 @@ function routeFetch(routes: Record<string, Handler>) {
 }
 
 const base: Record<string, Handler> = {
-  "GET /api/plans": () => [], "GET /api/agent/ask-threads": () => [], "GET /api/agent/explorations": () => [], "GET /api/agent/inbox": () => [],
+  "GET /api/plans": () => [], "GET /api/agent/turn-threads": () => [], "GET /api/agent/ask-threads": () => [], "GET /api/agent/explorations": () => [], "GET /api/agent/inbox": () => [],
   "GET /api/waiting": () => ({ total: 0 }), "GET /api/refine/threads": () => [], "GET /api/agent/presentations": () => [],
   "GET /api/reports": () => ({ reports: [] }), "GET /api/reports/templates": () => ({ templates: [] }),
   "GET /api/rfp/library": () => [], "GET /api/rfp/documents": () => [],
 };
-
-function Screen({ search = "", initial = null }: { search?: string; initial?: Selection }) {
-  const [query, setQuery] = useState(search);
-  const [selected, setSelected] = useState<Selection>(initial);
-  return (
-    <PanelHost>
-      <SlotListPane name="Agent ARP" onPick={() => undefined} />
-      <main id="main">
-        <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} search={query} onSearch={setQuery} />
-      </main>
-    </PanelHost>
-  );
-}
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -56,19 +39,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const pressed = () => screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+const pressed = () => within(screen.getByRole("group", { name: "Result" })).getAllByRole("button", { pressed: true }).map((b) => b.textContent);
 
 describe("Agent ARP (AC-62)", () => {
-  it("has the mode segment with Ask selected, one textarea and no h2 in main, and a Thread tab in the panel", async () => {
+  it("has one chat box with three results, one textarea in main, and the Steps and Sources panes", async () => {
     routeFetch(base);
     render(<Screen />);
-    const modes = await screen.findByRole("group", { name: "Mode" });
-    expect(within(modes).getAllByRole("button").map((b) => b.textContent)).toEqual(["Ask", "Research", "Explore", "Presentation", "RFP answers"]);
-    expect(pressed()).toEqual(["Ask"]);
-    const main = document.getElementById("main")!;
-    expect(main.querySelectorAll("textarea")).toHaveLength(1);
-    expect(main.querySelectorAll("h2")).toHaveLength(0);
-    expect(screen.getByRole("tabpanel", { name: "thread" })).toBeTruthy();
+    const modes = await screen.findByRole("group", { name: "Result" });
+    expect(within(modes).getAllByRole("button").map((b) => b.textContent)).toEqual(["Answer", "Research plan", "Presentation"]);
+    expect(pressed()).toEqual(["Answer"]);
+    expect(document.getElementById("main")!.querySelectorAll("textarea")).toHaveLength(1);
+    expect(screen.getAllByRole("tabpanel").map((t) => t.getAttribute("aria-label"))).toEqual(["Steps", "Sources"]);
     const list = screen.getByRole("complementary", { name: "Agent ARP" });
     expect(within(list).getByRole("heading", { level: 2, name: "Agent ARP" })).toBeTruthy();
     expect(within(list).getByRole("link", { name: "Presentations" }).getAttribute("href")).toBe("#/agent?mode=presentation");
@@ -76,11 +57,15 @@ describe("Agent ARP (AC-62)", () => {
     expect(within(list).getByRole("link", { name: "Standard reports" }).getAttribute("href")).toBe("#/reports"); // the way to the Standard reports page
   });
 
-  it("selects the mode named by ?mode=", async () => {
+  it("selects the result named by ?mode=, and an old Explore link asks", async () => {
     routeFetch(base);
+    const { unmount } = render(<Screen search="?mode=research" />);
+    await screen.findByRole("group", { name: "Result" });
+    expect(pressed()).toEqual(["Research plan"]);
+    unmount();
     render(<Screen search="?mode=explore" />);
-    await screen.findByRole("group", { name: "Mode" });
-    expect(pressed()).toEqual(["Explore"]);
+    await screen.findByRole("group", { name: "Result" });
+    expect(pressed()).toEqual(["Answer"]);
   });
 });
 
@@ -172,12 +157,11 @@ describe("RFP answers: the open project", () => {
   });
 });
 
-describe("the builder pages sit outside the conversation", () => {
-  it("renders the report builder and RFP answers as pages, the deck brief below them, the by-hand steps folded", async () => {
+describe("the document pages", () => {
+  it("shows the report builder and RFP answers above the one chat box, the by-hand steps and the slide options folded", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
     const { unmount } = render(<Screen search="?mode=presentation" />);
-    const composer = await screen.findByRole("form", { name: "Composer" });
-    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+    const composer = await screen.findByRole("form", { name: "Chat box" });
     const hand = document.querySelector("details.plan-by-hand") as HTMLDetailsElement;
     expect(hand.open).toBe(false);
     expect(hand.querySelector("summary")?.textContent).toBe("Build the plan by hand");
@@ -197,7 +181,7 @@ describe("the builder pages sit outside the conversation", () => {
     unmount();
     render(<Screen search="?mode=rfp" />);
     await screen.findByText("No RFPs yet. Upload one in the Library.");
-    expect(screen.queryByRole("region", { name: "Conversation" })).toBeNull();
+    expect(screen.getByRole("form", { name: "Chat box" })).toBeTruthy();
   });
 
   it("forgets the open report when the address has none", async () => {
@@ -205,43 +189,40 @@ describe("the builder pages sit outside the conversation", () => {
     routeFetch({ ...base, "GET /api/reports/p1/plan": () => ({ title: "Q3", subtitle: "", sections }) });
     render(<Screen search="?mode=presentation&id=p1" />);
     await screen.findByRole("list", { name: "Sections" });
-    fireEvent.click(screen.getByRole("button", { name: "Presentation" })); // `?mode=presentation` again, no report
+    fireEvent.click(screen.getByRole("link", { name: "Presentations" })); // `?mode=presentation` again, no report
     await waitFor(() => expect(screen.queryByRole("list", { name: "Sections" })).toBeNull());
   });
 });
 
-describe("the conversation after a builder page", () => {
-  it("observes the new scroller when the mode goes from RFP answers back to Ask", async () => {
-    const seen: Element[] = [];
-    vi.stubGlobal("ResizeObserver", class { observe(el: Element) { seen.push(el); } unobserve() {} disconnect() {} });
+describe("a question asked on a document page", () => {
+  it("opens a new chat with the question in it and leaves the document", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects": () => [] });
     render(<Screen search="?mode=rfp" />);
     await screen.findByText("No RFPs yet. Upload one in the Library.");
-    expect(seen.some((el) => el.matches(".agent-scroll"))).toBe(false);
+    fireEvent.change(screen.getByLabelText("Question"), { target: { value: "Top holdings?" } });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-    const scroller = await screen.findByRole("region", { name: "Conversation" });
-    expect(seen).toContain(scroller);
+    const conversation = screen.getByRole("region", { name: "Conversation" });
+    await waitFor(() => expect(within(conversation).getAllByText("Top holdings?").length).toBeGreaterThan(0));
+    expect(screen.queryByText("No RFPs yet. Upload one in the Library.")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Top holdings?");
   });
 });
 
-describe("the Thread tab of a running plan", () => {
-  it("shows the plan's steps as a vertical dot stepper in an agent box", async () => {
+describe("a running plan", () => {
+  it("shows its steps with their state in the conversation and in the Steps pane", async () => {
     const plan = {
-      id: "p1", brief: "Compare A and B", script: "a = x()", status: "running", approved_by: "a", approved_at: "2026-12-13T10:00:00Z", error: null, version: 1,
+      id: "p1", brief: "Compare A and B", script: "a = x()", status: "running", approved_by: "Ada", approved_at: "2026-12-13T10:00:00Z", error: null, version: 1,
       previous_scripts: [], created_at: "2026-12-13T10:00:00Z", source_ask_id: null, source_ask: null, source_exploration_id: null, source_exploration: null,
       dry_run: [{ seq: 1, kind: "extraction", params: {}, depends_on: null }, { seq: 2, kind: "report_render", params: {}, depends_on: 1 }],
       calls: [{ seq: 1, kind: "extraction", params: {}, status: "done", run_id: "r1", result_ref: null }],
     };
-    routeFetch({ ...base, "GET /api/plans": () => [plan], "GET /api/plans/p1": () => plan, "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }) });
+    routeFetch({ ...base, "GET /api/plans": () => [plan], "GET /api/plans/p1": () => plan });
     render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    const thread = await screen.findByRole("tabpanel", { name: "thread" });
-    const dots = await waitFor(() => {
-      const el = thread.querySelector('.agent-plan-dots[data-box="agent"]');
-      if (!el) throw new Error("no dots yet");
-      return el;
-    });
-    expect(dots.textContent).toContain("Step 1 · extraction");
-    expect(dots.textContent).toContain("Step 2 · report_render");
+    await screen.findByText(/Step 2 of 2 is running/);
+    const pane = within(screen.getByRole("tabpanel", { name: "Steps" }));
+    expect(pane.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Approved by Ada", "Extract the values", "Write the report"]);
+    expect(pane.getAllByRole("img").map((m) => m.getAttribute("aria-label"))).toEqual(["Done", "Done", "Not started"]);
+    expect(screen.getByRole("button", { name: "Stop the plan" })).toBeTruthy();
   });
 });
 

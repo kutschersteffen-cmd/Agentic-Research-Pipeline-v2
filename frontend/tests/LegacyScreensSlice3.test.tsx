@@ -1,10 +1,8 @@
 // Spec legacy-screens-linear, slice 3: the head of the Agent and of the authority run, and the elements that keep a frame.
-import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
-import { Agent } from "../src/pages/Agent";
-import type { Selection } from "../src/lib/agent";
+import { AgentScreen } from "./AgentScreen";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -22,10 +20,7 @@ const plan = (status: string, calls: unknown[]) => ({
   previous_scripts: [], calls, created_at: "2026-12-13T10:00:00Z", source_ask_id: null, source_ask: null, source_exploration_id: null, source_exploration: null,
 });
 
-function Screen() {
-  const [selected, setSelected] = useState<Selection>({ kind: "plan", id: "p1" });
-  return <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} />;
-}
+const Screen = () => <AgentScreen initial={{ kind: "plan", id: "p1" }} />;
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -44,30 +39,28 @@ afterEach(() => {
 
 /** The title in the page bar: nothing else names the page there. */
 const barTitle = () => [...document.querySelector(".page-bar")!.childNodes].filter((n) => (n as HTMLElement).className !== "scr-aside").map((n) => n.textContent).join("|");
-const base = { "/api/agent/ask-threads": [], "/api/agent/explorations": [], "/api/agent/inbox": [], "/api/waiting": { total: 0 }, "/api/refine/threads": [], "/api/agent/presentations": [] };
+const base = { "/api/agent/turn-threads": [], "/api/agent/ask-threads": [], "/api/agent/explorations": [], "/api/agent/inbox": [], "/api/waiting": { total: 0 }, "/api/refine/threads": [], "/api/agent/presentations": [] };
 
 describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
-  it("has the shared head with its title and the Stage button (the Threads drawer is the list pane), and frames the approval card and the composer only", async () => {
+  it("has the shared head with the plan's title alone, and frames the open decision only", async () => {
     routeFetch({ ...base, "/api/plans": [plan("draft", [])], "/api/plans/p1": plan("draft", []) });
     const { container } = render(<Screen />);
-    await screen.findByRole("heading", { name: "Approve this plan?" });
-    expect(barTitle()).toBe("Agent ARP");
-    const head = container.querySelector("header.scr-head.agent-head")!;
-    expect(head.querySelector("svg.agent-mark")).toBeNull();
-    expect(head.querySelectorAll(".scr-aside button")).toHaveLength(1);
-    expect([...container.querySelectorAll("[data-box]")].map((e) => (e as HTMLElement).dataset.box)).toEqual(["decision", "chat"]);
+    await screen.findByText("Run this plan?");
+    expect(barTitle()).toBe("Compare A and B");
+    expect(container.querySelectorAll(".page-bar button, .page-sub")).toHaveLength(0); // the panel is open, so the head is the title alone
+    expect([...container.querySelectorAll("[data-box]")].map((e) => (e as HTMLElement).dataset.box)).toEqual(["decision"]);
   });
 
-  it("frames a running call card as an agent's work and leaves a done one bare", async () => {
+  it("names a running step as ARP's work and a done one as done, without a frame", async () => {
     const calls = [
       { seq: 1, kind: "extraction", params: {}, status: "running", run_id: null, result_ref: null },
       { seq: 2, kind: "report_render", params: {}, status: "done", run_id: "r2", result_ref: null },
     ];
-    routeFetch({ ...base, "/api/plans": [plan("running", calls)], "/api/plans/p1": plan("running", calls) });
+    const running = { ...plan("running", calls), dry_run: calls.map(({ seq, kind }) => ({ seq, kind, params: {}, depends_on: null })) };
+    routeFetch({ ...base, "/api/plans": [running], "/api/plans/p1": running });
     const { container } = render(<Screen />);
-    await waitFor(() => expect(container.querySelectorAll("li.agent-call")).toHaveLength(2));
-    const [running, done] = [...container.querySelectorAll<HTMLElement>("li.agent-call")];
-    expect(running.dataset.box).toBe("agent");
-    expect(done.dataset.box).toBeUndefined();
+    await waitFor(() => expect(container.querySelectorAll(".ag-plan li")).toHaveLength(2));
+    expect([...container.querySelectorAll(".ag-plan-state")].map((e) => e.textContent)).toEqual(["Running", "Done"]);
+    expect(container.querySelectorAll("[data-box]")).toHaveLength(0);
   });
 });
