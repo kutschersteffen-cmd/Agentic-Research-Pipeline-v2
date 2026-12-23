@@ -60,9 +60,9 @@ def load(key: str, *, offline: bool) -> None:
 
             from docling.utils.model_downloader import download_models
 
-            # what PdfPipelineOptions() uses: layout, TableFormer, RapidOCR; not the code/formula or picture models
+            # what PdfPipelineOptions() uses: layout, TableFormer, RapidOCR; not the code/formula, picture or form models
             download_models(output_dir=Path(os.environ["DOCLING_ARTIFACTS_PATH"]), with_code_formula=False,
-                            with_picture_classifier=False)
+                            with_picture_classifier=False, with_form_field_classifier=False)
     else:  # transformers models (arp.models.local), pinned to the registry's revision
         from huggingface_hub import snapshot_download
 
