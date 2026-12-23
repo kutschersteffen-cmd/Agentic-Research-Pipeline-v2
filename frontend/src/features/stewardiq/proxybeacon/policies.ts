@@ -43,8 +43,8 @@ export const policyPath = (version: number) => `/proxybeacon/policy?version=${ve
 export const rulesPath = (version: number) => `/proxybeacon/policy?view=rules&version=${version}`;
 export const BACKTEST_PATH = "/proxybeacon/policy?view=backtest";
 
-export function statusOf(p: VotingPolicy): string {
-  if (p.status === "waiting") return "Waiting for a second person";
+export function statusOf(p: VotingPolicy, approvesOwn = false): string {
+  if (p.status === "waiting") return approvesOwn ? "Waiting for your release" : "Waiting for a second person";
   return p.status === "active" ? `Active, version ${p.version}` : `Own policy, version ${p.version}`;
 }
 

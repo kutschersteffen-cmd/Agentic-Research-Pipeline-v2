@@ -150,7 +150,7 @@ BUGS: list[dict] = [
     {"id": "F1-9", "file": RULES, "find": "if got != example.expect:", "replace": "if got == 'not_checked':", "test": FORMULA_TEST},
     {"id": "PV1-1", "file": POLICIES, "find": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 1", "replace": "select(func.max(Version.version)).where(Version.policy_id == policy_id)) or 0) + 0", "test": POLICY_TEST},
     {"id": "PV2-1", "file": POLICIES, "find": ".order_by(Activation.id.desc()).limit(1)) or 0", "replace": ".order_by(Activation.id).limit(1)) or 0", "test": POLICY_TEST},
-    {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
+    {"id": "PV3-1", "file": POLICIES, "find": "if version > 0 and not approves_own and created_by.strip().lower() == approved_by.strip().lower():", "replace": "if False:", "test": POLICY_TEST},
     {"id": "PV4-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_backtest.gate_message(self.dsn, version)", "test": POLICY_TEST},
     {"id": "PV5-1", "file": POLICIES, "find": "voting_rules_tests.gate_message(content) or voting_backtest.gate_message(self.dsn, version)", "replace": "voting_rules_tests.gate_message(content)", "test": POLICY_TEST},
     {"id": "PV5-2", "file": BACKTESTS, "find": 'if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):', "replace": 'if doc["status"] == "done" and not total.get("conflicts"):', "test": POLICY_TEST},
