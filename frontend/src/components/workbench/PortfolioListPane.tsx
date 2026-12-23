@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { lastPortfolio } from "../../features/data_hub/portfolios/lastPortfolio";
 import { portfoliosQuery, summaryQuery } from "../../features/data_hub/portfolios/queries";
 
-const ALERTS = "#/portfolio-monitoring/monitoring";
+const ALERTS = "#/portfolios/alerts";
 /** The pages of the list and of Load holdings; every other address of the area shows one portfolio's figures, or the alerts. */
 const LIST_PAGES = ["#/portfolios", "#/portfolios/load"];
 
@@ -17,7 +17,7 @@ export function PortfolioListPane({ hash, onPick }: { hash: string; onPick: () =
   const inList = LIST_PAGES.includes(hash);
   const pages = [
     { label: "Portfolios", href: "#/portfolios", note: portfolios ? `${portfolios.length} portfolios` : "\u00a0", current: inList },
-    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}` : "#/portfolios", note: "holdings · ESG · emissions", current: !inList && hash !== ALERTS },
+    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}/overview` : "#/portfolios", note: "holdings · ESG · emissions", current: !inList && hash !== ALERTS },
     { label: "Alerts & Rules", href: ALERTS, note: "thresholds", current: hash === ALERTS },
   ];
   return (

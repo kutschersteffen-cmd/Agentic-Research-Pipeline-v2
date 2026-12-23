@@ -28,7 +28,7 @@ describe("dates and links on the Data Hub pages", () => {
     render(<Feeds />);
     const holdings = (await screen.findByText("dax")).closest("tr")!;
     expect(holdings.textContent).toContain("1 Dec 2026 · ok · 40 rows");
-    expect(within(holdings).getByRole("link", { name: /^Load\s→$/ }).getAttribute("href")).toBe("#/portfolio-monitoring/holdings");
+    expect(within(holdings).getByRole("link", { name: /^Load\s→$/ }).getAttribute("href")).toBe("#/portfolios/load");
     const news = screen.getByText("wire").closest("tr")!;
     expect(news.textContent).toContain("1 Dec 2026 · failed");
     expect(within(news).getByRole("button", { name: "Pull now" })).toBeTruthy();

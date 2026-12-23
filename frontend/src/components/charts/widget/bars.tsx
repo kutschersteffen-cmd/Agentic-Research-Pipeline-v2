@@ -13,7 +13,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
   const barHeight = many ? 12 : rowHeight - 14;
   const left = labelWidth(width, rows.map((r) => r.label));
   const max = largest(figure);
-  const plot = width - left - widestValue(figure) - 16;
+  const plot = width - left - widestValue(figure) - 20;
   return (
     <>
       <SeriesLegend figure={figure} />

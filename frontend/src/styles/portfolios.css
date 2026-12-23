@@ -4,8 +4,21 @@
 .page.pf-page a.button-link { display: inline-flex; align-items: center; margin: 0; }
 
 .pf-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 12px 0 16px; }
-.pf-filters .pf-field { flex: 1 1 108px; max-width: 160px; }
-.page.pf-page .pf-filters > a.button-link { margin-left: auto; }
+.pf-filters .pf-field { flex: 1 1 88px; max-width: 160px; }
+@media (max-width: 720px) { .pf-filters .pf-field { flex-basis: 108px; } }
+
+/* On a phone the buttons of a widget stand together below its title. */
+@container (max-width: 480px) { .pf-page .wg-head > div { flex-basis: calc(100% - 60px); } }
+@media (max-width: 480px) { .pf-page .wg-head > div { flex-basis: calc(100% - 60px); } }
+
+.pf-loading { height: 120px; margin: 14px 0; border-radius: 6px; background: var(--arp-band); }
+.pf-loading:last-of-type { width: 60%; height: 40px; }
+
+/* The key figures and the filters stay on one line when the right panel takes its share, so that nothing below them moves. */
+.wb-page.pf-page .key-figures { gap: 4px 6px; }
+.wb-page.pf-page .key-figures div { flex: 1 1 auto; column-gap: 0; min-width: 0; max-width: 200px; }
+.wb-page.pf-page .key-figures dt { overflow: hidden; letter-spacing: normal; text-overflow: ellipsis; white-space: nowrap; }
+.wb-page.pf-page .key-figures dd { font-size: 17px; }
 
 /* Long names wrap, so that the figures of a row fit beside them. */
 .wb-page .pf-figures { font-size: 13px; }
@@ -23,3 +36,93 @@
 .pf-load section { margin-top: 20px; }
 .pf-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 8px 12px; margin-bottom: 12px; }
 .pf-templates { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+
+/* Portfolio Analytics */
+.pf-filters .pf-wide { flex: 1 1 150px; max-width: 280px; }
+@media (max-width: 720px) { .pf-filters .pf-wide { flex-basis: 190px; } }
+.page.pf-page .pf-end { margin-left: auto; }
+.pf-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; color: var(--arp-ink2); font-size: 13px; }
+.pf-palettes { display: grid; gap: 6px; }
+.pf-palettes .wg-button { display: flex; align-items: center; gap: 10px; height: 34px; }
+.pf-palettes span { display: flex; }
+.pf-palettes i { width: 14px; height: 14px; }
+.pf-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pf-choices { display: grid; gap: 6px; }
+.pf-choices .wg-button { text-align: left; }
+
+/* Two portfolios: the mark has the colour the portfolio has in the charts. */
+.pf-mark { display: inline-block; width: 10px; height: 10px; margin: 0 6px 0 0; border-radius: 2px; }
+.page.pf-page .pf-compared { display: grid; grid-auto-columns: minmax(min-content, 1fr); grid-auto-flow: column; gap: 6px; container-type: inline-size; }
+/* On one line also beside the right panel, at the same height, so that nothing below moves. */
+@container (max-width: 860px) { .page.pf-page .pf-compared dd:not(.pf-distance) { font-size: 13px; } }
+@media (max-width: 720px) { .page.pf-page .pf-compared { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); grid-auto-flow: row; gap: 12px; } }
+.pf-legend { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page.pf-page .pf-compared > div { display: block; }
+.page.pf-page .pf-compared dt { width: 0; min-width: 100%; letter-spacing: normal; }
+.pf-page .pf-compared ~ p.muted { margin: 6px 0 0; }
+.page.pf-page .pf-compared dt small { display: block; min-height: 16px; text-transform: none; }
+.pf-compared dt:not(:has(small))::after { content: ""; display: block; height: 16px; }
+.page.pf-page .pf-compared dd { line-height: 22px; white-space: nowrap; }
+.page.pf-page .pf-compared .pf-distance { padding-left: 16px; color: var(--arp-ink2); font: 400 13px/1.5 var(--font-sans); }
+.pf-name { display: inline-block; overflow: hidden; max-width: 116px; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.pf-stale > :not(header, .pf-filters) { opacity: .5; }
+.pf-facts { display: grid; gap: 0; margin: 0; font-size: 13px; }
+.pf-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.pf-facts dt { color: var(--arp-ink2); }
+.pf-facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.wg-note .pf-mark { margin-left: 8px; }
+.wg-edit > :is(h3, p, a.button-link), .wg-edit section > h3 { margin: 0; }
+.wg-edit section > h3 { margin-bottom: 4px; }
+.wg-edit > a.button-link { display: inline-flex; align-items: center; justify-self: start; }
+
+.pf-page .wb-tabs { overflow: auto hidden; }
+.pf-page .wb-tabs a { white-space: nowrap; }
+.page.pf-page button.btn-primary:enabled { border-color: transparent; background: var(--arp-teal); color: var(--arp-ground); }
+
+/* Exclusions: the rules on the left, what they do on the right. */
+.pf-filters > p.muted { flex: 1 1 320px; max-width: 72ch; margin: 0; font-size: 13px; }
+/* Side by side while the figures have 350 px, else below each other. */
+.pf-simulation { display: flex; flex-wrap: wrap; align-items: start; gap: 16px 24px; margin-top: 16px; }
+.pf-simulation > .pf-rules { flex: 1 1 240px; }
+.pf-simulation > div { flex: 999 1 350px; min-width: min(100%, 350px); }
+.wb-page .pf-simulation h2 { margin: 0 0 8px; }
+.pf-simulation p.muted { margin: 8px 0 16px; font-size: 13px; }
+.pf-rules { display: grid; gap: 12px; align-content: start; }
+.pf-rules > p.muted { margin: 0; }
+.pf-rules > :is(h2, button) { justify-self: start; margin: 0; }
+.pf-rules ul { margin: 0; padding: 0; list-style: none; }
+.pf-rules li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
+.pf-rules li .pf-check { font-size: 13px; }
+.pf-rules small { display: block; color: var(--arp-ink2); font-size: 12px; }
+.pf-rules form { display: grid; gap: 8px; padding: 12px; border-radius: 6px; background: var(--arp-band); }
+.pf-rules form button { justify-self: start; }
+.pf-contains { margin: 0; padding-left: 18px; font-size: 13px; }
+
+/* Alerts & Rules */
+.pf-message { flex: 1 1 240px; align-self: center; font-size: 13px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.pf-below { margin-top: 24px; }
+.pf-below h2:focus { outline: none; }
+/* One line per row: a long name is cut, and the tooltip has it in full. */
+.pf-figures .pf-clip { width: 35%; max-width: 90px; }
+.wb-page .pf-figures:has(.pf-clip) tr > :first-child { min-width: 0; max-width: 130px; }
+.wb-page .pf-figures:has(.pf-clip) :is(.pf-clip, tr > :first-child, .link-button) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-page .pf-figures:has(.pf-clip) .link-button { max-width: 100%; vertical-align: bottom; }
+.pf-actions { white-space: nowrap; }
+.pf-actions button + button { margin-left: 14px; }
+.pf-status { white-space: nowrap; }
+.pf-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--arp-ink3); }
+.pf-status[data-status="open"]::before { background: var(--arp-amberDot); }
+.pf-status[data-status="escalated"]::before { background: var(--arp-red); }
+.pf-status[data-status="resolved"]::before { background: var(--arp-green); }
+.pf-question { padding: 8px 12px; border-radius: 6px; background: var(--arp-band); }
+.wg-edit .wg-field textarea { margin: 0; padding: 8px 10px; font: 400 14px/1.4 var(--font-sans); resize: vertical; }
+/* A table in the right panel: names wrap, so that every column is in sight. */
+.wg-edit .pf-scroll { overflow: auto; max-height: 296px; }
+.wg-edit .pf-scroll thead th { position: sticky; top: 0; background: var(--arp-rail); }
+.wg-edit .pf-figures { font-size: 13px; }
+.wg-edit .pf-figures :is(th, td) { padding: 6px; }
+.wg-edit .pf-figures th { font-family: var(--font-sans); letter-spacing: normal; text-transform: none; }
+.wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }
+/* As high as the widget with its line, so what stands below does not move when the line comes. */
+.pf-line-to-come { min-height: 254px; }

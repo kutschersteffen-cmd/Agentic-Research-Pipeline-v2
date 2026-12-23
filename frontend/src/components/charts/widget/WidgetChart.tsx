@@ -26,8 +26,8 @@ const DRAW: Record<WidgetChartType, (d: Drawing) => ReactNode> = {
   diverging: (d) => <Diverging {...d} />,
 };
 
-/** Memoised: the tip follows the pointer, the drawing stays. */
-const Picture = memo(function Picture({ type: chosen, figure, width, values }: Drawing & { type: WidgetChartType }) {
+/** The drawing alone. Memoised: the tip follows the pointer, the drawing stays. */
+export const Picture = memo(function Picture({ type: chosen, figure, width, values }: Drawing & { type: WidgetChartType }) {
   const type = figure.ownScales ? "ranking" : drawable(chosen, figure);
   const drawn = asDrawn(type, figure);
   const empty = drawn.rows.every((r) => [...r.values, ...(r.dots ?? [])].every((v) => v === null));

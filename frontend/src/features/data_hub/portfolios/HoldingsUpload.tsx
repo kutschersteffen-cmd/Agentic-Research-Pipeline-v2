@@ -1,13 +1,12 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
-import { typedApi, unwrap } from "../../../api/typedClient";
 import { announce } from "../../../lib/announce";
 import { needsOverrideReason } from "../../../lib/holdings";
 import type { IntakeResult, S } from "../../../types";
 import { IntakeFailure } from "./IntakeFailure";
 import { NOT_SET, STYLES, legalEntityOf, styleOf, type Style } from "./labels";
-import { allPortfolioReads, portfoliosQuery } from "./queries";
+import { allPortfolioReads, patchPortfolio, portfoliosQuery } from "./queries";
 
 const EMPTY = {
   kind: "portfolio" as "portfolio" | "index", holderId: "", asOf: "", provider: "default", decimal: "." as "." | ",",
@@ -33,8 +32,7 @@ async function uploadAndLabel({ file, fields, labels }: { file: File; fields: Fi
   const done = { message: uploadMessage(result), portfolioId, labelsFailed: null as string | null };
   if (!portfolioId || Object.keys(labels).length === 0) return done;
   try {
-    const body = labels as S["PortfolioPatch"]; // only what is sent changes; the generated type wants every field
-    unwrap(await typedApi.PATCH("/api/portfolio/portfolios/{portfolio_id}", { params: { path: { portfolio_id: portfolioId } }, body }));
+    await patchPortfolio(portfolioId, labels);
   } catch (error) {
     done.labelsFailed = `The holdings are loaded, but legal entity and style were not saved: ${(error as Error).message}`;
   }
@@ -128,7 +126,7 @@ export function HoldingsUpload() {
       </button>
       {upload.data && (
         <p role="status">
-          {upload.data.message}{upload.data.portfolioId && <>. <a href={`#/portfolios/${encodeURIComponent(upload.data.portfolioId)}`}>Open in Portfolio Analytics</a></>}
+          {upload.data.message}{upload.data.portfolioId && <>. <a href={`#/portfolios/${encodeURIComponent(upload.data.portfolioId)}/overview`}>Open in Portfolio Analytics</a></>}
         </p>
       )}
       {upload.data?.labelsFailed && <p className="error-text" role="alert">{upload.data.labelsFailed}</p>}
