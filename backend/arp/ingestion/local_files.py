@@ -19,7 +19,7 @@ from typing import Literal
 
 import arp.compute_client as compute_client
 from arp.config import Settings, get_settings
-from arp.core.pdf_text import PAGE_TEXT_VERSION, page_text
+from arp.core.pdf_text import PAGE_TEXT_VERSION, page_text, pymupdf_page_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
@@ -80,7 +80,8 @@ def parser_version(settings: Settings | None = None) -> str:
     The text reader (`pdf_parser="text"`) has its own key. `settings`: the run's (None: the app's)."""
     settings = settings if settings is not None else get_settings()
     if settings.pdf_parser == "text":
-        return _remote_parser_version() + ("|pdf=text" if _pymupdf_importable() else f"|raised={PAGE_TEXT_VERSION}|pdf=text-pypdf")
+        reader = "text" if _pymupdf_importable() else "text-pypdf"
+        return _remote_parser_version() + f"|raised={PAGE_TEXT_VERSION}|pdf={reader}"
     hybrid = ""
     if preset := _hybrid_preset(settings):
         hybrid = f"|hybrid={preset}|tf={_effective_tableformer_mode()}|fast={FAST_READER_VERSION}"
@@ -396,7 +397,7 @@ def _extract_pdf_text_pages(path: Path) -> tuple[str, list[int], list[TableSpan]
         with pymupdf.open(str(path)) as doc:
             if doc.needs_pass and not doc.authenticate(""):
                 raise ValueError(f"PDF is encrypted with a user password: {path.name}")
-            parts = [page.get_text("text") for page in doc]
+            parts = [pymupdf_page_text(page) for page in doc]
         _parse_facts.text_reader = "pymupdf-text"
     else:
         parts = _pypdf_pages(path)

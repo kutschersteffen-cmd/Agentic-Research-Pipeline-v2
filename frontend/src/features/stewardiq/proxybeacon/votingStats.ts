@@ -20,12 +20,15 @@ export type Filters = {
   sector?: string;
 };
 
+/** Without a source the API leaves out the filed votes of the index fund; "All sources" asks for them. */
+export const ALL_SOURCES = "all";
+
 const one = (v: string | undefined) => (v ? [v] : undefined);
 
 export function query(f: Filters) {
   return {
     year: f.year ? [Number(f.year)] : undefined,
-    source: one(f.source),
+    source: [f.source || ALL_SOURCES],
     company: one(f.company),
     category: one(f.category),
     region: one(f.region),

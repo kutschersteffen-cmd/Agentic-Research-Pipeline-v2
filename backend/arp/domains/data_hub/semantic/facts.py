@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, time
+from pathlib import PurePath
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, exists, or_, select
@@ -56,6 +58,12 @@ def _period_filter(column, period_end: str | None, snapshot_date: str | None, as
     if snapshot_date is not None:
         clauses.append(or_(column.is_(None), column <= conv(snapshot_date)) if as_date else column <= snapshot_date)
     return clauses
+
+
+def _document(d: m.Document) -> dict[str, Any]:
+    """What a viewer needs to name and open a cited document."""
+    return {"title": d.title, "doc_type": d.doc_type, "company_id": d.universe_id or str(d.company_id),
+            "filename": PurePath(d.local_path).name if d.local_path else None, "source_url": d.source_url}
 
 
 class PostgresFactSource:
@@ -170,10 +178,11 @@ class PostgresFactSource:
         if not obs_ids:
             return facts
         cites: dict[int, list[dict]] = {}
-        for c in s.scalars(select(m.ValueCitation).where(m.ValueCitation.observation_id.in_(obs_ids))
-                           .order_by(m.ValueCitation.id)):
+        C, D = m.ValueCitation, m.Document
+        for c, d in s.execute(select(C, D).outerjoin(D, D.doc_id == C.doc_id).where(C.observation_id.in_(obs_ids)).order_by(C.id)):
             cites.setdefault(c.observation_id, []).append(
-                {"doc_id": c.doc_id, "page": c.page, "quote": c.quote, "grounded": c.grounded, "role": c.role.value})
+                {"doc_id": c.doc_id, "page": c.page, "quote": c.quote, "grounded": c.grounded, "role": c.role.value,
+                 **(_document(d) if d is not None else {})})
         return [replace(f, citations=tuple(cites.get(f.observation_id, ()))) if f.observation_id else f for f in facts]
 
     def _datapoints(self, company_uuids, keys, field_ids, as_of: str | None) -> list[StoredFact]:
