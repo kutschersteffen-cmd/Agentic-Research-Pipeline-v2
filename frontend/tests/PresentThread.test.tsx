@@ -220,6 +220,26 @@ describe("a presentation", () => {
     expect(screen.queryByText("ARP is drafting the storyline.")).toBeNull();
   });
 
+  it("a discarded draft stays away when its answer arrives late, and the address lets go of it", async () => {
+    const draft = manifest({ output_format: "pptx", status: "plan_ready", title: "My draft" });
+    let reports = [draft];
+    let arrive = () => {};
+    vi.stubGlobal("confirm", () => true);
+    const opened = vi.fn();
+    routeFetch(agentRoutes({
+      "GET /api/agent/presentations": () => [],
+      "GET /api/reports": () => ({ reports }),
+      [`GET /api/reports/${R}`]: () => new Promise((r) => { arrive = () => r(draft); }),
+      [`GET /api/reports/${R}/plan`]: () => ({ title: "My draft", subtitle: "", sections: [], executive_summary: "" }),
+      [`DELETE /api/reports/${R}`]: () => { reports = []; return new Response(null, { status: 204 }); },
+    }));
+    render(<ReportBuilder openId={R} onOpen={opened} onSelection={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledWith(null));
+    await act(async () => { arrive(); await new Promise((r) => setTimeout(r, 30)); });
+    expect(screen.queryByRole("heading", { name: "3. Review & render" })).toBeNull();
+  });
+
   it("the left pane lists an RFP with undecided answers under Waiting for you; a viewer has nothing to decide", async () => {
     routeFetch(agentRoutes({ "GET /api/rfp/projects": () => [{ id: 7, investor: "Nordic Fund", run_status: "done", question_count: 14, decided_count: 9 }] }));
     const { unmount } = render(<Screen initial={null} />);
