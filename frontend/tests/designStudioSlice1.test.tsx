@@ -4,8 +4,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
-import { WORKSPACES } from "../src/lib/processes";
-import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar";
+import { WORKSPACES, workspaceOfRoute } from "../src/lib/processes";
+import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor } from "../src/lib/sidebar";
 
 const studio = WORKSPACES.find((w) => w.id === "transitionIntel")!;
 
@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 describe("Design Studio sidebar", () => {
   it("shows the consolidated Design Studio workbench links", () => {
-    expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
+    expect(sidebarGroupsFor(studio)).toBe(DESIGN_STUDIO_GROUPS);
     expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
@@ -23,11 +23,10 @@ describe("Design Studio sidebar", () => {
       "#/transition/plans → Plan Assessments",
     ]);
   });
-
-  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
+  it("every Design Studio route shows it, and the Schema Workbench route does not (AC-3, AC-4)", () => {
     for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/reference", "#/transition/evidence", "#/argus/new/transition_plan"])
-      expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
+      expect(workspaceOfRoute(h), h).toBe("transitionIntel");
+    expect(workspaceOfRoute("#/definitions/extraction")).not.toBe("transitionIntel");
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {

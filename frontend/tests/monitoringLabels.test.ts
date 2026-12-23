@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  alertNumber, alertRuleName, alertScope, breachTypeLabel, comparatorSymbol, fractionToPercent, percentText, percentToFraction,
-  ruleCondition, ruleScope, ruleTypeLabel,
-} from "../src/lib/monitoringLabels.ts";
+import { alertNumber, alertRuleName, breachTypeLabel, comparatorSymbol, fractionToPercent, percentText, percentToFraction, ruleCondition, ruleScope, ruleTypeLabel } from "../src/lib/monitoringLabels.ts";
 
 const PORTFOLIOS = [{ portfolio_id: "core_equity_europe", name: "Core Equity Europe" }, { portfolio_id: "sustainable_leaders", name: "Sustainable Leaders Fund" }];
 const FIELDS = [{ field_id: "climate_carbon_intensity", name: "Carbon intensity", unit: "tCO2e / EUR M revenue" }];
@@ -47,23 +44,17 @@ test("a rule row names its type, condition and scope", () => {
   assert.equal(ruleScope(rule({ portfolio_ids: [], company_ids: ["bmw", "sap"] }), PORTFOLIOS), "bmw, sap");
 });
 
-test("an alert row names its rule and scope", () => {
-  const rules = [rule(), CONCENTRATION];
-  assert.equal(alertRuleName(alert(), rules), "Any weight");
-  assert.equal(alertRuleName(alert({ rule_id: "gone" }), rules), "Deleted rule");
-  assert.equal(alertRuleName(alert({ rule_id: null }), rules), "—");
-  assert.equal(alertScope(alert(), rules, PORTFOLIOS), "bmw · across Core Equity Europe");
-  assert.equal(alertScope(alert(), [{ ...CONCENTRATION, portfolio_ids: [] }], PORTFOLIOS), "bmw · across all portfolios");
-  assert.equal(alertScope(alert({ rule_id: "gone" }), rules, PORTFOLIOS), "bmw");
-  const aggregate = alert({ rule_id: "rule_a", scope_id: "portfolio__core_equity_europe", company_id: null, breach_type: "unknown" });
-  assert.equal(alertScope(aggregate, rules, PORTFOLIOS), "Core Equity Europe");
-  assert.equal(alertScope({ ...aggregate, scope_id: "portfolio__nope" }, rules, PORTFOLIOS), "nope");
-  assert.equal(alertScope(alert({ breach_type: "data_caused" }), rules, PORTFOLIOS), "bmw");
-});
 
 test("alertNumber: percent on a concentration alert, the stored number otherwise", () => {
   assert.equal(alertNumber(alert(), 0.0712), "7.12%");
   assert.equal(alertNumber(alert(), 0), "0%");
   assert.equal(alertNumber(alert({ company_id: null, breach_type: "unknown" }), 0), "0");
   assert.equal(alertNumber(alert(), null), "--");
+});
+
+test("an alert row names its rule", () => {
+  const rules = [rule(), CONCENTRATION];
+  assert.equal(alertRuleName(alert(), rules), "Any weight");
+  assert.equal(alertRuleName(alert({ rule_id: "gone" }), rules), "Deleted rule");
+  assert.equal(alertRuleName(alert({ rule_id: null }), rules), "—");
 });

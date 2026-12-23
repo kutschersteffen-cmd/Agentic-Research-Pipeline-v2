@@ -1,12 +1,9 @@
-import { WORKSPACES, stepHref, workspaceOfRoute, type Workspace, type WorkspaceId } from "./processes.ts";
+import { stepHref, type Workspace } from "./processes.ts";
 
 // What the sidebar shows: the current workspace's groups of screens, and which link is the current one.
 
 type SidebarLink = [href: string, label: string];
 export type SidebarGroup = { title: string; links: SidebarLink[] };
-
-/** The order of the workspaces in the sidebar's "Workspaces" list. */
-export const SIDEBAR_ORDER: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "transitionIntel", "dataHub"];
 
 /** A workspace's groups: its overview, then one group per process (the screens its steps open), then "More". */
 export function sidebarGroups(w: Workspace): SidebarGroup[] {
@@ -62,14 +59,6 @@ export const RD_LAB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Agent ARP: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
-export const NOTES_GROUPS: SidebarGroup[] = [
-  {
-    title: "Agent ARP",
-    links: [["#/agent", "Agent ARP"]],
-  },
-];
-
 /** Design Studio: the reference library, the schemas, and the plans with their barriers. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
@@ -108,14 +97,6 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
     ],
   },
 ];
-
-/** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),
- * on Home, Needs you and on routes no workspace owns. */
-export function sidebarWorkspace(hash: string): Workspace {
-  const owner = workspaceOfRoute(hash);
-  const id = owner === "transitionIntel" || (hash.split("/")[1] !== "argus" && owner) ? owner : "argus";
-  return WORKSPACES.find((w) => w.id === id)!;
-}
 
 export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
   w.id === "argus" ? ARGUS_GROUPS

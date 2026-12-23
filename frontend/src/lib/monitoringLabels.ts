@@ -86,11 +86,6 @@ export function alertScopeParts(alert: AlertLike, rules: RuleLike[], portfolios:
   return { name: alert.company_name, id: alert.company_id, suffix: rule ? across(rule, portfolios) : "" };
 }
 
-export function alertScope(alert: AlertLike, rules: RuleLike[], portfolios: PortfolioLike[]): string {
-  const { name, id, suffix } = alertScopeParts(alert, rules, portfolios);
-  return name ? `${name} ${id}${suffix}` : suffix;
-}
-
 /** Observed and Threshold: percent on a concentration alert, the stored number otherwise. */
 export function alertNumber(alert: AlertLike, value: number | null | undefined): string {
   if (value == null) return "--";

@@ -273,15 +273,4 @@ export function workspaceOfRoute(hash: string): WorkspaceId | null {
   return WORKSPACES.find((w) => w.processes.some((p) => p.steps.some((s) => s.tab === tab)))?.id ?? null;
 }
 
-const pick = (w: Workspace, hrefs: string[]) => hrefs.map((h) => w.screens.find(([href]) => href === h)!);
-
-/** The workspace row's links: the workspace itself, then its row screens. */
-export const rowLinks = (w: Workspace): [href: string, label: string][] => [[`#/${w.id}`, w.rowLabel ?? w.short ?? w.name], ...(w.row ? pick(w, w.row) : w.screens)];
-
-/** The row's "More" menu, empty when the workspace has none. */
-export const moreLinks = (w: Workspace): [href: string, label: string][] => (w.more ? pick(w, w.more) : []);
-
-/** Steward Workflow stages owned by a step; their open decisions are what StewardIQ waits on. */
-export const DECISION_STAGES: string[] = [...new Set(PROCESSES.flatMap((p) => p.steps.map((s) => s.stage).filter((s): s is string => !!s)))];
-
 export const stepHref = (step: Step) => `#/${[step.tab, step.sub].filter(Boolean).map((p) => encodeURIComponent(p!)).join("/")}`;

@@ -1,4 +1,4 @@
-import type { FieldDefinition, FlowFile, FlowRow, PriorRun, RepeatRow, RunManifest } from "../types";
+import type { FlowFile, FlowRow, PriorRun, RepeatRow, RunManifest } from "../types";
 
 // An Argus flow (#/argus/<flow_id>/<step>): step 1's text, as the spec writes it.
 
@@ -40,15 +40,11 @@ export const matchedText = (problem: string | null) => (problem ? `● ${problem
 export const readingText = (f: { pages?: number | null; scanned_pages?: number | null }) =>
   f.pages == null ? "—" : f.scanned_pages ? `scanned, ${f.scanned_pages} ${f.scanned_pages === 1 ? "page needs" : "pages need"} OCR` : "born-digital";
 
-export const continueLabel = (n: number) => `Continue with ${n} ${n === 1 ? "company" : "companies"}`;
 
 /** What was typed into a company form, without the fields left empty. */
 export const typedCompany = <T extends { name: string }>(form: T) =>
   Object.fromEntries(Object.entries(form).filter(([, v]) => String(v).trim())) as { name: string } & Partial<T>;
 
-/** The step a flow URL names: 1 when it names none, null when it names something that is not step 1 to 5. */
-export const stepFromUrl = (param: string | undefined): number | null =>
-  param === undefined ? 1 : /^[1-5]$/.test(param) ? Number(param) : null;
 
 /** Step 1: rows can be edited and removed until the flow has a run or a Start is being dispatched.
  * A `starting` flag older than a minute is left over from a Start that died, as the server reads it. */
@@ -118,10 +114,6 @@ export const newFieldId = () =>
   `fld_${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 
 
-/** What Release asks before it releases: a released version cannot be taken back. */
-export const releaseQuestion = (name: string, version: number, companies: number) =>
-  `Release ${name} v${version}? A released version cannot be changed or withdrawn.` +
-  (companies === 0 ? "" : ` It then extracts ${companies === 1 ? "1 company" : `all ${companies} companies`}.`);
 
 /** The company's own identifiers first, then the security master's that it doesn't already show. */
 const SEARCH_ENDED = ["completed", "partially_completed", "failed", "cancelled"];
@@ -153,13 +145,6 @@ export function continueFilesLabel(files: Pick<FlowFile, "company_id" | "state">
 
 export const previousYear = (today: Date) => today.getFullYear() - 1;
 
-/** Step 3's start button: a released schema (or fixed profile) runs on every company; a draft is tried on one.
- * `name` is null while the chosen schema is still loading, when whether it is a draft is not known yet. */
-export function startLabel(name: string | null, version: number | null, released: boolean, companies: number): string {
-  if (name === null) return "Loading schema…";
-  if (!released) return `Try ${name} on 1 company`;
-  return `Extract ${name}${version ? ` v${version}` : ""} for ${companies} ${companies === 1 ? "company" : "companies"}`;
-}
 
 /** Under step 3's start button for a draft: a trial covers one company, and Release is what makes it the full run. */
 export function draftHint(released: boolean, companies: number, canRelease: boolean): string | null {
@@ -180,8 +165,6 @@ export function identityStatus(runId: string | null | undefined, status: string 
   };
 }
 
-export const newDocsLine = (added: number) =>
-  added > 0 ? `${added} new ${added === 1 ? "document" : "documents"} since the last run` : null;
 
 /** Every company the repeat warning lists needs Skip or Run again before the run can start. */
 export const canStart = (rows: Pick<RepeatRow, "company_id" | "kind">[], repeat: Record<string, string>) =>
@@ -194,24 +177,7 @@ export function newestVersions<T extends { schema_id: string; version: number; n
   return [...newest.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const LIFECYCLE = new Set(["status", "version", "effective_from"]);
-const content = (f: object) =>
-  JSON.stringify(Object.keys(f).filter((k) => !LIFECYCLE.has(k)).sort().map((k) => [k, (f as Record<string, unknown>)[k]]));
 
-/** A released field version never changes (the registry refuses it), so an edited released field
- * becomes its next version, a draft. Unchanged and never-released fields keep theirs. */
-export function bumpChangedFields<S extends { fields: FieldDefinition[] }>(original: S | null, edited: S): S {
-  if (!original) return edited;
-  const before = new Map(original.fields.map((f) => [f.field_id, f]));
-  return {
-    ...edited,
-    fields: edited.fields.map((f) => {
-      const was = before.get(f.field_id);
-      if (!was || was.status !== "released" || content(was) === content(f)) return f;
-      return { ...f, version: (was.version ?? 1) + 1, status: "draft" as const };
-    }),
-  };
-}
 
 /** Calls `fn` unless a previous call is still running (then resolves at once): a double click sends once. */
 export function singleFlight<A extends unknown[]>(fn: (...args: A) => Promise<void>): (...args: A) => Promise<void> {
@@ -242,10 +208,4 @@ export function lastRunText(runs: RunTimes[]): string {
     : `The last run of this template took ${min} min and $${last.estimated_cost_usd.toFixed(2)} for ${companies}.`;
 }
 
-const TRANSITION_PLAN_TEMPLATE = "transition_plan_indicators";
 
-/** Step 3's template line: the transition-plan template counts its indicators apart from its supporting figures. */
-export function presetCountText(p: { preset_id: string; field_count: number }, indicators: number | null): string | null {
-  if (p.preset_id !== TRANSITION_PLAN_TEMPLATE) return `${p.field_count} fields`;
-  return indicators == null ? null : `${indicators} indicators + ${p.field_count - indicators} supporting figures`;
-}
