@@ -118,6 +118,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   // ---- One address, one chat. `#/agent` is a new chat (a first question in flight stays), `#/agent/chat/<id>` opens a stored one.
   const wanted = useRef("");
+  const failedAsk = chat.error !== null;
   useEffect(() => {
     if (wanted.current === address) return;
     wanted.current = address;
@@ -127,8 +128,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     setPicked(null);
     setSeed(null);
     if (chatId !== null) { if (chatId !== threadId) void openThread(chatId); }
-    else if (selected === null && (threadId !== undefined || chat.error)) newChat();
-  });
+    else if (selected === null && (threadId !== undefined || failedAsk)) newChat();
+  }, [address, selected, search, chatId, threadId, failedAsk, openThread, newChat]);
   // The first answer of a new chat gives it its address.
   const known = useRef(threadId);
   useEffect(() => {
