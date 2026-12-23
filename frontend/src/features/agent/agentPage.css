@@ -82,7 +82,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 
 .ag-export { position: relative; display: inline-flex; }
 .ag-export > .ag-btn { min-width: 96px; }
-.ag-pop { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; display: grid; box-sizing: border-box; width: 160px; padding: 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 8px; background: var(--arp-rail); box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); font-size: 14px; }
+.ag-pop { scroll-margin-block: 34px; position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; display: grid; box-sizing: border-box; width: 160px; padding: 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 8px; background: var(--arp-rail); box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); font-size: 14px; }
 .ag-pop button { height: 32px; min-height: 32px; margin: 0; padding: 0 10px; border-radius: 4px; background: none; color: var(--arp-ink); font-size: 14px; font-weight: 400; text-align: left; }
 .ag-pop button:hover:not(:disabled) { background: var(--arp-hover); }
 .ag-pop.error-text { width: 240px; padding: 10px; }

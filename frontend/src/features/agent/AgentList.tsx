@@ -38,7 +38,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   return (
     <aside className="wb-list ag-list" aria-label="Agent ARP" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2>Agent ARP</h2>
-      {chat.canAsk && <a className="button-link secondary ag-new" href="#/agent" onClick={chat.newChat}>New chat</a>}
+      {chat.canAsk && <a className="button-link secondary ag-new" href="#/agent" onClick={() => { chat.newChat(); chat.setDraft(""); }}>New chat</a>}
       {failed && <p className="error-text wb-note" role="alert">Some chats could not be loaded. Reload the page to try again.</p>}
       <h3>Waiting for you</h3>
       {waiting.length === 0 ? <p className="wb-note">Nothing is waiting.</p> : (

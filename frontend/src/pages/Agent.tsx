@@ -93,6 +93,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [opened, setOpened] = useState<Source | null>(null); // a source in the conversation's place
   const [picked, setPicked] = useState<{ turn: string; i: number } | null>(null);
   const [pageSel, setPageSel] = useState<PanelSelection | null>(null); // what a document page shows in the panel
+  const suggested = useRef(""); // the text a button put in the chat box: it goes when the person leaves the thread without changing it
   const [question, setQuestion] = useState<number | null>(null); // the RFP question on screen
   const input = useRef<HTMLTextAreaElement>(null);
   const showPanel = useContext(PanelShowContext);
@@ -121,7 +122,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const reloadLists = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.agentLists }), [queryClient]);
   const present = usePresent(presentId, () => void reloadLists());
 
-  const { newChat, openThread, threadId, at } = chat;
+  const { newChat, openThread, threadId, at, setDraft: setText } = chat;
   const isChat = selected === null ? !document : chatId !== null;
   const lastTurn = isChat && !(chatId !== null && threadId !== chatId) ? chat.turns.at(-1) ?? null : null;
   const lastExploration = useExploration(lastTurn?.exploration_id ?? null).data ?? null;
@@ -137,10 +138,13 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     setOpened(null);
     setPicked(null);
     setSeed(null);
+    const left = suggested.current;
+    if (left) setText((t) => (t === left ? "" : t));
+    suggested.current = "";
     // `at`, not `threadId`: that is still the last chat's while this one loads.
     if (chatId !== null) { if (chatId !== at) void openThread(chatId); }
     else if (selected === null && !isNewChat(at)) newChat();
-  }, [address, selected, search, chatId, at, openThread, newChat]);
+  }, [address, selected, search, chatId, at, openThread, newChat, setText]);
   // The first answer of a new chat gives it its address.
   const known = useRef(threadId);
   useEffect(() => {
@@ -265,6 +269,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     setMode(next);
     setSeed(from);
     chat.setDraft(text);
+    suggested.current = text;
     if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel();
     input.current?.focus();
   }
