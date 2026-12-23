@@ -4380,7 +4380,7 @@ export interface paths {
         };
         /**
          * Schemas Overview
-         * @description One row per schema id for the Definitions page: workspace, latest and latest released version, state.
+         * @description One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names.
          */
         get: operations["schemas_overview_api_extraction_schemas_overview_get"];
         put?: never;
@@ -4429,6 +4429,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Draft
+         * @description Replaces a draft no run has used, else makes the next version. 409 when the stored content is not `base` any more.
+         */
+        put: operations["save_draft_api_extraction_schemas__schema_id__draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/reference-cases": {
         parameters: {
             query?: never;
@@ -4462,6 +4482,26 @@ export interface paths {
          * @description The extraction runs of any version of the schema, newest first, at most 50.
          */
         get: operations["get_runs_api_extraction_schemas__schema_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description Every version, newest first, with how many fields it added, removed and changed.
+         */
+        get: operations["list_versions_api_extraction_schemas__schema_id__versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9834,7 +9874,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Votes */
+        /**
+         * Get Votes
+         * @description `desc` is true by default for the date, false for the other columns.
+         */
         get: operations["get_votes_api_stewardship_voting_votes_get"];
         put?: never;
         post?: never;
@@ -9944,6 +9987,26 @@ export interface paths {
         };
         /** Get Funds */
         get: operations["get_funds_api_stewardship_voting_votes_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/guidelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Guidelines
+         * @description Every guideline a vote can refer to, in our own words.
+         */
+        get: operations["get_guidelines_api_stewardship_voting_votes_guidelines_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12829,7 +12892,8 @@ export interface components {
          * @description A configurable limit the monitoring evaluator checks on every pass.
          *     `field_id` is required for field_threshold/portfolio_aggregate_threshold
          *     (a climate field_id, e.g. climate_carbon_intensity) and ignored for
-         *     concentration_threshold. `company_ids`/`portfolio_ids` scope which
+         *     concentration_threshold. A portfolio_aggregate_threshold also takes
+         *     financed_emissions_tco2e, the portfolio's Scope 1 + 2 financed emissions. `company_ids`/`portfolio_ids` scope which
          *     companies/portfolios the rule applies to; empty means "every company
          *     with holdings" / "every portfolio" respectively.
          */
@@ -20791,6 +20855,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Guideline */
+        Guideline: {
+            /** Expects */
+            expects: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -21684,6 +21757,15 @@ export interface components {
             last_scan_id?: string | null;
             /** Next Run At */
             next_run_at?: string | null;
+        };
+        /** LineGuideline */
+        LineGuideline: {
+            /** Expects */
+            expects: string;
+            /** Id */
+            id: string;
+            /** Section */
+            section: string | null;
         };
         /**
          * LinkRule
@@ -27435,6 +27517,38 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** SchemaDraftSave */
+        SchemaDraftSave: {
+            base: components["schemas"]["DataPointSchema"];
+            schema: components["schemas"]["DataPointSchema"];
+        };
+        /** SchemaOverviewRow */
+        SchemaOverviewRow: {
+            /** Field Count */
+            field_count: number;
+            /** Field Names */
+            field_names: string[];
+            /** Latest Released Version */
+            latest_released_version: number | null;
+            /** Latest Version */
+            latest_version: number;
+            /** Name */
+            name: string;
+            /** Read Only */
+            read_only: boolean;
+            /** Schema Id */
+            schema_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "released" | "read-only";
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "Argus" | "R&D Lab" | "Transition";
+        };
         /**
          * SchemaPreview
          * @description What the approved graph would give an extraction schema. Nothing is saved.
@@ -27455,6 +27569,35 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** SchemaVersion */
+        SchemaVersion: {
+            /** Added */
+            added: number;
+            /** Changed */
+            changed: number;
+            /** Current */
+            current: boolean;
+            /** Field Count */
+            field_count: number;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            /** Removed */
+            removed: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "released";
+            /** Version */
+            version: number;
+        };
+        /** SchemaVersions */
+        SchemaVersions: {
+            /** Versions */
+            versions: components["schemas"]["SchemaVersion"][];
         };
         /** Scope */
         Scope: {
@@ -30860,6 +31003,8 @@ export interface components {
         VoteLine: {
             /** Against Management */
             against_management: boolean;
+            /** Area */
+            area: string | null;
             /** Categories */
             categories: string[];
             /** Company */
@@ -30868,6 +31013,12 @@ export interface components {
             country: string;
             /** Description */
             description: string | null;
+            /** Guidelines */
+            guidelines: components["schemas"]["LineGuideline"][];
+            /** Isin */
+            isin: string | null;
+            /** Issue */
+            issue: string;
             /** Item Id */
             item_id: string;
             /** Item Number */
@@ -30878,12 +31029,21 @@ export interface components {
             meeting_date: string | null;
             /** Meeting Id */
             meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
+            /**
+             * Pillar
+             * @enum {string}
+             */
+            pillar: "E" | "S" | "G";
             /** Proponent */
             proponent: string;
             /** Rationale */
             rationale: string | null;
             /** Source */
             source: string;
+            /** Topic */
+            topic: string | null;
             /** Vote */
             vote: string | null;
         };
@@ -40413,9 +40573,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["SchemaOverviewRow"][];
                 };
             };
         };
@@ -40465,6 +40623,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_extraction_schemas__schema_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDraftSave"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -40576,6 +40769,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_extraction_schemas__schema_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVersions"];
                 };
             };
             /** @description Validation Error */
@@ -50530,6 +50754,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: "date" | "company" | "item" | "category" | "vote";
+                desc?: boolean | null;
                 year?: number[];
                 company?: string[];
                 category?: string[];
@@ -50542,6 +50768,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -50731,6 +50964,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -50831,6 +51071,26 @@ export interface operations {
             };
         };
     };
+    get_guidelines_api_stewardship_voting_votes_guidelines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guideline"][];
+                };
+            };
+        };
+    };
     get_report_api_stewardship_voting_votes_report_get: {
         parameters: {
             query: {
@@ -50848,6 +51108,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -50896,6 +51163,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;

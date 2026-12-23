@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -60,7 +60,7 @@ router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
 
 
-def _refuse_rulebook_body(schema: DataPointSchema | None) -> None:
+def refuse_rulebook_body(schema: DataPointSchema | None) -> None:
     if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
         raise HTTPException(409, RULEBOOK_READ_ONLY)
 
@@ -99,7 +99,7 @@ def register_schema(
     principal: Principal = Depends(require_role("analyst")),
     base_version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DataPointSchema:
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     try:
         return registry.save(schema, base_version=base_version)
     except SchemaVersionConflict as exc:
@@ -126,9 +126,21 @@ def _workspace(schema_id: str, store: TaxonomyStore) -> str:
     return "R&D Lab" if generated and store.get(generated[1], int(generated[2])) is not None else "Argus"
 
 
-@router.get("/schemas/overview")
+class SchemaOverviewRow(BaseModel):
+    schema_id: str
+    name: str
+    workspace: Literal["Argus", "R&D Lab", "Transition"]
+    latest_version: int
+    latest_released_version: int | None
+    state: Literal["draft", "released", "read-only"]
+    field_count: int
+    field_names: list[str]
+    read_only: bool
+
+
+@router.get("/schemas/overview", response_model=list[SchemaOverviewRow])
 def schemas_overview(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
-    """One row per schema id for the Definitions page: workspace, latest and latest released version, state."""
+    """One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names."""
     rows = []
     for row in registry.overview():
         read_only = row["schema_id"] == RULEBOOK_SCHEMA_ID
@@ -224,7 +236,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
     schema = req.datapoint_schema
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     if req.schema_ref is not None:
         if schema is not None:
             raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")

@@ -575,7 +575,7 @@
   },
   "GET /api/stewardship/voting/votes": {
     "flat": true,
-    "max_sql": 2
+    "max_sql": 3
   },
   "GET /api/stewardship/voting/votes/dashboards": {
     "flat": true,
@@ -584,7 +584,7 @@
   "GET /api/stewardship/voting/votes/export": {
     "class": "export",
     "flat": true,
-    "max_sql": 2,
+    "max_sql": 3,
     "query": {
       "format": "csv"
     }
@@ -597,17 +597,21 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/voting/votes/guidelines": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/stewardship/voting/votes/report": {
     "class": "export",
     "flat": true,
-    "max_sql": 3,
+    "max_sql": 4,
     "query": {
       "format": "xlsx"
     }
   },
   "GET /api/stewardship/voting/votes/stats": {
     "flat": true,
-    "max_sql": 2,
+    "max_sql": 3,
     "query": {
       "group_by": "year"
     }

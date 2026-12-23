@@ -294,3 +294,46 @@ def test_cash_with_only_a_universe_company_is_cash_and_the_sector_unknown_is_unc
     cash = p2["Cash, funds and derivatives"]
     assert (cash["market_value_eur"], cash["region"], cash["esg"]) == (3_000_000, "Not linked", None)
     assert (p2["Epsilon"]["market_value_eur"], p2["Epsilon"]["sector"], p2["Epsilon"]["region"]) == (4_000_000, "Unclassified", "Asia-Pacific dev.")
+
+
+def emissions_alerts(client, above: float, **rule) -> dict[str, dict]:
+    """The alerts of a new rule on financed emissions, by portfolio."""
+    rule = {"name": "Emissions", "rule_type": "portfolio_aggregate_threshold", "field_id": "financed_emissions_tco2e",
+            "comparator": "gt", "threshold_value": above, **rule}  # fmt: skip
+    rule_id = call(client, "POST", "/monitoring/rules", json=rule).json()["rule_id"]
+    assert call(client, "POST", "/monitoring/evaluate-now").status_code == 200
+    return {a["portfolio_id"]: a for a in call(client, "GET", "/monitoring/alerts").json() if a["rule_id"] == rule_id}
+
+
+def test_a_rule_on_financed_emissions_opens_one_alert_per_portfolio_above_the_limit(client):  # the backend of AC-66
+    alerts = emissions_alerts(client, 10_000)
+    assert [(p, a["observed_value"], a["status"], a["snapshot_date"]) for p, a in alerts.items()] == [("P1", 12_500.0, "open", "2026-09-30")]
+    assert "Simulated" not in alerts["P1"]["rationale"]
+    assert call(client, "POST", "/monitoring/evaluate-now").json()["threshold_alerts_raised"] == 0  # it is still open
+    assert emissions_alerts(client, 12_500) == {}
+    assert list(emissions_alerts(client, 1, portfolio_ids=["P2"])) == ["P2"]
+
+
+def test_the_limit_is_compared_with_the_unrounded_figure(client):
+    assert emissions_alerts(client, 12_499.96)["P1"]["observed_value"] == 12_500.0
+
+
+@pytest.mark.parametrize("change", [
+    pytest.param([holding_sql("P2", "2026-10-31", {"C-EQ": 30, "A-EQ": 20}),
+                  observation_sql("alpha", observed_at="2026-10-15", climate_scope1_tco2e=1)], id="another portfolio has a newer snapshot"),
+    pytest.param(["UPDATE securities SET company_id = NULL WHERE company_id = 'alpha'",
+                  "INSERT INTO security_resolutions (security_id, company_id, confidence, method, needs_review, resolved_at)"
+                  " SELECT security_id, 'alpha', 1, 'manual', false, '2026-01-01' FROM securities WHERE security_id LIKE 'A-%'"], id="linked by a resolution"),
+    pytest.param(["UPDATE securities SET asset_class = 'derivative', company_uuid = NULL WHERE security_id = 'A-BD'"], id="cash-like"),
+])  # fmt: skip
+def test_the_alert_shows_the_figure_of_the_summary(client, pg, change):
+    run(pg, *change)
+    summary = {r["portfolio_id"]: r["financed_emissions_tco2e"] for r in call(client, "GET", "/summary").json()}
+    alerts = emissions_alerts(client, 0)
+    assert {p: a["observed_value"] for p, a in alerts.items()} == {p: pytest.approx(v, abs=0.05) for p, v in summary.items() if v}
+    assert "P1" in alerts
+
+
+def test_an_alert_on_simulated_values_says_so(client, pg):
+    run(pg, "UPDATE portfolio_observations SET source = 'simulated' WHERE company_id = 'alpha'")
+    assert "Simulated" in emissions_alerts(client, 0)["P1"]["rationale"]
