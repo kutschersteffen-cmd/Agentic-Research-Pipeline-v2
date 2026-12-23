@@ -4,8 +4,8 @@ Spec: docs/superpowers/specs/2026-12-23-argus-project-screens.md, decision 1. `{
 then reads its stored `universe` as one list of single companies. Idempotent: a column that exists is left alone. Imports
 nothing from `arp`. The downgrade drops the column; the sources are lost, `universe` with their companies stays.
 
-Revision ID: 0045_argus_project_setup
-Revises: 0044_drop_vds_tables
+Revision ID: 0046_argus_project_setup
+Revises: 0045_observation_qualifiers
 Create Date: 2026-12-23
 """
 
@@ -15,8 +15,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0045_argus_project_setup"
-down_revision: str | Sequence[str] | None = "0044_drop_vds_tables"
+revision: str = "0046_argus_project_setup"
+down_revision: str | Sequence[str] | None = "0045_observation_qualifiers"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

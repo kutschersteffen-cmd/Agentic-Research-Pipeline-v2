@@ -163,6 +163,14 @@ def test_package_names_the_value_its_evidence_and_its_decision(client, seeded):
     assert [c["reviewer"] for c in o["cosigns"]] == ["Anna"]
 
 
+def test_package_names_the_rate_table_and_the_qualifiers(client, seeded):
+    with transaction() as s:
+        s.execute(update(m.FieldObservation).where(m.FieldObservation.id == seeded.o1).values(
+            fx_rate=1.08127, fx_rate_ref="fx_v2:EUR->USD:2023", qualifiers=["excluding divestments"]))
+    (o,) = _package(client, seeded)["observations"]
+    assert (o["fx_rate"], o["fx_rate_ref"], o["qualifiers"]) == (1.08127, "fx_v2:EUR->USD:2023", ["excluding divestments"])
+
+
 def test_a_citation_without_a_passage_has_null_versions(client, seeded):
     with transaction() as s:
         s.add(m.ValueCitation(observation_id=seeded.o1, doc_id="doc_1", passage_id=None))
