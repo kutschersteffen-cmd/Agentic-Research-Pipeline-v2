@@ -1,6 +1,6 @@
 import { DOC_KINDS } from "../../../lib/argusProjects";
 import { ruleInputs } from "../../../lib/ruleSentence";
-import { newSchemaId } from "../../data_hub/definitions/schemaEdit";
+import { fieldPrefix, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import type { DataPointSchema, DocType, FieldDataType, FieldDefinition } from "../../../types";
 
 // The field editor of the Schema Workbench without React: what the form holds, how it becomes a field again, and which
@@ -90,8 +90,7 @@ export function applyForm(field: FieldDefinition, form: FieldForm): FieldDefinit
 
 /** `<schema id without sch_>_<name>`, with `_2`, `_3`, … when the schema has that id already. */
 function fieldIdFor(schema: DataPointSchema, name: string): string {
-  const prefix = schema.schema_id.replace(/^sch_/, "");
-  const id = `${/^[a-z]/i.test(prefix) ? "" : "f_"}${prefix}_${newSchemaId(name).replace(/^sch_/, "")}`;
+  const id = `${fieldPrefix(schema.schema_id)}_${newSchemaId(name).replace(/^sch_/, "")}`;
   const taken = new Set(schema.fields.map((f) => f.field_id));
   let free = id;
   for (let n = 2; taken.has(free); n += 1) free = `${id}_${n}`;

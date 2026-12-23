@@ -82,6 +82,7 @@ class ArgusFlow(BaseModel):
     updated_at: str
     started_by: str
     started_by_name: str
+    name: str | None = None  # the user saved the study under this name
     step: int = 1  # the furthest step reached, 1..5
     companies: list[CompanyRef] = []
     companies_confirmed: bool | None = None  # the user confirmed the list; None: never asked (flows from before this field)
@@ -95,6 +96,8 @@ class ArgusFlow(BaseModel):
     # step 3
     schema_choice: SchemaChoice | None = None
     settings: FlowSettings = FlowSettings()
+    field_rules: dict[str, dict] = {}  # field id -> what this extraction changed on the chosen schema's rules (a `FieldChange`)
+    review_rules: dict | None = None  # which accepted values a person still sees; a project's flow uses `project_review`
     repeat: dict[str, Literal["skip", "run"]] = {}
     run_id: str | None = None
     # how the flow got its first companies; flows stored before this field read "Typed"

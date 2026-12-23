@@ -476,6 +476,18 @@ def test_an_undecided_company_of_an_earlier_run_can_still_be_decided(env):
     assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["state"] == "in_review"
 
 
+def test_a_stored_result_without_a_date_counts_from_its_run(env):
+    state = env.approved_theme()
+    run_id = env.finished_run(state, {"NEL": ("pure_play", False)})
+    match = env.runs.read_results(run_id)[0]["company_matches"][0]
+    del match["generated_at"]
+    old = JobManager(env.runs).create_run("theme", {"taxonomy_id": state["taxonomy_id"], "taxonomy_version": state["version"]}, 1, companies=REFS[:1])
+    env.runs.append_result(old.run_id, {"company_id": "NEL", "company_matches": [match]})
+    JobManager(env.runs).finish_run(old.run_id)
+    assert [r["rated_at"] for r in env.call("GET", f"{at(state)}/ratings")] == [env.runs.load_manifest(old.run_id).created_at]
+    assert env.call("GET", "/themes")
+
+
 def test_a_refusal_of_the_model_service_is_told_in_plain_words(env):
     state = env.approved_theme()
     run_id = env.finished_run(state, {"NEL": ("pure_play", False)}, failed=("SUN",))

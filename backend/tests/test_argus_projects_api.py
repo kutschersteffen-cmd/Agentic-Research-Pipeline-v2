@@ -234,7 +234,7 @@ def start_flow(client, settings, tmp_path, monkeypatch, *, project: bool = False
 
     seen: list = []
 
-    def create(schema, companies, settings, run_store, *, trial=False, extra_params=None, already_registered=False):
+    def create(schema, companies, settings, run_store, *, trial=False, extra_params=None, already_registered=False, run_rules=None):
         seen.append(extra_params)  # what `_create_run` writes into the manifest params
         run_store.save_manifest(RunManifest(run_id="extraction_one", run_type="extraction", company_count=1, status="running"))
         return "extraction_one"

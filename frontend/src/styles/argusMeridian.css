@@ -344,7 +344,7 @@
   background-size: 18px 18px;
 }
 
-.ag-pd-main .gb-toolbar a {
+.ag-pd-main .gb-toolbar a:not(.button-link) {
   color: var(--arp-ink);
   text-decoration: none;
   padding: 4px 10px;
@@ -353,7 +353,7 @@
   font: 500 13px/1.2 var(--font-sans);
 }
 
-.ag-pd-main .gb-toolbar a:hover {
+.ag-pd-main .gb-toolbar a:not(.button-link):hover {
   background: var(--arp-hover);
 }
 
@@ -777,7 +777,7 @@
 
 /* On a phone or a touch screen every action is 44 px high. */
 @media (max-width: 700px), (pointer: coarse) {
-  .ag-pd-main :is(.scr-actions, .row-actions, .argus-profile-main, .toolbar, .wb-chips, .gb-toolbar, .aprj-start) :is(button:not(.link-button), a.button-link, a.btn-ghost) {
+  .ag-pd-main :is(.scr-actions, .row-actions, .argus-part-body, .toolbar, .wb-chips, .gb-toolbar, .aprj-start) :is(button:not(.link-button), a.button-link, a.btn-ghost) {
     height: auto;
     min-height: 44px;
   }

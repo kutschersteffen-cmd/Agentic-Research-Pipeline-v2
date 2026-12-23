@@ -127,7 +127,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
         </div>
       )}
       {calls.isError && <p className="error-text" role="alert">The model calls could not be loaded.</p>}
-      {calls.isSuccess && ordered.length === 0 && <p className="scr-empty">No model calls for this run yet.</p>}
+      {calls.isSuccess && ordered.length === 0 && <><p className="scr-empty">No model calls for this run yet.</p><p className="muted">Answers reused from an earlier run need no new call.</p></>}
       {visible.length > 0 && (
         <div className="wb-scroll" role="region" aria-label="Model calls" tabIndex={0}>
           <table className="plain-table">

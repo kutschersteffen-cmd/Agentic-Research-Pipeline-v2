@@ -228,6 +228,7 @@ describe("Schema Workbench: edit a draft", () => {
     click("Save");
     expect((await screen.findByRole("alert")).textContent).toBe(refuse);
     expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" })); // Save lost it while the inputs were locked
   });
 });
 

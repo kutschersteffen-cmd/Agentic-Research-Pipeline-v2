@@ -4,9 +4,9 @@ import { api } from "../../../api/client";
 import { useContextSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
 import type { S } from "../../../types";
-import { Dossier } from "../../stewardiq/Issuer360Dossier";
 import { CompanyData } from "./CompanyData";
 import { CompanyOverview } from "./CompanyOverview";
+import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
@@ -81,12 +81,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} />}
       {tab === "ledger" && <CompanyData head={head} companyRef={companyRef} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
-      {tab === "stewardship" && (
-        <>
-          <p><a href="#/proxybeacon">Open in ProxyBeacon</a></p>
-          <Dossier cuuid={head.id} bare />
-        </>
-      )}
+      {tab === "stewardship" && <CompanyStewardship companyId={head.id} />}
     </div>
   );
 }

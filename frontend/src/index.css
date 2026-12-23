@@ -1556,21 +1556,6 @@ button.hub-step:hover:not(:disabled) { background: var(--panel); }
 .argus-schema-fields .data-table td:is(:first-child, :nth-child(3)) { white-space: normal; overflow-wrap: break-word; }
 .argus-schema-fields .data-table td[data-label]::before { flex-shrink: 0; }
 .argus-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
-.argus-settings-body { display: grid; gap: var(--s-4); margin-top: var(--s-4); max-width: 32rem; }
-.argus-settings-body .field-label { margin: 0; }
-.argus-profiles { display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: var(--s-6); align-items: start; }
-@media (max-width: 760px) { .argus-profiles { grid-template-columns: 1fr; } }
-.argus-profiles > * { min-width: 0; }
-.argus-profiles .row-actions { flex-wrap: wrap; margin-top: var(--s-4); }
-.argus-profile-list .link-button { justify-self: start; text-align: left; }
-.argus-profile-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.argus-profile-list li { display: grid; gap: 2px; }
-.argus-profile-list [aria-current="true"] { font-weight: 600; }
-.argus-profiles .card > select { margin-top: var(--s-4); max-width: 100%; }
-.argus-profile-test { margin-top: var(--s-4); display: grid; gap: var(--s-2); justify-items: start; }
-.argus-profile-test p { margin: 0; overflow-wrap: anywhere; }
-.argus-profile-section { border: 0; border-top: 1px solid var(--panel-border); margin: 0; padding: var(--s-3) 0 0; display: grid; gap: var(--s-4); }
-.argus-profile-section legend { padding: 0 var(--s-2) 0 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 900px) { .argus-schema-cols { grid-template-columns: minmax(0, 1fr); } }
 /* Argus walkthrough: pickers, result card and one white card per step. */
 
@@ -2252,3 +2237,12 @@ button.ti-field-pick.on { border-color: var(--text); background: var(--accent-ti
 
 .tracked-detail h4 { margin: var(--s-3) 0 var(--s-1); font-size: var(--text-sm); }
 .tracked-detail h4:first-child { margin-top: 0; }
+
+/* The G key hint and the keyboard help (spec linear-a-brand, slice 4). */
+.g-hint { position: fixed; left: calc(var(--nav-w, 0px) + 16px); bottom: 16px; z-index: 90; margin: 0; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-card); color: var(--arp-ink2); font: 13px var(--font-mono); }
+@media (max-width: 759px) { .g-hint { left: 16px; bottom: 72px; } } /* above the 56 px phone bar */
+.key-help { display: grid; gap: 6px; margin: 0; }
+.key-help div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+.key-help dt, .key-help dd { margin: 0; }
+.key-help dd { color: var(--arp-ink2); }
+.key-help kbd { padding: 0 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; background: var(--arp-card); font: 13px var(--font-mono); }

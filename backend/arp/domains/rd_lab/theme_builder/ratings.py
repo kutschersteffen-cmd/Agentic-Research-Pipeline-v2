@@ -106,13 +106,13 @@ def _decision(matches: list[dict]) -> Decision | None:
     return "left_out" if all(d == "reject" for d in decided) else "belongs"
 
 
-def _rating(run_id: str, matches: list[dict]) -> CompanyRating:
+def _rating(run: RunManifest, matches: list[dict]) -> CompanyRating:
     """The best activity's rating. A company a person left out has none, whatever its other activities say."""
     best = max(matches, key=lambda m: (_RANK[_tier(m)], m["confidence"]))
     decision = _decision(matches)
     return CompanyRating(
-        company_id=best["company_id"], name=best["name"], run_id=run_id,
-        rated_at=max(best["generated_at"], *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
+        company_id=best["company_id"], name=best["name"], run_id=run.run_id,
+        rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
         rating="None" if decision == "left_out" else _tier(best), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision)
 
 
@@ -128,7 +128,7 @@ def rated_companies(run_store: RunStore, runs: list[RunManifest]) -> list[Compan
         for row in decided_results(run_store, run.run_id):
             matches = row.get("company_matches") or []
             if matches and not without_report(matches) and matches[0]["company_id"] not in newest:
-                newest[matches[0]["company_id"]] = _rating(run.run_id, matches)
+                newest[matches[0]["company_id"]] = _rating(run, matches)
     return sorted(newest.values(), key=lambda r: (-_RANK[r.rating], r.name.casefold()))
 
 
