@@ -139,6 +139,8 @@ def printed_amount(value: float, unit_text: str | None, raw_text: str | None) ->
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
+    if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"
+        return value, pv.unit_text, 1.0, None
     unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text, duration=_is_duration(field.unit))
     scale, base = _stated_scale(unit_text, pv.raw_value_text)
     is_money = field.data_type == FieldDataType.CURRENCY_AMOUNT

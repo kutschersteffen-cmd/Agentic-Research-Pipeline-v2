@@ -88,6 +88,12 @@ def test_a_time_in_the_printed_text_is_the_unit_only_of_a_period(field_id, raw, 
     assert typed.canonical_value == canonical
 
 
+def test_a_target_year_takes_no_scale_from_its_sentence():
+    pv = PeriodValue(value=2030, unit_text="year", raw_value_text="cut emissions by 5 million metric tons by 2030")
+    typed = typed_value(_field("fc_target_year"), pv, fiscal_year_end=None)
+    assert (typed.canonical_value, typed.canonical_unit) == (2030, "year")
+
+
 async def test_a_target_has_the_period_of_the_report(pg):  # AC-42a
     quote = "The group will cut its emissions by 30 % by 2030"
     report = _document([_page("Contents"), _page("Climate targets of the group in 2025 and 2024", quote)])
