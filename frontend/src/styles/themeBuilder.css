@@ -88,7 +88,7 @@
 .tb-nowrap { white-space: nowrap; }
 .tb-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 0 24px; align-items: start; }
 
-/* The graph: four columns of boxes over the lines that link them. */
+/* The frame of the graph: search and views above it, counts below; the cards are in themeGraph.css. */
 .tb-graph { border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
 .tb-graph-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
 .tb-page .tb-graph-head input { box-sizing: border-box; width: 140px; height: 32px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1.4 var(--font-sans); }
@@ -151,7 +151,7 @@
   .tb-table .tb-actions { flex-direction: column; align-items: stretch; }
   .tb-table [class^="tb-w-"] { width: auto; }
 }
-@media (max-width: 760px) {
+@media (max-width: 759px) {
   .tb-seg { height: 44px; }
   .tb-page .tb-seg button { padding: 0 9px; }
   .tb-page .tb-graph-head :is(input, select) { height: 44px; }

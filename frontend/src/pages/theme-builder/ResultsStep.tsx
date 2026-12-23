@@ -44,8 +44,10 @@ function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOw
 
 type Show = "all" | "needs" | "exposed" | "excluded";
 const inList = (r: CompanyRating) => r.decision !== "left_out";
+/** A person decided that it belongs, but the run gave no rating: it needs a correction. */
+const noRating = (r: CompanyRating) => r.decision === "belongs" && r.rating === "None";
 const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
-  ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open"], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None"],
+  ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
 ];
 
 /** `old`: the rows are of the submit before, the new ones are on their way. */
@@ -64,9 +66,9 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const correct = useThemeAction(({ id, ...body }: Correction) => correctRating(ref, id, body), (_, c) => { setSaved(c.reason === UNDONE ? null : c.id); close(); });
 
   const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
-  const listed = rows.filter((r) => r.decision !== "left_out");
+  const listed = rows.filter(inList);
   const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
-  const unrated = listed.filter((r) => r.decision === "belongs" && r.rating === "None");
+  const unrated = listed.filter(noRating);
   const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
@@ -112,7 +114,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
                 <td>
                   <div className="tb-actions">
                     <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
-                    {editable && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}
+                    {editable && inList(r) && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}
                   </div>
                 </td>
               </tr>
@@ -120,7 +122,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
           </tbody>
         </table>
       )}</ListWindow>
-      {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
+      {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
       {picked?.kind === "send" && (

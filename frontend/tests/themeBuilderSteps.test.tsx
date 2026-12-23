@@ -198,6 +198,16 @@ describe("the overview of a theme", () => {
   });
 });
 
+it("the overview says what could not be loaded, not that it is missing", async () => {
+  answers[`GET ${T}`] = approved();
+  answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
+  answers[`GET ${T}/schema`] = new Refused(500, "The schema store is down.");
+  open("#/rdLab/overview/t1/1");
+  expect(await screen.findByText(/The graph store is down/)).toBeTruthy();
+  expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
+  expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
+}, 10_000);
+
 describe("step 1, Theme Graph", () => {
   it("lists only approved graphs, finds one by a box, and goes straight to its schema", async () => {
     answers["GET /api/theme-builder/themes"] = [approved(), theme({ taxonomy_id: "t2", name: "Half done", boxes: 4 })];
@@ -325,6 +335,20 @@ describe("step 2, Activities", () => {
     open("#/rdLab/activities/t1/1");
     await press(/^Undo/);
     expect(await sent(`POST ${T}/boxes/au`)).toMatchObject({ decision: "reopen" });
+  });
+  it("shows a box as approved in Both, also while its neighbour is still to check", async () => {
+    const walk = (status: string) => ({ ...traceOf({ pem: 0, ir: -1 }), nodes: traceOf({ pem: 0, ir: -1 }).nodes.map((n) => (n.node_id === "ir" ? { ...n, status } : n)) });
+    answers[`GET ${T}`] = checking();
+    answers[TRACE] = walk("proposed");
+    answers[`POST ${T}/boxes/ir`] = () => { answers[TRACE] = walk("approved"); return checking({ boxes_open: 2 }); };
+    open("#/rdLab/activities/t1/1");
+    const card = () => [...document.querySelectorAll(".tg-card")].find((c) => c.textContent?.includes("Iridium"))!;
+    await press(/PEM electrolyser/); await press("Both");
+    await screen.findByText("Upstream 1");
+    expect(card().hasAttribute("data-proposed")).toBe(true);
+    fireEvent.click(card());
+    await press("Approve");
+    await waitFor(() => expect(card().hasAttribute("data-proposed")).toBe(false));
   });
   it("the dev sign-in approves its own theme", async () => {
     setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
@@ -552,6 +576,17 @@ describe("step 5, Results", () => {
     await press("Needs me 2"); expect(names()).toEqual(["Beta", "Gamma"]);
     await press("Exposed 2"); expect(names()).toEqual(["Alpha", "Beta"]);
     await press("Excluded 2"); expect(names()).toEqual(["Gamma", "Delta"]);
+  });
+  it("offers no correction for a company that was left out, and asks for one where a decided company has no rating", async () => {
+    answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "c", name: "Gamma", rating: "None", verdict: "exclude", decision: "left_out" }, { ...RATING, company_id: "d", name: "Delta", rating: "None", verdict: "include", decision: "belongs" }];
+    open("#/rdLab/results/t1/1");
+    await press("Excluded 1");
+    expect(screen.queryByRole("button", { name: "Correct Gamma" })).toBeNull();
+    await press("Source for Gamma");
+    expect(await screen.findByText("Alpha report, page 7")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Correct rating" })).toBeNull();
+    await press("Needs me 1");
+    expect(await button("Correct Delta")).toBeTruthy();
   });
   it("keeps a long list in a window with a search, and a short one without", async () => {
     answers[`GET ${T}/ratings`] = Array.from({ length: 11 }, (_, i) => ({ ...RATING, company_id: `c${i}`, name: `Company ${i}`, rating: i ? "High" : "None" }));

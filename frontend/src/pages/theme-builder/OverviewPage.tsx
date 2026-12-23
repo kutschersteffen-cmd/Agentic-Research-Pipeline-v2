@@ -1,7 +1,7 @@
 import { useThemeGraph } from "../../lib/useThemeGraph";
 import { STEPS, overviewHref, stepHref, type Step } from "./address";
 import { Activities, SourceTable, activitiesOf } from "./DescribeTheme";
-import { ApprovedGraph } from "./GraphStep";
+import { GraphWithPanel } from "./GraphStep";
 import { Failure, ListWindow, Loading, Section, StatusPill, StepPage, count } from "./parts";
 import { RatingCells, RatingHeads, ReviewTag, TIERS, ratingCounts } from "./RatingCells";
 import { byActivity, splitName } from "./SchemaStep";
@@ -14,7 +14,7 @@ export function OverviewPage({ theme }: { theme: ThemeState }) {
   return (
     <StepPage title="Overview" theme={theme} intro={theme.description} actions={<a className="button-link" href={stepHref(theme.next_step, ref)}>Next step: {STEPS.find(([id]) => id === theme.next_step)?.[1]}</a>}>
       <Stand theme={theme} />
-      {theme.boxes > 0 && <Section title="Graph"><ApprovedGraph of={ref} /></Section>}
+      {theme.boxes > 0 && <Section title="Graph"><GraphWithPanel of={ref} /></Section>}
       <Section title="What belongs to it and what does not"><Activities rows={activitiesOf(theme)} /></Section>
       {approved && <SchemaPart theme={theme} />}
       {approved && theme.run_id && <Companies theme={theme} />}
@@ -43,7 +43,7 @@ function Stand({ theme }: { theme: ThemeState }) {
   const text: Record<Step, string> = {
     graph: theme.build.state === "running" ? "ARP is building it" : theme.boxes ? `${count(theme.boxes, "box", "boxes")}, ${theme.boxes_open ? `${theme.boxes_open} to check` : "all checked"}` : "Not started",
     activities: signedOff,
-    schema: schema.data ? `${count((schema.data.fields ?? []).length, "value", "values")}, version ${schema.data.version}` : approved ? "Not built yet" : "Not started",
+    schema: schema.data ? `${count((schema.data.fields ?? []).length, "value", "values")}, version ${schema.data.version}` : schema.isError ? "Could not be loaded" : approved ? "Not built yet" : "Not started",
     companies: !approved ? "Not started" : [chosen && list.data ? `${chosen}, ${count(list.data.rows.length, "company", "companies")}` : "", theme.run_id ? `${ratings.rated} rated` : "no run yet", ratings.unclear ? `${ratings.unclear} to decide` : ""].filter(Boolean).join(", "),
     results: rated,
   };

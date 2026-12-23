@@ -30,6 +30,7 @@ const RELATION: Record<string, [string, string, ("from" | "to")?] | undefined> =
   USES_TECHNOLOGY: ["Uses", "Used by", "to"],
   USED_IN: ["Used for", "Uses", "from"],
   ENABLES: ["Makes possible", "Made possible by", "from"],
+  CONTRIBUTES_TO: ["Is part of", "Includes", "from"],
   DRIVES_DEMAND_FOR: ["Raises demand for", "Demand comes from", "to"],
   SUBSTITUTES_FOR: ["Can replace", "Can be replaced by"],
   DISPLACED_BY: ["Pushed out by", "Pushes out"],

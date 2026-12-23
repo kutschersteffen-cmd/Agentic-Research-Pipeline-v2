@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { readThemeGraph, useThemeGraph } from "../../lib/useThemeGraph";
+import { errorDetail } from "../../lib/themeLayers";
 import type { GraphNode } from "../../lib/themeGraphView";
 import { useRadar } from "../../lib/useRadar";
 import { go, graphHref, stepHref, type StepAddress, type ThemeRef } from "./address";
@@ -26,10 +27,10 @@ export function GraphStep({ address, theme }: { address: StepAddress; theme: The
   return <DescribeTheme key={theme.build.started_at ?? "draft"} theme={theme} signal={null} />;
 }
 
-export function ApprovedGraph({ of }: { of: ThemeRef }) {
+export function GraphWithPanel({ of }: { of: ThemeRef }) {
   const graph = useThemeGraph(of.taxonomyId, of.version);
   const { picked, pick, close } = usePick<string>();
-  if (graph.isError) return <p className="muted">This theme was approved without a graph.</p>;
+  if (graph.isError) return errorDetail(graph.error) === "no graph" ? <p className="muted">This theme has no graph.</p> : <Failure of={graph.error} />;
   if (!graph.data) return <Loading />;
   const { nodes, edges } = graph.data;
   const box = nodes.find((n) => n.node_id === picked);
@@ -93,7 +94,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
           </table>
         </div>
       )}
-      {picked && <ApprovedGraph of={refOf(picked)} />}
+      {picked && <GraphWithPanel of={refOf(picked)} />}
       <Section title="Nothing fits?" actions={canEdit && <a className="button-link secondary" href={graphHref("new", { signal: signal?.radar_id })}>Build a new graph</a>}>
         <p className="muted">You describe the theme and ARP proposes the graph.</p>
       </Section>
@@ -130,7 +131,7 @@ function ExtendGraph({ base, signalName = "" }: { base: ThemeState; signalName?:
         <Field label="Start from"><input value={base.name} readOnly /></Field>
       </div>
       <Field label="What should be added?"><textarea rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="For example: the catalyst materials that PEM electrolysers need" maxLength={2000} /></Field>
-      <ApprovedGraph of={refOf(base)} />
+      <GraphWithPanel of={refOf(base)} />
     </StepPage>
   );
 }
@@ -149,7 +150,7 @@ function NewVersion({ base }: { base: ThemeState }) {
     >
       <Failure of={start.error} />
       <Field label="What should be added or changed?"><textarea rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="For example: add membrane materials" maxLength={2000} /></Field>
-      <ApprovedGraph of={refOf(base)} />
+      <GraphWithPanel of={refOf(base)} />
     </StepPage>
   );
 }
@@ -163,7 +164,7 @@ function Building({ theme }: { theme: ThemeState }) {
     >
       <Note tone="run">{adding ? `ARP looks for boxes to add. The ${theme.boxes} approved boxes are kept.` : "Building the graph."} You can leave this page, ARP goes on.</Note>
       <progress className="tb-progress" aria-label="Building the graph" />
-      {adding && <ApprovedGraph of={refOf(theme)} />}
+      {adding && <GraphWithPanel of={refOf(theme)} />}
     </StepPage>
   );
 }
@@ -178,7 +179,7 @@ function Fixed({ theme }: { theme: ThemeState }) {
         : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
             To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
           </Note>}
-      <ApprovedGraph of={refOf(theme)} />
+      <GraphWithPanel of={refOf(theme)} />
       <DescriptionView theme={theme} />
     </StepPage>
   );

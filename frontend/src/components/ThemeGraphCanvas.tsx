@@ -49,10 +49,11 @@ function MoreLine({ hidden }: { hidden: number }) {
 /** The columns of a trace, drawn on a canvas with the edges between the cards. */
 export function TraceColumns({ columns, edges, focusId, onPick, words }: Props) {
   const canvas = useRef<HTMLDivElement>(null);
+  const centred = words !== undefined; // Theme Lab only: on the graph page this cuts off the first column
   // The canvas can be wider than its stage: keep the focus card in view (no scroll when it already is).
   useEffect(() => {
-    canvas.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ inline: "center", block: "nearest" });
-  }, [focusId, columns]);
+    canvas.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ inline: centred ? "center" : "nearest", block: "nearest" });
+  }, [focusId, columns, centred]);
   const placed = place(columns);
   const at = new Map<string, Placed>(placed.map((p) => [p.node.node_id, p]));
   const { w, h } = canvasSize(columns);

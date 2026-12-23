@@ -25,7 +25,7 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
   const focus = live.find((n) => n.node_id === chosen) ?? live.find((n) => n.kind === "BusinessActivity") ?? live[0];
   const direction = view === "whole" ? null : view;
   const trace = useQuery({
-    queryKey: ["theme-graph-trace", of.taxonomyId, of.version, focus?.node_id, direction, depth, showProposed, edges], // a decision on a box changes the walk
+    queryKey: ["theme-graph-trace", of.taxonomyId, of.version, focus?.node_id, direction, depth, showProposed],
     enabled: focus !== undefined && direction !== null,
     placeholderData: keepPreviousData,
     queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}/trace", {
