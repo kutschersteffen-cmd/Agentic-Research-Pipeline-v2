@@ -107,6 +107,13 @@ def days_apart(a: str, b: str) -> int:
     return abs((date.fromisoformat(a) - date.fromisoformat(b)).days)
 
 
+def fact_for_period(facts: FactSource, tags: list[str], end: str) -> XbrlFact | None:
+    """The tagged fact that covers the period ending `end`: 52/53-week drift (a few days) is the same period; a
+    September year end against a planned December end is not."""
+    fact = facts.fact_for_tags(tags, fiscal_year=int(end[:4]))
+    return fact if fact and fact.period_end and days_apart(fact.period_end, end) <= MAX_END_DRIFT_DAYS else None
+
+
 async def _try_tagged(state: FieldState) -> dict:
     """E29: the filer's own XBRL fact for every planned period, or nothing (the
     model path then extracts as before). A fact must be for the planned fiscal
@@ -114,11 +121,7 @@ async def _try_tagged(state: FieldState) -> dict:
     field, facts, planned = state["field"], state["facts"], state["planned_periods"]
     if not (field.xbrl_tags and facts and planned):
         return {}
-    found = {end: facts.fact_for_tags(field.xbrl_tags, fiscal_year=int(end[:4])) for end in planned}
-    # The fact must cover the planned period itself: 52/53-week drift (a few days) is the
-    # same period; a September year end against a planned December end is not.
-    found = {end: f if f and f.period_end and days_apart(f.period_end, end) <= MAX_END_DRIFT_DAYS else None
-             for end, f in found.items()}
+    found = {end: fact_for_period(facts, field.xbrl_tags, end) for end in planned}
     # ponytail: all periods or none; take the tagged ones and extract only the rest if comparatives often lack facts
     if not all(found.values()):
         return {}
