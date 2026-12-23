@@ -1,4 +1,4 @@
-"""Steps of an engagement (spec company-stewardship-page E1 to E4, spec engagement-desk E1 changed and E5 to E8): contacts
+"""Steps of an engagement (spec company-stewardship-page E1 to E4, spec engagement-desk E1 changed and E5 to E9): contacts
 of every kind, with and without an answer or a promise, objectives, checks of the promises, escalations, joint work with
 other investors, closing and reopening, in any order. The real store runs on Postgres; the model keeps its own account of
 how far the company has come."""
@@ -28,7 +28,7 @@ COVERS = (
     "arp/domains/stewardiq/contact_log.py", "arp/domains/stewardiq/desk/engagement_actions.py",
     "arp/domains/stewardiq/desk/engagement_results.py",
 )
-SYNC = "46ca7483"
+SYNC = "ead669e8"
 
 KINDS = ["call", "meeting", "letter", "email", "shareholder_meeting"]
 
@@ -116,13 +116,27 @@ class EngagementMachine(RuleBasedStateMachine):
             return
         waiting = [i for i in self.promises if before[i].status == "open"]
         pick = waiting if waiting and n else self.promises  # mostly an open one, now and then one already checked
-        chosen = pick[n % len(pick)]
+        self.check(pick[n % len(pick)], kept)
+
+    @rule()
+    def miss_the_rest_of_a_promise(self):
+        waiting = {p.commitment_id for p in self.seen.promises if p.status == "open"}
+        if waiting:
+            self.check(min(waiting), "partly")
+            self.the_page_keeps_its_word()
+            for rest in {p.commitment_id for p in self.seen.promises if p.status == "open"} - waiting:
+                self.check(rest, "no")
+
+    def check(self, chosen, kept):
+        before = {p.commitment_id: p for p in self.seen.promises}
         body = results.CheckIn(kept=kept, evidence="E", rest="R", rest_due="2027-12-31")
         stored = self.on_desk(lambda: results.check_promise(self.desk, self.engagement, chosen, body))
         after = {p.commitment_id: p for p in self.page().promises}
         assert len(after) <= len(before) + (stored and kept == "partly"), "E8: a check made more than one promise"
         assert all(after[i] == p for i, p in before.items() if p.status != "open"), "E8: a checked promise changed"
         if stored and kept == "no":
+            whole = any(p.status == "verified" and not p.partly for p in after.values())
+            assert whole or self.page().step != "Delivered", "E9: a promise kept only in part counts as delivered"
             self.furthest = min(self.furthest, STEPS.index(self.page().step))  # the only way back
 
     @rule(step=st.sampled_from(list(act.ESCALATION_STEPS)))
