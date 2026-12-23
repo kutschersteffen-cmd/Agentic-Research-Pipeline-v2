@@ -28,7 +28,7 @@ import { ACTIVE, type Plan } from "../lib/plans";
 import { queryKeys } from "../lib/queryClient";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import { useNarrow } from "../lib/useNarrow";
-import type { AskChatState } from "../lib/useAskChat";
+import { isNewChat, type AskChatState } from "../lib/useAskChat";
 import "../features/agent/agentPage.css";
 
 const POLL_MS = 3000;
@@ -85,6 +85,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [changing, setChanging] = useState<{ id: string; how: PlanChange } | null>(null); // the draft plan whose steps the person is changing
   const making = drafting?.address === address ? drafting : null; // it shows only where it was started
   const [error, setError] = useState<string | null>(null);
+  const [elsewhere, setElsewhere] = useState<string | null>(null); // what failed on a page the person has left; it holds their text
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState<Source | null>(null); // a source in the conversation's place
   const [picked, setPicked] = useState<{ turn: string; i: number } | null>(null);
@@ -116,7 +117,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const reloadLists = useCallback(() => queryClient.invalidateQueries({ queryKey: queryKeys.agentLists }), [queryClient]);
   const present = usePresent(presentId, () => void reloadLists());
 
-  const { newChat, openThread, threadId } = chat;
+  const { newChat, openThread, threadId, at } = chat;
   const isChat = selected === null ? !document : chatId !== null;
   const lastTurn = isChat && !(chatId !== null && threadId !== chatId) ? chat.turns.at(-1) ?? null : null;
   const lastExploration = useExploration(lastTurn?.exploration_id ?? null).data ?? null;
@@ -128,12 +129,14 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     wanted.current = address;
     setMode(addressMode(selected, search));
     setError(null);
+    setElsewhere(null);
     setOpened(null);
     setPicked(null);
     setSeed(null);
-    if (chatId !== null) { if (chatId !== threadId) void openThread(chatId); }
-    else if (selected === null && threadId !== undefined) newChat();
-  }, [address, selected, search, chatId, threadId, openThread, newChat]);
+    // `at`, not `threadId`: that is still the last chat's while this one loads.
+    if (chatId !== null) { if (chatId !== at) void openThread(chatId); }
+    else if (selected === null && !isNewChat(at)) newChat();
+  }, [address, selected, search, chatId, at, openThread, newChat]);
   // The first answer of a new chat gives it its address.
   const known = useRef(threadId);
   useEffect(() => {
@@ -171,8 +174,9 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
   const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
+  const loading = chatId !== null && threadId !== chatId;
   const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null) || byHand;
-  const canSend = canAsk && !closed && !sending && !asking;
+  const canSend = canAsk && !closed && !sending && !asking && !loading;
 
   /** Runs a call on the open thread. When the person moved on, its error shows only with a name for what failed (`what`). */
   async function act(fn: () => Promise<unknown>, what?: string): Promise<boolean> {
@@ -184,7 +188,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       return true;
     } catch (e) {
       if (sameThread(current.current, from)) setError(askErrorText(e));
-      else if (what) setError(`${what}: ${askErrorText(e)}`);
+      else if (what) setElsewhere(`${what}: ${askErrorText(e)}`);
       return false;
     } finally {
       setBusy(false);
@@ -209,7 +213,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       if (here()) onSelect(made);
     } catch (e) {
       if (here()) giveBack(brief);
-      setError(here() ? askErrorText(e) : `${mode === "Plan" ? "The plan" : "The presentation"} “${brief}” was not drafted: ${askErrorText(e)}`);
+      if (here()) setError(askErrorText(e));
+      else setElsewhere(`${mode === "Plan" ? "The plan" : "The presentation"} “${brief}” was not drafted: ${askErrorText(e)}`);
     } finally {
       setDrafting((d) => (d === mine ? null : d));
       void reloadLists();
@@ -230,9 +235,10 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     }
     if (fixed) {
       chat.setDraft("");
-      if (await (refine.doc ? refine.send(text) : present.send(text))) return;
+      const refused = await (refine.doc ? refine.send(text) : present.send(text));
+      if (refused === null) return;
       if (place.current === address) giveBack(text);
-      else setError(`“${text}” was not sent to the document. Open it and try again.`);
+      else setElsewhere(`“${text}” was not sent to the document: ${refused}`);
       return;
     }
     if (mode === "Ask") {
@@ -383,12 +389,11 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           <Suspense fallback={<p className="ag-lead" role="status">Loading…</p>}>{conversation}</Suspense>
           {making !== null && <article className="ag-turn"><Question text={making.brief} /><p className="ag-work" role="status">{making.mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
           {error && <p className="error-text" role="alert">{error}</p>}
-          {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
         </div>
       </section>
       <div className="ag-foot">
         {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
-        {boxError && <p className="error-text ag-box-error" role="alert">{boxError}</p>}
+        {[boxError, chat.missed, elsewhere].map((text, i) => text && <p key={i} className="error-text ag-box-error" role="alert">{text}</p>)}
         <Composer copy={copy} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
           maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
           onStop={asking ? () => void chat.stop() : undefined}

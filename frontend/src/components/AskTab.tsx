@@ -89,7 +89,6 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             <TurnCard turn={t} />
           </div>
         ))}
-        {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
         {(asking !== null || error) && (
           <div className="ask-turn">
             <p className="ask-question">{asking ?? error!.question}</p>
@@ -105,6 +104,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
           </div>
         )}
       </div>
+      {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
       <form
         className="ask-composer"
         onSubmit={(e) => {

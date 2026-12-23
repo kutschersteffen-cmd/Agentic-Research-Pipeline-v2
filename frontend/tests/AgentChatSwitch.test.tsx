@@ -18,6 +18,7 @@ type Stream = { body: { question: string; thread_id?: string }; aborted: boolean
 let streams: Stream[];
 let calls: string[];
 let threads: Record<string, unknown[]>;
+let slow: Record<string, () => void>; // a thread that loads slowly, by its id: call it to let it load
 let planFails: boolean;
 let refuse: ((r: Response) => void) | null; // answers the instruction to the document
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   streams = [];
   calls = [];
   planFails = false;
+  slow = {};
   refuse = null;
   threads = { a: [turn("a", "a1", "First in A")], b: [turn("b", "b1", "First in B")] };
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -47,7 +49,11 @@ beforeEach(() => {
       return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     }
     if (path === "/api/agent/turn-threads") return json([row("a", "Chat A"), row("b", "Chat B")]);
-    if (path.startsWith("/api/agent/turn-threads/")) return json(threads[path.split("/").at(-1)!]);
+    if (path.startsWith("/api/agent/turn-threads/")) {
+      const id = path.split("/").at(-1)!;
+      if (id in slow) await new Promise<void>((done) => { slow[id] = done; });
+      return json(threads[id]);
+    }
     if (path === "/api/agent/turns/bJob/stop") return json(turn("b", "bJob", "Long one in B", { route: "code", status: "failed", error: "stopped" }));
     if (path.startsWith("/api/agent/turns/")) return json(threads.b.at(-1));
     if (path === "/api/plans/p1") return planFails ? json({ detail: "The server is busy" }, 503) : json(PLAN);
@@ -113,6 +119,30 @@ it("a question that fails while another chat is open says so there, and waits in
   expect(talk().getByRole("button", { name: "Try again" })).toBeTruthy();
 });
 
+it("back to the first chat before the second one has loaded: the first stays open and takes the next question", async () => {
+  slow = { b: () => undefined };
+  render(<AgentScreen initial={{ kind: "chat", id: "a" }} />);
+  await talk().findByText("First in A");
+  await go("Chat B");
+  await talk().findByText("Loading the chat…");
+  await go("Chat A");
+  await act(async () => slow.b());
+  await askIn("a", "More on A");
+  expect(streams[0].body.thread_id).toBe("a");
+  expect(talk().queryByText("First in B")).toBeNull();
+});
+
+it("New chat before a chat has loaded stays a new chat", async () => {
+  slow = { b: () => undefined };
+  render(<AgentScreen />);
+  await go("Chat B");
+  await talk().findByText("Loading the chat…");
+  await go("New chat");
+  await act(async () => slow.b());
+  expect(talk().getByText("What do you want to know?")).toBeTruthy();
+  expect(screen.getByTestId("sel").textContent).toBe("none");
+});
+
 it("Stop ends only the question of the open chat", async () => {
   threads.b.push(turn("b", "bJob", "Long one in B", { route: "code", status: "running", result: null }));
   render(<AgentScreen initial={{ kind: "chat", id: "a" }} />);
@@ -149,8 +179,8 @@ it("an instruction the document refuses does not overwrite what is typed elsewhe
   await waitFor(() => expect(refuse).not.toBeNull());
   await toB();
   type("My next question");
-  await act(async () => refuse!(json({ detail: "no" }, 500)));
-  expect(await screen.findByText(/“Make it shorter” was not sent to the document/)).toBeTruthy();
+  await act(async () => refuse!(json({ detail: "The document is being edited by someone else." }, 409)));
+  expect(await screen.findByText(/“Make it shorter” was not sent to the document: The document is being edited by someone else\./)).toBeTruthy();
   expect(box().getByRole("textbox")).toHaveProperty("value", "My next question");
 });
 

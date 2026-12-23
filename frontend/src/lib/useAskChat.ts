@@ -18,7 +18,7 @@ export type AskInFlight = {
   error: { text: string; stopped: boolean } | null;
 };
 const NO_READS: EarlierRead[] = [];
-const isNew = (at: string) => at.startsWith("new:");
+export const isNewChat = (at: string) => at.startsWith("new:");
 
 export type AskChatState = ReturnType<typeof useAskChat>;
 
@@ -65,7 +65,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
 
   // A code or plan turn runs as a job: one the stream did not wait for (the API restarted, the chat was reloaded) is read
   // from the stored turn every 2 s until the job has written its outcome.
-  const pending = turns.find((t) => t.status === "running" && (t.route === "code" || t.route === "plan"));
+  const pending = (threadId ?? at) !== at ? undefined : turns.find((t) => t.status === "running" && (t.route === "code" || t.route === "plan"));
   const pendingId = pending?.turn_id;
   usePoll(async () => {
     if (!pendingId) return;
@@ -120,7 +120,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
     const reqBody = {
       question: formatted,
       context: page.context,
-      thread_id: isNew(mine.at) ? undefined : mine.at,
+      thread_id: isNewChat(mine.at) ? undefined : mine.at,
       ...(skillId ? { skill: skillId } : {}),
       ...(maxTurns > 1 ? { max_turns: maxTurns } : {}),
       ...(thinkingLevel ? { thinking_level: thinkingLevel } : {}),
@@ -230,7 +230,7 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   return {
     view, setView, page, threadId, turns, asking, working: asking !== null || pendingId !== undefined, streamStatus: flight?.status ?? null,
     streamReads: flight?.reads ?? NO_READS, streamText: flight?.text ?? "", error, loadError, missed,
-    unanswered: flights.filter((f) => isNew(f.at)), at, canAsk, draft, setDraft, focusTick,
+    unanswered: flights.filter((f) => isNewChat(f.at)), at, canAsk, draft, setDraft, focusTick,
     skillId, setSkillId, maxTurns, setMaxTurns, thinkingLevel, setThinkingLevel, outputFormat, setOutputFormat,
     show, newChat, openUnanswered, openThread, about, askNow,
     adoptPage: () => setPinned(turns.length > 0 ? here : null),
