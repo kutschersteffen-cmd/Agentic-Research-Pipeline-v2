@@ -81,6 +81,5 @@ test("landing_ac23_hub_data_moved", async () => {
   const hub = await read("../src/lib/hubData.ts");
   assert.match(hub, /export function useRuns/);
   assert.doesNotMatch(hub, /useWaitingTotal/); // the count is the Inbox's (`useNeedsYouCount`), the one the rail badge shows
-  assert.doesNotMatch(await read("../src/pages/ProcessHub.tsx"), /export function (useRuns|useWaitingTotal)/);
 });
 test("landing_headline_wraps_not_balances", async () => assert.match(rule(await css(), ".landing-copy h1"), /text-wrap: wrap;/));

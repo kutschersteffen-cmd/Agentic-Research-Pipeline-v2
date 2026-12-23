@@ -1350,31 +1350,6 @@ export interface BarrierRefreshCoverage {
 
 export type RunScoringKind = "extraction" | "transition_plan" | "financials" | "tnfd";
 
-// Stewardship process page (backend/arp/stewardship/process.py)
-type MetricSource = "live" | "sample" | "portfolio" | "not_built";
-type MetricTone = "neutral" | "good" | "warn" | "bad";
-
-interface StewardshipMetric {
-  label: string;
-  value: string | number;
-  source: MetricSource;
-  tone: MetricTone;
-  hint: string | null;
-}
-
-interface EscalationDecisionItem {
-  kind: "escalation";
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  current: string;
-  next: string | null;
-  max_step: string;
-  promote_tier: boolean;
-  reason: string;
-}
-
 export interface StyleFlag {
   phrase: string;
   match: string;
@@ -1407,108 +1382,10 @@ export interface OutreachDraft {
   history: { at: string; by: string; action: string; note?: string }[];
 }
 
-interface OutreachDecisionItem {
-  kind: "outreach";
-  draft_id: string;
-  company: string;
-  theme: string;
-  type: string;
-  interaction_type: InteractionType;
-  proposed_interaction_type: InteractionType;
-  proposed_because: string;
-  text: string;
-  style_flags: StyleFlag[];
-  authors: string[];
-}
-
 export interface BlocklistEntry {
   phrase: string;
   category: string;
   suggestion?: string;
-}
-
-interface TrackedCommitment {
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  commitment_id: string;
-  text: string;
-  made_at: string;
-  target_date: string | null;
-  status: "open" | "verified" | "missed";
-  overdue: boolean;
-  validated_by: string | null;
-}
-
-interface CommitmentDueItem extends TrackedCommitment {
-  kind: "commitment_due";
-}
-
-export interface ClientExceptionItem {
-  kind: "client_exception";
-  stream_id: string;
-  client: string;
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  current: string;
-  house: string;
-  client_step: string;
-  reason: string;
-}
-
-interface TierChangeItem {
-  kind: "tier_change";
-  issuer_id: string;
-  company: string;
-  current: string;
-  proposed: string;
-  rule: string | null;
-  reason: string;
-}
-
-interface PolicyDifferenceItem {
-  kind: "policy_difference";
-  issue_id: string;
-  title: string;
-  difference: string;
-  changes: { field: string; house: unknown; client: unknown; direction?: string }[];
-  source: string | null;
-  question: string | null;
-  direction: string | null;
-  flags: string[];
-  votes_changed: number | null;
-  recommendation: string;
-  decision: { decision: string; decided_by: string; note?: string } | null;
-}
-
-export interface StewardshipStage {
-  id: string;
-  number: number;
-  title: string;
-  layer: "house" | "client";
-  summary: string;
-  status: "live" | "partial" | "not_built";
-  metrics: StewardshipMetric[];
-  decisions: (
-    | EscalationDecisionItem
-    | ClientExceptionItem
-    | OutreachDecisionItem
-    | CommitmentDueItem
-    | TierChangeItem
-    | PolicyDifferenceItem
-  )[];
-  details: { label: string; rows: Record<string, string | number>[] }[];
-  can_build?: boolean;
-}
-
-export interface StewardshipFlow {
-  stream: { stream_id: string; name: string; mandate?: Record<string, string> | null };
-  data_note: string;
-  stages: StewardshipStage[];
-  edges: { from: string; to: string; label?: string }[];
 }
 
 // Stage studios: versioned house policies (backend/arp/stewardship/policies.py)
