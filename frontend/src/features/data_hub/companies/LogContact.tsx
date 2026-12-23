@@ -4,7 +4,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
-import { byNewestContact, contactPath, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
 
 type Kind = S["ContactIn"]["kind"];
@@ -27,8 +27,6 @@ const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => (
 /** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
  * panel shows something else or a contact's page is opened. */
 const drafts = new Map<string, { form: ReturnType<typeof emptyForm>; points: Point[] }>();
-
-const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
 function Points({ points, onChange }: { points: Point[]; onChange: (points: Point[]) => void }) {
   const set = (at: number, change: Partial<Point>) => onChange(points.map((p, i) => (i === at ? { ...p, ...change } : p)));

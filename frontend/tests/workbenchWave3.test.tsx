@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { savedApi } from "../src/lib/argusSaved";
@@ -196,7 +197,7 @@ describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardI
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
 
-    const s = wrap(<StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} statusDots={{ "#/stewardship/review": "warn" }} />);
+    const s = wrap(<MemoryRouter><StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} statusDots={{ "#/stewardship/review": "warn" }} /></MemoryRouter>);
     expect(s.container.querySelector(".wb-done-when")).toBeNull();
     expect(s.container.querySelector(".wb-proc-step")).not.toBeNull();
   });

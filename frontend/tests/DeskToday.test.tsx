@@ -1,0 +1,216 @@
+// Spec engagement-desk, slice 5: Today, Log contact and the search against a stubbed API.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { setMe } from "../src/lib/auth";
+import { createQueryClient } from "../src/lib/queryClient";
+import { logPath, stepAfter } from "../src/features/stewardiq/desk/contacts";
+import { LogContactPage } from "../src/features/stewardiq/desk/LogContactPage";
+import { TodayPage } from "../src/features/stewardiq/desk/TodayPage";
+import { ContactPage } from "../src/features/data_hub/companies/ContactPage";
+import { PanelHost } from "./PanelHost";
+
+const YEAR = new Date().getUTCFullYear();
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const LINE = { company_uuid: "c-a", company: "Alpha Steel", engagement_id: "e1", due: "2026-01-02" };
+const NOTHING = { waiting: [], planned: [], promises: [], next: [], setup: null };
+const OBJECTIVE = { objective_id: "o1", description: "Publish a plan", target_date: "2099-01-01" };
+const OPEN = { engagement_id: "e1", company_id: "isin_A", theme: "AI", open: true, step: "Contacted", steps: [], promises: [], objectives: [OBJECTIVE] };
+const CONTACT = {
+  contact_id: "c1", engagement_id: "e1", theme: "AI", kind: "shareholder_meeting", title: "Shareholder meeting", date: "2026-05-01", summary: "We asked.", step_after: "Contacted",
+  points: [{ question: "Who checks?", answer: "Audit" }, { question: "Which loans?", answer: null }], attachments: [], answered: true, simulated: false,
+};
+
+type Sent = { path: string; body: Record<string, unknown> };
+let sent: Sent[];
+let ready: boolean;
+let today: Record<string, unknown>;
+let engagements: unknown[];
+let answer: Record<string, unknown>; // to a POST, by the end of its path
+let failOnce: string | null;
+
+beforeEach(() => {
+  [sent, ready, today, engagements, failOnce] = [[], false, NOTHING, [OPEN], null];
+  answer = {};
+  setMe({ user_id: "u", name: "Ana", role: "analyst", roles: ["holdings_reader"], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const { pathname, searchParams } = new URL(request.url);
+    if (request.method !== "GET") {
+      if (pathname.endsWith("/meetings/text")) return json({ detail: "This file has no readable text. Paste the text instead." }, 422);
+      sent.push({ path: pathname, body: await request.json() });
+      if (failOnce && pathname.endsWith(failOnce)) { failOnce = null; return json({ detail: "Try again" }, 500); }
+      const key = Object.keys(answer).find((end) => pathname.endsWith(end));
+      return key ? json(answer[key], 201) : json({}, 404);
+    }
+    if (pathname.endsWith("/desk/today")) return json({ ...today, scope: searchParams.get("scope") });
+    if (pathname.endsWith("/versions")) return json([{ version: 1, at: "2026-01-02", cause: "Goal set" }, { version: 2, at: "2026-05-01", cause: pathname.includes("/e2/") ? "Shareholder meeting" : "Call" }]);
+    if (pathname.endsWith("/desk/model")) return json({ ready });
+    if (pathname.endsWith("/desk/search")) return json({ companies: [], people: [{ name: "R. Lind", company_uuid: "c-a", company: "Alpha Steel" }], contacts: [{ contact_id: "c1", company_uuid: "c-a", company: "Alpha Steel", title: "Call", date: "2026-05-01" }] });
+    if (pathname.includes("/desk/lists/")) return json({ year: YEAR, version: 1, holdings_as_of: null, held_companies: null, history: [], companies: [{ company_uuid: "c-a", themes: ["ai"], individual_theme: null, lead: "Ben" }] });
+    if (pathname.endsWith("/ledger")) return json({ head: { id: "c-a", name: "Alpha Steel" }, tab: "profile", content: {} });
+    if (pathname.endsWith("/meetings")) return json({ meetings: [] });
+    if (pathname.endsWith("/stewardship")) return json({ programmes: [], engagements, contacts: [CONTACT] });
+    if (pathname === "/api/companies/c-a") return json({ id: "c-a", name: "Alpha Steel", identifiers: [] });
+    return json({}, 404);
+  });
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); setMe(null); });
+
+const open = (path: string) => render(
+  <QueryClientProvider client={createQueryClient()}>
+    <MemoryRouter initialEntries={[path]}><PanelHost><Routes>
+      <Route path="/stewardiq" element={<TodayPage />} /><Route path="/stewardiq/log" element={<LogContactPage />} />
+      <Route path="/contact" element={<ContactPage companyRef="c-a" contactId="c1" />} />
+    </Routes></PanelHost></MemoryRouter>
+  </QueryClientProvider>,
+);
+const LOG = logPath({ company: "c-a" }).slice(1);
+const press = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const lastBody = () => sent[sent.length - 1].body;
+
+describe("Today", () => {
+  it("leads every waiting line to where it is done", async () => { // AC-74
+    today = { ...NOTHING, waiting: [{ ...LINE, kind: "next_step", text: "Call the chair", action: "Log contact" }, { ...LINE, kind: "promise", text: "Publish the audits", action: "Check" }] };
+    open("/stewardiq");
+    expect((await screen.findByRole("link", { name: "Log contact" })).getAttribute("href")).toBe("#/stewardiq/log?company=c-a&engagement=e1");
+    expect(screen.getByRole("link", { name: "Check" }).getAttribute("href")).toBe("#/engagements/e1");
+    expect(screen.queryByText("Nothing is waiting for you.")).toBeNull();
+  });
+  it("offers the next companies when nothing waits", async () => { // AC-75
+    today = { ...NOTHING, next: [{ company_uuid: "c-b", company: "Beta Power", themes: ["ai"] }] };
+    open("/stewardiq");
+    expect(await screen.findByText("Nothing is waiting for you.")).toBeTruthy();
+    expect(screen.getByText("Beta Power")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Log contact" }).getAttribute("href")).toBe("#/stewardiq/log?company=c-b");
+  });
+  it("shows the four steps while there is no list", async () => { // AC-76
+    today = { ...NOTHING, setup: { holdings: true, guidelines: false, first_contact: false } };
+    open("/stewardiq");
+    expect(await screen.findByRole("heading", { name: "Set up in four steps" })).toBeTruthy();
+    expect(screen.getAllByText("Done")).toHaveLength(1);
+    expect(screen.queryByText("Needs you")).toBeNull();
+  });
+  it("starts with one's own, or with the team where nobody signs in", async () => {
+    open("/stewardiq");
+    expect((await screen.findByRole("button", { name: "Mine" })).getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    setMe({ user_id: "dev", name: "dev", role: "approver", roles: [], entitled_sources: null, wall_id: null, approves_own: true } as Parameters<typeof setMe>[0]);
+    open("/stewardiq");
+    expect((await screen.findByRole("button", { name: "Whole team" })).getAttribute("aria-pressed")).toBe("true");
+  });
+  it("finds people and contacts", async () => {
+    open("/stewardiq");
+    type("Search the desk", "lind");
+    expect((await screen.findByRole("link", { name: /R\. Lind/ })).getAttribute("href")).toBe("#/companies/c-a/stewardship");
+    type("Search the desk", "");
+    expect(screen.queryByRole("region", { name: "Found" })).toBeNull();
+  });
+});
+
+describe("Log contact", () => {
+  it("works by hand without a model, says what changed and starts again empty", async () => { // AC-77, AC-79
+    answer = { "/contacts": { contact_id: "c9" } };
+    open(LOG);
+    expect(await screen.findByText("No model is set up. Fill in by hand.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Read notes" }) as HTMLButtonElement).disabled).toBe(true);
+    type("Notes", "They named the budget.");
+    await press("Fill in by hand");
+    await screen.findByLabelText("Engagement");
+    type("What was said", "They will publish a plan.");
+    expect(screen.getByText("Acknowledged")).toBeTruthy();
+    type("Promise", "Publish the plan");
+    expect(screen.getByText("Promised")).toBeTruthy();
+    await press("Save");
+    expect(await screen.findByText(`Counts as engaged in ${YEAR}`)).toBeTruthy();
+    expect(screen.getByText("Contacted, now Promised")).toBeTruthy();
+    expect(await screen.findByText("Version 2, Call")).toBeTruthy();
+    expect(lastBody()).toMatchObject({ engagement_id: "e1", kind: "call", summary: "They will publish a plan.", notes: "They named the budget.", promise: { text: "Publish the plan", due: null }, next_step: null, answered: false });
+    fireEvent.click(screen.getByRole("link", { name: "Log another contact" }));
+    expect((await screen.findByLabelText("Notes") as HTMLTextAreaElement).value).toBe("");
+  });
+  it("counts a letter only once the company answered", async () => { // AC-80
+    answer = { "/contacts": { contact_id: "c9" } };
+    open(LOG);
+    fireEvent.click(await screen.findByLabelText("E-mail or letter"));
+    fireEvent.click(screen.getByLabelText("Letter"));
+    await press("Fill in by hand");
+    await screen.findByLabelText("Engagement");
+    type("What was said", "We asked again.");
+    await press("Save");
+    expect(await screen.findByText("Written, no reply")).toBeTruthy();
+    expect(lastBody()).toMatchObject({ kind: "letter", answered: false });
+  });
+  it("shows the passage behind each proposal of the model", async () => {
+    [ready, answer] = [true, { "/notes/read": { fields: [{ name: "promise", value: "Publish the plan", passage: "we will publish the plan" }] } }];
+    open(LOG);
+    type("Notes", (await screen.findByLabelText("Notes")) && "we will publish the plan");
+    await waitFor(() => expect((screen.getByRole("button", { name: "Read notes" }) as HTMLButtonElement).disabled).toBe(false));
+    await press("Read notes");
+    expect(await screen.findByText("From the notes: “we will publish the plan”")).toBeTruthy();
+    expect(screen.getByDisplayValue("Publish the plan")).toBeTruthy();
+  });
+  it("starts an engagement once, also when saving the contact fails the first time", async () => {
+    [engagements, answer, failOnce] = [[], { "/desk/engagements": { engagement_id: "e7" }, "/contacts": { contact_id: "c9" } }, "/contacts"];
+    open(LOG);
+    await press("Fill in by hand");
+    await waitFor(() => expect((screen.getByLabelText("Start an engagement on") as HTMLSelectElement).value).toBe("ai"));
+    type("What should change", "Publish a plan"); type("Until", "2099-01-01"); type("What was said", "First call.");
+    await press("Save");
+    expect(await screen.findByText("Try again")).toBeTruthy();
+    await press("Save");
+    expect(await screen.findByText(`Counts as engaged in ${YEAR}`)).toBeTruthy();
+    expect(sent.filter((s) => s.path.endsWith("/desk/engagements"))).toHaveLength(1);
+    expect(lastBody()).toMatchObject({ engagement_id: "e7" });
+  });
+  it("never moves a step back", () => {
+    expect(stepAfter("Promised", "letter", false, false)).toBe("Promised");
+    expect(stepAfter("Goal set", "letter", false, false)).toBe("Contacted");
+    expect(stepAfter("Goal set", "letter", true, false)).toBe("Acknowledged");
+  });
+});
+
+describe("a shareholder meeting", () => {
+  it("keeps the texts when a file cannot be read", async () => { // AC-82
+    open(`${LOG}&kind=shareholder_meeting`);
+    await screen.findByText("No model is set up. Fill in by hand.");
+    type("Our remarks and statement", "Ladies and gentlemen");
+    fireEvent.change(screen.getByLabelText("Our questions, file"), { target: { files: [new File(["x"], "scan.pdf")] } });
+    expect(await screen.findByText(/This file has no readable text\. Paste the text instead\./)).toBeTruthy();
+    expect((screen.getByLabelText("Our remarks and statement") as HTMLTextAreaElement).value).toBe("Ladies and gentlemen");
+  });
+  it("asks for a theme per question and offers a theme the list lacks", async () => { // AC-81, AC-83
+    answer = { "/meetings/questions": { questions: ["A?", "B?", "C?"] }, "/desk/meetings": { contacts: [{ theme_id: "ai", contact_id: "c1", engagement_id: "e1" }, { theme_id: "nature", contact_id: "c2", engagement_id: "e2" }] } };
+    open(`${LOG}&kind=shareholder_meeting`);
+    await screen.findByText("No model is set up. Fill in by hand.");
+    type("Our questions", "1. A?\n2. B?\n3. C?");
+    await press("Fill in by hand");
+    await screen.findByLabelText("Question 3");
+    type("Summary", "We asked three."); type("Answer 1", "Yes");
+    ["ai", "ai", "nature"].forEach((theme, i) => type(`Theme of question ${i + 1}`, theme));
+    expect(screen.getByText("1 of 3 answered")).toBeTruthy();
+    fireEvent.click(await screen.findByLabelText("Add Nature for Alpha Steel"));
+    expect(screen.queryByLabelText("Add AI for Alpha Steel")).toBeNull();
+    type("Reason", "Raised at the meeting");
+    await press("Save");
+    expect(await screen.findByRole("heading", { name: "Saved" })).toBeTruthy();
+    expect((await screen.findByText("Version 2, Shareholder meeting")).previousSibling?.textContent).toBe("Case study, Nature");
+    expect(lastBody()).toMatchObject({
+      themes: ["nature", "ai"], add_to_list: { themes: ["nature"], reason: "Raised at the meeting" }, next_step: null,
+      questions: [{ question: "A?", theme_id: "ai", answer: "Yes" }, { question: "B?", theme_id: "ai", answer: null }, { question: "C?", theme_id: "nature", answer: null }],
+    });
+  });
+  it("takes a missing answer later", async () => { // AC-84
+    answer = { "/answers": { contact_id: "c1" } };
+    open("/contact");
+    await press("Add answers later");
+    expect(screen.queryByLabelText("Who checks?")).toBeNull();
+    type("Which loans?", "All of them");
+    await press("Save");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(lastBody()).toEqual({ answers: [{ index: 1, answer: "All of them" }] });
+  });
+});

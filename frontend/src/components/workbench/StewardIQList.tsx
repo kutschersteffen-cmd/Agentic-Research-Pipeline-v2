@@ -1,6 +1,8 @@
 import "../../styles/stewardMeridian.css";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { WORKSPACES } from "../../lib/processes";
+import { useMe } from "../../lib/reviewer";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
@@ -15,6 +17,8 @@ const PROXYBEACON_SUBS = [
  * locked 44px head with steel square, workspace screens with live status dots & collapsible Proxy Desk sub-tree,
  * and pinned Done-when footer. */
 export function StewardIQList({ hash, onPick, statusDots }: { hash: string; search?: string; onPick: () => void; statusDots?: Record<string, ScreenDotState> }) {
+  const me = useMe();
+  const navigate = useNavigate();
   const [pbOpen, setPbOpen] = useState(true);
 
   const w = WORKSPACES.find((x) => x.id === "stewardiq")!;
@@ -30,6 +34,7 @@ export function StewardIQList({ hash, onPick, statusDots }: { hash: string; sear
       </div>
 
       <div className="wb-list-body st-nav-body">
+        {me && me.role !== "viewer" && <button type="button" className="btn-primary st-nav-log" onClick={() => { navigate("/stewardiq/log"); onPick(); }}>Log contact</button>}
         {groups.map((g) => (
           <div key={g.title}>
             {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}

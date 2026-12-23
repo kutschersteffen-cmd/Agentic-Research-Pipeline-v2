@@ -5,11 +5,15 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from sqlalchemy.orm import Session
 
+from arp.db.postgres_models import StwActivityModel
+from arp.db.session import transaction
 from arp.domains.stewardiq.case_studies.store import CaseStudies
-from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE
+from arp.domains.stewardiq.company_stewardship import ANSWERED_KINDS, STEP_OF_STAGE, _kind, find_engagement
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
     MILESTONE_ORDER,
@@ -72,21 +76,40 @@ class ContactIn(BaseModel):
     place: OptionalText = None
     minutes: Annotated[int, Field(ge=1)] | None = None
     our_side: OptionalText = None
+    shared_id: Annotated[str, StringConstraints(pattern=r"^[\w-]{1,64}$")] | None = None  # the same on every row of one letter or meeting
+
+
+class AnswerIn(BaseModel):
+    index: Annotated[int, Field(ge=0)]
+    answer: Text
+
+
+class AnswersIn(BaseModel):
+    answers: Annotated[list[AnswerIn], Field(min_length=1)]
+
+
+class NoSuchContact(LookupError):
+    """The company has no contact with this id."""
+
+
+class NoSuchQuestion(ValueError):
+    """An answer to a question that was not asked, or that has its answer."""
 
 
 class EngagementClosed(ValueError):
     """A closed engagement takes no new contact and no new objective."""
 
 
+ANSWERS_ADDED = "Answers added"
 _ACTIVITY_TYPE = {"shareholder_meeting": ActivityType.AGM_INTERVENTION}
 
 
-def stage_after(current: MilestoneStage, kind: LoggedKind, answered: bool, promised: bool) -> MilestoneStage:
+def stage_after(current: MilestoneStage, kind: str, answered: bool, promised: bool) -> MilestoneStage:
     """Where a contact brings the engagement: a call or a meeting means the company answered, a letter alone does not.
     It never goes back."""
     if promised:
         reached = MilestoneStage.COMMITMENT_MADE
-    elif kind in ("call", "meeting"):
+    elif kind in ANSWERED_KINDS:
         reached = MilestoneStage.DIALOGUE_OPENED
     else:
         reached = MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED
@@ -112,8 +135,15 @@ def add_objective(store: PostgresEngagementStore, company_id: str, engagement_id
 
 
 def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
-    """Writes the contact, its promise, the next step and the new stage together or not at all, then the new version of
-    the case study."""
+    """Stores the contact, then the new version of the case study."""
+    contact_id = store_contact(store, company_id, body, by)
+    CaseStudies(store.dsn, store).keep_version(body.engagement_id, body.title)
+    return contact_id
+
+
+def store_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
+    """Writes the contact, its promise, the next step and the new stage together or not at all. A caller that holds the
+    lock of the company keeps the version of the case study itself, once the lock is released."""
     engagement_id, day = body.engagement_id, body.date.isoformat()
     with store.lock(company_id):
         before = _open_issue(store, company_id, engagement_id).milestone_stage
@@ -125,7 +155,7 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
             date=day, summary=body.summary, logged_by=by, activity_type=activity_type,
             type=CorrespondenceType.OTHER if body.kind == "shareholder_meeting" else CorrespondenceType(body.kind))
         details = {
-            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side"}, exclude_none=True),
+            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side", "shared_id"}, exclude_none=True),
             "answered": body.answered or body.promise is not None,
             **({"step_before": steps[0], "step_after": steps[1]} if moved else {}),
         }
@@ -138,5 +168,35 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
             store.set_next_step(company_id, engagement_id, body.next_step.text, body.next_step.due)
         if after != before:
             store.set_milestone_stage(company_id, engagement_id, after, reason=body.title, changed_at=day)
-    CaseStudies(store.dsn, store).keep_version(engagement_id, body.title)
     return entry.entry_id
+
+
+def engagement_of(session: Session, registry_id: UUID, contact_id: str) -> tuple[str, str]:
+    """The desk's company id and the engagement of one of the company's contacts."""
+    contact = session.get(StwActivityModel, contact_id)
+    company_id = contact and contact.engagement_id and find_engagement(session, registry_id, contact.engagement_id)
+    if not company_id:
+        raise NoSuchContact("Contact not found.")
+    return company_id, contact.engagement_id
+
+
+def add_answers(store: PostgresEngagementStore, registry_id: UUID, contact_id: str, body: AnswersIn) -> None:
+    """Fills in answers that came after the contact was stored; the company has answered it now."""
+    with transaction(store.dsn) as session:
+        company_id, engagement_id = engagement_of(session, registry_id, contact_id)
+    with store.lock(company_id) as session:
+        before = _open_issue(store, company_id, engagement_id).milestone_stage
+        row = session.get(StwActivityModel, contact_id)
+        contact = (row.extension_metadata or {}).get("contact") or {}
+        points = [dict(p) for p in contact.get("points") or []]
+        for new in body.answers:
+            if new.index >= len(points) or points[new.index].get("answer"):
+                raise NoSuchQuestion("This question has an answer, or was not asked.")
+            points[new.index]["answer"] = new.answer
+        after = stage_after(before, _kind(row.activity_type, row.type), answered=True, promised=False)
+        steps = (STEP_OF_STAGE[before], STEP_OF_STAGE[after])
+        moved = {"step_before": contact.get("step_before") or steps[0], "step_after": steps[1]} if steps[0] != steps[1] else {}
+        store.set_contact(company_id, contact_id, {**contact, **moved, "points": points, "answered": True})
+        if after != before:
+            store.set_milestone_stage(company_id, engagement_id, after, reason=ANSWERS_ADDED)
+    CaseStudies(store.dsn, store).keep_version(engagement_id, ANSWERS_ADDED)

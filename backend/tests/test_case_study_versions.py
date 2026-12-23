@@ -144,3 +144,20 @@ def test_the_timeline_says_the_first_sentence_without_names(summary, named, anon
         [shown] = [e for e in version.content["timeline"] if e["text"] == "Call"]
         assert shown["detail"] == expected
         assert not [p for p in version.problems if p["part"].startswith("timeline")]
+
+
+@needs_pg
+def test_a_meeting_makes_one_version_on_each_of_its_engagements(db, study, one, client, x):  # noqa: F811
+    questions = [{"question": "Who checks?", "theme_id": theme} for theme in (one()["theme_id"], "nature")]
+    body = {"company_uuid": x, "date": TODAY.isoformat(), "summary": "We asked.", "questions": questions, "themes": [q["theme_id"] for q in questions]}
+    r = client.post("/api/engagement/desk/meetings", headers=ANALYST, json=body)
+    assert r.status_code == 201, r.text
+    causes = {c["engagement_id"]: [v["cause"] for v in _sql(
+        db, "SELECT payload FROM app_documents WHERE namespace = 'engagement_case_versions' AND doc_key = :i", i=c["engagement_id"])["versions"]]
+        for c in r.json()["contacts"]}
+    assert sorted(causes.values()) == [["Goal set", "Shareholder meeting"], ["Shareholder meeting"]]
+
+    contact = next(c["contact_id"] for c in r.json()["contacts"] if c["engagement_id"] == one.id)
+    r = client.post(f"/api/engagement/companies/{x}/contacts/{contact}/answers", headers=ANALYST, json={"answers": [{"index": 0, "answer": "The auditor"}]})
+    assert r.status_code == 200, r.text
+    assert study.causes()[2:] == [(3, "Answers added")]

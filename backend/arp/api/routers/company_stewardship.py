@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, model_validator
+from sqlalchemy.orm import Session
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_engagement_store, settings_dep
@@ -19,6 +20,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import contact_log, war_room
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import company_stewardship, find_engagement, open_engagement_on
+from arp.domains.stewardiq.desk.engagements import open_on_named_theme
 from arp.reporting.standard.company_stewardship import contact_content, page_content
 from arp.reporting.standard.content import prepare
 from arp.schemas.war_room import CompanyStewardship, IssuerMeeting
@@ -45,6 +47,14 @@ def _company_of(settings: Settings, registry_id: UUID, engagement_id: str) -> st
     return company_id
 
 
+def _open_on(session: Session, registry_id: UUID, theme: str) -> tuple[str, str] | None:
+    """The company id and the open engagement on a theme: by its text, or because the desk calls the theme so."""
+    if found := open_engagement_on(session, registry_id, theme):
+        return found
+    engagement_id = open_on_named_theme(session, str(registry_id), theme)
+    return (find_engagement(session, registry_id, engagement_id), engagement_id) if engagement_id else None
+
+
 @router.post("/objectives", status_code=201)
 def set_objective(
     ref: str, body: contact_log.ObjectiveIn, settings: Settings = Depends(settings_dep),
@@ -57,7 +67,7 @@ def set_objective(
             company_id, engagement_id = _company_of(settings, company.registry_id, body.engagement_id), body.engagement_id
         else:
             with transaction(require_dsn(settings)) as session:
-                found = open_engagement_on(session, company.registry_id, body.theme)
+                found = _open_on(session, company.registry_id, body.theme)
             company_id, engagement_id = found or (company.stewardship_id, open_engagement(store, company, StartEngagementRequest(theme=body.theme)))
         try:
             objective_id = contact_log.add_objective(store, company_id, engagement_id, body)
@@ -77,6 +87,21 @@ def log_contact(
         return LoggedContact(contact_id=contact_log.log_contact(store, company_id, body, principal.name))
     except contact_log.EngagementClosed as e:
         raise HTTPException(409, str(e)) from None
+
+
+@router.post("/contacts/{contact_id}/answers")
+def add_answers(
+    ref: str, contact_id: str, body: contact_log.AnswersIn, settings: Settings = Depends(settings_dep),
+    store: PostgresEngagementStore = Depends(get_engagement_store),
+) -> LoggedContact:
+    """Answers that came later, for questions of a stored contact that have none."""
+    try:
+        contact_log.add_answers(store, registry_company(settings, ref).registry_id, contact_id, body)
+    except contact_log.NoSuchContact as e:
+        raise HTTPException(404, str(e)) from None
+    except (contact_log.EngagementClosed, contact_log.NoSuchQuestion) as e:
+        raise HTTPException(409, str(e)) from None
+    return LoggedContact(contact_id=contact_id)
 
 
 PAGE_PARTS = {"objectives", "interactions", "votes"}
