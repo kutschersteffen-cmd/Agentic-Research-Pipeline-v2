@@ -77,14 +77,14 @@ function WalkTalk({ d }: { d: CompanyDetail }) {
         return (
           <div key={c}>
             <h2 className="ti-cap">{c}</h2>
-              <table className="data-table ti-indicators">
+              <table className="data-table ti-indicators phone-rows">
                 <thead><tr><th>Indicator</th><th>Walk / talk</th><th>Company answer</th><th>Expert guideline</th></tr></thead>
                 <tbody>
                   {items.map((i) => (
                     <tr key={i.id}>
                       <td className="detail-cell">{i.question}<div className="muted mono ti-sub">{i.identifier ?? i.id}</div></td>
-                      <td className="mono">{i.classification}</td>
-                      <td className="mono">{answer(i.answer)}</td>
+                      <td className="mono" data-label="Walk / talk">{i.classification}</td>
+                      <td className="mono" data-label="Answer">{answer(i.answer)}</td>
                       <td className="detail-cell muted">{i.guideline && <details className="ti-guideline"><summary>Show guideline</summary>{i.guideline}</details>}</td>
                     </tr>
                   ))}

@@ -1,4 +1,4 @@
-// Design Studio and Data Hub in the workbench (spec research-workbench, slice 9): the list pane groups, the dense overview with no
+// Design Studio and the left panel of the Data Hub in the workbench (spec research-workbench, slice 9): the list pane groups, the dense overview with no
 // frames, and a schema field's details in the context panel (AC-66, AC-67).
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -11,6 +11,8 @@ import * as reviewer from "../src/lib/reviewer";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const field = { field_id: "capex", name: "Capex", description: "", data_type: "number", extraction_instructions: "Read the capex table", required: false, source_doc_types: [], seed_keywords: [], version: 1, status: "draft" };
+const LATER = { status: "later", text: "" };
+const HUB = { in_use: null, new: null, waiting: null, points: [], accepted: [], feeds: [], coming_up: [], steps: { load: LATER, match: LATER, check: LATER, release: LATER } };
 
 beforeEach(() => {
   localStorage.clear();
@@ -25,9 +27,7 @@ beforeEach(() => {
     if (url.pathname === "/api/feeds") return json({ feeds: [] });
     if (url.pathname === "/api/extraction/schema-drafts") return json({ drafts: [] });
     if (url.pathname === "/api/taxonomies") return json({ taxonomies: [{ taxonomy_id: "t1", name: "Grid storage", version: 3, status: "ratified", theme: { activities: [{}, {}] } }] });
-    if (url.pathname === "/api/security-master") return json({ issuers: 12400, identifiers: { ISIN: 48210, CUSIP: 0, SEDOL: 0, FIGI: 0, LEI: 900, CIK: 0, PERMID: 0 }, last_load: { status: "ok", detail: "", at: "2026-12-14", content_hash: "x" } });
-    if (url.pathname === "/api/issues") return json({ issues: [{ source: "security_master", severity: "warn", title: "Duplicate ISIN for 2 issuers", detail: "", subject: "Security master", ref: "isin-1" }] });
-    if (url.pathname === "/api/outputs") return json({ outputs: [{ kind: "universe", id: "u1", name: "Coverage universe", version: null, as_of: null, status: "saved", by: null, used_by: [] }] });
+    if (url.pathname === "/api/data-hub/state") return json(HUB);
     if (url.pathname === "/api/extraction/schemas/overview") return json([{ schema_id: "sch_a", name: "Alpha", workspace: "Argus", latest_version: 1, latest_released_version: null, state: "draft", field_count: 1, read_only: false }]);
     if (url.pathname === "/api/extraction/schemas/sch_a") return json({ schema_id: "sch_a", name: "Alpha", description: "", created_at: "2026-12-01", version: 1, release_flag: false, fields: [field] });
     return json({});
@@ -47,14 +47,13 @@ const panel = () => screen.getByRole("complementary", { name: "Context" });
 
 describe("the workspace Left Panel navigation (AC-66)", () => {
   it.each([
-    ["/transitionIntel", "Design Studio", ["Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"]],
-    ["/dataHub", "Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]],
-  ])("%s holds its consolidated workbench links in the dedicated Left Panel with no redundant Overview link", async (path, name, links) => {
+    ["/transitionIntel", "Design Studio", ["Design Studio", "Reference Library", "Schema Workbench", "Transition Barriers", "Plan Assessments", "Benchmarks"]],
+    ["/dataHub", "Data Hub", ["Overview", "Feeds", "Security Master", "Release", "Data Library"]],
+  ])("%s holds its consolidated workbench links in the dedicated Left Panel, the page itself once", async (path, name, links) => {
     mount(path);
-    expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: links[0] })).toBeTruthy();
     const pane = screen.getByRole("complementary", { name });
-    expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual([name, ...links]);
-    expect(within(pane).queryByRole("link", { name: "Overview" })).toBeNull();
+    expect(within(pane).getAllByRole("link").map((a) => a.textContent)).toEqual(links);
     // Toggle Left Panel and collapse/expand Nav Rail, plus keyboard resize
     const leftToggle = screen.getByRole("button", { name: "Workspace pane" });
     fireEvent.click(leftToggle);
@@ -93,19 +92,7 @@ describe("the overview", () => {
     await waitFor(() => expect([cell("Name"), cell("Scope"), cell("Status")]).toEqual([["Grid storage"], ["2 activities"], ["v3 · ratified"]]));
   });
 
-  it("Data Hub lists its reference data as item, detail and status", async () => {
-    mount("/dataHub");
-    await screen.findByRole("heading", { level: 1, name: "Data Hub" });
-    expect([...main().querySelectorAll(".sub-nav button")].map((b) => b.textContent)).toEqual(["Security master", "Feeds", "Data issues", "Exports"]);
-    await waitFor(() => expect(cell("Item")).toEqual(["Issuers", "Identifiers loaded"]));
-    expect(cell("Detail")).toEqual(["12,400", "ISIN 48,210 · LEI 900"]);
-    fireEvent.click(screen.getByRole("button", { name: "Data issues" }));
-    await waitFor(() => expect([cell("Item"), cell("Status")]).toEqual([["Duplicate ISIN for 2 issuers"], ["Warning"]]));
-    fireEvent.click(screen.getByRole("button", { name: "Exports" }));
-    await waitFor(() => expect([cell("Item"), cell("Detail"), cell("Status")]).toEqual([["Coverage universe"], ["universe"], ["saved"]]));
-  });
-
-  it.each(["/transitionIntel", "/dataHub"])("%s has no frames, no bars and no process step cards", async (path) => {
+  it.each(["/transitionIntel"])("%s has no frames, no bars and no process step cards", async (path) => {
     mount(path);
     await screen.findByRole("heading", { level: 1 });
     await waitFor(() => expect(main().querySelector("table")).not.toBeNull());
@@ -114,7 +101,7 @@ describe("the overview", () => {
 
   it("the unified sidebar links directly to the workspace overview", async () => {
     mount("/dataHub");
-    await screen.findByRole("heading", { level: 1, name: "Data Hub" });
+    await screen.findByRole("heading", { level: 1, name: "Overview" });
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Data Hub" }).getAttribute("href")).toBe("#/dataHub");
   });

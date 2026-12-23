@@ -362,7 +362,7 @@ function ParsedDocumentsView() {
 
       <section className="card">
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table phone-rows">
             <thead>
               <tr>
                 <th>Company</th>
@@ -380,8 +380,8 @@ function ParsedDocumentsView() {
                     <td><RowToggle open={expandedId === row.id} name={row.title ?? `document ${row.id}`} />{row.company_id ? <span title={row.company_id}>{names?.get(row.company_id) ?? companyIdText(row.company_id)}</span> : <span className="muted">unregistered</span>}</td>
                     <td>{row.doc_type ? docTypeLabel(row.doc_type) : "—"}</td>
                     <td>{row.title ?? "—"}</td>
-                    <td>{row.char_len.toLocaleString()} chars</td>
-                    <td title={row.parser_version}>{parserName(row.parser_version)}</td>
+                    <td data-wide>{row.char_len.toLocaleString()} chars</td>
+                    <td data-wide title={row.parser_version}>{parserName(row.parser_version)}</td>
                     <td>{when(row.created_at)}</td>
                   </tr>
                   {expandedId === row.id && (

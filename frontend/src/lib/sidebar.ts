@@ -74,14 +74,16 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Data Hub: three consolidated data & reference workbenches. */
+/** Data Hub: its five pages (spec data-hub, decision 37). */
 export const DATA_HUB_GROUPS: SidebarGroup[] = [
   {
     title: "Data Hub",
     links: [
-      ["#/library", "Library & Search"],
+      ["#/dataHub", "Overview"],
+      ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
-      ["#/feeds", "Feeds & Issues"],
+      ["#/release", "Release"],
+      ["#/library", "Data Library"],
     ],
   },
 ];

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from arp.core.review_state import LEGACY_COSIGN, cosign_rule  # noqa: F401
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
-from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_from_rows
+from arp.job_runtime.review_queue import FINAL_STATES, ItemState, blind_for, item_states, public_decision, states_of_runs
 from arp.schemas.common import RunManifest
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.review import ReviewItem, ReviewItemKind, field_item_key, held_item_key, period_key
@@ -94,11 +94,12 @@ def list_open_items(
     rows = run_store.read_review_rows(
         [m.run_id for m in manifests], results_for=frozenset(m.run_id for m in manifests if m.run_type == "extraction"), slim=slim,
     )
+    states = states_of_runs(run_store, manifests)
     return [
         i for m in manifests
         for i in _items(
             run_store, m, principal, rows[m.run_id].queue, rows[m.run_id].results, rows[m.run_id].restatements,
-            states_from_rows(m.run_type, rows[m.run_id].decisions, rows[m.run_id].cosigns),
+            states[m.run_id],
             DataPointSchema.model_validate(rows[m.run_id].schemas[0]) if rows[m.run_id].schemas else None,
         )
         if i.state not in FINAL_STATES

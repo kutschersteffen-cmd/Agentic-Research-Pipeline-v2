@@ -31,7 +31,6 @@ import type {
   StewardPolicyId,
   StewardPolicyInfo,
   HolderStatus,
-  IntakeResult,
   RfpDocument,
   RfpLibraryEntry,
   RfpProject,
@@ -58,12 +57,8 @@ import { encodeRef, factsUrl, type FactFilters } from "../pages/company/companyQ
 import type { CompanyFactRow, CompanyRiskFactors, CompanySearchHit, CompanySummary, CompanyTransition, FactTrail, ObjectFields, SimulatedObservation, Taxonomy } from "../types";
 import type {
   RunScoringKind,
-  DataIssue,
-  SmartSearchAnswer,
   OutputItem,
   OutputKind,
-  FeedRow,
-  SecurityMasterStatus,
   AlertRule,
   CompanyRef,
   DataPointSchema,
@@ -72,7 +67,6 @@ import type {
   EmergingThemesScheduleConfig,
   PortfolioSummary,
   QAAnswer,
-  SearchResponse,
   ExtractionProfile,
   PipelineShape,
   RunCompany,
@@ -482,39 +476,10 @@ export const api = {
 
   // Holdings intake
   listHolders: () => request<{ holders: HolderStatus[] }>("/api/holdings/holders"),
-  uploadHoldings: (f: {
-    file: File; holder_id: string; kind: string; as_of: string; provider?: string; override_reason?: string;
-    decimal?: "." | ","; weight_unit?: "percent" | "fraction";
-  }) => {
-    const form = new FormData();
-    form.append("file", f.file);
-    for (const k of ["holder_id", "kind", "as_of", "provider", "override_reason", "decimal", "weight_unit"] as const) if (f[k]) form.append(k, f[k]!);
-    return request<IntakeResult>("/api/holdings/upload", { method: "POST", body: form });
-  },
   listOutputs: (kind?: OutputKind) => request<{ outputs: OutputItem[] }>(`/api/outputs${buildQuery({ kind })}`),
-  listIssues: () => request<{ issues: DataIssue[] }>("/api/issues"),
-  smartSearch: (question: string) =>
-    request<SmartSearchAnswer>("/api/smart-search", { method: "POST", body: JSON.stringify({ question }) }),
-  pullNews: () => request<{ added: number; unmatched: number; received: number }>("/api/feeds/news/pull", { method: "POST" }),
-  pullEsg: (provider: string) =>
-    request<{ status: "written" | "unchanged"; rows: number }>(`/api/feeds/esg/pull${buildQuery({ provider })}`, { method: "POST" }),
-  listFeeds: () => request<{ feeds: FeedRow[] }>("/api/feeds"),
-  securityMasterStatus: () => request<SecurityMasterStatus>("/api/security-master"),
-  uploadSecurityMaster: (file: File) => {
-    const form = new FormData();
-    form.append("file", file);
-    return request<{ identifiers: number; issuers: number; content_hash: string }>("/api/security-master/upload", { method: "POST", body: form });
-  },
   securityMasterTemplateUrl: () => `${API_BASE}/api/security-master/template`,
   holdingsTemplateUrl: (kind: string, format: string) => `${API_BASE}/api/holdings/template${buildQuery({ kind, format })}`,
 
-  uploadEsg: (f: { file: File; month: string; provider?: string }) => {
-    const form = new FormData();
-    form.append("file", f.file);
-    form.append("month", f.month);
-    if (f.provider) form.append("provider", f.provider);
-    return request<{ status: "written" | "unchanged"; rows: number }>("/api/portfolio/esg/upload", { method: "POST", body: form });
-  },
   monthlyRunStatus: (month: string) =>
     request<{ month: string; holdings: Record<string, string>; esg: { provider: string; status: string }; blocked_reasons: string[] }>(
       `/api/portfolio/monthly-run/status${buildQuery({ month })}`,
@@ -527,10 +492,6 @@ export const api = {
   esgTemplateUrl: (format: string) => `${API_BASE}/api/portfolio/esg/template${buildQuery({ format })}`,
 
   getMe: () => typedApi.GET("/api/me").then((r) => unwrap(r) as unknown as Me),
-
-  // Search
-  searchAll: (q: string, types?: string[], limit?: number) =>
-    request<SearchResponse>(`/api/search${buildQuery({ q, types, limit: limit ? String(limit) : undefined })}`),
 
   // Universe
   uploadUniverse: (file: File) => {

@@ -78,7 +78,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {list.data && !choose.isPending && scope?.source_id && <Note>{summary(list.data)}</Note>}
       {!!list.data?.rows.length && !choose.isPending && (
         <ListWindow rows={list.data.rows} name={(r) => r.name} find="Find a company">{(shown) => (
-          <table className="tb-table" aria-label="Companies">
+          <table className="tb-table phone-rows" aria-label="Companies">
             <thead><tr><th>Company</th><th className="tb-w-filing">Filing</th><th className="tb-w-next">What happens</th></tr></thead>
             <tbody>
               {shown.map((r) => (

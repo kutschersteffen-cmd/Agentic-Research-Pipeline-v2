@@ -17,7 +17,7 @@ import { THEME_IDS, yearOf, type ThemeId } from "./engagementList";
 import { engagementPath } from "./engagements";
 import type { Company } from "./LogContactPage";
 import { useThemeNames } from "./standardsApi";
-import { ReadOrFill, Stored } from "./Stored";
+import { ChooseFirst, ReadOrFill, Stored } from "./Stored";
 import { readNotes, useModelReady, useStore } from "./todayApi";
 import { useFields } from "./useFields";
 
@@ -133,7 +133,7 @@ export function ContactNotes({ company, date, notes, setNotes, group, engagement
       {read.isError && <p className="error-text" role="alert">{detailOf(read.error)}</p>}
       {proposed && company ? <KnownCompany company={company} date={date} kind={kind} notes={notes} engagementId={engagementId} proposed={proposed} onStored={onStored} />
         : company ? <ReadOrFill read="Read notes" ready={ready} missing={!notes.trim()} pending={read.isPending} onRead={() => read.mutate()} onFill={() => setProposed([])} />
-        : <p className="muted">Choose a company first.</p>}
+        : <ChooseFirst read="Read notes" />}
     </>
   );
 }

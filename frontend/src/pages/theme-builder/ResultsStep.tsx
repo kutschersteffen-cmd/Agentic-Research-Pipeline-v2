@@ -103,7 +103,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="tb-seg" role="group" aria-label="Which companies">
         {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
       </div>}>{(found) => (
-        <table className="tb-table" aria-label="Ratings">
+        <table className="tb-table phone-rows" aria-label="Ratings">
           <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Review</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {found.map((r) => (
@@ -111,7 +111,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
                 <td><strong>{r.name}</strong></td>
                 <RatingCells of={r} />
                 <td><ReviewTag of={r} /></td>
-                <td>
+                <td data-do>
                   <div className="tb-actions">
                     <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
                     {editable && inList(r) && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}

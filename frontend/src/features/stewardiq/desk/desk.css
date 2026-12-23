@@ -138,6 +138,7 @@
 .dk-page h2.dk-goal { margin: 0 0 4px; color: var(--arp-ink); font: 500 20px/1.35 var(--font-display); text-wrap: pretty; }
 .dk-page .wg-actions { flex: none; }
 .dk-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
+.dk-page .dk-actions .wg-button:disabled { color: var(--arp-ink3); }
 .dk-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 0; border-block: 1px solid var(--arp-line); }
 .dk-next + .dk-next { margin-top: -23px; }
 .dk-next b { font-weight: 600; }

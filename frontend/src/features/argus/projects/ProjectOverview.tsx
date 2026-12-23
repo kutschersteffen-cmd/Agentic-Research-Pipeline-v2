@@ -6,6 +6,7 @@ import { runPercent } from "../../../lib/runTrace";
 import { runListQuery } from "../../../lib/sharedQueries";
 import type { Project, ProjectSummary, RunManifest } from "../../../types";
 import type { ProjectParts } from "./projectParts";
+import { usePhone } from "./Missing";
 import { StartRun } from "./StartRun";
 import { useCanEdit } from "./useCanEdit";
 
@@ -22,10 +23,12 @@ export function useProjectRuns(id: string): { runs: RunManifest[]; loaded: boole
 /** The three steps before a project has values: what is done, what comes next, what waits. `first`: what a project asks for in place of Setup. */
 export function GetStarted({ project, tested, ran, first }: { project: Project; tested: boolean; ran: boolean; first?: { what: string; action: ReactNode } }) {
   const canEdit = useCanEdit();
+  const phone = usePhone();
+  const page = (tab: string, text: string) => (phone ? <span className="muted">On a computer</span> : <a href={projectHref(project.project_id, tab)}>{text}</a>);
   const setUp = !missingCompanies(project) && !missingSchema(project);
   const steps = [
-    { name: "Set up", what: "Choose companies, documents and a schema", done: setUp, action: <a href={projectHref(project.project_id, "setup")}>Open Setup</a>, ...first },
-    { name: "Test on 3 to 5 companies", what: "See cost and quality before the full run", done: tested, action: <a href={projectHref(project.project_id, "workbench")}>Open Workbench</a> },
+    { name: "Set up", what: "Choose companies, documents and a schema", done: setUp, action: page("setup", "Open Setup"), ...first },
+    { name: "Test on 3 to 5 companies", what: "See cost and quality before the full run", done: tested, action: page("workbench", "Open Workbench") },
     { name: "Run all companies", what: "Values appear in Results once they are approved", done: ran, action: canEdit && <StartRun project={project} /> },
   ];
   const next = steps.findIndex((s) => !s.done);

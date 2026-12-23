@@ -105,41 +105,10 @@ const OTHERS: Record<string, { screens: [string, string][]; row?: string[]; more
   },
   "dataHub": {
     "screens": [
-      [
-        "#/feeds",
-        "Feeds"
-      ],
-      [
-        "#/issues",
-        "Issues"
-      ],
-      [
-        "#/smartSearch",
-        "Smart Search"
-      ],
-      [
-        "#/outputs",
-        "Outputs"
-      ],
-      [
-        "#/securityMaster",
-        "Security Master"
-      ],
-      [
-        "#/library",
-        "Data Library"
-      ],
-      [
-        "#/search",
-        "Search"
-      ]
-    ],
-    "row": [
-      "#/feeds",
-      "#/issues",
-      "#/library",
-      "#/outputs",
-      "#/securityMaster"
+      ["#/feeds", "Feeds"],
+      ["#/securityMaster", "Security Master"],
+      ["#/release", "Release"],
+      ["#/library", "Data Library"]
     ]
   }
 };

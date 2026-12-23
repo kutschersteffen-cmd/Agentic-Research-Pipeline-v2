@@ -137,7 +137,6 @@
   .tb-theme > .tb-actions { width: 100%; margin-left: 0; }
   :is(.tb-page, .tb-pane) :is(button, a.button-link):not(.tb-link) { min-height: 44px; }
   .tb-table { table-layout: auto; }
-  .tb-table .tb-actions { flex-direction: column; align-items: stretch; }
   .tb-table [class^="tb-w-"] { width: auto; }
   .tb-table .tb-w-confidence { display: none; } /* the company's panel shows it; so what is left to do fits the screen */
   .tb-table :is(th, td) { padding-right: 8px; }

@@ -98,7 +98,7 @@ function Data() {
     <table className="co-table dk-table dk-plain dk-sources">
       <thead><tr><th scope="col">Source</th><th scope="col">What it brings</th><th scope="col" aria-label="Action" /></tr></thead>
       <tbody>
-        <tr><td>Holdings</td><td className="dk-of">{holdings}</td><td><a className="wg-button" href="#/portfolios/load">Load holdings</a></td></tr>
+        <tr><td>Holdings</td><td className="dk-of">{holdings}</td><td><a className="wg-button" href="#/feeds/load/holdings">Load holdings</a></td></tr>
         <tr><td>Financed emissions</td><td className="dk-of">Per company from Portfolios: the value we hold and the emissions the company reports or that are estimated</td><td /></tr>
         <tr><td>Facts for expectations</td><td className="dk-of">Published company values from Data Hub, with their source</td><td /></tr>
       </tbody>
