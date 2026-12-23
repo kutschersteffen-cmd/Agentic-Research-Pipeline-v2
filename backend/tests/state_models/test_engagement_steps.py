@@ -14,6 +14,7 @@ from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE, STEPS
 from arp.domains.stewardiq.desk import engagement_actions as act
 from arp.domains.stewardiq.desk import engagement_results as results
 from arp.domains.stewardiq.desk.engagements import engagement_page
+from arp.domains.stewardiq.desk.escalation import STAGES
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.schemas.common import new_id
 from arp.schemas.engagement import CommitmentStatus, IssueStatus, log_commitment_verified
@@ -44,7 +45,7 @@ class EngagementMachine(RuleBasedStateMachine):
         self.furthest = 0  # the furthest step seen
         self.heard = False  # the company answered, met us or promised something
         self.desk = act.Desk(self.store, "carol")
-        self.level = -1  # the highest escalation seen
+        self.level = 0  # the highest stage seen
         self.investors: list[str] | None = None  # who takes part
         self.checked = False  # a check was recorded after the last change of investors
         self.seen = self.page()  # the page after the last rule
@@ -139,7 +140,7 @@ class EngagementMachine(RuleBasedStateMachine):
             assert whole or self.page().step != "Delivered", "E9: a promise kept only in part counts as delivered"
             self.furthest = min(self.furthest, STEPS.index(self.page().step))  # the only way back
 
-    @rule(step=st.sampled_from(list(act.ESCALATION_STEPS)))
+    @rule(step=st.sampled_from(STAGES))
     def escalate(self, step):
         self.on_desk(lambda: self.desk.escalate(self.engagement, act.EscalateIn(step=step, reason="R")))
 
@@ -173,9 +174,10 @@ class EngagementMachine(RuleBasedStateMachine):
     def the_page_keeps_its_word(self):
         self.seen = self.page()
         self.promises += [p.commitment_id for p in self.seen.promises if p.commitment_id not in self.promises]
-        taken = [list(act.ESCALATION_STEPS).index(e.step) for e in self.seen.escalation]
-        assert taken == sorted(set(taken)) and max(taken, default=-1) >= self.level, "E5: the escalation went down"
-        self.level = max(taken, default=-1)
+        taken = [STAGES.index(e.step) for e in self.seen.escalation]
+        level = STAGES.index(self.seen.escalation_stage)
+        assert taken == sorted(set(taken)) and level >= max(taken, default=0) and level >= self.level, "E5: the escalation went down"
+        self.level = level
         joint = self.seen.joint
         assert (joint is not None and joint.state == "active") == self.checked, "E7: active without a check of these investors"
         assert joint is None or [i.name for i in joint.investors] == self.investors, "E7: other investors than chosen"

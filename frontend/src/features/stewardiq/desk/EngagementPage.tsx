@@ -119,6 +119,7 @@ function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordP
           <p><b>{next?.text ?? "No next step yet"}</b>{next?.due && <small className={isLate(next.due) ? "dk-amber" : undefined}>{dueText(next.due)}</small>}</p>
           <span className="wg-actions">
             {mayChange && !silent && !talk && <button type="button" className="wg-button" onClick={() => onForm("escalate")}>Escalate</button>}
+            {mayChange && !talk && !page.joint && <button type="button" className="wg-button" onClick={() => onForm("joint")}>Join other investors</button>}
             <a className="wg-button" href={engagementPath(page.engagement_id, "prepare")}>Prepare</a>
             {log && <button type="button" className="btn-primary" onClick={() => log({})}>Log contact</button>}
           </span>
@@ -135,7 +136,7 @@ function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordP
 function FormOf({ form, page, onForm }: { form: Form; page: OnePage; onForm: (form: Form | null) => void }) {
   const onDone = () => onForm(null);
   if (form === "goal") return <GoalForm page={page} onDone={onDone} />;
-  if (form === "escalate") return <EscalateForm page={page} onJoint={() => onForm("joint")} onDone={onDone} />;
+  if (form === "escalate") return <EscalateForm page={page} onDone={onDone} />;
   if (form === "joint") return <JointForm page={page} onDone={onDone} />;
   if (form === "close") return <CloseForm page={page} onDone={onDone} />;
   if (form === "reopen") return <ReopenForm id={page.engagement_id} onDone={onDone} />;

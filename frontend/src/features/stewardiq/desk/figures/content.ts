@@ -2,6 +2,7 @@ import type { Figure, FigureRow, Offer, WidgetChartType } from "../../../../comp
 import { sum } from "../../../../components/charts/widget/figure";
 import type { S } from "../../../../types";
 import { STAGES, themeName, type ThemeNames } from "../engagementList";
+import { ESCALATIONS } from "../engagements";
 
 /** What each widget of the engagement figures (spec engagement-desk, slice 3) shows. Nothing here reads or draws. */
 
@@ -147,10 +148,6 @@ function byEngagement(title: string, names: string[], holds: (e: Engagement, nam
 }
 
 const hasGoal = (e: Engagement) => e.purpose === "change" && e.result !== "no_goal";
-export const ESCALATIONS: Record<string, string> = {
-  letter_to_chair: "Letter to the chair", call_with_pm: "Call with a portfolio manager", join_investors: "Joined other investors",
-  recommend_vote_against: "Vote against recommended", propose_reduce: "Reducing proposed",
-};
 export const RESULTS: Record<string, string> = {
   reached: "Goal reached", partly: "Partly reached", not_reached: "Not reached", finished: "Finished", still_open: "Still open", no_goal: "No goal", information: "Information talk",
 };
@@ -219,7 +216,7 @@ export function contentOf(kind: Exclude<Kind, "key_figures">, shown: Shown, now 
         { rowName: "Step", subtitle: "Steps reached. One engagement can count in several." });
     case "results": return byEngagement(KINDS.results.title, Object.values(RESULTS), (e, name) => RESULTS[e.result ?? ""] === name, shown, { rowName: "Result", additive: true });
     case "escalated":
-      return byEngagement(KINDS.escalated.title, Object.values(ESCALATIONS), (e, name) => e.escalation.some((x) => ESCALATIONS[x.step] === name), shown,
+      return byEngagement(KINDS.escalated.title, Object.values(ESCALATIONS).slice(1), (e, name) => e.escalation.some((x) => ESCALATIONS[x.step] === name), shown,
         { rowName: "Step", subtitle: "One engagement can count in several steps." });
     case "emissions_by_sector": return emitted(KINDS.emissions_by_sector.title, "Sector", (c) => [c.sector, c.sector], shown);
     case "emissions_by_company": return emitted(KINDS.emissions_by_company.title, "Company", (c) => [c.company_uuid, c.name], shown);
