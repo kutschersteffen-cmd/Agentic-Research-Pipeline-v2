@@ -36,7 +36,7 @@ async function forServer({ title, subtitle, columns, rows, chart, figure }: Expo
 }
 
 /** A text that starts like a formula would run as one in a spreadsheet. */
-const harmless = (cell: Cell): Cell => (typeof cell === "string" && /^[=+\-@\t]/.test(cell) ? `'${cell}` : cell);
+export const harmless = (cell: Cell): Cell => (typeof cell === "string" && /^[=+\-@\t]/.test(cell) ? `'${cell}` : cell);
 
 /** One table, or several below each other, each under its title. */
 export function csvOf(widgets: ExportWidget[]): string {

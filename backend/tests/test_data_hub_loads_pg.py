@@ -1,0 +1,133 @@
+"""Files of the Data Hub (spec `data-hub`, decisions 10 to 12): checked, loaded into the new state, replaced, taken out again."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from arp.db.source_loads import LoadRecord, record_load
+from arp.schemas.portfolio import DataPointObservation
+from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+from tests.data_hub_helpers import APPROVER, NEW, OLD, SAP, SIEMENS, data_hub, esg_file, holdings_file, isin
+
+BOTH = [(SIEMENS, "Siemens", 50), (SAP, "SAP", 50)]
+MASTER_HEADER = "issuer_id,issuer_name,isin\n"
+
+
+@pytest.fixture
+def hub(pg):
+    with data_hub(pg) as hub:
+        yield hub
+
+
+def test_a_file_for_two_portfolios_counts_only_in_the_new_state(hub):
+    before = hub.state()
+    assert (before["in_use"]["name"], before["in_use"]["as_of"], before["new"]) == ("Data loaded before the first release", OLD, None)
+    loads = hub.load(holdings_file(P1=BOTH, P2=BOTH))
+    assert [(load["source_id"], load["rows"], load["status"], load["loaded_by"]) for load in loads] == [("P1", 2, "new", "Ann"), ("P2", 2, "new", "Ann")]
+    after = hub.state()
+    assert (after["new"]["as_of"], after["new"]["name"], after["new"]["counts"]["portfolios"]) == (NEW, "State of 30 Nov 2026", 2)
+    assert after["in_use"] == before["in_use"]
+    assert PostgresPortfolioStore(hub.dsn).all_snapshot_dates() == [OLD]
+
+
+def test_a_wrong_row_refuses_the_file_and_says_what_was_probably_meant(hub):
+    wrong = SAP[:-1] + str((int(SAP[-1]) + 1) % 10)
+    response = hub.upload("/loads", holdings_file(P1=[(SIEMENS, "Siemens", 50), (wrong, "SAP", 50)]))
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail["message"] == "The file was not loaded: 1 rows have errors."
+    assert detail["errors"] == [{"row": 3, "column": "isin", "value": wrong, "message": "ISIN check digit fails", "fix": f"Probably {SAP}, SAP"}]
+    assert hub.state()["new"] is None
+    history = hub.get("/loads")["loads"]
+    assert [(load["status"], load["loaded_by"]) for load in history if load["state_id"] is None and load["loaded_by"]] == [("rejected", "Ann")]
+    assert next(f for f in hub.state()["feeds"] if f["feed"] == "holdings")["status"] == "failed"
+
+
+def test_a_taken_slot_needs_replace(hub):
+    first = hub.load(holdings_file(P1=BOTH))[0]
+    refused = hub.upload("/loads", holdings_file(P1=BOTH, P2=BOTH))
+    assert (refused.status_code, refused.json()["detail"]) == (409, "P1 already has holdings for 30 Nov 2026.")
+    assert [load["load_id"] for load in hub.state()["new"]["loads"]] == [first["load_id"]]
+    second = hub.load(holdings_file(P1=BOTH), replace="true")[0]
+    assert [load["load_id"] for load in hub.state()["new"]["loads"]] == [second["load_id"]]
+    assert hub.get(f"/loads/{first['load_id']}")["status"] == "replaced"
+
+
+def test_an_unknown_needed_column_is_asked_for_once(hub):
+    data = holdings_file(P1=BOTH).replace(b"Weight (%)", b"Anteil")
+    asked = hub.upload("/loads/check", data).json()
+    assert asked["needs_columns"] and {"header": "Anteil", "example": "50", "field": None, "known": False} in asked["columns"]
+    columns = json.dumps({"Anteil": "weight"})
+    answered = hub.upload("/loads/check", data, columns=columns).json()
+    assert (answered["needs_columns"], answered["errors"]) == (False, [])
+    hub.load(data, columns=columns, remember="true")
+    again = hub.upload("/loads/check", data).json()
+    assert not again["needs_columns"] and {"header": "Anteil", "example": "50", "field": "weight", "known": True} in again["columns"]
+
+
+def test_cash_rows_of_one_currency_are_one_position_without_a_company(hub):
+    load = hub.load(holdings_file(P1=[(SIEMENS, "Siemens", 97), ("", "cash", 1), ("", "cash", 2)]))[0]
+    assert load["rows"] == 2
+    rows = hub.client.get(f"/api/data-hub/loads/{load['load_id']}.csv").text
+    assert "_CURRENCYEUR,_CURRENCYEUR,,Cash EUR,cash,3.0,,,3000.0,EUR" in rows
+    assert hub.point("unmatched") is None
+
+
+def test_the_check_compares_with_the_snapshot_in_use_and_stores_nothing(hub):
+    check = hub.upload("/loads/check", holdings_file(P1=[(SIEMENS, "Siemens", 50), (isin(5), "Unknown", 50)])).json()
+    part = check["parts"][0]
+    assert (part["value_eur"], part["value_before"], part["sum_pct"], part["unmatched"], part["same_slot"]) == (100_000, 100_000, 100, 1, None)
+    assert part["changes"] == [{"name": "Unknown", "before_pct": None, "now_pct": 50}, {"name": "SAP", "before_pct": 40, "now_pct": None},
+                               {"name": "Siemens", "before_pct": 60, "now_pct": 50}]  # fmt: skip
+    assert hub.state()["new"] is None
+
+
+def test_a_value_that_jumped_is_asked_about(hub):
+    PostgresPortfolioStore(hub.dsn).append_observation(DataPointObservation(
+        company_id="c_sap", field_id="climate_scope1_tco2e", field_name="Scope 1", value=18.2, unit="tCO2e", period="2026-10", source="internal_api"))  # fmt: skip
+    load = hub.load(esg_file(c_sap=1.8), "esg", as_of="2026-11")[0]
+    assert load["as_of"] == NEW
+    jump = hub.get(f"/loads/{load['load_id']}")["jumps"][0]
+    assert (jump["name"], jump["before"], jump["now"], jump["keep"]) == ("SAP", 18.2, 1.8, None)
+    assert hub.point("esg_jump")["title"] == "1 ESG value changed a lot"
+    decided = hub.post(f"/loads/{load['load_id']}/jumps", company_id="c_sap", field_id="climate_scope1_tco2e", keep=False).json()
+    assert decided["jumps"][0]["keep"] is False and hub.point("esg_jump") is None
+
+
+def test_a_security_master_file_shows_what_changes_and_needs_an_approver(hub):
+    data = (MASTER_HEADER + f"M1,Siemens AG,{SIEMENS}\nM2,Newcomer,{isin(7)}\n").encode()
+    check = hub.upload("/loads/check", data, "security_master", as_of=None).json()
+    assert (check["master"]["companies"], check["master"]["new"], check["master"]["gone"]) == (2, 2, 0)
+    assert hub.upload("/loads", data, "security_master", as_of=None).status_code == 403
+    hub.act_as(APPROVER).load(data, "security_master", as_of=None)
+    # an issuer only the file knows is a company for the file's own state
+    hub.load(holdings_file(P1=[(SIEMENS, "Siemens", 50), (isin(7), "Newcomer", 50)]))
+    assert hub.point("unmatched") is None
+
+
+def test_undoing_the_only_load_leaves_no_new_state(hub):
+    load = hub.load(holdings_file(P1=BOTH))[0]
+    assert hub.post(f"/loads/{load['load_id']}/undo").json()["status"] == "undone"
+    assert hub.state()["new"] is None
+    assert hub.post(f"/loads/{load['load_id']}/undo").status_code == 409
+
+
+@pytest.mark.parametrize(("form", "message"), [
+    ({"as_of": "30.11.2026"}, "Choose a date (YYYY-MM-DD)."),
+    ({"as_of": None}, "Choose a date (YYYY-MM-DD)."),
+])  # fmt: skip
+def test_a_load_needs_its_date(hub, form, message):
+    response = hub.upload("/loads/check", holdings_file(P1=BOTH), **form)
+    assert (response.status_code, response.json()["detail"]) == (422, message)
+
+
+def test_the_data_before_the_first_release_shows_only_the_loads_it_came_from(hub):
+    store = PostgresPortfolioStore(hub.dsn)
+    for kind, source_id, month in (("holdings", "P1", "2026-09"), ("holdings", "P2", OLD[:7]), ("esg", "default", OLD[:7])):  # as an import records them: without rows
+        record_load(store, LoadRecord(kind=kind, source_id=source_id, month=month, status="ok", content_hash="demo"))
+    hub.hold("P2", BOTH, as_of="2026-10-12")
+    record_load(store, LoadRecord(kind="holdings", source_id="P3", month=OLD[:7], status="ok", content_hash="demo"))  # its holdings are gone
+    shown = [(load["feed"], load["source_id"], load["as_of"], load["rows"]) for load in hub.state()["in_use"]["loads"]]
+    assert sorted(shown) == [("holdings", "P1", OLD, 2), ("holdings", "P2", OLD, 2)]

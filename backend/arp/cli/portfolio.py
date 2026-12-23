@@ -9,6 +9,7 @@ import typer
 
 from arp.cli._shared import _portfolio_store
 from arp.config import REPO_ROOT, get_settings
+from arp.domains.data_hub.public import refuse_after_release
 from arp.llm.factory import build_llm_client
 from arp.portfolio.constituent_import import NOTIONAL_EUR, import_holdings_files
 from arp.portfolio.mock_data import generate_demo_dataset
@@ -45,6 +46,7 @@ def portfolio_import_constituents(
     Idempotent: a re-run overwrites the same snapshot."""
     paths = [f if f.is_absolute() or f.exists() else REPO_ROOT / f for f in files]
     try:
+        refuse_after_release(get_settings().postgres_dsn)
         summary = import_holdings_files(_portfolio_store(), paths, notional_eur, fund_isin, project)
     except (ValueError, OSError) as exc:
         typer.echo(str(exc), err=True)

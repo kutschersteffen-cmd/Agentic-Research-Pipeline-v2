@@ -14,6 +14,9 @@ from arp.db.change_journal import RELEASE, recording, undo
 from arp.db.companies import merge
 from arp.db.company_merge import ENGAGEMENT_LISTS, refuse_unless_mergeable
 from arp.db.models import Company, DataChange
+from arp.domains.data_hub.master import to_match
+from arp.domains.data_hub.master.companies import country_of, identifiers_of
+from arp.domains.data_hub.states.store import refuse_while_writing
 
 MERGE = "merge"
 OTHER = "Other"
@@ -43,16 +46,24 @@ class GoBackInstead(ClientInputError):
 
 def merge_companies(session: Session, keep: UUID, drop: UUID, by: Principal) -> DataChange:
     """Moves everything of `drop` to `keep` as one change. Raises ValueError when the pair cannot be merged."""
+    refuse_while_writing(session)
     refuse_unless_mergeable(session, keep, drop)
     kept, dropped = session.get_one(Company, keep).name, session.get_one(Company, drop).name
     payload = {
         "keep": str(keep), "keep_name": kept, "drop": str(drop), "drop_name": dropped,
         "company_ids": [str(keep), str(drop)],
+        "drop_known_by": _known_by(session, drop),
         "apart": _apart(session, keep, drop),  # the undo leaves these where they are
     }  # fmt: skip
     with recording(session, MERGE, f"Merged {dropped} into {kept}", by, payload) as change:
         merge(session, keep, drop)
     return change
+
+
+def _known_by(session: Session, company_id: UUID) -> str:
+    """Tells the company from another of the same name: an identifier, else its country."""
+    current = [i for i in identifiers_of(session, [company_id])[company_id] if i.valid_to is None]
+    return f"{current[0].scheme} {current[0].value}" if current else country_of(session.get_one(Company, company_id)) or ""
 
 
 def merge_preview(session: Session, keep: UUID, drop: UUID) -> dict[str, int]:
@@ -69,13 +80,20 @@ def merge_preview(session: Session, keep: UUID, drop: UUID) -> dict[str, int]:
 
 
 def undo_change(session: Session, change_id: UUID, by: Principal) -> DataChange:
+    refuse_while_writing(session)
     change = session.get(DataChange, change_id)
     if change is not None and change.kind == RELEASE:
         raise GoBackInstead("Go back on the page Release.")
-    if change is None or change.kind != MERGE:
-        return undo(session, change_id, by)
+    if change is not None and change.kind == MERGE:
+        return _undo_merge(session, change, by)
+    undone = undo(session, change_id, by)
+    to_match.after_undo(session, undone, by)
+    return undone
+
+
+def _undo_merge(session: Session, change: DataChange, by: Principal) -> DataChange:
     keep, drop = change.payload["keep"], change.payload["drop"]
-    undone = undo(session, change_id, by, mend=lambda *row: _mend_engagement_list(keep, drop, *row))
+    undone = undo(session, change.change_id, by, mend=lambda *row: _mend_engagement_list(keep, drop, *row))
     _send_followers_back(session, keep, drop, change.payload["apart"])
     return undone
 

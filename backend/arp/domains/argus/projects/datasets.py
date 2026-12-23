@@ -138,6 +138,21 @@ def list_datasets(project_id: str, settings: Settings) -> DatasetList:
     return DatasetList(datasets=sorted((DatasetInfo.model_validate(d) for _, d in rows), key=lambda d: -d.version))
 
 
+def newest_datasets(settings: Settings) -> list[tuple[str, Dataset]]:
+    """The newest version of every project, add-on and year, with the project's id."""
+    newest: dict[tuple, tuple[int, str]] = {}
+    for key, doc in _repo(settings).list_items("values"):
+        slot = (doc["project_id"], doc["addon_id"] or "", doc["year"])
+        newest[slot] = max(newest.get(slot, (0, "")), (doc["version"], key))
+    documents = _repo(settings).get_many([key for _, key in newest.values()])
+    return [(slot[0], Dataset.model_validate(documents[key])) for slot, (_, key) in sorted(newest.items())]
+
+
+def all_datasets(settings: Settings) -> list[tuple[str, DatasetInfo]]:
+    """(project id, version) of every project's datasets, without their values."""
+    return [(d["project_id"], DatasetInfo.model_validate(d)) for _, d in _repo(settings).list_items("values")]
+
+
 def get_dataset(project_id: str, version: int, settings: Settings) -> Dataset:
     found = _repo(settings).get(f"{project_id}:{version}")
     if found is None:
