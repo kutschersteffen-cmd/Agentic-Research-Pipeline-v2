@@ -3,6 +3,7 @@ repair-merged` calls it again for databases that were merged by the older, incom
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from uuid import UUID
 
@@ -24,7 +25,8 @@ TEXT_ID_COLUMNS = (
     ("desk_uploads", "detected_company_id"),
     ("ontology_action_logs", "company_id"),
 )
-JSON_NAMESPACES = ("theme_tracking",)  # app_documents namespaces whose payload names companies by UUID
+ENGAGEMENT_LISTS = "engagement_lists"
+JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS)  # app_documents namespaces whose payload names companies by UUID
 
 
 def merged_into(session: Session, company_id: UUID) -> UUID | None:
@@ -94,6 +96,7 @@ def _move_text_ids(session: Session, keep: UUID, drop: UUID) -> Counter:
                             {"keep": str(keep), "old": spellings}).rowcount
         if n:
             moved[f"{table}.{column}"] = n
+    _join_list_entries(session, str(keep), str(drop))
     for namespace in JSON_NAMESPACES:
         n = session.execute(
             text("UPDATE app_documents SET payload = replace(payload::text, :old, :keep)::jsonb "
@@ -102,6 +105,20 @@ def _move_text_ids(session: Session, keep: UUID, drop: UUID) -> Counter:
         if n:
             moved[f"app_documents.payload[{namespace}]"] = n
     return moved
+
+
+def _join_list_entries(session: Session, keep: str, drop: str) -> None:
+    """Where an engagement list names both companies, `keep`'s entry stays and takes the themes only `drop` had."""
+    rows = session.execute(text("SELECT doc_key, payload FROM app_documents WHERE namespace = :ns FOR UPDATE"), {"ns": ENGAGEMENT_LISTS})
+    for key, payload in rows.all():
+        entries = {e["company_uuid"]: e for e in payload["entries"]}
+        if keep not in entries or drop not in entries:
+            continue
+        kept, gone = entries[keep], entries.pop(drop)
+        kept["themes"] = list(dict.fromkeys(kept["themes"] + gone["themes"]))
+        kept["individual_theme"] = kept.get("individual_theme") or gone.get("individual_theme")
+        session.execute(text("UPDATE app_documents SET payload = CAST(:payload AS jsonb) WHERE namespace = :ns AND doc_key = :key"),
+                        {"payload": json.dumps({**payload, "entries": list(entries.values())}), "ns": ENGAGEMENT_LISTS, "key": key})
 
 
 def _close_shared_classifications(session: Session, keep: UUID, drop: UUID) -> int:
