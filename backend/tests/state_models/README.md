@@ -12,7 +12,7 @@ break: it is not a proof.
 | `test_plan_steps.py` | plan steps with a review gate, run as `plan_run` jobs | P1..P7 |
 | `test_vote_recommendation.py` | vote recommendation sign-off and its audit chain | V1..V6 |
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
-| `test_schema_draft.py` | a schema draft's status (schema from a document) | SD1, SD2 |
+| `test_schema_draft.py` | a schema draft's status (from a document or a description), also when it is stopped | SD1, SD2, SD3 |
 | `test_schema_versions.py` | an extraction schema's versions: save, save over a draft, release, used by a run | SV1, SV2 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_profile_tests.py` | stored profile test with a lost thread | PT1..PT5 |

@@ -140,6 +140,7 @@ BUGS: list[dict] = [
     {"id": "D2-1", "file": DRIVERS, "find": '        if _live_link(session, driver_id, body):\n            raise Conflict("link exists")\n        session.add(row)\n        try:\n            session.flush()\n        except IntegrityError as e:  # the same link proposed a moment after our check\n            raise Conflict("link exists") from e\n', "replace": "        session.add(row)\n        session.flush()\n", "test": DRIVER_LINKS},
     {"id": "D3-1", "file": DRIVERS, "find": "if row.proposed_by == reviewer:", "replace": "if False:", "test": DRIVER_LINKS},
     {"id": "SD1-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved", "running"}}', "test": DRAFT},
+    {"id": "SD3-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"done"}}', "test": DRAFT},
     {"id": "SD2-1", "file": DRAFTS, "find": '"done": {"saved"}}', "replace": '"done": {"saved"}, "failed": {"saved"}}', "test": DRAFT},
     {"id": "SV1-1", "file": FIELDS, "find": "replace = not latest.release_flag and not _used_by_a_run(s, latest)", "replace": "replace = not _used_by_a_run(s, latest)", "test": VERSIONS_TEST},
     {"id": "SV2-1", "file": FIELDS, "find": "replace = not latest.release_flag and not _used_by_a_run(s, latest)", "replace": "replace = not latest.release_flag", "test": VERSIONS_TEST},

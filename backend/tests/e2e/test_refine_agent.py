@@ -76,17 +76,17 @@ def api(page):
 
 
 def _stage(page):
-    """The thread's stage is the Trace tab of the context panel: open it with the head's Stage button."""
-    page.get_by_role("button", name="Stage").click()
+    """The document stands in the side panel's one pane; where the panel is not beside the page, a button opens it."""
+    page.locator(".ag-foot").wait_for()
+    if page.locator("aside.ctx-panel").count() == 0:
+        page.get_by_role("button", name="Steps and sources").click()
     stage = page.locator("aside.ctx-panel")
-    stage.get_by_role("tablist", name="Stage").wait_for()
+    stage.wait_for()
     return stage
 
 
 def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c, AC-62d, AC-74 (stubbed API)
-    page.goto(f"{URL}/#/agent")
-    page.get_by_role("link", name="Refine a document").click()
-    page.wait_for_url("**/#/agent/refine")
+    page.goto(f"{URL}/#/agent/refine")
     page.get_by_role("list", name="RFP responses").wait_for()
     assert page.get_by_role("list", name="RFP responses").get_by_role("link").all_inner_texts() == ["RFP: Nordic Pension Fund"]
     assert page.get_by_role("list", name="Decks").get_by_role("link").all_inner_texts() == ["Deck: Climate review"]
@@ -94,32 +94,32 @@ def test_picker_opens_an_empty_deck_thread(page, api):  # AC-62, AC-62b, AC-62c,
     page.wait_for_url(f"**/#/agent/refine/deck/{R}")
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
     stage = _stage(page)
-    assert stage.get_by_role("tablist", name="Stage").get_by_role("tab").all_inner_texts() == ["Document"]
+    assert stage.get_by_role("tab").all_inner_texts() == ["Document"]
     stage.get_by_role("button", name="Slide 4").wait_for()
     assert stage.locator(".refine-thumb").count() == 4
-    assert page.get_by_role("group", name="Mode").get_by_role("button", pressed=True).count() == 0  # a Refine thread has no mode of its own
+    assert page.get_by_role("group", name="Result").count() == 0  # a Refine thread has no mode of its own
     assert page.get_by_label("Instruction").is_visible()
     assert page.get_by_role("button", name="Refine", exact=True).is_visible()
 
 
 def test_a_turn_runs_then_shows_its_result(page, api):  # AC-74c, AC-66-style lines, AC-74b (stubbed API)
     page.goto(f"{URL}/#/agent")
-    page.get_by_role("group", name="Mode").get_by_role("button", name="Ask").wait_for()
-    assert page.get_by_role("group", name="Mode").get_by_role("button", name="Ask").get_attribute("aria-pressed") == "true"
+    page.get_by_role("group", name="Result").get_by_role("button", name="Answer").wait_for()
+    assert page.get_by_role("group", name="Result").get_by_role("button", name="Answer").get_attribute("aria-pressed") == "true"
     page.goto(f"{URL}/#/agent/refine/deck/{R}")
     box = page.get_by_label("Instruction")
     page.get_by_text("No changes yet. Type an instruction below.").wait_for()
     box.fill("make slide 2 a column chart")
     box.press("Enter")
     page.get_by_role("list", name="Turns").get_by_text("Working…").wait_for()
-    assert box.is_disabled()
+    assert box.input_value() == ""  # the next instruction can be written meanwhile, not sent
     assert page.get_by_role("button", name="Refining…").is_disabled()
     page.get_by_text("Changed: Slide 2").wait_for()
     assert page.get_by_role("list", name="Turns").get_by_text("dev").is_visible()
     _stage(page).get_by_role("button", name="Slide 2, changed").wait_for()
     assert box.is_enabled()
     page.goto(f"{URL}/#/agent")
-    assert page.get_by_role("group", name="Mode").get_by_role("button", name="Ask").get_attribute("aria-pressed") == "true"
+    assert page.get_by_role("group", name="Result").get_by_role("button", name="Answer").get_attribute("aria-pressed") == "true"
 
 
 def test_a_refused_turn_shows_its_detail(page, api):  # spec: any response other than 202 shows its detail
@@ -160,7 +160,7 @@ def test_a_viewer_reads_the_deck_without_export_or_undo(page, api):  # D3, AC-71
     page.get_by_text("No changes yet.", exact=True).wait_for()
     assert stage.get_by_role("button", name="Export .pptx").count() == 0
     assert stage.get_by_role("button", name="Undo last turn").count() == 0
-    assert page.get_by_label("Instruction").count() == 0
+    assert page.get_by_label("Instruction").is_disabled()  # the box keeps its place and says who may write
 
 
 def test_a_turn_that_vanishes_does_not_leave_the_thread_working(page, api):  # code review #668 round 2 finding 1

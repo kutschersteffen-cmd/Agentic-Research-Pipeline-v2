@@ -50,6 +50,8 @@ You route one question about an investment research tool's data to one route. Yo
 read: one capability below answers the question; prefer it whenever one does. Set capability and args (leave out
 company_ids and taxonomy_id when the context holds them).
 Which companies of one theme are held, and what they are worth: read the theme first, then the holdings, not code.
+The largest holdings, sectors or countries of a portfolio: aggregate_holdings with metric_id portfolio_weight_pct,
+group_by and top_n (10 when the question names no number).
 In args, a company, portfolio, theme or metric may be given by its name; ARP resolves names to ids.
 code: new analysis that no capability answers; Python code is written and run for it.
 documents: what a company's reports or filings say (needs a company in the context).
@@ -233,6 +235,9 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         args["taxonomy_id"] = context["taxonomy_id"]
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
+    for shown in ("include_citations", "include_names"):  # the person sees the passage and the names behind each value
+        if shown in fields:
+            args.setdefault(shown, True)
     try:
         args = resolve_read_args(cap.id, args, who)
     except ReadArgError as exc:
@@ -309,12 +314,20 @@ class TurnStore:
             return self._bodies(s, thread_id, user_id)
 
     def threads(self, user_id: str) -> list[dict]:
-        """The user's threads as `{thread_id, title, workspace, updated_at, turns}`, newest first, at most 50, in one
-        statement: the first turn gives the title and workspace."""
+        """The user's threads as `{thread_id, title, workspace, updated_at, turns, status, exploration_ids, plan_ids}`,
+        newest first, at most 50, in one statement: the first turn gives the title and workspace, the last one the
+        status; the ids are what the thread's turns made, so a list can show each of those once, with its thread."""
         first = aliased(Turn)
-        count = select(func.count()).where(Turn.thread_id == Thread.thread_id).scalar_subquery()
+        in_thread = Turn.thread_id == Thread.thread_id
+        count = select(func.count()).where(in_thread).scalar_subquery()
+        status = select(Turn.body["status"].astext).where(in_thread).order_by(Turn.seq.desc()).limit(1).scalar_subquery()
+
+        def made(key: str):
+            return select(func.array_remove(func.array_agg(Turn.body[key].astext), None)).where(in_thread).scalar_subquery()
+
         query = (
-            select(Thread.thread_id, Thread.updated_at, count, first.body["question"].astext, first.body["context"]["workspace"].astext)
+            select(Thread.thread_id, Thread.updated_at, count, first.body["question"].astext,
+                   first.body["context"]["workspace"].astext, status, made("exploration_id"), made("plan_id"))
             .join(first, and_(first.thread_id == Thread.thread_id, first.seq == 0))
             .where(Thread.asked_by == user_id)
             .order_by(Thread.updated_at.desc(), Thread.thread_id)
@@ -324,12 +337,14 @@ class TurnStore:
             return [
                 {"thread_id": thread_id, "workspace": workspace, "turns": turns,
                  "title": question if len(question) <= THREAD_TITLE_CHARS else question[:THREAD_TITLE_CHARS] + "…",
-                 "updated_at": updated_at.astimezone(UTC).isoformat()}
-                for thread_id, updated_at, turns, question, workspace in s.execute(query)
+                 "updated_at": updated_at.astimezone(UTC).isoformat(), "status": status,
+                 "exploration_ids": explorations or [], "plan_ids": plans or []}
+                for thread_id, updated_at, turns, question, workspace, status, explorations, plans in s.execute(query)
             ]
 
 
 INTERRUPTED = "interrupted"
+STOPPED = "stopped"  # the error of a turn its asker stopped
 JOB_ROUTES = ("code", "plan")  # the routes that run as an `agent_turn` job; documents and edit turns are settled from their own rows
 
 

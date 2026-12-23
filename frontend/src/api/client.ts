@@ -269,11 +269,13 @@ export const api = {
       onRead?: (read: EarlierRead) => void;
       onDelta?: (text: string) => void;
     },
+    signal?: AbortSignal,
   ): Promise<AgentTurn> => {
     const res = await authFetch(`${API_BASE}/api/agent/turns/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify(body),
+      signal,
     });
     const reader = res.body?.getReader();
     if (!reader) throw new Error("Streaming response body unavailable");
@@ -318,6 +320,9 @@ export const api = {
     return doneTurn;
   },
   getAgentTurn,
+  /** Ends a turn that runs as a job; its late outcome is dropped. */
+  stopAgentTurn: (turnId: string) =>
+    typedApi.POST("/api/agent/turns/{turn_id}/stop", { params: { path: { turn_id: turnId } } }).then((r) => unwrap(r) as AgentTurn),
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
@@ -339,6 +344,8 @@ export const api = {
   listExplorations: () => request<Exploration[]>("/api/agent/explorations"),
   getExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}`),
   acceptExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  discardExploration: (id: string) =>
+    typedApi.POST("/api/agent/explorations/{exploration_id}/discard", { params: { path: { exploration_id: id } } }).then((r) => unwrap(r) as Exploration),
   createMiniapp: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/miniapp`, { method: "POST" }),
   getBoard: (planId: string, kind: BoardKind = "plan") => request<Board>(board(planId, "", kind)),
   addBlock: (planId: string, body: { kind: string; title: string; source: unknown; origin?: string; unverified?: number[]; position?: number }, kind: BoardKind = "plan") =>
@@ -913,6 +920,7 @@ export const api = {
   /** One schema; without `version`, its latest. */
   getSchema: (schemaId: string, version?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),
+  /** `baseVersion` is the version `schema` was made from, 0 for a new one: the server refuses when another version is stored. */
   registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 
+from arp.api.auth import Principal, require_role
 from arp.api.deps import settings_dep
+from arp.api.routers.schema_drafts import named_schema_id, refuse_taken_id
 from arp.config import Settings
 from arp.db.fields import SchemaRegistry
 from arp.domains.transition.reference_library import (
@@ -13,10 +16,12 @@ from arp.domains.transition.reference_library import (
     EuTaxonomySchemaDraftResponse,
     ReferenceLibraryResponse,
     build_eu_taxonomy_schema_draft,
+    build_indicator_schema,
     get_crosswalk,
     get_reference_library,
     list_eu_taxonomy_activities,
 )
+from arp.extraction.schema_drafts import field_prefix
 from arp.schemas.datapoints import DataPointSchema, DerivedRule, FieldDefinition
 
 router = APIRouter(prefix="/api/design-studio", tags=["design-studio"])
@@ -29,6 +34,22 @@ def design_studio_reference_library(
     q: str | None = None,
 ) -> ReferenceLibraryResponse:
     return get_reference_library(framework=framework, domain=domain, q=q)
+
+
+class IndicatorSchemaDraft(BaseModel):
+    name: str
+    indicator_keys: list[str] = Field(min_length=1, max_length=100)
+
+
+@router.post("/reference-library/schema-draft", response_model=DataPointSchema)
+def reference_library_schema_draft(
+    body: IndicatorSchemaDraft, settings: Settings = Depends(settings_dep), _user: Principal = Depends(require_role("analyst")),
+) -> DataPointSchema:
+    """A schema with one field per picked indicator. It is not registered: the page saves it as v1."""
+    schema_id = named_schema_id(body.name)
+    schema = build_indicator_schema(schema_id, body.name.strip(), field_prefix(schema_id), body.indicator_keys)
+    refuse_taken_id(settings, schema_id)
+    return schema
 
 
 @router.get("/reference-library/crosswalk", response_model=CrosswalkResponse)

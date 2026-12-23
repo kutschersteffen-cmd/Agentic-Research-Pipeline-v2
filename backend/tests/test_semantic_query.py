@@ -377,8 +377,8 @@ def test_typed_ids_resolve_and_unresolved_ones_are_reported(pg, client):
     a = _company(pg, "comp_a", "A", isin="DE000000000A")
     _fact(pg, a, 100, kind="extraction", status="approved")
     body = _post(client, "facts", {"company_ids": ["ISIN:DE000000000A", "ISIN:XX0000000000"],
-                                   "field_ids": ["t_capex"], "include_citations": True}).json()
-    assert [r["company_id"] for r in body["rows"]] == [a]
+                                   "field_ids": ["t_capex"], "include_citations": True, "include_names": True}).json()
+    assert [(r["company_id"], r["company_name"]) for r in body["rows"]] == [(a, "A")]
     assert body["provenance"]["unmapped_keys"] == ["ISIN:XX0000000000"] and body["provenance"]["missing_count"] == 1
 
 
@@ -464,6 +464,19 @@ def test_group_by_and_holdings_metrics(pg, client, p1):
     assert {g["key"]: g["value"] for g in body["groups"]} == {a: 60.0, b: 30.0, "(unresolved)": 10.0}
     count = _post(client, "aggregate-holdings", {"metric_id": "holding_count", "portfolio_ids": ["p1"]}).json()
     assert count["value"] == 3.0
+
+
+def test_top_n_answers_the_largest_named_groups_first(pg, client, p1):
+    """Agent ARP shows the ten largest holdings: by name, largest first, with their total. The unresolved rest is no holding."""
+    body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                "group_by": "company_id", "top_n": 1, "include_names": True}).json()
+    a, _b = p1
+    assert [(g["key"], g["label"], g["value"]) for g in body["groups"]] == [(a, "Company A", 60.0)]
+    assert (body["group_count"], body["top_value"], body["value"], body["unit"]) == (3, 60.0, 100.0, "%")
+    whole = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                 "group_by": "company_id", "include_names": True}).json()
+    assert (len(whole["groups"]), whole["top_value"]) == (3, None)
+    assert next(g["label"] for g in whole["groups"] if g["key"] == "(unresolved)") is None
 
 
 def test_simulated_values_stay_out_of_waci_by_default(pg, client, engine):

@@ -293,6 +293,87 @@ def _keys(obj):
             yield from _keys(v)
 
 
+# --- company-page AC-20 to AC-25, AC-53: the shareholder meetings with our votes ---
+
+
+def _meeting(dsn, mid, cuuid, date, source="vds", kind="Annual"):
+    _sql(dsn, "INSERT INTO vote_meetings (source, meeting_id, company_uuid, meeting_date, meeting_type) VALUES (:s, :m, :u, :d, :k)",
+         s=source, m=mid, u=cuuid, d=date, k=kind)
+
+
+def _item(dsn, mid, number, *votes, management="FOR"):
+    """An item and one decision per vote: (vote, against_management, rationale)."""
+    item = f"{mid}-{number}"
+    _sql(dsn, "INSERT INTO vote_items (source, item_id, meeting_id, item_number, description, management_recommendation) "
+         "VALUES ('test', :i, :m, :n, 'Resolution', :r)", i=item, m=mid, n=number, r=management)
+    for k, (vote, against, why) in enumerate(votes):
+        _sql(dsn, "INSERT INTO vote_decisions (source, decision_id, item_id, vote, against_management, rationale) "
+             "VALUES ('test', :d, :i, :v, :a, :w)", d=f"{item}-{k}", i=item, v=vote, a=against, w=why)
+
+
+def _meetings(client, cuuid) -> list[dict]:
+    r = client.get(f"{BASE}/{cuuid}/meetings")
+    assert r.status_code == 200, r.text
+    return r.json()["meetings"]
+
+
+@needs_pg
+def test_own_votes_replace_a_fund_filing_of_the_same_date(db, client):
+    x = _company(db)
+    _meeting(db, "own", x, "2026-05-20")
+    _item(db, "own", "1", ("FOR", False, None))
+    _item(db, "own", "2", ("AGAINST", True, "Too few women on the board"))
+    _meeting(db, "fund", x, "2026-05-20", source="npx_urth_demo", kind=None)
+    _meeting(db, "fund-older", x, "2025-05-21", source="npx_urth_demo", kind=None)
+    _meeting(db, "undated", x, None)
+    found = _meetings(client, x)
+    assert [(m["meeting_id"], m["source"], len(m["items"])) for m in found] == [
+        ("own", "vds", 2), ("fund-older", "npx_urth_demo", 0), ("undated", "vds", 0)]
+    assert found[0]["items"][1] == {
+        "item_number": "2", "description": "Resolution", "proponent": None, "management_recommendation": "FOR",
+        "vote": "AGAINST", "against_management": True, "rationale": "Too few women on the board"}
+
+
+@needs_pg
+def test_two_own_meetings_on_one_date_both_stay(db, client):
+    x = _company(db)
+    _meeting(db, "annual", x, "2026-05-20")
+    _meeting(db, "special", x, "2026-05-20", kind="Special")
+    assert [m["meeting_type"] for m in _meetings(client, x)] == ["Annual", "Special"]
+
+
+@needs_pg
+def test_items_come_in_natural_order_with_one_vote_each(db, client):
+    x = _company(db)
+    _meeting(db, "m", x, "2026-05-20")
+    _item(db, "m", "10", ("FOR", False, None), ("AGAINST", True, "Second fund"))
+    _item(db, "m", "2")
+    _item(db, "m", "1a", ("FOR", None, None), ("FOR", None, "Same vote"))
+    items = _meetings(client, x)[0]["items"]
+    assert [(i["item_number"], i["vote"], i["against_management"], i["rationale"]) for i in items] == [
+        ("1a", "FOR", False, "Same vote"), ("2", None, False, None), ("10", "split", True, "Second fund")]
+
+
+@needs_pg
+def test_bad_and_unknown_company(db, client):
+    assert client.get(f"{BASE}/not-a-uuid/meetings").status_code == 422
+    assert client.get(f"{BASE}/{uuid.uuid4()}/meetings").status_code == 404
+    assert _meetings(client, _company(db)) == []
+
+
+@needs_pg
+def test_an_engagement_says_why_and_its_activities_name_it(db, client):
+    x = _company(db)
+    _engagement(db, "e1", "isin_DE000TEST0001", source_detail="Votes against", milestone_stage="raised", severity="high")
+    _sql(db, "INSERT INTO stw_activities (source, activity_id, engagement_id, summary) VALUES ('test', 'a1', 'e1', 'Call')")
+    _sql(db, "INSERT INTO stw_commitments (source, commitment_id, engagement_id, text, status) VALUES ('test', 'c1', 'e1', 'T', 'open')")
+    engagement = client.get(f"{BASE}/{x}/warroom").json()["engagements"][0]
+    assert (engagement["reason"], engagement["stage"], engagement["priority"]) == ("Votes against", "raised", "high")
+    items = {i["id"]: i for i in client.get(f"{BASE}/{x}/history").json()["items"]}
+    assert items["a1"]["engagement_id"] == "e1"
+    assert "engagement_id" not in items["c1"]
+
+
 @needs_pg
 def test_ac_32_no_removed_feature_keys(db, client):
     x = _company(db)
@@ -340,7 +421,7 @@ def test_ac_42_only_get_routes():
     from arp.api.main import app
 
     paths = {p: ops for p, ops in app.openapi()["paths"].items() if p.startswith(BASE)}
-    assert len(paths) == 4
+    assert len(paths) == 5
     assert {m for ops in paths.values() for m in ops} == {"get"}
 
 

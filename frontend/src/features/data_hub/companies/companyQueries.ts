@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/transitionWorkbench";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { companyLedger, companyRiskFactors } from "./api";
+import { companyLedger, companyRiskFactors, issuerDialogue, issuerMeetings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -31,6 +31,12 @@ export const useCompanyRatings = (head: S["LedgerHead"] | undefined) =>
 /** Every risk factor of the company's newest filing (the ledger's profile tab stops at ten). */
 export const useRiskFactors = (ref: string) =>
   useQuery({ queryKey: ["company-risk-factors", ref], queryFn: () => companyRiskFactors(ref), staleTime: FRESH_MS });
+
+/** The company's engagements, the contacts logged on them and its shareholder meetings with our votes. */
+export function useStewardship(companyId: string) {
+  const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: ["stewardiq", name, companyId], queryFn: () => queryFn(companyId), staleTime: FRESH_MS });
+  return { room: useQuery(of("warroom", warRoom)), dialogue: useQuery(of("dialogue", issuerDialogue)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
+}
 
 /** The files stored for the company, by document type. */
 export const useStoredFiles = (companyId: string | undefined) =>

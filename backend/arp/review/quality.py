@@ -24,6 +24,7 @@ from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
 from arp.core.atomic_io import atomic_write_text
 from arp.core.jsonl_io import append_jsonl, read_jsonl
+from arp.core.whole_numbers import spaced_thousands
 from arp.db.fields import SchemaRegistry
 from arp.db.runs import RunStore
 from arp.extraction import extractor_agent, verifier_agent
@@ -337,7 +338,7 @@ def record_confirmed_correction(
     value = corrected_value.get("value")
     want = parse_number(str(value)) if value is not None and not isinstance(value, bool) else None
     text = "\n\n".join(pages)
-    if not text or (want is not None and not any(math.isclose(abs(want), abs(n), rel_tol=1e-9) for n in candidates(text))):
+    if not text or (want is not None and not any(math.isclose(abs(want), abs(n), rel_tol=1e-9) for n in candidates(text, spaced_thousands(text)))):
         logger.warning("No gold case for %s/%s: the text does not state the corrected value", item["run_id"], item["item_key"])
         return
     evidence = bundle.get("evidence") or [{"doc_type": (citation or {}).get("doc_type")}]
