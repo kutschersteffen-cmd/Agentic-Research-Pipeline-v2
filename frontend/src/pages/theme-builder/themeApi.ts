@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "./address";
@@ -32,9 +33,12 @@ const readRestAgain = (qc: QueryClient, seenBy: "state" | "run") =>
 export const useThemes = () =>
   useQuery({ queryKey: ["theme-builder", "themes"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes")) });
 
-/** The theme of the address, read again every few seconds while the server works on it. */
-export const useThemeState = (t: ThemeRef | null) =>
-  useQuery({
+/** The theme of the address. It is read again on every `page` and when the window is in front again, since another person may have
+ * gone on with it; and every few seconds while the server works on it. */
+export function useThemeState(t: ThemeRef | null, page: string) {
+  const qc = useQueryClient();
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ["theme-builder", "state"] }, { cancelRefetch: false }); }, [qc, page]);
+  return useQuery({
     queryKey: ["theme-builder", "state", t?.taxonomyId, t?.version],
     enabled: t !== null,
     queryFn: async ({ client, queryKey }) => {
@@ -42,9 +46,10 @@ export const useThemeState = (t: ThemeRef | null) =>
       if (inRun(client.getQueryData<ThemeState>(queryKey)) && !inRun(now)) void readRestAgain(client, "state");
       return now;
     },
-    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     refetchInterval: ({ state: { data } }) => (data?.build.state === "running" || inRun(data) ? POLL_MS : data?.status === "in_review" || data?.ratings.state === "in_review" ? WAIT_MS : false),
   });
+}
 
 export const useSchema = (t: ThemeRef) =>
   useQuery({

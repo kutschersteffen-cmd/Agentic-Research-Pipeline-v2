@@ -177,6 +177,19 @@ describe("the graph in Theme Lab", () => {
 });
 
 describe("the overview of a theme", () => {
+  it("shows what another person did meanwhile, on the next page and when the window is in front again", async () => {
+    const at = (state: "draft" | "in_review" | "approved") => finished({ next_step: "results", ratings: { rated: 1, state } });
+    answers[`GET ${T}`] = at("draft");
+    answers[`GET ${T}/ratings`] = [RATING];
+    open("#/rdLab/overview/t1/1");
+    expect((await stands())[4]).toBe("ResultsNot submitted yet");
+    answers[`GET ${T}`] = at("approved");
+    window.location.hash = "#/rdLab/results/t1/1";
+    expect(await button("Send to project Themes")).toBeTruthy();
+    answers[`GET ${T}`] = at("draft");
+    window.dispatchEvent(new Event("visibilitychange"));
+    expect(await button("Submit ratings")).toBeTruthy();
+  });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/overview");
     expect((await screen.findByRole("link", { name: "Go to Themes & Radar" })).getAttribute("href")).toBe("#/rdLab");
