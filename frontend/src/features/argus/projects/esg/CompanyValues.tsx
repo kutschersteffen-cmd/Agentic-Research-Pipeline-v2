@@ -43,7 +43,7 @@ export function CompanyValues({ project, matrix, companyId, backHref }: { projec
                   <td className="mono aprj-num">{year ?? "–"}</td>
                   <ValueCell cell={cell} on={values} />
                   <td className="aprj-num aprj-wide-only"><Value cell={prior} /></td>
-                  <td className="mono aprj-num aprj-wide-only">{changeOf(cell, prior)?.text ?? "–"}</td>
+                  <td className="mono aprj-num aprj-wide-only">{changeOf(matrix, cell, prior)?.text ?? "–"}</td>
                   <td className="aprj-num aprj-wide-only">{sector?.median != null ? <Value cell={{ value: sector.median, unit: sector.unit, status: "calculated" }} /> : "–"}</td>
                   <td className="aprj-wide-only"><Status cell={cell} /></td>
                 </tr>

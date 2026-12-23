@@ -264,3 +264,18 @@ def test_a_proposed_correction_is_approved_by_somebody_else():  # AC-20d
     assert {"title": "What changes", "lines": ["Unit: tCO2e"]} in _part(http, task)["sections"]
     assert _decide(http, task, "reject").json()["label"] == "Rejected"
     assert task not in _tasks(http) and _reopen(http, task).status_code == 409
+
+
+def test_a_proposed_correction_is_approved_in_the_inbox():  # AC-20d
+    body = {"action_kind": "propose_fact_correction", "target_entity_kind": "Fact", "target_entity_id": "f1", "company_id": "co_1",
+            "rationale": "Wrong unit", "payload": {"unit": "tCO2e"}, "evidence_ids": ["e1"], "skill_id": "s"}
+    action = _as("approver1").post("/api/semantic/actions/propose", json=body).json()["action_id"]
+    task = f"action:{action}"
+    assert _decide(_as("approver1"), task, "approve").status_code == 403  # nobody approves their own
+    http = _as("approver2")
+    out = _decide(http, task, "approve").json()
+    assert (out["label"], out["reopen"]) == ("Approved", False)
+    stored = http.get(f"/api/semantic/actions/{action}").json()
+    assert (stored["status"], stored["decided_by"], stored["execution_error"]) == ("EXECUTED", "approver2", None)
+    assert task not in _tasks(http)
+    assert http.get("/api/inbox/part", params={"task": task}).status_code == 404

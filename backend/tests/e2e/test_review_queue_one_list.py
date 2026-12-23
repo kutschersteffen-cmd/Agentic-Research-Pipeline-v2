@@ -7,6 +7,7 @@ import os
 from uuid import uuid4
 
 import pytest
+from playwright.sync_api import expect
 
 from arp.config import Settings
 from arp.db.runs import RunStore
@@ -93,9 +94,7 @@ def test_tape_reader_is_the_inbox_and_j_k_step_through_its_rows(page, three_kind
     assert page.locator("tr[aria-selected=true]").count() == 0  # nothing is chosen on open
     for _ in range(rows.count()):
         page.keyboard.press("j")
-        page.locator("tr[aria-selected=true]").wait_for()  # the row follows the address a moment later
-        assert page.locator("tr[aria-selected=true]").count() == 1
+        expect(page.locator("tr[aria-selected=true]")).to_have_count(1)  # waits: the router renders a new address a moment later
     page.keyboard.press("k")  # K steps back: still on a row
-    page.locator("tr[aria-selected=true]").wait_for()
-    assert page.locator("tr[aria-selected=true]").count() == 1
+    expect(page.locator("tr[aria-selected=true]")).to_have_count(1)
     assert page.console_errors == []

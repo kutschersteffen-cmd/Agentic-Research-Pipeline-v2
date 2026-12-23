@@ -5354,6 +5354,125 @@
     "title": "SetObjective",
     "type": "object"
    },
+   "DataChangeOut": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by_name": {
+      "title": "By Name",
+      "type": "string"
+     },
+     "can_undo": {
+      "title": "Can Undo",
+      "type": "boolean"
+     },
+     "change_id": {
+      "format": "uuid",
+      "title": "Change Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "undone_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Undone At"
+     },
+     "undone_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Undone By Name"
+     }
+    },
+    "required": [
+     "change_id",
+     "kind",
+     "title",
+     "by_name",
+     "at",
+     "undone_at",
+     "undone_by_name",
+     "can_undo"
+    ],
+    "title": "DataChangeOut",
+    "type": "object"
+   },
+   "MergeIn": {
+    "properties": {
+     "drop": {
+      "format": "uuid",
+      "title": "Drop",
+      "type": "string"
+     },
+     "keep": {
+      "format": "uuid",
+      "title": "Keep",
+      "type": "string"
+     }
+    },
+    "required": [
+     "keep",
+     "drop"
+    ],
+    "title": "MergeIn",
+    "type": "object"
+   },
+   "MergeMove": {
+    "properties": {
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     }
+    },
+    "required": [
+     "what",
+     "rows"
+    ],
+    "title": "MergeMove",
+    "type": "object"
+   },
+   "MergePreview": {
+    "properties": {
+     "moves": {
+      "items": {
+       "$ref": "#/components/schemas/MergeMove"
+      },
+      "title": "Moves",
+      "type": "array"
+     }
+    },
+    "required": [
+     "moves"
+    ],
+    "title": "MergePreview",
+    "type": "object"
+   },
    "IndicatorSchemaDraft": {
     "properties": {
      "indicator_keys": {
@@ -29198,6 +29317,11 @@
       "title": "Field Id",
       "type": "string"
      },
+     "hidden_scale": {
+      "description": "The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.",
+      "title": "Hidden Scale",
+      "type": "boolean"
+     },
      "item_key": {
       "title": "Item Key",
       "type": "string"
@@ -29273,6 +29397,7 @@
      "status",
      "run_id",
      "item_key",
+     "hidden_scale",
      "schema_version"
     ],
     "title": "MatrixCell",
@@ -29391,6 +29516,14 @@
       "title": "Fields",
       "type": "array"
      },
+     "units": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/UnitBase"
+      },
+      "description": "A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.",
+      "title": "Units",
+      "type": "object"
+     },
      "years": {
       "description": "The years that hold a value, newest first: the asked number back from `default_year`, and every later one.",
       "items": {
@@ -29405,6 +29538,7 @@
      "default_year",
      "companies",
      "fields",
+     "units",
      "cells"
     ],
     "title": "ProjectMatrix",
@@ -29632,6 +29766,24 @@
      "name"
     ],
     "title": "SectorRef",
+    "type": "object"
+   },
+   "UnitBase": {
+    "properties": {
+     "base": {
+      "title": "Base",
+      "type": "string"
+     },
+     "factor": {
+      "title": "Factor",
+      "type": "number"
+     }
+    },
+    "required": [
+     "base",
+     "factor"
+    ],
+    "title": "UnitBase",
     "type": "object"
    },
    "CalibrationStatus": {
@@ -75608,6 +75760,229 @@
     "summary": "Get Company List",
     "tags": [
      "companies"
+    ]
+   }
+  },
+  "/api/data-hub/changes": {
+   "get": {
+    "description": "The recorded changes, newest first; `before` is the `at` of the last one shown.",
+    "operationId": "list_changes_api_data_hub_changes_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 200,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "before",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date-time",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Before"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/DataChangeOut"
+         },
+         "title": "Response List Changes Api Data Hub Changes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Changes",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/changes/{change_id}/undo": {
+   "post": {
+    "description": "Puts back every row the change wrote, or none and says which later changes are in the way.",
+    "operationId": "undo_change_api_data_hub_changes__change_id__undo_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "change_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Change Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Undo Change",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/companies/merge": {
+   "post": {
+    "description": "Moves everything of `drop` to `keep`. Can be undone.",
+    "operationId": "merge_companies_api_data_hub_companies_merge_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MergeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DataChangeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Merge Companies",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/companies/merge-preview": {
+   "get": {
+    "description": "What a merge would move. Changes nothing.",
+    "operationId": "preview_merge_api_data_hub_companies_merge_preview_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "keep",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Keep",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "drop",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Drop",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MergePreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Merge",
+    "tags": [
+     "data-hub"
     ]
    }
   },

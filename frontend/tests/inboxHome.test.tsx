@@ -386,6 +386,22 @@ describe("deciding a task part by part", () => {
     expect(select.value).toBe("4");
   });
 
+  it("shows a field by its name, not by the code it is stored under", async () => {
+    const V = "values:R1";
+    const parts = ["k", "l"].map((key) => ({ key, cells: ["Acme", "A_fossil fuels_50, 2025", "net_zero"], status: "open", label: null }));
+    const done = (key: string, of: string, title: string) => ({ task: of, key, title, workspace: "Argus View", label: "Approved", reason: "", at: NOW.toISOString(), reopen: true, note: null });
+    server.you = [task(V)];
+    server.fail["/api/inbox/task"] = () => json({ id: V, title: "Indicators", workspace: "Argus View", unit: ["value", "values"], href: "#/argus/review/R1", columns: ["Company", "Field", "Value"], parts });
+    server.part = { title: "A_incentives_26" };
+    server.done = [done("k", V, "Acme, A_ambition_3, 2025"), done("r", "items:quarantined_document:R1", "acme_annual_report.pdf")];
+    inbox(`?task=${encodeURIComponent(V)}`);
+    expect(await panel().findByRole("heading", { name: "Pay linked to interim targets" })).toBeTruthy();
+    await press("Show as a list");
+    expect([...rows()[0].children].slice(0, 3).map((c) => c.textContent)).toEqual(["Acme", "No new fossil fuel supply, 2025", "net_zero"]);
+    fireEvent.click(screen.getByRole("tab", { name: /^Done/ }));
+    await waitFor(() => expect(rows().map((r) => r.children[0].textContent)).toEqual(["Acme, Net zero target, 2025", "acme_annual_report.pdf"])); // a file keeps its name
+  });
+
   it("keeps what was typed when the server refuses, and asks for the sentence it misses", async () => {
     server.fail["/api/inbox/decisions"] = () => json({ detail: "Paste the sentence from the report" }, 422);
     await openHeat();

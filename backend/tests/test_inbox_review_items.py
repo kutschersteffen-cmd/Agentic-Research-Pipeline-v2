@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from arp.db.runs import RunStore
 from arp.extraction.run_outputs import _fields
 from arp.review.analytics import monthly_totals
 from arp.schemas.common import RunManifest
@@ -72,6 +73,18 @@ def test_a_value_is_one_task_with_its_part(env):  # noqa: F811
     part = _part(ALICE)
     assert [b["verb"] for b in part["buttons"]] == ["approve", "change", "reject"]
     assert _facts(part)["Company"] == "Acme"
+
+
+def test_a_value_is_read_without_the_rest_of_its_run(env, monkeypatch):  # noqa: F811
+    def whole_run(*_):
+        raise AssertionError("one value reads its whole run")
+
+    env[0].append_result("ext1", {**env[0].read_results("ext1")[0], "_key": "C1"})  # as a run stores it: under its company
+    expected = _part(ALICE)
+    for read in ("read_results", "read_review_queue", "read_restatements"):
+        monkeypatch.setattr(RunStore, read, whole_run)
+    assert _part(ALICE) == expected
+    assert _facts(expected)["Company"] == "Acme" and expected["quotes"]
 
 
 def test_approve_then_open_again(env):  # noqa: F811
