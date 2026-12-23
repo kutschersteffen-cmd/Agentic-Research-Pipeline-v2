@@ -29,6 +29,7 @@ function Section({ id, title, what, error, children }: { id: string; title: stri
 function CompaniesPart({ draft, disabled }: { draft: SetupDraft; disabled: boolean }) {
   const { project, now, edit } = draft;
   const lists = useQuery(companyListsQuery);
+  const waits = (s: ProjectSource) => project.project_id === "themes" && s.kind === "theme" && !project.setup.themes_taken.includes(s.id ?? "");
   const count = (s: ProjectSource) => (s.kind === "list" ? lists.data?.find((l) => l.id === s.id)?.companies : s.company_ids.length);
   return (
     <>
@@ -41,7 +42,7 @@ function CompaniesPart({ draft, disabled }: { draft: SetupDraft; disabled: boole
               <tbody>
                 {shown.map((s) => (
                   <tr key={sourceKey(s)}>
-                    <td>{s.label} <small className="muted">{{ list: "Portfolio or index", theme: "Theme", companies: "Single companies" }[s.kind]}</small></td>
+                    <td>{s.label} <small className="muted">{{ list: "Portfolio or index", theme: "Theme", companies: "Single companies" }[s.kind]}</small>{waits(s) && <> <small className="aprj-need">New, not taken yet</small></>}</td>
                     <td className="mono">{count(s) ?? ""}</td>
                     <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${s.label}`} onClick={() => edit({ sources: now.sources.filter((x) => x !== s) })}>Remove</button>}</td>
                   </tr>

@@ -17,6 +17,9 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
+import arp.domains.stewardiq.vote_context as vote_context
+import arp.domains.stewardiq.vote_season as vote_season
+import arp.domains.stewardiq.vote_workflow as wf
 from arp.db.models import Company
 from arp.db.postgres_models import (
     StwCompanyModel,
@@ -30,8 +33,6 @@ from arp.db.postgres_models import (
     VoteRecommendationEventModel,
     VoteRecommendationModel,
 )
-from arp.domains.stewardiq import vote_context, vote_season
-from arp.domains.stewardiq import vote_workflow as wf
 from arp.grounding import is_grounded
 from arp.schemas.common import new_id
 from arp.stewardship import voting, voting_rules

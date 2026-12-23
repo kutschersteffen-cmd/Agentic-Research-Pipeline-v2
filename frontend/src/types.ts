@@ -50,8 +50,12 @@ export type Project = Served<S["Project"]>; // an Argus project (spec argus-proj
 export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
 /** Where companies of a project come from: a portfolio or index, a theme of Theme Lab, or single companies. */
-export type ProjectSource = Project["setup"]["sources"][number];
+type StoredSource = Project["setup"]["sources"][number];
+/** The API leaves out what only a theme of Theme Lab has: the schema it brought and when it was sent. */
+export type ProjectSource = Omit<StoredSource, "schema_ref" | "sent_at"> & Partial<Pick<StoredSource, "schema_ref" | "sent_at">>;
 export type ProjectSetupPatch = S["SetupPatch"];
+export type Bond = Served<S["Bond"]>;
+export type HeldBond = Served<S["HeldBond"]>;
 export type SetupPreview = Served<S["SetupPreview"]>;
 export type ResolvedCompanies = Served<S["ResolvedCompanies"]>;
 export type RunPlan = Served<S["RunPlan"]>;
@@ -59,6 +63,7 @@ export type RunStart = S["RunStart"];
 export type RunCompanyResult = Served<S["RunCompanyResult"]>;
 export type SchemaComparison = Served<S["SchemaComparison"]>;
 export type ProjectMatrix = Served<S["ProjectMatrix"]>;
+export type ProjectTheme = Served<S["ThemeView"]>;
 export type DatasetInfo = Served<S["DatasetInfo"]>;
 export type CalibrationStatus = Served<S["CalibrationStatus"]>;
 export type DecisionCounts = Served<S["DecisionCounts"]>;

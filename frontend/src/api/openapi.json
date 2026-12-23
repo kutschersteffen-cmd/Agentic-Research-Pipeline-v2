@@ -14,6 +14,22 @@
     "title": "AcceptResponse",
     "type": "object"
    },
+   "AcceptedYear": {
+    "additionalProperties": false,
+    "properties": {
+     "fiscal_year": {
+      "maximum": 2100.0,
+      "minimum": 1990.0,
+      "title": "Fiscal Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "fiscal_year"
+    ],
+    "title": "AcceptedYear",
+    "type": "object"
+   },
    "AccessPattern": {
     "description": "How a source can actually be retrieved. Only the six values that appear\nin source_registry.json -- deliberately not aspirational.",
     "enum": [
@@ -7152,6 +7168,197 @@
     "title": "BomSource",
     "type": "object"
    },
+   "Bond": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Registry id of the issuer; null when the register does not know it.",
+      "title": "Company Id"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Calendar year of the issuer's latest fiscal year end; null without a known one.",
+      "title": "Fiscal Year"
+     },
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Market value in the newest holdings; null when a portfolio states none.",
+      "title": "Held Eur"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "last_report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/BondPortfolio"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "report_due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Due"
+     },
+     "report_in": {
+      "description": "A report published after the latest fiscal year end is in ARP.",
+      "title": "Report In",
+      "type": "boolean"
+     },
+     "report_overdue": {
+      "title": "Report Overdue",
+      "type": "boolean"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "name",
+     "isin",
+     "currency",
+     "company_id",
+     "issuer",
+     "held_eur",
+     "portfolios",
+     "last_report",
+     "fiscal_year",
+     "report_due",
+     "report_in",
+     "report_overdue"
+    ],
+    "title": "Bond",
+    "type": "object"
+   },
+   "BondPortfolio": {
+    "properties": {
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held Eur"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "held_eur"
+    ],
+    "title": "BondPortfolio",
+    "type": "object"
+   },
+   "Bonds": {
+    "properties": {
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/Bond"
+      },
+      "title": "Bonds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bonds"
+    ],
+    "title": "Bonds",
+    "type": "object"
+   },
+   "BondsOnOffer": {
+    "properties": {
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/HeldBond"
+      },
+      "title": "Bonds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bonds"
+    ],
+    "title": "BondsOnOffer",
+    "type": "object"
+   },
    "BoxDecisionIn": {
     "additionalProperties": false,
     "properties": {
@@ -9015,9 +9222,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -16004,6 +16211,44 @@
     "title": "DeskUploadSaveIn",
     "type": "object"
    },
+   "DeviationReason": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "by",
+     "at"
+    ],
+    "title": "DeviationReason",
+    "type": "object"
+   },
+   "DeviationReasonIn": {
+    "properties": {
+     "reason": {
+      "maxLength": 5000,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "DeviationReasonIn",
+    "type": "object"
+   },
    "Disagreement": {
     "properties": {
      "class": {
@@ -16848,9 +17093,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -19632,9 +19877,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -19722,9 +19967,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -25932,6 +26177,87 @@
     "title": "HandoffResponse",
     "type": "object"
    },
+   "HeldBond": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Registry id of the issuer; null when the register does not know it.",
+      "title": "Company Id"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Market value in the newest holdings; null when a portfolio states none.",
+      "title": "Held Eur"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/BondPortfolio"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "name",
+     "isin",
+     "currency",
+     "company_id",
+     "issuer",
+     "held_eur",
+     "portfolios"
+    ],
+    "title": "HeldBond",
+    "type": "object"
+   },
    "HeldCompany": {
     "properties": {
      "country": {
@@ -28333,6 +28659,32 @@
     "title": "LastPolicyNumbers",
     "type": "object"
    },
+   "LastReport": {
+    "properties": {
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "published_at"
+    ],
+    "title": "LastReport",
+    "type": "object"
+   },
    "LatestNote": {
     "properties": {
      "at": {
@@ -30420,6 +30772,61 @@
     "title": "MeetingFact",
     "type": "object"
    },
+   "MeetingFiling": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "form",
+     "filed_at",
+     "source_url"
+    ],
+    "title": "MeetingFiling",
+    "type": "object"
+   },
    "MeetingItem": {
     "properties": {
      "description": {
@@ -30503,6 +30910,96 @@
      "filed_votes"
     ],
     "title": "MeetingItem",
+    "type": "object"
+   },
+   "MeetingLine": {
+    "properties": {
+     "differs": {
+      "title": "Differs",
+      "type": "boolean"
+     },
+     "direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direction"
+     },
+     "item": {
+      "$ref": "#/components/schemas/MeetingItem"
+     },
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/MissingFact"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "open": {
+      "title": "Open",
+      "type": "boolean"
+     },
+     "providers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "object"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeviationReason"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason_missing": {
+      "title": "Reason Missing",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "item",
+     "direction",
+     "open",
+     "providers",
+     "differs",
+     "reason_missing",
+     "reason",
+     "missing"
+    ],
+    "title": "MeetingLine",
+    "type": "object"
+   },
+   "MeetingRelease": {
+    "properties": {
+     "released_at": {
+      "format": "date-time",
+      "title": "Released At",
+      "type": "string"
+     },
+     "released_by": {
+      "title": "Released By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "released_at",
+     "released_by"
+    ],
+    "title": "MeetingRelease",
     "type": "object"
    },
    "MeetingRow": {
@@ -30648,6 +31145,64 @@
      "abstain_items"
     ],
     "title": "MeetingRow",
+    "type": "object"
+   },
+   "MeetingSteps": {
+    "properties": {
+     "compared": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Compared",
+      "type": "string"
+     },
+     "facts": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Facts",
+      "type": "string"
+     },
+     "filing": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Filing",
+      "type": "string"
+     },
+     "recommendation": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Recommendation",
+      "type": "string"
+     },
+     "released": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Released",
+      "type": "string"
+     }
+    },
+    "required": [
+     "filing",
+     "facts",
+     "recommendation",
+     "compared",
+     "released"
+    ],
+    "title": "MeetingSteps",
     "type": "object"
    },
    "MeetingSummaryRequest": {
@@ -30972,6 +31527,31 @@
      "target"
     ],
     "title": "MetricRelation",
+    "type": "object"
+   },
+   "MissingFact": {
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_key",
+     "director_name"
+    ],
+    "title": "MissingFact",
     "type": "object"
    },
    "ModelRole": {
@@ -37920,6 +38500,290 @@
     "title": "ProjectMatrix",
     "type": "object"
    },
+   "ProjectMeeting": {
+    "properties": {
+     "abstain": {
+      "title": "Abstain",
+      "type": "integer"
+     },
+     "against": {
+      "description": "Withhold included.",
+      "title": "Against",
+      "type": "integer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
+     "differs": {
+      "title": "Differs",
+      "type": "integer"
+     },
+     "facts_missing": {
+      "description": "Facts the rules lack for the open items; 0 until the filing is read.",
+      "title": "Facts Missing",
+      "type": "integer"
+     },
+     "for": {
+      "title": "For",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "not_evaluated": {
+      "description": "Items the active version of the guidelines was not applied to.",
+      "title": "Not Evaluated",
+      "type": "integer"
+     },
+     "open": {
+      "description": "Items without a direction.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "provider_received": {
+      "title": "Provider Received",
+      "type": "boolean"
+     },
+     "reasons_missing": {
+      "title": "Reasons Missing",
+      "type": "integer"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "steps": {
+      "$ref": "#/components/schemas/MeetingSteps"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company",
+     "meeting_date",
+     "cutoff_at",
+     "items",
+     "for",
+     "against",
+     "abstain",
+     "open",
+     "facts_missing",
+     "not_evaluated",
+     "differs",
+     "reasons_missing",
+     "provider_received",
+     "steps",
+     "released_at"
+    ],
+    "title": "ProjectMeeting",
+    "type": "object"
+   },
+   "ProjectMeetingPage": {
+    "properties": {
+     "abstain": {
+      "title": "Abstain",
+      "type": "integer"
+     },
+     "against": {
+      "description": "Withhold included.",
+      "title": "Against",
+      "type": "integer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
+     "differs": {
+      "title": "Differs",
+      "type": "integer"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeetingFiling"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "facts_missing": {
+      "description": "Facts the rules lack for the open items; 0 until the filing is read.",
+      "title": "Facts Missing",
+      "type": "integer"
+     },
+     "for": {
+      "title": "For",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "not_evaluated": {
+      "description": "Items the active version of the guidelines was not applied to.",
+      "title": "Not Evaluated",
+      "type": "integer"
+     },
+     "open": {
+      "description": "Items without a direction.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "provider_received": {
+      "title": "Provider Received",
+      "type": "boolean"
+     },
+     "reasons_missing": {
+      "title": "Reasons Missing",
+      "type": "integer"
+     },
+     "release": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeetingRelease"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "steps": {
+      "$ref": "#/components/schemas/MeetingSteps"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company",
+     "meeting_date",
+     "cutoff_at",
+     "items",
+     "for",
+     "against",
+     "abstain",
+     "open",
+     "facts_missing",
+     "not_evaluated",
+     "differs",
+     "reasons_missing",
+     "provider_received",
+     "steps",
+     "released_at",
+     "release",
+     "document",
+     "facts",
+     "lines"
+    ],
+    "title": "ProjectMeetingPage",
+    "type": "object"
+   },
+   "ProjectMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/ProjectMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "ProjectMeetings",
+    "type": "object"
+   },
    "ProjectParams": {
     "description": "The Argus project a run belongs to (spec argus-projects), as the project was when the run started.",
     "properties": {
@@ -38467,6 +39331,22 @@
      "rev"
     ],
     "title": "ProjectSummary",
+    "type": "object"
+   },
+   "ProjectThemes": {
+    "properties": {
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeView"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "themes"
+    ],
+    "title": "ProjectThemes",
     "type": "object"
    },
    "PromoteRequest": {
@@ -49410,6 +50290,49 @@
     "title": "SetupPreview",
     "type": "object"
    },
+   "ShareField": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The add-on whose schema has the field; null for the main schema.",
+      "title": "Addon Id"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "field_id",
+     "name",
+     "unit",
+     "addon_id"
+    ],
+    "title": "ShareField",
+    "type": "object"
+   },
    "ShareOut": {
     "properties": {
      "fact_ids": {
@@ -52870,6 +53793,58 @@
     "title": "ThemeCompanies",
     "type": "object"
    },
+   "ThemeCompany": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "has_report": {
+      "title": "Has Report",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "open": {
+      "description": "Values of the theme's schema that wait for a person.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "rated_at": {
+      "title": "Rated At",
+      "type": "string"
+     },
+     "rating": {
+      "title": "Rating",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The passage behind the rating: quote, title, page, url.",
+      "title": "Source"
+     }
+    },
+    "required": [
+     "company_id",
+     "rating",
+     "rated_at",
+     "name",
+     "has_report",
+     "open"
+    ],
+    "title": "ThemeCompany",
+    "type": "object"
+   },
    "ThemeCompanyExposure": {
     "properties": {
      "company_id": {
@@ -54045,6 +55020,100 @@
      "history"
     ],
     "title": "ThemeTrendOut",
+    "type": "object"
+   },
+   "ThemeView": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The add-on that holds the theme's schema; null for the main schema.",
+      "title": "Addon Id"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "last_run_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Run At"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "revenue_share": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ShareField"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null without a chosen field, and when the field belongs to another theme's schema."
+     },
+     "schema_fields": {
+      "description": "The field names of the theme's schema.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Schema Fields",
+      "type": "array"
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     },
+     "taken": {
+      "title": "Taken",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "version",
+     "taken",
+     "sent_at",
+     "addon_id",
+     "schema_fields",
+     "revenue_share",
+     "last_run_at",
+     "companies"
+    ],
+    "title": "ThemeView",
     "type": "object"
    },
    "ThemeWorkspace": {
@@ -62478,6 +63547,29 @@
       },
       "title": "Ratings",
       "type": "array"
+     },
+     "schema_ref": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SchemaRef"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`theme` only: the theme's schema; the project copies it when it takes the theme."
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`theme` only: when Theme Lab sent it.",
+      "title": "Sent At"
      }
     },
     "required": [
@@ -65217,6 +66309,289 @@
     ]
    }
   },
+  "/api/argus/projects/proxy-usa/corrections": {
+   "get": {
+    "description": "The proxy team's corrections at the meetings of the project's companies.",
+    "operationId": "get_project_corrections_api_argus_projects_proxy_usa_corrections_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteCorrections"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Project Corrections",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings": {
+   "get": {
+    "description": "The meetings from today to `until` (default: 90 days ahead), or with `past` those of the last 365 days.",
+    "operationId": "list_project_meetings_api_argus_projects_proxy_usa_meetings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "until",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Until"
+      }
+     },
+     {
+      "in": "query",
+      "name": "past",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Past",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Project Meetings",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}": {
+   "get": {
+    "operationId": "get_project_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectMeetingPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Project Meeting",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}/facts": {
+   "post": {
+    "description": "A missing fact with its passage in the filing; the meeting is evaluated again.",
+    "operationId": "post_meeting_fact_api_argus_projects_proxy_usa_meetings__meeting_id__facts_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Fact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Meeting Fact",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}/reasons/{item_id}": {
+   "put": {
+    "description": "Why ARP differs from the voting provider on an item.",
+    "operationId": "put_deviation_reason_api_argus_projects_proxy_usa_meetings__meeting_id__reasons__item_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviationReasonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviationReason"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Deviation Reason",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}/release": {
+   "post": {
+    "description": "Freeze the meeting's recommendations for Proxy Desk.",
+    "operationId": "release_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FreezeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Meeting",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
   "/api/argus/projects/{project_id}": {
    "get": {
     "operationId": "get_project_api_argus_projects__project_id__get",
@@ -65469,6 +66844,154 @@
      }
     },
     "summary": "Save Addon Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/bonds": {
+   "get": {
+    "description": "The bonds the project follows, what is held of them, and whether their issuer's report is overdue.",
+    "operationId": "get_bonds_api_argus_projects__project_id__bonds_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Bonds"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Bonds",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/bonds/on-offer": {
+   "get": {
+    "description": "Every corporate and government bond a portfolio holds now, to pick from.",
+    "operationId": "get_bonds_on_offer_api_argus_projects__project_id__bonds_on_offer_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BondsOnOffer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Bonds On Offer",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/bonds/{security_id}/accepted": {
+   "put": {
+    "description": "Accepts that no report comes for this fiscal year; the bond is not overdue for it.",
+    "operationId": "accept_missing_report_api_argus_projects__project_id__bonds__security_id__accepted_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "security_id",
+      "required": true,
+      "schema": {
+       "title": "Security Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptedYear"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Accept Missing Report",
     "tags": [
      "argus"
     ]
@@ -66838,6 +68361,153 @@
      }
     },
     "summary": "Resolve Company File",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/themes": {
+   "get": {
+    "description": "The themes Theme Lab sent to the project, taken or not, with their companies as they were rated.",
+    "operationId": "list_themes_api_argus_projects__project_id__themes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectThemes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Themes",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/themes/{theme_id}/drop": {
+   "post": {
+    "description": "Removes a theme that waits; the version taken before stays.",
+    "operationId": "drop_theme_api_argus_projects__project_id__themes__theme_id__drop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "theme_id",
+      "required": true,
+      "schema": {
+       "title": "Theme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Drop Theme",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/themes/{theme_id}/take": {
+   "post": {
+    "description": "The theme's companies and schema join the project; every other version of the theme leaves.",
+    "operationId": "take_theme_api_argus_projects__project_id__themes__theme_id__take_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "theme_id",
+      "required": true,
+      "schema": {
+       "title": "Theme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take Theme",
     "tags": [
      "argus"
     ]
@@ -95324,7 +96994,7 @@
   },
   "/api/theme-builder/themes/{taxonomy_id}/{version}/send": {
    "post": {
-    "description": "Adds the companies of the approved list and the theme's schema to the Argus project Themes.",
+    "description": "Hands the companies of the approved list and the theme's schema to the Argus project Themes, where a person takes the theme.",
     "operationId": "send_to_project_api_theme_builder_themes__taxonomy_id___version__send_post",
     "parameters": [
      {

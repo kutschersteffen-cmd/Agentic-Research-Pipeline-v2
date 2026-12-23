@@ -48,6 +48,8 @@ LISTED = {
     ("POST /api/themes/runs", "table_ref"): "not a server path: Citation.table_ref",
     ("PUT /api/authority-taxonomy/runs/{run_id}/draft", "table_ref"): "not a server path: Citation.table_ref",
     ("PATCH /api/argus/schedules/{schedule_id}", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("POST /api/argus/projects/{project_id}/setup/preview", "schema_ref"): "not a server path: a schema id and version in the register",
+    ("PUT /api/argus/projects/{project_id}/setup", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/argus/schedules", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/extraction/batches", "schema_ref"): "not a server path: a schema id and version in the register",
     ("POST /api/extraction/runs", "schema_ref"): "not a server path: a schema id and version in the register",
