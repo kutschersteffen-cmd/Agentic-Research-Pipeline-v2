@@ -8,10 +8,12 @@ export type Page = S["CompanyStewardship"];
 export type Engagement = S["StewardshipEngagement"];
 export type Contact = S["StewardshipContact"];
 
-const KIND_WORDS: Record<Contact["kind"], string> = {
+export const KIND_WORDS: Record<Contact["kind"], string> = {
   call: "Call", meeting: "Meeting", letter: "Letter", email: "E-mail", shareholder_meeting: "Shareholder meeting", other: "Other contact",
 };
 export const kindText = (c: Contact): string => KIND_WORDS[c.kind];
+/** What we sent or read out, by the kind of contact that has such a text. */
+export const SENT_TEXT: Partial<Record<Contact["kind"], string>> = { letter: "Text of the letter", email: "Text of the e-mail", shareholder_meeting: "Our statement" };
 
 /** We spoke with the company: a filled mark; anything written is a ring. */
 export const isTalk = (c: Contact): boolean => ["call", "meeting", "shareholder_meeting"].includes(c.kind);
@@ -56,18 +58,24 @@ export function byNewestContact({ engagements, contacts }: Page): Engagement[] {
   return [...engagements].sort((a, b) => newest(b).localeCompare(newest(a)));
 }
 
+/** A theme without an active objective; `engagementId` when an engagement works on it already. */
+export type ThemeWithoutObjective = { theme: string; engagementId?: string };
+
 /** The themes we have no active objective for: open engagements first, then programmes no engagement works on. */
-export const withoutObjective = ({ engagements, programmes }: Page): string[] => [...new Set([
-  ...engagements.filter((e) => e.open && e.objectives.length === 0).map((e) => e.theme),
-  ...programmes.filter((p) => !p.covered).map((p) => p.label),
-])];
+export function withoutObjective({ engagements, programmes }: Page): ThemeWithoutObjective[] {
+  const lines: ThemeWithoutObjective[] = [
+    ...engagements.filter((e) => e.open && e.objectives.length === 0).map((e) => ({ theme: e.theme, engagementId: e.engagement_id })),
+    ...programmes.filter((p) => !p.covered).map((p) => ({ theme: p.label })),
+  ];
+  return lines.filter((line, i) => lines.findIndex((other) => other.theme === line.theme) === i);
+}
 
 // No ochre or orange: amber says that a person must act.
 const THEME_COLORS = ["#2A6FBB", "#1F8A70", "#8B5FBF", "#D1495B", "#C2588F", "#6B8E23"];
 const OTHER_COLOR = "#7D8CA0";
 /** The colour of each theme, by its place on the page; from the seventh on they share the grey. */
 export function themeColors(page: Page): (theme: string) => string {
-  const themes = [...new Set([...byNewestContact(page).map((e) => e.theme), ...withoutObjective(page)])];
+  const themes = [...new Set([...byNewestContact(page).map((e) => e.theme), ...withoutObjective(page).map((line) => line.theme)])];
   return (theme) => THEME_COLORS[themes.indexOf(theme)] ?? OTHER_COLOR;
 }
 
