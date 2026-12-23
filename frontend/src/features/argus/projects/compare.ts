@@ -56,18 +56,30 @@ export function yearShown(matrix: ProjectMatrix, years: number[], asked: number 
 
 export interface Difference { by: number; text: string }
 
+/** A unit's base and the factor to it: "€ million" and "EUR million" are both a million EUR. A unit the server does not know equals only itself. */
+const baseOf = (matrix: ProjectMatrix, unit: string | null) => (unit === null ? undefined : matrix.units[unit]) ?? { base: unit, factor: 1 };
+
+/** The cell's number in `unit`; null when it has none or its unit does not compare with `unit` (another currency) or leaves out a scale the report states. */
+function numberIn(matrix: ProjectMatrix, cell: Cell | undefined, unit: string | null): number | null {
+  if (typeof cell?.value !== "number" || cell.hidden_scale) return null;
+  if (cell.unit === unit) return cell.value;
+  const own = baseOf(matrix, cell.unit), wanted = baseOf(matrix, unit);
+  return own.base === wanted.base ? (cell.value * own.factor) / wanted.factor : null;
+}
+
 /** `value` against `base`: percent, or points when both are percentages; null when the base is not above 0. */
-function difference(value: number, base: number, unit: string | null): Difference | null {
+function difference(value: number, base: number, points: boolean): Difference | null {
   if (base <= 0) return null;
-  const points = unit === "%";
   const by = Number((points ? value - base : (value / base - 1) * 100).toFixed(1));
   const sign = by > 0 ? "+" : by < 0 ? "−" : "";
   return { by, text: `${sign}${Math.abs(by).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${points ? "points" : "%"}` };
 }
 
-/** The change from the prior year: both years settled and in the same unit, else null. */
-export function changeOf(now: Cell | undefined, prior: Cell | undefined): Difference | null {
-  return counts(now) && counts(prior) && now.unit === prior.unit ? difference(now.value, prior.value, now.unit) : null;
+/** The change from the prior year: both years settled and in units that compare, else null. */
+export function changeOf(matrix: ProjectMatrix, now: Cell | undefined, prior: Cell | undefined): Difference | null {
+  if (!counts(now) || !counts(prior)) return null;
+  const value = numberIn(matrix, now, now.unit), before = numberIn(matrix, prior, now.unit);
+  return value === null || before === null ? null : difference(value, before, baseOf(matrix, now.unit).base === "%");
 }
 
 export function median(values: number[]): number {
@@ -76,30 +88,40 @@ export function median(values: number[]): number {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-export interface SectorRow { company: Company; cell: Cell | undefined; counted: boolean; against: Difference | null }
-export interface SectorGroup { sector: string; counted: number; unit: string | null; median: number | null; rows: SectorRow[] }
+/** `number` is the value in the group's unit, also while it is still open. */
+export interface SectorRow { company: Company; cell: Cell | undefined; number: number | null; counted: boolean; against: Difference | null }
+export interface SectorGroup { sector: string; counted: number; unit: string | null; percent: boolean; median: number | null; rows: SectorRow[] }
 
-/** The unit a sector compares in: the field's own; for a field without one, the unit most of the settled values have. */
-function unitOf(field: Field, cells: NumberCell[]): string | null {
-  if (field.unit) return field.unit;
+function mostUsed(units: (string | null)[]): string | null {
   const uses = new Map<string | null, number>();
-  for (const c of cells) uses.set(c.unit, (uses.get(c.unit) ?? 0) + 1);
+  for (const u of units) uses.set(u, (uses.get(u) ?? 0) + 1);
   return [...uses].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/** The unit a sector compares in: of the values that compare with the field's unit (without one: with most others), the unit
+ * of the middle one, so the median never reads "0 EUR bn". */
+function unitOf(matrix: ProjectMatrix, field: Field, cells: NumberCell[]): string | null {
+  const base = field.unit ? baseOf(matrix, field.unit).base : mostUsed(cells.map((c) => baseOf(matrix, c.unit).base));
+  const amount = (c: NumberCell) => c.value * baseOf(matrix, c.unit).factor;
+  const comparable = cells.filter((c) => baseOf(matrix, c.unit).base === base).sort((a, b) => amount(a) - amount(b));
+  return comparable.length ? comparable[comparable.length >> 1].unit : field.unit;
 }
 
 function sectorGroup(matrix: ProjectMatrix, sector: string | null, companies: Company[], field: Field, year: number): SectorGroup {
   const at = cellLookup(matrix);
   const cells = companies.map((c) => at(c.company_id, field.field_id, year));
   const settled = cells.filter(counts);
-  const unit = unitOf(field, settled);
-  const values = settled.filter((c) => c.unit === unit).map((c) => c.value);
+  const unit = unitOf(matrix, field, settled.filter((c) => !c.hidden_scale));
+  const values = settled.flatMap((c) => numberIn(matrix, c, unit) ?? []);
   const mid = values.length >= MEDIAN_NEEDS ? median(values) : null;
+  const percent = baseOf(matrix, unit).base === "%";
   const rows = companies.map((company, i): SectorRow => {
     const cell = cells[i];
-    const counted = counts(cell) && cell.unit === unit;
-    return { company, cell, counted, against: counted && mid !== null ? difference(cell.value, mid, unit) : null };
+    const number = numberIn(matrix, cell, unit);
+    const counted = number !== null && counts(cell);
+    return { company, cell, number, counted, against: counted && mid !== null ? difference(number, mid, percent) : null };
   });
-  return { sector: sector || "No sector", counted: values.length, unit, median: mid, rows };
+  return { sector: sector || "No sector", counted: values.length, unit, percent, median: mid, rows };
 }
 
 /** One indicator in one year, by sector: the companies' values and the median of those that count. `No sector` comes last. */

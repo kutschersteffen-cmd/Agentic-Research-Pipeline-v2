@@ -4041,6 +4041,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/case-studies/{engagement_id}/naming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Naming */
+        put: operations["set_naming_api_engagement_desk_case_studies__engagement_id__naming_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/case-studies/{engagement_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description The oldest first.
+         */
+        get: operations["list_versions_api_engagement_desk_case_studies__engagement_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/case-studies/{engagement_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Version */
+        get: operations["get_version_api_engagement_desk_case_studies__engagement_id__versions__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/dashboards": {
         parameters: {
             query?: never;
@@ -16957,6 +17011,78 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CaseStudyContent */
+        CaseStudyContent: {
+            /** Figure */
+            figure: {
+                [key: string]: unknown;
+            } | null;
+            /** Goal */
+            goal: string;
+            header: components["schemas"]["Header"];
+            /** Next Step */
+            next_step: string;
+            /** Reason */
+            reason: string;
+            /** Result */
+            result: string;
+            /** Timeline */
+            timeline: components["schemas"]["Entry"][];
+            /** Timeline More */
+            timeline_more: string | null;
+        };
+        /** CaseStudyVersion */
+        CaseStudyVersion: {
+            /** At */
+            at: string;
+            /** Cause */
+            cause: string;
+            /** Version */
+            version: number;
+        };
+        /** Entry */
+        Entry: {
+            /** Date */
+            date: string;
+            /** Detail */
+            detail?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** Header */
+        Header: {
+            /** Company */
+            company: string;
+            /** Period */
+            period: string;
+            /** Pillars */
+            pillars: string[];
+            /** Sector */
+            sector: string | null;
+            /** Status */
+            status: string;
+            /** Theme */
+            theme: string;
+        };
+        /** Naming */
+        Naming: {
+            /**
+             * Naming
+             * @enum {string}
+             */
+            naming: "named" | "anonymous";
+        };
+        /** StoredCaseStudy */
+        StoredCaseStudy: {
+            anonymous: components["schemas"]["CaseStudyContent"];
+            /** At */
+            at: string;
+            /** Cause */
+            cause: string;
+            named: components["schemas"]["CaseStudyContent"];
+            /** Version */
+            version: number;
+        };
         /** AlreadyOpenOut */
         AlreadyOpenOut: {
             /** Detail */
@@ -23723,6 +23849,11 @@ export interface components {
             company_id: string;
             /** Field Id */
             field_id: string;
+            /**
+             * Hidden Scale
+             * @description The report states a scale the unit lacks (1.2 "€" for "€1.2 billion"): do not compare the value.
+             */
+            hidden_scale: boolean;
             /** Item Key */
             item_key: string;
             /** Run Id */
@@ -23779,6 +23910,13 @@ export interface components {
             default_year: number | null;
             /** Fields */
             fields: components["schemas"]["MatrixField"][];
+            /**
+             * Units
+             * @description A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.
+             */
+            units: {
+                [key: string]: components["schemas"]["UnitBase"];
+            };
             /**
              * Years
              * @description The years that hold a value, newest first: the asked number back from `default_year`, and every later one.
@@ -23855,6 +23993,13 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** UnitBase */
+        UnitBase: {
+            /** Base */
+            base: string;
+            /** Factor */
+            factor: number;
         };
         /** CalibrationStatus */
         CalibrationStatus: {
@@ -45514,6 +45659,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_naming_api_engagement_desk_case_studies__engagement_id__naming_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Naming"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Naming"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_engagement_desk_case_studies__engagement_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseStudyVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_engagement_desk_case_studies__engagement_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredCaseStudy"];
+                };
             };
             /** @description Validation Error */
             422: {
