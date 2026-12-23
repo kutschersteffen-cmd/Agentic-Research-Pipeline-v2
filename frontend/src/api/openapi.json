@@ -43745,7 +43745,8 @@
        "waiting",
        "running",
        "completed",
-       "failed"
+       "failed",
+       "not_read"
       ],
       "title": "Status",
       "type": "string"

@@ -141,7 +141,7 @@ describe("the checks and review rules on Setup", () => {
     const w = world({ role: "viewer", schemas: { 1: schema(1, [field("esg__f1", "Scope 1", { rules: [{ rule_id: "r1", when: null, kind: "threshold", conditions: [{ field: "esg__f1", op: ">=", value: 0 }] }] })]) } });
     mount(w);
     await version(1);
-    for (const name of ["+ Add a rule", "Edit", "Drop"]) await waitFor(() => expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true));
+    for (const name of ["+ Add a rule", "Edit", "Drop"]) await waitFor(() => expect(screen.queryByRole("button", { name })).toBeNull());
     expect((screen.getByLabelText("Maximum for Scope 1") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });

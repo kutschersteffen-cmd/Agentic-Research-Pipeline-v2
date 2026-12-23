@@ -3,7 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { errorDetail } from "../../../lib/barrier";
-import { matrixQuery, projectApi, projectHref, projectKeys, projectQuery } from "../../../lib/argusProjects";
+import { projectApi, projectHref, projectKeys, projectQuery, projectResultsQuery } from "../../../lib/argusProjects";
+import { companyListsQuery } from "../../../lib/sharedQueries";
 import { useDebounced } from "../../../lib/useDebounced";
 import type { ProjectSource, ResolvedCompanies } from "../../../types";
 import { SearchList } from "./SearchList";
@@ -81,13 +82,13 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
   const id = project.project_id;
   const [sources, setSources] = useState(draft.now.sources);
   const [added, setAdded] = useState<Named[]>([]);
-  const lists = useQuery({ queryKey: ["argus", "company-lists"], queryFn: async () => unwrap(await typedApi.GET("/api/argus/company-lists")), staleTime: 300_000 });
+  const lists = useQuery(companyListsQuery);
   const themes = useQuery({ ...projectQuery(THEMES), enabled: id !== THEMES });
-  const stored = useQuery(matrixQuery(id));
+  const stored = useQuery(projectResultsQuery(id));
   const asked = useDebounced(sources, 250);
   const preview = useQuery({ queryKey: [...projectKeys.one(id), "preview", asked], queryFn: () => projectApi.previewSetup(id, asked), placeholderData: (p) => p });
 
-  const names = useMemo(() => new Map([...(stored.data?.companies ?? []).map((c) => [c.company_id, c.name] as const), ...added.map((c) => [c.id, c.name] as const)]), [stored.data, added]);
+  const names = useMemo(() => new Map([...(stored.data?.rows ?? []).map((c) => [c.company_id, c.name] as const), ...added.map((c) => [c.id, c.name] as const)]), [stored.data, added]);
   const chosen = new Set(sources.map(keyOf));
   const own = sources.find((s) => s.kind === "companies");
   const toggle = (s: ProjectSource) => setSources((all) => (all.some((x) => keyOf(x) === keyOf(s)) ? all.filter((x) => keyOf(x) !== keyOf(s)) : [...all, s]));
@@ -119,11 +120,11 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
       <div className="aprj-three">
         <section aria-labelledby="aprj-from-list">
           <h2 id="aprj-from-list" className="aprj-sub">From a portfolio or index</h2>
-          <SearchList label="Portfolios and indices" items={listChoices} text={(c) => c.name}>{(shown) => <SourceTable choices={shown} chosen={chosen} onToggle={toggle} />}</SearchList>
+          <SearchList label="Portfolios and indices" alwaysSearch items={listChoices} text={(c) => c.name}>{(shown) => <SourceTable choices={shown} chosen={chosen} onToggle={toggle} />}</SearchList>
         </section>
         <section aria-labelledby="aprj-from-theme">
           <h2 id="aprj-from-theme" className="aprj-sub">From a theme</h2>
-          <SearchList label="Themes" items={themeChoices} text={(c) => c.name}>{(shown) => <SourceTable choices={shown} chosen={chosen} onToggle={toggle} />}</SearchList>
+          <SearchList label="Themes" alwaysSearch items={themeChoices} text={(c) => c.name}>{(shown) => <SourceTable choices={shown} chosen={chosen} onToggle={toggle} />}</SearchList>
           <p className="muted">{id === THEMES ? "Theme Lab sends its themes here; take them on the overview." : themeChoices.length ? "Themes the project Themes has taken." : "The project Themes has taken no theme yet."}</p>
         </section>
         <section aria-labelledby="aprj-single">
@@ -134,6 +135,7 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
             <input type="file" accept=".csv,.txt" disabled={upload.isPending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) upload.mutate(file); }} />
           </label>
           <p className="muted">CSV or text, one name, ticker, ISIN or registry id per line.</p>
+          {upload.isPending && <p className="muted" role="status">Reading the file…</p>}
           {upload.isError && <p className="error-text" role="alert">{errorDetail(upload.error)}</p>}
           {upload.data && <FileAnswer answer={upload.data} />}
         </section>
@@ -144,7 +146,7 @@ export function AddCompanies({ draft }: { draft: SetupDraft }) {
         </p>
         <div className="scr-actions">
           <a className="btn-ghost" href={projectHref(id, "setup")}>Cancel</a>
-          <button type="button" className="primary-button" disabled={!settled || !preview.data} onClick={() => { draft.edit({ sources }); window.location.hash = projectHref(id, "setup"); }}>Add {companies(count)}</button>
+          <button type="button" className="primary-button" disabled={!settled || !preview.data || upload.isPending} onClick={() => { draft.edit({ sources }); window.location.hash = projectHref(id, "setup"); }}>Add {companies(count)}</button>
         </div>
       </div>
     </div>

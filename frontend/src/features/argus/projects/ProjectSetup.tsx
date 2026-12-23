@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DOC_KINDS, missingCompanies, missingSchema, projectApi, projectHref, projectKeys } from "../../../lib/argusProjects";
+import { DOC_KINDS, missingCompanies, missingSchema, projectHref } from "../../../lib/argusProjects";
 import { ReadinessSection, ReviewSection, SchemaChecks } from "../../../pages/ArgusProjectRules";
 import { SettingsTable } from "../../../pages/ArgusProjectSettings";
+import { companyListsQuery } from "../../../lib/sharedQueries";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import type { Project, ProjectSource } from "../../../types";
 import { AddCompanies } from "./AddCompanies";
 import { SchemaCompare } from "./SchemaCompare";
@@ -26,22 +28,21 @@ function Section({ id, title, what, error, children }: { id: string; title: stri
 
 function CompaniesPart({ draft, disabled }: { draft: SetupDraft; disabled: boolean }) {
   const { project, now, edit } = draft;
-  // A viewer may not ask for the preview; the server counts the lists for everyone else.
-  const preview = useQuery({ queryKey: [...projectKeys.one(project.project_id), "preview", now.sources], queryFn: () => projectApi.previewSetup(project.project_id, now.sources), enabled: !disabled && now.sources.length > 0, placeholderData: (p) => p });
-  const count = (s: ProjectSource, i: number) => (s.kind === "list" ? preview.data?.sources[i]?.companies : s.company_ids.length);
+  const lists = useQuery(companyListsQuery);
+  const count = (s: ProjectSource) => (s.kind === "list" ? lists.data?.find((l) => l.id === s.id)?.companies : s.company_ids.length);
   return (
     <>
       {now.sources.length === 0 && draft.own.bonds.length === 0 && <p className="aprj-need">Choose companies first.</p>}
       {now.sources.length > 0 && (
-        <SearchList label="Sources of companies" items={now.sources.map((s, i) => ({ s, i }))} text={({ s }) => s.label}>
+        <SearchList label="Sources of companies" items={now.sources} text={(s) => s.label}>
           {(shown) => (
             <table className="plain-table">
               <thead><tr><th scope="col">Source</th><th scope="col">Companies</th><th scope="col"><span className="visually-hidden">Remove</span></th></tr></thead>
               <tbody>
-                {shown.map(({ s, i }) => (
+                {shown.map((s) => (
                   <tr key={sourceKey(s)}>
                     <td>{s.label} <small className="muted">{{ list: "Portfolio or index", theme: "Theme", companies: "Single companies" }[s.kind]}</small></td>
-                    <td className="mono">{count(s, i) ?? ""}</td>
+                    <td className="mono">{count(s) ?? ""}</td>
                     <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${s.label}`} onClick={() => edit({ sources: now.sources.filter((x) => x !== s) })}>Remove</button>}</td>
                   </tr>
                 ))}
@@ -148,7 +149,12 @@ function SetupSections({ draft, disabled, own = [] }: { draft: SetupDraft; disab
 export function ProjectSetup({ project, page, own }: { project: Project; page: string | undefined; own: ProjectParts["setup"] }) {
   const disabled = !useCanEdit();
   const draft = useSetupDraft(project);
-  if (page === "companies" && !disabled) return <AddCompanies draft={draft} />;
-  if (page === "schema") return <SchemaCompare draft={draft} disabled={disabled} />;
-  return <SetupSections draft={draft} disabled={disabled} own={own} />;
+  const setup = projectHref(project.project_id, "setup").slice(1);
+  const { question } = useLeaveQuestion(draft.dirty, draft.discard, (path) => path === setup || path.startsWith(`${setup}/`));
+  const shown = () => {
+    if (page === "companies" && !disabled) return <AddCompanies draft={draft} />;
+    if (page === "schema") return <SchemaCompare draft={draft} disabled={disabled} />;
+    return <SetupSections draft={draft} disabled={disabled} own={own} />;
+  };
+  return <>{question}{shown()}</>;
 }

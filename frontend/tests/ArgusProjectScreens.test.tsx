@@ -1,12 +1,13 @@
 // The shared pages of an Argus project (spec argus-project-screens, slice 2): Get started, Setup, Add companies, the start dialog, Runs, Review, hand-over.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
-import { SETUP } from "./projectSetup";
+import { SETUP, STANDARD } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { cellText } from "../src/lib/argusLedger";
 import { mergedSources } from "../src/features/argus/projects/setupDraft";
+import { canLeave } from "../src/lib/leaveGuard";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, Project } from "../src/types";
@@ -48,7 +49,7 @@ function open(page: string, over: Partial<World> = {}): World {
     if (path === "/api/extraction/schemas/esg__s") return json({ schema_id: "esg__s", name: "ESG: Climate", description: "", version: 1, release_flag: true, created_at: "", fields: [] });
     if (["/api/argus/company-lists", "/api/argus/held-companies", "/api/extraction/schemas"].includes(path)) return json([]);
     if (path === "/api/review/items") return json({ items: [] });
-    if (path === "/api/argus/profiles") return json({ profiles: [] });
+    if (path === "/api/argus/profiles") return json({ profiles: [{ name: "Standard", default: true, settings: STANDARD }] });
     return json({});
   }));
   const [address, search = ""] = page.split("?");
@@ -101,6 +102,39 @@ describe("Setup", () => {
     await waitFor(() => expect(sent(w, "PUT", `${P}/setup`)).toEqual([{ auto_run: true }]));
     expect(await screen.findByText("Saved.")).toBeTruthy();
     expect(button("Save").disabled).toBe(true);
+  });
+
+  it("keeps what is typed while it saves, and does not call it saved", async () => {
+    let answer = () => {};
+    const w = open("setup");
+    const limit = (await screen.findByLabelText("Cost limit")) as HTMLInputElement;
+    fireEvent.change(limit, { target: { value: "8" } });
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((input instanceof Request ? input.method : init?.method) !== "PATCH") return served(input, init);
+      await new Promise<void>((done) => { answer = done; });
+      w.current = { ...w.current, settings: { cost_limit_usd: 8 } as ArgusProfileOverrides };
+      return json(w.current);
+    }));
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(button("Save").disabled).toBe(true));
+    fireEvent.change(limit, { target: { value: "4" } });
+    answer();
+    await waitFor(() => expect(button("Save").disabled).toBe(false));
+    expect(limit.value).toBe("4");
+    expect(screen.queryByText("Saved.")).toBeNull();
+  });
+
+  it("asks before an unsaved change is lost, but not on the way to its own pages", async () => {
+    open("setup");
+    fireEvent.click(await screen.findByLabelText("When a new report arrives"));
+    window.location.hash = "#/argus/projects/esg/setup/companies";
+    await waitFor(() => expect(canLeave()).toBe(true));
+    window.location.hash = "#/argus/projects/esg/runs";
+    act(() => expect(canLeave()).toBe(false));
+    expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    fireEvent.click(button("Keep editing"));
+    expect((screen.getByLabelText("When a new report arrives") as HTMLInputElement).checked).toBe(true);
   });
 
   it("AC-44: a chosen change of the source schema is taken over", async () => {
@@ -161,12 +195,20 @@ describe("Start a run", () => {
 describe("Runs", () => {
   const company = (id: string, status: string) => ({ company_id: id, ref_id: id, name: `Co ${id}`, status, fields: status === "completed" ? 4 : 0, open: 0 });
 
+  it("offers to run again only what the project can still read, and names the rest", async () => {
+    const w = open("runs?run=r1", { answers: { "GET /api/runs": { runs: [run({ status: "cancelled" })] }, [`GET ${P}/runs/r1/companies`]: { companies: [company("c1", "not_read"), company("gone", "not_read")] }, [`POST ${P}/runs`]: { run_id: "r2" } } });
+    fireEvent.click(await screen.findByRole("button", { name: "Run 1 again" }));
+    expect(screen.getByText("Not in the project any more, or without a document: Co gone")).toBeTruthy();
+    expect(screen.getAllByText("not read")).toHaveLength(2);
+    await waitFor(() => expect(sent(w, "POST", `${P}/runs`)).toEqual([{ scope: "all", company_ids: ["c1"], addon_id: null }]));
+  });
+
   it("AC-40: the chosen run by company, and its failed ones run again", async () => {
-    const w = open("runs?run=r1", { answers: { "GET /api/runs": { runs: [run()] }, [`GET ${P}/runs/r1/companies`]: { companies: [company("a", "completed"), company("b", "failed"), company("c", "failed")] }, [`POST ${P}/runs`]: { run_id: "r2" } } });
+    const w = open("runs?run=r1", { answers: { "GET /api/runs": { runs: [run()] }, [`GET ${P}/runs/r1/companies`]: { companies: [company("a", "completed"), company("c1", "failed"), company("c2", "failed")] }, [`POST ${P}/runs`]: { run_id: "r2" } } });
     const table = await screen.findByRole("region", { name: "Companies of the run" });
     await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(4));
     fireEvent.click(await screen.findByRole("button", { name: "Run 2 again" }));
-    await waitFor(() => expect(sent(w, "POST", `${P}/runs`)).toEqual([{ scope: "all", company_ids: ["b", "c"], addon_id: null }]));
+    await waitFor(() => expect(sent(w, "POST", `${P}/runs`)).toEqual([{ scope: "all", company_ids: ["c1", "c2"], addon_id: null }]));
   });
 });
 

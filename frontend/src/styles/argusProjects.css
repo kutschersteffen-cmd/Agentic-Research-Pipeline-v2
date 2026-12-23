@@ -349,7 +349,8 @@
 /* On a phone the Candidate column must stay in reach: the field moves under the company, and the settings table
    drops its Current column (the control's placeholder says it). */
 @media (max-width: 600px) {
-  .aprj-runs td.mono {
+  .aprj-runs td.mono,
+  .aprj-newest td.mono {
     white-space: normal;
   }
 

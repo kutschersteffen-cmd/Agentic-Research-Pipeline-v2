@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
-import { SETUP } from "./projectSetup";
+import { SETUP, STANDARD } from "./projectSetup";
 import { ArgusMeridianLeftPane } from "../src/components/argus_workbench/ArgusMeridianLeftPane";
 import { WorkbenchShell } from "../src/components/workbench/WorkbenchShell";
 import { setMe } from "../src/lib/auth";
@@ -15,8 +15,6 @@ import type { ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectResul
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const NONE = { mode: null, passages_per_field: null, batch_size: null, send_below_score: null, model: null, ocr: null, cost_limit_usd: null, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileOverrides;
-const STANDARD = { mode: "normal", passages_per_field: 12, batch_size: 0, send_below_score: 0.6, model: null, ocr: "auto", cost_limit_usd: 25, parser: null, search: null, reranker: null, rerank_candidates: null, verifier_model: null, adjudicator_model: null } as ArgusProfileSettings;
-
 const SUMMARIES: ProjectSummary[] = [
   { project_id: "proxy-usa", name: "Proxy USA", runs: 0, open_review: 0, companies: 0, covered: 0, rev: 1 },
   { project_id: "esg", name: "ESG", runs: 1, open_review: 3, companies: 2, covered: 1, rev: 2 },
@@ -170,9 +168,17 @@ describe("the results", () => {
     expect(within(table).getByText("7").closest("td")!.textContent).toBe("7");
   });
 
+  it("calls a value a person confirmed as missing not disclosed", async () => {
+    const [f] = results.fields;
+    const cell = { value: null, unit: null, needs_review: false, schema_version: 1 };
+    mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: { [f.field_id]: { ...cell, status: "not_disclosed" } } }, { company_id: "c2", name: "Beta", values: { [f.field_id]: { ...cell, status: "unreviewed" } } }] } }), "results");
+    const rows = within(await screen.findByRole("region", { name: "Results" })).getAllByRole("row");
+    expect([rows[1].textContent, rows[2].textContent].map((t) => /not disclosed|open/.exec(t!)?.[0])).toEqual(["not disclosed", "open"]);
+  });
+
   it("AC-51: no stored value shows the empty text", async () => {
     mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: {} }] } }), "results");
-    expect(await screen.findByText("No values yet. They appear after the first run.")).toBeTruthy();
+    expect(await screen.findByText("No values yet. They appear once a run has read them and a person has decided the open ones.")).toBeTruthy();
   });
 });
 

@@ -4,7 +4,7 @@ import { useRunSelection } from "../../../components/argus/RunPanel";
 import { DotStepper } from "../../../components/workbench/DotStepper";
 import { activatable } from "../../../lib/activatable";
 import { errorDetail } from "../../../lib/barrier";
-import { projectApi, projectHref, projectKeys } from "../../../lib/argusProjects";
+import { projectApi, projectHref, projectKeys, runPlanQuery } from "../../../lib/argusProjects";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
 import { dollars } from "../../../lib/runReview";
@@ -33,7 +33,7 @@ function CompanyInPanel({ run, company }: { run: RunManifest; company: RunCompan
     const failed = Object.values(progress?.stages ?? {}).find((s) => s.error);
     return {
       title: company.name,
-      detail: `${company.status}, ${company.fields} fields read`,
+      detail: `${company.status.replace(/_/g, " ")}, ${company.fields} fields read`,
       tabs: {},
       panes: [{
         id: "steps", label: "Steps",
@@ -50,19 +50,25 @@ function CompanyInPanel({ run, company }: { run: RunManifest; company: RunCompan
   return null;
 }
 
-/** `Run <n> again`: a new run over the companies this one did not finish. */
-function RunAgain({ project, run, failed }: { project: Project; run: RunManifest; failed: RunCompanyResult[] }) {
+/** `Run <n> again`: a new run over the companies this one did not finish, without those the project can no longer read. */
+function RunAgain({ project, run, companies: unread }: { project: Project; run: RunManifest; companies: RunCompanyResult[] }) {
   const queryClient = useQueryClient();
+  const addon = (run.params.project_addon as string | null | undefined) ?? undefined;
+  const plan = useQuery(runPlanQuery(project.project_id, addon));
+  const readable = new Set(plan.data?.scopes.all.companies.map((c) => c.company_id));
+  const [ready, left] = [unread.filter((c) => readable.has(c.company_id)), unread.filter((c) => !readable.has(c.company_id))];
   const again = useMutation({
-    mutationFn: () => projectApi.startRun(project.project_id, { scope: "all", company_ids: failed.map((c) => c.company_id), addon_id: (run.params.project_addon as string | null | undefined) ?? null }),
+    mutationFn: () => projectApi.startRun(project.project_id, { scope: "all", company_ids: ready.map((c) => c.company_id), addon_id: addon ?? null }),
     onSuccess: (runId) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       window.location.hash = `${projectHref(project.project_id, "runs")}?run=${encodeURIComponent(runId)}`;
     },
   });
+  if (!plan.data) return plan.isError ? <span className="error-text" role="alert">{errorDetail(plan.error)}</span> : null;
   return (
     <>
-      <button type="button" className="secondary" disabled={again.isPending} onClick={() => again.mutate()}>Run {failed.length} again</button>
+      {left.length > 0 && <span className="muted aprj-left" title={left.map((c) => c.name).join(", ")}>Not in the project any more, or without a document: {left.slice(0, 3).map((c) => c.name).join(", ")}{left.length > 3 && ` and ${left.length - 3} more`}</span>}
+      {ready.length > 0 && <button type="button" className="secondary" disabled={again.isPending} onClick={() => again.mutate()}>Run {ready.length} again</button>}
       {again.isError && <span className="error-text" role="alert">{errorDetail(again.error)}</span>}
     </>
   );
@@ -80,25 +86,25 @@ function CompaniesOfRun({ project, run }: { project: Project; run: RunManifest }
   const showPanel = useShowPanel();
   const rows = list.data ?? [];
   const chosen = rows.find((c) => c.company_id === chosenId) ?? null;
-  const failed = rows.filter((c) => c.status === "failed");
+  const unread = rows.filter((c) => c.status === "failed" || c.status === "not_read");
   return (
     <section aria-labelledby="aprj-run-companies">
       {chosen ? <CompanyInPanel run={run} company={chosen} /> : <RunInPanel run={run} />}
       <div className="page-sub">
         <h2 id="aprj-run-companies" className="aprj-sub">Result by company</h2>
-        {canEdit && !live && failed.length > 0 && <div className="scr-actions"><RunAgain project={project} run={run} failed={failed} /></div>}
+        {canEdit && !live && unread.length > 0 && <div className="scr-actions"><RunAgain project={project} run={run} companies={unread} /></div>}
       </div>
       {list.isError && <p className="error-text" role="alert">{errorDetail(list.error)}</p>}
       <SearchList label="Companies of the run" items={rows} text={(c) => c.name}>
         {(shown) => (
           <table className="plain-table">
-            <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col">Fields read</th><th scope="col">Open</th></tr></thead>
+            <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col" className="aprj-wide-only">Fields read</th><th scope="col">Open</th></tr></thead>
             <tbody>
               {shown.map((c) => (
                 <tr key={c.company_id} aria-selected={c === chosen} {...activatable(() => { setChosen(c.company_id); showPanel(); })}>
                   <td>{c.name}</td>
-                  <td><span className={`status-pill status-${c.status}`}>{c.status}</span></td>
-                  <td className="mono">{c.fields}</td>
+                  <td><span className={`status-pill status-${c.status}`}>{c.status.replace(/_/g, " ")}</span></td>
+                  <td className="mono aprj-wide-only">{c.fields}</td>
                   <td className="mono" data-need={c.open > 0 || undefined}>{c.open}</td>
                 </tr>
               ))}
@@ -121,6 +127,7 @@ export function ProjectRuns({ project, search }: { project: Project; search: str
       <div className="page-sub"><p className="page-what">Newest first</p><div className="scr-actions"><StartRun project={project} /></div></div>
       {error && <p className="error-text" role="alert">Runs could not be loaded: {error.message}.</p>}
       {loaded && runs.length === 0 && <p className="scr-empty">No runs yet.</p>}
+      {loaded && wanted && !chosen && <p className="scr-empty">This project has no such run. Choose one from the list.</p>}
       {runs.length > 0 && (
         <div className="wb-scroll aprj-runs" role="region" aria-label="Runs" tabIndex={0}>
           <table className="plain-table">

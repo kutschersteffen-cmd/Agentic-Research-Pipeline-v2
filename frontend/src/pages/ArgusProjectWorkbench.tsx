@@ -293,7 +293,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
       )}
 
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} onClick={() => start.mutate()}>Run dry run</button>
+        {canEdit && <button type="button" className="primary-button" disabled={!project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} onClick={() => start.mutate()}>Run dry run</button>}
         {!canEdit && <span className="muted">Only analysts can run a dry run.</span>}
         {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
       </div>
@@ -309,7 +309,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
           <label className="aprj-only"><input type="checkbox" checked={onlyDiffs} onChange={(e) => setOnlyDiffs(e.target.checked)} /> Only rows that differ</label>
           <DryRunRows rows={dry.data.rows} onlyDiffs={onlyDiffs} />
           <div className="row-actions aprj-save">
-            <button type="button" className="primary-button" disabled={!canEdit || adopt.isPending || adopted || stale} onClick={() => adopt.mutate()}>Adopt candidate</button>
+            {canEdit && <button type="button" className="primary-button" disabled={adopt.isPending || adopted || stale} onClick={() => adopt.mutate()}>Adopt candidate</button>}
             {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
             {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "setup")}>See Setup</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}

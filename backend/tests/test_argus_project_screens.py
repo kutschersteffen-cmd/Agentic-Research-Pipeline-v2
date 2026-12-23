@@ -17,6 +17,10 @@ def test_the_companies_of_a_run_say_who_failed_and_what_is_open(client, run_stor
     assert {r["company_id"]: (r["status"], r["fields"], r["open"]) for r in rows} == {a: ("completed", 3, 1), b: ("failed", 0, 0)}
     _run(run_store, "r2", [a], {}, status="running")
     assert client.get(f"{ESG}/runs/r2/companies").json()["companies"][0]["status"] == "running"
+    run_store.append_error("r2", {"key": run_store.load_companies("r2")[0].company_id, "error": "boom"})
+    assert client.get(f"{ESG}/runs/r2/companies").json()["companies"][0]["status"] == "failed"
+    _run(run_store, "r3", [b], {}, status="cancelled")
+    assert client.get(f"{ESG}/runs/r3/companies").json()["companies"][0]["status"] == "not_read"
     assert client.get("/api/argus/projects/themes/runs/r1/companies").status_code == 404
     assert client.get(f"{ESG}/runs/nope/companies").status_code == 404
 
@@ -45,3 +49,12 @@ def test_planned_years_do_not_push_the_default_year_out_of_the_matrix(client, se
     table = client.get(f"{ESG}/matrix", params={"years": 3}).json()
     assert (table["default_year"], table["years"]) == (2025, [2025, 2024])
     assert client.get(f"{ESG}/matrix", params={"years": 4}).json()["years"] == [2028, 2027, 2026, 2025]
+
+
+def test_a_company_whose_only_answer_is_not_disclosed_is_covered(client, settings, run_store):
+    a, b = _company("Alpha"), _company("Beta")
+    client.patch(ESG, json={"universe": [a, b]})
+    _copy(client, _source(settings))
+    _run(run_store, "r1", [a, b], {a: [_field("f1", None, route="review")], b: [_field("f1", None, route="review")]})
+    _decide(run_store, "r1", a, "f1")
+    assert next(p for p in client.get("/api/argus/projects").json()["projects"] if p["project_id"] == "esg")["covered"] == 1

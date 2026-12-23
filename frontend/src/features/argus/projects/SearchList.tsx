@@ -2,12 +2,13 @@ import { useState, type ReactNode } from "react";
 import { useListSearch } from "../../../lib/useListSearch";
 
 /** A list that can grow long: the app's list search above, the rows in a scroll window below. `children` gets what the search
- * leaves. `onSearch` is for a list the server searches instead; its items are then shown as they come. */
-export function SearchList<T>({ label, items, text, onSearch, placeholder, children }: {
-  label: string; items: T[]; text: (item: T) => string; onSearch?: (q: string) => void; placeholder?: string; children: (shown: T[]) => ReactNode;
+ * leaves. `onSearch` is for a list the server searches instead; its items are then shown as they come.
+ * `alwaysSearch` keeps the field over a short list too, for lists that stand side by side. */
+export function SearchList<T>({ label, items, text, onSearch, alwaysSearch, placeholder, children }: {
+  label: string; items: T[]; text: (item: T) => string; onSearch?: (q: string) => void; alwaysSearch?: boolean; placeholder?: string; children: (shown: T[]) => ReactNode;
 }) {
   const [asked, setAsked] = useState("");
-  const local = useListSearch(items, text, `Search ${label.toLowerCase()}`);
+  const local = useListSearch(items, text, `Search ${label.toLowerCase()}`, alwaysSearch);
   const shown = onSearch ? items : local.shown;
   return (
     <div className="aprj-list">

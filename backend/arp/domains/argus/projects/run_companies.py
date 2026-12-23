@@ -16,7 +16,11 @@ from arp.job_runtime.review_queue import effective_decisions
 from arp.schemas.common import JobStatus
 from arp.schemas.review import results_field_key
 
-CompanyStatus = Literal["waiting", "running", "completed", "failed"]
+CompanyStatus = Literal["waiting", "running", "completed", "failed", "not_read"]
+
+
+# What a company without a result and without an error is, by the run's status.
+_UNFINISHED: dict[JobStatus, CompanyStatus] = {JobStatus.PENDING: "waiting", JobStatus.RUNNING: "running", JobStatus.CANCELLED: "not_read"}
 
 
 class RunCompanyResult(BaseModel):
@@ -47,15 +51,18 @@ def run_companies(project_id: str, run_id: str, run_store: RunStore) -> RunCompa
     manifest = run_store.load_manifest(run_id)
     if manifest is None or manifest.params.get("project_id") != project_id:
         raise NotFound("This project has no such run.")
-    unfinished: CompanyStatus = {JobStatus.PENDING: "waiting", JobStatus.RUNNING: "running"}.get(manifest.status, "failed")
+    unfinished = _UNFINISHED.get(manifest.status, "failed")
     with transaction() as session:
         asked = session.execute(select(RunCompany.ref, RunCompany.company_id).where(RunCompany.run_id == run_id)).all()
     counts = _counts(run_store, run_id)
+    failed = {str(row["key"]).lower() for row in run_store.read_errors(run_id) if "key" in row and not row.get("review")}
 
     def result(ref: dict, company_id: object) -> RunCompanyResult:
-        found = counts.get(ref["company_id"].lower()) or counts.get(safe_key(ref["company_id"]).lower())
+        keys = (ref["company_id"].lower(), safe_key(ref["company_id"]).lower())
+        found = counts.get(keys[0]) or counts.get(keys[1])
+        missing: CompanyStatus = "failed" if failed.intersection(keys) else unfinished
         fields, waiting = found or (0, 0)
         return RunCompanyResult(company_id=str(company_id), ref_id=ref["company_id"], name=ref["name"],
-                                status="completed" if found else unfinished, fields=fields, open=waiting)
+                                status="completed" if found else missing, fields=fields, open=waiting)
 
     return RunCompanies(companies=sorted((result(ref, i) for ref, i in asked), key=lambda c: c.name.lower()))

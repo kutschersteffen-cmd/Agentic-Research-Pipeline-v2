@@ -263,6 +263,6 @@ describe("the workbench page", () => {
     setMe({ user_id: "u1", role: "viewer", name: "V" } as never);
     mount(world({ me: "viewer" }));
     expect(await screen.findByText("Only analysts can run a dry run.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Run dry run" })).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { SearchList } from "../features/argus/projects/SearchList";
+import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, projectsQuery, type CheckKey } from "../lib/argusProjects";
 import type { DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
@@ -75,7 +76,7 @@ export function SchemaChecks({ label, schema, disabled, onChange }: { label?: st
       <SearchList label={label ? `Checks per field, ${label}` : "Checks per field"} items={schema.fields} text={(f) => f.name}>
         {(shown) => <FieldsTable fields={shown} disabled={disabled} onField={(id, next) => onChange({ ...schema, fields: schema.fields.map((f) => (f.field_id === id ? next(f) : f)) })} />}
       </SearchList>
-      <RulesList schema={schema} disabled={disabled} onChange={onChange} />
+      <RulesList schema={schema} disabled={disabled} viewOnly={!useCanEdit()} onChange={onChange} />
     </div>
   );
 }

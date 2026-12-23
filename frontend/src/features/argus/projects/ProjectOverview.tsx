@@ -58,7 +58,7 @@ function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }
   return (
     <section aria-labelledby="aprj-newest">
       <h2 id="aprj-newest" className="aprj-sub">Newest runs</h2>
-      <div className="wb-scroll" role="group" aria-label="The newest five" tabIndex={0}>
+      <div className="wb-scroll aprj-newest" role="group" aria-label="The newest five" tabIndex={0}>
         <table className="plain-table">
           <thead><tr><th scope="col">Started</th><th scope="col">Companies</th><th scope="col">Status</th><th scope="col" className="aprj-wide-only">Progress</th></tr></thead>
           <tbody>

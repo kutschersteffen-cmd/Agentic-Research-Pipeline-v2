@@ -68,8 +68,15 @@ export function useSetupDraft(project: Project) {
   };
   const editOwn = useCallback((change: Partial<OwnSetup>) => { setSaved(false); setEdits((e) => ({ ...e, own: { ...e.own, ...change } })); }, []);
   const editSchema = useCallback((key: string, next: DataPointSchema) => { setSaved(false); setSchemaEdits((e) => ({ ...e, [key]: next })); }, []);
-  const drop = (key: keyof SetupEdits) => () => setEdits(({ [key]: _stored, ...rest }) => rest);
-  const dropSchema = (key: string) => () => setSchemaEdits(({ [key]: _stored, ...rest }) => rest);
+  // Only the edit that was sent is dropped: one made while the answer was on its way stays, unsaved.
+  const drop = (key: keyof SetupEdits) => () => setEdits((e) => {
+    const { [key]: _stored, ...rest } = e;
+    return e[key] === edits[key] ? rest : e;
+  });
+  const dropSchema = (key: string) => () => setSchemaEdits((e) => {
+    const { [key]: _stored, ...rest } = e;
+    return e[key] === schemaEdits[key] ? rest : e;
+  });
 
   const parts: Part[] = [];
   const part = (section: SetupSection, changed: boolean, save: Part["save"], storedNow: Part["stored"]) => { if (changed) parts.push({ section, save, stored: storedNow }); };

@@ -1,7 +1,9 @@
 // One run list on one beat, one progress key per run (spec frontend-polling, slice 1).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup } from "@testing-library/react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../src/api/client";
+import { projectApi, projectsQuery } from "../src/lib/argusProjects";
 import { setToken, clearToken } from "../src/lib/auth";
 import { useRunBeat, useRunProgress } from "../src/lib/runList";
 import { useRuns } from "../src/lib/hubData";
@@ -14,6 +16,10 @@ function Readers() {
   useRunBeat();
   useRuns();
   useRuns();
+  return null;
+}
+function Projects() {
+  useQuery({ ...projectsQuery, queryFn: () => projectApi.list() });
   return null;
 }
 function Progress({ r }: { r: RunManifest }) {
@@ -46,6 +52,17 @@ describe("the run list beat", () => {
     expect(listRuns).toHaveBeenCalledTimes(1);
     await tick(15_000);
     expect(listRuns).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the projects again once a run has ended: its values count there", async () => {
+    const list = vi.spyOn(projectApi, "list").mockResolvedValue([]);
+    runs = [run("running")];
+    renderWithQuery(<><Readers /><Projects /></>);
+    await tick(3_100);
+    expect(list).toHaveBeenCalledTimes(1);
+    runs = [run("completed")];
+    await tick(3_100);
+    expect(list).toHaveBeenCalledTimes(2);
   });
 
   it("beats every 3 s while a run is live, goes back to 15 s once it is not, and pauses while hidden", async () => {

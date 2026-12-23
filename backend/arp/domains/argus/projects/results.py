@@ -271,10 +271,11 @@ def results_csv(project: Project, run_store: RunStore, flows: FlowStore, addon_i
 
 
 def _covered(project: Project, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]]) -> int:
-    """Universe companies with at least one stored value in a field of the project's schema, in any year."""
+    """Universe companies with at least one value, or one a person confirmed as not disclosed, in a field of the project's
+    schema, in any year."""
     if not universe or project.schema_ref is None:
         return 0
-    return len({c.company_id for c in _cells(project.schema_ref, run_store, flows, universe) if c.value is not None})
+    return len({c.company_id for c in _cells(project.schema_ref, run_store, flows, universe) if _holds(c)})
 
 
 def summary(project: Project, run_store: RunStore, flows: FlowStore, principal: Principal) -> ProjectSummary:

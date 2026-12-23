@@ -14,6 +14,9 @@ const keyAddon = (key: readonly unknown[]) => (typeof key[4] === "string" && !ke
 
 type Picked = { company: string; field: string; cell: ResultCell };
 
+/** What the cell says; a value a person confirmed as missing is not open any more. */
+const shownText = (cell: ResultCell) => (cell.value === null && cell.status === "not_disclosed" ? "not disclosed" : cellText(cell.value, cell.unit));
+
 /** `#/argus/projects/<id>/results`: the project's companies by the fields of its own schema (or an add-on's), each cell with the schema version it was checked under. */
 export function ArgusProjectResults({ project, search = "" }: { project: Project; search?: string }) {
   // The add-on and the sector are in the address, so a reload or a shared link keeps both.
@@ -51,7 +54,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
       label: "Value",
       content: (
         <dl className="aprj-facts">
-          <dt>Value</dt><dd className="mono">{cellText(picked.cell.value, picked.cell.unit)}{picked.cell.unit ? ` ${picked.cell.unit}` : ""}</dd>
+          <dt>Value</dt><dd className="mono">{shownText(picked.cell)}{picked.cell.unit && picked.cell.value !== null ? ` ${picked.cell.unit}` : ""}</dd>
           <dt>Schema version</dt><dd className="mono">{picked.cell.schema_version}</dd>
           <dt>Status</dt><dd>{picked.cell.needs_review ? "Needs review" : picked.cell.status.replace(/_/g, " ")}</dd>
         </dl>
@@ -95,7 +98,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
       {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Setup."}</p>}
       {data && hasRows && (
         <>
-          {!hasValues && <p className="scr-empty">No values yet. They appear after the first run.</p>}
+          {!hasValues && <p className="scr-empty">No values yet. They appear once a run has read them and a person has decided the open ones.</p>}
           <div>
           {companySearch}
           <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
@@ -117,7 +120,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                       return (
                         <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
                           <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
-                            <span className="mono">{cellText(cell.value, cell.unit)}</span>
+                            <span className="mono">{shownText(cell)}</span>
                             {cell.unit && cell.unit !== f.unit && <small> {cell.unit}</small>}
                             {cell.needs_review && <span className="visually-hidden"> needs review</span>}
                           </button>

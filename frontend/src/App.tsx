@@ -7,6 +7,7 @@ import { Inbox } from "./pages/Inbox";
 import { ProcessBar } from "./pages/ProcessHub";
 import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
+import { projectKeys } from "./lib/argusProjects";
 import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
 import { CommandPalette } from "./components/CommandPalette";
@@ -206,6 +207,7 @@ function App() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all });
     };
     window.addEventListener("arp:decided", onDecided);
     return () => window.removeEventListener("arp:decided", onDecided);

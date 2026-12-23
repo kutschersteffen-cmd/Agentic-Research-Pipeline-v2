@@ -28169,7 +28169,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "waiting" | "running" | "completed" | "failed";
+            status: "waiting" | "running" | "completed" | "failed" | "not_read";
         };
         /** RunDetail */
         RunDetail: {
