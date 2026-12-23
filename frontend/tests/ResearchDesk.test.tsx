@@ -138,6 +138,16 @@ describe("asking", () => {
     expect(sent(calls, "POST /api/desk/chats")).toHaveLength(1);
   });
 
+  it("drops the attached report when another view is opened", async () => {
+    const upload = { id: 3, filename: "note.pdf", status: "ready", error: null, detected_company_name: "BASF" };
+    routes({ ...askRoutes({}), "POST /api/desk/chats/7/uploads": () => json(upload, 201), "GET /api/desk/chats/7/uploads": () => [upload], "GET /api/desk/chats": () => [] });
+    const { rerender } = show(null);
+    fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: [new File(["x"], "note.pdf")] } });
+    expect(await screen.findByText("BASF, note.pdf attached")).toBeTruthy();
+    rerender(<MemoryRouter><Shell view="recent" /></MemoryRouter>);
+    await waitFor(() => expect(screen.queryByText("BASF, note.pdf attached")).toBeNull());
+  });
+
   it("does not ask while an attached report cannot be read, until it is removed", async () => {
     const upload = { id: 3, filename: "scan.pdf", status: "failed", error: "no text in the file", detected_company_name: null };
     routes({ ...askRoutes({}), "POST /api/desk/chats/7/uploads": () => json(upload, 201), "GET /api/desk/chats/7/uploads": () => [upload] });
@@ -261,7 +271,7 @@ describe("the answer table", () => {
 
 describe("what can be done with an answer", () => {
   it("copies the table as cells and exports it", async () => {
-    const calls = routes({ ...chatRoutes(turnOf([row("rwe", "RWE")])), "POST /api/agent/turns/export/xlsx": () => new Response("x") });
+    const calls = routes({ ...chatRoutes(turnOf([row("rwe", "RWE"), row("eng", "ENGIE", { to_check: true })])), "POST /api/agent/turns/export/xlsx": () => new Response("x") });
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
@@ -269,11 +279,11 @@ describe("what can be done with an answer", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Export" }));
     fireEvent.click(screen.getByRole("button", { name: "Copy table" }));
     expect(await screen.findByText("Table copied")).toBeTruthy();
-    expect(writeText).toHaveBeenCalledWith("Company\tAnswer\tSource\tPage\nRWE\tRWE stops in 2030.\trwe.pdf\t25");
+    expect(writeText).toHaveBeenCalledWith("Company\tAnswer\tSource\tPage\tCheck\nRWE\tRWE stops in 2030.\trwe.pdf\t25\t\nENGIE\tENGIE stops in 2030.\trwe.pdf\t25\tCheck against the report");
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     fireEvent.click(screen.getByRole("button", { name: "Excel" }));
     expect(await screen.findByText("Excel file saved")).toBeTruthy();
-    expect(sent(calls, "POST /api/agent/turns/export/xlsx")).toEqual([{ question: "Coal exit?", route: "read", result: [{ company: "RWE", answer: "RWE stops in 2030.", source: "rwe.pdf", page: 25 }] }]);
+    expect(sent(calls, "POST /api/agent/turns/export/xlsx")).toEqual([{ question: "Coal exit?", route: "read", result: [{ company: "RWE", answer: "RWE stops in 2030.", source: "rwe.pdf", page: 25, check: "" }, { company: "ENGIE", answer: "ENGIE stops in 2030.", source: "rwe.pdf", page: 25, check: "Check against the report" }] }]);
   });
 
   it("closes a menu on Escape and on a click elsewhere", async () => {
@@ -355,6 +365,16 @@ describe("the scope an extraction or a run hands over", () => {
     expect(await screen.findByText("From an extraction: 1 company with 0 documents.")).toBeTruthy();
     ask("Coal exit?");
     await waitFor(() => expect(sent(calls, "PUT /api/desk/chats/7/scope")).toEqual([{ items: [{ kind: "company", ref: "ACME" }] }]));
+  });
+
+  it("waits with a question until the extraction is there", async () => {
+    let answer!: (flow: never) => void;
+    vi.spyOn(api, "getArgusFlow").mockReturnValue(new Promise((done) => { answer = done; }));
+    show(null, "?flow=F");
+    fireEvent.change(screen.getByLabelText("Question"), { target: { value: "Coal exit?" } });
+    expect(screen.getByRole("button", { name: "Ask" })).toHaveProperty("disabled", true);
+    answer(flowOf([company("ACME", "Acme")], []) as never);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ask" })).toHaveProperty("disabled", false));
   });
 
   it("says so when the extraction does not exist (AC-33)", async () => {

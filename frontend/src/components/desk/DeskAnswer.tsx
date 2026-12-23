@@ -50,7 +50,7 @@ export function DeskAnswer({ chatId, readsAll }: { chatId: string; readsAll: num
   const failure = turn.status === "failed" ? problem(turn.error ?? "") : null;
   const limit = rows.map((r) => (r.error ? problem(r.error) : "")).find((t) => t.includes("spending limit"));
   const act = failure ?? limit;
-  const reads = readsAll === null || rows.some((r) => r.status !== "reading") ? summary(rows, running) : `No company named, so ARP reads ${readsAll > rows.length ? `${rows.length} of the` : "all"} ${readsAll} companies with a report`;
+  const reads = running && !rows.length ? "Reading the reports" : readsAll === null || rows.some((r) => r.status !== "reading") ? summary(rows, running) : `No company named, so ARP reads ${readsAll > rows.length ? `${rows.length} of the` : "all"} ${readsAll} companies with a report`;
   const say = async (job: Promise<unknown>, done: string) => { setSaid(await job.then(() => done, (e: Error) => errorDetail(e))); };
 
   const toExtraction = async () => {

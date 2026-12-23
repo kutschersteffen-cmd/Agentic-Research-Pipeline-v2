@@ -33,7 +33,7 @@ export function ResearchDesk({ view }: { view: string | null }) {
   const upload = useAttached(attached);
   const chatId = view === "recent" ? null : view;
 
-  useEffect(() => { setTrouble(null); setUnclear(null); }, [view]);
+  useEffect(() => { setTrouble(null); setUnclear(null); setAttached(null); }, [view]);
   const asked = useQuery({ queryKey: ["desk-chat", chatId], queryFn: () => api.getDeskChat(chatId!), enabled: chatId !== null, retry: false }).data?.turns.at(-1)?.question;
   useEffect(() => { setText(chatId === null ? "" : asked ?? ""); }, [chatId, asked]);
 
@@ -78,7 +78,7 @@ export function ResearchDesk({ view }: { view: string | null }) {
   return (
     <div className="page desk-page scr-page">
       <header className="scr-head page-bar"><h1>Research Desk</h1></header>
-      <AskBox text={text} onText={setText} canAsk={!busy && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} />
+      <AskBox text={text} onText={setText} canAsk={!busy && !origin?.loading && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} />
       <nav className="desk-nav" aria-label="Research Desk">
         <a className="button-link" href="#/argus/desk/recent" aria-current={view === "recent" ? "page" : undefined}>Recent questions</a>
         <a className="button-link" href="#/argus/desk" onClick={reset}>New question</a>
@@ -117,12 +117,13 @@ function useAttached(chatId: number | null): DeskUpload | undefined {
 }
 
 /** Handed over from an extraction (`?flow=`) or a run (`?run=`): a question that names no company reads theirs. */
-function useOrigin(): { scope: DeskScopeItem[]; banner?: string; error?: string } | null {
+function useOrigin(): { scope: DeskScopeItem[]; banner?: string; error?: string; loading?: boolean } | null {
   const query = new URLSearchParams(useLocation().search);
   const flowId = query.get("flow");
   const runId = query.get("run");
   const flow = useQuery({ queryKey: ["argus-flow", flowId], queryFn: () => api.getArgusFlow(flowId!), enabled: !runId && flowId !== null, retry: false });
   if (runId) return runScope(runId);
   if (flow.error) return { scope: [], error: flow.error.message.startsWith("404") ? "That extraction was not found." : errorDetail(flow.error) };
-  return flow.data ? flowScope(flow.data) : null;
+  if (flow.data) return flowScope(flow.data);
+  return flowId ? { scope: [], loading: true } : null;
 }

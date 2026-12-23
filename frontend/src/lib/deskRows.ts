@@ -66,9 +66,10 @@ export const exportRows = (rows: DeskRow[], turn: DeskTurn) => rows.map((r) => (
   answer: r.status === "answered" ? r.answer ?? "" : ROW_TEXT[r.status],
   source: turn.sources.find((s) => s.n === r.source)?.filename ?? "",
   page: r.page ?? "",
+  check: r.to_check ? "Check against the report" : "",
 }));
 
 /** Tab-separated, so a spreadsheet takes it as cells. */
 export const tableText = (rows: ReturnType<typeof exportRows>): string =>
-  [["Company", "Answer", "Source", "Page"], ...rows.map((r) => [r.company, r.answer, r.source, String(r.page)])]
+  [["Company", "Answer", "Source", "Page", "Check"], ...rows.map((r) => [r.company, r.answer, r.source, String(r.page), r.check])]
     .map((cells) => cells.map((c) => c.replace(/\s+/g, " ")).join("\t")).join("\n");
