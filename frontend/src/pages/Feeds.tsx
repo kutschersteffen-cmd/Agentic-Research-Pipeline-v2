@@ -15,9 +15,9 @@ const LABEL: Record<FeedRow["feed"], string> = {
 // Where each feed is loaded by hand. Feeds only reads; loading stays on those screens.
 const LOAD_HREF: Partial<Record<FeedRow["feed"], string>> = {
   security_master: "#/securityMaster",
-  holdings: "#/portfolio-monitoring/holdings",
-  index: "#/portfolio-monitoring/holdings",
-  esg: "#/portfolio-monitoring/holdings",
+  holdings: "#/portfolios/load",
+  index: "#/portfolios/load",
+  esg: "#/portfolios/load",
 };
 
 /** Data Hub · Feeds: every input feed, its last load and whether it is behind, in one table. */

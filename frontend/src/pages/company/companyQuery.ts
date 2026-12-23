@@ -24,7 +24,7 @@ export const shownFieldId = (id: string): string => id.replace("prov:strata_", "
 export const encodeRef = (ref: string): string => encodeURIComponent(ref);
 
 /** The company ref of a universe company id. */
-export const universeRef = (companyId: string): string => `UNIVERSE:${companyId}`;
+const universeRef = (companyId: string): string => `UNIVERSE:${companyId}`;
 
 /** The company page for a universe company id; by its central id when that is known (the universe id may name another record). */
 export const companyHref = (companyId: string, entityId?: string | null): string =>

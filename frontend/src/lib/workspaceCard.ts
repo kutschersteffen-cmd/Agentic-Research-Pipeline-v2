@@ -28,8 +28,8 @@ export function stepActivity(step: Step, activity?: Activity | null): { state: S
     return { state: loads.some((l) => l.status === "failed") ? ("failed" as const) : ("idle" as const), at: null };
   };
   if (step.tab === "securityMaster" && step.label === "Load security master") return fromLoads(["security_master"]);
-  if (step.tab === "portfolio-monitoring" && step.sub === "holdings") return fromLoads(["holdings", "index"]);
-  if (step.tab === "portfolio-monitoring" && step.sub === "monitoring") {
+  if (step.tab === "portfolios" && step.sub === "load") return fromLoads(["holdings", "index"]);
+  if (step.tab === "portfolios" && step.sub === "alerts") {
     return activity.lastRun ? { state: "done", at: activity.lastRun.at } : { state: "idle", at: null };
   }
   return null;

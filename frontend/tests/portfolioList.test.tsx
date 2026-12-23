@@ -71,7 +71,7 @@ describe("the list", () => {
     expect(cells("Empty Fund")).toEqual(["Empty Fund", "–", "–", "EUR 0.0m", "0", "–", "–", "–", "–"]);
     expect(screen.queryByText("ESG and climate values are simulated.")).toBeNull();
     fireEvent.click(screen.getByText("EUR 160.0m"));
-    expect(window.location.hash).toBe("#/portfolios/P1");
+    expect(window.location.hash).toBe("#/portfolios/P1/overview");
   });
 
   it("groups by legal entity (AC-28) and filters by style", async () => {
@@ -131,7 +131,7 @@ describe("the left pane", () => {
   it("has exactly three links; Portfolio Analytics opens the largest portfolio (AC-24)", async () => {
     show(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
     await vi.waitFor(() => expect(links()).toEqual([
-      ["Portfolios", "#/portfolios", "page"], ["Portfolio Analytics", "#/portfolios/P1", null], ["Alerts & Rules", "#/portfolio-monitoring/monitoring", null],
+      ["Portfolios", "#/portfolios", "page"], ["Portfolio Analytics", "#/portfolios/P1/overview", null], ["Alerts & Rules", "#/portfolios/alerts", null],
     ]));
     expect(screen.getByText("3 portfolios")).toBeTruthy();
   });
@@ -139,19 +139,19 @@ describe("the left pane", () => {
   it("opens the portfolio opened last in this tab, unless it is gone", async () => {
     rememberPortfolio("P2");
     const { unmount } = show(<PortfolioListPane hash="#/portfolios/load" onPick={() => {}} />);
-    await vi.waitFor(() => expect(links().slice(0, 2)).toEqual([["Portfolios", "#/portfolios", "true"], ["Portfolio Analytics", "#/portfolios/P2", null]]));
+    await vi.waitFor(() => expect(links().slice(0, 2)).toEqual([["Portfolios", "#/portfolios", "true"], ["Portfolio Analytics", "#/portfolios/P2/overview", null]]));
     expect(api.GET).not.toHaveBeenCalled();
     unmount();
     rememberPortfolio("GONE");
     show(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
-    await vi.waitFor(() => expect(links()[1][1]).toBe("#/portfolios/P1"));
+    await vi.waitFor(() => expect(links()[1][1]).toBe("#/portfolios/P1/overview"));
   });
 
   it("marks Portfolio Analytics on a portfolio's page and Alerts & Rules on its own", async () => {
     const { unmount } = show(<PortfolioListPane hash="#/portfolios/P1/holdings" onPick={() => {}} />);
     expect(links().map((l) => l[2])).toEqual([null, "true", null]);
     unmount();
-    show(<PortfolioListPane hash="#/portfolio-monitoring/monitoring" onPick={() => {}} />);
+    show(<PortfolioListPane hash="#/portfolios/alerts" onPick={() => {}} />);
     expect(links().map((l) => l[2])).toEqual([null, null, "page"]);
   });
 });
