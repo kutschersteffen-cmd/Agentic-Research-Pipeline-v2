@@ -16,6 +16,8 @@ interface Props {
   edges: GraphEdge[];
   focusId: string;
   onPick: (nodeId: string) => void;
+  /** The words on a line, read from left to right; without it the name of the relation. */
+  words?: (relation: string, leftToRight: boolean) => string;
 }
 
 function Card({ node, focusId, onPick, style }: { node: TraceNode; focusId: string; onPick: (id: string) => void; style?: React.CSSProperties }) {
@@ -27,6 +29,7 @@ function Card({ node, focusId, onPick, style }: { node: TraceNode; focusId: stri
       data-proposed={proposed || undefined}
       aria-current={node.node_id === focusId ? "true" : undefined}
       style={style}
+      title={node.name}
       onClick={() => onPick(node.node_id)}
     >
       <span className="tg-card-meta">
@@ -44,12 +47,13 @@ function MoreLine({ hidden }: { hidden: number }) {
 }
 
 /** The columns of a trace, drawn on a canvas with the edges between the cards. */
-export function TraceColumns({ columns, edges, focusId, onPick }: Props) {
+export function TraceColumns({ columns, edges, focusId, onPick, words }: Props) {
   const canvas = useRef<HTMLDivElement>(null);
+  const centred = words !== undefined; // Theme Lab only: on the graph page this cuts off the first column
   // The canvas can be wider than its stage: keep the focus card in view (no scroll when it already is).
   useEffect(() => {
-    canvas.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
-  }, [focusId, columns]);
+    canvas.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ inline: centred ? "center" : "nearest", block: "nearest" });
+  }, [focusId, columns, centred]);
   const placed = place(columns);
   const at = new Map<string, Placed>(placed.map((p) => [p.node.node_id, p]));
   const { w, h } = canvasSize(columns);
@@ -75,7 +79,7 @@ export function TraceColumns({ columns, edges, focusId, onPick }: Props) {
           className="tg-edge-label"
           style={{ left: (Math.min(from.x, to.x) + CARD.w + Math.max(from.x, to.x)) / 2, top: (from.y + to.y) / 2 + CARD.h / 2 }}
         >
-          {edge.relation}
+          {words ? words(edge.relation, from.x <= to.x) : edge.relation}
         </span>
       ))}
       {placed.map((p) => (
@@ -91,7 +95,7 @@ export function TraceColumns({ columns, edges, focusId, onPick }: Props) {
 }
 
 /** The same trace on a phone: one group per column, indented a step further for each. */
-export function TraceList({ columns, focusId, onPick }: Omit<Props, "edges">) {
+export function TraceList({ columns, focusId, onPick }: Omit<Props, "edges" | "words">) {
   return (
     <div className="tg-list">
       {columns.map((c, i) => (

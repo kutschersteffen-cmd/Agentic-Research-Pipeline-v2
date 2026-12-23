@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import get_reporting_store
 from arp.api.routers import reporting as reporting_router
+from arp.api.routers.reporting import _file_stem
 from arp.reporting import house_pipeline
 from arp.reporting.browser import BrowserUnavailable
 from arp.reporting.lint import lint_deck
@@ -210,6 +211,16 @@ def test_download_rejects_file_not_in_output_files(client, store):
     assert client.get(f"/api/reports/{rid}/download?file=output.pptx").status_code == 404
     assert client.get(f"/api/reports/{rid}/download?file=manifest.json").status_code == 404
     assert client.get(f"/api/reports/{rid}/download?file=output.pdf").status_code == 200
+
+
+@pytest.mark.parametrize("title, name", [
+    ("Coal exposure for portfolio managers.", "Coal exposure for portfolio managers.pdf"),
+    ("DAX: how concentrated?", "DAX how concentrated.pdf"),
+    ("word " * 30, " ".join(["word"] * 16) + ".pdf"),
+    ("?", "rpt.pdf"),
+])
+def test_download_name_is_a_clean_file_name(title, name):
+    assert f"{_file_stem(title) or 'rpt'}.pdf" == name
 
 
 def test_render_route_builds_the_saved_plan_and_400s_without_one(client, store):

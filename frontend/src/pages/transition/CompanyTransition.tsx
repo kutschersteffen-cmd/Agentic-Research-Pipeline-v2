@@ -5,6 +5,7 @@ import {
   COMPANY_TABS, PRESET_LABEL, REGIONS, REGION_SHORT, VERDICT_LABEL, companyHref, companyTab, fmtPct, segments, workbench,
   type CompanyDetail, type CompanyTab,
 } from "../../lib/transitionWorkbench";
+import { useListSearch } from "../../lib/useListSearch";
 import { RatingMark, SegBar, StatusMark } from "./marks";
 import "../../styles/barriersPlans.css";
 
@@ -61,6 +62,7 @@ const answer = (v: unknown) => (v === true ? "Yes" : v === false ? "No" : v == n
 
 function WalkTalk({ d }: { d: CompanyDetail }) {
   const cats = ["target", "governance", "strategy", "tracking"];
+  const { shown, search } = useListSearch(d.walk_talk_indicators, (i) => `${i.question} ${i.identifier ?? i.id} ${i.category} ${i.classification} ${answer(i.answer)}`, "Search indicators");
   return (
     <>
       <div className="stat-tile-grid">
@@ -68,13 +70,13 @@ function WalkTalk({ d }: { d: CompanyDetail }) {
         <div className="stat-tile"><span className="stat-value">{fmtPct(d.walk_talk.talk_pct)}</span><span className="stat-label">Talk</span></div>
         <div className="stat-tile"><span className="stat-value">{d.walk_talk_indicators.filter((i) => i.answer != null).length} / {d.walk_talk_indicators.length}</span><span className="stat-label">Indicators answered</span></div>
       </div>
-      {cats.map((c) => {
-        const items = d.walk_talk_indicators.filter((i) => i.category === c);
+      {search}
+      <div className="scroll-box scroll-groups">{cats.map((c) => {
+        const items = shown.filter((i) => i.category === c);
         if (!items.length) return null;
         return (
-          <div key={c} className="card ti-card">
+          <div key={c}>
             <h2 className="ti-cap">{c}</h2>
-            <div className="table-wrap scroll-box">
               <table className="data-table ti-indicators">
                 <thead><tr><th>Indicator</th><th>Walk / talk</th><th>Company answer</th><th>Expert guideline</th></tr></thead>
                 <tbody>
@@ -88,10 +90,9 @@ function WalkTalk({ d }: { d: CompanyDetail }) {
                   ))}
                 </tbody>
               </table>
-            </div>
           </div>
         );
-      })}
+      })}</div>
     </>
   );
 }

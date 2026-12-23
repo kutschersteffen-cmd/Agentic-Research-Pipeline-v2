@@ -342,6 +342,20 @@ describe("when something fails", () => {
     expect((await screen.findByLabelText(/I checked/) as HTMLInputElement).checked).toBe(false);
   });
 
+  it("rows ticked in two searches both go into the collection", async () => {
+    const calls = stub({ role: "viewer", rows: Array.from({ length: 12 }, (_, i) => row(`i${i}`, `Company ${String.fromCharCode(65 + i)}`, true)) });
+    show("case-studies");
+    const search = await screen.findByRole("searchbox", { name: "Search case studies" });
+    for (const name of ["Company B", "Company K"]) {
+      fireEvent.change(search, { target: { value: name } });
+      fireEvent.click(screen.getByLabelText(new RegExp(`Tick ${name}`)));
+    }
+    expect(screen.getByText("2 ticked.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Download collection" }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/case-studies/collection"))).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.url.endsWith("/case-studies/collection"))!.body!).items.map((i: { issue_id: string }) => i.issue_id)).toEqual(["i1", "i10"]);
+  });
+
   it("a ticked row the filter hides is not in the collection", async () => {
     stub({ role: "viewer", rows: [row("i1", "Alpha", true), { ...row("i2", "Beta", true), theme: "coal_exit" }] });
     show("case-studies");

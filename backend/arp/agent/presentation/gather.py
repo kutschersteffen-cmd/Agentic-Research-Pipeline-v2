@@ -82,9 +82,13 @@ def _cell(v: Any) -> Any:
     return v if isinstance(v, _SCALAR) else json.dumps(v, ensure_ascii=False)
 
 
-def _dataset(dataset_id: str, rows: list[dict]) -> QuantitativeDataset:
+# What a slide calls the data of a read, in its footer and chart labels.
+_READ_NAME = {"aggregate_holdings": "Portfolio holdings", "query_facts": "ARP company data", "query_operations": "ARP runs and reviews"}
+
+
+def _dataset(dataset_id: str, rows: list[dict], name: str | None = None) -> QuantitativeDataset:
     header = list(dict.fromkeys(k for r in rows for k in r if k != "provenance"))  # raw JSON, not a deck column
-    ds = _build_dataset(dataset_id, header, [[_cell(r.get(h)) for h in header] for r in rows])
+    ds = _build_dataset(name or dataset_id, header, [[_cell(r.get(h)) for h in header] for r in rows])
     ds.dataset_id = dataset_id
     return ds
 
@@ -114,13 +118,13 @@ class _Gathered:
         self.notes: list[str] = []
         self.run_refs = list(body.run_refs)
 
-    def add_value(self, dataset_id: str, head: str, value: Any) -> None:
+    def add_value(self, dataset_id: str, head: str, value: Any, name: str | None = None) -> None:
         found = _rows(value)
         if found is None:
             self.notes.append(_text(head, value))
             return
         rows, rest = found
-        self.datasets.append(_dataset(dataset_id, rows))
+        self.datasets.append(_dataset(dataset_id, rows, name))
         scalars = [f"{k}: {v}" for k, v in rest.items() if isinstance(v, (str, int, float, bool))]
         if scalars:
             self.notes.append("\n".join([head, *scalars]))
@@ -141,7 +145,7 @@ class _Gathered:
         if source.kind == "ask":
             self.notes.append(_text(f"Source: ask {source.id}", source.answer or ""))
         elif source.kind == "exploration":
-            self.add_value(f"exploration_{source.id}", f"Source: exploration {source.id}", source.result)
+            self.add_value(f"exploration_{source.id}", f"Source: exploration {source.id}", source.result, "ARP calculation")
         else:
             known = {r.ref_id for r in self.run_refs}
             self.run_refs += [RunRef(kind="run", ref_id=r) for r in dict.fromkeys(source.run_ids) if r not in known]
@@ -193,7 +197,8 @@ async def _plan_reads(body: PresentationIn, g: _Gathered, llm: LLMClient, princi
     for read in [r for r in plan.reads if r.capability_id in READS][:MAX_READS]:
         n = counts[read.capability_id] = counts.get(read.capability_id, 0) + 1
         value = await _read(read.capability_id, read.args, principal)
-        g.add_value(f"{read.capability_id}_{n}", f"Source: {read.capability_id} {n}", value)
+        g.add_value(f"{read.capability_id}_{n}", f"Source: {read.capability_id} {n}", value,
+                    _READ_NAME[read.capability_id] + (f" {n}" if n > 1 else ""))
     return usage
 
 

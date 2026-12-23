@@ -20,7 +20,7 @@ export const KIND_LABEL: Record<GraphNode["kind"], string> = {
 
 /** Cards a column shows before "+n more". */
 const COLUMN_LIMIT = 12;
-export const CARD = { w: 168, h: 56, gap: 100, pitch: 80, top: 36 } as const;
+export const CARD = { w: 168, h: 72, gap: 88, pitch: 88, top: 36 } as const;
 
 function columnLabel(step: number): string {
   if (step === 0) return "Focus";
@@ -68,7 +68,7 @@ export function place(columns: Column[]): Placed[] {
 
 export function canvasSize(columns: Column[]): { w: number; h: number } {
   const rows = Math.max(...columns.map((c) => c.nodes.length + (c.hidden ? 1 : 0)), 1);
-  return { w: columns.length * CARD.w + (columns.length - 1) * CARD.gap, h: CARD.top + rows * CARD.pitch };
+  return { w: Math.max(0, columns.length * CARD.w + (columns.length - 1) * CARD.gap), h: CARD.top + rows * CARD.pitch };
 }
 
 /** The upstream node of an edge is the one in the lower column; an edge inside one column bows out on its left. */

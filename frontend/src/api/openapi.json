@@ -11572,6 +11572,22 @@
         "type": "null"
        }
       ]
+     },
+     "verdict": {
+      "anyOf": [
+       {
+        "enum": [
+         "include",
+         "exclude",
+         "uncertain"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verdict"
      }
     },
     "required": [

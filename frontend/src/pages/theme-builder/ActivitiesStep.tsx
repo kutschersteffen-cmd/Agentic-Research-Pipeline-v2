@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { useThemeGraph } from "../../lib/useThemeGraph";
 import { go, stepHref } from "./address";
+import { BoxPanel } from "./BoxPanel";
 import { GraphDrawing } from "./GraphDrawing";
-import type { GraphEdge, GraphNode } from "../../lib/themeGraphView";
-import { KIND_NAME, linkedTo } from "./graphLayout";
-import { Failure, Note, ReasonPanel, SidePanel, StepPage, usePick, useRights } from "./parts";
+import { Failure, Note, ReasonPanel, StepPage, usePick, useRights } from "./parts";
 import { act, approve, decideBox, refOf, sendBack, useThemeAction, type PlainAction, type ThemeState } from "./themeApi";
 
 const QUESTION = "How does it all fit together?";
@@ -78,7 +76,7 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
           {rejected.map((n) => n.name).join(", ")} {rejected.length > 1 ? "were rejected and are" : "was rejected and is"} no longer in the graph.
         </Note>
       )}
-      {graph.data && <GraphDrawing nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
+      {graph.data && <GraphDrawing of={ref} nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
       {theme.boxes_open === 0 && (
         <div className="tb-table-wrap">
           <table className="tb-table" aria-label="What the schema gets for each activity">
@@ -89,8 +87,11 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
       )}
       {box && picked?.kind === "box" && (
         <BoxPanel
-          node={box} nodes={nodes} edges={edges} editable={editable} busy={decide.isPending} error={decide.error} onClose={close}
-          onApprove={() => decide.mutate({ id: box.node_id, decision: "approve" })} onReject={() => pick({ kind: "reject", id: box.node_id })}
+          of={ref} node={box} nodes={nodes} edges={edges} onPick={(n) => pick({ kind: "box", id: n.node_id })} onClose={close} error={decide.error}
+          actions={editable && <>
+            {box.status === "proposed" && <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}>Approve</button>}
+            <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}>Reject</button>
+          </>}
         />
       )}
       {box && picked?.kind === "reject" && (
@@ -101,38 +102,5 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
       )}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(reason) => back.mutate(reason)} onClose={close} />}
     </StepPage>
-  );
-}
-
-function BoxPanel({ node, nodes, edges, editable, busy, error, onApprove, onReject, onClose }: {
-  node: GraphNode; nodes: GraphNode[]; edges: GraphEdge[]; editable: boolean; busy: boolean; error: unknown; onApprove: () => void; onReject: () => void; onClose: () => void;
-}) {
-  const [showAll, setShowAll] = useState(false);
-  const source = node.sources[0];
-  const links = linkedTo(node, nodes, edges);
-  const quote = source?.quote ?? "";
-  const long = quote.length > 400;
-  return (
-    <SidePanel title={node.name} onClose={onClose}>
-      <p>{KIND_NAME[node.kind]}.{links && ` Linked to: ${links}.`}</p>
-      <h3>{node.status === "proposed" ? "Why ARP proposes it" : "What it is"}</h3>
-      {node.definition && <p>{node.definition}</p>}
-      {quote && <blockquote>“{long && !showAll ? `${quote.slice(0, 400)}…` : quote}”</blockquote>}
-      {long && <button type="button" className="secondary" onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : "Show all"}</button>}
-      {source && <p>Source: {source.url ? <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a> : source.title}{source.page ? `, page ${source.page}` : ""}</p>}
-      {node.kind === "BusinessActivity" && node.synonyms.length > 0 && <>
-        <h3>Search words</h3>
-        <p>{node.synonyms.join(", ")}</p>
-        <p className="muted">ARP does not read an English report that has none of these words and no name of another box.</p>
-      </>}
-      {node.reviewed_by && <p>{node.status === "approved" ? "Approved" : "Decided"} by {node.reviewed_by}.</p>}
-      <Failure of={error} />
-      {editable && (
-        <div className="tb-actions">
-          {node.status === "proposed" && <button type="button" disabled={busy} onClick={onApprove}>Approve</button>}
-          <button type="button" className="secondary" disabled={busy} onClick={onReject}>Reject</button>
-        </div>
-      )}
-    </SidePanel>
   );
 }
