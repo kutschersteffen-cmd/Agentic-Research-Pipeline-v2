@@ -50446,6 +50446,8 @@
         "enum": [
          "No passage in the reports matches this field.",
          "The passages found do not give an answer.",
+         "Every passage found holds an excluded keyword.",
+         "The passages without an excluded keyword do not give an answer.",
          "The reports are held back, because they may belong to another company.",
          "Reading failed.",
          "Not asked for this company.",

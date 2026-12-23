@@ -3,14 +3,19 @@ stored rows, then over HTTP."""
 
 from __future__ import annotations
 
+from typing import get_args
+
 import pytest
 
 from arp.api.routers import extraction
+from arp.checks.runner import check_record
+from arp.checks.types import CheckContext
 from arp.db.fields import SchemaVersionConflict
 from arp.extraction.trial_answers import CompanyRows, trial_answers, trial_state
 from arp.job_runtime.job_manager import JobManager
-from arp.schemas.common import CompanyRef, JobStatus
-from arp.schemas.datapoints import CheckConfig, ComputedFrom, DataPointSchema, FieldDefinition
+from arp.schemas.common import CompanyRef, JobStatus, PeriodPlan, SourceDocument
+from arp.schemas.datapoints import CheckConfig, ComputedFrom, DataPointSchema, ExtractedField, FieldDefinition
+from tests.rules_fixtures import schema_f_with_r1_r6
 from tests.test_schema_trials import ROLE, _seed, api  # noqa: F401 -- the fixture
 
 TRIAL = {"trial_id": "t1", "run_id": "r1"}
@@ -63,6 +68,32 @@ def test_both_readings_are_shown_in_their_order(used):  # AC-74
     assert (outcome.outcome, outcome.read_twice) == ("kept" if used else "broken", True)
     pages = (9, 3) if used else (3, 9)
     assert [(r.value, r.unit, r.page) for r in (outcome.first, outcome.second)] == [(12, "EUR", pages[0]), (5, "EUR", pages[1])]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("keeps", [True, False])
+async def test_every_kind_of_rule_reads_as_in_the_run(keeps):
+    """The report year of a rule "over several years" comes from the documents of the run, which the answers do not have."""
+    values = {"ambition": True, "pct": 60 if keeps else 40, "year": 2030, "nz": keeps, "nz2050": True, "declined": True, "s1": True,
+              "kind": "standalone" if keeps else "combined", "green": 5, "other": 5, "total": 10 if keeps else 20, "share": 50}
+    schema, company = schema_f_with_r1_r6(), CompanyRef(company_id="c1", name="c1")
+    rows = [_row(k, v, grounded=True, canonical_value=None if isinstance(v, (bool, str)) else v) for k, v in values.items()]
+    rows += [_row("int1", n, f"{y}-12-31", grounded=True, canonical_value=n) for y, n in zip(range(2020, 2025), (9, 8, 7, 6, 5 if keeps else 10), strict=True)]
+    fields = [ExtractedField.model_validate(r) for r in rows]
+    report = SourceDocument(doc_id="d1", company_id="c1", doc_type="annual_report", title="t", full_text="",
+                            period_plan=PeriodPlan(current="2024-12-31"))
+    checked = await check_record(schema, fields, CheckContext(
+        company=company, issuer_key="c1", schema=schema, documents_by_id={"d1": report}, record_fields=fields))
+    in_run = {f"rule:{r.check_id.removeprefix('rule.')}": r.outcome for f in checked for r in f.checks if r.check_id.startswith("rule.")}
+    shown = {r.key: r.outcomes[0].outcome for r in _answers(_company("c1", [f.model_dump(mode="json") for f in checked]), schema=schema).rules}
+    assert shown == {key: "kept" if outcome == "pass" else "broken" for key, outcome in in_run.items()}
+    assert len(shown) == 6 and shown["rule:R3"] == ("kept" if keeps else "broken")
+
+
+@pytest.mark.parametrize("why", get_args(ExtractedField.model_fields["not_found_reason"].annotation.__args__[0]))
+def test_every_reason_a_run_stores_has_a_sentence(why):
+    ((answer, *_), *_) = [f.answers for f in _answers(_company("c1", [_row("a", None, None, not_found_reason=why)])).fields]
+    assert answer.reason and answer.reason != "No answer found."
 
 
 def test_one_answer_per_field_and_company_with_the_reason_when_there_is_none():

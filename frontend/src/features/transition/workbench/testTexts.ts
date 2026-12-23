@@ -58,6 +58,8 @@ const ADVICE: Record<Reason, string> = {
   "No passage in the reports matches this field.": MORE_WORDS,
   "No answer found.": MORE_WORDS,
   "The passages found do not give an answer.": "Make the extraction instructions clearer, then run the test again.",
+  "Every passage found holds an excluded keyword.": "Check the excluded keywords, then run the test again.",
+  "The passages without an excluded keyword do not give an answer.": "Check the excluded keywords, then run the test again.",
   "The reports are held back, because they may belong to another company.": "Check in Data Hub which company the reports belong to.",
   "The fields it is made from were not found.": "Look at those fields first.",
   "Reading failed.": "Run the test again.",

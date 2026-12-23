@@ -17,6 +17,8 @@ from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField
 Reason = Literal[
     "No passage in the reports matches this field.",
     "The passages found do not give an answer.",
+    "Every passage found holds an excluded keyword.",
+    "The passages without an excluded keyword do not give an answer.",
     "The reports are held back, because they may belong to another company.",
     "Reading failed.",
     "Not asked for this company.",
@@ -26,6 +28,8 @@ Reason = Literal[
 _REASONS: dict[str, Reason] = {
     "no_passage": "No passage in the reports matches this field.",
     "passages_silent": "The passages found do not give an answer.",
+    "all_excluded": "Every passage found holds an excluded keyword.",
+    "some_excluded": "The passages without an excluded keyword do not give an answer.",
     "held": "The reports are held back, because they may belong to another company.",
     "extraction_failed": "Reading failed.",
 }
@@ -151,6 +155,13 @@ def _values(rule: SchemaRule, row: ExtractedField, ctx: CheckContext, names: dic
     return [RuleValue(field_id=r.field_id, name=names[r.field_id], value=r.value, unit=r.unit, page=_page(r)) for r in [row, *others] if r.value_state in _FOUND]
 
 
+def _checked(rule: SchemaRule, field: FieldDefinition, row: ExtractedField, ctx: CheckContext) -> CheckOutcome:
+    """What the run itself found for a typed rule: "over several years" needs its documents, which are not here. The other
+    rules read rows only."""
+    stored = rule.key.replace("rule:", "rule.", 1)
+    return next((r.outcome for r in row.checks if r.check_id == stored), None) or rule_outcome(rule.key, field, row, ctx)
+
+
 def _outcome(rule: SchemaRule, field: FieldDefinition, c: CompanyRows, schema: DataPointSchema, names: dict[str, str]) -> RuleOutcome:
     if c.rows is None:
         return RuleOutcome(company_id=c.company_id, outcome="no_answer" if c.failed else "pending")
@@ -158,7 +169,7 @@ def _outcome(rule: SchemaRule, field: FieldDefinition, c: CompanyRows, schema: D
     by_outcome: dict[CheckOutcome, list[ExtractedField]] = {}
     for row in c.rows:
         if row.field_id == rule.field_id:
-            by_outcome.setdefault(rule_outcome(rule.key, field, row, ctx), []).append(row)
+            by_outcome.setdefault(_checked(rule, field, row, ctx), []).append(row)
     broken, kept = by_outcome.get(CheckOutcome.FAIL), by_outcome.get(CheckOutcome.PASS)
     shown = _latest(broken or kept or [])
     return RuleOutcome(

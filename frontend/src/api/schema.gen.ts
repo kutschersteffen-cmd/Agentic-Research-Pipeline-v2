@@ -30036,7 +30036,7 @@ export interface components {
              * Reason
              * @description Why there is no answer.
              */
-            reason?: ("No passage in the reports matches this field." | "The passages found do not give an answer." | "The reports are held back, because they may belong to another company." | "Reading failed." | "Not asked for this company." | "The fields it is made from were not found." | "No answer found.") | null;
+            reason?: ("No passage in the reports matches this field." | "The passages found do not give an answer." | "Every passage found holds an excluded keyword." | "The passages without an excluded keyword do not give an answer." | "The reports are held back, because they may belong to another company." | "Reading failed." | "Not asked for this company." | "The fields it is made from were not found." | "No answer found.") | null;
             /**
              * State
              * @enum {string}
