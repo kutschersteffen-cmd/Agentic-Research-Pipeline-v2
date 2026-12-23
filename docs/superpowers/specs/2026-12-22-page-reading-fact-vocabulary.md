@@ -212,9 +212,9 @@ whose fields all have a checkpoint is not read again.
   <keys>.`
 - **Confirmed** means the second reading has a fact with the same field, period and answers and the same value
   (numbers after conversion, relative difference up to 1e-6; without a converted value the printed number after its
-  scale word, with the same printed unit; text without case and outer spaces). The object name does not count for
-  numbers. For y/n, enum, text and the year features the second fact must also be found in the same block of the
-  prompt or have the same slug, because their values repeat between objects. One second fact confirms at most one row.
+  scale word, with the same printed unit; text without case and outer spaces). The second fact must also have the
+  same slug, or its quote must overlap the first one's in the document, because equal values repeat between objects
+  (three pay metrics with 25 % each). One second fact confirms at most one row.
   Note: `Both readings agree.` Otherwise the reason `unverified_list_item`, note `Only the first reading found this.`
 - A second fact that confirms nothing but has the field, period and `basis` of a row does not become a row: its value
   goes into that row's `alternatives`, the row gets the reason `conflict` and the note `The readings differ.`
@@ -222,6 +222,8 @@ whose fields all have a checkpoint is not read again.
   the second reading found this.`
 - Two facts of one reading with the same field, period and basis: the same value is one row; with different values the
   first is kept, the others are its `alternatives`, and the row has the reason `conflict`.
+- The prompt names a field's excluded keywords and its rules that apply during extraction. A quote with an excluded
+  keyword goes to review (`cites_excluded_keyword`); a broken rule starts no reading of the field on its own.
 - The prior-period jump check compares an object row only with rows of the same `basis`.
 - Routing is as for any field: a confirmed, grounded row of a released and audited field is accepted, everything else
   goes to review. A field without any fact is one `not_found` row without an `object_type`.
@@ -390,6 +392,7 @@ are not in the repo; the PR names title, URL and sha256 of each file.
 | AC-35a | 4 | group gross 61.3 `Mt CO2e` for 2025 and 60 for 2024, one site 0.8 for 2024, all confirmed, field released and audited | same | all three are `auto_accept` | unit |
 | AC-35b | 4 | extractor and verifier are the same model | same | one model call; every row has `unverified_list_item` | unit |
 | AC-36 | 4 | the second reading calls the object `Heidelberg group` and gives the same facts | same | both rows are still confirmed | unit |
+| AC-36a | 4 | three pay metrics with a weight of 25 % each, one sentence per metric; the first reading has EBIT and ROCE, the second ROCE and Free cash flow | same | ROCE is confirmed; EBIT has the note `Only the first reading found this.`, Free cash flow is a row with `Only the second reading found this.` | unit |
 | AC-37 | 4 | the second reading gives the answer `net` for the value 61.3, and net 55.0 as well | same | the gross row has the reason `unverified_list_item`, note `Only the first reading found this.`; the net row keeps 55,000,000, has the reason `conflict` and 61.3 in `alternatives` | unit |
 | AC-37a | 4 | first reading: metric A, `fp_metric_quantified` yes, page 3; second reading: only metric B, yes, page 9 | same | A has the reason `unverified_list_item` | unit |
 | AC-37b | 4 | the second reading fails, also in halves | same | the first reading's rows are kept, all with `unverified_list_item` | unit |
