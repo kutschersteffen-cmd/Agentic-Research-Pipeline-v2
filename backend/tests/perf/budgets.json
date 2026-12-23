@@ -115,6 +115,23 @@
     "flat": true,
     "max_sql": 6
   },
+  "GET /api/data-hub/master/companies": {
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/data-hub/master/companies.csv": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/data-hub/master/twice": {
+    "flat": true,
+    "max_sql": 15
+  },
+  "GET /api/data-hub/master/unmatched": {
+    "flat": true,
+    "max_sql": 9
+  },
   "GET /api/design-studio/analytics-views": {
     "flat": true,
     "max_sql": 1

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
@@ -14,6 +16,7 @@ from arp.config import Settings
 from arp.db.models import Company, CompanyIdentifier
 from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
+from arp.domains.data_hub.states.steps import JOB, apply_release
 from arp.holdings.intake import ingest
 from arp.holdings.validate import isin_is_valid, validate
 from arp.storage.identifier_map import IdentifierMapStore
@@ -45,6 +48,17 @@ def holdings_file(**portfolios: list[tuple]) -> bytes:
 def esg_file(**scope1: float) -> bytes:
     header = ",".join(("company_id", *ESG_FIELDS))
     return "\n".join([header, *(f"{company},{value},1,1,1,1,1" for company, value in scope1.items())]).encode()
+
+
+_DATA = {
+    "holdings": "SELECT kind, portfolio_id, as_of_date, security_id, weight_pct, market_value_eur, company_id FROM holdings ORDER BY 1, 2, 3, 4",
+    "securities": "SELECT security_id, company_id, company_uuid, asset_class FROM securities ORDER BY 1",
+    "resolutions": "SELECT security_id, company_id, company_uuid, needs_review FROM security_resolutions ORDER BY 1",
+    "values": "SELECT company_id, field_id, payload->>'period', payload->>'value' FROM portfolio_observations ORDER BY id",
+    "master": "SELECT body::text FROM app_log_rows WHERE log = 'identifier_map' ORDER BY 1",
+    "sectors": "SELECT payload::text FROM app_documents WHERE namespace = 'issuer_sectors'",
+    "datasets": "SELECT payload::text FROM app_documents WHERE namespace = 'data_hub_datasets' ORDER BY 1",
+}
 
 
 class Hub:
@@ -79,6 +93,41 @@ class Hub:
 
     def point(self, kind: str) -> dict | None:
         return next((p for p in self.state()["points"] if p["kind"] == kind), None)
+
+    def new_id(self) -> str:
+        return self.state()["new"]["state_id"]
+
+    def step(self, state_id: str, step: str, who: Principal | None = None, **body) -> dict:
+        """A step that has to work; `who` takes it instead of the analyst."""
+        self.act_as(who or ANALYST)
+        response = self.post(f"/states/{state_id}/{step}", **body)
+        self.act_as(ANALYST)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def work(self) -> None:
+        """What the worker does with the releases that wait for it."""
+        with transaction(self.dsn) as s:
+            rows = s.execute(text("UPDATE jobs SET status = 'done' WHERE kind = :kind AND status = 'queued' RETURNING params"), {"kind": JOB}).all()
+        for (params,) in rows:
+            apply_release(self.dsn, params["state_id"], date.today())
+
+    def release(self, state_id: str | None = None) -> str:
+        """Sends the new state, or the given one, and releases it."""
+        state_id = state_id or self.new_id()
+        for point in self.state()["points"]:
+            if point["kind"] == "missing_holdings":
+                assert self.post("/points/accept", point_ids=[point["point_id"]], reason="Closed", valid="state").status_code == 200
+        self.step(state_id, "send")
+        self.step(state_id, "release", APPROVER)
+        self.work()
+        assert self.get(f"/states/{state_id}")["status"] == "in_use", self.get(f"/states/{state_id}")["error"]
+        return state_id
+
+    def in_use(self) -> dict[str, list]:
+        """Every row a release may change, without the columns that are new on each write."""
+        with transaction(self.dsn) as s:
+            return {name: [tuple(row) for row in s.execute(text(sql))] for name, sql in _DATA.items()}
 
     def add_company(self, name: str, text_id: str, **identifiers: str) -> str:
         with transaction(self.dsn) as s:

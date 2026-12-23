@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
-from arp.api.deps import get_llm_client, get_portfolio_store, settings_dep
+from arp.api.deps import before_first_release, get_llm_client, get_portfolio_store, settings_dep
 from arp.api.routers.ask import ERROR_DETAIL as ASK_ERROR_DETAIL
 from arp.api.routers.universe import save_universe
 from arp.config import Settings
@@ -44,7 +44,7 @@ router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/demo/seed")
+@router.post("/demo/seed", dependencies=[Depends(before_first_release)])
 async def seed_demo_dataset(
     store: PostgresPortfolioStore = Depends(get_portfolio_store), settings: Settings = Depends(settings_dep)
 ) -> dict:
@@ -57,7 +57,7 @@ async def seed_demo_dataset(
     return summary.__dict__
 
 
-@router.post("/esg/upload")
+@router.post("/esg/upload", dependencies=[Depends(before_first_release)])
 async def upload_esg(
     file: UploadFile = File(...),
     provider: str = Form("default"),

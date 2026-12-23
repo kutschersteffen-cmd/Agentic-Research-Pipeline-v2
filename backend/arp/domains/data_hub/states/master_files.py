@@ -19,6 +19,7 @@ from arp.storage.identifier_map import IdentifierIndex, IdentifierMapStore
 from arp.storage.issuer_sectors import IssuerSectorStore
 
 MOST_ROWS = 200
+REGISTERED = (IdScheme.LEI, IdScheme.ISIN)  # what the registry knows a company by, next to its issuer id
 
 
 def issuers_of(raw: list[dict]) -> tuple[list[dict], list[RowError]]:
@@ -99,5 +100,5 @@ def valid_identifiers(issuer: dict, on: date) -> list[tuple[str, str]]:
 def owners(registry: Registry, issuer: dict, on: date) -> set:
     """The companies that have one of the issuer's identifiers today; two of them are a conflict."""
     found = [registry.of_text_id(issuer["issuer_id"]).company_id]
-    found += [registry.find(scheme, value) for scheme, value in valid_identifiers(issuer, on) if scheme in (IdScheme.LEI, IdScheme.ISIN)]
+    found += [registry.find(scheme, value) for scheme, value in valid_identifiers(issuer, on) if scheme in REGISTERED]
     return {company_id for company_id in found if company_id}

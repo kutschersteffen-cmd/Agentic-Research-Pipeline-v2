@@ -17,8 +17,8 @@ from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
 from arp.domains.data_hub.master.suggest import issuer_key
 from arp.domains.data_hub.master.twice import names_apart
+from tests.data_hub_helpers import APPROVER, data_hub, holdings_file
 from tests.data_hub_helpers import SIEMENS as HUB_SIEMENS
-from tests.data_hub_helpers import data_hub, holdings_file
 from tests.test_change_journal_pg import _rows
 from tests.test_company_merge_fixes import db  # noqa: F401
 
@@ -383,13 +383,40 @@ def hub(db):  # noqa: F811
         yield hub
 
 
-def test_a_match_counts_for_a_new_state_at_once_and_undo_opens_the_point_again(hub):  # AC-92, up to the release
-    hub.load(holdings_file(P1=[(HUB_SIEMENS, "Siemens", 50), (KR_RIGHT, "Siemens Rights", 50)]))
+@pytest.fixture
+def right_in_new_state(hub):
+    """A right on Siemens in a new state, matched to Siemens: the security's id, the company and the match."""
+    hub.load(holdings_file(P1=[(HUB_SIEMENS, "Siemens", 50), (KR_RIGHT, "Siemens Rights", 50)], P2=[(HUB_SIEMENS, "Siemens", 100)]))
     [row] = _get(hub.client, "/unmatched")["rows"]
-    company = _get(hub.client, "/companies", q="siemens")["rows"][0]["company_id"]
-    change = _post(hub.client, "/match", security_id=row["security_id"], company_id=company)
+    return row["security_id"], hub.siemens, _post(hub.client, "/match", security_id=row["security_id"], company_id=hub.siemens)
+
+
+def test_a_match_counts_for_a_new_state_at_once_and_undo_opens_the_point_again(hub, right_in_new_state):
+    security, siemens, match = right_in_new_state
     assert _open(hub.client) == [] and hub.point("unmatched") is None
-    held = _get(hub.client, f"/companies/{company}")["held_in"]
+    held = _get(hub.client, f"/companies/{siemens}")["held_in"]
     assert {h["security"] for h in held} == {HUB_SIEMENS}  # what everyone sees now, not the new file
-    _undo(hub.client, change)
-    assert _open(hub.client) == [row["security_id"]] and hub.point("unmatched") is not None
+    _undo(hub.client, match)
+    assert _open(hub.client) == [security] and hub.point("unmatched") is not None
+
+
+def test_a_match_undone_in_a_waiting_state_stops_the_release(hub, right_in_new_state):  # AC-92
+    state = hub.new_id()
+    hub.step(state, "send")
+    _undo(hub.client, right_in_new_state[2])
+    hub.act_as(APPROVER)
+    refused = hub.post(f"/states/{state}/release")
+    assert (refused.status_code, refused.json()["detail"]) == (409, "1 points stop the release.")
+    assert hub.get(f"/states/{state}")["status"] == "waiting"
+
+
+def test_undoing_a_match_a_release_used_takes_the_company_off_every_row(hub, right_in_new_state):  # AC-109
+    security, _, match = right_in_new_state
+    hub.release()
+    assert _open(hub.client) == []
+    _undo(hub.client, match)
+    assert _open(hub.client) == [security]
+    rows = hub.in_use()
+    assert {r[-1] for r in rows["holdings"] if r[3] == security} == {None}
+    assert [r[1:3] for r in rows["securities"] if r[0] == security] == [(None, None)]
+    assert [r[1:3] for r in rows["resolutions"] if r[0] == security and (r[1] or r[2])] == []

@@ -11,10 +11,11 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, Upl
 from arp.api.auth import ROLE_RANK, Principal, current_user, require_holdings_reader, require_role
 from arp.api.deps import Limit, Offset, settings_dep
 from arp.config import Settings
-from arp.domains.data_hub.states import accept, compare, loads, overview, views
+from arp.domains.data_hub.states import accept, compare, loads, overview, pulls, steps, views
 from arp.domains.data_hub.states.files import Upload
 from arp.domains.data_hub.states.store import Person
 from arp.domains.data_hub.states.tables import table_csv
+from arp.holdings.intake import previous_month_end
 
 router = APIRouter(prefix="/api/data-hub", tags=["data-hub"], dependencies=[Depends(require_holdings_reader)])
 datasets_router = APIRouter(prefix="/api/data-hub/datasets", tags=["data-hub"])  # what companies report, no holdings
@@ -117,9 +118,12 @@ def decide_jump(load_id: str, body: views.JumpDecision, settings: Config) -> vie
 
 
 @router.post("/feeds/esg/pull", status_code=201, dependencies=[analyst])
-def pull_esg_data(month: str | None = None, provider: str = "default", replace: bool = False) -> views.HubLoads:
+def pull_esg_data(user: User, settings: Config, month: str | None = None, provider: str = "default", replace: bool = False) -> views.HubLoads:
     """Fetches a month's ESG file (last month) into the new state."""
-    _not_built()
+    if not settings.esg_api_base_url or not settings.esg_api_token:
+        raise HTTPException(503, "ESG API is not configured (ARP_ESG_API_URL, ARP_ESG_API_TOKEN)")
+    wanted = Upload(b"", "", "esg", provider, month or previous_month_end(_today())[:7])
+    return views.HubLoads(loads=pulls.pull_esg(settings, wanted, Person.of(user), replace=replace))
 
 
 @router.post("/feeds/datasets/take", status_code=201, dependencies=[analyst])
@@ -200,50 +204,50 @@ def preview_portfolio(state_id: str, portfolio: str, settings: Config) -> views.
 
 
 @router.post("/states/{state_id}/send", dependencies=[analyst])
-def send_state(state_id: str, body: views.SendState) -> views.HubState:
-    _not_built()
+def send_state(state_id: str, body: views.SendState, user: User, settings: Config) -> views.HubState:
+    return steps.send(settings.postgres_dsn, state_id, body, user, _today())
 
 
 @router.post("/states/{state_id}/take-back", dependencies=[analyst])
-def take_state_back(state_id: str) -> views.HubState:
-    _not_built()
+def take_state_back(state_id: str, settings: Config) -> views.HubState:
+    return steps.take_back(settings.postgres_dsn, state_id)
 
 
 @router.post("/states/{state_id}/release", dependencies=[approver])
-def release_state(state_id: str) -> views.HubState:
+def release_state(state_id: str, user: User, settings: Config) -> views.HubState:
     """Answers `applying`, or `scheduled` for a later date: the worker writes the data."""
-    _not_built()
+    return steps.release(settings.postgres_dsn, state_id, user, _today())
 
 
 @router.post("/states/{state_id}/send-back", dependencies=[approver])
-def send_state_back(state_id: str, body: views.StateReason) -> views.HubState:
-    _not_built()
+def send_state_back(state_id: str, body: views.StateReason, user: User, settings: Config) -> views.HubState:
+    return steps.send_back(settings.postgres_dsn, state_id, body.reason, user)
 
 
 @router.post("/states/{state_id}/retry", dependencies=[approver])
-def retry_release(state_id: str) -> views.HubState:
-    _not_built()
+def retry_release(state_id: str, user: User, settings: Config) -> views.HubState:
+    return steps.retry(settings.postgres_dsn, state_id, user)
 
 
 @router.post("/states/{state_id}/go-back", dependencies=[analyst])
-def ask_to_go_back(state_id: str, body: views.StateReason) -> views.HubState:
+def ask_to_go_back(state_id: str, body: views.StateReason, user: User, settings: Config) -> views.HubState:
     """Asks an approver to put the state before this one in use again."""
-    _not_built()
+    return steps.ask_to_go_back(settings.postgres_dsn, state_id, body.reason, user)
 
 
 @router.post("/states/{state_id}/go-back/approve", dependencies=[approver])
-def approve_going_back(state_id: str) -> views.HubState:
-    _not_built()
+def approve_going_back(state_id: str, user: User, settings: Config) -> views.HubState:
+    return steps.approve_going_back(settings.postgres_dsn, state_id, user)
 
 
 @router.post("/states/{state_id}/go-back/refuse", dependencies=[approver])
-def refuse_going_back(state_id: str, body: views.StateReason) -> views.HubState:
-    _not_built()
+def refuse_going_back(state_id: str, body: views.StateReason, user: User, settings: Config) -> views.HubState:
+    return steps.refuse_going_back(settings.postgres_dsn, state_id, body.reason, user)
 
 
 @router.post("/states/{state_id}/go-back/withdraw", dependencies=[analyst])
-def withdraw_going_back(state_id: str) -> views.HubState:
-    _not_built()
+def withdraw_going_back(state_id: str, settings: Config) -> views.HubState:
+    return steps.withdraw_going_back(settings.postgres_dsn, state_id)
 
 
 # --- Argus datasets ---
