@@ -224,6 +224,13 @@ def test_slice5_governance_router_endpoints():
     assert frk.status_code == 200
     assert frk.json()["taxonomy_version"] == 2
 
+    # Who submitted it cannot ratify it, except the dev sign-in without a token, which works alone
+    sub = client.post("/api/rd-lab/workspaces/tax_h2/submit", json={"expected_version": frk.json()["version"], "company_count": 3})
+    body = {"expected_version": sub.json()["version"], "company_count": 3}
+    assert client.post("/api/rd-lab/workspaces/tax_h2/ratify", json=body).status_code == 403
+    user["principal"] = user["principal"].model_copy(update={"approves_own": True})
+    assert client.post("/api/rd-lab/workspaces/tax_h2/ratify", json=body).json()["lifecycle_state"] == "ratified"
+
     # Export with MNPI redaction -> 200
     exp = client.post(
         "/api/rd-lab/workspaces/tax_h2/export",

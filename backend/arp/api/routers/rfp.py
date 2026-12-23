@@ -339,7 +339,7 @@ def approve(project_id: int, qid: int, body: RfpApproveIn, user: Principal = Dep
         missing = [f for f in q.flags if f not in body.confirmed_flags]
         if missing:
             raise HTTPException(409, f"Confirm every flag before approving: {', '.join(missing)}.")
-        if q.last_editor == user.user_id:
+        if q.last_editor == user.user_id and not user.approves_own:
             raise HTTPException(403, "You edited this answer last; another approver must approve it.")
         store.approve_question(s, project_id, q, user.user_id)
         return store.project_out(s, _project(s, project_id))
@@ -351,7 +351,7 @@ def approve_unchanged(project_id: int, body: RfpApproveUnchangedIn, user: Princi
     transaction, each question locked and checked again, so an answer that arrived later is never approved unseen."""
     with transaction() as s:
         _project(s, project_id)
-        approved, skipped = store.approve_unchanged(s, project_id, body.question_ids, body.confirm_figures, user.user_id)
+        approved, skipped = store.approve_unchanged(s, project_id, body.question_ids, body.confirm_figures, user.user_id, user.approves_own)
         return RfpApproveUnchangedOut(approved=approved, skipped=skipped, project=store.project_out(s, _project(s, project_id)))
 
 

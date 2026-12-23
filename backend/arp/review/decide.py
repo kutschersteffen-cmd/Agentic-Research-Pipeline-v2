@@ -169,6 +169,8 @@ def _step(s, req: ItemDecisionRequest, principal: Principal, *, rating_change: b
     approver = ROLE_RANK[principal.role] >= ROLE_RANK["approver"]
     if s.state == "first_done":
         if principal.user_id == s.first.get("user_id"):
+            if principal.approves_own:
+                return "first"  # nobody else will confirm it: decide it again, now for good
             raise DecisionError(409, "second review must be a different person")
         if rating_change and not approver:
             raise DecisionError(403, "a rating change is confirmed by an approver")
@@ -176,7 +178,7 @@ def _step(s, req: ItemDecisionRequest, principal: Principal, *, rating_change: b
     if s.state == "disagreed":
         if not approver:
             raise DecisionError(403, "a disagreement is resolved by an approver")
-        if principal.user_id in {s.first.get("user_id"), s.second.get("user_id")}:
+        if not principal.approves_own and principal.user_id in {s.first.get("user_id"), s.second.get("user_id")}:
             raise DecisionError(409, "the resolver must not be a reviewer of this item")
         if req.decision == "escalate":
             raise DecisionError(422, "a disagreement is resolved, not escalated")
@@ -287,7 +289,7 @@ def _decide_locked(
         raise DecisionError(404, "Review item not found")
     kind = item.kind.value
     barrier = kind == "barrier_cell"
-    if barrier and principal.user_id in item.payload["entered_by"]:
+    if barrier and not principal.approves_own and principal.user_id in item.payload["entered_by"]:
         raise DecisionError(409, ENTERED_FACT)
     if kind == "other" and item.run_type != "extraction":
         raise DecisionError(400, "decide this item through its run's review endpoint")
@@ -316,17 +318,18 @@ def _decide_locked(
         run_store, run_id, item_key, item, req, s, step, field, current,
         sample_rate=settings.second_review_sample_rate, extra_reasons=extra_reasons,
     )
+    second_required = bool(reasons) and not principal.approves_own  # the reasons stay on the row either way
     corrected = _normalise_corrected(kind, req)
     snapshot_id = write_snapshot(run_store, run_id, bundle)
     append_decision(run_store, run_id, ReviewDecision(
         item_key=item_key, decision=req.decision, reason_code=req.reason_code, reviewer=principal.name,
         user_id=principal.user_id, role=principal.role, corrected_value=corrected,
         correction_citation=citation, snapshot_id=snapshot_id, comment=req.comment, step=step,
-        second_required=bool(reasons), second_reasons=reasons,
+        second_required=second_required, second_reasons=reasons,
     ))
     after = _state(run_store, run_id, item_key)
     _run_post_decision_hooks(settings, run_id, item_key, item, s, after, step, bundle)
-    return {"state": after.state, "snapshot_id": snapshot_id, "second_reasons": reasons}
+    return {"state": after.state, "snapshot_id": snapshot_id, "second_reasons": reasons if second_required else []}
 
 
 def _bulk_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: Principal, *,
@@ -357,7 +360,7 @@ def _barrier_refusal(run_store: RunStore, run_id: str, it: BulkItem, principal: 
         return "a rating change is not bulk-accepted"
     if item.payload["kind"] != "unchanged":
         return "no rating proposed"
-    if principal.user_id in item.payload["entered_by"]:
+    if not principal.approves_own and principal.user_id in item.payload["entered_by"]:
         return ENTERED_FACT
     if item.state != "pending" or item.escalated:
         return "is not pending" if item.state != "pending" else "is escalated"

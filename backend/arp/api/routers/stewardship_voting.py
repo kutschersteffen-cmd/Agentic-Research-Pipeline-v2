@@ -846,7 +846,7 @@ def get_document(document_id: str, settings: Settings = Depends(settings_dep)) -
 
 
 def _act(settings: Settings, rec_id: str, action: str, principal: Principal, **args) -> dict:
-    return _run(settings, vote_store.act, rec_id, action, principal.user_id, principal.role, **args)
+    return _run(settings, vote_store.act, rec_id, action, principal.user_id, principal.role, principal.approves_own, **args)
 
 
 @router.post("/recommendations/{rec_id}/override", response_model=Recommendation)
@@ -918,7 +918,7 @@ def post_disagreement(body: DisagreementIn, settings: Settings = Depends(setting
 @router.post("/disagreements/{item_id}/decide", response_model=DisagreementRow)
 def post_decide(item_id: str, body: DecideIn, settings: Settings = Depends(settings_dep),
                 principal: Principal = Depends(require_role("analyst"))) -> dict:  # fmt: skip
-    return _run(settings, vote_shadow.decide_class, item_id, body.source, body.class_, body.reason, principal.user_id, principal.role)
+    return _run(settings, vote_shadow.decide_class, item_id, body.source, body.class_, body.reason, principal.user_id, principal.role, principal.approves_own)
 
 
 @router.get("/npx-coverage", response_model=NpxCoverage)

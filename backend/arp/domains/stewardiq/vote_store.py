@@ -352,7 +352,7 @@ def _save(s: Session, row: dict) -> None:
 # --- Sign-off ----------------------------------------------------------------------------------------------------
 
 
-def act(s: Session, rec_id: str, action: str, actor: str, role: str, **args) -> dict:
+def act(s: Session, rec_id: str, action: str, actor: str, role: str, approves_own: bool = False, **args) -> dict:
     """One of `override`, `reject_override`, `approve` on a recommendation; the refusal rules are in vote_workflow."""
     _lock(s)
     model = s.get(VoteRecommendationModel, rec_id)
@@ -362,9 +362,9 @@ def act(s: Session, rec_id: str, action: str, actor: str, role: str, **args) -> 
     if action == "override":
         after = wf.request_override(before, args["direction"], args["reason"], actor, now)
     elif action == "reject_override":
-        after = wf.reject_override(before, actor, role, now)
+        after = wf.reject_override(before, actor, role, now, approves_own)
     else:
-        after = wf.approve(before, actor, role, now)
+        after = wf.approve(before, actor, role, now, approves_own)
     _save(s, after)
     _write_event(s, rec_id, action, actor, role, now, before, after)
     return after

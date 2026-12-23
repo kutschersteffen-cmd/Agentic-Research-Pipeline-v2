@@ -139,7 +139,7 @@ async def test_read_args_are_resolved_before_the_read_runs(fake_llm, monkeypatch
     monkeypatch.setattr(sandbox, "call_capability", fake)
     plan = _plan(("query_facts", {"company_ids": ["RWE"], "field_ids": ["x"]}))
     request, _ = await gather(PresentationIn(prompt="x"), None, fake_llm({"GatherPlan": [plan]}), ALICE)
-    assert seen == [["c-uuid"]] and [d.dataset_id for d in request.datasets] == ["query_facts_1"]
+    assert seen == [["c-uuid"]] and [(d.dataset_id, d.name) for d in request.datasets] == [("query_facts_1", "ARP company data")]
 
 
 async def test_a_deck_by_company_gets_names_instead_of_ids(fake_llm, monkeypatch):

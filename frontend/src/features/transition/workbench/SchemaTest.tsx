@@ -10,6 +10,7 @@ import type { DataPointSchema, DocType, TrialCompany } from "../../../types";
 import { docTypesText } from "./fieldForm";
 import { answersQuery, stopTest } from "./queries";
 import { countOf } from "./tables";
+import { TagList } from "./TagList";
 import { TestResults } from "./TestResults";
 import { companyState, type Answers } from "./testTexts";
 import { useMayEdit } from "./useSchemaWork";
@@ -126,16 +127,10 @@ function PickCompanies({ schema, busy, problem, onRun, onCancel }: {
       <form className="swb-form" onSubmit={(e) => { e.preventDefault(); onRun(companies.map((c) => c.company_id)); }}>
         {!none && (
           <>
-            <div role="group" aria-label="Companies">
-              <span className="swb-label">Companies</span>
-              <ul className="swb-words">
-                {companies.map((c) => (
-                  <li key={c.company_id} className="swb-word">
-                    {c.name}<button type="button" className="link-button" aria-label={`Remove ${c.name}`} onClick={() => setPicked(companies.filter((x) => x !== c))}>×</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <TagList
+              label="Companies" entries={companies.map((c) => c.company_id)} nameOf={(id) => companies.find((c) => c.company_id === id)?.name ?? id}
+              onChange={(ids) => setPicked(companies.filter((c) => ids.includes(c.company_id)))}
+            />
             <label><span className="swb-label">Add a company</span>
               <input
                 type="search" placeholder="Type a name" value={search} disabled={companies.length >= MOST} onChange={(e) => setSearch(e.target.value)}

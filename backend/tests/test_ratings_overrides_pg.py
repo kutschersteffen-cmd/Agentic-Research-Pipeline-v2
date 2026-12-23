@@ -55,6 +55,8 @@ def test_the_proposer_cannot_approve_their_own_override(api, f_facts):  # AC-29
     res = api.as_(SENIOR).post(f"/api/ratings/{rid}/versions/1/overrides/{ref}/approve")
     assert (res.status_code, res.json()["detail"]) == (403, "the proposer cannot approve their own override")
     assert x_row(api, rid)["letter"] == "AA"
+    dev = SENIOR.model_copy(update={"approves_own": True})  # the dev sign-in without a token
+    assert api.as_(dev).post(f"/api/ratings/{rid}/versions/1/overrides/{ref}/approve").json()["status"] == "approved"
 
 
 def test_an_override_needs_a_reason_and_a_letter_of_the_scale(api, f_facts):  # AC-30, AC-31

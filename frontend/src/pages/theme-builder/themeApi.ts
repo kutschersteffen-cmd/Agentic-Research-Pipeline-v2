@@ -83,7 +83,7 @@ export const useCompanySources = () =>
 /** Runs `action`, then reads everything of the Theme Builder again before `done`. */
 export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void) {
   const qc = useQueryClient();
-  const readAgain = () => Promise.all([qc.invalidateQueries({ queryKey: ["theme-builder"] }), qc.invalidateQueries({ queryKey: ["theme-graph"] })]);
+  const readAgain = () => Promise.all(["theme-builder", "theme-graph", "theme-graph-trace"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   return useMutation({
     mutationFn: action,
     onSuccess: async (result, v) => {

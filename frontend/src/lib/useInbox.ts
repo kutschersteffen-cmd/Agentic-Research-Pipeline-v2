@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { reviewApi, reviewKey } from "../features/stewardiq/review/review";
 import { inboxCountByKind, inboxRows, type InboxKind } from "./inbox";
 import { useRuns } from "./hubData";
+import { useMe } from "./reviewer";
 import { pendingActionsQuery, reviewItemsQuery, reviewSummaryQuery } from "./sharedQueries";
 
 /** The Inbox rows, from its queries: the review items, the runs and StewardIQ's review queue. `loaded`: all answered. */
@@ -11,8 +12,9 @@ export function useInboxRows() {
   const actions = useQuery(pendingActionsQuery);
   const queue = useQuery({ queryKey: reviewKey, queryFn: reviewApi.queue });
   const { runs } = useRuns();
+  const approvesOwn = useMe()?.approves_own;
   const second = queue.data?.items?.length ?? 0;
-  const rows = useMemo(() => inboxRows(items.data ?? [], runs ?? [], Array.isArray(actions.data) ? actions.data : [], second), [items.data, runs, second, actions.data]);
+  const rows = useMemo(() => inboxRows(items.data ?? [], runs ?? [], Array.isArray(actions.data) ? actions.data : [], second, undefined, approvesOwn), [items.data, runs, second, actions.data, approvesOwn]);
   return { rows, loaded: !items.isPending && !queue.isPending, failed: items.isError };
 }
 

@@ -20,6 +20,8 @@ export const companyRiskFactors = async (ref: string) =>
 const issuer = (company_uuid: string) => ({ params: { path: { company_uuid } } });
 export const warRoom = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/warroom", issuer(id)));
 export const issuerMeetings = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/meetings", issuer(id))).meetings;
+/** The programmes, engagements and contacts of the Stewardship page (spec company-stewardship-page). */
+export const companyStewardship = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/stewardship", issuer(id)));
 /** The logged contacts of every engagement with the company. */
 export const issuerDialogue = async (id: string) =>
   unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", { params: { path: { company_uuid: id }, query: { kind: "dialogue" } } })).items;

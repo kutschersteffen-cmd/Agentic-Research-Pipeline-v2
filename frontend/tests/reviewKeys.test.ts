@@ -17,7 +17,7 @@ test("flaggedReasons merges review and route reasons once each, in order", () =>
   assert.deepEqual(flaggedReasons({}), []);
 });
 
-import { agreeBody, decideBlock, decisionChoices, needsCitation } from "../src/lib/reviewKeys.ts";
+import { agreeBody, decideBlock, decisionChoices, needsCitation, needsOther } from "../src/lib/reviewKeys.ts";
 
 test("decisionChoices and needsCitation by kind", () => {
   assert.ok(!decisionChoices("quarantined_document").includes("correct"));
@@ -29,6 +29,14 @@ test("decisionChoices and needsCitation by kind", () => {
   assert.equal(needsCitation("value"), true);
 });
 
+test("needsOther: an author needs somebody else, the dev sign-in without a token does not", () => {
+  const approver = { user_id: "u", name: "n", role: "approver" as const };
+  assert.equal(needsOther(approver, ["x", ` ${approver.user_id.toUpperCase()} `]), true);
+  assert.equal(needsOther(approver, ["x", null, undefined]), false);
+  assert.equal(needsOther({ ...approver, approves_own: true }, [approver.user_id]), false);
+  assert.equal(needsOther(null, ["x"]), false);
+});
+
 test("decideBlock", () => {
   const analyst = { user_id: "u", name: "n", role: "analyst" as const };
   const approver = { ...analyst, role: "approver" as const };
@@ -38,6 +46,7 @@ test("decideBlock", () => {
   const dec = (mine: boolean) => ({ item_key: "k", decision: "approve" as const, decided_at: "", mine });
   assert.equal(decideBlock({ ...base, state: "first_done", decision: dec(true) }, analyst), "Waiting for a second reviewer.");
   assert.equal(decideBlock({ ...base, state: "first_done", decision: dec(false) }, analyst), null);
+  assert.equal(decideBlock({ ...base, state: "first_done", decision: dec(true) }, { ...approver, approves_own: true }), null);
   assert.equal(decideBlock({ ...base, state: "disagreed" }, analyst), "Reviewers disagree; an approver decides.");
   assert.equal(decideBlock({ ...base, state: "disagreed" }, approver), null);
   assert.equal(decideBlock({ ...base, escalated: true }, analyst), "Escalated; an approver decides.");

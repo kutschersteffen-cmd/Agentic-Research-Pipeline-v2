@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { readThemeGraph, useThemeGraph } from "../../lib/useThemeGraph";
+import { errorDetail } from "../../lib/themeLayers";
+import type { GraphNode } from "../../lib/themeGraphView";
 import { useRadar } from "../../lib/useRadar";
 import { go, graphHref, stepHref, type StepAddress, type ThemeRef } from "./address";
+import { BoxPanel } from "./BoxPanel";
 import { DescribeTheme, DescriptionView } from "./DescribeTheme";
 import { GraphDrawing } from "./GraphDrawing";
-import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
+import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, isLong, usePick, useRights } from "./parts";
 import { extendTheme, refOf, startVersion, useThemeAction, useThemes, type ThemeState } from "./themeApi";
 
 const TITLE = "Theme Graph";
@@ -24,10 +27,20 @@ export function GraphStep({ address, theme }: { address: StepAddress; theme: The
   return <DescribeTheme key={theme.build.started_at ?? "draft"} theme={theme} signal={null} />;
 }
 
-function ApprovedGraph({ of }: { of: ThemeRef }) {
+export function GraphWithPanel({ of }: { of: ThemeRef }) {
   const graph = useThemeGraph(of.taxonomyId, of.version);
-  if (graph.isError) return <p className="muted">This theme was approved without a graph.</p>;
-  return graph.data ? <GraphDrawing nodes={graph.data.nodes} edges={graph.data.edges} /> : <Loading />;
+  const { picked, pick, close } = usePick<string>();
+  if (graph.isError) return errorDetail(graph.error) === "no graph" ? <p className="muted">This theme has no graph.</p> : <Failure of={graph.error} />;
+  if (!graph.data) return <Loading />;
+  const { nodes, edges } = graph.data;
+  const box = nodes.find((n) => n.node_id === picked);
+  const show = (n: GraphNode) => pick(n.node_id);
+  return (
+    <>
+      <GraphDrawing of={of} nodes={nodes} edges={edges} picked={box?.node_id} onPick={show} />
+      {box && <BoxPanel of={of} node={box} nodes={nodes} edges={edges} onPick={show} onClose={close} />}
+    </>
+  );
 }
 
 /** Whether `text` stands in the theme's name, an activity or a box of its graph. */
@@ -60,7 +73,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
       {themes.data && approved.length === 0 && <p className="muted">There is no approved graph yet. Build the first one.</p>}
       {approved.length > 0 && found.length === 0 && <p className="muted">No graph has “{text.trim()}”.</p>}
       {found.length > 0 && (
-        <div className="tb-table-wrap">
+        <div className="tb-table-wrap" data-long={isLong(approved.length)}>
           <table className="tb-table" aria-label="Graphs">
             <thead><tr><th>Graph</th><th className="tb-w-status">Status</th><th className="tb-w-number">Boxes</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
@@ -81,7 +94,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
           </table>
         </div>
       )}
-      {picked && <ApprovedGraph of={refOf(picked)} />}
+      {picked && <GraphWithPanel of={refOf(picked)} />}
       <Section title="Nothing fits?" actions={canEdit && <a className="button-link secondary" href={graphHref("new", { signal: signal?.radar_id })}>Build a new graph</a>}>
         <p className="muted">You describe the theme and ARP proposes the graph.</p>
       </Section>
@@ -118,7 +131,7 @@ function ExtendGraph({ base, signalName = "" }: { base: ThemeState; signalName?:
         <Field label="Start from"><input value={base.name} readOnly /></Field>
       </div>
       <Field label="What should be added?"><textarea rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="For example: the catalyst materials that PEM electrolysers need" maxLength={2000} /></Field>
-      <ApprovedGraph of={refOf(base)} />
+      <GraphWithPanel of={refOf(base)} />
     </StepPage>
   );
 }
@@ -137,7 +150,7 @@ function NewVersion({ base }: { base: ThemeState }) {
     >
       <Failure of={start.error} />
       <Field label="What should be added or changed?"><textarea rows={2} value={instruction} onChange={(e) => setInstruction(e.target.value)} placeholder="For example: add membrane materials" maxLength={2000} /></Field>
-      <ApprovedGraph of={refOf(base)} />
+      <GraphWithPanel of={refOf(base)} />
     </StepPage>
   );
 }
@@ -151,7 +164,7 @@ function Building({ theme }: { theme: ThemeState }) {
     >
       <Note tone="run">{adding ? `ARP looks for boxes to add. The ${theme.boxes} approved boxes are kept.` : "Building the graph."} You can leave this page, ARP goes on.</Note>
       <progress className="tb-progress" aria-label="Building the graph" />
-      {adding && <ApprovedGraph of={refOf(theme)} />}
+      {adding && <GraphWithPanel of={refOf(theme)} />}
     </StepPage>
   );
 }
@@ -166,6 +179,7 @@ function Fixed({ theme }: { theme: ThemeState }) {
         : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
             To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
           </Note>}
+      <GraphWithPanel of={refOf(theme)} />
       <DescriptionView theme={theme} />
     </StepPage>
   );

@@ -61,6 +61,7 @@ TREND_YEARS = 5
 SEGMENT_AXES = ("segment", "operating_segment")  # the breakdowns shown as `By segment`
 RISKS_SHOWN = 10
 VOTES_SHOWN = 10
+FILED_VOTES = "npx_urth_demo"  # the filed votes of the index fund, a benchmark and not our own (arp.stewardship.npx_load.SOURCE)
 _ALL = 5000  # `facts()` needs a limit; no company has more current facts of one tab
 
 
@@ -295,11 +296,12 @@ def _transition(ctx: Ctx) -> TransitionContent:
 
 
 def _stewardship(ctx: Ctx) -> StewardshipContent:
-    s, params = ctx.session, {"id": ctx.company_id, "n": VOTES_SHOWN}
+    s, params = ctx.session, {"id": ctx.company_id, "n": VOTES_SHOWN, "filed": FILED_VOTES}
     engagements = s.execute(text("""SELECT engagement_id, status, theme FROM stw_engagements WHERE company_uuid = :id
         ORDER BY started_at DESC NULLS LAST, engagement_id"""), params)
     meetings = s.execute(text("""SELECT v.meeting_id, v.meeting_date, v.meeting_type,
         (SELECT count(*) FROM vote_items i WHERE i.meeting_id = v.meeting_id) FROM vote_meetings v WHERE v.company_uuid = :id
+        AND v.source <> :filed
         ORDER BY v.meeting_date DESC NULLS LAST, v.meeting_id LIMIT :n"""), params)
     return StewardshipContent(engagements=[EngagementLine(engagement_id=a, status=b, theme=c) for a, b, c in engagements],
                               votes=[VoteMeetingLine(meeting_id=a, meeting_date=b, meeting_type=c, items=n) for a, b, c, n in meetings])
