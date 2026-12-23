@@ -390,6 +390,11 @@ def names_in(text: str, inp: Inputs) -> list[str]:
     return found + (["name"] if not found and _anonymiser(inp)(text) != text else [])
 
 
+def mentions(text: str, inp: Inputs) -> bool:
+    """Whether `text` holds the company's full name or an identifier; single words of the name do not count."""
+    return _anonymiser(inp)(text) != text
+
+
 # ---- the version ----------------------------------------------------------------------------------------------------
 
 

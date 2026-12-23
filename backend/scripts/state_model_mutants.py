@@ -61,6 +61,7 @@ RFP_TEST, RFP_STORE, RFP_ROUTER = "tests/state_models/test_rfp_project.py", "arp
 CASE_STUDY, CASE_DOC = "tests/state_models/test_case_study.py", "arp/domains/stewardiq/case_studies/document.py"
 RFP_DETECT = "arp/rfp/detect.py"
 LIST_TEST, LISTS = "tests/state_models/test_engagement_list.py", "arp/domains/stewardiq/desk/lists.py"
+REPORTS_TEST, REPORT_DOC = "tests/state_models/test_engagement_reports.py", "arp/domains/stewardiq/desk/report_document.py"
 STEPS_TEST, CONTACT_LOG = "tests/state_models/test_engagement_steps.py", "arp/domains/stewardiq/contact_log.py"
 DESK_ACTIONS, DESK_RESULTS = "arp/domains/stewardiq/desk/engagement_actions.py", "arp/domains/stewardiq/desk/engagement_results.py"
 
@@ -217,6 +218,9 @@ BUGS: list[dict] = [
     {"id": "L2-1", "file": LISTS, "find": "    elif also:", "replace": "    elif False:", "test": LIST_TEST},
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L3-1", "file": LISTS, "find": "            if lst.version != version:", "replace": "            if False:", "test": LIST_TEST},
+    {"id": "R1-1", "file": REPORT_DOC, "find": "    if report.state != state:", "replace": "    if False:", "test": REPORTS_TEST},
+    {"id": "R2-1", "file": REPORT_DOC, "find": "    if points:\n", "replace": "    if False:\n", "test": REPORTS_TEST},
+    {"id": "R3-1", "file": REPORT_DOC, "find": "return _next(report, texts=written, authors=[*report.authors, *({by} - {*report.authors})],", "replace": "return _next(report, texts=written, authors=report.authors,", "test": REPORTS_TEST},
 ]
 # fmt: on
 

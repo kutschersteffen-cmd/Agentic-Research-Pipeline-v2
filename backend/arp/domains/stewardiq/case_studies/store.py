@@ -168,9 +168,14 @@ class CaseStudies:
 
     def sources(self, issue_ids: list[str]) -> dict[str, tuple[dict, Inputs]]:
         """Stored document and compiled inputs of each issue, in one batch; raises LookupError for an unknown one."""
-        found = {i.issue_id: (r, i) for r in self.engagements.list_all() for i in r.issues if i.issue_id in set(issue_ids)}
+        found = self.sources_known(issue_ids)
         if missing := [i for i in issue_ids if i not in found]:
             raise LookupError(missing[0])
+        return found
+
+    def sources_known(self, issue_ids: list[str]) -> dict[str, tuple[dict, Inputs]]:
+        """As `sources`, without the unknown ones."""
+        found = {i.issue_id: (r, i) for r in self.engagements.list_all() for i in r.issues if i.issue_id in set(issue_ids)}
         docs = {i: self._stored(i) for i in found}
         inputs = load_inputs(self.dsn, list(found.values()), {i: docs[i]["figure"] for i in found})
         return {i: (docs[i], inputs[i]) for i in found}
