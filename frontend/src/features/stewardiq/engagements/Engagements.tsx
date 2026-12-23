@@ -9,6 +9,7 @@ import { errorDetail } from "../proxybeacon/votes";
 import { engagementPath } from "../desk/engagements";
 import { EngagementsPage, NewEngagementPage, OneEngagement } from "../desk/EngagementsPage";
 import { EngagementTabs } from "../desk/EngagementTabs";
+import { LettersPage } from "../desk/LettersPage";
 import { engagementKeys } from "./api";
 import { Universes } from "./Universes";
 import { CaseStudyList } from "../case_studies/CaseStudyList";
@@ -25,7 +26,7 @@ function UniversesTab() {
   );
 }
 
-/** `#/engagements[/closed|/new|/<id>[/prepare]]` (spec engagement-desk, slice 2), `#/engagements/universes` (thematic universes, spec
+/** `#/engagements[/closed|/new|/<id>[/prepare|/letter]]` and `/letters[/new|/<id>]` (spec engagement-desk, slices 2 and 6), `#/engagements/universes` (thematic universes, spec
  * stewardiq-stewardos, slice 7) and `#/engagements/case-studies[/<company_id>/<issue_id>]` (spec engagement-case-studies, slice 3).
  * `rest` is what follows `sub`; `?company=&issue=` in `search` is the older address of an engagement. */
 export function Engagements({ sub, rest = [], search = "" }: { sub: string | undefined; rest?: string[]; search?: string }) {
@@ -33,6 +34,7 @@ export function Engagements({ sub, rest = [], search = "" }: { sub: string | und
   if (!sub && issue) return <Navigate replace to={engagementPath(issue).slice(1)} />;
   if (!sub || sub === "closed") return <EngagementsPage state={sub ? "closed" : "open"} />;
   if (sub === "new") return <NewEngagementPage search={search} />;
+  if (sub === "letters") return <LettersPage id={rest[0]} />;
   if (sub !== "universes" && sub !== "case-studies") return <OneEngagement key={sub} id={sub} view={rest[0]} />;
   return (
     <section className="page scr scr-page eng-page st-meridian">

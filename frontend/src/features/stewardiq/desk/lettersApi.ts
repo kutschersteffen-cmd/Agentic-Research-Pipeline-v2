@@ -1,0 +1,92 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { API_BASE, downloadFile } from "../../../api/client";
+import { typedApi, unwrap } from "../../../api/typedClient";
+import { queryKeys } from "../../../lib/queryClient";
+import type { S } from "../../../types";
+import { DESK, refreshOthers } from "./api";
+import type { Campaign, Draft, LetterChange } from "./letters";
+
+// --- one letter on an engagement ---
+
+const draftsKey = (engagementId: string) => [...DESK, "drafts", engagementId];
+const draft = (draft_id: string) => ({ params: { path: { draft_id } } });
+
+export const useDrafts = (engagementId: string) =>
+  useQuery({
+    queryKey: draftsKey(engagementId),
+    queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/drafts", { params: { query: { issue_id: engagementId } } })).drafts as Draft[],
+  });
+
+/** What a person does to one letter. */
+export const drafts = {
+  create: async (body: S["CreateDraftRequest"]) => unwrap(await typedApi.POST("/api/stewardship/drafts", { body })),
+  edit: async (id: string, body: S["UpdateDraftRequest"]) => unwrap(await typedApi.PUT("/api/stewardship/drafts/{draft_id}", { ...draft(id), body })),
+  legalCheck: async (id: string, body: S["LegalCheckRequest"]) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/legal-check", { ...draft(id), body })),
+  approve: async (id: string, note: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { ...draft(id), body: { note } })),
+  sendBack: async (id: string, reason: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/send-back", { ...draft(id), body: { reason } })),
+  sent: async (id: string, sent_on: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/sent", { ...draft(id), body: { sent_on } })),
+};
+
+/** Runs one of `drafts`. Afterwards the letter and everything that shows it ask again, before the page goes on. */
+export function useDraftChange() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (send: () => Promise<unknown>) => send(),
+    onSettled: async () => {
+      void cache.invalidateQueries({ queryKey: queryKeys.waiting });
+      await refreshOthers(cache);
+    },
+  });
+}
+
+export const downloadDraft = (id: string, format: string) => downloadFile(`${API_BASE}/api/stewardship/drafts/${encodeURIComponent(id)}/file?format=${format}`, `letter.${format}`);
+
+// --- letters to many companies ---
+
+const campaignKey = (id: string) => [...DESK, "campaign", id];
+const at = (campaign_id: string) => ({ params: { path: { campaign_id } } });
+
+export const useCampaigns = () =>
+  useQuery({ queryKey: [...DESK, "campaigns"], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/campaigns")).campaigns });
+export const useCampaign = (id: string) =>
+  useQuery({ queryKey: campaignKey(id), queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/campaigns/{campaign_id}", at(id))) });
+
+/** What a person does to the letters; every answer is the campaign as it is now. */
+export const campaigns = {
+  edit: async (id: string, body: Pick<S["EditCampaign"], "version"> & Partial<S["EditCampaign"]>) => unwrap(await typedApi.PUT("/api/engagement/desk/campaigns/{campaign_id}", { ...at(id), body: body as S["EditCampaign"] })),
+  letters: (id: string, version: number, letters: LetterChange[]) => campaigns.edit(id, { version, letters: letters as S["LetterIn"][] }),
+  legalCheck: async (id: string, body: S["CompanyLegalCheck"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/legal-check", { ...at(id), body })),
+  review: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/review", { ...at(id), body: { version } })),
+  read: async (id: string, version: number, part: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/read", { ...at(id), body: { version, parts: [part] } })),
+  approve: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/approve", { ...at(id), body: { version } })),
+  sendBack: async (id: string, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/send-back", { ...at(id), body: { reason } })),
+  sent: async (id: string, sent_on: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/sent", { ...at(id), body: { sent_on } })),
+  reply: async (id: string, body: S["ReplyIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/reply", { ...at(id), body })),
+};
+
+/** Runs one of `campaigns`. Changes wait for each other, so that each goes out with the version the one before it left. */
+export function useCampaignChange(id: string) {
+  const cache = useQueryClient();
+  const key = campaignKey(id);
+  return useMutation({
+    scope: { id: key.join() },
+    mutationFn: (send: (version: number) => Promise<Campaign>) => send(cache.getQueryData<Campaign>(key)!.version),
+    onSuccess: (campaign) => {
+      cache.setQueryData(key, campaign);
+      void cache.invalidateQueries({ queryKey: queryKeys.waiting });
+      void refreshOthers(cache, key);
+    },
+    onError: () => cache.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Answers with the id of the new campaign. */
+export function useNewCampaign() {
+  const cache = useQueryClient();
+  return useMutation({ mutationFn: (send: () => Promise<S["CampaignStarted"]>) => send(), onSuccess: () => refreshOthers(cache) });
+}
+export const newCampaign = async (body: S["NewCampaign"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns", { body }));
+export const remind = async (id: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/remind", at(id)));
+
+export const downloadCampaign = (id: string, format: string, each: boolean) =>
+  downloadFile(`${API_BASE}/api/engagement/desk/campaigns/${encodeURIComponent(id)}/file?format=${format}&each=${each}`, `letters.${each && format !== "xlsx" ? "zip" : format}`);

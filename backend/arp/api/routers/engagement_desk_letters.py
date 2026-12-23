@@ -35,7 +35,7 @@ ONE = "/{campaign_id}"
 _FILES = {200: {"content": {**{MEDIA[f]: {} for f in ("docx", "pdf", "xlsx")}, ZIP: {}}}}
 
 
-class Started(BaseModel):
+class CampaignStarted(BaseModel):
     id: str
 
 
@@ -65,8 +65,8 @@ def list_campaigns(desk: LetterDesk = Depends()) -> CampaignsOut:
 
 
 @router.post("", status_code=201)
-def start_campaign(body: act.NewCampaign, desk: LetterDesk = Depends()) -> Started:
-    return Started(id=desk.start(body))
+def start_campaign(body: act.NewCampaign, desk: LetterDesk = Depends()) -> CampaignStarted:
+    return CampaignStarted(id=desk.start(body))
 
 
 @router.get(ONE)
@@ -125,9 +125,9 @@ def set_campaign_reply(campaign_id: str, body: ReplyIn, desk: LetterDesk = Depen
 
 
 @router.post(f"{ONE}/remind", status_code=201)
-def remind(campaign_id: str, desk: LetterDesk = Depends()) -> Started:
+def remind(campaign_id: str, desk: LetterDesk = Depends()) -> CampaignStarted:
     replied = replies_of(desk.campaigns, desk.campaigns.get(campaign_id))
-    return Started(id=desk.remind(campaign_id, [c for c, reply in replied.items() if reply.state == "waiting"]))
+    return CampaignStarted(id=desk.remind(campaign_id, [c for c, reply in replied.items() if reply.state == "waiting"]))
 
 
 @router.get(f"{ONE}/file", response_class=Response, responses=_FILES)

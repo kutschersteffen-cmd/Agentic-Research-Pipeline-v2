@@ -79,10 +79,15 @@ class CampaignMachine(RuleBasedStateMachine):
             self.for_legal = None
         return True
 
-    @initialize()
-    def name_the_recipients(self):
+    @initialize(to_the_reader=st.booleans())
+    def name_the_recipients(self, to_the_reader):
+        """Half of the runs start with letters that were already sent for reading."""
         letters = [act.LetterIn(company_uuid=c, recipient="Chair") for c in (self.us, self.de)]
         self.edit("a1", letters=letters)
+        if to_the_reader:
+            self.legal_reads()
+            self.send_for_reading("a1")
+            assert self.now.state == "in_review"
 
     def edit(self, who: str, **changes) -> None:
         before = self.now
@@ -176,4 +181,4 @@ class CampaignMachine(RuleBasedStateMachine):
 
 @needs_pg
 def test_engagement_campaigns(db):  # noqa: F811
-    run_state_machine_as_test(lambda: CampaignMachine(db), settings=settings.get_profile("state-models"))
+    run_state_machine_as_test(lambda: CampaignMachine(db), settings=settings(settings.get_profile("state-models"), max_examples=30))

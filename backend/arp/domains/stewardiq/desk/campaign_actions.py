@@ -3,6 +3,7 @@ legal check, send it for reading, read, approve, send back and remind."""
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, Field
@@ -26,6 +27,7 @@ from arp.domains.stewardiq.desk.engagement_actions import JointCheckIn, Optional
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.lists import DeskError, EngagementLists
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
+from arp.reporting.letters import long_day
 from arp.schemas.common import new_id, now_iso
 from arp.stewardship.drafting import LEGAL_FIRST
 
@@ -221,7 +223,7 @@ class CampaignDesk:
             raise DeskError(409, "Nobody is waiting for a reminder.")
         again = first.model_copy(deep=True, update={
             "id": new_id("cpg"), "version": 1, "name": f"Reminder: {first.name.removeprefix('Reminder: ')}", "state": "draft", "sent_on": None,
-            "common_text": f"We wrote to you on {first.sent_on} and have not received an answer yet.\n\n{first.common_text}",
+            "common_text": f"We wrote to you on {long_day(date.fromisoformat(first.sent_on))} and have not received an answer yet.\n\n{first.common_text}",
             "common_read": None, "created_at": now_iso(), "created_by": self.actor.name, "authors": [self.actor.user_id],
             "passages": [StoredPassage(**p.model_dump(exclude={"read"})) for p in first.passages],
             "letters": {c: StoredLetter(**first.letters[c].model_dump(include={"keys", "recipient", "own_text", "edits"})) for c in waiting}})
