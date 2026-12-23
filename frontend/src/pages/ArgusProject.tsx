@@ -32,7 +32,7 @@ function ProjectHead({ project, tab, open, phone, started }: { project: Project;
       <ScreenHead title={project.name} />
       <nav className="aprj-tabs" aria-label={`${project.name} pages`}>
         {PROJECT_TABS.filter(([t]) => !phone || PHONE_TABS.includes(t)).map(([t, text]) => (
-          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined} data-later={!started && !FIRST_TABS.includes(t) ? "" : undefined}>{text}{t === "review" && open > 0 && <span className="aprj-open"> {open}</span>}</a>
+          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined} data-later={!started && !FIRST_TABS.includes(t) ? "" : undefined}>{text}{t === "review" && open > 0 && <span className="aprj-open"> {open.toLocaleString("en-US")}</span>}</a>
         ))}
       </nav>
     </>

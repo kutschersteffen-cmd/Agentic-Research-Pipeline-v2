@@ -92,6 +92,7 @@
 .wb-filter-menu { max-height: min(560px, 70vh); overflow-y: auto; position: absolute; top: 100%; left: 0; z-index: 30; display: grid; gap: 8px; min-width: 220px; margin-top: 4px; padding: 8px 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; }
 .wb-filter-menu.wb-more { right: 0; left: auto; gap: 0; width: max-content; min-width: 0; padding: 4px; white-space: nowrap; }
 .wb-more a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; }
+.wb-more .error-text { max-width: min(300px, calc(100vw - 48px)); margin: 0; padding: 6px 10px; overflow-wrap: anywhere; white-space: normal; }
 .wb-more a:hover { background: var(--arp-hover); }
 @media (pointer: coarse) { .wb-more a { min-height: 44px; } }
 /* On a phone the button can stand at either edge, so the menu hangs below the whole row of buttons. */

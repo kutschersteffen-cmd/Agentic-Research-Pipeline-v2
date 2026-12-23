@@ -111,7 +111,7 @@ export function EsgOverview({ project, summary }: { project: Project; summary: P
       <dl className="aprj-figures" aria-label="Key figures">
         <Figure label="Companies read" value={`${new Set(cells.map((c) => c.company_id)).size} of ${data.companies.length}`} />
         <Figure label="Fields decided" value={`${decided.toLocaleString("en-US")} of ${(data.companies.length * data.fields.length).toLocaleString("en-US")}`} />
-        <Figure label="Fields needing you" value={String(total.needsYou)} href={projectHref(id, "review")} need={total.needsYou > 0} />
+        <Figure label="Fields needing you" value={total.needsYou.toLocaleString("en-US")} href={projectHref(id, "review")} need={total.needsYou > 0} />
         <Figure label="Last dataset" value={last ? `Version ${last.version}, ${when(last.created_at)}` : versions.isSuccess ? "None" : "–"} href={projectHref(id, "results/handover")} />
       </dl>
       <section aria-labelledby="aprj-fields">

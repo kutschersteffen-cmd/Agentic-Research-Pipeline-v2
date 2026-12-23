@@ -112,6 +112,12 @@ describe("widget charts", () => {
     expect(tips(container)[0]).toContain("Europe");
   });
 
+  it("draws no ring for a second part that reads as 0.0%", () => {
+    const { container } = render(<WidgetChart type="donut" figure={figure({ rows: [row("Europe", 9999), row("Not linked", 1)] })} />);
+    expect(texts(container)[1]).toContain("Europe");
+    expect(container.querySelector("path")).toBeNull();
+  });
+
   it("stacks one bar per compared portfolio, cut by the rows", () => {
     const { container } = render(<WidgetChart type="stacked" figure={twoFunds()} />);
     expect(tips(container)).toEqual(["Fund One, Utilities\n60% · 60.0%", "Fund One, Materials\n40% · 40.0%", "Fund Two, Utilities\n20% · 20.0%", "Fund Two, Materials\n80% · 80.0%"]);

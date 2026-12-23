@@ -78,7 +78,7 @@ export function Wholes({ figure, width, as }: Drawing & { as: "donut" | "waffle"
     );
   });
   const shareOf = (r: FigureRow, j: number) => percent(r.values[j] ?? 0, totals[j]);
-  const parts = rows.filter((r) => (r.values[0] ?? 0) > 0);
+  const parts = rows.filter((r) => (r.values[0] ?? 0) >= totals[0] * 0.0005); // what reads as 0.0 % draws no part
   if (as === "donut" && !many && parts.length === 1) {
     // One part is the whole: a full ring says nothing that its name and number do not.
     return (

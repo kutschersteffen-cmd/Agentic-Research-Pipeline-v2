@@ -93,8 +93,10 @@ function Tile({ value, label }: { value: string; label: string }) {
 function IssuerRow({ r }: { r: CompanyRow }) {
   const { walk_pct: walk, talk_pct: talk } = r.walk_talk;
   const { gap_pp: gap } = r.capex;
-  const capex = `${fmtPct(r.capex.actual_pct)} of capex, the ${r.capex.benchmark_status === "ratified" ? "ratified " : ""}pathway asks for ${fmtPct(r.capex.benchmark_pct)}`;
-  const redlines = [`${r.redlines.breached} breached`, `${r.redlines.flags} flag${r.redlines.flags === 1 ? "" : "s"}`, r.redlines.barrier_rating && `Tech ${r.redlines.barrier_rating}`].filter(Boolean).join(", ");
+  const gapText = gap == null ? "—" : `${gap > 0 ? "+" : ""}${gap} pp`;
+  const capex = `${gap == null ? "" : `${gapText} to the pathway: `}${fmtPct(r.capex.actual_pct)} of capex, the ${r.capex.benchmark_status === "ratified" ? "ratified " : ""}pathway asks for ${fmtPct(r.capex.benchmark_pct)}`;
+  const flags = `${r.redlines.flags} flag${r.redlines.flags === 1 ? "" : "s"}`;
+  const redlines = [`${r.redlines.breached} breached`, flags, r.redlines.barrier_rating && `Tech ${r.redlines.barrier_rating}`].filter(Boolean).join(", ");
   const abatement = r.abatement_on_l_or_m_tech_pct == null ? "No levers" : fmtPct(r.abatement_on_l_or_m_tech_pct);
   const presets = Object.entries(r.coverage.presets).map(([id, p]) => `${PRESET_LABEL[id] ?? id} ${fmtPct(p.pct)}`).join(", ");
   const cell = (tab: Parameters<typeof companyHref>[1], name: string, tip: string, children: ReactNode) => (
@@ -113,10 +115,10 @@ function IssuerRow({ r }: { r: CompanyRow }) {
         </span>
         <span>{fmtPct(walk)} · {fmtPct(talk)}</span>
       </>)}
-      {cell("capex", "capex and pathway", capex, gap == null ? "—" : <span className={gap < 0 ? "ti-gap-neg" : undefined}>{gap > 0 ? "+" : ""}{gap} pp</span>)}
-      {cell("redlines", "redlines, flags and barriers", redlines, r.redlines.breached > 0 ? <span className="ti-breach">{r.redlines.breached} breached</span> : "None breached")}
+      {cell("capex", "capex and pathway", capex, gap == null ? gapText : <span className={gap < 0 ? "ti-gap-neg" : undefined}>{gapText}</span>)}
+      {cell("redlines", "redlines, flags and barriers", redlines, r.redlines.breached > 0 ? <span className="ti-breach">{r.redlines.breached} breached</span> : r.redlines.flags > 0 ? flags : "None breached")}
       {cell("actions", "abatement on technology with low or moderate feasibility", abatement, abatement)}
-      {cell("coverage", "coverage", presets || fmtPct(r.coverage.pct), fmtPct(r.coverage.pct))}
+      {cell("coverage", "coverage", [fmtPct(r.coverage.pct), presets].filter(Boolean).join(": "), fmtPct(r.coverage.pct))}
     </tr>
   );
 }
