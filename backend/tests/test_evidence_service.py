@@ -206,6 +206,36 @@ def test_field_evidence_indexes_the_documents_and_returns_stored_chunks_in_their
     assert explain["method"] == "lean" and set(explain["scores"]) >= {c.chunk_id for c in evidence}
 
 
+def test_a_passage_with_an_excluded_keyword_is_no_evidence_for_the_field(settings):
+    doc = source("d1", sectioned("Stations", [own_chunk("We operate 120 gas stations today."),
+                                              own_chunk("Our target is 300 gas stations by 2030."),
+                                              own_chunk("The targeted gas stations are open.")]))
+
+    def read(**kw) -> str:
+        return " ".join(p.text for p in find_evidence(EvidenceRequest(
+            doc_ids=["d1"], query="", keywords=["gas stations"], **kw), settings).passages)
+
+    indexed(settings, doc)
+    assert "120" in read() and "300" in read()
+    kept = read(exclude=["Target", "net  zero"])  # any case, whole words only
+    assert "120" in kept and "targeted" in kept and "300" not in kept
+    assert "120" not in read(exclude=["gas stations today"]) and "300" in read(exclude=["gas stations today"])
+    assert "300" in read(exclude=["", " "])
+
+
+def test_the_first_chunks_of_a_must_read_field_respect_its_excluded_keywords(settings):
+    field = _field(high_risk=True, exclusion_keywords=["stations"]).model_copy(
+        update={"seed_keywords": ["zzzz"], "name": "Zzzz", "description": "Zzzz"})
+    assert all("stations" not in c.text for c in field_evidence(field, [source("d1", STATIONS)], settings))
+
+
+def test_the_model_is_told_the_excluded_keywords_and_a_field_without_them_keeps_its_dump():
+    assert _field().model_instructions == "count" and "exclusion_keywords" not in _field().model_dump()
+    field = _field(exclusion_keywords=["target", "forecast"])
+    assert field.model_instructions.endswith("contains: target; forecast.")
+    assert FieldDefinition.model_validate(field.model_dump()).exclusion_keywords == ["target", "forecast"]
+
+
 def test_a_high_risk_field_with_no_match_reads_the_first_chunks(settings):
     unranked: list[bool] = []
     field = _field(high_risk=True).model_copy(update={"seed_keywords": ["zzzz"], "name": "Zzzz", "description": "Zzzz"})

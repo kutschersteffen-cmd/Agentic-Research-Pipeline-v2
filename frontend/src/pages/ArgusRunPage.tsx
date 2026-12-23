@@ -37,7 +37,7 @@ function stageText(c: CompanyProgress): string {
 /** How a value is stored, one line per attribute it has, in the order a reader checks them. */
 function storedLines(f: ExtractedField): [string, string][] {
   const lines: [string, unknown][] = [
-    ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state], ["Why not found", f.not_found_reason],
+    ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state], ["Why not found", f.not_found_reason === "all_excluded" ? "Every passage found has an excluded keyword of this field, so none was read" : f.not_found_reason],
     ["As written", f.raw_value_text], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
     ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
     ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", f.fx_rate_ref ?? f.fx_rate],
@@ -212,7 +212,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                         <td key={id}>
                           {f ? (
                             <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
-                              {hasValue(f) ? valueLabel(f) : "—"}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
+                              {hasValue(f) || f.not_found_reason === "all_excluded" ? valueLabel(f) : "—"}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
                             </button>
                           ) : "—"}
                         </td>

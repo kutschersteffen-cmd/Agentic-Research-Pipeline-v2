@@ -19620,6 +19620,11 @@ export interface components {
              */
             esrs_refs?: string[];
             /**
+             * Exclusion Keywords
+             * @description A passage that contains one of these words or phrases is never read for this field.
+             */
+            exclusion_keywords?: string[];
+            /**
              * Extraction Instructions
              * @description Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.
              */
@@ -24075,6 +24080,8 @@ export interface components {
             companies_with_hits: number;
             /** Companies Without Hits */
             companies_without_hits: string[];
+            /** Excluded */
+            excluded: number;
             /** Samples */
             samples: components["schemas"]["HitSample"][];
         };
@@ -24090,6 +24097,12 @@ export interface components {
              * @default []
              */
             doc_types: string[];
+            /**
+             * Exclude
+             * @description Passages containing one of these are left out.
+             * @default []
+             */
+            exclude: string[];
             /** Keywords */
             keywords: string[];
         };

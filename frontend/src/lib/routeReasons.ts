@@ -29,6 +29,7 @@ const REASON_SENTENCE: Record<string, string> = {
   boolean_not_applicable: "A yes/no field was answered not applicable.",
   high_risk_not_found: "A high-risk field was not found.",
   high_risk_not_found_unranked: "A high-risk field was not found, and the search read only the first pages.",
+  cites_excluded_keyword: "The quote contains a keyword the schema excludes for this field.",
   verifier_disagrees: "The verifier disagrees with the extracted value.",
   conflict: "Sources give different values.",
   low_confidence: "Confidence is low.",

@@ -58,7 +58,7 @@ async def adjudicate(
         f"Data type: {field.data_type.value}\n"
         f"Unit: {field.unit or '(none)'}\n"
         f"Description: {field.description}\n"
-        f"Extraction instructions: {field.extraction_instructions}\n\n"
+        f"Extraction instructions: {field.model_instructions}\n\n"
         f"Evidence:\n{format_evidence(chunks)}\n\n"
         f"Extractor's values (values[0] first):\n{format_values(draft)}\n\n"
         f"Verifier's position on values[0]:\n"

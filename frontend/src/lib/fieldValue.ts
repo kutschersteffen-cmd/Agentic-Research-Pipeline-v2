@@ -11,11 +11,11 @@ export const valueText = (v: unknown): string =>
     : String(v);
 
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
-export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit">): string {
+export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">): string {
   // Only a number takes the unit: the extractor may leave "%" on a yes/no answer or "USD million" on a category.
   const withUnit = (v: string) => (f.unit && isNumeric(f.value) ? `${v} ${f.unit}` : v);
   switch (f.value_state) {
-    case "not_found": return "not disclosed";
+    case "not_found": return f.not_found_reason === "all_excluded" ? "not read: excluded keywords" : "not disclosed";
     case "not_applicable": return "not applicable";
     case "zero": return f.unit ? `0 ${f.unit}` : "0";
     case "found": return withUnit(valueText(f.value));

@@ -12,7 +12,7 @@ import os
 import re
 from bisect import bisect_left
 from collections import Counter, OrderedDict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import accumulate
@@ -21,7 +21,7 @@ from typing import Literal
 
 import Stemmer
 from pydantic import BaseModel
-from sqlalchemy import ColumnElement, func, select, tuple_
+from sqlalchemy import ColumnElement, func, not_, select, tuple_
 
 from arp.config import Settings
 from arp.core import model_registry
@@ -70,6 +70,7 @@ class EvidenceRequest(BaseModel):
     queries: list[str] = []  # additional declarative queries fused via RRF
     decompose_long_query: bool = True  # split >14-word multi-clause survey questions into atomic sub-queries
     keywords: list[str] = []
+    exclude: list[str] = []  # a chunk that contains one of these words or phrases is no candidate
     esrs_refs: list[str] = []  # statutory ESRS / EU Taxonomy tags receiving +0.015 additive RRF boost
     synonyms: dict[str, list[str]] = {}  # caller-supplied phrase synonym map (e.g. from topic pack)
     language: str | None = None  # optional document language hint for rerank_model='auto'
@@ -147,15 +148,16 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         passages=passages[: len(picked)], near_misses=passages[len(picked):], candidates=len(found))
 
 
-def first_passages(parser_versions: dict[str, str], n: int, settings: Settings) -> list[Passage]:
+def first_passages(parser_versions: dict[str, str], n: int, settings: Settings, exclude: Sequence[str] = ()) -> list[Passage]:
     """The first `n` chunks of the documents (doc_id -> parser version), in the order given: what a field that must be read
-    gets when nothing matched."""
+    gets when nothing matched. `exclude` leaves chunks out as in `find_evidence`."""
     c, dsn = DocumentChunkModel, require_dsn(settings)
     chunk_ids: list[str] = []
     with transaction(dsn) as session:
         for doc_id, version in parser_versions.items():
             stmt = select(c.chunk_id).where(
-                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version).order_by(c.char_start)
+                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version,
+                *without(exclude)).order_by(c.char_start)
             chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
 
@@ -182,7 +184,22 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
         where.append(current_parser(c))
     if req.doc_types:
         where.append(c.doc_type.in_(req.doc_types))
-    return where
+    return [*where, *without(req.exclude)]
+
+
+def without(exclude: Sequence[str]) -> list[ColumnElement[bool]]:
+    """The filter that leaves out every chunk containing one of these words or phrases, matched as whole words in either
+    UK or US spelling and without stems (`target` does not leave out `targeted`); empty when there is none."""
+    phrases = [_phrase_tsquery(parts) for parts in map(sanitize_tsquery_phrase, exclude) if parts]
+    return [not_(_matches(" | ".join(f"({p})" for p in phrases)))] if phrases else []
+
+
+def contains_phrase(text: str, phrases: Sequence[str]) -> bool:
+    """Whether one of the phrases stands in the text, matched as `without` matches a stored chunk."""
+    wanted = [[set(expand_tsquery_word(w)) for w in parts] for parts in map(sanitize_tsquery_phrase, phrases) if parts]
+    words = _words(text) if wanted else []
+    return any(all(w in options for w, options in zip(words[i:], phrase, strict=False))
+               for phrase in wanted for i in range(len(words) - len(phrase) + 1))
 
 
 def _words(text: str) -> list[str]:
@@ -297,7 +314,7 @@ def _term_weights(req: EvidenceRequest) -> dict[str, float]:
 
 
 def _matches(tsquery: str) -> ColumnElement[bool]:
-    return DocumentChunkModel.tsv.op("@@")(func.to_tsquery("simple", tsquery))
+    return DocumentChunkModel.tsv.bool_op("@@")(func.to_tsquery("simple", tsquery))
 
 
 def keywords_match(keywords: list[str]) -> ColumnElement[bool] | None:
