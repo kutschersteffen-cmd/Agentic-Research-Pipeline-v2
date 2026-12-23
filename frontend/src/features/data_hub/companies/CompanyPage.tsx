@@ -109,7 +109,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         {mayAct && (
           <div className="scr-actions">
-            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" ? undefined : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
           </div>
         )}
       </div>

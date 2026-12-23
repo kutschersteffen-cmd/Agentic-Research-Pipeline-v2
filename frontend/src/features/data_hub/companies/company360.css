@@ -22,7 +22,7 @@
 
 /* The two views */
 .cs-page .c3-views { margin: 8px 0 20px; gap: 4px 28px; }
-.wb-page .cs-page .c3-views button { margin: 0; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; font-size: 15px; cursor: pointer; }
+.wb-page .cs-page .c3-views button { height: auto; line-height: 1.4; margin: 0; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; font-size: 15px; cursor: pointer; }
 .wb-page .cs-page .c3-views button[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
 .c3-count { margin-left: 8px; font-size: 13px; font-weight: 500; }
 
@@ -47,7 +47,7 @@
 .c3-window h3 { margin: 18px 0 4px; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
 .c3-events { margin: 0; padding: 0; list-style: none; }
 .c3-event { border-bottom: 1px solid var(--arp-line); }
-.wb-page .cs-page .c3-event > button { display: grid; grid-template-columns: 64px 18px minmax(0, 1fr); align-items: baseline; gap: 4px 14px; width: 100%; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; text-align: left; cursor: pointer; }
+.wb-page .cs-page .c3-event > button { display: grid; height: auto; white-space: normal; line-height: 1.4; grid-template-columns: 64px 18px minmax(0, 1fr); align-items: baseline; gap: 4px 14px; width: 100%; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; text-align: left; cursor: pointer; }
 .wb-page .cs-page .c3-event > button:hover { background: var(--arp-hover); }
 .c3-date { color: var(--arp-ink2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .c3-icon { align-self: center; color: var(--arp-ink3); }
@@ -81,3 +81,11 @@
   .c3-detail { padding-left: 4px; }
   .c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/* The one button the page leads with */
+.scr-actions button.co-primary { border-color: var(--arp-run); background: var(--arp-sel); color: var(--arp-ink); }
+
+/* The filters of the timeline wrap on a narrow screen instead of running out of it */
+.cs-page .st-filter { flex-wrap: wrap; gap: 6px; }
+.wb-page .cs-page .st-filter button:is(button, :first-child, :last-child) { margin: 0; border-radius: var(--r-sm); }
+.c3-topic > header { flex-wrap: wrap; gap: 2px 12px; }
