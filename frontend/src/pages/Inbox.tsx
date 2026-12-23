@@ -238,7 +238,7 @@ export function Inbox({ search }: { search: string }) {
         </div>
       </header>
       {failed && <p className="rv-error" role="alert">Some decisions could not be loaded.</p>}
-      {find}
+      {find ?? <div className="inbox-nofind" />}
       <div className="scroll-box scroll-page inbox-list"><table ref={table} className="inbox-table">
         <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
         <tbody>

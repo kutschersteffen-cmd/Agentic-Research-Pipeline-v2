@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { Analysis } from "./Analysis";
 import { GapSearch } from "./GapSearch";
 import { policiesApi } from "./policies";
@@ -61,12 +62,14 @@ function Unavailable({ children, onClose }: { children: ReactNode; onClose: () =
 }
 
 function Agenda({ items, reviews, open, blind, onItem }: { items: MeetingItem[]; reviews: Reviews; open: string; blind: boolean; onItem: (id: string) => void }) {
+  const { shown, search } = useListSearch(items, (i) => `${i.item_number} ${i.description}`, "Search agenda");
   return (
     <section className="pd-side" aria-label="Agenda">
       <h2>Agenda</h2>
       <p className="pd-note">{nItems(items.length)}</p>
+      {search}
       <ul className="pd-agenda">
-        {items.map((i) => {
+        {shown.map((i) => {
           const rating = reviews.ratings[i.item_id];
           return (
             <li key={i.item_id}>

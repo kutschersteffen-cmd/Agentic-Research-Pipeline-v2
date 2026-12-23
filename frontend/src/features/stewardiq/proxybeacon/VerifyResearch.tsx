@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { LoadResearch } from "./LoadResearch";
 import { MeetingReview } from "./MeetingReview";
 import { nItems, reviewKeys, reviewsApi, type ResearchedMeeting } from "./reviews";
@@ -33,6 +34,7 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
     [loading],
   );
   useContextSelection(selection);
+  const { shown, search } = useListSearch(list.data?.meetings ?? [], (m) => `${m.company_name ?? m.meeting_id} ${m.meeting_date ? dateText(m.meeting_date) : ""}`, "Search meetings");
   const load = me != null && me.role !== "viewer" && <button type="button" className="secondary" onClick={() => { setLoading(true); showPanel(); }}>Load research for a meeting</button>;
   if (list.isPending) return <p className="pd-state loading">Loading meetings…</p>;
   if (list.isError) {
@@ -64,11 +66,12 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
         <p className="pd-lead">Check the research against the source, then confirm or correct the recommendation. ARP sends no votes; a correction only improves the research and the policy.</p>
         {load}
       </div>
-      <div className="pd-scroll" tabIndex={0} role="region" aria-label="Meetings with finished research">
+      {search}
+      <div className="pd-scroll scroll-box" tabIndex={0} role="region" aria-label="Meetings with finished research">
         <table className="pd-table pd-big">
           <thead><tr><th>Company</th><th>Meeting</th><th className="pd-n">Items</th><th className="pd-n">For</th><th className="pd-n">Against</th><th className="pd-n">Analyst decides</th><th className="pd-n">Checked</th><th><span className="visually-hidden">Open</span></th></tr></thead>
           <tbody>
-            {meetings.map((m) => (
+            {shown.map((m) => (
               <tr key={m.meeting_id} data-row onClick={() => onOpen(m.meeting_id)}>
                 <td><strong>{m.company_name ?? m.meeting_id}</strong></td>
                 <td>{m.meeting_date ? dateText(m.meeting_date) : "No date"}</td>

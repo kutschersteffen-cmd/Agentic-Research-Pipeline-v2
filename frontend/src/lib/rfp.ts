@@ -1,3 +1,5 @@
+import type { RfpProjectSummary } from "../types";
+
 /** The status badge of an RFP question, as RFP Answers and a Refine thread's stage show it. */
 export const STATUS_BADGE: Record<string, string> = {
   "no source": "badge badge-low",
@@ -6,6 +8,16 @@ export const STATUS_BADGE: Record<string, string> = {
   approved: "badge badge-high",
   "left blank": "badge badge-neutral",
 };
+
+/** The steps in which ARP still works on an RFP. */
+export const RFP_RUNNING = new Set(["detecting", "drafting"]);
+
+/** The RFPs with answers a person still has to decide, as rows of `Waiting for you`; none while ARP drafts them. */
+export const waitingRfps = (projects: Pick<RfpProjectSummary, "id" | "investor" | "run_status" | "question_count" | "decided_count">[]) =>
+  projects.filter((p) => !RFP_RUNNING.has(p.run_status) && p.decided_count < p.question_count).map((p) => {
+    const open = p.question_count - p.decided_count;
+    return { key: `refine:rfp/${p.id}`, title: p.investor, what: `Decide ${open} RFP answer${open === 1 ? "" : "s"}`, href: `#/agent?mode=rfp&project=${p.id}` };
+  });
 
 /** The place of a question in its RFP, as the page numbers it: `Q1` is the first one. The API and the model know it by its id. */
 type Numbered = { id: number }[];

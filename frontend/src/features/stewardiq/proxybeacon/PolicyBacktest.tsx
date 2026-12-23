@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { nItems } from "./reviews";
 import { inFlight, policiesApi, policyKeys, type ComparisonIn, type PolicyComparison, type VotingPolicy } from "./policies";
 import { errorDetail, voteKeys, votesApi } from "./votes";
@@ -83,6 +84,7 @@ export function PolicyBacktest({ policies }: { policies: VotingPolicy[] }) {
 function Result({ comparison: c, nameOf }: { comparison: PolicyComparison; nameOf: (version: number) => string }) {
   const [onlyDifferent, setOnlyDifferent] = useState(false);
   const rows = c.items.filter((i) => !onlyDifferent || new Set(Object.values(i.directions)).size > 1);
+  const { shown, search } = useListSearch(rows, (i) => `${i.description} ${i.company_name}`, "Search items");
   const tested = c.years.filter((y) => y.researched_items > 0).map((y) => y.year).sort();
   return (
     <>
@@ -110,20 +112,23 @@ function Result({ comparison: c, nameOf }: { comparison: PolicyComparison; nameO
         </div>
       </div>
       {rows.length === 0 ? <p className="pd-quiet">{onlyDifferent ? "The chosen policies decide every item in the same way." : "No item has finished research yet."}</p> : (
-        <div className="pd-scroll pd-ten" tabIndex={0} role="region" aria-label="Item by item">
-          <table className="pd-table pd-big">
-            <thead><tr><th>Item</th>{c.versions.map((v) => <th key={v.version}>{nameOf(v.version)}</th>)}<th>{VOTE[c.against]}{c.provider && ` ${c.provider}`}</th></tr></thead>
-            <tbody>
-              {rows.map((i) => (
-                <tr key={i.item_id}>
-                  <td>{i.description}<span className="pd-quiet pd-line">{i.company_name}</span></td>
-                  {c.versions.map((v) => <td key={v.version}><VoteWord direction={i.directions[v.version]} /></td>)}
-                  <td><VoteWord direction={i.vote} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          {search}
+          <div className="pd-scroll pd-ten" tabIndex={0} role="region" aria-label="Item by item">
+            <table className="pd-table pd-big">
+              <thead><tr><th>Item</th>{c.versions.map((v) => <th key={v.version}>{nameOf(v.version)}</th>)}<th>{VOTE[c.against]}{c.provider && ` ${c.provider}`}</th></tr></thead>
+              <tbody>
+                {shown.map((i) => (
+                  <tr key={i.item_id}>
+                    <td>{i.description}<span className="pd-quiet pd-line">{i.company_name}</span></td>
+                    {c.versions.map((v) => <td key={v.version}><VoteWord direction={i.directions[v.version]} /></td>)}
+                    <td><VoteWord direction={i.vote} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {c.items_total > c.items.length && <p className="pd-under">The newest {c.items.length} of {nItems(c.items_total)}.</p>}
       <h2 className="pd-above">Coverage</h2>

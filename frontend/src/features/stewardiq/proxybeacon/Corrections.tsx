@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
 import { HOUSE_DRAFT, policiesApi, policyKeys, policyPath } from "./policies";
 import { CAUSE, CAUSES, nItems, reviewKeys, reviewsApi, STATUS, subjectName, type Cause, type Correction } from "./reviews";
 import { dateText, errorDetail } from "./votes";
@@ -20,6 +21,10 @@ export function Corrections() {
     [open],
   );
   useContextSelection(selection);
+  const { shown, search } = useListSearch(
+    (list.data ?? []).filter((c) => !cause || c.cause === cause),
+    (c) => `${c.description} ${c.company_name} ${CAUSE[c.cause!]} ${subjectName(c)} ${STATUS[c.status!]}`, "Search corrections",
+  );
   if (list.isPending) return <p className="pd-state loading">Loading corrections…</p>;
   if (list.isError) return <p className="pd-state" role="alert">The corrections could not be loaded: {errorDetail(list.error)}</p>;
   if (list.data.length === 0) {
@@ -33,7 +38,6 @@ export function Corrections() {
   }
   const unused = list.data.filter((c) => c.status === "new").length;
   const causes = CAUSES.filter((c) => list.data.some((x) => x.cause === c));
-  const rows = list.data.filter((c) => !cause || c.cause === cause);
   return (
     <>
       <p className="pd-say">{list.data.length} {list.data.length === 1 ? "correction" : "corrections"}, {unused} not used yet.</p>
@@ -42,11 +46,12 @@ export function Corrections() {
         <button type="button" className="secondary" aria-pressed={cause === null} onClick={() => setCause(null)}>All</button>
         {causes.map((c) => <button key={c} type="button" className="secondary" aria-pressed={cause === c} onClick={() => setCause(c)}>{CAUSE[c]}</button>)}
       </div>
-      <div className="pd-scroll" tabIndex={0} role="region" aria-label="Corrections">
+      {search}
+      <div className="pd-scroll scroll-box" tabIndex={0} role="region" aria-label="Corrections">
         <table className="pd-table pd-big">
           <thead><tr><th>Item</th><th>Policy said</th><th>Corrected to</th><th>What was wrong</th><th className="pd-n">Would change</th><th>Status</th></tr></thead>
           <tbody>
-            {rows.map((c) => (
+            {shown.map((c) => (
               <tr key={c.item_id} data-row aria-selected={c.item_id === picked} onClick={() => pick(c.item_id === picked, () => setPicked(c.item_id), () => setPicked(null))}>
                 <td><button type="button" className="pd-pick"><strong>{c.description}</strong></button><span className="pd-quiet pd-line">{c.company_name}</span></td>
                 <td><VoteWord direction={c.policy_direction} /></td>
