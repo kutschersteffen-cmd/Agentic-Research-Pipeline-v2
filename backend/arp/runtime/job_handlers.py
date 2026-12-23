@@ -32,6 +32,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
+from arp.domains.data_hub.public import library_intake
 from arp.domains.rd_lab import theme_graph
 from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
@@ -473,6 +474,15 @@ def sweep_agent_turns(dsn: str) -> int:
 
 async def desk_upload(params: dict) -> None:
     await uploads.read_upload(params["upload_id"])
+
+
+async def library_read(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    await asyncio.to_thread(library_intake.read, params["doc_id"], settings, content_store_for(settings))
+
+
+def library_read_gave_up(params: dict, _error: str) -> None:
+    library_intake.fail(require_dsn(restore_settings(params.get("settings") or {})), params["doc_id"], library_intake.READ_STOPPED)
 
 
 async def desk_turn(params: dict) -> None:

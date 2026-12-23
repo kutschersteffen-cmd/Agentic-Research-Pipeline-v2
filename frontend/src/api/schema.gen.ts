@@ -2770,6 +2770,197 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Library
+         * @description One search over the four kinds, newest first; every word must be found. Without `kind` each holds its first 10 rows,
+         *     with it up to 100 from `offset`. `status` filters `values`, `results` and, with `Hidden`, `documents` when `kind`
+         *     names them. A list belongs to no company, so `company` leaves none.
+         */
+        get: operations["search_library_api_data_hub_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Document
+         * @description Stores the file with the company's others, registers it and starts reading it as a job. 422 with the reason for a file
+         *     ARP cannot read, 409 for bytes it already has.
+         */
+        post: operations["add_document_api_data_hub_library_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Document
+         * @description Reads the first pages of a file or web address and proposes company, kind and year. Stores nothing.
+         */
+        post: operations["check_document_api_data_hub_library_documents_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library Document */
+        get: operations["library_document_api_data_hub_library_documents__doc_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find In Library Document */
+        get: operations["find_in_library_document_api_data_hub_library_documents__doc_id__find_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide Document
+         * @description Out of the library's lists and search. It stays readable behind its values, and runs still use it.
+         */
+        post: operations["hide_document_api_data_hub_library_documents__doc_id__hide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Document Reading
+         * @description How far reading an added document is; still answers after an unreadable one was taken out again.
+         */
+        get: operations["library_document_reading_api_data_hub_library_documents__doc_id__reading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Show Document */
+        post: operations["show_document_api_data_hub_library_documents__doc_id__show_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/documents/{doc_id}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Document Text
+         * @description The stored text of one page.
+         */
+        get: operations["library_document_text_api_data_hub_library_documents__doc_id__text_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/library/values/{fact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Library Value */
+        get: operations["library_value_api_data_hub_library_values__fact_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/analytics": {
         parameters: {
             query?: never;
@@ -16144,6 +16335,18 @@ export interface components {
             /** Moves */
             moves: components["schemas"]["MergeMove"][];
         };
+        /**
+         * LibraryAnswer
+         * @description Every kind carries its total; with `kind` only that kind carries rows. `passages` is null without a search.
+         */
+        LibraryAnswer: {
+            documents: components["schemas"]["LibraryDocuments"];
+            lists: components["schemas"]["LibraryLists"];
+            /** Passages */
+            passages: components["schemas"]["LibraryPassage"][] | null;
+            results: components["schemas"]["LibraryResults"];
+            values: components["schemas"]["LibraryValues"];
+        };
         /** IndicatorSchemaDraft */
         IndicatorSchemaDraft: {
             /** Indicator Keys */
@@ -24374,6 +24577,322 @@ export interface components {
             status: "running";
             /** Workbench Id */
             workbench_id: string;
+        };
+        /** LibraryList */
+        LibraryList: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "Schema" | "Theme map" | "Portfolio" | "Argus dataset" | "Company list";
+            /** Name */
+            name: string;
+            /** Size */
+            size: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+        };
+        /** LibraryLists */
+        LibraryLists: {
+            /** Rows */
+            rows: components["schemas"]["LibraryList"][];
+            /** Total */
+            total: number;
+        };
+        /** LibraryResult */
+        LibraryResult: {
+            /** Companies */
+            companies: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Running" | "Values to review" | "Finished" | "Stopped early" | "Never finished";
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+        };
+        /** LibraryResults */
+        LibraryResults: {
+            /** Rows */
+            rows: components["schemas"]["LibraryResult"][];
+            /** Total */
+            total: number;
+        };
+        /** LibraryUse */
+        LibraryUse: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+        };
+        /** LibraryDocumentPage */
+        LibraryDocumentPage: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** File Url */
+            file_url: string | null;
+            /** Format */
+            format: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Kind */
+            kind: string;
+            /** Pages */
+            pages: number | null;
+            /** Published At */
+            published_at: string | null;
+            /** Read */
+            read: boolean;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+            /** Value Rows */
+            value_rows: components["schemas"]["LibraryValue"][];
+            /** Values */
+            values: number;
+        };
+        /** LibraryMatch */
+        LibraryMatch: {
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+        };
+        /** LibraryMatches */
+        LibraryMatches: {
+            /** Matches */
+            matches: components["schemas"]["LibraryMatch"][];
+        };
+        /** LibraryTextPage */
+        LibraryTextPage: {
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+            /** Text */
+            text: string;
+        };
+        /** LibraryValuePage */
+        LibraryValuePage: {
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Current Fact Id */
+            current_fact_id: number | null;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document */
+            document: string | null;
+            /** Fact Id */
+            fact_id: number;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            review: components["schemas"]["ReviewLink"] | null;
+            /** Source */
+            source: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Checked by a person" | "Taken over by ARP" | "To review";
+            /** Unit */
+            unit: string | null;
+            /** Used By */
+            used_by: components["schemas"]["LibraryUse"][];
+            /** Value */
+            value: unknown;
+            /** Withdrawn */
+            withdrawn: boolean;
+            /** Year */
+            year: number | null;
+        };
+        /** ReviewLink */
+        ReviewLink: {
+            /** Item Key */
+            item_key: string;
+            /** Run Id */
+            run_id: string;
+        };
+        /**
+         * DocumentCheck
+         * @description What the first pages say. `problem` set: the file cannot be added, and why.
+         */
+        DocumentCheck: {
+            /** Company */
+            company?: string | null;
+            /** Company Id */
+            company_id?: string | null;
+            existing?: components["schemas"]["ExistingDocument"] | null;
+            kind?: components["schemas"]["DocType"] | null;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem?: string | null;
+            /** Size */
+            size: number;
+            /** Year */
+            year?: number | null;
+        };
+        /** DocumentReading */
+        DocumentReading: {
+            /** Doc Id */
+            doc_id: string;
+            /** Error */
+            error?: string | null;
+            /** Pages */
+            pages?: number | null;
+            /**
+             * Pages Read
+             * @default 0
+             */
+            pages_read: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "reading" | "ready" | "failed";
+            /** Title */
+            title: string;
+        };
+        /** ExistingDocument */
+        ExistingDocument: {
+            /** Doc Id */
+            doc_id: string;
+            /** Title */
+            title: string;
+        };
+        /** LibraryPassage */
+        LibraryPassage: {
+            /** Company */
+            company: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Document */
+            document: string;
+            /** Page */
+            page: number;
+            /** Text */
+            text: string;
+        };
+        /** LibraryDocument */
+        LibraryDocument: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** Format */
+            format: string;
+            /** Kind */
+            kind: string;
+            /** Published At */
+            published_at: string | null;
+            /** Title */
+            title: string;
+            /** Values */
+            values: number;
+        };
+        /** LibraryDocuments */
+        LibraryDocuments: {
+            /** Rows */
+            rows: components["schemas"]["LibraryDocument"][];
+            /** Total */
+            total: number;
+        };
+        /** LibraryValue */
+        LibraryValue: {
+            /** Company */
+            company: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Doc Id */
+            doc_id: string | null;
+            /** Document */
+            document: string | null;
+            /** Fact Id */
+            fact_id: number;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Page */
+            page: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "Checked by a person" | "Taken over by ARP" | "To review";
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: unknown;
+            /** Year */
+            year: number | null;
+        };
+        /** LibraryValues */
+        LibraryValues: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: components["schemas"]["LibraryValue"][];
+            /** Total */
+            total: number;
         };
         /** ExclusionRule */
         ExclusionRule: {
@@ -37614,6 +38133,18 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** Body_add_document_api_data_hub_library_documents_post */
+        Body_add_document_api_data_hub_library_documents_post: {
+            /** Company Id */
+            company_id: string;
+            /** File */
+            file?: string | null;
+            kind: components["schemas"]["DocType"];
+            /** Url */
+            url?: string | null;
+            /** Year */
+            year?: number | null;
+        };
         /** Body_add_fact_api_transition_barrier_cells__code___region__facts_post */
         Body_add_fact_api_transition_barrier_cells__code___region__facts_post: {
             /**
@@ -37664,6 +38195,13 @@ export interface components {
             unit: string;
             /** Value */
             value: string;
+        };
+        /** Body_check_document_api_data_hub_library_documents_check_post */
+        Body_check_document_api_data_hub_library_documents_check_post: {
+            /** File */
+            file?: string | null;
+            /** Url */
+            url?: string | null;
         };
         /** Body_check_list_file_api_engagement_desk_lists__year__check_post */
         Body_check_list_file_api_engagement_desk_lists__year__check_post: {
@@ -43107,6 +43645,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MergePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_library_api_data_hub_library_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                kind?: ("documents" | "values" | "results" | "lists") | null;
+                company?: string | null;
+                status?: string | null;
+                offset?: number;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_document_api_data_hub_library_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_document_api_data_hub_library_documents_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReading"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_document_api_data_hub_library_documents_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_document_api_data_hub_library_documents_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_document_api_data_hub_library_documents__doc_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocumentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_in_library_document_api_data_hub_library_documents__doc_id__find_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMatches"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_document_api_data_hub_library_documents__doc_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_document_reading_api_data_hub_library_documents__doc_id__reading_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentReading"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_document_api_data_hub_library_documents__doc_id__show_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_document_text_api_data_hub_library_documents__doc_id__text_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryTextPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_value_api_data_hub_library_values__fact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryValuePage"];
                 };
             };
             /** @description Validation Error */
