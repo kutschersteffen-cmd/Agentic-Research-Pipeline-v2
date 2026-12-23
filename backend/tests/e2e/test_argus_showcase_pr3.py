@@ -149,8 +149,7 @@ def test_the_company_link_opens_the_central_record(page, store):  # AC-127
     page.wait_for_function(f"() => document.querySelector('a[href=\"#/companies/{central}\"]')")
     link.click()
     page.get_by_role("heading", name=name).first.wait_for()
-    page.get_by_role("tab", name="Stewardship").click()  # the identifiers sit in the dossier of the company page
-    page.get_by_text(isin).first.wait_for()
+    page.get_by_text(isin).first.wait_for()  # under "At a glance"
 
 
 # --- Review round 1 (code and UI review on #446) --------------------------------------------------------------------
