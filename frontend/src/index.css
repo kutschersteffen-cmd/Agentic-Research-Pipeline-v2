@@ -496,6 +496,8 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
    link buttons keep their line height and grow an invisible hit area instead. */
 @media (pointer: coarse) {
   button:not(.link-button), a.button-link { min-height: 44px; }
+  /* Also where a screen makes its controls smaller for the mouse. Links inside a sentence keep the height of the line. */
+  #main :is(button:not(.link-button, .wg-grip, .wb-chip *), a.button-link, .co-tabs a, td > .link-button:first-child, .pf-details > .link-button, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
   a.button-link { display: inline-flex; align-items: center; }
   button.link-button { position: relative; }
   button.link-button::after { content: ""; position: absolute; inset: -12px -6px; }
@@ -1542,7 +1544,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-stage { display: grid; place-items: center; padding: 40px 0; }
 /* The workspaces: each link greyed out, full on hover and keyboard focus. */
 .landing-ws { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 var(--col); border-top: 1px solid var(--arp-line); }
-.landing-ws a { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 22px 16px 24px; border-left: 1px solid var(--arp-line); color: var(--arp-ink); text-decoration: none; opacity: 0.5; filter: grayscale(1); transition: opacity var(--dur-slow) var(--ease-out); }
+.landing-ws a { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 22px 16px 24px; border-left: 1px solid var(--arp-line); color: var(--arp-ink); text-decoration: none; opacity: 0.8; filter: grayscale(1); transition: opacity var(--dur-slow) var(--ease-out); }
 .landing-ws a:first-child { border-left: 0; padding-left: 0; }
 .landing-ws a:hover, .landing-ws a:focus-visible { opacity: 1; filter: none; }
 .landing-ws svg { flex: none; }
@@ -1862,3 +1864,4 @@ button.ti-ver .ti-status.proposed-tag { margin: 0; }
 .key-help dt, .key-help dd { margin: 0; }
 .key-help dd { color: var(--arp-ink2); }
 .key-help kbd { padding: 0 6px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; background: var(--arp-card); font: 13px var(--font-mono); }
+.run-open { color: var(--hi-ink); }

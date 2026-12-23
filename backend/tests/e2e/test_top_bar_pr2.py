@@ -32,7 +32,7 @@ def _runs_stub(pg, runs, pattern="**/api/runs"):
 def test_ac28_running_status_is_run_blue(page):  # noqa: F811
     _runs_stub(page, [{"run_id": "e2e-run-blue", "run_type": "extraction", "status": "running"}], "**/api/runs*")
     _open(page, "/#/history")
-    pill = page.locator("tr", has_text="e2e-run-blue").locator(".status-pill").first
+    pill = page.locator('tr[data-run="e2e-run-blue"]').locator(".status-pill").first
     pill.wait_for()
     assert _style(pill, "color") == _probe(page, "--run")
     sq = pill.evaluate("e => { const s = getComputedStyle(e, '::before'); return [s.width, s.height, s.borderRadius]; }")

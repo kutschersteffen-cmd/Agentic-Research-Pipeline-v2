@@ -45,8 +45,13 @@ export function needsLine(item: ReviewItem, me: Me | null): string | null {
   return me && needsOther(me, item.authors) ? `Needs an approver other than ${me.user_id}` : "Needs an approver";
 }
 
+export const kindName = (i: ReviewItem): string => i.category_label ?? KIND_LABELS[i.kind];
+
+/** What the item is about: a triage title without the kind it starts with, which stands beside it. */
+export const titleOf = (i: ReviewItem): string => (i.kind === "triage_item" ? i.title.replace(/^[^:]{1,40}: (?=.)/, "").replace(/^PM note: /, "") : i.title);
+
 /** "<kind label> · <company>" over the title. */
-export const kindLine = (i: ReviewItem): string => [i.category_label ?? KIND_LABELS[i.kind], i.company].filter(Boolean).join(" · ");
+export const kindLine = (i: ReviewItem): string => [kindName(i), i.company].filter(Boolean).join(" · ");
 
 /** "Staged by <id> · 12 Dec" (UTC), without a date when the item has none. */
 export function stagedLine(i: ReviewItem): string {

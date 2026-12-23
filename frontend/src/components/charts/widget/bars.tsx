@@ -25,7 +25,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
               const y = i * rowHeight + 7 + (many ? j * 15 : 0);
               const middle = y + barHeight / 2;
               if (v === null) return <Value key={j} x={left} y={middle + 5}>–</Value>;
-              const end = left + Math.max(2, (v / max) * plot);
+              const end = left + (v === 0 ? 0 : Math.max(2, (v / max) * plot));
               const color = many || row.color === undefined ? seriesColor(figure, j) : partColor(row.color);
               return (
                 <g key={j}>

@@ -111,6 +111,8 @@ def _title(item: dict) -> str:
         return f"Vote recommendation for {item['company'] or 'an unknown company'}"
     if item["kind"] == "outreach_draft":
         return f"{words(item['title'].split(' on ', 1)[0])} to {item['company']}"
+    if item["kind"] == "triage_item":  # its kind stands below the title
+        return item["title"].split(": ", 1)[-1].removeprefix("PM note: ") or item["title"]
     return words(item["title"])
 
 

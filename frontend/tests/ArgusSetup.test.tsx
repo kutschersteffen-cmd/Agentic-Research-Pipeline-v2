@@ -318,7 +318,7 @@ describe("New extraction setup", () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow({ step: 3 }) as never);
     mount("1");
     const rail = await screen.findByRole("complementary", { name: "Companies of this study" });
-    expect(within(rail).getByRole("heading", { name: "Companies" }).nextElementSibling?.textContent).toBe("2");
+    expect(within(rail).queryByRole("heading", { name: "Companies" })).toBeNull(); // the title bar says it
     await waitFor(() => expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Continue to extraction profile" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { step: 3 }));

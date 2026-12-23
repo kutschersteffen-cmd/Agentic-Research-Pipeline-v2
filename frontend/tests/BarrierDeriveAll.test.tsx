@@ -58,7 +58,7 @@ afterEach(() => {
 describe("Derive all regions", () => {
   it("shows a working state, then the finished line once the run is over", async () => {
     renderAt("/transitionBarrier");
-    fireEvent.click(await screen.findByRole("button", { name: "STL-D1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Demand" }));
     fireEvent.click(await screen.findByRole("button", { name: "Derive all regions" }));
     expect((await screen.findByText(/Deriving the regions/)).textContent).toContain("R9");
     expect((screen.getByRole("button", { name: "Derive all regions" }) as HTMLButtonElement).disabled).toBe(true);
@@ -70,7 +70,7 @@ describe("Derive all regions", () => {
   it("says why when the run failed", async () => {
     runStatus = { status: "failed", error: "interrupted" };
     renderAt("/transitionBarrier");
-    fireEvent.click(await screen.findByRole("button", { name: "STL-D1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Demand" }));
     fireEvent.click(await screen.findByRole("button", { name: "Derive all regions" }));
     expect((await screen.findByText("Derivation failed: interrupted")).getAttribute("role")).toBe("alert");
   });

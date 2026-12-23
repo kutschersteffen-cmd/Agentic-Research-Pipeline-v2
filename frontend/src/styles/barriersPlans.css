@@ -13,10 +13,11 @@
 .tb-matrix-box, .ti-plans-box { --scroll-h: 640px; }
 @media (min-width: 760px) { #main :is(.tb-matrix-box, .ti-plans-box) { height: var(--scroll-h); } }
 .tb-matrix, .ti-matrix { table-layout: fixed; width: 100%; min-width: 1000px; }
-.tb-matrix th:nth-child(1) { width: 9%; }
-.tb-matrix th:nth-child(-n + 3):not(:first-child) { width: 12%; }
-.tb-matrix th:nth-child(4) { width: 8%; }
-.tb-matrix th:nth-child(5) { width: 32%; }
+.tb-matrix th:nth-child(1) { width: 30%; }
+.tb-matrix td:first-child button { height: auto; white-space: normal; text-align: left; }
+.tb-matrix th:nth-child(-n + 3):not(:first-child) { width: 14%; }
+.tb-matrix th:nth-child(4) { width: 14%; }
+.tb-matrix th:nth-child(5) { width: 28%; }
 .tb-matrix :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--arp-ground); }
 #main .tb-matrix-box .tb-matrix thead th:first-child { z-index: 2; }
 .tb-matrix td > a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
@@ -25,6 +26,7 @@
 .ti-matrix th:nth-child(1) { width: 26%; }
 .ti-matrix th:nth-child(2) { width: 24%; }
 .ti-cell { display: flex; align-items: center; gap: 10px; min-height: 28px; color: inherit; font-variant-numeric: tabular-nums; margin: -4px -6px; padding: 4px 6px; border-radius: var(--r-sm); text-decoration: none; }
+.scr-page .data-table a.ti-cell { color: inherit; }
 .ti-cell:hover { background: var(--arp-hover); }
 .ti-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* two bars, each from 0 to 100 %: walk and talk are two answers, not two parts of one whole */

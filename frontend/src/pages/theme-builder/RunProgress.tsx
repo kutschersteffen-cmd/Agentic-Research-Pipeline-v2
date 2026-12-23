@@ -79,7 +79,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
         ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}>Try it again</button>
         : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
       >
-        {finished} of {count(run.rows.length, "company is", "companies are")} done.{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
+        {finished === run.rows.length && unclear.length > 0 ? `${finished} checked, ${unclear.length} to decide.` : <>{finished} of {count(run.rows.length, "company is", "companies are")} done.</>}{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
         {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Choose companies.`}
       </Note>
       {going && <Progress done={finished + missing} of={run.rows.length} label="Companies done" />}

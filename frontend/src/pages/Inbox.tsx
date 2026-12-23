@@ -143,10 +143,11 @@ export function Inbox({ search }: { search: string }) {
     };
   } else {
     const yours = tab === "you";
+    const due = tasks.some((t) => t.due); // a column nobody fills is left out
     list = {
-      name: yours ? "For you" : "Waiting for others", columns: yours ? ["Task", "Workspace", "Open", "Due", "Since"] : ["Task", "Workspace", "Waits for", "Since"], search: mine.search,
+      name: yours ? "For you" : "Waiting for others", columns: yours ? ["Task", "Workspace", "Open", ...(due ? ["Due"] : []), "Since"] : ["Task", "Workspace", "Waits for", "Since"], search: mine.search,
       chosen: id, pick: (key) => go(tab, key),
-      rows: mine.shown.map((t) => ({ key: t.id, cells: yours ? [named(t), t.workspace, openText(t), <span key="d" className="ibx-due">{dueText(t.due)}</span>, since(t.since)] : [named(t), t.workspace, t.waits_for, since(t.since)] })),
+      rows: mine.shown.map((t) => ({ key: t.id, cells: yours ? [named(t), t.workspace, openText(t), ...(due ? [<span key="d" className="ibx-due">{dueText(t.due)}</span>] : []), since(t.since)] : [named(t), t.workspace, t.waits_for, since(t.since)] })),
     };
   }
   const pick = (key: string) => {

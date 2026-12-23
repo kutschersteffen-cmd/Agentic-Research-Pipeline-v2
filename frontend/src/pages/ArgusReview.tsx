@@ -175,7 +175,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     if (!chosenKey) return;
     const onLoad = !focusedOnLoad.current && (!document.activeElement || document.activeElement === document.body);
     focusedOnLoad.current = true;
-    if (focusChosen.current || onLoad) table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus({ focusVisible: !onLoad }); // no frame that nobody asked for
+    if (focusChosen.current || onLoad) table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus(onLoad ? { focusVisible: false } : undefined); // no frame that nobody asked for
     focusChosen.current = false;
   }, [chosenKey]);
 
@@ -239,13 +239,13 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
         <div className="rv-main">
-          <div className="page-sub">
+          {(all || runId) && <div className="page-sub">
             <p className="page-what rv-what">
               <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
               {runId && <RunName runId={runId} />}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
-          </div>
+          </div>}
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>

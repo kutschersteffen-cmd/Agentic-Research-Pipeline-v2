@@ -43,8 +43,8 @@ D1. **Categories.** Exactly four, in this order (`category` key, `category_label
 
 | # | `category` | `category_label` | Rows | Pending | Ratified |
 |---|---|---|---|---|---|
-| 1 | `voice_l3_validation` | `VOICE L3+ validation` | `stw_evidence_assessments` with `influence_level >= 3` | `validation_status` in (`Pending Review`, `Revision Requested`) | `validation_status = 'Approved'` |
-| 2 | `e6_outreach_advocacy` | `E6 advocacy outreach` | `stw_activities` with `e6_interaction_type = 'advocacy_pressure'` | `workflow_status = 'draft'` | any other `workflow_status` |
+| 1 | `voice_l3_validation` | `Influence claim` | `stw_evidence_assessments` with `influence_level >= 3` | `validation_status` in (`Pending Review`, `Revision Requested`) | `validation_status = 'Approved'` |
+| 2 | `e6_outreach_advocacy` | `Advocacy outreach` | `stw_activities` with `e6_interaction_type = 'advocacy_pressure'` | `workflow_status = 'draft'` | any other `workflow_status` |
 | 3 | `zero_form_capture` | `PM voice capture` | `stw_activities` with `channel = 'PM Voice Capture'` and `e6_interaction_type <> 'advocacy_pressure'` | `workflow_status = 'draft'` | any other `workflow_status` |
 | 4 | `broken_commitment` | `Broken commitment` | `stw_commitments` with `status` in (`Broken`, `missed`) | `verified_by IS NULL` | `verified_by IS NOT NULL` |
 
@@ -57,8 +57,8 @@ reverse) is unknown (404).
 D3. **Item fields** (`TriageItem`): `id`, `category`, `category_label`, `status` (`pending` | `ratified`), `title`,
 `issuer_name`, `engagement_id`, `proposed_by` (string or null), `ratified_by` (string or null).
 - `title`: `VOICE L<influence_level> validation: <investor_described_outputs>`, `Advocacy outreach: <summary>`,
-  `PM voice capture: <summary>`, `Broken commitment: <text>`; the part after the colon is cut to its first 100
-  characters, and a null `summary` gives an empty string.
+  `PM voice capture: <summary>`, `Broken commitment: <text>`; the part after the colon is shown in full up to 300
+  characters, a longer one ends at a word with `…`, and a null `summary` gives an empty string.
 - `issuer_name`: `stw_companies.name` of the engagement's `company_id`; if that is null or missing, the `company_id`.
 - `proposed_by`: `assessed_by`, `logged_by`, `logged_by`, `recorded_by` (category 1 to 4).
 - `ratified_by`: `validator_name`, `approved_by`, `approved_by`, `verified_by`; null while pending.
@@ -165,8 +165,8 @@ INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, recorde
 | ID | Given | When | Then (observable, exact) | Checked by |
 |---|---|---|---|---|
 | AC-1 | Stack, seeded | `GET /api/stewardship/triage` as `analyst1` | `200`; body `status` = `pending`; the seed items' `id`s, in response order, are exactly `voice:tri_va1`, `voice:tri_va2`, `e6:tri_e6`, `e6:tri_long`, `capture:tri_cap`, `commitment:tri_cm1` | holdout |
-| AC-2 | Stack, seeded | AC-1's request | The seed items' `category` values in order are `voice_l3_validation`, `voice_l3_validation`, `e6_outreach_advocacy`, `e6_outreach_advocacy`, `zero_form_capture`, `broken_commitment`, and `category_label` values `VOICE L3+ validation`, `VOICE L3+ validation`, `E6 advocacy outreach`, `E6 advocacy outreach`, `PM voice capture`, `Broken commitment` | holdout |
-| AC-3 | Stack, seeded | AC-1's request | The item `voice:tri_va1` equals `{"id": "voice:tri_va1", "category": "voice_l3_validation", "category_label": "VOICE L3+ validation", "status": "pending", "title": "VOICE L3 validation: Asked for a dated plan", "issuer_name": "Triage Steel AG", "engagement_id": "tri_eng", "proposed_by": "approver1", "ratified_by": null}` | holdout |
+| AC-2 | Stack, seeded | AC-1's request | The seed items' `category` values in order are `voice_l3_validation`, `voice_l3_validation`, `e6_outreach_advocacy`, `e6_outreach_advocacy`, `zero_form_capture`, `broken_commitment`, and `category_label` values `Influence claim`, `Influence claim`, `Advocacy outreach`, `Advocacy outreach`, `PM voice capture`, `Broken commitment` | holdout |
+| AC-3 | Stack, seeded | AC-1's request | The item `voice:tri_va1` equals `{"id": "voice:tri_va1", "category": "voice_l3_validation", "category_label": "Influence claim", "status": "pending", "title": "VOICE L3 validation: Asked for a dated plan", "issuer_name": "Triage Steel AG", "engagement_id": "tri_eng", "proposed_by": "approver1", "ratified_by": null}` | holdout |
 | AC-4 | Stack, seeded | AC-1's request | `title` of `e6:tri_e6` = `Advocacy outreach: Letter asking the board to vote on a plan`; of `capture:tri_cap` = `PM voice capture: PM heard capex will slip`; of `commitment:tri_cm1` = `Broken commitment: Publish a 2030 target by Q3` | holdout |
 | AC-5 | Stack, seeded | `GET /api/stewardship/triage?status=all` as `analyst1` | No item's `id` is `voice:tri_va3`, `e6:tri_info`, `capture:tri_info` or `commitment:tri_cm2` | holdout |
 | AC-6 | Stack, seeded | `GET /api/stewardship/triage?status=bogus` as `analyst1` | `422` | holdout |
@@ -200,12 +200,12 @@ INSERT INTO stw_commitments (commitment_id, source, engagement_id, text, recorde
 | AC-34 | Stack | open `#/stewardiq` | The StewardIQ workspace links `Triage Inbox`, and that link opens `#/triage` | evaluator |
 | AC-35 | Slice 8 PR head | `cd backend && python3 -m pytest tests/test_stewardiq_rbac.py`, with `git diff --stat origin/main...HEAD -- backend/tests/test_stewardiq_rbac.py` empty | Exit 0 (slice 2's outreach approval behaves as before) | unit |
 | AC-36 | Slice 8 PR head | `git grep -n -E 'workflow_status\|approved_by\|verified_by\|e6_interaction_type\|validator_name' -- backend/arp/db/postgres_models.py` | Exit 1 | unit |
-| AC-37 | Stack, seeded | AC-1's request | Item `e6:tri_long` has `title` = `Advocacy outreach: ` followed by `abcdefghij` repeated 10 times (100 characters), `issuer_name` = `tri_co2`, `proposed_by` = null | holdout |
+| AC-37 | Stack, seeded | AC-1's request | Item `e6:tri_long` has `title` = `Advocacy outreach: ` followed by its whole detail, `abcdefghij` repeated 15 times, `issuer_name` = `tri_co2`, `proposed_by` = null | holdout |
 | AC-38 | Stack, seeded | `POST /api/stewardship/triage/voice:tri_va2/ratify` `{"comment": "  "}` as `approver2` | `validator_comment` of `tri_va2` = `Approved via Triage Inbox` | holdout |
 | AC-39 | AC-25, focus on the page body | press Ctrl+A | No item is ratified (the status line stays empty, the tab counts are unchanged) | evaluator |
 | AC-40 | AC-25 | ratify the first row with `A` | The row now first in the list has `aria-current="true"` | evaluator |
 | AC-41 | AC-25 | find `Advocacy outreach: abcdefghij…` | It shows `Proposed by unknown` and `tri_co2` | evaluator |
-| AC-42 | AC-25, Ratified tab, `Category` = `VOICE L3+ validation`, no ratified VOICE item | look at the list | `No items in this category.` | evaluator |
+| AC-42 | AC-25, Ratified tab, `Category` = `Influence claim`, no ratified VOICE item | look at the list | `No items in this category.` | evaluator |
 | AC-43 | Stack, seeded; two `POST /api/stewardship/triage/voice:tri_va2/ratify` `{"comment": ""}` sent at the same time, as `approver1` and `approver2` | `SELECT count(*) FROM stw_validation_events WHERE assessment_id = 'tri_va2'` | `1`; one request answered `200`, the other `409` | holdout |
 
 Must not change: slice 2's outreach approval (AC-24, AC-35); no schema change (AC-22, AC-23, AC-36, umbrella AC-5, AC-6,

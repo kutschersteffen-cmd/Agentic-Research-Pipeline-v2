@@ -49,7 +49,7 @@ afterEach(() => {
 
 const open = async (path = "/transitionBarrier") => {
   render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[path]}><AppEntry /></MemoryRouter></QueryClientProvider>);
-  await screen.findByRole("button", { name: "STL-T1" });
+  await screen.findByRole("button", { name: "Hydrogen cost" });
 };
 const tile = (label: string) => screen.getByText(label).previousElementSibling?.textContent;
 
@@ -59,7 +59,7 @@ describe("Transition Barriers", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Transition Barriers");
     expect([tile("High feasibility"), tile("Moderate"), tile("Low feasibility")]).toEqual(["1", "0", "2"]);
     expect((await screen.findByText("Stale (over 548 days)")).previousElementSibling?.textContent).toBe("1");
-    expect(screen.getByRole("img", { name: "European Union: 1 H, 0 M, 1 L" }).textContent).toBe("H 1L 1");
+    expect(screen.getByRole("img", { name: "European Union: 1 high, 0 moderate, 1 low" }).textContent).toBe("High 1Low 1");
     expect(screen.getByRole("link", { name: /^STL-T1, China: Low feasibility, .*stale: last verified 2024-01-01/ }).getAttribute("href")).toBe("#/transitionBarrier/cell/STL-T1/China");
     expect(within(screen.getByText("Carbon price").closest("tr")!).getByText("—")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Source refresh" })).toBeTruthy();
@@ -77,7 +77,7 @@ describe("Transition Barriers", () => {
 
   it("opens a criterion under the matrix and closes it (AC-5)", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "STL-T1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hydrogen cost" }));
     expect(await screen.findByText("Why text")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByText("Why text")).toBeNull();
@@ -85,19 +85,19 @@ describe("Transition Barriers", () => {
 
   it("keeps the open criterion until the next one has loaded, but does not bring back a closed one", async () => {
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "STL-T1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hydrogen cost" }));
     await screen.findByText("Why text");
-    fireEvent.click(screen.getByRole("button", { name: "CEM-R1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Carbon price" }));
     expect(screen.getByText("Why text")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    fireEvent.click(screen.getByRole("button", { name: "CEM-R1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Carbon price" }));
     expect(screen.queryByText("Why text")).toBeNull();
   });
 
   it("says why a criterion could not be opened", async () => {
     detailStatus = 404;
     await open();
-    fireEvent.click(screen.getByRole("button", { name: "STL-T1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hydrogen cost" }));
     expect((await screen.findByRole("alert")).textContent).toContain("boom");
   });
 });

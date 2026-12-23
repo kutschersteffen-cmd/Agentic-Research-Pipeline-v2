@@ -18,7 +18,7 @@
 .cs-page .st-objective h3 { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font: 500 14px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
 .st-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 .st-objective .wb-title a { flex: none; }
-.cs-page p.st-goal { font-size: 16px; line-height: 1.4; text-wrap: pretty; }
+.cs-page p.st-goal { font-size: 14px; line-height: 1.4; text-wrap: pretty; }
 .cs-page p.st-facts { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 4px; color: var(--arp-ink2); font-size: 13px; }
 .st-facts b { color: var(--arp-ink); font-weight: 500; }
 .st-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 13px; }
@@ -51,6 +51,7 @@
 .st-vote[data-against] { fill: var(--arp-ground); }
 .st-mark { display: inline-block; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid currentColor; border-radius: 50%; }
 .st-mark[data-filled] { background: currentColor; }
+.st-mark[data-square] { border-radius: 2px; background: currentColor; }
 .cs-page p.st-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--arp-ink2); font-size: 12px; }
 .st-legend span { display: inline-flex; align-items: center; gap: 6px; }
 

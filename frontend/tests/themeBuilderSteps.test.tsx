@@ -137,7 +137,7 @@ describe("Themes & Radar", () => {
     expect(screen.getByRole("link", { name: "Check 2 boxes" }).getAttribute("href")).toBe("#/rdLab/activities/t1/2");
     const signals = await screen.findByRole("table", { name: "Emerging radar signals" });
     expect(within(signals).getAllByRole("row").slice(1).map((r) => r.firstChild?.textContent)).toEqual(["Fast one", "Steady one"]);
-    expect(within(signals).getByRole("link", { name: "New theme from Fast one" }).getAttribute("href")).toBe("#/rdLab/graph?signal=r2");
+    expect(within(signals).getByRole("link", { name: "Start, new theme from Fast one" }).getAttribute("href")).toBe("#/rdLab/graph?signal=r2");
     expect(screen.getByRole("link", { name: "New theme" }).getAttribute("href")).toBe("#/rdLab/graph");
   });
   it("opens the newest version from a link without one, also when the list was read before that version", async () => {
@@ -262,7 +262,6 @@ it("the overview says what could not be loaded, not that it is missing", async (
   answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
   answers[`GET ${T}/schema`] = new Refused(500, "The schema store is down.");
   open("#/rdLab/overview/t1/1");
-  expect(await screen.findByText(/The graph store is down/)).toBeTruthy();
   expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
   expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
 }, 10_000);

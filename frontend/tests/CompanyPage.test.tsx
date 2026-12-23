@@ -449,7 +449,7 @@ describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {
     expect(await screen.findByText("No financials stored yet.")).toBeTruthy();
     expect(screen.getByText("No description stored yet.")).toBeTruthy();
     expect(screen.getByText("Not stored yet.")).toBeTruthy();
-    expect(figures()[1]).toEqual(["Revenue growth", "—", "no revenue stored"]);
+    expect(figures().map((f) => f[0])).toEqual(["Rating"]); // a row of dashes says nothing
     expect(await screen.findByText("Stored indicators")).toBeTruthy();
   });
 });
@@ -797,7 +797,7 @@ describe("Transition (AC-27, AC-28)", () => {
     await screen.findByRole("heading", { level: 3, name: "Target" });
     expect(h2s()).toEqual(["Indicators", "Sector barriers"]);
     expect([...document.querySelectorAll("#main h3")].map((h) => h.textContent)).toEqual(["Target", "Governance", "Strategy", "Tracking"]);
-    const barriers = await screen.findByRole("table", { name: "Sector barriers" });
+    const barriers = await screen.findByRole("table", { name: "How feasible the transition is in each region" });
     const tables = screen.getAllByRole("table");
     expect(tables).toHaveLength(5);
     expect(tables.slice(0, 4).flatMap((t) => within(t).getAllByRole("row").slice(1))).toHaveLength(64);

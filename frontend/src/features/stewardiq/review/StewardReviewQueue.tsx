@@ -10,7 +10,7 @@ import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
 import { engagementPath } from "../desk/engagements";
 import { errorDetail } from "../proxybeacon/votes";
-import { KIND_LABELS, VERBS, beaconWaiting, decide, kindLine, mayPress, needsLine, reviewApi, reviewKey, stagedLine, type ReviewItem, type ReviewQueue, type Verb } from "./review";
+import { VERBS, beaconWaiting, decide, kindLine, kindName, mayPress, needsLine, reviewApi, reviewKey, stagedLine, titleOf, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 
 const rowKey = (i: ReviewItem) => `${i.kind}:${i.ref}`;
 
@@ -40,7 +40,7 @@ export function StewardReviewQueue() {
 
   const items = q.data?.items ?? [];
   const [picked, setPicked] = useState<string | null>(null);
-  const { shown, search } = useListSearch(items, (i) => `${i.category_label ?? KIND_LABELS[i.kind]} ${i.title} ${i.company ?? ""} ${stagedLine(i)}`, "Search the queue");
+  const { shown, search } = useListSearch(items, (i) => `${kindName(i)} ${titleOf(i)} ${i.company ?? ""} ${stagedLine(i)}`, "Search the queue");
   const pick = useRowPick();
   const item = items.find((i) => rowKey(i) === picked) ?? null;
   // Every detail and the decision are in the context panel's Item tab (spec research-workbench, slice 7).
@@ -50,7 +50,7 @@ export function StewardReviewQueue() {
     const note = needsLine(item, me);
     const verbs = VERBS[item.kind].filter((v) => mayPress(item, v, me));
     return {
-      title: item.title,
+      title: titleOf(item),
       detail: kindLine(item),
       panes: [{
         id: "item",
@@ -77,6 +77,7 @@ export function StewardReviewQueue() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `press` only reads the state listed here and stable setters
   }, [item, me, busy, errors]);
   useContextSelection(selection);
+  const others = items.some((it) => needsLine(it, me)); // when every item waits for the reader, a column that says so is left out
   return (
     <section className="page scr scr-page rq st-meridian">
       <ArgusScreenHead title="Review Queue" />
@@ -89,18 +90,18 @@ export function StewardReviewQueue() {
             <p className="muted">{me?.approves_own ? "Nothing waits for approval." : "Nothing waits for a second person."}</p>
           ) : (
             <>{search}<div className="scroll-box"><table className="rq-table phone-rows">
-              <thead><tr><th>Kind</th><th>Item</th><th>Company</th><th>Staged by</th><th>Needs</th></tr></thead>
+              <thead><tr><th>Kind</th><th>Item</th><th>Company</th><th>Staged by</th>{others && <th>Needs</th>}</tr></thead>
               <tbody>
                 {shown.map((it) => {
                   const key = rowKey(it);
                   const note = needsLine(it, me);
                   return (
                     <tr key={key} data-row aria-selected={picked === key} onClick={() => pick(picked === key, () => setPicked(key), () => setPicked(null))}>
-                      <td className="rq-kind" data-part>{it.category_label ?? KIND_LABELS[it.kind]}</td>
-                      <td data-name><button type="button" className="rq-pick" aria-expanded={picked === key}>{it.title}</button></td>
+                      <td className="rq-kind" data-part>{kindName(it)}</td>
+                      <td data-name><button type="button" className="rq-pick" aria-expanded={picked === key}>{titleOf(it)}</button></td>
                       <td className="muted">{it.company ?? "–"}</td>
                       <td className="muted" data-wide>{stagedLine(it)}</td>
-                      <td className="muted">{note ?? "A decision from you"}</td>
+                      {others && <td className="muted">{note ?? "A decision from you"}</td>}
                     </tr>
                   );
                 })}

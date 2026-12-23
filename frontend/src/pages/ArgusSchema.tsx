@@ -1,3 +1,4 @@
+import { addedTo } from "../lib/addedTo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { savedApi, savedProfilesQuery } from "../lib/argusSaved";
@@ -82,7 +83,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
       <td data-label="Definition and instructions">
         <dl>
           <Entry label="What it means">{f.description}</Entry>
-          <Entry label="Extraction instructions">{f.extraction_instructions && <Clamped text={f.extraction_instructions} />}</Entry>
+          <Entry label="Extraction instructions">{addedTo(f.description, f.extraction_instructions) && <Clamped text={addedTo(f.description, f.extraction_instructions)} />}</Entry>
         </dl>
       </td>
       <td data-label="Search terms">

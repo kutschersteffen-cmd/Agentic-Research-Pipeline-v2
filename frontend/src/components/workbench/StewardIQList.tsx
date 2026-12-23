@@ -10,6 +10,7 @@ const PROXY_DESK_VIEWS = [
   [PROXY_DESK, "Verify research"],
   ["#/proxybeacon/corrections", "Corrections"],
   ["#/proxybeacon/policy", "Policies"],
+  ["#/whatif", "What-If Simulator"],
   ["#/proxybeacon/analytics", "Voting Analytics"],
 ] as const;
 
@@ -27,7 +28,7 @@ export function StewardIQList({ hash, onPick }: { hash: string; search?: string;
     <aside className="wb-list" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
         <h2><a href="#/stewardiq">StewardIQ</a></h2>
-        {me && me.role !== "viewer" && <button type="button" className="btn-primary st-nav-log" onClick={() => { navigate("/stewardiq/log"); onPick(); }}>Log contact</button>}
+        {me && me.role !== "viewer" && <button type="button" className="secondary st-nav-log" aria-current={hash.startsWith("#/stewardiq/log") ? "page" : undefined} onClick={() => { navigate("/stewardiq/log"); onPick(); }}>Log contact</button>}
         {groups.map((g) => (
           <div key={g.title}>
             {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}

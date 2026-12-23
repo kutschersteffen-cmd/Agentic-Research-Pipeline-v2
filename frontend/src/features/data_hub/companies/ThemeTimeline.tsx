@@ -86,7 +86,7 @@ export function ThemeTimeline({ companyRef, contacts, meetings, colorOf }: Props
           )}
         </svg>
       </div>
-      {dated.length > 0 && <p className="st-legend"><span><i className="st-mark" data-filled />Call or meeting</span><span><i className="st-mark" />Letter, e-mail or other</span></p>}
+      {dated.length > 0 && <p className="st-legend"><span><i className="st-mark" data-filled />Call or meeting</span><span><i className="st-mark" />Letter, e-mail or other</span>{votes.length > 0 && <span><i className="st-mark" data-square />Vote</span>}</p>}
     </section>
   );
 }
