@@ -76,6 +76,8 @@ const TABLE_FIRST: ListSettings = { show: "table", chart: "ranking", measure: ME
 function PortfolioList({ portfolios }: { portfolios: Portfolio[] }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const [groupBy, setGroupBy] = useState<GroupBy>("portfolio");
+  const [settings, setSettings] = useState(TABLE_FIRST); // kept here, so that a search without a match does not lose them
+  const [editing, setEditing] = useState(false);
   const shown = matching(portfolios, filters);
   return (
     <>
@@ -89,7 +91,9 @@ function PortfolioList({ portfolios }: { portfolios: Portfolio[] }) {
         </label>
         <LoadHoldingsLink />
       </div>
-      {shown.length === 0 ? <p className="muted" role="status">No portfolios match.</p> : <ListWidget portfolios={shown} groupBy={groupBy} />}
+      {shown.length === 0
+        ? <p className="muted" role="status">No portfolios match.</p>
+        : <ListWidget portfolios={shown} groupBy={groupBy} settings={settings} onChange={(change) => setSettings((s) => ({ ...s, ...change }))} editing={editing} onEditing={setEditing} />}
     </>
   );
 }
@@ -137,14 +141,19 @@ function measureOf(settings: ListSettings) {
   return measures.find((m) => m.id === settings.measure) ?? measures[0];
 }
 
-function ListWidget({ portfolios, groupBy }: { portfolios: Portfolio[]; groupBy: GroupBy }) {
-  const [settings, setSettings] = useState(TABLE_FIRST);
+function ListWidget({ portfolios, groupBy, settings, onChange, editing, onEditing }: {
+  portfolios: Portfolio[];
+  groupBy: GroupBy;
+  settings: ListSettings;
+  onChange: (change: Partial<ListSettings>) => void;
+  editing: boolean;
+  onEditing: (editing: boolean) => void;
+}) {
   const byPortfolio = groupBy === "portfolio";
   const name = GROUPS[groupBy];
   const defaultTitle = byPortfolio ? "All portfolios" : `By ${name.toLowerCase()}`;
-  const [editing, setEditing] = useState(false);
   const hidePanel = useContext(PanelHideContext);
-  const stopEditing = () => { setEditing(false); hidePanel(); };
+  const stopEditing = () => { onEditing(false); hidePanel(); };
   const measure = measureOf(settings);
   const split = showsSplit(settings.chart) ? SPLITS.find((s) => s.id === settings.splitBy) ?? SPLITS[0] : null;
   const rows = listRows(portfolios, groupBy);
@@ -158,20 +167,20 @@ function ListWidget({ portfolios, groupBy }: { portfolios: Portfolio[]; groupBy:
         title={settings.title || defaultTitle}
         subtitle={subtitle}
         show={settings.show}
-        onShow={(show) => setSettings((s) => ({ ...s, show }))}
+        onShow={(show) => onChange({ show })}
         chart={settings.chart}
         figure={{ ...figure, title: subtitle }}
         values
         table={<FigureTable name={name} rows={rows} columns={byPortfolio ? PORTFOLIO_COLUMNS : GROUP_COLUMNS} hrefOf={byPortfolio ? hrefOf : undefined} />}
         editing={editing}
-        onEdit={() => (editing ? stopEditing() : setEditing(true))}
+        onEdit={() => (editing ? stopEditing() : onEditing(true))}
         note={portfolios.some((p) => p.simulated) ? "ESG and climate values are simulated." : undefined}
       />
       {editing && (
         <SidePanel title="Edit widget" tab="Widget" onClose={stopEditing}>
           <EditWidgetPanel
             settings={{ ...settings, title: settings.title ?? defaultTitle, measure: measure.id }}
-            onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
+            onChange={onChange}
             offer={{ compared: 1, additive: true, splits: true, dots: true }}
             measures={measuresFor(settings)}
             splits={SPLITS}

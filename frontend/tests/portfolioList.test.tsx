@@ -89,7 +89,8 @@ describe("the list", () => {
     let selection: PanelSelection | null = null;
     show(<PanelSelectionContext.Provider value={(s) => { selection = s; }}><PortfolioListPage /></PanelSelectionContext.Provider>);
     fireEvent.click(await screen.findByRole("button", { name: "Chart" }));
-    expect(screen.getByRole("group", { name: "Volume by portfolio" })).toBeTruthy();
+    for (const value of ["nobody", ""]) fireEvent.change(screen.getByLabelText("Search"), { target: { value } });
+    expect(screen.getByRole("group", { name: "Volume by portfolio" })).toBeTruthy(); // a search without a match keeps the settings
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const panel = render(<>{selection!.panes![0].content}</>);
     fireEvent.click(panel.getByRole("button", { name: "Donut" }));

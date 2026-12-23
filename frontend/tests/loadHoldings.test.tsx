@@ -25,7 +25,7 @@ beforeEach(() => {
   client.listPortfolios.mockResolvedValue([
     { portfolio_id: "P1", name: "Fund One", tags: ["entity:AM Deutschland GmbH", "style:passive"] }, { portfolio_id: "P2", name: "Fund Two", tags: [] },
   ]);
-  client.listHolders.mockResolvedValue({ holders: [holder("P1", { name: "Fund One" }), holder("IDX", { kind: "index", stale: true })] });
+  client.listHolders.mockResolvedValue({ holders: [holder("P1"), holder("IDX", { kind: "index", stale: true })] });
   client.monthlyRunStatus.mockResolvedValue({ month: "2026-11", holdings: { P1: "ok" }, esg: { provider: "default", status: "missing" }, blocked_reasons: ["ESG data is missing"] });
   client.uploadHoldings.mockResolvedValue({ status: "written", revision: 4, rows: 41, unresolved: ["X"] });
   typed.GET.mockResolvedValue({ data: [{ portfolio_id: "P1", holdings: 3 }] });

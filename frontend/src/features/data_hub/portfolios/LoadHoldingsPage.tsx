@@ -70,7 +70,7 @@ function WhatIsLoaded() {
               const figures = portfolio && summary.find((s) => s.portfolio_id === h.holder_id);
               return (
                 <tr key={`${h.kind}/${h.holder_id}`}>
-                  <td>{h.name || h.holder_id}</td>
+                  <td>{portfolio?.name || h.name || h.holder_id}</td>
                   <td>{h.kind}</td>
                   <td>{(portfolio && legalEntityOf(portfolio)) ?? "–"}</td>
                   <td>{(portfolio && styleLabel(styleOf(portfolio))) ?? "–"}</td>

@@ -4,7 +4,7 @@
 .page.pf-page a.button-link { display: inline-flex; align-items: center; margin: 0; }
 
 .pf-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 12px 0 16px; }
-.pf-filters .pf-field { flex: 0 1 160px; }
+.pf-filters .pf-field { flex: 1 1 108px; max-width: 160px; }
 .page.pf-page .pf-filters > a.button-link { margin-left: auto; }
 
 /* Long names wrap, so that the figures of a row fit beside them. */
