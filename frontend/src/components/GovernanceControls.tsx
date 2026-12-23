@@ -140,7 +140,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
           {state === "draft" && (
             <button
               type="button"
-              disabled={busy || companyCount <= 0}
+              disabled={busy || companyCount <= 0} aria-busy={busy}
               onClick={() =>
                 void runAction(async () =>
                   unwrap(
@@ -159,7 +159,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
           {state === "in_review" && isApprover && (
             <button
               type="button"
-              disabled={busy || selfSubmitted || companyCount <= 0}
+              disabled={busy || selfSubmitted || companyCount <= 0} aria-busy={busy}
               onClick={() =>
                 void runAction(async () =>
                   unwrap(
@@ -177,7 +177,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
           {state === "ratified" && (
             <button
               type="button"
-              disabled={busy}
+              disabled={busy} aria-busy={busy}
               onClick={() =>
                 void runAction(async () =>
                   unwrap(
@@ -228,7 +228,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
               onChange={(e) => setRationale(e.target.value)}
             />
           </label>
-          <button type="button" disabled={busy} onClick={() => void submitOverride()}>
+          <button type="button" disabled={busy} aria-busy={busy} onClick={() => void submitOverride()}>
             Record override
           </button>
         </fieldset>
@@ -261,7 +261,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
             <option value="internal">Internal (unredacted)</option>
           </select>
         </label>
-        <button type="button" disabled={busy} onClick={() => void runExport()}>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void runExport()}>
           Export CSV
         </button>
       </div>

@@ -45,7 +45,7 @@ function Filing({ fact, onEnlarge }: { fact: MeetingFact; onEnlarge?: () => void
   const original = useQuery({ queryKey: reviewKeys.original(id, fact.fact_id), queryFn: () => reviewsApi.original(id, fact.fact_id), retry: false, staleTime: Infinity });
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState<{ at: number; of: number } | null>(null);
-  if (original.isPending) return <div className="pd-paper pd-state">Loading the filing…</div>;
+  if (original.isPending) return <div className="pd-paper pd-state loading">Loading the filing…</div>;
   if (original.isError) {
     const missing = errorDetail(original.error).includes(NOT_STORED);
     return <p className="pd-note" role={missing ? undefined : "alert"}>{missing ? "The original filing is not stored in ARP, so only the passage is shown." : `The filing could not be loaded: ${errorDetail(original.error)}`}</p>;

@@ -56,7 +56,7 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
         <button
           type="button"
           className="secondary"
-          disabled={busy || !picked.size}
+          disabled={busy || !picked.size} aria-busy={busy}
           onClick={async () => {
             if (await onAdd([...picked])) setPicked(new Set());
           }}
@@ -115,7 +115,7 @@ function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddLis
         <button
           type="button"
           className="secondary"
-          disabled={busy || !chosen}
+          disabled={busy || !chosen} aria-busy={busy}
           onClick={async () => {
             if (await (pick.startsWith("list:") ? onAddList(pick.slice(5)) : onUniverse(pick.slice(9)))) setPick("");
           }}

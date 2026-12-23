@@ -102,7 +102,7 @@ export function DownstreamHandoffPanel({ taxonomyId, taxonomyVersion, rows = [] 
               Include verified Not Disclosed
             </label>
           </div>
-          <button type="button" disabled={busy} onClick={() => void buildCohort()}>
+          <button type="button" disabled={busy} aria-busy={busy} onClick={() => void buildCohort()}>
             Prepare StewardIQ cohort
           </button>
         </fieldset>

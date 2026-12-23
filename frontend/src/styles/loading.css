@@ -1,0 +1,34 @@
+/* The loading wheel: eight strokes, one form everywhere (DESIGN.md, "The loading wheel"). It shows after 0.3 s, so a quick answer never flickers. */
+:root {
+  --wheel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.7' stroke-linecap='round'%3E%3Cg%3E%3Cpath d='M12 2.2V7' transform='rotate(0 12 12)' opacity='1'/%3E%3Cpath d='M12 2.2V7' transform='rotate(45 12 12)' opacity='0.18'/%3E%3Cpath d='M12 2.2V7' transform='rotate(90 12 12)' opacity='0.24'/%3E%3Cpath d='M12 2.2V7' transform='rotate(135 12 12)' opacity='0.32'/%3E%3Cpath d='M12 2.2V7' transform='rotate(180 12 12)' opacity='0.42'/%3E%3Cpath d='M12 2.2V7' transform='rotate(225 12 12)' opacity='0.54'/%3E%3Cpath d='M12 2.2V7' transform='rotate(270 12 12)' opacity='0.68'/%3E%3Cpath d='M12 2.2V7' transform='rotate(315 12 12)' opacity='0.84'/%3E%3C/g%3E%3C/svg%3E");
+  --wheel-turning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238494A3' stroke-width='2.7' stroke-linecap='round'%3E%3Cg%3E%3CanimateTransform attributeName='transform' type='rotate' calcMode='discrete' dur='.8s' repeatCount='indefinite' values='0 12 12;45 12 12;90 12 12;135 12 12;180 12 12;225 12 12;270 12 12;315 12 12'/%3E%3Cpath d='M12 2.2V7' transform='rotate(0 12 12)' opacity='1'/%3E%3Cpath d='M12 2.2V7' transform='rotate(45 12 12)' opacity='0.18'/%3E%3Cpath d='M12 2.2V7' transform='rotate(90 12 12)' opacity='0.24'/%3E%3Cpath d='M12 2.2V7' transform='rotate(135 12 12)' opacity='0.32'/%3E%3Cpath d='M12 2.2V7' transform='rotate(180 12 12)' opacity='0.42'/%3E%3Cpath d='M12 2.2V7' transform='rotate(225 12 12)' opacity='0.54'/%3E%3Cpath d='M12 2.2V7' transform='rotate(270 12 12)' opacity='0.68'/%3E%3Cpath d='M12 2.2V7' transform='rotate(315 12 12)' opacity='0.84'/%3E%3C/g%3E%3C/svg%3E"); /* for fields: they have no ::before, so the picture turns itself */
+}
+.loading::before, button[data-pressed][aria-busy="true"]::before {
+  content: ""; display: inline-block; flex: none; width: 14px; height: 14px; margin-right: 8px; vertical-align: -0.14em;
+  background: currentColor; mask: var(--wheel) center / contain no-repeat;
+  animation: wheel-turn 0.8s steps(8) infinite, wheel-wait 0s 0.3s backwards;
+}
+@keyframes wheel-turn { to { transform: rotate(360deg); } }
+@keyframes wheel-wait { from { opacity: 0; } }
+
+/* A working button keeps its look and its width: the wheel's 16px come out of the padding, 8px on each side. */
+button[data-pressed][aria-busy="true"] {
+  border-color: var(--pressed-edge) !important; border-style: var(--pressed-line) !important; background-color: var(--pressed-ground) !important; color: var(--pressed-ink) !important;
+  opacity: 1 !important; cursor: progress !important;
+}
+button[data-pressed="beside"][aria-busy="true"] { animation: wheel-room 0s 0.3s forwards; }
+button[data-pressed="beside"][aria-busy="true"]::before { width: 12px; height: 12px; margin-right: 4px; animation-name: wheel-turn, wheel-enter; }
+@keyframes wheel-room { to { padding-left: var(--pressed-left); padding-right: var(--pressed-right); } }
+@keyframes wheel-enter { from { width: 0; margin-right: 0; opacity: 0; } }
+button[data-pressed="instead"][aria-busy="true"] { position: relative; animation: label-out 0s 0.3s forwards; }
+button[data-pressed="instead"][aria-busy="true"]::before { position: absolute; inset: 0; margin: auto; background: var(--pressed-ink); }
+@keyframes label-out { to { -webkit-text-fill-color: transparent; } }
+
+:is(input, select)[aria-busy="true"] {
+  background-image: var(--wheel-turning) !important; background-repeat: no-repeat !important; background-position: right 32px center !important; background-size: 14px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading::before, button[data-pressed][aria-busy="true"]::before { animation-duration: 0s; }
+  :is(input, select)[aria-busy="true"] { background-image: none !important; }
+}

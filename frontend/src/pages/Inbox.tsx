@@ -83,8 +83,8 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
     return (
       <div data-box="decision" className="inbox-decision">
         <div className="rv-actions">
-          <button type="button" data-act="approve" disabled={busy} onClick={() => void run(() => api.approveOntologyAction(actionId), "Approved")}>Approve</button>
-          <button type="button" className="rv-ghost rv-reject" data-act="reject" disabled={busy} onClick={() => void run(() => api.rejectOntologyAction(actionId), "Rejected")}>Reject</button>
+          <button type="button" data-act="approve" disabled={busy} aria-busy={busy} onClick={() => void run(() => api.approveOntologyAction(actionId), "Approved")}>Approve</button>
+          <button type="button" className="rv-ghost rv-reject" data-act="reject" disabled={busy} aria-busy={busy} onClick={() => void run(() => api.rejectOntologyAction(actionId), "Rejected")}>Reject</button>
         </div>
         {error && <p className="rv-error" role="alert">{error}</p>}
       </div>
@@ -101,9 +101,9 @@ function DecisionBox({ row, onDone }: { row: InboxRow; onDone: () => void }) {
   return (
     <div data-box="decision" className="inbox-decision">
       <div className="rv-actions">
-        {choices.includes("approve") && <button type="button" data-act="approve" disabled={busy} onClick={() => void decide("approve")}>Approve</button>}
+        {choices.includes("approve") && <button type="button" data-act="approve" disabled={busy} aria-busy={busy} onClick={() => void decide("approve")}>Approve</button>}
         {choices.includes("correct") && <button type="button" className="rv-ghost" data-act="override" aria-expanded={overriding} onClick={() => setOverriding(!overriding)}>Override</button>}
-        {choices.includes("reject") && <button type="button" className="rv-ghost rv-reject" data-act="reject" disabled={busy} onClick={() => void decide("reject")}>Reject</button>}
+        {choices.includes("reject") && <button type="button" className="rv-ghost rv-reject" data-act="reject" disabled={busy} aria-busy={busy} onClick={() => void decide("reject")}>Reject</button>}
       </div>
       {overriding && (
         <ReviewControls runId={item!.run_id} itemKey={item!.item_key} item={item!} compact start="correct" choices={["correct"]} labels={{ correct: "Override" }}
@@ -256,7 +256,7 @@ export function Inbox({ search }: { search: string }) {
         </tbody>
       </table></div>
       {loaded && ofKind.length === 0 && <p className="inbox-empty">Nothing needs you.</p>}
-      {!loaded && <p className="inbox-empty" role="status">Loading…</p>}
+      {!loaded && <p className="inbox-empty loading" role="status">Loading…</p>}
     </section>
   );
 }

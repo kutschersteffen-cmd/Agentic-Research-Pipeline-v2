@@ -62,8 +62,8 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   return (
     <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
       {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
-      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>{run.state === "stopping" ? "Stopping…" : "Stop run"}</button>}
-      {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
+      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>{run.state === "stopping" ? "Stopping…" : "Stop run"}</button>}
+      {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
       {run.state === "finished" && (unclear.length > 0 || !run.has_results
         ? <button type="button" disabled>Next: Results</button>
         : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
@@ -76,7 +76,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
         </Note>
       )}
       <Note action={failed.length > 0 && canEdit
-        ? <button type="button" className="secondary" disabled={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}>Try it again</button>
+        ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}>Try it again</button>
         : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
       >
         {finished} of {count(run.rows.length, "company is", "companies are")} done.{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
@@ -105,7 +105,7 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
               <td>{r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
               <td>
                 {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
-                {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
+                {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
               </td>
             </tr>
           ))}
@@ -125,8 +125,8 @@ function DecidePanel({ theme, row, busy, error, onDecide, onClose }: { theme: Th
       {rating && <RatingEvidence rating={rating} reason="Why it is unclear" />}
       <Failure of={error ?? ratings.error} />
       <div className="tb-actions">
-        <button type="button" disabled={busy} onClick={() => onDecide("belongs")}>It belongs</button>
-        <button type="button" className="secondary" disabled={busy} onClick={() => onDecide("left_out")}>Leave out</button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => onDecide("belongs")}>It belongs</button>
+        <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => onDecide("left_out")}>Leave out</button>
       </div>
     </SidePanel>
   );

@@ -39,14 +39,14 @@ export function SmartSearch() {
       />
       <form className="inline-fields" onSubmit={(e) => void ask(e)}>
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Question" placeholder="e.g. unmatched holdings in PF-1" />
-        <button type="submit" disabled={busy || !q.trim()}>{busy ? "Searching…" : "Search"}</button>
+        <button type="submit" disabled={busy || !q.trim()} aria-busy={busy}>Search</button>
       </form>
       <p className="muted">
         Try:{" "}
         {EXAMPLES.map((x, i) => (
           <span key={x}>
             {i > 0 && " · "}
-            <button className="link-button" onClick={() => void ask(undefined, x)} disabled={busy}>
+            <button className="link-button" onClick={() => void ask(undefined, x)} disabled={busy} aria-busy={busy}>
               {x}
             </button>
           </span>

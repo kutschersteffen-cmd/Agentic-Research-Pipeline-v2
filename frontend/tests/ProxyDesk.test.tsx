@@ -383,7 +383,7 @@ describe("Analysis", () => {
     const button = await screen.findByRole("button", { name: "Write the analysis" });
     read.mockResolvedValue(analysis({ status: "running" }));
     fireEvent.click(button);
-    expect((await screen.findByRole("button", { name: "Writing the analysis…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((await screen.findByRole("button", { name: "Write the analysis", busy: true }) as HTMLButtonElement).disabled).toBe(true);
     expect(write).toHaveBeenCalledWith("M1-1");
     read.mockResolvedValue(analysis({ status: "done", finished_at: "2025-05-02T00:00:00Z", model: "a-model", answers: [answer(), answer({ question_id: "q2", question: "Were there one-off awards?", status: "not_found", text: "", quote: null, document: null })] }));
     expect(await screen.findByText("Yes, to two targets.", undefined, { timeout: 5000 })).toBeTruthy();

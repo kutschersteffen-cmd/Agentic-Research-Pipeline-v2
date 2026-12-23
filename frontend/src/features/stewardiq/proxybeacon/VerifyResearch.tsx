@@ -7,6 +7,7 @@ import { LoadResearch } from "./LoadResearch";
 import { MeetingReview } from "./MeetingReview";
 import { nItems, reviewKeys, reviewsApi, type ResearchedMeeting } from "./reviews";
 import { dateText, errorDetail } from "./votes";
+import { WorkButton } from "../../../components/WorkButton";
 
 const path = (meeting: string, item?: string) => `/proxybeacon?meeting=${encodeURIComponent(meeting)}${item ? `&item=${encodeURIComponent(item)}` : ""}`;
 
@@ -33,13 +34,13 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
   );
   useContextSelection(selection);
   const load = me != null && me.role !== "viewer" && <button type="button" className="secondary" onClick={() => { setLoading(true); showPanel(); }}>Load research for a meeting</button>;
-  if (list.isPending) return <p className="pd-state">Loading meetings…</p>;
+  if (list.isPending) return <p className="pd-state loading">Loading meetings…</p>;
   if (list.isError) {
     return (
       <div className="pd-state" role="alert">
         <p>The meetings could not be loaded.</p>
         <p className="pd-quiet">{errorDetail(list.error)}</p>
-        <button type="button" className="secondary" onClick={() => void list.refetch()}>Try again</button>
+        <WorkButton className="secondary" onClick={() => list.refetch()}>Try again</WorkButton>
       </div>
     );
   }

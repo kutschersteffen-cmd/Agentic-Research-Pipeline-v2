@@ -91,7 +91,7 @@ export function CompanyStewardship({ companyId, opened }: { companyId: string; o
   const { room, dialogue, meetings } = useStewardship(companyId);
   const error = [room, dialogue, meetings].find((q) => q.isError)?.error;
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (!room.data || !dialogue.data || !meetings.data) return <p className="muted" role="status">Loading…</p>;
+  if (!room.data || !dialogue.data || !meetings.data) return <p className="muted loading" role="status">Loading…</p>;
 
   const engagements = engagementRows(room.data.engagements, dialogue.data);
   const activity = lastActivity(engagements);

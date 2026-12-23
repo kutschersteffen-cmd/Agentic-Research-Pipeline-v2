@@ -14,6 +14,7 @@ import { shownRequest, withNumbers } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
+import { WorkButton } from "../components/WorkButton";
 
 const RUNNING = new Set(["detecting", "drafting"]);
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
@@ -118,7 +119,7 @@ function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
               <label>Investor<input name="investor" required autoFocus autoComplete="off" /></label>
               <label>Due date (optional)<input name="due_date" type="date" /></label>
               <button type="button" className="secondary ag-btn" disabled={busy} onClick={drop}>Cancel</button>
-              <button className="ag-btn" disabled={busy}>{busy ? "Uploading…" : "Draft the answers"}</button>
+              <button className="ag-btn" disabled={busy} aria-busy={busy}>Draft the answers</button>
             </>
           )}
         </form>
@@ -248,7 +249,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
                   <input id="rfp-live-stewardship" type="checkbox" checked={liveStewardship} onChange={(e) => setLiveStewardship(e.target.checked)} />{" "}
                   Live StewardIQ evidence (external-safe)
                 </label>
-                <button type="button" className="secondary ag-btn" onClick={() => void act(() => api.autofillRfp(id, liveStewardship))}>Draft open questions</button>
+                <WorkButton className="secondary ag-btn" onClick={() => act(() => api.autofillRfp(id, liveStewardship))}>Draft open questions</WorkButton>
               </>
             )}
           </Fold>
@@ -258,7 +259,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
             <>
               <p>{project.filename}</p>
               <p>Only approved answers are written into the file; the rest stay empty.</p>
-              <button type="button" className="secondary ag-btn" onClick={() => void downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>Download the file as it is</button>
+              <WorkButton className="secondary ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>Download the file as it is</WorkButton>
             </>
           )}
         </Fold>
@@ -274,7 +275,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
   useLayoutEffect(() => { onPanes(panes); }, [panes, onPanes]);
   useLayoutEffect(() => () => onPanes(undefined), [onPanes]);
 
-  if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="ag-lead" role="status">Loading the questionnaire…</p>;
+  if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="ag-lead loading" role="status">Loading the questionnaire…</p>;
 
   const number = (q: RfpQuestion) => project.questions.indexOf(q) + 1;
   const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
@@ -307,7 +308,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
       {notRead.length > 0 && (
         <div className="ag-dec">
           <p>{notRead.map((r) => `Part of the file was not read: ${r.first} to ${r.last}.`).join(" ")}</p>
-          {canEdit && !running && <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => void readTheRest()}>Read the rest</button>}
+          {canEdit && !running && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => void readTheRest()}>Read the rest</button>}
         </div>
       )}
       {project.questions.some((q) => q.assignee) && (
@@ -349,9 +350,9 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
           <h3>{project.question_count === 1 ? "The question is done" : `All ${project.question_count} questions are done`}</h3>
           <p>The file keeps the layout of the questionnaire you uploaded.</p>
           <div className="ag-next">
-            <button type="button" className="ag-btn" onClick={() => void downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>
+            <WorkButton className="ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>
               Download {project.filename.toLowerCase().endsWith(".docx") ? "Word" : "Excel"}
-            </button>
+            </WorkButton>
           </div>
         </>
       )}
@@ -374,7 +375,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
             : <p>{withNumbers(newest.reply ?? "", project.questions)}</p>}
           {(newest.status === "done" || newest.status === "failed") && refineResultLines("rfp", newest).map((l, i) => <p key={i} className="ag-lead">{withNumbers(l, project.questions)}</p>)}
           {newest.status === "done" && canEdit && newest.changed.length > 0 && (
-            <button type="button" className="secondary ag-btn" disabled={refine.undoing || refine.running !== null} onClick={() => void refine.undo()}>Undo this change</button>
+            <button type="button" className="secondary ag-btn" disabled={refine.undoing || refine.running !== null} aria-busy={refine.undoing || refine.running !== null} onClick={() => void refine.undo()}>Undo this change</button>
           )}
           {refine.undoError && <p className="error-text" role="alert">{refine.undoError}</p>}
         </div>
@@ -400,7 +401,7 @@ function ApproveUnchanged({ questions, busy, ticked, onTick, onApprove }: {
           </label>
         )}
       </p>
-      <button type="button" className="secondary ag-btn" disabled={busy || (figures.length > 0 && !checked)} onClick={() => onApprove(checked)}>
+      <button type="button" className="secondary ag-btn" disabled={busy || (figures.length > 0 && !checked)} aria-busy={busy} onClick={() => onApprove(checked)}>
         Approve {questions.length} unchanged {questions.length === 1 ? "answer" : "answers"}
       </button>
     </div>
@@ -428,7 +429,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
   const baseQuestion = q.sources.find((s) => s.entry_id === q.base_entry_id)?.entry_question;
   const scan = scanDisclosureText(text);
   const state = over ? (q.status === "approved" ? "approved answer" : "left blank") : empty ? "no draft" : "draft answer";
-  const blank = <button type="button" className="secondary ag-btn" disabled={busy} onClick={onBlank}>Leave blank</button>;
+  const blank = <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={onBlank}>Leave blank</button>;
 
   return (
     <section ref={ref} className="ag-answer" aria-label={`Question ${q.location}`}>
@@ -468,14 +469,14 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
       )}
       {over ? (
         <div className="ag-next">
-          {canEdit && <button type="button" className="secondary ag-btn" disabled={busy} onClick={onReopen}>Reopen</button>}
+          {canEdit && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={onReopen}>Reopen</button>}
           <p className="ag-lead">{q.status === "approved" ? "It is in the investor’s file and in the library." : "The field stays empty in the investor’s file."}</p>
         </div>
       ) : dirty ? (
         <div className="ag-next">
           {newer && <p className="ag-newer" role="status">The answer changed while you typed. “Discard” shows the new one, “Save answer” replaces it.</p>}
           <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onText(q.answer)}>Discard</button>
-          <button type="button" className="ag-btn" disabled={busy || !text.trim()} onClick={onSave}>Save answer</button>
+          <button type="button" className="ag-btn" disabled={busy || !text.trim()} aria-busy={busy} onClick={onSave}>Save answer</button>
         </div>
       ) : empty ? canEdit && (
         <div className="ag-next">
@@ -499,7 +500,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
             ))}
           </p>
           {canEdit && blank}
-          {canApprove && <button type="button" className="ag-btn" disabled={busy || q.flags.some((f) => !confirmed.includes(f))} onClick={() => onApprove(confirmed)}>Approve</button>}
+          {canApprove && <button type="button" className="ag-btn" disabled={busy || q.flags.some((f) => !confirmed.includes(f))} aria-busy={busy} onClick={() => onApprove(confirmed)}>Approve</button>}
         </div>
       )}
     </section>
@@ -530,7 +531,7 @@ function QuestionRecord({ q, me, busy, onAssign }: { q: RfpQuestion; me: string 
       {q.last_editor && <p>Last edited by {q.last_editor}</p>}
       <p>{q.assignee ? `Assigned to ${q.assignee}` : "Not assigned"}</p>
       {me !== null && (
-        <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onAssign(q.assignee === me ? null : me)}>{q.assignee === me ? "Unassign me" : "Assign to me"}</button>
+        <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => onAssign(q.assignee === me ? null : me)}>{q.assignee === me ? "Unassign me" : "Assign to me"}</button>
       )}
     </>
   );

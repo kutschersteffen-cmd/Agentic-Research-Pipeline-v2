@@ -155,8 +155,8 @@ export function VersionsPanel({
       </p>
       <div className="inline-fields decision-controls">
         <input aria-label="Version note" placeholder="What changed and why" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button onClick={save} disabled={!actor || !dirty || !!invalid || busy !== null} title={needName ?? invalid ?? (dirty ? undefined : "No changes to save")}>
-          {busy === "save" ? "Saving…" : "Save as new version"}
+        <button onClick={save} disabled={!actor || !dirty || !!invalid || busy !== null} aria-busy={busy !== null} title={needName ?? invalid ?? (dirty ? undefined : "No changes to save")}>
+          Save as new version
         </button>
       </div>
       {message && <p className="status-text">{message}</p>}
@@ -198,10 +198,10 @@ export function VersionsPanel({
                       {!active && (
                         <button
                           onClick={() => activate(v.version)}
-                          disabled={!actor || busy !== null || v.created_by.toLowerCase() === actor.toLowerCase()}
+                          disabled={!actor || busy !== null || v.created_by.toLowerCase() === actor.toLowerCase()} aria-busy={busy !== null}
                           title={needName ?? (v.created_by.toLowerCase() === actor.toLowerCase() ? "Four-eyes: someone other than the author must activate" : undefined)}
                         >
-                          {busy === `activate-${v.version}` ? "Activating…" : "Activate"}
+                          Activate
                         </button>
                       )}
                     </div>

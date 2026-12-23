@@ -48,7 +48,7 @@ export function ThemeRiskRegion({ runId, results }: { runId: string; results: un
   return (
     <section className="card risk-exposure" aria-labelledby="risk-exposure-heading">
       <h2 id="risk-exposure-heading">Risk exposure</h2>
-      {risk === null && <p className="muted">Loading…</p>}
+      {risk === null && <p className="muted loading">Loading…</p>}
       {risk === "error" && <p className="error-text">Risk results could not be loaded.</p>}
       {risk && risk !== "error" && risk.results.length === 0 && <p className="muted">No companies assessed yet.</p>}
       {risk && risk !== "error" && risk.results.length > 0 && (

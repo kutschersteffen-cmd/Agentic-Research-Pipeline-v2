@@ -7,6 +7,7 @@ import { itemTitle } from "../lib/itemTitle";
 import { reasonSentence } from "../lib/routeReasons";
 import { OPEN_ONLY } from "../lib/reviewRows";
 import type { ReviewItem } from "../types";
+import { WorkButton } from "./WorkButton";
 
 /** Decide one review item in place: the value, why it is flagged and the quoted passage, with Approve and Send back. */
 export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; onDecided?: () => void; onClose?: () => void }) {
@@ -73,8 +74,8 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
       <div className="decision-actions">
         {ctx && !note && !OPEN_ONLY.includes(item.kind) && (
           <>
-            <button type="button" onClick={() => void decide("approve")}>Approve</button>
-            <button type="button" className="secondary" onClick={() => void decide("reject")}>Send back</button>
+            <WorkButton onClick={() => decide("approve")}>Approve</WorkButton>
+            <WorkButton className="secondary" onClick={() => decide("reject")}>Send back</WorkButton>
           </>
         )}
         <a href={reviewHref}>Open →</a>

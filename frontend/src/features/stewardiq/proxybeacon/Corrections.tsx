@@ -20,7 +20,7 @@ export function Corrections() {
     [open],
   );
   useContextSelection(selection);
-  if (list.isPending) return <p className="pd-state">Loading corrections…</p>;
+  if (list.isPending) return <p className="pd-state loading">Loading corrections…</p>;
   if (list.isError) return <p className="pd-state" role="alert">The corrections could not be loaded: {errorDetail(list.error)}</p>;
   if (list.data.length === 0) {
     return (
@@ -95,8 +95,8 @@ function Detail({ correction: c }: { correction: Correction }) {
       <p className="pd-quiet">{c.by}, {dateText(c.at)}</p>
       <Effect correction={c} />
       <div className="pd-dockrow">
-        {canSend && <button type="button" disabled={send.isPending} onClick={() => send.mutate()}>Send to Argus</button>}
-        {canDraft && <button type="button" disabled={toDraft.isPending} onClick={() => toDraft.mutate()}>Add to a policy draft</button>}
+        {canSend && <button type="button" disabled={send.isPending} aria-busy={send.isPending} onClick={() => send.mutate()}>Send to Argus</button>}
+        {canDraft && <button type="button" disabled={toDraft.isPending} aria-busy={toDraft.isPending} onClick={() => toDraft.mutate()}>Add to a policy draft</button>}
         {c.status !== "new" && <span className="pd-quiet">{STATUS[c.status!]}</span>}
         <a className="button-link secondary" href={`#/proxybeacon?meeting=${encodeURIComponent(c.meeting_id)}&item=${encodeURIComponent(c.item_id)}`}>Open item</a>
       </div>

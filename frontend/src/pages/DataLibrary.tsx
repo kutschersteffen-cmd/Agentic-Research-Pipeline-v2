@@ -393,7 +393,7 @@ function ParsedDocumentsView() {
                           </div>
                         )}
                         {detail === null ? (
-                          <p className="muted">Loading...</p>
+                          <p className="muted loading">Loading...</p>
                         ) : showPassages && passages ? (
                           <PassageList
                             cut={passages}

@@ -215,7 +215,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       tabs: itemTabs(item, ctx, context.isError, argusValue),
       actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
-        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} ready={canDecide} error={error} loadFailed={context.isError}
+        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
       ) : (
         <div className="rv-head-controls" key={chosen.key}>
@@ -234,7 +234,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         <div className="rv-main">
           <div className="page-sub">
             <p className="page-what rv-what">
-              <span className={count("needs") > 0 ? "rv-need" : undefined}>{count("needs")} need you</span>
+              <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs")} need you`}</span>
               {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
@@ -254,7 +254,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                     ))}
                   </select>
                 </label>
-                <button type="button" className="secondary" onClick={() => void list.refetch()} disabled={list.isFetching}>Refresh</button>
+                <button type="button" className="secondary" onClick={() => void list.refetch()} disabled={list.isFetching} aria-busy={list.isFetching}>Refresh</button>
                 {!reviewer.trim() && <SignedInAs compact />}
               </div>
               {barrierRuns.map((id) => (
@@ -267,7 +267,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           )}
           <div className="rv-pills">
             {PILLS.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name} · {count(id)}</button>
+              <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id)}`}</button>
             ))}
           </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
@@ -293,7 +293,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                 ))}
               </tbody>
             </table>
-            {list.isPending && <p className="rv-empty" role="status">Loading…</p>}
+            {list.isPending && <p className="rv-empty loading" role="status">Loading…</p>}
             {list.isSuccess && rows.length === 0 && <p className="rv-empty">Nothing is waiting here.</p>}
           </div>
         </div>

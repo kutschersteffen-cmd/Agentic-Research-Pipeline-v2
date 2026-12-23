@@ -22,6 +22,7 @@ import {
 import { errorDetail, todayUtc } from "../lib/themeLayers";
 import { useStableCallback } from "../lib/useStableCallback";
 import type { CompanyMatch, RunManifest } from "../types";
+import { WorkButton } from "../components/WorkButton";
 
 const EXPOSURE: Record<string, string> = { pure_play: "Pure play", significant: "Significant", minor: "Minor", none: "None" };
 const VERDICT: Record<string, string> = { include: "Include", exclude: "Exclude", uncertain: "Uncertain" };
@@ -86,8 +87,8 @@ export function MatchRun({ runId }: { runId: string }) {
       <RdLabHead title="Match companies" purpose={`Run ${runId}: from the universe to the companies that are kept.`} actions={<SetupButton />} />
       {manifest.data && <p className="muted" role="status">{manifest.data.status}{running(manifest.data) ? `: ${manifest.data.completed_count} of ${manifest.data.company_count} read` : ""}</p>}
       <div className="toolbar">
-        {running(manifest.data) && <button type="button" className="danger-outline" onClick={() => void onCancel()}>Cancel run</button>}
-        {manifest.data?.status === "failed" && <button type="button" onClick={() => void onRetry()}>Resume</button>}
+        {running(manifest.data) && <WorkButton className="danger-outline" onClick={() => onCancel()}>Cancel run</WorkButton>}
+        {manifest.data?.status === "failed" && <WorkButton onClick={() => onRetry()}>Resume</WorkButton>}
       </div>
       {actionError && <p className="error-text" role="alert">{actionError}</p>}
       {manifest.isError && <p className="muted">The run itself could not be read; the counts below come from its results.</p>}
@@ -151,8 +152,8 @@ export function MatchReview({ runId }: { runId: string }) {
     clearOnEscape: () => setSelectedKey(null),
     actions: (
       <div data-box="decision" className="toolbar decision-bar">
-        <button type="button" onClick={() => void decide(selected, "approve")}>Keep</button>
-        <button type="button" className="danger-outline" onClick={() => void decide(selected, "reject")}>Drop</button>
+        <WorkButton onClick={() => decide(selected, "approve")}>Keep</WorkButton>
+        <WorkButton className="danger-outline" onClick={() => decide(selected, "reject")}>Drop</WorkButton>
         {decided[matchKey(selected)] && <span className="muted" role="status">{decided[matchKey(selected)] === "approve" ? "Kept" : "Dropped"}</span>}
         {error && <span className="error-text" role="alert">{error}</span>}
       </div>
@@ -206,7 +207,7 @@ export function MatchReview({ runId }: { runId: string }) {
                   </tr>
                 );
               })}
-              {rows.length === 0 && <tr><td colSpan={7} className="muted">{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={7} className={results.isPending ? "muted loading" : "muted"}>{results.isPending ? "Loading the results…" : "No results yet."}</td></tr>}
             </tbody>
           </table>
         </div>

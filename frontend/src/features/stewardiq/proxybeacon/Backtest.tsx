@@ -155,7 +155,7 @@ export function BacktestView({ policy, canWrite }: { policy: PolicyState; canWri
             </select>
           </div>
         )}
-        <button type="button" disabled={!ready} onClick={() => start.mutate()}>Start backtest</button>
+        <button type="button" disabled={!ready || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Start backtest</button>
       </div>
       {years.length === 0 && <p className="muted">Name at least one season, such as 2025.</p>}
       {unread.length > 0 && <p className="error-text" role="alert">Not a season, left out: {unread.join(", ")}. Seasons are years from 1990 to 2100.</p>}

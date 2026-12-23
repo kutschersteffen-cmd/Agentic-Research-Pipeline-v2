@@ -27,7 +27,7 @@ export function PolicyBacktest({ policies }: { policies: VotingPolicy[] }) {
     mutationFn: policiesApi.compare,
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: policyKeys.comparison }); void qc.invalidateQueries({ queryKey: policyKeys.list }); },
   });
-  if (newest.isPending) return <p className="pd-state">Loading the backtest…</p>;
+  if (newest.isPending) return <p className="pd-state loading">Loading the backtest…</p>;
   if (newest.isError) return <p className="pd-state" role="alert">The backtest could not be loaded: {errorDetail(newest.error)}</p>;
   const shown = newest.data;
   const asked: ComparisonIn = run.isPending ? run.variables : shown ? requestOf(shown) : { versions: [policies[0].version], against: "own", provider: null, with_corrections: false };

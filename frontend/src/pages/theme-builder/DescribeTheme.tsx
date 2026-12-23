@@ -51,7 +51,7 @@ export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; sig
       actions={<>
         {!theme && <a className="button-link secondary" href={graphHref("choose", { signal: signal?.radar_id })}>Back</a>}
         <button
-          type="button" className={built && !changed ? "secondary" : undefined} disabled={!ready || uploading || build.isPending}
+          type="button" className={built && !changed ? "secondary" : undefined} disabled={!ready || uploading || build.isPending} aria-busy={uploading || build.isPending}
           onClick={() => build.mutate({ name: name.trim(), description: description.trim(), sources, activities: all, signal_id: theme?.signal_id ?? signal?.radar_id ?? null })}
         >
           {built ? "Build the graph again" : "Build the graph"}
@@ -86,7 +86,7 @@ function Sources({ name, sources, onAdd, onRemove, onUpload }: { name: string; s
   const found = (find.data ?? []).filter((c) => !sources.some((s) => s.url === c.url));
   return (
     <Section title="Sources" actions={<>
-      <button type="button" className="secondary" disabled={!name.trim() || find.isPending} onClick={() => find.mutate()}>{find.isPending ? "Searching…" : "Find sources"}</button>
+      <button type="button" className="secondary" disabled={!name.trim() || find.isPending} aria-busy={find.isPending} onClick={() => find.mutate()}>Find sources</button>
       <button type="button" className="secondary" onClick={onUpload}>Upload PDF</button>
     </>}>
       <Failure of={find.error} />
@@ -172,7 +172,7 @@ function UploadSource({ onAdd, onClose }: { onAdd: (s: Source) => void; onClose:
       <Field label="Publisher"><input value={publisher} onChange={(e) => setPublisher(e.target.value)} placeholder="For example: IEA" maxLength={200} /></Field>
       <Failure of={send.error} />
       <div className="tb-actions">
-        <button type="button" disabled={!file || send.isPending} onClick={() => file && send.mutate(file)}>Add source</button>
+        <button type="button" disabled={!file || send.isPending} aria-busy={send.isPending} onClick={() => file && send.mutate(file)}>Add source</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </SidePanel>

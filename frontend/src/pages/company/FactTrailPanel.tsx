@@ -18,7 +18,7 @@ export function FactTrailPanel({ trail, error, onClose, onOpenCitation }: {
   return (
     <div className="trail-panel">
       {error && <p className="error-text" role="alert">{error}</p>}
-      {!trail && !error && <p className="muted" role="status">Loading…</p>}
+      {!trail && !error && <p className="muted loading" role="status">Loading…</p>}
       {trail && (
         <ol className="trail-versions">
           {[...trail.versions].reverse().map((v) => (

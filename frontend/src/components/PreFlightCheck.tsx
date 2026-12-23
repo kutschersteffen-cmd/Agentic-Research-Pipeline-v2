@@ -81,8 +81,8 @@ export function PreFlightCheck({ taxonomyId, activityCount, companies, onLaunch 
             onChange={(e) => setPilotSize(e.target.value)}
           />
         </label>
-        <button type="button" onClick={() => void evaluate()} disabled={busy}>
-          {busy ? "Evaluating…" : "Run pre-flight check"}
+        <button type="button" onClick={() => void evaluate()} disabled={busy} aria-busy={busy}>
+          Run pre-flight check
         </button>
       </div>
       {error && (

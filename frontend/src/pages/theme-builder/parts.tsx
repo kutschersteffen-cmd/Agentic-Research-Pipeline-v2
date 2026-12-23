@@ -41,7 +41,7 @@ export function Note({ tone, action, children }: { tone?: Tone; action?: ReactNo
   return <div className="tb-note" data-tone={tone} role="status"><div>{children}</div>{action}</div>;
 }
 
-export const Loading = () => <p className="muted" role="status">Loading…</p>;
+export const Loading = () => <p className="muted loading" role="status">Loading…</p>;
 
 /** "1 company", "3 companies". */
 export const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -122,7 +122,7 @@ export function ReasonPanel({ title, label, hint, confirm, busy, error, onConfir
       {hint && <p>{hint}</p>}
       <Failure of={error} />
       <div className="tb-actions">
-        <button type="button" disabled={busy || !reason.trim()} onClick={() => onConfirm(reason.trim())}>{confirm}</button>
+        <button type="button" disabled={busy || !reason.trim()} aria-busy={busy} onClick={() => onConfirm(reason.trim())}>{confirm}</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </SidePanel>

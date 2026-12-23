@@ -40,7 +40,7 @@ export function SchemaView({ schemaId, part, row }: { schemaId: string; part: st
   if (latest.data && part === "release") return <SchemaRelease latest={latest.data} />;
   if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} />;
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
-  if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (latest.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
   return <p>No schema {schemaId}. <a href={`#${WORKBENCH}`}>Show all schemas</a></p>;
 }
@@ -131,7 +131,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
           {mayEdit && (work || !latest.release_flag) && <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("new"))}>Add field</button>}
           {work ? (
             <>
-              <button type="button" disabled={busy || !savable} onClick={() => void saveWork()}>Save draft</button>
+              <button type="button" disabled={busy || !savable} aria-busy={busy} onClick={() => void saveWork()}>Save draft</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => (unsaved ? ask(dropWork) : dropWork())}>Cancel</button>
             </>
           ) : (
@@ -156,7 +156,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             <p>{field.name}</p>
             <p className="muted">Released versions keep their fields.</p>
             <div className="toolbar">
-              <button type="button" className="danger-outline" disabled={busy} onClick={() => void remove()}>Delete field</button>
+              <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void remove()}>Delete field</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => (formChanged ? show("edit", form) : show("read"))}>Keep it</button>
             </div>
           </>
@@ -178,9 +178,9 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             >
               {error && <p className="error-text" role="alert">{error}</p>}
               <div className="toolbar">
-                <button type="submit" disabled={busy}>{side === "new" ? "Add field" : "Save"}</button>
+                <button type="submit" disabled={busy} aria-busy={busy}>{side === "new" ? "Add field" : "Save"}</button>
                 <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("read"))}>Cancel</button>
-                {side === "edit" && <button type="button" className="link-button swb-delete" disabled={busy} onClick={askDelete}>Delete field</button>}
+                {side === "edit" && <button type="button" className="link-button swb-delete" disabled={busy} aria-busy={busy} onClick={askDelete}>Delete field</button>}
               </div>
             </FieldEditor>
           </>

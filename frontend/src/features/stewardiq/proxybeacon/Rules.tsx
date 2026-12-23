@@ -56,7 +56,7 @@ export function RulesView({ policy, initialVersion = null, canWrite, categories,
   };
 
   if (newest.isError || facts.isError) return <p className="error-text" role="alert">The rules could not be loaded: {errorDetail(newest.error ?? facts.error)}</p>;
-  if (newest.isPending || facts.isPending || (picked != null && chosen.isPending)) return <p className="muted">Loading the rules…</p>;
+  if (newest.isPending || facts.isPending || (picked != null && chosen.isPending)) return <p className="muted loading">Loading the rules…</p>;
   return (
     <>
       <div className="pb-bar2">
@@ -79,7 +79,7 @@ export function RulesView({ policy, initialVersion = null, canWrite, categories,
         <section aria-label="No rules yet">
           <p>{content ? `Version ${picked} has no rules.` : "No version has rules yet."} The draft rules cover all 46 draft positions, each with tests, and are not an approved house policy.</p>
           {canWrite
-            ? <button type="button" disabled={loadStarter.isPending} onClick={() => loadStarter.mutate()}>Start from the draft rules</button>
+            ? <button type="button" disabled={loadStarter.isPending} aria-busy={loadStarter.isPending} onClick={() => loadStarter.mutate()}>Start from the draft rules</button>
             : <p className="muted">An analyst can start from the draft rules.</p>}
           {loadStarter.isError && <p className="error-text" role="alert">{errorDetail(loadStarter.error)}</p>}
         </section>
@@ -178,8 +178,8 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
       <p>{version == null ? "Draft rules, not saved." : `Version ${version}.`} {rules.length} rules, {tests.length} tests.{dirty ? " Unsaved changes." : ""}</p>
       <div className="pb-bar2">
         {canWrite && <button type="button" className="secondary" onClick={newRule}>New rule</button>}
-        <button type="button" className="secondary" disabled={!canWrite || running} onClick={() => runCheck(doc)}>Run all tests</button>
-        {canWrite && <button type="button" disabled={save.isPending} onClick={() => save.mutate(doc)}>Save as version</button>}
+        <button type="button" className="secondary" disabled={!canWrite || running} aria-busy={running} onClick={() => runCheck(doc)}>Run all tests</button>
+        {canWrite && <button type="button" disabled={save.isPending} aria-busy={save.isPending} onClick={() => save.mutate(doc)}>Save as version</button>}
         {check && <span role="status">{check.errors.length > 0 ? `${check.errors.length} errors` : `${check.tests.filter((t) => t.ok).length} of ${check.tests.length} tests pass`}</span>}
         {(run.error ?? save.error) && <span className="error-text" role="alert">{errorDetail(run.error ?? save.error)}</span>}
       </div>

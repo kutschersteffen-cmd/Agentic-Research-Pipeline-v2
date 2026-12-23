@@ -17,7 +17,7 @@ export function CompanyLedger({ head, onExtract }: { head: S["LedgerHead"]; onEx
   const asked = useSearchParams()[0].get("open");
   const { data, error } = useLedgerData(head);
   const { selected, trailError, openFact, viewer } = useFactTrail();
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="ledger">
       {error && <p className="error-text" role="alert">Some of the ledger could not be loaded: {error}</p>}

@@ -48,7 +48,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       </div>
       <SchemaWindow
         rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
-        empty={overview.isPending ? "Loading…" : search.trim() ? "No match" : "No schemas yet"}
+        empty={overview.isPending ? <span className="loading">Loading…</span> : search.trim() ? "No match" : "No schemas yet"}
       />
       <div className="swb-below">
         {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}

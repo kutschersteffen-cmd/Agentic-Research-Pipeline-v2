@@ -124,7 +124,7 @@ function SaveForm({ page, layout, draft, onSaved }: { page: Page; layout: Layout
         <input type="text" value={name} maxLength={120} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => { setName(e.target.value); setError(null); }} />
       </label>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="submit" className="va-button va-main" disabled={saving}>Save layout</button>
+      <button type="submit" className="va-button va-main" disabled={saving} aria-busy={saving}>Save layout</button>
     </form>
   );
 }

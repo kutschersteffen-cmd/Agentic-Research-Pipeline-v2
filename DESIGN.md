@@ -377,6 +377,12 @@ Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of 
 
 `--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. The sidebar's selection indicator slides over 320ms `cubic-bezier(.2,.8,.2,1)` and the new row's icon pops once (180ms). Under `prefers-reduced-motion: reduce` nothing slides, pops, flows or breathes.
 
+**The loading wheel** is one form everywhere: eight strokes in the colour of its text, one turn in 0.8s, first shown after 0.3s, still under reduced motion. `styles/loading.css` draws it; no component draws its own.
+- **A button that works** gets `aria-busy`. Its label, colour and width stay; the wheel stands left of the label. Only the button that was pressed turns, the others are just locked. Buttons that open, close, filter or switch never get it.
+- **A page, list or widget that loads** gets the class `loading` on its loading line. A count such as "0" shows only once it is known.
+- **A search or select field** gets `aria-busy`: the wheel stands inside the field and the old results stay.
+- Where progress is known, the bar or the steps show it, without a wheel beside them.
+
 ## Signature Elements
 
 Five elements make an ARP screen recognisable. Use them as specified; don't invent variants.
