@@ -1,4 +1,4 @@
-export const COMPANY_TABS = [["overview", "Overview"], ["data", "Data and documents"], ["transition", "Transition"], ["stewardship", "Stewardship"]] as const;
+export const COMPANY_TABS = [["overview", "Overview"], ["ledger", "Ledger"], ["transition", "Transition"], ["stewardship", "Stewardship"]] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
 
 /** The company page's tab named by the address; an unknown or missing one is the overview. */

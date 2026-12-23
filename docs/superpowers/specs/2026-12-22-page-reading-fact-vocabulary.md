@@ -120,6 +120,10 @@ With `pages`, for every field that reaches a model, except the list fields of th
 **Measurement.** Before the PR of this slice merges, the working thread runs slice 1's command with `passages` and
 with `pages` on the PDF annual reports of 30 US filers, and puts both reports into the PR.
 
+Changed on 2026-12-23: the slice merges without this comparison, because real-model runs are stopped. It is still
+owed: nobody sets `evidence_reading` to `pages` for a project or as the default before both reports exist and the
+owner has seen them.
+
 ## Slice 3: what is stored with a value
 
 One Alembic revision: `field_observations.qualifiers JSONB NOT NULL DEFAULT '[]'` and `field_observations.fx_rate_ref
