@@ -8,7 +8,7 @@ import { queryKeys } from "../../lib/queryClient";
 import type { AskChatState } from "../../lib/useAskChat";
 import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure } from "./AnswerFigure";
-import { cleanQuestion, figureOf, readsOf, sourcesOf } from "./answer";
+import { cleanQuestion, figureNumber, figureOf, isDiscarded, readsOf, sourcesOf } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
@@ -67,6 +67,22 @@ function Unanswered({ text, stopped, onRetry }: { text: string; stopped: boolean
   );
 }
 
+const sentence = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
+const isFlat = (v: unknown) => v === null || typeof v !== "object";
+const isTable = (v: unknown) => Array.isArray(v) && v.every((row) => !isFlat(row) && Object.values(row as object).every(isFlat));
+
+/** What the code returned, when it is no figure: a table or facts where it has that shape, one value in words, anything else as stored. */
+function CalculationResult({ result, id }: { result: unknown; id: string }) {
+  const csvName = `calculation-${id.slice(0, 8)}.csv`;
+  if (result === null || result === undefined) return <p className="ag-lead">The calculation returned no value.</p>;
+  if (isFlat(result)) return <p className="ag-result">{typeof result === "number" ? figureNumber(result) : String(result)}</p>;
+  if (isTable(result)) return <div className="ag-read"><ReadResult result={{ rows: result }} csvName={csvName} /></div>;
+  if (!Array.isArray(result) && Object.values(result).every((v) => isFlat(v) || isTable(v)) && Object.values(result).filter((v) => !isFlat(v)).length <= 1) {
+    return <div className="ag-read"><ReadResult result={result} csvName={csvName} /></div>;
+  }
+  return <pre className="mono ag-code" aria-label="The result of the calculation" tabIndex={0}>{JSON.stringify(result, null, 2)}</pre>;
+}
+
 /** The result of a calculation ARP wrote its own code for. It counts only once a person accepted it. */
 export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRetry }: { exploration: Exploration; turn: AgentTurn } & Actions) {
   const queryClient = useQueryClient();
@@ -82,18 +98,21 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
       setError(askErrorText(err));
     } finally {
       setBusy(false);
+      // The pressed button was disabled or is gone, which drops its focus: the line that says how it ended takes it.
+      requestAnimationFrame(() => { if (document.activeElement === document.body) document.getElementById(outcome)?.focus(); });
     }
   }
+  const outcome = `calculation-${e.id}`;
   const retry = canAsk ? () => onRetry(turn.question) : undefined;
-  if (e.status === "stopped") {
+  if (isDiscarded(e)) {
     return (
       <>
-        <p>You discarded this result. It is not used anywhere.</p>
+        <p id={outcome} tabIndex={-1}>You discarded this result. It is not used anywhere.</p>
         {retry && <div className="ag-next"><button type="button" className="secondary ag-btn" onClick={retry}>Calculate again</button></div>}
       </>
     );
   }
-  if (e.status !== "done") return <Unanswered text={e.status === "timeout" ? "The calculation took too long. Your question is saved." : e.error ?? "The calculation failed. Your question is saved."} stopped={false} onRetry={retry} />;
+  if (e.status !== "done") return <Unanswered text={e.status === "timeout" ? "The calculation took too long. Your question is saved." : `${sentence(e.error ?? "The calculation failed")} Your question is saved.`} stopped={false} onRetry={retry} />;
   const figure = figureOf(null, e.result);
   return (
     <>
@@ -101,11 +120,11 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
       <CheckFigures numbers={e.narrative_unverified} />
       <DisclosureNote turn={turn} />
       {figure ? <AnswerFigure figure={figure} actions={<ExportMenu turn={turn} />} />
-        : <div className="ag-read"><ReadResult result={Array.isArray(e.result) ? { rows: e.result } : e.result} csvName={`calculation-${e.id.slice(0, 8)}.csv`} /></div>}
+        : <CalculationResult result={e.result} id={e.id} />}
       {error && <p className="error-text" role="alert">{error}</p>}
       {canAccept(e) ? (
         <div className="ag-dec" data-box="decision">
-          <p><b>Accept this calculation?</b><br />ARP wrote its own code for it. Nobody has reviewed the result.</p>
+          <p id={outcome} tabIndex={-1}><b>Accept this calculation?</b><br />ARP wrote its own code for it. Nobody has reviewed the result.</p>
           {canAsk && (
             <>
               <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => void decide(api.discardExploration)}>Discard</button>
@@ -115,7 +134,7 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
         </div>
       ) : (
         <>
-          <p className="ag-lead">Accepted by {e.accepted_by}.</p>
+          <p className="ag-lead" id={outcome} tabIndex={-1}>Accepted by {e.accepted_by}.</p>
           {canAsk && <NextRow question={e.question} explorationId={e.id} onNext={onNext}>{!figure && <ExportMenu turn={turn} />}</NextRow>}
         </>
       )}
@@ -156,7 +175,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext }: { turn: AgentTurn } & A
 function Answer({ turn: t, ...actions }: { turn: AgentTurn } & Actions) {
   if (t.status === "failed") {
     const stopped = t.error === "stopped";
-    return <Unanswered text={stopped ? "You stopped this answer." : `${t.error ?? "ARP could not answer this."} Your question is saved.`} stopped={stopped} onRetry={actions.canAsk ? () => actions.onRetry(t.question) : undefined} />;
+    return <Unanswered text={stopped ? "You stopped this answer." : `${sentence(t.error ?? "ARP could not answer this")} Your question is saved.`} stopped={stopped} onRetry={actions.canAsk ? () => actions.onRetry(t.question) : undefined} />;
   }
   if (t.route === "documents") {
     return <><p>ARP reads the documents for this in the Research Desk.</p><div className="ag-next"><a className="button-link secondary ag-btn" href={`#/argus/desk/${t.desk_chat_id}`}>Open the Research Desk</a></div></>;
@@ -199,7 +218,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
               })}
             </>
           ) : (
-            <Unanswered text={error!.stopped ? error!.text : `${error!.text} Your question is saved.`} stopped={error!.stopped === true} onRetry={actions.canAsk ? () => actions.onRetry(error!.question) : undefined} />
+            <Unanswered text={error!.stopped ? error!.text : `${sentence(error!.text)} Nothing was saved. Try again to send your question once more.`} stopped={error!.stopped === true} onRetry={actions.canAsk ? () => actions.onRetry(error!.question) : undefined} />
           )}
         </article>
       )}

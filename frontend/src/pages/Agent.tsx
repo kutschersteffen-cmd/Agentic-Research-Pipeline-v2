@@ -80,7 +80,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [mode, setMode] = useState<Mode>(addressMode(selected, search));
   const [seed, setSeed] = useState<Seed | null>(null);
   const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
-  const [making, setMaking] = useState<string | null>(null); // the brief of a plan or presentation being drafted
+  const [drafting, setDrafting] = useState<{ brief: string; mode: Mode; address: string } | null>(null); // a plan or presentation being drafted
+  const making = drafting?.address === address ? drafting : null; // it shows only where it was started
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState<Source | null>(null); // a source in the conversation's place
@@ -94,6 +95,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   // The thread open now, for a request that answers after it changed.
   const current = useRef(selected);
   current.current = selected;
+  const place = useRef(address);
+  place.current = address;
 
   const plan = useQuery({ queryKey: queryKeys.agentPlan(planId ?? ""), queryFn: () => api.getPlan(planId!), enabled: planId !== null,
     refetchInterval: (q) => (q.state.data && ACTIVE.has(q.state.data.status) ? POLL_MS : false) });
@@ -185,18 +188,24 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     }
   }
 
-  /** Drafts a plan or a storyline and opens it. The brief shows as a question meanwhile, and comes back into the box when it fails. */
+  /** Drafts a plan or a storyline and opens it. The brief shows as a question meanwhile, and comes back into the box when it fails, unless the person moved on: then the message holds it. */
   async function make(brief: string, create: () => Promise<NonNullable<Selection>>) {
-    const from = current.current;
+    const mine = { brief, mode, address };
+    const here = () => place.current === address;
     chat.setDraft("");
-    setMaking(brief);
-    const ok = await act(async () => {
+    setError(null);
+    setDrafting(mine);
+    try {
       const made = await create();
-      if (sameThread(current.current, from)) onSelect(made);
-    });
-    setMaking(null);
-    if (ok) setDraft(EMPTY_DRAFT);
-    else chat.setDraft(brief);
+      setDraft(EMPTY_DRAFT);
+      if (here()) onSelect(made);
+    } catch (e) {
+      if (here()) chat.setDraft(brief);
+      setError(here() ? askErrorText(e) : `${mode === "Plan" ? "The plan" : "The presentation"} “${brief}” was not drafted: ${askErrorText(e)}`);
+    } finally {
+      setDrafting((d) => (d === mine ? null : d));
+      void reloadLists();
+    }
   }
 
   async function send() {
@@ -250,7 +259,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : shownPlan ? threadTitle(shownPlan.brief) : shownExploration ? threadTitle(shownExploration.question)
     : askId !== null ? threadTitle(oldAsks.data?.[0]?.question ?? "Chat")
     : planId !== null ? "Research plan" : explorationId !== null ? "Calculation"
-    : threadTitle(cleanQuestion(chat.turns[0]?.question ?? chat.asking ?? chat.error?.question ?? making ?? "").text) || (chatId !== null ? "Chat" : "New chat");
+    : threadTitle(cleanQuestion(chat.turns[0]?.question ?? chat.asking ?? chat.error?.question ?? making?.brief ?? "").text) || (chatId !== null ? "Chat" : "New chat");
 
   const conversation = opened ? <SourceView key={opened.key} source={opened} onBack={() => setOpened(null)} />
     : loadError ? <p className="error-text" role="alert">{askErrorText(loadError)}</p>
@@ -311,9 +320,9 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : presentId !== null ? <PresentStage p={present} canEdit={canAsk} idPrefix="agent-stage" onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
     : document ? <p className="ag-lead">{document === "rfp" ? "Pick a question to see its answer here." : "Pick a presentation to see its slides here."}</p>
     : shownPlan ? <><StepList steps={planSteps(shownPlan)} /><PlanRecord plan={shownPlan} /></>
-    : making !== null ? <StepList steps={[{ mark: "run", text: mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
+    : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
     : isChat && chat.asking !== null ? <StepList steps={live} />
-    : isChat && chat.error ? <StepList steps={[chat.error.stopped ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "The question is kept" }]} />
+    : isChat && chat.error ? <StepList steps={[chat.error.stopped ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "Nothing was saved" }]} />
     : shownExploration || lastTurn ? (
       <>
         <StepList steps={shownExploration ? explorationSteps(shownExploration) : stepsOf(lastTurn!, lastExploration)} />
@@ -353,7 +362,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <section className={`ag-conv${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
         <div ref={scroll.content} className={document ? "ag-doc scr-page scr-flat" : "ag-col"}>
           <Suspense fallback={<p className="ag-lead" role="status">Loading…</p>}>{conversation}</Suspense>
-          {making !== null && <article className="ag-turn"><Question text={making} /><p className="ag-work" role="status">{mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
+          {making !== null && <article className="ag-turn"><Question text={making.brief} /><p className="ag-work" role="status">{making.mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
           {error && <p className="error-text" role="alert">{error}</p>}
         </div>
       </section>

@@ -180,6 +180,10 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
   async function openThread(id: string) {
     const mine = ++chat.current;
     setLoadError(null);
+    setAsking(null); // a question in flight belongs to the chat that is left
+    setStreamStatus(null);
+    setStreamReads([]);
+    setStreamText("");
     try {
       const loaded = await api.getTurnThread(id);
       if (mine !== chat.current) return;
@@ -187,10 +191,6 @@ export function useAskChat(canAsk: boolean, hash: string, title: string, showPan
       setThreadId(id);
       setPinned(page);
       setError(null);
-      setAsking(null);
-      setStreamStatus(null);
-      setStreamReads([]);
-      setStreamText("");
       setView("chat");
       setFocusTick((n) => n + 1);
     } catch (e) {

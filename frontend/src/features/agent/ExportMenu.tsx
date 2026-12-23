@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { scanTurnDisclosure } from "../../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnFile, type TurnFileFormat } from "../../lib/turnExport";
 import type { AgentTurn } from "../../types";
@@ -26,6 +26,14 @@ export function ExportMenu({ turn }: { turn: AgentTurn }) {
   const box = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useId();
+  // Under an answer the menu opens upwards, except where the conversation has no room above: there it opens below, and scrolls into view.
+  useLayoutEffect(() => {
+    const pop = open && box.current?.querySelector<HTMLElement>(".ag-pop");
+    if (!pop) return;
+    const top = box.current!.closest(".ag-conv")?.getBoundingClientRect().top ?? 0;
+    if (pop.getBoundingClientRect().top < top) pop.dataset.below = "";
+    pop.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };

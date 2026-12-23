@@ -200,9 +200,13 @@ function figureCheck(narrative: string | null | undefined, unverified: number[])
 }
 
 /** The steps of a calculation: the data its code read, the run, and the person's decision on the result. */
+/** A person threw the result away. A calculation that hit the turn, cost or call limit is `stopped` too, with the limit as its error. */
+export const isDiscarded = (e: Pick<Exploration, "status" | "error">) => e.status === "stopped" && !!e.error?.startsWith("Discarded by");
+
 export function explorationSteps(e: Exploration): Step[] {
   const calls = [...new Map(e.tool_calls.map((c) => [c.capability_id, c])).values()].map((c): Step => ({ mark: "ok", text: stepText(c.capability_id) }));
-  if (e.status === "stopped") return [...calls, { mark: "ok", text: "Wrote and ran the calculation" }, { mark: "flag", text: "You discarded the result" }];
+  if (isDiscarded(e)) return [...calls, { mark: "ok", text: "Wrote and ran the calculation" }, { mark: "flag", text: "You discarded the result" }];
+  if (e.status === "stopped") return [...calls, { mark: "flag", text: "ARP stopped the calculation", detail: e.error ?? undefined }];
   if (e.status !== "done") return [...calls, { mark: "flag", text: e.status === "timeout" ? "The calculation took too long" : "The calculation failed" }];
   return [...calls, { mark: "ok", text: "Wrote and ran the calculation" },
     e.accepted_at ? { mark: "ok", text: `Accepted by ${e.accepted_by}` } : { mark: "wait", text: "Your review" }];

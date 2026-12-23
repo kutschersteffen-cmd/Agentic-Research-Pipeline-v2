@@ -29,6 +29,7 @@
 .ag-check, .ag-disclosure { color: var(--arp-ink2); font-size: 14px; }
 .ag-check { padding-left: 22px; background: radial-gradient(circle, var(--arp-amberDot) 0 4px, #0000 4.5px) 2px 0.35em / 10px 10px no-repeat; }
 .ag-read { margin: 0 0 12px; }
+.ag-result { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .ag-read .ask-csv-btn { height: 30px; min-height: 30px; margin: 0; border-radius: 6px; background: none; color: var(--arp-ink); font-size: 13px; }
 .ag-read :is(.ask-kpi span, .ask-footnote) { font-size: 13px; }
 
@@ -84,6 +85,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-pop button:hover:not(:disabled) { background: var(--arp-hover); }
 .ag-pop.error-text { width: 240px; padding: 10px; }
 .ag-next .ag-pop { top: auto; right: auto; bottom: calc(100% + 6px); left: 0; }
+.ag-next .ag-pop[data-below] { top: calc(100% + 6px); bottom: auto; }
 
 /* A plan: number, step, state; what the step covers on its second line. */
 .ag-plan { margin: 0 0 14px; padding: 0; border-top: 1px solid var(--arp-line); list-style: none; }
