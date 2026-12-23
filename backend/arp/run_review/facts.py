@@ -18,7 +18,7 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.db.trace_models import ModelCall, RunAttempt, StageEvent
 from arp.extraction.pipeline import load_run_schema
-from arp.job_runtime.review_queue import FINAL_STATES
+from arp.job_runtime.review_queue import FINAL_STATES, live_decisions
 from arp.platform.trace import STAGES
 from arp.review.items import run_items
 from arp.schemas.common import CompanyRef, JobStatus
@@ -132,7 +132,7 @@ def _decision_facts(run_store: RunStore, run_id: str, results: list[dict], names
                     kinds: dict[str, tuple[str, str]], order: list[str]) -> tuple[list[Fact], list[Fact], int]:
     """(field decision facts, reviewer note facts, number of decisions)"""
     where = {results_field_key(r, f): (r["company_id"], f["field_id"]) for r in results for f in r.get("fields", [])}
-    decisions = [d for d in run_store.read_decisions(run_id) if d.get("decision") in DECISIONS and d.get("item_key")]
+    decisions = [d for rows in live_decisions(run_store, run_id).values() for d in rows if d.get("decision") in DECISIONS]
     counts: dict[str, Counter] = {}
     for d in decisions:
         if (hit := where.get(d["item_key"])) is not None:

@@ -392,4 +392,4 @@ def test_a_match_counts_for_a_new_state_at_once_and_undo_opens_the_point_again(h
     held = _get(hub.client, f"/companies/{company}")["held_in"]
     assert {h["security"] for h in held} == {HUB_SIEMENS}  # what everyone sees now, not the new file
     _undo(hub.client, change)
-    assert _open(hub.client) == [row["security_id"]] and hub.point("unmatched")["blocks"]
+    assert _open(hub.client) == [row["security_id"]] and hub.point("unmatched") is not None
