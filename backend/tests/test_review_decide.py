@@ -17,6 +17,7 @@ from arp.db.session import transaction
 from arp.db.trace_models import RunInput
 from arp.job_runtime.history import PriorValue, RunHistory
 from arp.job_runtime.review_queue import effective_decisions, item_state
+from arp.publish.candidates import Skip, run_candidates
 from arp.review.context import build_context
 from arp.review.decide import sampled, second_review_reasons
 from arp.review.items import get_item, list_open_items, open_item_summary
@@ -55,7 +56,7 @@ def env(tmp_path, pg):
         "period_end": "2024-12-31", "field": FIELD, "route_reasons": FIELD["route_reasons"],
     })
     rs.append_result("ext1", {
-        "company_id": "C1", "name": "Acme", "issuer_key": "ISS1", "schema_id": "sch1", "run_id": "ext1",
+        "company_id": "C1", "name": "Acme", "issuer_key": "ISS1", "issuer_scheme": "LEI", "schema_id": "sch1", "run_id": "ext1",
         "fields": [FIELD], "documents": [DOC], "held_documents": [DOC],
     })
     rs.save_manifest(RunManifest(run_id="idn1", run_type="identity"))
@@ -177,6 +178,18 @@ def test_the_dev_sign_in_needs_no_second_reviewer(env):
     assert effective_decisions(env[0], "ext1")[KEY]["edited_value"]["value"] == 1100
     row = rows(env[0])[-1]
     assert (row["second_required"], row["second_reasons"]) == (False, ["correction"])  # the log still says why it was due
+
+
+def test_a_restatement_the_dev_sign_in_approves_is_published(env):
+    env[0].append_restatement("ext1", {"candidate_id": "rst_1", "item_key": KEY, "issuer_key": KEY.split(":")[0], "field_id": "f1",
+                                       "period_end": KEY.rsplit(":", 1)[1], "previous_value": 7, "previous_run_id": "r0", "new_value": 1000,
+                                       "run_id": "ext1", "doc_ids": []})
+    signed_in = DEV.model_copy(update={"approves_own": False})
+    assert decide(signed_in, APPROVE, key="rst_1").json()["state"] == "first_done"
+    assert run_candidates(env[0], "ext1") == ([], [Skip(KEY, "restatement_pending")])
+    assert decide(DEV, APPROVE, key="rst_1").json()["state"] == "final"
+    [c], skips = run_candidates(env[0], "ext1")
+    assert skips == [] and (c.value, c.state, c.restated) == (1000, "approved", True)
 
 
 def test_the_dev_sign_in_closes_what_waited_for_a_second_person(env):

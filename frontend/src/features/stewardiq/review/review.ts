@@ -31,7 +31,7 @@ export const VERBS: Record<ReviewItem["kind"], Verb[]> = {
   triage_item: ["Ratify"],
 };
 
-/** The database itself refuses a triage item ratified by its author, so there the dev sign-in needs a second person too. */
+/** The server refuses a triage item ratified by its author, for two kinds even in the database, so there the dev sign-in needs a second person too. */
 const ownTriage = (item: ReviewItem, me: Me): Me => (item.kind === "triage_item" ? { ...me, approves_own: false } : me);
 
 /** Which buttons the signed-in person may press. Everything needs an approver who is not an author of the item,
