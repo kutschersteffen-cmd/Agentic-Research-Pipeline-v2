@@ -40,6 +40,8 @@ SECTIONS: dict[Kind, tuple[SectionKind, ...]] = {
         SectionKind("principle_6", "Principle 6: Service providers", "How do we oversee our service providers?"),
     ),
 }
+PUBLIC: tuple[Kind, ...] = ("annual", "uk_code")  # anyone can read them, so they name no company without its yes
+CASES_ASKED: dict[Kind, int] = {"icswg": 3}
 TITLES: dict[Kind, str] = {
     "client": "Client report", "uk_code": "UK Stewardship Code", "icswg": "ICSWG questionnaire", "annual": "Annual stewardship report",
 }
@@ -54,11 +56,10 @@ class ReportCase(BaseModel):
     company: str  # as it may be shown
     released: bool
     content: dict
-    named_in_text: bool = False  # it is shown without its name, and a text of the report names it
 
 
 class Frozen(BaseModel):
-    """What an approved report says, whatever happens afterwards."""
+    """What a report says from the moment it is sent for reading: the approver approves what the reader read."""
 
     texts: dict[str, str]
     figures: dict
@@ -94,13 +95,15 @@ def texts_of(report: StoredReport, record: dict[str, str | None]) -> dict[str, s
     return {s.key: report.texts.get(s.key) or (s.follows_record and record.get(s.key)) or "" for s in SECTIONS[report.kind]}
 
 
-def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase]) -> list[OpenPoint]:
+def open_points(report: StoredReport, record: dict[str, str | None], cases: list[ReportCase], names: list[str]) -> list[OpenPoint]:
+    """`names` are the companies its texts name but may not."""
     texts = texts_of(report, record)
     missing = [OpenPoint(section=s.key, question=s.question, proposal=record.get(s.key)) for s in SECTIONS[report.kind] if not texts[s.key]]
-    unreleased = [OpenPoint(section="case_studies", question=f"The case study of {c.company} is not released.") for c in cases if not c.released]
-    named = [
-        OpenPoint(section="case_studies", question="A text names a company whose case study is shown without its name.") for c in cases if c.named_in_text]
-    return missing + unreleased + named
+    asked = CASES_ASKED.get(report.kind, 0)
+    about_cases = [f"{asked} case studies are needed, {len(cases)} picked."] if len(cases) < asked else []
+    about_cases += [f"The case study of {c.company} is not released." for c in cases if not c.released]
+    about_cases += [f"A text names {name}, but its case study is shown without its name." for name in names]
+    return missing + [OpenPoint(section="case_studies", question=q) for q in about_cases]
 
 
 def change(report: StoredReport, version: int, by: str, texts: dict[str, str], **more) -> StoredReport:
@@ -112,25 +115,25 @@ def change(report: StoredReport, version: int, by: str, texts: dict[str, str], *
     return _next(report, texts=written, authors=[*report.authors, *({by} - {*report.authors})], sent_back=None, **more)
 
 
-def send_for_reading(report: StoredReport, version: int, points: list[OpenPoint]) -> StoredReport:
+def send_for_reading(report: StoredReport, version: int, points: list[OpenPoint], frozen: Frozen) -> StoredReport:
     _expect(report, version, "draft")
-    _refuse_open(points)
-    return _next(report, state="in_review", sent_back=None)
+    if points:
+        raise DeskError(409, "1 point is open." if len(points) == 1 else f"{len(points)} points are open.")
+    return _next(report, state="in_review", sent_back=None, frozen=frozen)
 
 
-def approve(report: StoredReport, version: int, points: list[OpenPoint], frozen: Frozen, by: str, role: str, approves_own: bool) -> StoredReport:
+def approve(report: StoredReport, version: int, by: str, role: str, approves_own: bool) -> StoredReport:
     try:
         check_approval(authors=report.authors, approver_id=by, approver_role=role, action="Approving a report", approves_own=approves_own)
     except ApprovalRefused as e:
         raise DeskError(403, str(e)) from None
     _expect(report, version, "in_review")
-    _refuse_open(points)
-    return _next(report, state="approved", frozen=frozen, approved_by=by, approved_at=now_iso())
+    return _next(report, state="approved", approved_by=by, approved_at=now_iso())
 
 
 def send_back(report: StoredReport, reason: str) -> StoredReport:
     _expect(report, report.version, "in_review")
-    return _next(report, state="draft", sent_back=reason)
+    return _next(report, state="draft", sent_back=reason, frozen=None)
 
 
 def copied(report: StoredReport, by: str) -> StoredReport:
@@ -156,8 +159,3 @@ def _expect(report: StoredReport, version: int, state: State) -> None:
         raise DeskError(409, STALE)
     if report.state != state:
         raise DeskError(409, _WRONG_STATE[report.state])
-
-
-def _refuse_open(points: list[OpenPoint]) -> None:
-    if points:
-        raise DeskError(409, "1 point is open." if len(points) == 1 else f"{len(points)} points are open.")

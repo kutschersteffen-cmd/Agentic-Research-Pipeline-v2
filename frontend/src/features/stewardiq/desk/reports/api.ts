@@ -32,5 +32,14 @@ export function useReportChange(id?: string) {
   });
 }
 
+/** Deletes a draft and leaves its page before anything asks for it again. */
+export function useReportDelete({ id }: Report, leave: () => void) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await typedApi.DELETE("/api/engagement/desk/reports/{report_id}", one(id))),
+    onSuccess: () => { leave(); void refreshOthers(cache, keyOf(id)); },
+  });
+}
+
 export const downloadReport = ({ id, title }: Report, format: Format) =>
   downloadFile(`${API_BASE}/api/engagement/desk/reports/${encodeURIComponent(id)}/file?format=${format}`, `${title}.${format}`);

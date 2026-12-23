@@ -58,6 +58,11 @@ def change_report(report_id: str, body: ChangedReport, reports: ReportsDep, user
     return reports.change(report_id, body, user.name)
 
 
+@router.delete(ONE, status_code=204)
+def delete_report(report_id: str, reports: ReportsDep) -> None:
+    reports.delete(report_id)
+
+
 @router.post(f"{ONE}/review")
 def send_report_for_reading(report_id: str, body: SeenReport, reports: ReportsDep) -> DeskReport:
     return reports.send_for_reading(report_id, body.version)

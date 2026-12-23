@@ -22,6 +22,12 @@ from arp.domains.stewardiq.war_room import _rows
 
 FOCUS_SHOWN = 2
 NAMED = "named"
+# what happened: said of a company by name, and counted over the companies that may not be named
+_SAID = {
+    "goal": ("goal not reached", "goal was not reached", "goals were not reached"),
+    "promise": ("a promise is open", "promise is open", "promises are open"),
+    "step": ("our next step is planned", "next step is planned", "next steps are planned"),
+}
 
 
 class Share(BaseModel):
@@ -104,7 +110,7 @@ def _texts(scope: _Scope, numbers: ReportFigures, listed: tuple[int, int], in_po
     summary, focus = _summary(scope, numbers, in_portfolios), _focus(scope)
     return {
         "summary": summary, "focus": focus, "not_succeeded": _not_succeeded(scope), "next": _next(scope),
-        "principle_3": " ".join(t for t in (summary, focus, _list_text(scope.year, *listed), _escalated(numbers.escalated)) if t),
+        "principle_3": " ".join(t for t in (summary, focus if scope.in_year else None, _list_text(scope.year, *listed), _escalated(numbers.escalated)) if t),
     }
 
 
@@ -117,9 +123,9 @@ def _summary(scope: _Scope, numbers: ReportFigures, in_portfolios: bool) -> str:
             f"{goals} had a goal. {_count(numbers.goals_reached, 'goal was', 'goals were')} reached.")
 
 
-def _focus(scope: _Scope) -> str | None:
+def _focus(scope: _Scope) -> str:
     most = Counter(scope.themes[e.theme_id].name for e in scope.in_year).most_common(FOCUS_SHOWN)
-    return f"Most engagements were on {' and '.join(f'{name} ({n})' for name, n in most)}." if most else None
+    return f"Most engagements were on {' and '.join(f'{name} ({n})' for name, n in most)}." if most else "No theme stood out."
 
 
 def _list_text(year: int, listed: int, engaged: int) -> str | None:
@@ -131,27 +137,40 @@ def _escalated(n: int) -> str:
 
 
 def _not_succeeded(scope: _Scope) -> str | None:
-    lines = [_about(scope, e, "goal not reached", scope.reasons.get(e.engagement_id)) for e in scope.in_year if e.result == "not_reached"]
-    return "\n".join(lines) or None
+    return _told(scope, [_Said(e, "goal", scope.reasons.get(e.engagement_id)) for e in scope.in_year if e.result == "not_reached"])
 
 
 def _next(scope: _Scope) -> str | None:
-    lines = []
+    """What is open today; for a past year only of the engagements it reports on."""
+    reported = {e.engagement_id for e in scope.in_year}
+    said = []
     for e in scope.open_now:
-        lines += [_about(scope, e, "a promise is open", p.text, p.due) for p in e.promises if p.status == "open"]
-        if e.next_step:
-            lines.append(_about(scope, e, "our next step is planned", e.next_step.text, e.next_step.due))
+        if scope.year >= today().year or e.engagement_id in reported:
+            said += [_Said(e, "promise", p.text, p.due) for p in e.promises if p.status == "open"]
+            said += [_Said(e, "step", e.next_step.text, e.next_step.due)] if e.next_step else []
+    return _told(scope, said)
+
+
+class _Said(NamedTuple):
+    engagement: FigureEngagement | OpenEngagement
+    what: str  # a key of _SAID
+    text: str | None
+    due: str | None = None
+
+
+def _told(scope: _Scope, said: list[_Said]) -> str | None:
+    """One line on each company that may be named. The others are counted by theme, without words of the record, because
+    those may name them."""
+    lines, counted = [], Counter()
+    for e, what, text, due in said:
+        theme = scope.themes[e.theme_id].name
+        if scope.may_name is not None and e.engagement_id not in scope.may_name:
+            counted[theme, what] += 1
+        else:
+            words, until = f", “{text}”" if text else "", f", due {_day(due)}" if due else ""
+            lines.append(f"{e.company}, {theme}: {_SAID[what][0]}{words}{until}.")
+    lines += [f"{theme}: {_count(n, *_SAID[what][1:])}." for (theme, what), n in sorted(counted.items())]
     return "\n".join(lines) or None
-
-
-def _about(scope: _Scope, e: FigureEngagement | OpenEngagement, what: str, text: str | None, due: str | None = None) -> str:
-    """One line on an engagement. A company that may not be named gets no words of the record, because they may name it."""
-    until = f", due {_day(due)}" if due else ""
-    theme = scope.themes[e.theme_id].name
-    if scope.may_name is not None and e.engagement_id not in scope.may_name:
-        return f"One company, {theme}: {what}{until}."
-    words = f", “{text}”" if text else ""
-    return f"{e.company}, {theme}: {what}{words}{until}."
 
 
 def _count(n: int, one: str, many: str | None = None) -> str:

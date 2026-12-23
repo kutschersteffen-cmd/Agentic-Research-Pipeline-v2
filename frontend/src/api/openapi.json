@@ -47759,11 +47759,6 @@
       "title": "Engagement Id",
       "type": "string"
      },
-     "named_in_text": {
-      "default": false,
-      "title": "Named In Text",
-      "type": "boolean"
-     },
      "released": {
       "title": "Released",
       "type": "boolean"
@@ -82380,6 +82375,39 @@
    }
   },
   "/api/engagement/desk/reports/{report_id}": {
+   "delete": {
+    "operationId": "delete_report_api_engagement_desk_reports__report_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Report",
+    "tags": [
+     "engagement"
+    ]
+   },
    "get": {
     "operationId": "get_report_api_engagement_desk_reports__report_id__get",
     "parameters": [

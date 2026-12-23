@@ -4707,7 +4707,8 @@ export interface paths {
         /** Change Report */
         put: operations["change_report_api_engagement_desk_reports__report_id__put"];
         post?: never;
-        delete?: never;
+        /** Delete Report */
+        delete: operations["delete_report_api_engagement_desk_reports__report_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -30830,11 +30831,6 @@ export interface components {
             };
             /** Engagement Id */
             engagement_id: string;
-            /**
-             * Named In Text
-             * @default false
-             */
-            named_in_text: boolean;
             /** Released */
             released: boolean;
             /** Version */
@@ -47263,6 +47259,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeskReport"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_engagement_desk_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -215,6 +215,15 @@ class CaseStudies:
         inputs = load_inputs(self.dsn, list(found.values()), {i: docs[i]["figure"] for i in found})
         return {i: (docs[i], inputs[i]) for i in found}
 
+    def not_to_be_named(self) -> list[Inputs]:
+        """One engagement of every company of which no case study may give the name."""
+        named = {key for key, doc in self.repo.list_items() if doc.get("naming") == "named"}
+        records = {r.company_id: (r, r.issues) for r in self.engagements.list_all() if r.issues}
+        allowed = {company_id for company_id, (_, issues) in records.items() if any(i.issue_id in named for i in issues)}
+        found = load_inputs(self.dsn, [(r, issues[0]) for r, issues in records.values()], {})
+        allowed_keys = {i.company_key for i in found.values() if i.record.company_id in allowed}
+        return [i for i in found.values() if i.company_key not in allowed_keys]
+
     def get(self, company_id: str, issue_id: str) -> dict:
         target = self._target(company_id, issue_id)
         doc = self._stored(issue_id)

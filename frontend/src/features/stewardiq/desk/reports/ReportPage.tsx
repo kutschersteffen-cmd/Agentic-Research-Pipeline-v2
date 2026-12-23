@@ -8,7 +8,7 @@ import { needsOther } from "../../../../lib/reviewKeys";
 import type { S } from "../../../../types";
 import { Switch } from "../../voting/Switch";
 import { useDeskSettings } from "../standardsApi";
-import { downloadReport, send, useReportChange } from "./api";
+import { downloadReport, send, useReportChange, useReportDelete } from "./api";
 import { CasePicks } from "./CasePicks";
 import { figureRows, pointsOpen, reportPath, REPORTS, type Format, type Report } from "./reports";
 
@@ -25,7 +25,7 @@ function Section({ report, section, change, mayChange }: SectionProps) {
     <section>
       <div className="dk-head"><h3>{section.title}</h3>{mayChange && !writing && <button type="button" className="link-button" aria-label={`Edit ${section.title}`} onClick={() => setDraft(section.text)}>Edit</button>}</div>
       {point && <p className="dk-amber">{point.question}</p>}
-      {writing && point?.proposal && <div className="dk-proposal"><small>From the record</small><p>{point.proposal}</p><button type="button" className="wg-button" disabled={change.isPending} onClick={() => store(point.proposal!)}>Use the record</button></div>}
+      {writing && point?.proposal && <div className="dk-proposal"><small>From the record as it is today</small><p>{point.proposal}</p><button type="button" className="wg-button" disabled={change.isPending} onClick={() => store(point.proposal!)}>Use the record</button></div>}
       {writing ? (
         <form onSubmit={(e) => { e.preventDefault(); store(draft ?? ""); }}>
           <textarea rows={4} required={!!point} aria-label={section.title} value={draft ?? ""} onChange={(e) => setDraft(e.target.value)} />
@@ -35,7 +35,7 @@ function Section({ report, section, change, mayChange }: SectionProps) {
           </span>
         </form>
       ) : <p className="dk-text">{section.text}</p>}
-      {section.from_record && !writing && report.state === "draft" && <small>From the record, kept up to date until the report is approved.</small>}
+      {section.from_record && !writing && report.state === "draft" && <small>From the record, kept up to date until the report is sent for reading.</small>}
     </section>
   );
 }
@@ -60,7 +60,7 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
   const mayApprove = me?.role === "approver" && !(second && needsOther(me, report.authors));
   if (sendingBack) return <SendBack report={report} change={change} onDone={() => setSendingBack(false)} />;
   const line = report.state === "approved" ? `Approved by ${report.approved_by} on ${dayMonth(report.approved_at!)}` : report.state === "in_review" ? "Being read" : open ? pointsOpen(open) : "No open points";
-  const note = report.state === "approved" ? "Figures and case studies stay as they were on that day."
+  const note = report.state === "approved" ? "Texts, figures and case studies stay as they were read."
     : report.state === "in_review" ? (mayApprove ? null : second ? "An approver who did not write it approves it." : "An approver approves it.") : report.sent_back && `Sent back: ${report.sent_back}`;
   const run = (call: () => Promise<Report>) => change.mutate(call);
   return (
@@ -95,6 +95,21 @@ function Due({ report, change }: { report: Report; change: Change }) {
   return <label className="dk-due">Due <input type="date" value={report.due ?? ""} disabled={change.isPending} onChange={(e) => change.mutate(() => send.change(report, { due: e.target.value || null }))} /></label>;
 }
 
+/** A draft made by mistake; asked once more before it goes. */
+function Delete({ report }: { report: Report }) {
+  const [asking, setAsking] = useState(false);
+  const navigate = useNavigate();
+  const remove = useReportDelete(report, () => void navigate(`${REPORTS.slice(1)}?year=${report.year}`));
+  if (!asking) return <p className="dk-delete"><button type="button" className="link-button" onClick={() => setAsking(true)}>Delete this draft</button></p>;
+  return (
+    <div className="dk-delete">
+      <p>Delete this draft and the texts written in it?</p>
+      <span className="wg-actions"><button type="button" className="wg-button" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete</button><button type="button" className="wg-button" onClick={() => setAsking(false)}>Cancel</button></span>
+      {remove.isError && <p className="error-text" role="alert">{detailOf(remove.error)}</p>}
+    </div>
+  );
+}
+
 /** One report from draft to approved: what comes next on top, then the report as it will read. */
 export function ReportPage({ report }: { report: Report }) {
   const change = useReportChange(report.id);
@@ -116,6 +131,7 @@ export function ReportPage({ report }: { report: Report }) {
         <dl className="dk-saved">{figureRows(report.figures).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       </section>
       <CasePicks report={report} change={change} mayChange={drafting} />
+      {drafting && <Delete report={report} />}
     </div>
   );
 }

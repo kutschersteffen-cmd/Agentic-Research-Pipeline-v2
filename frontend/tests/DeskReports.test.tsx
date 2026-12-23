@@ -11,13 +11,15 @@ import { figureRows, stateText, type Report } from "../src/features/stewardiq/de
 const YEAR = new Date().getUTCFullYear();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const FIGURES = { entities: 1, engagements: 2, by_pillar: { E: 2, S: 0, G: 0, none: 0 }, with_goal_and_contacts: { n: 0, of: 0, pct: null }, steps: { "Goal set": 2, Delivered: 0 }, escalated: 0, goals_reached: 0 };
-const CASE = { engagement_id: "e1", company_id: "isin_A", version: 3, company: "Steel company", released: false, content: {}, named_in_text: false };
+const CASE = { engagement_id: "e1", company_id: "isin_A", version: 3, company: "Steel company", released: false, content: {} };
 const DRAFT = {
   id: "r1", version: 4, kind: "annual", year: YEAR, title: `Annual stewardship report ${YEAR}`, audience: "Public", due: null, state: "draft", authors: ["ana"], sent_back: null, approved_by: null, approved_at: null,
   open_points: [{ section: "next", question: "Which steps and promises are open?", proposal: "One company, AI: a promise is open." }], figures: FIGURES, case_studies: [],
   sections: [{ key: "summary", title: "What we did", text: "We held 2 engagements.", from_record: true }, { key: "next", title: "What comes next", text: "", from_record: false }],
 } as unknown as Report;
 const LINE = { id: "r1", kind: "annual", year: YEAR, title: DRAFT.title, audience: "Public", due: null, state: "draft", open_points: 2, authors: ["ana"] };
+
+const TALKS = Array.from({ length: 12 }, (_, n) => ({ engagement_id: `t${n}`, company: `Company ${n}`, theme: "Nature", theme_id: "nature", goal: `Goal ${n}`, purpose: "change", step: "Contacted", result: null }));
 
 let report: Report;
 let sent: { path: string; body: Record<string, unknown> }[];
@@ -31,6 +33,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
+    if (request.method === "DELETE") { sent.push({ path: pathname, body: {} }); return new Response(null, { status: 204 }); }
     if (request.method !== "GET") {
       sent.push({ path: pathname, body: await request.json().catch(() => ({})) });
       if (pathname.endsWith("/approve")) report = { ...report, state: "approved", approved_by: "ben", approved_at: "2026-12-23T10:00:00Z" };
@@ -39,7 +42,7 @@ beforeEach(() => {
     if (pathname.endsWith("/desk/reports")) return json([LINE]);
     if (pathname.endsWith("/desk/reports/r1")) return json(report);
     if (pathname.endsWith("/desk/settings")) return json({ version: 1, no_reply_days: 60, second_reader_reports: second });
-    if (pathname.endsWith("/desk/engagements")) return json({ engagements: [] });
+    if (pathname.endsWith("/desk/engagements")) return json({ engagements: new URL(request.url).searchParams.get("state") === "open" ? TALKS : [] });
     if (pathname === "/api/portfolio/portfolios") return json([{ portfolio_id: "p1", name: "Fund One" }]);
     return json({}, 404);
   });
@@ -100,6 +103,22 @@ describe("one report", () => {
     open("/r1");
     expect(await screen.findByText("The case study of Steel company is not released.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Steel company" }).getAttribute("href")).toBe("#/stewardiq/reports/case-studies/isin_A/e1");
+  });
+  it("finds an engagement by search and adds its case study", async () => {
+    open("/r1");
+    fireEvent.click(await button("Add a case study"));
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Search engagements" }), { target: { value: "goal 7" } });
+    expect(screen.queryByText("Company 3")).toBeNull();
+    fireEvent.click(await button("Add the case study of Company 7, Nature"));
+    await waitFor(() => expect(last()?.body).toEqual({ version: 4, sections: [], case_studies: [{ engagement_id: "t7" }] }));
+  });
+  it("deletes a draft only after asking", async () => {
+    open("/r1");
+    fireEvent.click(await button("Delete this draft"));
+    expect(sent).toEqual([]);
+    fireEvent.click(await button("Delete"));
+    expect(await screen.findAllByText("Not started")).toHaveLength(2);
+    expect(last().path).toBe("/api/engagement/desk/reports/r1");
   });
   it("is approved by an approver who did not write it", async () => {
     report = { ...DRAFT, state: "in_review", open_points: [] };

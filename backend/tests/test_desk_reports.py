@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import io
+from types import SimpleNamespace
 
+import pytest
 from docx import Document
 from openpyxl import load_workbook
 
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.domains.stewardiq.case_studies.content import mention
 from arp.domains.stewardiq.case_studies.document import new_doc
 from arp.domains.stewardiq.case_studies.store import NAMESPACE as CASE_STUDIES
 from tests.test_desk_engagements import TODAY, call, one  # noqa: F401
@@ -66,7 +69,7 @@ def test_a_report_needs_every_section_before_it_is_read(db, api, one, x):  # noq
     _contact(api, x, one.id, promise={"text": "Publish the plan"})
     report = _new(api, "annual")
     assert [p["section"] for p in report["open_points"]] == ["not_succeeded", "next"]
-    assert report["open_points"][1]["proposal"] == "One company, Transition: a promise is open."
+    assert report["open_points"][1]["proposal"] == "Transition: 1 promise is open."
     assert _step(api, report, "review", 409) == {"detail": "2 points are open."}
     one_open = _write(api, report, sections=[{"key": "next", "text": "More."}])
     assert _step(api, one_open, "review", 409) == {"detail": "1 point is open."}
@@ -108,8 +111,49 @@ def test_an_approved_report_keeps_its_figures(db, api, one, x):  # noqa: F811  #
 
 
 @needs_pg
+def test_the_approver_approves_what_the_reader_read(db, api, one, x):  # noqa: F811
+    _name(db, one.id, "anonymous", released="anonymous")
+    report = _step(api, _write(api, _filled(api, _new(api)), case_studies=[{"engagement_id": one.id}]), "review")
+    _contact(api, x, one.id)
+    assert api("GET", f"/reports/{report['id']}")["figures"]["engagements"] == 0
+    _name(db, one.id, "anonymous")  # the release is taken back
+    assert "Send it back" in _step(api, report, "approve", 409, user=APPROVER)["detail"]
+    back = api("POST", f"/reports/{report['id']}/send-back", json={"reason": "Changed"})
+    assert (back["figures"]["engagements"], len(back["open_points"])) == (1, 1)
+    _name(db, one.id, "anonymous", released="anonymous")
+    approved = _step(api, _step(api, back, "review"), "approve", user=APPROVER)
+    assert (approved["state"], approved["figures"]["engagements"]) == ("approved", 1)
+
+
+@needs_pg
+def test_a_year_without_engagements(db, api, one, x):  # noqa: F811
+    _contact(api, x, one.id, promise={"text": "Publish the plan"})
+    report = api("POST", "/reports", 201, json={"kind": "annual", "year": Y0 - 2})
+    assert [(p["section"], p["proposal"]) for p in report["open_points"]] == [("not_succeeded", None), ("next", None)]
+    assert api("GET", "/reports")[0]["open_points"] == 2
+
+
+@needs_pg
+def test_only_a_draft_can_be_deleted(db, api, client):  # noqa: F811
+    draft, kept = _new(api), _approved(api, _new(api))
+    api("DELETE", f"/reports/{draft['id']}", 403, user=VIEWER)
+    assert client.delete(f"/api/engagement/desk/reports/{draft['id']}", headers=ANALYST).status_code == 204
+    api("DELETE", f"/reports/{draft['id']}", 404)
+    api("DELETE", f"/reports/{kept['id']}", 409)
+    assert [r["id"] for r in api("GET", "/reports")] == [kept["id"]]
+
+
+@pytest.mark.parametrize(("text", "found"), [
+    ("Our target for 2030", None), ("We met Target twice", "Target"), ("the general motors plan", "general motors")])
+def test_a_name_that_is_also_a_word(text, found):
+    company = SimpleNamespace(names=("Target Corp", "General Motors"), identifiers=())
+    assert mention(text, company) == found
+
+
+@needs_pg
 def test_who_may_approve(db, api):  # noqa: F811
-    by_approver = api("POST", "/reports", 201, user=APPROVER, json={"kind": "icswg", "year": Y0})
+    new = api("POST", "/reports", 201, user=APPROVER, json={"kind": "uk_code", "year": Y0})
+    by_approver = _filled(api, new)
     reading = _step(api, by_approver, "review")
     _step(api, reading, "approve", 403)  # not an approver
     _step(api, reading, "approve", 403, user=APPROVER)  # the author
@@ -143,11 +187,12 @@ def test_a_case_study_must_be_released_in_the_slot_it_is_shown_in(db, api, one):
     _write(api, report, 422, case_studies=[{"engagement_id": "nope"}])
     _name(db, one.id, "anonymous", released="named")
     picked = _write(api, report, case_studies=[{"engagement_id": one.id}])
-    assert [p["question"] for p in picked["open_points"]] == [f"The case study of {picked['case_studies'][0]['company']} is not released."]
+    assert [p["question"] for p in picked["open_points"]] == [
+        "3 case studies are needed, 1 picked.", f"The case study of {picked['case_studies'][0]['company']} is not released."]
     assert "Company X" not in str(picked["open_points"])
     _name(db, one.id, "named", released="named")
     ready = api("GET", f"/reports/{report['id']}")
-    assert (ready["open_points"], ready["case_studies"][0]["company"]) == ([], "Company X")
+    assert (len(ready["open_points"]), ready["case_studies"][0]["company"]) == (1, "Company X")
 
 
 def _words(data: bytes) -> str:
@@ -167,10 +212,16 @@ def test_the_public_report_names_no_company_without_its_yes(db, api, client, one
     _contact(api, x, one.id, promise={"text": "Company X publishes the plan"})
     _name(db, one.id, "anonymous", released="anonymous")
     report = _filled(api, _new(api, "annual"))
-    named = _write(api, report, case_studies=[{"engagement_id": one.id}], sections=[{"key": "next", "text": "We meet Company X again."}])
-    assert [p["question"] for p in named["open_points"]] == ["A text names a company whose case study is shown without its name."]
+    named = _write(api, report, sections=[{"key": "next", "text": "We meet Company X again."}])
+    point = {"section": "case_studies", "question": "A text names Company X, but its case study is shown without its name.", "proposal": None}
+    assert named["open_points"] == [point]  # its case study is not even in the report
     assert api("GET", "/reports")[0]["open_points"] == 1
-    clean = _write(api, named, sections=[{"key": "next", "text": "We meet again on 3 May."}])
+    _name(db, one.id, "named", released="anonymous")
+    assert api("GET", f"/reports/{report['id']}")["open_points"] == []
+    _name(db, one.id, "anonymous", released="anonymous")
+    picked = _write(api, named, case_studies=[{"engagement_id": one.id}])
+    assert picked["open_points"] == [point]
+    clean = _write(api, picked, sections=[{"key": "next", "text": "We meet again on 3 May."}])
     text = _words(_file(client, clean, "docx"))
     assert "Company X" not in text and "Draft" in text and "We meet again on 3 May." in text and "Case study: A company" in text
 

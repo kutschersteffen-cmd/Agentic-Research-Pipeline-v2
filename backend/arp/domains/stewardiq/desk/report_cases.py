@@ -5,11 +5,11 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from arp.domains.stewardiq.case_studies.content import Inputs, build, mentions
+from arp.domains.stewardiq.case_studies.content import Inputs, build, mention
 from arp.domains.stewardiq.case_studies.document import slot_of
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.case_studies.versions import NONE
-from arp.domains.stewardiq.desk.report_document import ReportCase, StoredReport
+from arp.domains.stewardiq.desk.report_document import PUBLIC, ReportCase, StoredReport
 
 
 class Source(NamedTuple):
@@ -29,18 +29,31 @@ def case_sources(dsn: str, engagement_ids: set[str]) -> dict[str, Source]:
 
 
 def cases_of(report: StoredReport, sources: dict[str, Source]) -> list[ReportCase]:
-    """In the order they were picked. The annual report is public, so its texts may not name a company shown without its name."""
-    public = "\n".join(report.texts.values()) if report.kind == "annual" else ""
-    return [_case(i, sources[i], public) for i in report.case_studies if i in sources]
+    """In the order they were picked."""
+    return [_case(i, sources[i]) for i in report.case_studies if i in sources]
 
 
-def _case(engagement_id: str, source: Source, public_text: str) -> ReportCase:
+def needs_names_check(report: StoredReport) -> bool:
+    return report.kind in PUBLIC and bool(report.texts)
+
+
+def names_told(report: StoredReport, sources: dict[str, Source], not_to_be_named: list[Inputs]) -> list[str]:
+    """The companies a text of a public report names although they are shown without their name: those that may be named
+    nowhere, and those whose case study stands in this report without the name."""
+    if not needs_names_check(report):
+        return []
+    text = "\n".join(report.texts.values())
+    picked = [s.inputs for i, s in sources.items() if i in report.case_studies and s.doc.get("naming") != "named"]
+    return sorted({name for inputs in [*not_to_be_named, *picked] if (name := mention(text, inputs))})
+
+
+def _case(engagement_id: str, source: Source) -> ReportCase:
     slot = slot_of(anonymous=source.doc.get("naming") != "named")
     released = source.doc["released"][slot]
     content = released["content"] if released else build(source.inputs, source.doc, slot == "anonymous").content
     return ReportCase(
         engagement_id=engagement_id, company_id=source.inputs.record.company_id, version=_number(source.versions, slot, content), company=content["header"]["company"],
-        released=bool(released), content=content, named_in_text=slot == "anonymous" and mentions(public_text, source.inputs))
+        released=bool(released), content=content)
 
 
 def _number(versions: list[dict], slot: str, content: dict) -> int:
