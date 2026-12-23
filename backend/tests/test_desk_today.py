@@ -224,7 +224,14 @@ def test_a_refused_meeting_stores_nothing(db, api, desk, x):  # noqa: F811
     api("POST", "/meetings", 422, json=_meeting(x, add_to_list={"themes": ["transition"], "reason": "R"}))
     api("POST", "/meetings", 422, json=_meeting(x, date=(TODAY + timedelta(days=1)).isoformat()))
     api("POST", "/meetings", 422, json=_meeting(x, themes=["ai", "nature", "individual"], add_to_list={"themes": ["individual"], "reason": "R"}))
+    api("POST", "/meetings", 422, json=_meeting(x, date=f"{Y0 - 1}-05-01", add_to_list={"themes": ["nature"], "reason": "R"}))  # last year's meeting
     assert _contacts(api, x) == [] and api("GET", "/engagements")["engagements"] == []
+
+
+@needs_pg
+def test_a_meeting_never_starts_a_list(db, api, x):  # noqa: F811
+    api("POST", "/meetings", 409, json=_meeting(x, add_to_list={"themes": ["nature"], "reason": "R"}))
+    assert _contacts(api, x) == []
 
 
 @needs_pg

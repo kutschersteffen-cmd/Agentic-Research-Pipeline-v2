@@ -55,6 +55,8 @@ class MeetingIn(BaseModel):
             raise ValueError("A question has a theme that is not among the themes of the meeting.")
         if self.add_to_list and not set(self.add_to_list.themes) <= set(self.themes):
             raise ValueError("Only a theme of the meeting can be added to the list.")
+        if self.add_to_list and self.date.year != this_year():
+            raise ValueError("Only a meeting of this year can add a theme to this year's list.")
         if self.date > today():
             raise ValueError("The date of a contact cannot be in the future.")
         return self
@@ -88,10 +90,13 @@ def _pdf_text(data: bytes) -> str:
 def _docx_text(data: bytes) -> str:
     from docx import Document
 
+    from arp.core.zip_guard import check_zip
+
     def words(paragraph) -> str:
         numbered = paragraph._p.pPr is not None and paragraph._p.pPr.numPr is not None
         return ("- " if numbered and paragraph.text.strip() else "") + paragraph.text  # Word keeps the number apart from the text
 
+    check_zip(data)
     document = Document(io.BytesIO(data))
     cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
     return "\n".join([*(words(p) for p in document.paragraphs), *cells])

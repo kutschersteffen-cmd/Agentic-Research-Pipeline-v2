@@ -189,10 +189,13 @@ class EngagementLists:
 
 
     def add_themes(self, year: int, company_uuid: str, themes: list[str], change: Change) -> None:
-        """The company stands on the list for these themes too, whatever else changed; a company not on it is put there."""
+        """The company stands on the list for these themes too, whatever else changed; a company not on it is put there.
+        It never starts a list."""
 
         def updated(doc: dict | None) -> dict:
-            lst = EngagementList.model_validate(doc or {})
+            if doc is None:
+                raise DeskError(409, f"There is no engagement list {year} yet.")
+            lst = EngagementList.model_validate(doc)
             entry = lst.entry(company_uuid)
             if entry is None:
                 add(lst, Entry(company_uuid=company_uuid, themes=themes, why=change.reason), change)

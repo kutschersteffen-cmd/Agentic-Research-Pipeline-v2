@@ -15,12 +15,14 @@ import { useToday, type Scope } from "./todayApi";
 
 type Line = S["Line"];
 
-type Column = { name: string; cell: (line: Line) => ReactNode; className?: string };
-const COMPANY: Column = { name: "Company", cell: (l) => <a href={engagementPath(l.engagement_id)}>{l.company}</a>, className: "dk-company" };
+type Column<T> = { name: string; cell: (line: T) => ReactNode; className?: string };
+const COMPANY: Column<Line> = { name: "Company", cell: (l) => <a href={engagementPath(l.engagement_id)}>{l.company}</a>, className: "dk-company" };
 const due = (l: Line) => <span className={isLate(l.due) ? "dk-amber" : undefined}>{l.due ? dayMonth(l.due) : "—"}</span>;
 
+type PartProps<T> = { title: string; find: string; rows: T[]; columns: Column<T>[]; none: ReactNode };
+
 /** One part of the page; longer than ten rows it scrolls and gets a search. */
-function Part({ title, find, rows, columns, none }: { title: string; find: string; rows: Line[]; columns: Column[]; none: ReactNode }) {
+function Part<T extends Line>({ title, find, rows, columns, none }: PartProps<T>) {
   const { shown, search } = useListSearch(rows, (l) => `${l.company} ${l.text}`, `Search ${find}`);
   return (
     <section>
@@ -82,14 +84,13 @@ function SetUp({ done }: { done: S["Setup"] }) {
 }
 
 function Loaded({ today }: { today: S["Today"] }) {
-  const waiting = today.waiting as Line[];
   return (
     <div className="dk-engagement">
       {today.setup && <SetUp done={today.setup} />}
-      {!(today.setup && waiting.length === 0) && (
-        <Part title="Needs you" find="what is waiting" rows={waiting} none={<p>Nothing is waiting for you.</p>} columns={[
+      {!(today.setup && today.waiting.length === 0) && (
+        <Part title="Needs you" find="what is waiting" rows={today.waiting} none={<p>Nothing is waiting for you.</p>} columns={[
           COMPANY, { name: "What is waiting", cell: (l) => l.text }, { name: "Due", cell: due, className: "dk-day" },
-          { name: "", cell: (l) => <Act line={l as S["WaitingLine"]} />, className: "dk-act" }]} />
+          { name: "", cell: (l) => <Act line={l} />, className: "dk-act" }]} />
       )}
       <NextOnTheList companies={today.next} />
       {today.planned.length > 0 && <Part title="Planned meetings" find="meetings" rows={today.planned} none={null} columns={[COMPANY, { name: "What", cell: (l) => l.text }, { name: "When", cell: due, className: "dk-day" }]} />}
@@ -103,7 +104,7 @@ export function TodayPage() {
   const me = useMe();
   const [picked, setScope] = useState<Scope | null>(null);
   const scope = picked ?? (me && !me.approves_own ? "mine" : "team"); // without a sign-in nobody leads anything
-  const today = useToday(scope);
+  const today = useToday(scope, !!me);
   return (
     <Frame title="Today">
       <div className="pf-filters dk-bar">

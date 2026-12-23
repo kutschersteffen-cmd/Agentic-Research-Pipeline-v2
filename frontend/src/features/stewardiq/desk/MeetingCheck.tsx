@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
-import { contactPath } from "../../data_hub/companies/stewardshipPage";
+import { toggledList } from "../../../lib/toggledList";
+import { contactPath, dated } from "../../data_hub/companies/stewardshipPage";
 import { useEngagementList } from "./api";
-import { countsText, logPath } from "./contacts";
+import { countsText, logPath, withDay } from "./contacts";
 import { Field } from "./DeskForm";
 import { THEME_IDS, yearOf, type ThemeId } from "./engagementList";
 import type { Company } from "./LogContactPage";
@@ -57,7 +58,6 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
   // `Individual` needs its own text on the list, so it is added there.
   const missing = list?.version && date.startsWith(`${year}-`) ? themes.filter((id) => id !== "individual" && !listed.includes(id)) : [];
   const toAdd = missing.filter((id) => adding.includes(id));
-  const toggle = (ids: ThemeId[], id: ThemeId) => (ids.includes(id) ? ids.filter((t) => t !== id) : [...ids, id]);
   const answered = rows.filter((r) => r.answer.trim()).length;
   const save = useStore(saveMeeting);
   if (save.data) {
@@ -67,7 +67,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
           ...save.data.map((c): [string, React.ReactNode] => [names[c.theme_id], <a href={contactPath(company.id, c.contact_id)}>Shareholder meeting of {company.name}, {dayMonth(date)}</a>]),
           ...(rows.length ? [["Questions", `${answered} of ${rows.length} answered`] as [string, string]] : []),
           ...(toAdd.length ? [["Added to the list", toAdd.map((id) => names[id]).join(", ")] as [string, string]] : []),
-          ...(form.nextStep.trim() ? [["Next step", form.nextStepDue ? `${form.nextStep}, ${dayMonth(form.nextStepDue)}` : form.nextStep] as [string, string]] : []),
+          ...(form.nextStep.trim() ? [["Next step", withDay(form.nextStep, form.nextStepDue)] as [string, string]] : []),
           ["Engagement list", countsText("shareholder_meeting", answered > 0, date)],
         ]}
         links={[["Open the meeting", contactPath(company.id, save.data[0].contact_id)], ["Log another contact", logPath()], ["Back to Today", "#/stewardiq"]]} />
@@ -76,7 +76,7 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
   const submit = () => save.mutate({
     company_uuid: company.id, date, title: "Shareholder meeting", summary: form.summary, statement: statement || null, themes,
     questions: rows.map((r) => ({ question: r.question, theme_id: r.theme as ThemeId, answer: r.answer || null })),
-    add_to_list: toAdd.length ? { themes: toAdd, reason: form.reason } : null, next_step: form.nextStep.trim() ? { text: form.nextStep, due: form.nextStepDue || null } : null,
+    add_to_list: toAdd.length ? { themes: toAdd, reason: form.reason } : null, next_step: dated(form.nextStep, form.nextStepDue),
   }, { onSuccess: onStored });
   const passage = (id: ThemeId) => read.themes?.find((t) => t.theme_id === id)?.passage;
   return (
@@ -87,12 +87,12 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
       <fieldset className="dk-themes">
         <legend>Themes addressed</legend>
         {THEME_IDS.map((id) => (
-          <div key={id}><label><input type="checkbox" checked={themes.includes(id)} disabled={asked.has(id)} onChange={() => setOthers(toggle(others, id))} />{names[id]}</label>{themes.includes(id) && passage(id) && <small>“{passage(id)}”</small>}</div>
+          <div key={id}><label><input type="checkbox" checked={themes.includes(id)} disabled={asked.has(id)} onChange={() => setOthers(toggledList(others, id))} />{names[id]}</label>{themes.includes(id) && passage(id) && <small>“{passage(id)}”</small>}</div>
         ))}
       </fieldset>
       {missing.length > 0 && (
         <div className="dk-row"><span>Engagement list {year}</span><div className="dk-choice">
-          {missing.map((id) => <label key={id}><input type="checkbox" checked={adding.includes(id)} onChange={() => setAdding(toggle(adding, id))} />Add {names[id]} for {company.name}</label>)}
+          {missing.map((id) => <label key={id}><input type="checkbox" checked={adding.includes(id)} onChange={() => setAdding(toggledList(adding, id))} />Add {names[id]} for {company.name}</label>)}
         </div></div>
       )}
       {toAdd.length > 0 && <Field label="Reason"><textarea rows={2} required {...bind("reason")} /></Field>}

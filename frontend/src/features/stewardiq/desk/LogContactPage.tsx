@@ -32,7 +32,7 @@ function Log({ start, engagementId, kind, stored, onStored }: Props) {
           <Field label="Date"><input type="date" required max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         </>
       )}
-      {group === "shareholder" ? <MeetingForm key={company?.id} {...shared} /> : <ContactNotes key={`${company?.id} ${group}`} {...shared} group={group} engagementId={engagementId} reminder={kind === "letter"} />}
+      {group === "shareholder" ? <MeetingForm key={company?.id} {...shared} /> : <ContactNotes key={`${company?.id} ${group}`} {...shared} group={group} engagementId={engagementId} startKind={kind} stored={stored} />}
     </div>
   );
 }

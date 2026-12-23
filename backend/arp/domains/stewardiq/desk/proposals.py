@@ -73,8 +73,11 @@ proposal its `passage`: the words of the text it rests on, copied word for word.
 async def read_notes(llm: LLMClient, notes: str, on: date) -> NotesRead:
     prompt = f"The contact was on {on.isoformat()}.\n\n<notes>\n{notes}\n</notes>"
     read, _ = await llm.complete_structured(system=_NOTES_SYSTEM, prompt=prompt, output_model=NotesRead)
-    found = {f.name: f for f in reversed(read.fields) if f.value.strip() and _in(f.passage, notes) and _is_a_date_if_due(f)}
-    return NotesRead(fields=[f for name, f in reversed(found.items()) if DATE_OF.get(name, name) in found])
+    found: dict[str, ProposedField] = {}
+    for f in read.fields:
+        if f.value.strip() and _in(f.passage, notes) and _is_a_date_if_due(f):
+            found.setdefault(f.name, f)
+    return NotesRead(fields=[f for name, f in found.items() if DATE_OF.get(name, name) in found])  # no date without its text
 
 
 async def read_meeting(llm: LLMClient, questions: list[str], statement: str, answers: str) -> MeetingRead:

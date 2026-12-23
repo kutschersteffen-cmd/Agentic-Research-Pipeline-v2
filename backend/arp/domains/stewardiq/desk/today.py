@@ -3,7 +3,7 @@ from the open engagements and this year's list."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 from typing import Literal
 
@@ -65,8 +65,8 @@ class Today(BaseModel):
     setup: Setup | None  # only while there is no list for any year
 
 
-def today_page(dsn: str, lead: str | None, held: HeldOn | None) -> Today:
-    """`lead` keeps the engagements this person leads; None is the whole team."""
+def today_page(dsn: str, lead: str | None, held: Callable[[], HeldOn | None]) -> Today:
+    """`lead` keeps the engagements this person leads; None is the whole team. `held` reads all holdings, so it is asked only when needed."""
     on = today()
     with transaction(dsn) as session:
         engagements = [e for e in open_engagements(session) if lead is None or (e.lead or "").lower() == lead.lower()]
@@ -75,7 +75,7 @@ def today_page(dsn: str, lead: str | None, held: HeldOn | None) -> Today:
     return Today(
         waiting=waiting, planned=_by_due(line for e in engagements for line in _planned(e, on)),
         promises=_by_due(_line(e, p.text, p.due) for e in engagements for p in e.promises if p.status == "open"),
-        next=[] if waiting else _next(dsn, lists, held), setup=None if lists.all() else _setup(dsn, held))
+        next=[] if waiting else _next(dsn, lists, held()), setup=None if lists.all() else _setup(dsn, held()))
 
 
 def _by_due(lines: Iterator[Line]) -> list:

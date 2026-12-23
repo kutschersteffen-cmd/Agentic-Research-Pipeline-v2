@@ -6,10 +6,10 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "../../data_hub/companies/api";
 import { useStewardshipPage } from "../../data_hub/companies/companyQueries";
-import { byNewestContact, contactPath, KIND_WORDS, type Engagement } from "../../data_hub/companies/stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, type Engagement } from "../../data_hub/companies/stewardshipPage";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
-import { countsText, KINDS_OF, logPath, stepAfter, type Group, type Kind } from "./contacts";
+import { countsText, KINDS_OF, logPath, stepAfter, withDay, type Group, type Kind } from "./contacts";
 import { Field } from "./DeskForm";
 import { useStart } from "./engagementApi";
 import { THEME_IDS, yearOf, type ThemeId } from "./engagementList";
@@ -23,8 +23,6 @@ import { useFields } from "./useFields";
 type Proposed = S["ProposedField"][];
 type Shared = { company: Company; date: string; kind: Kind; notes: string; engagementId?: string; onStored: () => void };
 const FIRST_STEP = "Goal set";
-const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
-const withDay = (text: string, due: string) => (due ? `${text}, ${dayMonth(due)}` : text);
 
 function Fields({ company, date, kind, notes, engagementId, open, proposed, onStored }: Shared & { open: Engagement[]; proposed: Proposed }) {
   const of = (name: Proposed[number]["name"]) => proposed.find((f) => f.name === name);
@@ -110,14 +108,14 @@ function KnownCompany({ proposed, ...shared }: Shared & { proposed: Proposed }) 
   return open ? <Fields {...shared} open={open} proposed={proposed} /> : <p className="muted loading" role="status">Loading…</p>;
 }
 
-type Props = { company: Company | null; date: string; group: Exclude<Group, "shareholder">; engagementId?: string; reminder: boolean; onStored: () => void };
+type Props = { company: Company | null; date: string; group: Exclude<Group, "shareholder">; engagementId?: string; startKind: string | null; stored: boolean; onStored: () => void };
 
 /** A call, a meeting, a letter or an e-mail: the notes, then the fields a model proposed from them or a person fills in. */
-export function ContactNotes({ company, date, group, engagementId, reminder, onStored }: Props) {
-  const [kind, setKind] = useState<Kind>(group === "talk" ? "call" : reminder ? "letter" : "email");
+export function ContactNotes({ company, date, group, engagementId, startKind, stored, onStored }: Props) {
+  const kinds = Object.keys(KINDS_OF[group]) as Kind[];
+  const [kind, setKind] = useState<Kind>(kinds.find((k) => k === startKind) ?? kinds[0]);
   const [notes, setNotes] = useState("");
   const [proposed, setProposed] = useState<Proposed | null>(null);
-  const [stored, setStored] = useState(false);
   const ready = useModelReady();
   const read = useMutation({ mutationFn: () => readNotes({ company_uuid: company!.id, notes, date }), onSuccess: setProposed });
   return (
@@ -125,7 +123,7 @@ export function ContactNotes({ company, date, group, engagementId, reminder, onS
       {!stored && <Choice label={group === "talk" ? "Meeting or call" : "E-mail or letter"} options={KINDS_OF[group]} value={kind} onChange={setKind} />}
       {!stored && <Field label="Notes"><textarea className="dk-notes" placeholder="Paste your notes or the text" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>}
       {read.isError && <p className="error-text" role="alert">{detailOf(read.error)}</p>}
-      {proposed && company ? <KnownCompany company={company} date={date} kind={kind} notes={notes} engagementId={engagementId} proposed={proposed} onStored={() => { setStored(true); onStored(); }} />
+      {proposed && company ? <KnownCompany company={company} date={date} kind={kind} notes={notes} engagementId={engagementId} proposed={proposed} onStored={onStored} />
         : company ? <ReadOrFill read="Read notes" ready={ready} missing={!notes.trim()} pending={read.isPending} onRead={() => read.mutate()} onFill={() => setProposed([])} />
         : <p className="muted">Choose a company first.</p>}
     </>

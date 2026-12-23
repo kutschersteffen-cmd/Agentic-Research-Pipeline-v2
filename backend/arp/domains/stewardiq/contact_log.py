@@ -5,11 +5,14 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import StwActivityModel
-from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE, _kind
+from arp.db.session import transaction
+from arp.domains.stewardiq.company_stewardship import ANSWERED_KINDS, STEP_OF_STAGE, _kind, find_engagement
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
     MILESTONE_ORDER,
@@ -84,6 +87,10 @@ class AnswersIn(BaseModel):
     answers: Annotated[list[AnswerIn], Field(min_length=1)]
 
 
+class NoSuchContact(LookupError):
+    """The company has no contact with this id."""
+
+
 class NoSuchQuestion(ValueError):
     """An answer to a question that was not asked, or that has its answer."""
 
@@ -100,7 +107,7 @@ def stage_after(current: MilestoneStage, kind: str, answered: bool, promised: bo
     It never goes back."""
     if promised:
         reached = MilestoneStage.COMMITMENT_MADE
-    elif kind in ("call", "meeting"):
+    elif kind in ANSWERED_KINDS:
         reached = MilestoneStage.DIALOGUE_OPENED
     else:
         reached = MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED
@@ -154,8 +161,19 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
     return entry.entry_id
 
 
-def add_answers(store: PostgresEngagementStore, company_id: str, engagement_id: str, contact_id: str, body: AnswersIn) -> None:
+def engagement_of(session: Session, registry_id: UUID, contact_id: str) -> tuple[str, str]:
+    """The desk's company id and the engagement of one of the company's contacts."""
+    contact = session.get(StwActivityModel, contact_id)
+    company_id = contact and contact.engagement_id and find_engagement(session, registry_id, contact.engagement_id)
+    if not company_id:
+        raise NoSuchContact("Contact not found.")
+    return company_id, contact.engagement_id
+
+
+def add_answers(store: PostgresEngagementStore, registry_id: UUID, contact_id: str, body: AnswersIn) -> None:
     """Fills in answers that came after the contact was stored; the company has answered it now."""
+    with transaction(store.dsn) as session:
+        company_id, engagement_id = engagement_of(session, registry_id, contact_id)
     with store.lock(company_id) as session:
         before = _open_issue(store, company_id, engagement_id).milestone_stage
         row = session.get(StwActivityModel, contact_id)

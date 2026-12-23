@@ -22,6 +22,9 @@ const isPost = (c: Contact): boolean => c.kind === "letter" || c.kind === "email
 export const FILTERS = [["all", "All", () => true], ["talk", "Calls and meetings", isTalk], ["post", "Letters and e-mails", isPost]] as const;
 export type Filter = (typeof FILTERS)[number][0];
 
+/** A promise or a next step as it is stored: a text with an optional date, or nothing. */
+export const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
+
 export const today = (): string => new Date().toISOString().slice(0, 10);
 const FIRST_DAY = "2024-01-01";
 export const since2024 = (date: string | null | undefined): date is string => !!date && date >= FIRST_DAY;

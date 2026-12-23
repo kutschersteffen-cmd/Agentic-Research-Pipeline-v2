@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
-import { DESK } from "./api";
+import { DESK, refreshOthers } from "./api";
 
 export type Scope = "mine" | "team";
 
-export const useToday = (scope: Scope) =>
-  useQuery({ queryKey: [...DESK, "today", scope], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/today", { params: { query: { scope } } })) });
+export const useToday = (scope: Scope, enabled: boolean) =>
+  useQuery({ enabled, queryKey: [...DESK, "today", scope], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/today", { params: { query: { scope } } })) });
 
 export const useDeskSearch = (q: string) =>
   useQuery({ queryKey: [...DESK, "search", q], enabled: q.length > 1, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/search", { params: { query: { q } } })) });
@@ -30,7 +30,7 @@ export function useStore<Body, Answer>(send: (body: Body) => Promise<Answer>) {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: () => { void cache.invalidateQueries({ queryKey: ["stewardiq"] }); void cache.invalidateQueries({ queryKey: ["ledger"] }); },
+    onSuccess: () => { void refreshOthers(cache); void cache.invalidateQueries({ queryKey: ["ledger"] }); },
   });
 }
 export const saveMeeting = async (body: S["MeetingIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/meetings", { body })).contacts;
