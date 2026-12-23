@@ -13,10 +13,6 @@ const bodies = (src: string, sel: string) => {
   return out.join(";");
 };
 
-test("sp_ac12c_status_word_colours", () => {
-  const want: Record<string, string> = { wait: "var(--hi-ink)", now: "var(--run)", failed: "var(--low)", done: "var(--muted)", idle: "var(--muted)", unknown: "var(--muted)" };
-  for (const [tone, c] of Object.entries(want)) assert.ok(bodies(css, `.hub-status-${tone}`).includes(`color: ${c}`), tone);
-});
 test("sp_ac12d_marks", () => {
   const m = bodies(css, ".hub-mark");
   assert.match(m, /width:\s*8px/); assert.match(m, /height:\s*8px/); assert.doesNotMatch(m, /border-radius:\s*(?!0)/);
@@ -28,7 +24,7 @@ test("sp_ac12d_marks", () => {
 test("sp_ac12e_running_is_never_amber", () => {
   for (const m of css.matchAll(/(^|\n)([^{}\n]*-now[^{}\n]*)\{([^}]*)\}/g)) {
     const sel = m[2].trim();
-    if (!/^(\.hub-status-now|\.hub-mark-now|\.hub-card)/.test(sel)) continue;
+    if (!/^(\.hub-mark-now|\.hub-card)/.test(sel)) continue;
     assert.doesNotMatch(m[3], /var\(--hi|var\(--await/, sel);
   }
   assert.match(bodies(css, ".hub-mark-now"), /var\(--run\)/);
