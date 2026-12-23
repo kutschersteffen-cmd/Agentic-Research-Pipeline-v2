@@ -82,8 +82,8 @@ function PendingRule({ rule, mandateId, title }: { rule: ClientException; mandat
       <span>{title}: {rule.vote_direction}</span> <span className="pb-amber">{me?.approves_own ? "Waiting for your decision" : "Waiting for a second person"}</span>
       {mayDecide && (
         <span className="pb-buttons">
-          <button type="button" disabled={decide.isPending} onClick={() => decide.mutate("adopt")}>Adopt</button>
-          <button type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate("decline")}>Decline</button>
+          <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("adopt")}>Adopt</button>
+          <button type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate("decline")}>Decline</button>
         </span>
       )}
       {decide.error && <span className="error-text" role="alert">{errorDetail(decide.error)}</span>}
@@ -108,7 +108,7 @@ function AddRule({ mandateId, positions, titles, onDone }: { mandateId: string; 
       <label>Direction<select value={direction} onChange={(e) => setDirection(e.target.value)}>{DIRECTIONS.map((d) => <option key={d} value={d}>{d}</option>)}</select></label>
       <label>Note<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <div className="pb-buttons">
-        <button type="button" disabled={note.trim().length < NOTE_MIN || add.isPending} onClick={() => add.mutate()}>Add rule</button>
+        <button type="button" disabled={note.trim().length < NOTE_MIN || add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}>Add rule</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
       {add.error && <p className="error-text" role="alert">{errorDetail(add.error)}</p>}

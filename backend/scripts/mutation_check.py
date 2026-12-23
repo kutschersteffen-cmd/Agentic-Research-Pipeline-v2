@@ -25,6 +25,7 @@ from pathlib import Path
 
 CFG = Path("setup.cfg")  # mutmut's fallback config; written per file, removed afterwards
 SHOW_SURVIVORS = 5
+FILE_TIMEOUT_MINUTES = 10  # a file that needs longer is reported as timed out; at 30 min a few such files used up the whole nightly budget
 _NOTHING_COVERED = "could not find any test case for any mutant"  # mutmut 3.8 stops with exit 1
 # Inside mutmut's backend/mutants/ copy, config.py's REPO_ROOT resolves to backend/, so every
 # selected test that reads repo files (docs/, schemas/, ...) fails before a mutant runs.
@@ -93,7 +94,7 @@ def mutate(path: str, tests: list[str]) -> dict[str, list[str]]:
         "ARP_TRANSITION_ALIGNMENT_DATA_DIR": str(Path("arp/transition_alignment/data").resolve()),
     }
     try:
-        run = subprocess.run(["mutmut", "run"], capture_output=True, text=True, timeout=1800, env=env)
+        run = subprocess.run(["mutmut", "run"], capture_output=True, text=True, timeout=FILE_TIMEOUT_MINUTES * 60, env=env)
     except subprocess.TimeoutExpired:  # a module imported by most tests (arp/api/main.py, deps.py): report, go on
         return {"timeout": []}
     out = subprocess.run(["mutmut", "results", "--all", "true"], capture_output=True, text=True).stdout
@@ -165,7 +166,7 @@ def main() -> int:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | no mutant is covered by these tests |")
                 continue
             if "timeout" in g:
-                lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after 30 min: too many tests import it to mutate in CI |")
+                lines.append(f"| `{f}` | {len(tests)} | – | – | **timed out** after {FILE_TIMEOUT_MINUTES} min: too many tests import it to mutate in CI |")
                 continue
             if "error" in g:
                 lines.append(f"| `{f}` | {len(tests)} | – | – | **mutmut failed**: {' / '.join(g['error'])[-160:]} |")

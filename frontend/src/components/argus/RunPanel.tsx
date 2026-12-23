@@ -47,7 +47,7 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
           <p>{failed ? "This run did not finish." : "This run was stopped."}</p>
           {error && <p className="error-text" role="alert">{error.message}</p>}
           <div className="run-actions">
-            {resumable && <button type="button" disabled={busyId !== null} onClick={() => void retry()}>{failed ? "Retry" : "Resume"}</button>}
+            {resumable && <button type="button" disabled={busyId !== null} aria-busy={busyId !== null} onClick={() => void retry()}>{failed ? "Retry" : "Resume"}</button>}
             <button type="button" className="secondary" onClick={onSkip}>Skip</button>
           </div>
         </div>

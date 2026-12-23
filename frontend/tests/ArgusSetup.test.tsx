@@ -223,16 +223,16 @@ describe("New extraction setup", () => {
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
   });
 
-  it("Start says Starting… until the run is there, and Start again when it failed", async () => {
+  it("Start is locked and working until the run is there, and ready again when it failed", async () => {
     stubSettings();
     vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
     let fail: (e: Error) => void = () => undefined;
     vi.spyOn(api, "startArgusFlow").mockReturnValue(new Promise((_, reject) => { fail = reject; }));
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
-    expect((await screen.findByRole("button", { name: "Starting…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((await screen.findByRole("button", { name: "Start", busy: true }) as HTMLButtonElement).disabled).toBe(true);
     fail(new Error("no"));
-    expect(await screen.findByRole("button", { name: "Start" })).toBeTruthy();
+    expect((await screen.findByRole("button", { name: "Start", busy: false }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("Check has every settings row before the settings are there, so the Start bar does not move", async () => {

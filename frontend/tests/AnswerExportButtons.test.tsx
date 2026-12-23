@@ -52,13 +52,14 @@ describe("answer export buttons (spec answer-export, slice 2)", () => {
     expect(names).toEqual(["arp-answer-turn_abc.pptx", "arp-answer-turn_abc.xlsx", "arp-answer-turn_abc.pdf", "arp-brief-turn_abc.docx"]);
   });
 
-  it("shows Exporting… on the clicked button and disables all four file buttons meanwhile (AC-35a)", async () => {
+  it("keeps the label of the clicked button, marks it as working and disables all four file buttons meanwhile (AC-35a)", async () => {
     savedNames();
     let finish: (r: Response) => void = () => {};
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
     render(<TurnCard turn={DONE} />);
     fireEvent.click(button("Excel (.xlsx)"));
-    await waitFor(() => expect(button("Exporting…").disabled).toBe(true));
+    await waitFor(() => expect(button("Excel (.xlsx)").getAttribute("aria-busy")).toBe("true"));
+    expect(button("Excel (.xlsx)").disabled).toBe(true);
     for (const label of ["Word (.docx)", "PowerPoint (.pptx)", "PDF (.pdf)"]) expect(button(label).disabled).toBe(true);
     expect(button("Copy brief").disabled).toBe(false);
     finish(new Response("file", { status: 200 }));

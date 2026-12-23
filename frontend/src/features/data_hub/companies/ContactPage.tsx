@@ -138,7 +138,7 @@ export function ContactPage({ companyRef, contactId }: { companyRef: string; con
     <div className="page wb-page">
       <header className="page-bar"><h1>{head?.name ?? "Company"}</h1></header>
       {error ? <p className="error-text" role="alert">{error.message}</p>
-        : !head || !page.data || !meetings.data ? <p className="muted" role="status">Loading…</p>
+        : !head || !page.data || !meetings.data ? <p className="muted loading" role="status">Loading…</p>
         : <Loaded companyRef={companyRef} name={head.name} page={page.data} meetings={meetings.data} contactId={contactId} />}
     </div>
   );

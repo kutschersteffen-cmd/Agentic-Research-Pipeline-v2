@@ -42,7 +42,7 @@ export function AlertPanel({ row, condition, onClose }: { row: AlertRow; conditi
         {row.note && <p className="muted">{row.note}</p>}
         <div className="wg-actions">
           {DECISIONS.map(({ status, label }) => (
-            <button key={status} type="button" className="wg-button" disabled={decide.isPending || alert.status === status} onClick={() => decide.mutate(status)}>{label}</button>
+            <button key={status} type="button" className="wg-button" disabled={decide.isPending || alert.status === status} aria-busy={decide.isPending} onClick={() => decide.mutate(status)}>{label}</button>
           ))}
         </div>
         {decide.isError && <p className="error-text" role="alert">{`The status was not saved. ${detailOf(decide.error)}`}</p>}

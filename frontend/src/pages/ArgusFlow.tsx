@@ -202,7 +202,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         <a href="#/argus">Back to Argus View</a>
       </div>
     );
-  if (!flow) return <div className="page"><header className="page-bar" />{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted" role="status">Loading…</p>}</div>;
+  if (!flow) return <div className="page"><header className="page-bar" />{error ? <p className="error-text" role="alert">{error}</p> : <p className="muted loading" role="status">Loading…</p>}</div>;
 
   const unmatched = flow.rows.filter((r) => r.problem);
   const identity = identityStatus(flow.identity_run_id, flow.identity?.status ?? null, unmatched.length);
@@ -212,7 +212,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
   const confirmed = locked || companiesConfirmed(flow);
 
   if (showSource) return <ArgusSource flow={flow} itemKey={itemKey!} run={run} />;
-  if (step === null) return <div className="page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
+  if (step === null) return <div className="page"><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></div>;
 
   const files = continueFilesLabel(flow.files);
   const moveTo = (to: number | "check", href: string) =>
@@ -237,7 +237,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         {next && (
           <>
             {next.missing && <span id="argus-next-missing" className="muted">{next.missing}</span>}
-            <button type="button" disabled={busy || !!next.missing} aria-describedby={next.missing ? "argus-next-missing" : undefined} onClick={() => void moveTo(next.to, next.href)}>{next.label}</button>
+            <button type="button" disabled={busy || !!next.missing} aria-busy={busy} aria-describedby={next.missing ? "argus-next-missing" : undefined} onClick={() => void moveTo(next.to, next.href)}>{next.label}</button>
           </>
         )}
       </ScreenHead>
@@ -278,7 +278,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                   <button
                     type="button"
                     className="secondary"
-                    disabled={busy || !studyPick}
+                    disabled={busy || !studyPick} aria-busy={busy}
                     onClick={() =>
                       void act(async () => {
                         const res = await cloneStudyIntoFlow(flow.flow_id, flow.companies, studyPick);
@@ -324,7 +324,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                 <button
                   type="button"
                   className="secondary"
-                  disabled={busy}
+                  disabled={busy} aria-busy={busy}
                   onClick={() =>
                     act(async () => {
                       const run = await api.startIdentityRun({ companies: unmatchedCompanies });
@@ -417,11 +417,11 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                   : "Check the table, then confirm it. The documents come next."}
               </span>
               {!locked && (confirmed ? (
-                <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: false }))}>Change companies</button>
+                <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: false }))}>Change companies</button>
               ) : (
                 <button
                   type="button"
-                  disabled={busy || n === 0 || editing !== null}
+                  disabled={busy || n === 0 || editing !== null} aria-busy={busy}
                   onClick={async () => {
                     if (await act(() => api.patchArgusFlow(flow.flow_id, { companies_confirmed: true }))) documentsHead.current?.focus();
                   }}

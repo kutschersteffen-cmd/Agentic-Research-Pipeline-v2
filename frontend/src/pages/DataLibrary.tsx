@@ -54,7 +54,8 @@ export function DataLibrary({ initialTab = "results" }: { initialTab?: (typeof S
 // --- Run results: pick any past extraction run and view it -----------------
 
 function RunResultsView() {
-  const [runs, setRuns] = useState<RunManifest[]>([]);
+  const [listed, setRuns] = useState<RunManifest[] | null>(null);
+  const runs = listed ?? [];
   const [runId, setRunId] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const reviewer = useMe()?.name ?? "";
@@ -110,7 +111,7 @@ function RunResultsView() {
             ))}
           </select>
         </label>
-        {runs.length === 0 && <p className="muted">No extraction runs recorded yet.</p>}
+        {listed?.length === 0 && <p className="muted">No extraction runs recorded yet.</p>}
         {runId && (
           <div className="toolbar">
             <button onClick={() => loadResults()}>Refresh</button>
@@ -393,7 +394,7 @@ function ParsedDocumentsView() {
                           </div>
                         )}
                         {detail === null ? (
-                          <p className="muted">Loading...</p>
+                          <p className="muted loading">Loading...</p>
                         ) : showPassages && passages ? (
                           <PassageList
                             cut={passages}

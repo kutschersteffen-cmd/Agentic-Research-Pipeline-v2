@@ -23,7 +23,7 @@ export function Policies({ version, view }: { version: number | null; view: stri
     tabs: {},
   } : null), [creating, policies, close]);
 
-  if (list.isPending) return <p className="pd-state">Loading policies…</p>;
+  if (list.isPending) return <p className="pd-state loading">Loading policies…</p>;
   if (list.isError) return <p className="pd-state" role="alert">The policies could not be loaded: {errorDetail(list.error)}</p>;
   if (view === "backtest") return <PolicyBacktest policies={list.data} />;
   const open = version === null ? undefined : list.data.find((p) => p.version === version);
@@ -110,7 +110,7 @@ function NewPolicy({ name: initial, policies, onDone }: { name: string; policies
       </label>
       {error && <p className="error-text" role="alert">{error}</p>}
       <p className="pd-quiet">The new policy starts with the same rules and limits. The active house policy stays as it is.</p>
-      <div className="pd-dockrow"><button type="submit" disabled={save.isPending}>Create policy</button></div>
+      <div className="pd-dockrow"><button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Create policy</button></div>
     </form>
   );
 }

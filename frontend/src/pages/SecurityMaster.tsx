@@ -66,7 +66,7 @@ export function SecurityMaster() {
       <section className="card">
         <h2>Current master</h2>
         {!status ? (
-          <p className="status-text">Loading…</p>
+          <p className="status-text loading">Loading…</p>
         ) : status.issuers === 0 ? (
           <p className="help-text">No security master loaded yet: every holding is unmatched until one is.</p>
         ) : (
@@ -92,7 +92,7 @@ export function SecurityMaster() {
         </p>
         <form className="inline-fields" onSubmit={(e) => void upload(e)}>
           <input type="file" accept=".csv,.xlsx" aria-label="Security master file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <button type="submit" disabled={!file || busy}>{busy ? "Loading…" : "Load master"}</button>
+          <button type="submit" disabled={!file || busy} aria-busy={busy}>Load master</button>
         </form>
       </section>
 

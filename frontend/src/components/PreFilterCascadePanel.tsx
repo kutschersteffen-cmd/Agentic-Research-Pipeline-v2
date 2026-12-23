@@ -321,8 +321,8 @@ export function PreFilterCascadePanel({
       </div>
 
       <p>
-        <button type="button" onClick={() => void evaluateCascade()} disabled={busy}>
-          {busy ? "Evaluating cascade…" : "Evaluate pre-filter cascade"}
+        <button type="button" onClick={() => void evaluateCascade()} disabled={busy} aria-busy={busy}>
+          Evaluate pre-filter cascade
         </button>
       </p>
 

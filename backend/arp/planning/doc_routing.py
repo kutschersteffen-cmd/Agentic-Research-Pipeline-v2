@@ -17,7 +17,7 @@ def same_kind(doc_type: str, wanted: str) -> bool:
 
 def with_same_kinds(doc_types: list[DocType]) -> list[DocType]:
     """The types plus those routing treats as one kind with them: whoever asks for annual reports gets the 10-K too."""
-    return [t for t in DocType if any(_same_kind(t, w) for w in doc_types)]
+    return [t for t in DocType if any(same_kind(t, w) for w in doc_types)]
 
 
 def route_documents(field: FieldDefinition, documents: list[SourceDocument]) -> list[SourceDocument]:

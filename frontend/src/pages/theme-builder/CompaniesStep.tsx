@@ -56,7 +56,7 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       title="Companies" theme={theme} question={QUESTION} intro="Choose an index or portfolio, then narrow it down. The list shows at once who is left and whether a filing is there."
       actions={<>
         {onBack && <button type="button" className="secondary" onClick={onBack}>Back to the run</button>}
-        <button type="button" disabled={!canEdit || locked || toRead.length === 0 || choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}>{start.isPending ? "Starting…" : "Start run"}</button>
+        <button type="button" disabled={!canEdit || locked || toRead.length === 0 || choose.isPending || start.isPending} aria-busy={choose.isPending || start.isPending} onClick={() => start.mutate(toRead)}>Start run</button>
       </>}
     >
       <Failure of={list.error ?? sources.error ?? choose.error ?? start.error} />

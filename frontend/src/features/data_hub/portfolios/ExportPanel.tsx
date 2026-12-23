@@ -34,7 +34,7 @@ export function ExportPanel({ choices, palette, onClose }: { choices: ExportChoi
             {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
         </label>
-        <button type="submit" className="wg-done" disabled={file.isPending}>{file.isPending ? "Creating the file…" : "Create file"}</button>
+        <button type="submit" className="wg-done" disabled={file.isPending} aria-busy={file.isPending}>Create file</button>
         {file.isSuccess && <p role="status">The file is ready. You find it in your downloads.</p>}
         {file.isError && <p className="error-text" role="alert">{`The file could not be created. ${detailOf(file.error)}`}</p>}
       </form>

@@ -127,7 +127,7 @@ function SavedProfiles({ flow, busy, act }: { flow: Flow; busy: boolean; act: (f
         <option value="">Choose one…</option>
         {saved.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
       </select>
-      <button type="button" className="secondary" disabled={busy || !pick} onClick={() => act(() => savedApi.useProfile(flow.flow_id, pick))}>Use profile</button>
+      <button type="button" className="secondary" disabled={busy || !pick} aria-busy={busy} onClick={() => act(() => savedApi.useProfile(flow.flow_id, pick))}>Use profile</button>
       <span className="muted">Replaces the schema, settings and rules below.</span>
     </div>
   );

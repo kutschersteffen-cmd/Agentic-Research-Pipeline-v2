@@ -216,7 +216,7 @@ export function ShockView({ id, onTitle, initialPortfolio, onPortfolio }: {
         </p>
       )}
       {valid && !error && !r && (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       )}
