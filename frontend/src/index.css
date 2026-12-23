@@ -658,6 +658,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
    amber of open work, and a neutral one needs no mark. */
 .badge { color: var(--text); font-size: var(--text-sm); }
 .badge:is(.badge-high, .badge-mid, .badge-low)::before { content: ""; display: inline-block; box-sizing: border-box; width: 8px; height: 8px; margin-right: var(--s-1_5); }
+td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: nowrap; }
 .badge-high::before { background: var(--high); }
 .badge-mid::before { border: 1.5px solid var(--muted); }
 .badge-low::before { background: var(--low); }
