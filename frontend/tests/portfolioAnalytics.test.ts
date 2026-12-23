@@ -8,10 +8,9 @@ const analytics: Analytics = {
   group_by: "company_id",
   metrics: [metric("market_value_eur", "Market value", "EUR", 100), metric("waci", "WACI", null, null)],
   rows: [
-    { key: "a", label: "Alpha, Power", values: { market_value_eur: 120000000, waci: 3.5 }, matched_rule_ids: [] },
-    { key: "b", label: "Beta Steel", values: { market_value_eur: 50, waci: null }, matched_rule_ids: [] },
+    { key: "a", label: "Alpha, Power", values: { market_value_eur: 120000000, waci: 3.5 } },
+    { key: "b", label: "Beta Steel", values: { market_value_eur: 50, waci: null } },
   ],
-  rows_before_filter: 2,
 };
 
 test("scatter needs two measures and over time one", () => {
