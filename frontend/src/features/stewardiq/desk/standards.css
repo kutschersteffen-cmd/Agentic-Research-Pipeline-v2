@@ -5,12 +5,13 @@
 .page.dk-page .dk-below { margin-top: 14px; }
 .dk-steps td:first-child { width: 56px; }
 .co-table.dk-table:is(.dk-steps, .dk-people, .dk-sources) { max-width: 900px; }
+.co-table.dk-table.dk-people { max-width: 620px; }
 .dk-theme .dk-back { margin: 0 0 10px; }
 .dk-theme section > .scroll-box { width: 100%; }
 .dk-theme .dk-check-with { width: 220px; }
 .dk-sources .wg-button { white-space: nowrap; }
-.dk-link-data { display: block; margin-top: 10px; }
-input.dk-days { width: 110px; }
+.dk-guideline section > button.dk-link-data { margin-top: 12px; }
+.page.dk-page .dk-add input.dk-days[type="number"][min] { width: 110px; }
 
 /* The right panel */
 .dk-guideline .row-actions { flex-wrap: wrap; }
