@@ -1,6 +1,7 @@
 import "../../../styles/caseStudies.css";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useListSearch } from "../../../lib/useListSearch";
 import { errorDetail } from "../proxybeacon/votes";
 import { FORMATS, caseStudyApi, caseStudyKeys, collectionBlock, pagePath, type CaseStudyRow, type Format } from "./caseStudies";
 
@@ -16,7 +17,8 @@ export function CaseStudyList() {
   const [format, setFormat] = useState<Format>("pptx");
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const themes = useMemo(() => [...new Set(rows.map((r) => r.theme))].sort(), [rows]);
-  const shown = rows.filter((r) => (!themeFilter || r.theme === themeFilter) && (!releasedOnly || r.released.named || r.released.anonymous));
+  const filtered = rows.filter((r) => (!themeFilter || r.theme === themeFilter) && (!releasedOnly || r.released.named || r.released.anonymous));
+  const { shown, search } = useListSearch(filtered, (r) => `${r.company} ${theme(r.theme)} ${r.period}`, "Search case studies");
   // Only what the list shows goes into the collection: a ticked row the filter hides is not sent.
   const chosen = new Set(shown.filter((r) => ticked.has(r.issue_id)).map((r) => r.issue_id));
   const block = collectionBlock(rows, chosen, anonymous);
@@ -40,8 +42,9 @@ export function CaseStudyList() {
             <label className="cs-check"><input type="checkbox" checked={releasedOnly} onChange={(e) => setReleasedOnly(e.target.checked)} />Released only</label>
           </div>
           {rows.length === 0 && <p className="muted">No engagement issues yet.</p>}
+          {search}
           {rows.length > 0 && (
-            <div className="cs-scroll">
+            <div className="cs-scroll scroll-box">
               <table className="eng-table cs-table">
                 <thead><tr><th><span className="cs-sr">Tick</span></th><th>Company</th><th>Theme</th><th>Period</th><th>Released</th><th>Problems</th></tr></thead>
                 <tbody>
@@ -59,7 +62,7 @@ export function CaseStudyList() {
               </table>
             </div>
           )}
-          {shown.length === 0 && rows.length > 0 && <p className="muted">No case study matches the filter.</p>}
+          {filtered.length === 0 && rows.length > 0 && <p className="muted">No case study matches the filter.</p>}
           <div className="eng-form cs-collection">
             <label>Format
               <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
