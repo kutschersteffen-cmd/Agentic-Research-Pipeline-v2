@@ -40,7 +40,9 @@ function Results({ project, page: companyId, search, compares }: PageProps & { c
 
   const view = compares ? viewOf(params) : "all";
   const showsTable = !project.schema_ref || (view === "all" && !companyId);
-  const matrix = useQuery({ ...matrixQuery(project.project_id), enabled: !showsTable });
+  // From an add-on's table a company opens with that add-on's indicators.
+  const addon = companyId ? project.addons.find((a) => a.addon_id === params.get("addon"))?.addon_id : undefined;
+  const matrix = useQuery({ ...matrixQuery(project.project_id, addon), enabled: !showsTable });
   const views = compares && (
     <div className="wb-chips" role="group" aria-label="View">
       {VIEWS.map(([v, label]) => <button key={v} type="button" className="wb-chip-button" aria-pressed={view === v} onClick={() => go({ view: v })}>{label}</button>)}

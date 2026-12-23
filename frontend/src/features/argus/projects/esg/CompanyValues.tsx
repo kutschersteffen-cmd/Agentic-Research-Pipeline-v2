@@ -11,7 +11,8 @@ export function CompanyValues({ project, matrix, companyId, backHref }: { projec
   const rows = useMemo(() => {
     const at = cellLookup(matrix);
     return matrix.fields.map((field: Field) => {
-      const year = matrix.years.find((y) => at(companyId, field.field_id, y)); // a planned value is years ahead of the reported ones
+      const years = matrix.years.filter((y) => at(companyId, field.field_id, y));
+      const year: number | undefined = years.find((y) => y <= new Date().getFullYear()) ?? years[0]; // a target for a coming year only where nothing is reported
       if (!year) return { field, year, cell: undefined, prior: undefined, sector: undefined };
       const sector = sectorOf(matrix, field, year, companyId);
       return { field, year, cell: at(companyId, field.field_id, year), prior: at(companyId, field.field_id, year - 1), sector };

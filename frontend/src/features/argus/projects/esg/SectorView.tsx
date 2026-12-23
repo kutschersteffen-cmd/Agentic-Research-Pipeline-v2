@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { SearchList } from "../SearchList";
-import { IndicatorSelect, type ViewProps } from "./IndicatorSelect";
-import { sectorGroups, TOO_FEW, yearsOf, type SectorGroup, type SectorRow } from "../compare";
+import { IndicatorSelect, YearSelect, type ViewProps } from "./IndicatorSelect";
+import { sectorGroups, TOO_FEW, yearShown, yearsOf, type SectorGroup, type SectorRow } from "../compare";
 import { Status, useValuePick, Value, ValueCell } from "../ValueDetail";
 
 type Scale = (value: number) => number;
@@ -42,20 +42,15 @@ function GroupHead({ group }: { group: SectorGroup }) {
 
 /** Results, view Sector: one indicator and year, the companies of each sector beside its median (the line in the bars). */
 export function SectorView({ project, matrix, field, year: asked, go, companyHref }: ViewProps) {
-  const values = useValuePick(project, matrix);
+  const values = useValuePick(project, matrix, field.field_id);
   const years = yearsOf(matrix, field.field_id);
-  const year = [asked, matrix.default_year].find((y) => y !== null && years.includes(y)) ?? years[0];
+  const year = yearShown(matrix, years, asked);
   const groups = useMemo(() => (year ? sectorGroups(matrix, field, year) : []), [matrix, field, year]);
   return (
     <>
       <div className="aprj-results-head">
         <IndicatorSelect matrix={matrix} field={field} go={go} />
-        {year && (
-          <label className="aprj-sector">
-            <span className="muted">Year</span>
-            <select value={year} onChange={(e) => go({ year: e.target.value })}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
-          </label>
-        )}
+        {year && <YearSelect years={years} year={year} go={go} />}
         {year && <p className="muted aprj-year">Open values and values in another unit do not count.</p>}
       </div>
       {!year && <p className="scr-empty">No company has a value for this indicator yet.</p>}

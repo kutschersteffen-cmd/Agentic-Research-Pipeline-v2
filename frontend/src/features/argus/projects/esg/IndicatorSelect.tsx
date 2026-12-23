@@ -11,6 +11,15 @@ export interface ViewProps {
   companyHref: (company: Company) => string;
 }
 
+export function YearSelect({ years, year, go }: { years: number[]; year: number; go: ViewProps["go"] }) {
+  return (
+    <label className="aprj-sector">
+      <span className="muted">Year</span>
+      <select value={year} onChange={(e) => go({ year: e.target.value })}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+    </label>
+  );
+}
+
 export function IndicatorSelect({ matrix, field, go }: Pick<ViewProps, "matrix" | "field" | "go">) {
   return (
     <label className="aprj-sector">

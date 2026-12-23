@@ -53,9 +53,10 @@ export function useValuePanel(project: Project, matrix: ProjectMatrix | undefine
 
 interface ValuePick { picked: Picked | null; pick: (value: Picked) => void }
 
-/** The value a person clicked in a table; it opens in the right panel. */
-export function useValuePick(project: Project, matrix: ProjectMatrix): ValuePick {
-  const [picked, setPicked] = useState<Picked | null>(null);
+/** The value a person clicked in a table; it opens in the right panel. A table of one indicator names it, so the panel empties with another. */
+export function useValuePick(project: Project, matrix: ProjectMatrix, fieldId?: string): ValuePick {
+  const [last, setPicked] = useState<Picked | null>(null);
+  const picked = fieldId && last?.fieldId !== fieldId ? null : last;
   const showPanel = useShowPanel();
   useValuePanel(project, matrix, picked);
   return { picked, pick: (value) => { setPicked(value); showPanel(); } };

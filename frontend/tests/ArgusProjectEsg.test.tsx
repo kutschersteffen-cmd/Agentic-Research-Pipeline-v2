@@ -25,7 +25,7 @@ const matrix = (over: Partial<ProjectMatrix> = {}): ProjectMatrix => ({
 const project = (id: string): Project => ({ project_id: id, name: id === "esg" ? "ESG" : "Water", universe: ["c1", "c2"], document_kinds: [], settings: {} as ArgusProfileOverrides, setup: SETUP,
   schema_ref: { schema_id: "s", version: 1 }, source_schema_ref: null, review: { sample_pct: 0, always_review_fields: [] }, addons: [], rev: 1 });
 
-interface World { id: string; matrix: ProjectMatrix | null; openReview: number; fresh: number; datasets: unknown[]; role: string; put: unknown[] }
+interface World { id: string; matrix: ProjectMatrix | null; openReview: number; fresh: number; datasets: unknown[]; role: string; put: unknown[]; addons: Project["addons"]; asked: string[] }
 
 /** The page as the router shows it: the address decides, and a click that writes it re-renders the page. */
 function Routed({ id }: { id: string }) {
@@ -40,15 +40,16 @@ function Routed({ id }: { id: string }) {
 }
 
 function open(page = "", over: Partial<World> = {}): World {
-  const w: World = { id: "esg", matrix: matrix(), openReview: 1, fresh: 0, datasets: [], role: "analyst", put: [], ...over };
+  const w: World = { id: "esg", matrix: matrix(), openReview: 1, fresh: 0, datasets: [], role: "analyst", put: [], addons: [], asked: [], ...over };
   const P = `/api/argus/projects/${w.id}`;
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;
-    const path = new URL(req ? req.url : String(input), "http://x").pathname;
+    const { pathname: path, searchParams } = new URL(req ? req.url : String(input), "http://x");
     if ((req?.method ?? init?.method) === "PUT") { w.put.push(JSON.parse(req ? await req.clone().text() : String(init!.body))); return json(project(w.id)); }
     if (path === "/api/me") return json({ user_id: "u1", role: w.role, name: "Alice" });
     if (path === "/api/argus/projects") return json({ projects: [{ project_id: w.id, name: "ESG", runs: 1, open_review: w.openReview, companies: 2, covered: 1, rev: 1 }] });
-    if (path === P) return json(project(w.id));
+    if (path === P) return json({ ...project(w.id), addons: w.addons });
+    if (path === `${P}/matrix`) w.asked.push(searchParams.get("addon") ? `?addon=${searchParams.get("addon")}` : "");
     if (path === `${P}/matrix`) return w.matrix ? json(w.matrix) : json({ detail: "Database is away" }, 500);
     if (path === `${P}/datasets`) return json({ datasets: w.datasets });
     if (path === `${P}/run-plan`) {
@@ -121,6 +122,24 @@ describe("Results, Prior year", () => {
     expect(texts(beta)).toEqual(["90 EUR", "–", "–", "", "Needs you"]);
     expect(within(beta).getByRole("button").closest("td")!.getAttribute("data-needs-review")).toBe("true");
     expect(screen.getByText("1 of 2 companies have approved values for 2025 and 2024")).toBeTruthy();
+  });
+
+  it("one company's early report or a target does not move everyone to its year; the year can be chosen", async () => {
+    const m = matrix();
+    open("results", { matrix: matrix({ years: [2030, 2026, 2025, 2024], cells: [...m.cells, cell("c2", "f", 2026, 95), cell("c2", "f", 2030, 50)] }) });
+    expect(texts(await row("Acme"))[2]).toBe("+10.0 %");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent).slice(1, 3)).toEqual(["2025", "2024"]);
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2026" } });
+    expect(await screen.findByText("0 of 2 companies have approved values for 2026 and 2025")).toBeTruthy();
+    expect(texts(await row("Beta"))[0]).toBe("95 EUR");
+  });
+
+  it("another indicator empties the right panel", async () => {
+    open("results");
+    fireEvent.click(within(await row("Acme")).getAllByRole("button")[0]);
+    await panel();
+    fireEvent.change(screen.getByLabelText("Indicator"), { target: { value: "p" } });
+    await waitFor(() => expect(screen.queryByRole("tabpanel", { name: "Value" })).toBeNull());
   });
 
   it("AC-92: a change of percentages is in points", async () => {
@@ -211,6 +230,20 @@ describe("Results, All values and one company", () => {
     expect(screen.getByRole("link", { name: "← All companies" }).getAttribute("href")).toBe("#/argus/projects/esg/results");
   });
 
+  it("a company's page shows a target only where nothing is reported", async () => {
+    const m = matrix();
+    open("results/c1", { matrix: matrix({ years: [2050, 2025, 2024], cells: [...m.cells, cell("c1", "f", 2050, 1), cell("c1", "g", 2050, 7, { unit: null })] }) });
+    expect(texts(await row("Capex"))[0]).toBe("2025");
+    expect(texts(await row("Coal plant"))[0]).toBe("2050");
+  });
+
+  it("from an add-on's table a company opens with the add-on's indicators", async () => {
+    const w = open("results/c1?addon=a1", { addons: [{ addon_id: "a1", label: "Water", schema_ref: { schema_id: "w", version: 1 }, source_schema_ref: { schema_id: "w0", version: 1 } }] });
+    await row("Capex");
+    expect(w.asked).toEqual(["?addon=a1"]);
+    expect(screen.getByRole("link", { name: "← All companies" }).getAttribute("href")).toBe("#/argus/projects/esg/results?addon=a1");
+  });
+
   it("an unknown company leads back to all", async () => {
     open("results/gone");
     expect(await screen.findByText(/This company is not in the project/)).toBeTruthy();
@@ -246,6 +279,7 @@ describe("comparing", () => {
   it("a calculated value counts; a fall has a minus, no change has no sign", () => {
     expect(changeOf(eur(90, { status: "calculated" }), eur(100))?.text).toBe("−10.0 %");
     expect(changeOf(eur(100), eur(100))?.text).toBe("0.0 %");
+    expect(changeOf(eur(30000), eur(1))?.text).toBe("+2,999,900.0 %");
   });
   it("median of an odd and an even count, by size and not by text", () => {
     expect(median([100, 9, 20])).toBe(20);

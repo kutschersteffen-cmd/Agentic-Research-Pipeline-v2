@@ -1,6 +1,5 @@
 // How the values of an ESG project compare over years and within a sector (spec argus-project-screens, decision 21). Pure: matrix in, rows out.
 import { cellText } from "../../../lib/argusLedger";
-import { signed } from "../../../lib/valueChain";
 import type { ProjectMatrix } from "../../../types";
 
 export type Cell = ProjectMatrix["cells"][number];
@@ -48,6 +47,13 @@ export function yearsOf(matrix: ProjectMatrix, fieldId: string): number[] {
   return matrix.years.filter((y) => own.has(y));
 }
 
+/** The year a comparison opens with, of the years that hold the field: the asked one, else the matrix's own year, in which most companies
+ * have reported, or the last before it. One company's early report or a target for 2030 does not move everyone there. */
+export function yearShown(matrix: ProjectMatrix, years: number[], asked: number | null): number | undefined {
+  if (asked !== null && years.includes(asked)) return asked;
+  return years.find((y) => y <= (matrix.default_year ?? Infinity)) ?? years[0];
+}
+
 export interface Difference { by: number; text: string }
 
 /** `value` against `base`: percent, or points when both are percentages; null when the base is not above 0. */
@@ -55,7 +61,8 @@ function difference(value: number, base: number, unit: string | null): Differenc
   if (base <= 0) return null;
   const points = unit === "%";
   const by = Number((points ? value - base : (value / base - 1) * 100).toFixed(1));
-  return { by, text: `${signed(by)} ${points ? "points" : "%"}` };
+  const sign = by > 0 ? "+" : by < 0 ? "−" : "";
+  return { by, text: `${sign}${Math.abs(by).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${points ? "points" : "%"}` };
 }
 
 /** The change from the prior year: both years settled and in the same unit, else null. */
