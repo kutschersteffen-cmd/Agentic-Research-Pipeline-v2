@@ -25,8 +25,10 @@ export function AnalyticsHead({ shown, portfolio, compared, comparing, onPanel }
 }) {
   const names = useQuery(portfoliosQuery).data ?? [];
   const { portfolioId, compare } = shown;
-  const holdings = useHoldingsText(portfolio?.as_of, holdingIds(portfolio));
-  const comparedHoldings = useHoldingsText(compared?.as_of, holdingIds(compared));
+  /** The portfolios whose holdings are shown: a release is named only when it brought all of them. */
+  const idsOf = (shownPortfolio: Portfolio | undefined) => names.map((p) => p.portfolio_id).filter((id) => shownPortfolio?.portfolio_id === ALL || id === shownPortfolio?.portfolio_id);
+  const holdings = useHoldingsText(portfolio?.as_of, idsOf(portfolio));
+  const comparedHoldings = useHoldingsText(compared?.as_of, idsOf(compared));
   const go = (change: Partial<Shown>) => { window.location.hash = addressOf({ ...shown, ...change }); };
   const options = [{ portfolio_id: ALL, name: "All portfolios" }, ...names].map((p) => ({ id: p.portfolio_id, option: <option key={p.portfolio_id} value={p.portfolio_id}>{p.name}</option> }));
   return (
@@ -56,9 +58,6 @@ export function AnalyticsHead({ shown, portfolio, compared, comparing, onPanel }
     </>
   );
 }
-
-/** The portfolio whose release is named; for all of them together any one will do. */
-const holdingIds = (portfolio: Portfolio | undefined) => (portfolio && portfolio.portfolio_id !== ALL ? [portfolio.portfolio_id] : undefined);
 
 function details({ portfolio_id, name, legal_entity, style }: Portfolio, portfolios: number, named: boolean, holdings: string | null): string {
   const what = portfolio_id === ALL ? [`${portfolios} portfolios`] : [legal_entity, styleLabel(style)].filter(Boolean);

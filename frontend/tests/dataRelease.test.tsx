@@ -345,10 +345,10 @@ describe("data as of", () => {
   const released = RELEASED as unknown as Parameters<typeof holdingsText>[0][number];
   it("names the release that brought the holdings (AC-78)", () => {
     expect(holdingsText([released], "2026-11-30", ["P1"])).toBe("Holdings of 30 Nov 2026, released 22 Dec 2026 by A. Keller");
-    expect(holdingsText([released], "2026-11-30")).toBe("Holdings of 30 Nov 2026, released 22 Dec 2026 by A. Keller");
+    expect(holdingsText([released], "2026-11-30", ["P1", "P2"])).toBe("Holdings of 30 Nov 2026");
     expect(holdingsText([released], "2026-11-30", ["P2"])).toBe("Holdings of 30 Nov 2026");
     expect(holdingsText([], "2026-10-31", ["P1"])).toBe("Holdings of 31 Oct 2026");
-    expect(holdingsText([{ ...released, released_by: null }], "2026-11-30")).toBe("Holdings of 30 Nov 2026, released 22 Dec 2026");
+    expect(holdingsText([{ ...released, released_by: null }], "2026-11-30", ["P1"])).toBe("Holdings of 30 Nov 2026, released 22 Dec 2026");
   });
 
   it("stands above the portfolios that hold a company when they share one date", async () => {
