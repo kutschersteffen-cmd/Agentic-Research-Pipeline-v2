@@ -13,6 +13,9 @@ type BomLine = S["BomLine"];
 const LANGUAGE = new Intl.DisplayNames("en", { type: "language" });
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+/** The person who proposed a box; what a model proposed or a data import brought in comes from ARP. */
+const proposedBy = ({ kind, id }: GraphNode["proposer"]) => (kind === "model" || id === "system" || id.startsWith("strata-") ? "ARP" : id);
+
 /** Everything known about a box: what it is, its codes and links, what it needs, and where all of it comes from. */
 export function BoxPanel({ of, node, nodes, edges, actions, error, onPick, onClose }: {
   of: ThemeRef; node: GraphNode; nodes: GraphNode[]; edges: GraphEdge[]; actions?: ReactNode; error?: unknown; onPick: (node: GraphNode) => void; onClose: () => void;
@@ -51,7 +54,7 @@ export function BoxPanel({ of, node, nodes, edges, actions, error, onPick, onClo
       {node.sources.length > 0 && <h3>{node.sources.length === 1 ? "Source" : `${node.sources.length} sources`}</h3>}
       {node.sources.map((s, i) => <SourceQuote key={`${node.node_id} ${i}`} source={s} />)}
       <p className="muted">
-        Proposed {node.proposer.kind === "model" ? "by ARP" : `by ${node.proposer.id}`} on {DAY.format(new Date(node.proposed_at))}.
+        Proposed by {proposedBy(node.proposer)} on {DAY.format(new Date(node.proposed_at))}.
         {node.reviewed_by && node.reviewed_at && ` ${node.status === "approved" ? "Approved" : "Decided"} by ${node.reviewed_by} on ${DAY.format(new Date(node.reviewed_at))}.`}
         {node.reviewed_by && node.review_reason && ` “${node.review_reason}”`}
       </p>
