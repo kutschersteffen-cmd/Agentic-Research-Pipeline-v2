@@ -302,7 +302,7 @@ def approve_question(s, project_id: int, q: m.RfpQuestion, user_id: str) -> None
     ))
 
 
-def approve_unchanged(s, project_id: int, question_ids: list[int], confirm_figures: bool, user_id: str) -> tuple[int, int]:
+def approve_unchanged(s, project_id: int, question_ids: list[int], confirm_figures: bool, user_id: str, approves_own: bool = False) -> tuple[int, int]:
     """(approved, skipped): each question is locked and checked again; the others of `question_ids` are skipped."""
     ids = sorted(set(question_ids))
     rows = list(s.scalars(select(m.RfpQuestion).where(m.RfpQuestion.project_id == project_id, m.RfpQuestion.id.in_(ids))
@@ -311,7 +311,7 @@ def approve_unchanged(s, project_id: int, question_ids: list[int], confirm_figur
         m.RfpLibraryEntry.id.in_({q.base_entry_id for q in rows} - {None})))} if rows else {}
     approved = 0
     for q in rows:
-        if is_unchanged(q, bases.get(q.base_entry_id)) and q.last_editor != user_id and (confirm_figures or not q.flags):
+        if is_unchanged(q, bases.get(q.base_entry_id)) and (approves_own or q.last_editor != user_id) and (confirm_figures or not q.flags):
             approve_question(s, project_id, q, user_id)
             approved += 1
     return approved, len(ids) - approved

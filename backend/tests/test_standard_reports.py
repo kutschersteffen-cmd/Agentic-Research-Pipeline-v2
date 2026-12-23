@@ -170,8 +170,8 @@ def test_the_old_report_is_unchanged_on_a_portfolio(client, pg):  # AC-77
 # --- voting season (AC-57, AC-58) ---
 
 
-def _vote(s, meeting: str, when: str, items: list[tuple[str, bool, str | None]]):
-    s.add(VoteMeetingModel(meeting_id=meeting, source="t", external_id=meeting, issuer_name="Vote Co", meeting_date=datetime.fromisoformat(when + "T09:00:00+00:00"), country="DE"))
+def _vote(s, meeting: str, when: str, items: list[tuple[str, bool, str | None]], source: str = "t"):
+    s.add(VoteMeetingModel(meeting_id=meeting, source=source, external_id=meeting, issuer_name="Vote Co", meeting_date=datetime.fromisoformat(when + "T09:00:00+00:00"), country="DE"))
     s.flush()
     for i, (number, against, rationale) in enumerate(items):
         s.add(VoteItemModel(item_id=f"{meeting}-{i}", source="t", external_id=f"{meeting}-{i}", meeting_id=meeting, item_number=number,
@@ -196,6 +196,16 @@ def test_voting_season_numbers(client, votes):  # AC-57, AC-58
     assert "Pay rose by 40 %" in text and "Old" not in text
     for fmt in ("pptx", "docx", "pdf"):
         assert "Pay rose by 40 %" in _text_of(fmt, _post(client, "voting-season", fmt, year=2026).content)
+
+
+def test_voting_season_leaves_out_the_filed_votes_of_the_index_fund(client, pg):
+    """The same meeting is stored twice, as our own vote and in the public filing; the votes page counts it once."""
+    with transaction(pg) as s:
+        _vote(s, "own", "2026-05-10", [("1", False, None), ("2", True, "Our reason")], source="vds")
+        _vote(s, "filed", "2026-05-10", [("1", False, None), ("2", False, None), ("3", True, "Their reason")], source="npx_urth_demo")
+    text = _sheet_text(_post(client, "voting-season", "xlsx", year=2026))
+    assert "1 meeting in 2026 with 2 items." in text
+    assert "Our reason" in text and "Their reason" not in text
 
 
 # --- company (AC-59..AC-64, AC-76) ---

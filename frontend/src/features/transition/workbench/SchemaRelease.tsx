@@ -58,10 +58,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   const [id, version] = [schema.schema_id, schema.version ?? 1];
   const answers = useQuery(answersQuery(id, version));
   const test = answers.data ?? null;
-  const report = useQuery({
-    queryKey: ["schema-check-report", id, version, test?.trial_id], queryFn: () => api.checkReport(id, version), enabled: test?.state === "done",
-    refetchInterval: (q) => (q.state.data?.state === "running" ? 5000 : false), // it also waits for the run of the released version
-  });
+  const report = useQuery({ queryKey: ["schema-check-report", id, version, test?.trial_id], queryFn: () => api.checkReport(id, version), enabled: test?.state === "done" });
   const runs = useRuns(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

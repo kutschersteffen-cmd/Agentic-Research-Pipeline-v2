@@ -34,6 +34,7 @@ from tests.job_helpers import run_queued
 TODAY = date(2026, 10, 21)
 USERS = {n: Principal(user_id=n, name=n, role=r) for n, r in
          [("alice", "analyst"), ("bob", "approver"), ("carol", "approver"), ("vic", "viewer")]}
+USERS["dev"] = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token
 A2, A3, A4 = "Please describe your firm.", "What are your assets under management?", "Do you use derivatives for leverage?"
 QUESTIONS = [("RFP!A2", A2, "RFP!B2"), ("RFP!A3", A3, "RFP!B3"), ("RFP!A4", A4, "RFP!B4")]
 FIRM, AUM = fx.LIB_ANSWERS[0][1], fx.LIB_ANSWERS[1][1]
@@ -289,6 +290,12 @@ def test_four_eyes(env):  # AC-47, AC-48
     assert env.as_("bob").post(_url(project, a4, "/approve"), json={"confirmed_flags": []}).status_code == 403
     assert _q(env.as_("bob").get(f"/api/rfp/projects/{project['id']}").json(), "RFP!A4")["status"] == "edited"
     r = env.as_("carol").post(_url(project, a4, "/approve"), json={"confirmed_flags": []})
+    assert r.status_code == 200 and _q(r.json(), "RFP!A4")["status"] == "approved"
+
+
+def test_the_dev_sign_in_approves_its_own_answer(env):
+    project, a4 = _a4_written_by(env, "dev")
+    r = env.as_("dev").post(_url(project, a4, "/approve"), json={"confirmed_flags": []})
     assert r.status_code == 200 and _q(r.json(), "RFP!A4")["status"] == "approved"
 
 

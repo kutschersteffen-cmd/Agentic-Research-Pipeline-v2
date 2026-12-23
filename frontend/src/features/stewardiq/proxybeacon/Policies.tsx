@@ -54,7 +54,7 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
     <>
       {missing !== null && <p className="pd-note" role="status">Version {missing} is not in use any more. These are the policies of today.</p>}
       <p className="pd-say">{policies.length === 1 ? "One policy runs on the research." : `${policies.length} policies run on the same research.`}</p>
-      <p className="pd-lead">The active house policy gives the recommendation. Define your own policies next to it and test them before a second person releases one.</p>
+      <p className="pd-lead">The active house policy gives the recommendation. Define your own policies next to it and test them before {me?.approves_own ? "you release" : "a second person releases"} one.</p>
       <div className="pd-dockrow pd-actions">
         {canWrite && <button type="button" onClick={onCreate}>New policy</button>}
         <button type="button" className="secondary" onClick={() => navigate(BACKTEST_PATH)}>Backtest</button>
@@ -67,7 +67,7 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
             {shown.map((p) => (
               <tr key={p.version} data-row onClick={() => navigate(policyPath(p.version))}>
                 <td><strong>{p.name}</strong></td>
-                <td>{statusOf(p)}</td>
+                <td>{statusOf(p, me?.approves_own)}</td>
                 <td className="pd-n">{p.numbers?.for ?? "–"}</td>
                 <td className="pd-n">{p.numbers?.against ?? "–"}</td>
                 <td className={p.numbers?.refer ? "pd-n pd-need" : "pd-n"}>{p.numbers?.refer ?? "–"}</td>

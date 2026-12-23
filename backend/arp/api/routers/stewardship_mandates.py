@@ -175,7 +175,7 @@ def post_exception_decision(
     try:
         approver = check_approval(
             authors=[current["created_by"] or ""], approver_id=principal.user_id, approver_role=principal.role,
-            action="client exception decision",
+            action="client exception decision", approves_own=principal.approves_own,
         )  # fmt: skip
     except ApprovalRefused as exc:
         raise HTTPException(403, str(exc)) from exc

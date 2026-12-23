@@ -11,9 +11,10 @@ from fastapi.responses import Response
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import war_room
+from arp.domains.stewardiq import company_stewardship, war_room
 from arp.domains.transition.public import barrier_scores, barrier_sectors
-from arp.schemas.war_room import IssuerMeetings, WarRoom, WarRoomIssuerHistory, WarRoomIssuerList
+from arp.schemas.war_room import CompanyStewardship, IssuerMeetings, WarRoom, WarRoomIssuerHistory, WarRoomIssuerList
+from arp.stewardship.programmes import ProgrammeLog
 
 router = APIRouter(prefix="/api/stewardship", tags=["stewardship"])
 # The orchestration that needs both domains lives here, not in either (CLAUDE.md "Keep features decoupled").
@@ -56,6 +57,13 @@ def get_history(company_uuid: str, kind: str = "all", settings: Settings = Depen
 @router.get("/issuers/{company_uuid}/meetings", response_model=IssuerMeetings)
 def get_meetings(company_uuid: str, settings: Settings = Depends(settings_dep)) -> dict:
     return {"meetings": _run(settings, war_room.meetings, _uuid(company_uuid))}
+
+
+@router.get("/issuers/{company_uuid}/stewardship", response_model=CompanyStewardship)
+def get_company_stewardship(company_uuid: str, settings: Settings = Depends(settings_dep)) -> dict:
+    cuuid = _uuid(company_uuid)
+    memberships = ProgrammeLog(require_dsn(settings)).memberships()
+    return _run(settings, company_stewardship.company_stewardship, cuuid, memberships)
 
 
 @router.get("/issuers/{company_uuid}/brief", response_class=Response,
