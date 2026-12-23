@@ -90,7 +90,7 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
           of={ref} node={box} nodes={nodes} edges={edges} onPick={(n) => pick({ kind: "box", id: n.node_id })} onClose={close} error={decide.error}
           actions={editable && <>
             {box.status === "proposed" && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}>Approve</button>}
-            <button type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}>Reject</button>
+            <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}>Reject</button>
           </>}
         />
       )}

@@ -132,17 +132,21 @@ export function MatchReview({ runId }: { runId: string }) {
   const [source, setSource] = useState<ActiveSource | null>(null);
   const [decided, setDecided] = useState<Record<string, "approve" | "reject">>({});
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const selected = rows.find((m) => matchKey(m) === selectedKey);
   const coverage = useMemo(() => activityCoverage(rows, buckets), [rows, buckets]);
 
   const decide = useStableCallback(async (m: CompanyMatch, decision: "approve" | "reject") => {
     setError(null);
+    setBusy(true);
     try {
       await api.submitThemeReview(runId, { item_key: matchKey(m), decision });
       setDecided((d) => ({ ...d, [matchKey(m)]: decision }));
       void client.invalidateQueries({ queryKey: ["theme-run", runId] });
     } catch (err) {
       setError(errorDetail(err));
+    } finally {
+      setBusy(false);
     }
   });
 
@@ -152,8 +156,8 @@ export function MatchReview({ runId }: { runId: string }) {
     clearOnEscape: () => setSelectedKey(null),
     actions: (
       <div data-box="decision" className="toolbar decision-bar">
-        <WorkButton onClick={() => decide(selected, "approve")}>Keep</WorkButton>
-        <WorkButton className="danger-outline" onClick={() => decide(selected, "reject")}>Drop</WorkButton>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void decide(selected, "approve")}>Keep</button>
+        <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void decide(selected, "reject")}>Drop</button>
         {decided[matchKey(selected)] && <span className="muted" role="status">{decided[matchKey(selected)] === "approve" ? "Kept" : "Dropped"}</span>}
         {error && <span className="error-text" role="alert">{error}</span>}
       </div>
@@ -163,7 +167,7 @@ export function MatchReview({ runId }: { runId: string }) {
       checks: <Checks m={selected} />,
     },
     panes: [{ id: "result", label: "Result", content: <StageResult m={selected} /> }],
-  } : null, [selected, source, decided, error, decide]);
+  } : null, [selected, source, decided, error, busy, decide]);
   useContextSelection(panel);
 
   return (

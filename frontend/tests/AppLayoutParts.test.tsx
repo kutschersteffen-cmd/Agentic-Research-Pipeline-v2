@@ -109,6 +109,13 @@ describe("DecisionPanel", () => {
     expect(posted[0].body).toMatchObject({ decision: "reject", reason_code: "other", context_etag: "E1" });
   });
 
+  it("locks both buttons while one decision is sent, so that the opposite one cannot follow", async () => {
+    stub(context(), () => new Promise<Response>(() => undefined) as never);
+    panel(item());
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    expect((screen.getByRole("button", { name: "Send back" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("shows why a decision failed and keeps the buttons", async () => {
     stub(context(), () => json({ detail: "stale" }, 409));
     panel(item());

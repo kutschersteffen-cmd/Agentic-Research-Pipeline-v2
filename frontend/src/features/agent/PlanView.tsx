@@ -118,7 +118,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
             {active && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.cancelPlan(plan.id))}>Stop the plan</button>}
             {plan.status === "failed" && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.runPlan(plan.id))}>Continue from this step</button>}
             {canReplan(plan) && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.replanPlan(plan.id))}>Draft new steps</button>}
-            {plan.status === "done" && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={onDeck}>Make a presentation</button>}
+            {plan.status === "done" && <button type="button" className="secondary ag-btn" disabled={busy} onClick={onDeck}>Make a presentation</button>}
           </div>
         )
       )}

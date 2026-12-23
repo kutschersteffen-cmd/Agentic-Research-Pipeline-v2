@@ -18,6 +18,7 @@ import { ArgusProjectRules } from "./ArgusProjectRules";
 import { ArgusProjectSettings } from "./ArgusProjectSettings";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
 import { RunHistory } from "./RunHistory";
+import { markPressed } from "../lib/pressedButton";
 
 /** The head of a project's pages: its name, then the links between its pages. */
 function ProjectHead({ project, tab }: { project: Pick<Project, "project_id" | "name">; tab: string }) {
@@ -64,7 +65,11 @@ function StartButton({ project }: { project: Project }) {
   });
   const why = !project.schema_ref ? <a href={projectHref(project.project_id, "rules")}>Copy a schema first.</a> : project.universe.length === 0 ? <a href={projectHref(project.project_id, "settings")}>Choose companies first.</a> : null;
   const hasAddons = project.addons.length > 0;
-  const choose = (addonId?: string) => { setOpen(false); start.mutate(addonId); };
+  const choose = (addonId?: string) => {
+    setOpen(false);
+    markPressed(wrap.current!.querySelector("button")!); // also when the choice was made in the menu, which is closed now
+    start.mutate(addonId);
+  };
   return (
     <div className="aprj-start">
       <div className="aprj-menu" ref={wrap}>

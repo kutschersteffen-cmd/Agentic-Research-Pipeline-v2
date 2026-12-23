@@ -180,7 +180,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
               <div className="toolbar">
                 <button type="submit" disabled={busy} aria-busy={busy}>{side === "new" ? "Add field" : "Save"}</button>
                 <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("read"))}>Cancel</button>
-                {side === "edit" && <button type="button" className="link-button swb-delete" disabled={busy} aria-busy={busy} onClick={askDelete}>Delete field</button>}
+                {side === "edit" && <button type="button" className="link-button swb-delete" disabled={busy} onClick={askDelete}>Delete field</button>}
               </div>
             </FieldEditor>
           </>

@@ -62,7 +62,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   return (
     <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
       {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
-      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>{run.state === "stopping" ? "Stopping…" : "Stop run"}</button>}
+      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>Stop run</button>}
       {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
       {run.state === "finished" && (unclear.length > 0 || !run.has_results
         ? <button type="button" disabled>Next: Results</button>

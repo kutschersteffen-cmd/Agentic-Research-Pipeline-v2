@@ -96,7 +96,8 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     status = page.get_by_role("status").filter(has_text="Drafting the content plan…")
     status.wait_for()
     assert "elapsed. This can take a few minutes; keep this page open." in status.inner_text()
-    assert page.get_by_role("button", name="Draft content plan").is_disabled()
+    drafting = page.get_by_role("button", name="Draft content plan")
+    assert drafting.is_disabled() and drafting.get_attribute("aria-busy") == "true"
     page.get_by_text("Drafting the content plan… 0:02 elapsed").wait_for()  # it counts up
     state["reports"] = [draft]
     state["drafting"].fulfill(json=draft)

@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { WorkButton } from "../src/components/WorkButton";
+import { Composer } from "../src/features/agent/Composer";
 import { StepList } from "../src/features/agent/StepList";
 import { watchPresses } from "../src/lib/pressedButton";
 
@@ -41,6 +42,31 @@ describe("the button a person pressed", () => {
     fireEvent.click(screen.getByText("Text"));
     expect(named("Save").dataset.pressed).toBeDefined();
   });
+});
+
+describe("a mark ends", () => {
+  it("with the work, so that a request started by a key does not turn the button again", async () => {
+    const { rerender } = render(<button aria-busy>Undo</button>);
+    fireEvent.click(named("Undo"));
+    rerender(<button aria-busy={false}>Undo</button>);
+    await waitFor(() => expect(named("Undo").dataset.pressed).toBeUndefined());
+  });
+
+  it("with the theme, whose colours it kept", async () => {
+    render(<button aria-busy>Save</button>);
+    fireEvent.click(named("Save"));
+    document.documentElement.dataset.theme = "light";
+    await waitFor(() => expect(named("Save").dataset.pressed).toBeUndefined());
+  });
+});
+
+it("Enter in the chat box marks the send button, not the one pressed before", () => {
+  const box = { mode: null, onMode: () => {}, onText: () => {}, input: null, readOnly: false, closed: false, sending: false, canSend: true, onSend: () => {} };
+  render(<><button>Undo</button><Composer copy={{ label: "Instruction", submit: "Refine", help: "", placeholder: "" }} text="shorter" {...box} /></>);
+  fireEvent.click(named("Undo"));
+  fireEvent.keyDown(screen.getByLabelText("Instruction"), { key: "Enter" });
+  expect(named("Undo").dataset.pressed).toBeUndefined();
+  expect(named("Refine").dataset.pressed).toBeDefined();
 });
 
 describe("WorkButton", () => {

@@ -1,4 +1,5 @@
 import { type ReactNode, type Ref } from "react";
+import { markPressed } from "../../lib/pressedButton";
 import { MODE_LABEL, MODES, READ_ONLY_PLACEHOLDER, sendsComposer, type Mode } from "../../lib/agent";
 
 type Copy = { label: string; submit: string; help: string; placeholder: string };
@@ -40,6 +41,8 @@ export function Composer({ copy, mode, onMode, options, text, onText, maxLength,
           onKeyDown={(e) => {
             if (!sendsComposer({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) return;
             e.preventDefault();
+            const submit = e.currentTarget.form!.querySelector<HTMLElement>('[type="submit"]');
+            if (submit) markPressed(submit);
             onSend();
           }}
         />

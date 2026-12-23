@@ -15,17 +15,19 @@
 button[data-pressed][aria-busy="true"] {
   border-color: var(--pressed-edge) !important; border-style: var(--pressed-line) !important; background-color: var(--pressed-ground) !important; color: var(--pressed-ink) !important;
   opacity: 1 !important; cursor: progress !important;
+  flex: none !important; box-sizing: border-box !important; width: var(--pressed-width) !important;
 }
 button[data-pressed="beside"][aria-busy="true"] { animation: wheel-room 0s 0.3s forwards; }
-button[data-pressed="beside"][aria-busy="true"]::before { width: 12px; height: 12px; margin-right: 4px; animation-name: wheel-turn, wheel-enter; }
+button[data-pressed="beside"][aria-busy="true"]::before { width: 12px; height: 12px; margin-right: calc(4px - var(--pressed-gap)); animation-name: wheel-turn, wheel-enter; }
 @keyframes wheel-room { to { padding-left: var(--pressed-left); padding-right: var(--pressed-right); } }
-@keyframes wheel-enter { from { width: 0; margin-right: 0; opacity: 0; } }
+@keyframes wheel-enter { from { width: 0; margin-right: calc(-1 * var(--pressed-gap)); opacity: 0; } }
 button[data-pressed="instead"][aria-busy="true"] { position: relative; animation: label-out 0s 0.3s forwards; }
 button[data-pressed="instead"][aria-busy="true"]::before { position: absolute; inset: 0; margin: auto; background: var(--pressed-ink); }
 @keyframes label-out { to { -webkit-text-fill-color: transparent; } }
 
 :is(input, select)[aria-busy="true"] {
   background-image: var(--wheel-turning) !important; background-repeat: no-repeat !important; background-position: right 32px center !important; background-size: 14px !important;
+  padding-right: 52px !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
