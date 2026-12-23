@@ -509,6 +509,7 @@ async def restart_run(
 SLIM_FIELD_KEYS = (
     "field_id", "field_name", "value", "value_state", "unit", "period_start", "period_end", "confidence", "grounded",
     "conflicting_sources", "route", "corrections", "review_status",
+    "not_found_reason",
 )  # what a list of values shows; a field's checks, alternatives, notes and all but one citation are left out
 SLIM_CITATION_KEYS = ("doc_id", "page", "grounded")  # the kept citation says where the value stands, not its quote (hundreds of kB over a page)
 

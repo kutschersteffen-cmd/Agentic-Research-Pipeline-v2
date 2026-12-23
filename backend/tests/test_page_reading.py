@@ -295,6 +295,16 @@ async def test_the_gate_still_runs_when_no_document_has_pages(fake_llm, pdf_doc)
     assert gate_llm.calls == ["GateAnswer"]
 
 
+async def test_a_missing_value_asks_a_person_when_a_page_holds_an_excluded_keyword(fake_llm, pdf_doc):
+    settings = _pages(evidence_max_chunks=1)
+    pages = [c.page for c in reading_evidence(_field(), [pdf_doc], settings)]
+    [passage] = field_evidence(_field(), [pdf_doc], settings)
+    word = next(_TOPICS[p - 1] for p in pages if _TOPICS[p - 1] not in passage.text and _TOPICS[p - 1] != "spills")
+    llm = fake_llm({"ExtractionDraft": [ExtractionDraft(confidence=0.9)], "VerifierOutput": [_AGREE]})
+    row, needs_review = await _extract(llm, [pdf_doc], settings, _field(exclusion_keywords=[word]))
+    assert (row.not_found_reason, needs_review) == ("some_excluded", True)
+
+
 def test_a_page_stands_for_its_ranked_passages_in_the_trace(pdf_doc):
     explain = {}
     pages = reading_evidence(_field(), [pdf_doc], _pages(), None, explain)

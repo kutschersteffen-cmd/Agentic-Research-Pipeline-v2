@@ -24,22 +24,9 @@ def get_extraction_runner() -> tuple[CreateExtractionFn, ExecuteExtractionFn]:
     return _extraction_runner
 
 
-TransitionGradeProvider = Callable[[], dict[str, str]]
 PresetProvider = Callable[[], list]
 
-_transition_grade_provider: TransitionGradeProvider | None = None
 _preset_provider: PresetProvider | None = None
-
-
-def register_transition_grade_provider(fn: TransitionGradeProvider) -> None:
-    """Register `fn() -> {issuer_id: grade}`: live ratified transition grades for the stewardship worklist."""
-    global _transition_grade_provider
-    _transition_grade_provider = fn
-
-
-def get_transition_grade_provider() -> TransitionGradeProvider | None:
-    """The registered grade provider, or None before `wire()` (no live grades then)."""
-    return _transition_grade_provider
 
 
 def register_preset_provider(fn: PresetProvider) -> None:
