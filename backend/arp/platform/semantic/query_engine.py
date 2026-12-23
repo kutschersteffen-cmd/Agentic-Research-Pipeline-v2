@@ -164,13 +164,14 @@ class AggregateHoldingsRequest(BaseModel):
     group_by: Literal["portfolio_id", "company_id", "sector", "country", "currency", "asset_class"] | None = None
     filters: dict[str, str | list[str]] = Field({}, json_schema_extra={"propertyNames": {"enum": list(GROUP_DIMENSIONS)}})
     top_n: int | None = Field(None, ge=1, le=100)  # with group_by: only the n largest groups, largest first
+    include_names: bool = False  # the names of the asked portfolios, and of groups whose key is an id
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
 
 
 class AggregateGroup(BaseModel):
     key: str
-    label: str | None = None  # the company's or portfolio's name; None for a key that already reads as text
+    label: str | None = None  # with include_names: the company's or portfolio's name; None for a key that already reads as text
     value: float | None
     provenance: ProvenanceEnvelope
 
@@ -186,7 +187,7 @@ class AggregateHoldingsResponse(BaseModel):
     top_value: float | None = None  # the `top_n` groups together, for a metric that adds up
     metric_name: str | None = None
     unit: str | None = None
-    portfolio_names: list[str] = []  # of the asked portfolios; empty for all of them
+    portfolio_names: list[str] = []  # with include_names: of the asked portfolios; empty for all of them
     provenance: ProvenanceEnvelope
 
 
@@ -999,14 +1000,14 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     if groups and req.top_n:
         groups = _largest(groups, req.top_n)
         top_value = sum(g.value or 0 for g in groups) if agg == P.SUM else None
-    if groups and req.group_by:
+    if groups and req.group_by and req.include_names:
         labels = _group_labels(req.group_by, [g.key for g in groups])
         groups = [g.model_copy(update={"label": labels.get(g.key)}) for g in groups]
     return AggregateHoldingsResponse(
         metric_id=metric.field_id, aggregation=agg.value, value=res.value, numerator_count=res.numerator_count,
         denominator_count=res.denominator_count, groups=groups,
         group_count=group_count, top_value=top_value, metric_name=metric.name, unit=metric.canonical_unit,
-        portfolio_names=[_portfolio_name(pid) for pid in req.portfolio_ids or []],
+        portfolio_names=[_portfolio_name(pid) for pid in req.portfolio_ids or [] if req.include_names],
         provenance=_envelope(res, holdings, scope),
     )
 

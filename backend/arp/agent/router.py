@@ -235,7 +235,7 @@ def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Princip
         args["taxonomy_id"] = context["taxonomy_id"]
     if "trust_floor" in fields:
         args["trust_floor"] = trust_floor
-    for shown in ("include_citations", "include_names"):  # the person sees the passage and the company behind each value
+    for shown in ("include_citations", "include_names"):  # the person sees the passage and the names behind each value
         if shown in fields:
             args.setdefault(shown, True)
     try:

@@ -871,6 +871,11 @@
       ],
       "title": "Top N"
      },
+     "include_names": {
+      "type": "boolean",
+      "title": "Include Names",
+      "default": false
+     },
      "as_of": {
       "anyOf": [
        {

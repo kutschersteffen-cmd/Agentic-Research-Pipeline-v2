@@ -1574,6 +1574,11 @@
       ],
       "title": "Group By"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "metric_id": {
       "title": "Metric Id",
       "type": "string"
