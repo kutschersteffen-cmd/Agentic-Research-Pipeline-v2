@@ -18,7 +18,7 @@ from arp.schemas.review import ReviewDecision
 D = "2024-12-31"
 
 
-def _write(run_store, pg, *, used_unit="t"):
+def _write(run_store, pg, *, used_unit="t", inputs=("a",)):
     with transaction(pg) as s:
         cid = ensure_universe_company(s, "acme")
     run_store.save_manifest(RunManifest(run_id="r1", run_type="extraction"))
@@ -26,9 +26,9 @@ def _write(run_store, pg, *, used_unit="t"):
     def field(fid, value, **kw):
         return {"field_id": fid, "field_name": fid, "value": value, "confidence": 0.9, "period_end": D, "route": "auto_accept", "unit": "t", **kw}
 
-    used = [{"field_id": "a", "period_end": D, "value": 5, "unit": used_unit}]
+    used = [{"field_id": i, "period_end": D, "value": 5, "unit": used_unit} for i in inputs]
     row = {"company_id": "acme", "name": "Acme", "schema_id": "s", "run_id": "r1", "issuer_key": "LEI:X", "issuer_scheme": "LEI", "_key": "acme",
-           "fields": [field("a", 5), field("c", 1, computed_used=used)]}
+           "fields": [*(field(i, 5) for i in inputs), field("c", 1, computed_used=used)]}
     run_store.record_company_result(
         "r1", row, observations=to_observations("extraction", cid, "r1", row, trial=False), review_items=[],
         company=CompanyRef(company_id="acme", name="Acme", entity_id=cid))
