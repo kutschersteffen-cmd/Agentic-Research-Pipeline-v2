@@ -13,6 +13,7 @@ import { ChangeThemes } from "./ChangeThemes";
 import { CompanyProfile } from "./CompanyProfile";
 import { CompanyTable } from "./CompanyTable";
 import { engagedCount, fileQuery, filterOptions, isPastYear, shownCompanies, yearOf, yearsToPick, type Filters, type List, type Listed, type State, type ThemeId } from "./engagementList";
+import { DeskSearch } from "./DeskSearch";
 import { Frame, Waiting } from "./DeskPage";
 import { LoadList } from "./LoadList";
 import { useThemeNames } from "./standardsApi";
@@ -79,6 +80,7 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
   return (
     <>
       <div className="pf-filters dk-bar">
+        <DeskSearch />
         <select aria-label="Year" value={year} onChange={(e) => { close(); onYear(Number(e.target.value)); }}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
         <Switch label="Companies shown" options={scopes} value={scope} onChange={setScope} />
         <span className="dk-filter"><FilterButton groups={[filter("Theme", "theme"), filter("Lead", "lead"), filter("Stage", "stage"), filter("Sector", "sector"), filter("Region", "region")].filter((g) => g.options.length > 0)} /></span>

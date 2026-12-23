@@ -4,7 +4,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
-import { byNewestContact, contactPath, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
 
 type Kind = S["ContactIn"]["kind"];
@@ -27,8 +27,6 @@ const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => (
 /** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
  * panel shows something else or a contact's page is opened. */
 const drafts = new Map<string, { form: ReturnType<typeof emptyForm>; points: Point[] }>();
-
-const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
 function Points({ points, onChange }: { points: Point[]; onChange: (points: Point[]) => void }) {
   const set = (at: number, change: Partial<Point>) => onChange(points.map((p, i) => (i === at ? { ...p, ...change } : p)));
@@ -62,7 +60,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       engagement_id: form.engagement, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
       with_whom: form.with || null, notes: form.notes || null, points: points.filter((p) => p.question.trim()),
       answered: !!sentLabel && form.answered, sent_text: (sentLabel && form.sentText) || null,
-      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue),
+      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: false,
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
     }),
     onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
