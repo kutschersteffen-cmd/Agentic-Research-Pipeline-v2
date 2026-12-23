@@ -43,6 +43,12 @@ export function useStewardshipPage(companyId: string | undefined) {
   return { page: useQuery(of("company-page", companyStewardship)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
 }
 
+/** Reads everything again that a stored engagement, objective or contact changes. */
+export function useStewardshipChanged(companyId: string) {
+  const cache = useQueryClient();
+  return () => Promise.all([cache.invalidateQueries({ queryKey: ["stewardiq"] }), cache.invalidateQueries({ queryKey: ["ledger", companyId, "stewardship"] })]);
+}
+
 /** The company's engagements, the contacts logged on them and its shareholder meetings with our votes. */
 export function useStewardship(companyId: string) {
   const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: stewardiqKey(name, companyId), queryFn: () => queryFn(companyId), staleTime: FRESH_MS });

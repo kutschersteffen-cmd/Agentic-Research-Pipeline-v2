@@ -211,6 +211,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const [busy, setBusy] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const reportsHeading = useRef<HTMLHeadingElement>(null);
+  const wanted = useRef(openId); // the report the address names: a late answer for another one, or for a discarded one, is dropped
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null); // of the plan made by hand, next to its button
   const [manifest, setManifest] = useState<ReportManifest | null>(null);
@@ -328,6 +329,10 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
         setStoryline(null);
         setFindings([]);
       }
+      if (openId === reportId) {
+        wanted.current = undefined;
+        onOpen(null);
+      }
       refreshReports();
     } catch (err) {
       setError((err as Error).message);
@@ -340,22 +345,26 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
     try {
       // The plan alone lists the sections, so a manifest that cannot be read does not hide them.
       const m = await api.getReport(reportId).catch(() => null);
+      if (wanted.current !== reportId) return;
       setManifest(m);
       const house = m?.output_format === "house_deck";
       const opened = house ? null : await api.getReportPlan(reportId).catch(() => null);
+      if (wanted.current !== reportId) return;
       if (m === null && opened === null) throw new Error("The report could not be opened.");
       setPlan(opened);
       const [deck, found] = house
         ? await Promise.all([api.getStoryline(reportId).catch(() => null), api.getReportFindings(reportId)])
         : [null, { findings: [] }];
+      if (wanted.current !== reportId) return;
       setStoryline(deck);
       setFindings(found.findings);
     } catch (err) {
-      setError((err as Error).message);
+      if (wanted.current === reportId) setError((err as Error).message);
     }
   }
 
   useEffect(() => {
+    wanted.current = openId;
     if (openId) void openReport(openId);
     else {
       setManifest(null);

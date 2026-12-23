@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { S } from "../../../types";
 import { startEngagement } from "./api";
-import { useStewardship } from "./companyQueries";
+import { useStewardship, useStewardshipChanged } from "./companyQueries";
 import { againstReason } from "./companyStewardship";
 import "./companyPanel.css";
 
@@ -15,11 +15,11 @@ function EngagementForm({ companyId, suggested, onStarted, onCancel }: Props & {
   const [theme, setTheme] = useState("");
   const [reason, setReason] = useState(suggested);
   const [severity, setSeverity] = useState<Severity>("medium");
-  const cache = useQueryClient();
+  const changed = useStewardshipChanged(companyId);
   const start = useMutation({
     mutationFn: () => startEngagement(companyId, { theme, reason, severity }),
     onSuccess: async ({ engagement_id }) => {
-      await Promise.all([cache.invalidateQueries({ queryKey: ["stewardiq"] }), cache.invalidateQueries({ queryKey: ["ledger", companyId, "stewardship"] })]);
+      await changed();
       onStarted(engagement_id);
     },
   });
