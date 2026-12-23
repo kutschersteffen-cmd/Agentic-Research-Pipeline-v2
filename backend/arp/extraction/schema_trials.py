@@ -13,7 +13,7 @@ from sqlalchemy import String, cast, exists, func, select
 
 from arp.config import Settings
 from arp.core.errors import ClientInputError
-from arp.db.companies import universe_key
+from arp.db.companies import run_company, universe_key
 from arp.db.fields import SchemaRegistry
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import Company
@@ -97,7 +97,7 @@ def filed_under(key: str, documents_dir: Path) -> str:
 
 def company_refs(ids: list[str], settings: Settings) -> list[CompanyRef]:
     """The registry companies `ids` names, as run companies keyed like an Argus run keys them, under the folder
-    their documents are in, with their sectors. An id that is no indexed company's raises UnknownCompany."""
+    their documents are in. An id that is no indexed company's raises UnknownCompany."""
     wanted = list(dict.fromkeys(ids))
     uuids = []
     for raw in wanted:
@@ -113,9 +113,7 @@ def company_refs(ids: list[str], settings: Settings) -> list[CompanyRef]:
             if uid not in indexed:
                 raise UnknownCompany(f"Unknown company: {raw}.")
         activities = activity_codes(uuids, min_pct=settings.sector_activity_min_pct, session=s)
-        return [CompanyRef(
-            company_id=filed_under(universe_key(s, uid), settings.documents_dir), entity_id=uid, name=indexed[uid].name,
-            isic_code=indexed[uid].isic_code, activity_codes=activities.get(uid, [])) for uid in uuids]
+        return [run_company(indexed[uid], filed_under(universe_key(s, uid), settings.documents_dir), activities.get(uid, [])) for uid in uuids]
 
 
 def _repo(settings: Settings) -> JsonDocumentRepo:

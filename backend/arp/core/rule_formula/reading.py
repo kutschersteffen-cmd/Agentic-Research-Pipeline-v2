@@ -9,12 +9,14 @@ from typing import Any, Literal, NamedTuple
 
 from arp.core.rule_formula.tree import (
     COMPARE,
+    MAX_NODES,
     MAX_TREE_DEPTH,
     TOO_LONG,
     YES_NO_CALLS,
     FormulaError,
     FormulaField,
     Tree,
+    by_name,
     children,
     is_number,
     misfit,
@@ -52,6 +54,7 @@ class _Node(dict):
 
     span: tuple[int, int] = (0, 0)
     name_span: tuple[int, int] = (0, 0)  # of the field name in it
+    size: int = 1  # nodes in it, with itself
 
 
 class _Token(NamedTuple):
@@ -109,6 +112,9 @@ class _Parser:
     def node(self, start: int, **parts: Any) -> _Node:
         node = _Node(parts)
         node.span = (start, self.tokens[self.at - 1].end)
+        node.size = 1 + sum(child.size for child in children(node))
+        if node.size > MAX_NODES:
+            raise FormulaError(TOO_LONG)
         return node
 
     def deeper(self, read: Callable[[], Any]) -> Any:
@@ -212,9 +218,10 @@ class _Parser:
         if not self.take("sign", "("):
             raise FormulaError(USAGE[name], (word.start, word.end))
         args, percent = self.deeper(lambda: self.arguments(name))
-        node = self.node(word.start, call=name, **_call_parts(name, args, percent))
-        if set(node) == {"call"}:
-            raise FormulaError(USAGE[name], node.span)
+        parts = _call_parts(name, args, percent)
+        if parts is None:
+            raise FormulaError(USAGE[name], (word.start, self.tokens[self.at - 1].end))
+        node = self.node(word.start, call=name, **parts)
         if name == "answer":
             raise FormulaError(NO_QUESTIONS_YET, node.span)
         if "field" in node:
@@ -234,22 +241,22 @@ class _Parser:
         return args, percent
 
 
-def _call_parts(name: str, args: list[_Node], percent: bool) -> dict[str, Any]:
-    """What a function call keeps of its arguments; nothing when their number or form is wrong."""
-    first = args[0] if args else {}
+def _call_parts(name: str, args: list[_Node], percent: bool) -> dict[str, Any] | None:
+    """What a function call keeps of its arguments; None when their number or form is wrong."""
+    first = args[0] if args else None
     if name == "about":
         right = len(args) == 3 and set(args[2]) == {"value"} and is_number(args[2]["value"])
-        return {"args": args[:2], "pct" if percent else "abs": args[2]["value"]} if right else {}
+        return {"args": args[:2], "pct" if percent else "abs": args[2]["value"]} if right else None
     if name in ("falls", "rises"):
         right = len(args) == 2 and set(first) == {"field"} and args[1].get("value") in range(2, 11)
-        return {"field": first["field"], "years": args[1]["value"]} if right else {}
+        return {"field": first["field"], "years": args[1]["value"]} if right else None
     if name in ("abs", "sum_found"):
-        return {"args": args} if args and (name == "sum_found" or len(args) == 1) else {}
+        return {"args": args} if args and (name == "sum_found" or len(args) == 1) else None
     if len(args) != 1:
-        return {}
+        return None
     if name == "answer":
-        return {"question": first["value"]} if isinstance(first.get("value"), str) and first["value"].strip() else {}
-    return {"field": first["field"]} if set(first) == {"field"} else {}
+        return {"question": first["value"]} if isinstance(first.get("value"), str) and first["value"].strip() else None
+    return {"field": first["field"]} if set(first) == {"field"} else None
 
 
 def _too_deep(node: Tree) -> bool:
@@ -259,26 +266,25 @@ def _too_deep(node: Tree) -> bool:
     return bool(level)
 
 
-def _resolve(node: _Node, fields: list[FormulaField]) -> None:
+def _resolve(node: _Node, named: dict[str, list[FormulaField]], ids: set[str]) -> None:
     """Puts the field's id in place of the typed name."""
     typed = node["field"]
-    named = [f for f in fields if f.name.strip().casefold() == typed.casefold()]
-    if len(named) > 1:
+    found = named.get(typed.casefold(), [])
+    if len(found) > 1:
         raise FormulaError(f"Two fields are called “{typed}”. Choose one.", node.name_span, unknown=typed)
-    found = named or [f for f in fields if f.id == typed]
-    if not found:
+    if not found and typed not in ids:
         raise FormulaError(f"No field “{typed}” in this schema.", node.name_span, unknown=typed)
-    node["field"] = found[0].id
+    node["field"] = found[0].id if found else typed
 
 
-class _Typed(NamedTuple):
+class _Kind(NamedTuple):
     kind: Literal["number", "yes_no", "text"]
     unit: Unit | None = None
-    choices: FormulaField | None = None
+    of_choices: FormulaField | None = None  # the field, when its values are a fixed list
 
 
 class _KindCheck:
-    """Kinds and units of every part, inner parts first."""
+    """Kinds and units of every part, inner parts first. A yes/no field that stands alone is completed on the way."""
 
     def __init__(self, fields: list[FormulaField]) -> None:
         self.fields = fields
@@ -291,7 +297,7 @@ class _KindCheck:
 
     def statement(self, node: _Node) -> _Node:
         """The node where a yes or no is needed. A yes/no field alone becomes `[Field] = yes`."""
-        kind = self.typed(node).kind
+        kind = self.kind_of(node).kind
         if kind == "number":
             raise FormulaError(IS_NUMBER, node.span)
         if kind == "text" or set(node) == {"value"}:
@@ -302,14 +308,14 @@ class _KindCheck:
         whole.span = node.span
         return whole
 
-    def typed(self, node: _Node) -> _Typed:
+    def kind_of(self, node: _Node) -> _Kind:
         for key in ("all", "any"):
             if key in node:
                 node[key] = [self.statement(part) for part in node[key]]
-                return _Typed("yes_no")
+                return _Kind("yes_no")
         if "not" in node:
             node["not"] = self.statement(node["not"])
-            return _Typed("yes_no")
+            return _Kind("yes_no")
         if "op" in node:
             return self.comparison(node)
         if "calc" in node:
@@ -319,29 +325,29 @@ class _KindCheck:
         if "field" in node:
             return self.of_field(node)
         value = node["value"]
-        return _Typed("yes_no" if isinstance(value, bool) else "text" if isinstance(value, str) else "number")
+        return _Kind("yes_no" if isinstance(value, bool) else "text" if isinstance(value, str) else "number")
 
-    def of_field(self, node: _Node) -> _Typed:
+    def of_field(self, node: _Node) -> _Kind:
         f = self.by_id[node["field"]]
         if f.kind == "date":
             raise FormulaError(f"{f.name} is a date. A formula cannot use dates.", node.name_span)
         if f.kind == "made":
             raise FormulaError(f"{f.name} is made from other fields. A rule cannot use it.", node.name_span)
-        return _Typed(f.kind, read_unit(f.unit, percent=f.percent) if f.kind == "number" else None, f if f.choices else None)
+        return _Kind(f.kind, read_unit(f.unit, percent=f.percent) if f.kind == "number" else None, f if f.choices else None)
 
-    def comparison(self, node: _Node) -> _Typed:
-        left, right = self.typed(node["left"]), self.typed(node["right"])
+    def comparison(self, node: _Node) -> _Kind:
+        left, right = self.kind_of(node["left"]), self.kind_of(node["right"])
         if left.kind != right.kind:
             raise FormulaError(OTHER_KIND, node.span)
         if left.kind == "number":
             self.same_unit(node, node["left"], left.unit, node["right"], right.unit)
         elif node["op"] not in ("=", "!="):
             raise FormulaError(ONLY_EQUAL, node.span)
-        for of, other in ((left.choices, node["right"]), (right.choices, node["left"])):
+        for of, other in ((left.of_choices, node["right"]), (right.of_choices, node["left"])):
             typed = other.get("value")
             if of and isinstance(typed, str) and typed.casefold() not in {c.casefold() for c in of.choices}:
                 raise FormulaError(f"“{typed}” is not a choice of {of.name}.", other.span)
-        return _Typed("yes_no")
+        return _Kind("yes_no")
 
     def same_unit(self, node: _Node, a: Tree, a_unit: Unit | None, b: Tree, b_unit: Unit | None) -> Unit | None:
         if not fit(a_unit, b_unit):
@@ -349,9 +355,9 @@ class _KindCheck:
             raise FormulaError(f"{says[0]}, {says[1]}. ARP cannot compare them.", node.span)
         return b_unit if a_unit is None else a_unit
 
-    def calculation(self, node: _Node) -> _Typed:
+    def calculation(self, node: _Node) -> _Kind:
         args, sign = node["args"], node["calc"]
-        kinds = [self.typed(a) for a in args]
+        kinds = [self.kind_of(a) for a in args]
         if len({k.kind for k in kinds}) > 1:
             raise FormulaError(OTHER_KIND, node.span)
         if kinds[0].kind != "number":
@@ -361,26 +367,26 @@ class _KindCheck:
             for part, kind in zip(args, kinds, strict=True):
                 if kind.unit and kind.unit.parts:
                     raise FormulaError(at_power(part, kind.unit, self.fields), part.span)
-            return _Typed("number", unit and Unit())
+            return _Kind("number", unit and Unit())
         for i, kind in enumerate(kinds[1:], 1):
             before = args[0] if i == 1 else {"calc": sign, "args": args[:i]}
             unit = self.same_unit(node, before, unit, args[i], kind.unit) if sign in "+-" else times(unit, kind.unit, 1 if sign == "*" else -1)
-        return _Typed("number", unit)
+        return _Kind("number", unit)
 
-    def call(self, node: _Node) -> _Typed:
+    def call(self, node: _Node) -> _Kind:
         name = node["call"]
         if "field" in node:
             held = self.of_field(node)
             if name in ("total", "falls", "rises") and held.kind != "number":
                 raise FormulaError(USAGE[name], node.span)
-            return _Typed("yes_no") if name in YES_NO_CALLS else held
-        kinds = [self.typed(a) for a in node["args"]]
+            return _Kind("yes_no") if name in YES_NO_CALLS else held
+        kinds = [self.kind_of(a) for a in node["args"]]
         if any(k.kind != "number" for k in kinds):
             raise FormulaError(USAGE[name], node.span)
         unit = kinds[0].unit
         for part, kind in zip(node["args"][1:], kinds[1:], strict=True):
             unit = self.same_unit(node, node["args"][0], unit, part, kind.unit)
-        return _Typed("yes_no") if name in YES_NO_CALLS else _Typed("number", unit)
+        return _Kind("yes_no") if name in YES_NO_CALLS else _Kind("number", unit)
 
 
 def parse(text: str, fields: list[FormulaField], *, limit: int | None = MAX_CHARACTERS) -> Tree:
@@ -392,7 +398,8 @@ def parse(text: str, fields: list[FormulaField], *, limit: int | None = MAX_CHAR
     tree = _Parser(text).whole()
     if _too_deep(tree):
         raise FormulaError(TOO_LONG, (0, len(text)))
+    named, ids = by_name(fields), {f.id for f in fields}
     for node in walk(tree):
         if "field" in node:
-            _resolve(node, fields)
+            _resolve(node, named, ids)
     return _KindCheck(fields).statement(tree)

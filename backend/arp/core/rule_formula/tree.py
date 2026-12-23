@@ -9,6 +9,7 @@ from typing import Any, Literal
 Tree = dict[str, Any]
 
 MAX_TREE_DEPTH = 100  # nodes inside nodes; what is deeper could not be sent as JSON
+MAX_NODES = 2000  # `a <= b <= c` holds `b` twice, so chains inside chains would double without an end
 TOO_LONG = "The formula is too long. Split it into two rules."
 COMPARE = ("<=", "<", ">=", ">", "=", "!=")
 YES_NO_CALLS = {"about", "falls", "rises", "found"}  # the other functions give a value
@@ -30,6 +31,14 @@ class FormulaError(ValueError):
     def __init__(self, message: str, span: tuple[int, int] = (0, 0), unknown: str | None = None) -> None:
         super().__init__(message)
         self.message, (self.start, self.end), self.unknown = message, span, unknown
+
+
+def by_name(fields: list[FormulaField]) -> dict[str, list[FormulaField]]:
+    """The fields a typed name can mean, whatever its capitals."""
+    named: dict[str, list[FormulaField]] = {}
+    for f in fields:
+        named.setdefault(f.name.strip().casefold(), []).append(f)
+    return named
 
 
 def misfit(what: str) -> str:

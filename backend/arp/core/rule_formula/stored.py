@@ -8,6 +8,7 @@ from typing import Any
 from arp.core.rule_formula.reading import parse
 from arp.core.rule_formula.tree import (
     COMPARE,
+    MAX_NODES,
     MAX_TREE_DEPTH,
     TOO_LONG,
     FormulaError,
@@ -46,7 +47,8 @@ def _right_values(node: Tree) -> bool:
             and node.get("op", "=") in COMPARE and (node.get("calc", "+") in LEVEL))
 
 
-def _check_shape(node: Any, deep: int = 1) -> None:
+def check_stored(node: Any, deep: int = 1) -> int:
+    """How many nodes the tree has; raises `FormulaError` for one with keys, forms or values that no text gives."""
     if deep > MAX_TREE_DEPTH:
         raise FormulaError(TOO_LONG)
     if not isinstance(node, dict):
@@ -57,13 +59,10 @@ def _check_shape(node: Any, deep: int = 1) -> None:
     forms = [{"call", *keys} for keys in _CALL_KEYS.get(str(node["call"]), ())] if "call" in node else _NODE_KEYS
     if set(node) not in forms or not _right_count(node) or not _right_values(node):
         raise FormulaError(misfit(", ".join(node) or "{}"))
-    for child in children(node):
-        _check_shape(child, deep + 1)
-
-
-def check_shape(tree: Any) -> None:
-    """Raises `FormulaError` for a tree with keys, forms or values that no text gives."""
-    _check_shape(tree)
+    size = 1 + sum(check_stored(child, deep + 1) for child in children(node))
+    if size > MAX_NODES:
+        raise FormulaError(TOO_LONG)
+    return size
 
 
 def check_tree(tree: Tree, fields: list[FormulaField]) -> None:

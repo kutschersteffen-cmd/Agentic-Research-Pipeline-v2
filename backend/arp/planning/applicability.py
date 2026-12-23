@@ -11,10 +11,10 @@ def _norm(values: list[str]) -> set[str]:
 def _rules_reason(rules: ApplicabilityRules | None, company: CompanyRef) -> str | None:
     if rules is None:
         return None
-    codes = [c.strip() for c in (company.isic_code, *company.activity_codes) if c and c.strip()]
+    codes = company.sector_codes
     if rules.unknown_sector == "exclude" and not codes:
         return "no sector code"
-    if rules.sector_codes and codes and not any(c.startswith(p.strip()) for c in codes for p in rules.sector_codes):
+    if not company.is_in(rules.sector_codes):
         return f"isic {', '.join(codes)} not in sector_codes {rules.sector_codes}"
     if rules.countries and company.country and not _norm([company.country]) & _norm(rules.countries):
         return f"country {company.country} not in countries {rules.countries}"

@@ -84,7 +84,7 @@ class FormulaMachine(RuleBasedStateMachine):
 
     def fits(self, schema: DataPointSchema) -> None:
         (formula,), fields = schema.fields[0].rules, schema.formula_fields()
-        shown = [run_rule(formula.test, None, [], fields, example_facts(e.values, fields), []).outcome for e in formula.examples]
+        shown = [run_rule(formula.test, None, fields, example_facts(e.values, fields)).outcome for e in formula.examples]
         ok = shown == [e.expect for e in formula.examples] and {"kept", "broken"} <= set(shown)
         assert ok or "F1" in KNOWN_BROKEN, "F1: a released version holds a formula rule without a fitting kept and a fitting broken example"
 

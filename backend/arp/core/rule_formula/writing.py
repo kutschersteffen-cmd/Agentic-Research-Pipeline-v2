@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from arp.core.rule_formula.tree import YES_NO_CALLS, FormulaField, Tree
+from arp.core.rule_formula.tree import YES_NO_CALLS, FormulaField, Tree, by_name
 from arp.core.rule_formula.units import Unit, number_text
 
 LEVEL = {"+": 1, "-": 1, "*": 2, "/": 2, "neg": 3, "^": 4}
@@ -49,9 +49,13 @@ class _Writer:
 class _Text(_Writer):
     signs = {"+": "+", "-": "-", "*": "*", "/": "/"}
 
+    def __init__(self, fields: list[FormulaField]) -> None:
+        super().__init__(fields)
+        self.named = by_name(fields)
+
     def name(self, field_id: str) -> str:
         name = self.names.get(field_id, field_id).strip()
-        alone = sum(f.name.strip().casefold() == name.casefold() for f in self.fields) == 1
+        alone = len(self.named.get(name.casefold(), ())) == 1
         return f"[{name}]" if alone and not set("[]") & set(name) else f"[{field_id}]"
 
     def statement(self, node: Tree, *inside: str) -> str:

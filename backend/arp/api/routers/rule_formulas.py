@@ -9,20 +9,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, require_role
-from arp.core.rule_formula import (
-    MAX_CHARACTERS,
-    FormulaError,
-    FormulaField,
-    Outcome,
-    Reason,
-    Tree,
-    example_facts,
-    parse,
-    reads,
-    rule_sentence,
-    run_rule,
-    write,
-)
+from arp.core.rule_formula import MAX_CHARACTERS, FormulaError, Outcome, Reason, Tree, parse, write
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.rules import FormulaRule
 
@@ -76,30 +63,23 @@ class FormulaChecked(BaseModel):
     results: list[ExampleResult] = []
 
 
-def _parsed(part: Literal["formula", "only_if"], text: str | None, fields: list[FormulaField], limit: int | None) -> tuple[Tree | None, FormulaProblem | None]:
-    if part == "only_if" and not (text and text.strip()):
-        return None, None
-    try:
-        return parse(text or "", fields, limit=limit), None
-    except FormulaError as exc:
-        return None, FormulaProblem(part=part, message=exc.message, start=exc.start, end=exc.end, unknown=exc.unknown)
-
-
 @router.post("/check", response_model=FormulaChecked)
 def check_formula(body: FormulaCheck, _: Principal = Depends(require_role("analyst"))) -> FormulaChecked:
     """The formula as a tree, a sentence and its results on the examples, or the one mistake to show."""
     fields = body.schema_.formula_fields()
-    rule = body.rule or body
-    formula, condition, limit = body.formula, body.only_if, MAX_CHARACTERS
-    if body.rule:  # its text may have grown with a field's name since it was typed
-        formula, condition, limit = write(rule.test, fields), rule.only_if and write(rule.only_if, fields), None
-    test, error = _parsed("formula", formula, fields, limit)
-    only_if, condition_error = _parsed("only_if", condition, fields, limit)
-    if error or condition_error:
-        return FormulaChecked(error=error or condition_error)
+    formula, condition, sectors, examples, limit = body.formula, body.only_if or "", body.sectors, body.examples, MAX_CHARACTERS
+    if stored := body.rule:  # its text may have grown with a field's name since it was typed
+        formula, condition = write(stored.test, fields), write(stored.only_if, fields) if stored.only_if else ""
+        sectors, examples, limit = stored.sectors, stored.examples, None
+    part = "formula"
+    try:
+        test = parse(formula, fields, limit=limit)
+        part = "only_if"
+        only_if = parse(condition, fields, limit=limit) if condition.strip() else None
+    except FormulaError as exc:
+        return FormulaChecked(error=FormulaProblem(part=part, message=exc.message, start=exc.start, end=exc.end, unknown=exc.unknown))
+    rule = FormulaRule(rule_id="", kind="formula", test=test, only_if=only_if, sectors=sectors)
     return FormulaChecked(
-        test=test, only_if=only_if, formula=write(test, fields), only_if_text=only_if and write(only_if, fields),
-        sentence=rule_sentence(test, only_if, rule.sectors, fields),
-        reads=[FormulaReads(key=r.key, field_id=r.field_id, years_back=r.years_back, list=r.all_rows) for r in reads(only_if, test)],
-        results=[ExampleResult.model_validate(run_rule(test, only_if, rule.sectors, fields, example_facts(e.values, fields), codes=[]), from_attributes=True)
-                 for e in rule.examples])
+        test=test, only_if=only_if, formula=write(test, fields), only_if_text=only_if and write(only_if, fields), sentence=rule.sentence(fields),
+        reads=[FormulaReads(key=r.key, field_id=r.field_id, years_back=r.years_back, list=r.all_rows) for r in rule.reads()],
+        results=[ExampleResult.model_validate(rule.try_example(e.values, fields), from_attributes=True) for e in examples])

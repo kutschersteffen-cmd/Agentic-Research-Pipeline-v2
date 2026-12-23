@@ -346,26 +346,12 @@ class DataPointSchema(BaseModel):
                     raise ValueError(f"{f.field_id}: derived_rule input {i} is itself derived")
         return self
 
-    @model_validator(mode="after")
-    def _computed_valid(self) -> DataPointSchema:
-        by_id = {f.field_id: f for f in self.fields}
-        computed = {f.field_id for f in self.fields if f.computed_from}
-        numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
-        for f in self.fields:
-            if f.computed_from:
-                self._computed_problem(f, by_id, computed, numeric)
-            for i in self._references(f):
-                if i in computed:
-                    raise ValueError(f"{f.field_id}: names computed field {i}")
-        return self
-
     @staticmethod
     def _references(f: FieldDefinition) -> list[str]:
         c = f.check_config
         refs = [*c.sum_of, *c.le_of, *c.ratio_of, *([c.part_of] if c.part_of else []), *([c.sum_target_field] if c.sum_target_field else [])]
         for r in f.rules:
-            if not isinstance(r, FormulaRule):  # `_rules_valid` checks a formula, with its own message
-                refs += rule_inputs(r)
+            refs += rule_inputs(r)
         if f.derived_rule:
             refs += [*f.derived_rule.all_of, *f.derived_rule.any_of]
         if f.computed_from:
@@ -417,6 +403,19 @@ class DataPointSchema(BaseModel):
                 seen.add(r.rule_id)
                 if bad:
                     raise ValueError(f"rule {r.rule_id}: {bad}")
+        return self
+
+    @model_validator(mode="after")
+    def _computed_valid(self) -> DataPointSchema:
+        by_id = {f.field_id: f for f in self.fields}
+        computed = {f.field_id for f in self.fields if f.computed_from}
+        numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
+        for f in self.fields:
+            if f.computed_from:
+                self._computed_problem(f, by_id, computed, numeric)
+            for i in self._references(f):
+                if i in computed:
+                    raise ValueError(f"{f.field_id}: names computed field {i}")
         return self
 
     @staticmethod

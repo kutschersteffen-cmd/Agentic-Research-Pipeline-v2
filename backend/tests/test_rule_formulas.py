@@ -69,13 +69,22 @@ def test_text_tree_sentence_and_examples_agree(case):  # AC-46
     assert (test, only_if) == (rule["test"], rule["only_if"])
     assert write(test, FIXTURE_FIELDS) == case["formula"] and (only_if and write(only_if, FIXTURE_FIELDS)) == case["only_if_text"]
     assert rule_sentence(test, only_if, rule["sectors"], FIXTURE_FIELDS) == case["sentence"]
-    got = [run_rule(test, only_if, rule["sectors"], FIXTURE_FIELDS, example_facts(e["values"], FIXTURE_FIELDS), []).outcome for e in case["examples"]]
+    got = [run_rule(test, only_if, FIXTURE_FIELDS, example_facts(e["values"], FIXTURE_FIELDS)).outcome for e in case["examples"]]
     assert got == [e["expect"] for e in case["examples"]]
 
 
 def test_questions_to_the_report_wait_for_their_part():  # AC-20d
     with pytest.raises(FormulaError, match="Questions to the report are not available yet."):
         _tree('answer("Is it firm?")')
+
+
+def test_chains_inside_chains_do_not_grow_without_end():
+    """`a = b = c` keeps `b` twice: fifteen of them inside each other would already be 65,000 nodes."""
+    text = "yes = [Claims progress] = yes"
+    for _ in range(40):
+        text = f"yes = ({text}) = yes"
+    with pytest.raises(FormulaError, match="The formula is too long. Split it into two rules."):
+        _tree(text)
 
 
 async def test_a_broken_rule_sends_the_value_to_review():  # AC-31

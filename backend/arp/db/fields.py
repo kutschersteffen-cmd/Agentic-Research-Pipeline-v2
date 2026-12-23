@@ -34,7 +34,9 @@ class UnreleasedFieldError(ClientInputError):
 
 
 class ReleaseRefused(ClientInputError):
-    """The version is not ready to be released; the API answers 422."""
+    """The version is not ready to be released."""
+
+    status_code = 422
 
 
 class SchemaVersionConflict(ClientInputError):

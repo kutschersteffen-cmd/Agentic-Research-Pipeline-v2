@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 from arp.core.rule_formula import (
+    Facts,
     FormulaField,
+    Read,
     Tree,
-    check_shape,
+    Verdict,
+    check_stored,
     check_tree,
     example_facts,
     reads,
@@ -165,8 +168,8 @@ class FormulaRule(BaseModel):
     @model_validator(mode="after")
     def _shape(self) -> FormulaRule:
         for tree in filter(None, (self.test, self.only_if)):
-            check_shape(tree)
-        keys = {r.key for r in reads(self.only_if, self.test)}
+            check_stored(tree)
+        keys = {r.key for r in self.reads()}
         for n, example in enumerate(self.examples, 1):
             for key in example.values:
                 if key not in keys:
@@ -181,6 +184,10 @@ class FormulaRule(BaseModel):
                 out.pop(key, None)
         return out
 
+    def reads(self) -> list[Read]:
+        """What the rule reads, the condition first."""
+        return reads(self.only_if, self.test)
+
     def check(self, fields: list[FormulaField]) -> None:
         """Raises the `FormulaError` the formula or its condition would get as text."""
         for tree in filter(None, (self.test, self.only_if)):
@@ -188,6 +195,13 @@ class FormulaRule(BaseModel):
 
     def sentence(self, fields: list[FormulaField]) -> str:
         return formula_sentence(self.test, self.only_if, self.sectors, fields)
+
+    def verdict(self, fields: list[FormulaField], facts: Facts) -> Verdict:
+        """What the rule says about these values, for a company of its sectors."""
+        return run_rule(self.test, self.only_if, fields, facts)
+
+    def try_example(self, values: dict[str, Any], fields: list[FormulaField]) -> Verdict:
+        return self.verdict(fields, example_facts(values, fields))
 
     def renamed(self, new: Callable[[str], str]) -> FormulaRule:
         return self.model_copy(update={
@@ -197,7 +211,7 @@ class FormulaRule(BaseModel):
     def release_problem(self, fields: list[FormulaField]) -> str | None:
         """Why the rule's examples do not show yet that it does what was meant."""
         for n, example in enumerate(self.examples, 1):
-            got = run_rule(self.test, self.only_if, self.sectors, fields, example_facts(example.values, fields), codes=[]).outcome
+            got = self.try_example(example.values, fields).outcome
             if got != example.expect:
                 return f"Rule “{self.sentence(fields)}”: example {n} gives {OUTCOME_NAMES[got]}, not {OUTCOME_NAMES[example.expect]}."
         if not {"kept", "broken"} <= {e.expect for e in self.examples}:
@@ -206,8 +220,9 @@ class FormulaRule(BaseModel):
 
 
 # The kinds a model may suggest; it is never offered a formula.
-SuggestedRule = Annotated[RequiresRule | ThresholdRule | SeriesRule | LabelRule | ComputedRule, Field(discriminator="kind")]
-FieldRule = Annotated[RequiresRule | ThresholdRule | SeriesRule | LabelRule | ComputedRule | FormulaRule, Field(discriminator="kind")]
+_FixedRule = RequiresRule | ThresholdRule | SeriesRule | LabelRule | ComputedRule
+SuggestedRule = Annotated[_FixedRule, Field(discriminator="kind")]
+FieldRule = Annotated[_FixedRule | FormulaRule, Field(discriminator="kind")]
 
 
 def rule_inputs(rule: FieldRule) -> list[str]:
@@ -217,7 +232,7 @@ def rule_inputs(rule: FieldRule) -> list[str]:
     elif isinstance(rule, ComputedRule):
         ids = rule.inputs
     elif isinstance(rule, FormulaRule):
-        ids = [r.field_id for r in reads(rule.only_if, rule.test)]
+        ids = [r.field_id for r in rule.reads()]
     else:
         ids = [rule.field]
     return list(dict.fromkeys(ids))

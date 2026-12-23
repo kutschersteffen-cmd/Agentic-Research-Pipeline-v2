@@ -14,6 +14,7 @@ from arp.core.rule_formula.writing import at_power, shown
 
 SAME = 1e-9  # two numbers whose gap is at most this share of the larger one count as equal
 
+
 @dataclass(frozen=True)
 class Fact:
     """A value found for a `Read`. `value` None: something was found that no formula can use, such as a number without its unit."""
@@ -222,15 +223,8 @@ def _found_text(values: list[tuple[Read, str, Fact]]) -> str:
     return f"Found {', '.join(texts)}." if texts else ""
 
 
-def in_sectors(sectors: list[str], codes: list[str]) -> bool:
-    """Whether a company with these ISIC codes is in one of the sectors; without any code it counts as one."""
-    return not sectors or not codes or any(c.startswith(tuple(sectors)) for c in codes)
-
-
-def run_rule(test: Tree, only_if: Tree | None, sectors: list[str], fields: list[FormulaField], facts: Facts, codes: list[str]) -> Verdict:
-    """What the rule says about the values `facts` gives; `codes`: the company's ISIC codes, none when unknown."""
-    if not in_sectors(sectors, codes):
-        return Verdict("does_not_apply", detail="Other sector.")
+def run_rule(test: Tree, only_if: Tree | None, fields: list[FormulaField], facts: Facts) -> Verdict:
+    """What the rule says about the values `facts` gives."""
     evaluation = _Evaluation(fields, facts)
     try:
         if only_if and not evaluation.holds(only_if):

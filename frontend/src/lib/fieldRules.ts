@@ -19,9 +19,14 @@ export interface SchemaRule {
 /** Names one rule within a schema. */
 export const ruleIdOf = (rule: Pick<SchemaRule, "field_id" | "key">) => `${rule.field_id}/${rule.key}`;
 
+/** The typed rule a key names; none for a check. */
+export const typedRule = (field: FieldDefinition | undefined, key: string) => field?.rules?.find((r) => key === `rule:${r.rule_id}`);
+
 /** Whether a broken rule only leaves a note at the value; only a formula rule can. */
-export const isNoteOnly = (rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]) =>
-  !!fields.find((f) => f.field_id === rule.field_id)?.rules?.some((r) => rule.key === `rule:${r.rule_id}` && r.kind === "formula" && r.if_broken === "note");
+export function isNoteOnly(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): boolean {
+  const typed = typedRule(fields.find((f) => f.field_id === rule.field_id), rule.key);
+  return typed?.kind === "formula" && typed.if_broken === "note";
+}
 
 /** The field types a rule can calculate with. */
 export const NUMERIC = ["number", "currency_amount", "percentage"];

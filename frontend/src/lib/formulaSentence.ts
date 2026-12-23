@@ -33,7 +33,7 @@ const ALONE = 5;
 /** How tightly a part holds together; 0: always in parentheses inside a calculation. */
 function levelOf(node: FormulaTree): number {
   if (node.calc) return LEVEL[node.calc];
-  const isStatement = node.all || node.any || node.not || node.op || ["about", "falls", "rises", "found", "answer", "abs"].includes(node.call ?? "");
+  const isStatement = node.all || node.any || node.not || node.op || ["about", "falls", "rises", "found", "abs"].includes(node.call ?? "");
   return isStatement ? 0 : ALONE;
 }
 

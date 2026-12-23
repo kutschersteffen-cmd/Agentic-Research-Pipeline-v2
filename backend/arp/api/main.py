@@ -103,7 +103,6 @@ from arp.api.routers import (
 )
 from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
-from arp.db.fields import ReleaseRefused
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
 from arp.domains.data_hub.public import UnknownPortfolio
@@ -313,14 +312,9 @@ async def unknown_portfolio_handler(request: Request, exc: UnknownPortfolio) -> 
     return JSONResponse(status_code=404, content={"detail": str(exc)})
 
 
-@app.exception_handler(ReleaseRefused)
-async def release_refused_handler(request: Request, exc: ReleaseRefused) -> JSONResponse:
-    return JSONResponse(status_code=422, content={"detail": str(exc)})
-
-
 @app.exception_handler(ClientInputError)
 async def client_input_error_handler(request: Request, exc: ClientInputError) -> JSONResponse:
-    return JSONResponse(status_code=400, content={"detail": str(exc)})
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
 @app.exception_handler(DataError)

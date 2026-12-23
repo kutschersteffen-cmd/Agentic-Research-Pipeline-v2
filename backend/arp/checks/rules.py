@@ -5,8 +5,7 @@ from typing import TYPE_CHECKING
 
 from arp.checks.formulas import apply as apply_formula
 from arp.checks.formulas import roll_forward, unit_group
-from arp.core.rule_formula import Fact, Facts, Read, Verdict, read_unit, run_rule
-from arp.schemas.common import CompanyRef
+from arp.core.rule_formula import Fact, Facts, FormulaField, Read, Verdict, read_unit
 from arp.schemas.datapoints import (
     CheckOutcome,
     CheckResult,
@@ -249,9 +248,8 @@ def _eval(rule: FieldRule, row: ExtractedField, ctx: CheckContext, names: dict[s
     return ok, _detail(found, [])
 
 
-def _fact(r: ExtractedField, spec: FieldDefinition) -> Fact:
+def _fact(r: ExtractedField, f: FormulaField) -> Fact:
     page = r.citations[0].page if r.citations else None
-    f = spec.for_formulas()
     if f.kind != "number":
         shown = _shown(r)
         return Fact(shown if isinstance(shown, bool if f.kind == "yes_no" else str) else None, page=page)
@@ -261,7 +259,7 @@ def _fact(r: ExtractedField, spec: FieldDefinition) -> Fact:
 
 def facts_for(row: ExtractedField, ctx: CheckContext) -> Facts:
     """The rows a formula checked on `row` reads: of the row's period, or of the year it names. Never a value of another year."""
-    specs = {f.field_id: f for f in ctx.schema.fields}
+    fields = {f.id: f for f in ctx.formula_fields}
 
     def rows_of(read: Read) -> list[ExtractedField]:
         rows = [r for r in ctx.record_fields if r.field_id == read.field_id and _found(r)]
@@ -278,18 +276,17 @@ def facts_for(row: ExtractedField, ctx: CheckContext) -> Facts:
         same_basis = [r for r in rows if r.basis == row.basis]
         return same_basis if len(rows) > 1 and len(same_basis) == 1 else rows
 
-    return lambda read: [_fact(r, specs[read.field_id]) for r in rows_of(read)]
+    return lambda read: [_fact(r, fields[read.field_id]) for r in rows_of(read)]
 
 
-def sector_codes(company: CompanyRef) -> list[str]:
-    return [c.strip() for c in (company.isic_code, *company.activity_codes) if c and c.strip()]
+OTHER_SECTOR = Verdict("does_not_apply", detail="Other sector.")
 
 
 def formula_verdict(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> Verdict | None:
     """What a formula rule says about one row of the field that holds it; None for a row without a value."""
-    if not _found(row):
-        return None
-    return run_rule(rule.test, rule.only_if, rule.sectors, ctx.schema.formula_fields(), facts_for(row, ctx), sector_codes(ctx.company))
+    if not ctx.company.is_in(rule.sectors):
+        return OTHER_SECTOR
+    return rule.verdict(ctx.formula_fields, facts_for(row, ctx)) if _found(row) else None
 
 
 def _formula_result(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> dict:
@@ -298,7 +295,7 @@ def _formula_result(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -
     if verdict is None:
         return {"outcome": CheckOutcome.NOT_APPLICABLE}
     if verdict.outcome == "broken":
-        detail = f"{rule.sentence(ctx.schema.formula_fields())}. Failed. {verdict.detail}".rstrip()
+        detail = f"{rule.sentence(ctx.formula_fields)}. Failed. {verdict.detail}".rstrip()
         return {"outcome": CheckOutcome.FAIL, "severity": Severity.INFO if rule.if_broken == "note" else Severity.WARN, "detail": detail}
     if verdict.outcome == "not_checked":
         outcome = CheckOutcome.FAIL if rule.if_missing == "review" else CheckOutcome.NOT_APPLICABLE
