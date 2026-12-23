@@ -6,6 +6,7 @@ from arp.argus.flows import FlowStore
 from arp.checks.modality import classify_modality
 from arp.config import get_settings
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.projects.datasets import all_datasets
 from arp.domains.argus.projects.model import Source as ProjectSource
 from arp.domains.argus.projects.model import ThemeRating
 from arp.domains.argus.projects.results import ProjectResults
@@ -64,6 +65,7 @@ __all__ = [
     "ThemeRating",
     "XbrlFactSource",
     "add_to_project",
+    "all_datasets",
     "build_walkthrough",
     "bulk_accept",
     "classify_modality",

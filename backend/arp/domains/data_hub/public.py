@@ -5,6 +5,12 @@ from __future__ import annotations
 from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
+from arp.domains.data_hub.library import collections as library_collections
+from arp.domains.data_hub.library import document as library_document
+from arp.domains.data_hub.library import hidden as library_hidden
+from arp.domains.data_hub.library import intake as library_intake
+from arp.domains.data_hub.library import passages as library_passages
+from arp.domains.data_hub.library import search as library_search
 from arp.domains.data_hub.portfolios import documents as portfolio_documents
 from arp.domains.data_hub.portfolios import facts as portfolio_facts
 from arp.domains.data_hub.portfolios import labels as portfolio_labels
@@ -51,6 +57,12 @@ __all__ = [
     "build_portfolio_store",
     "climate_factors",
     "copies_of",
+    "library_collections",
+    "library_document",
+    "library_hidden",
+    "library_intake",
+    "library_passages",
+    "library_search",
     "facts_as_of",
     "held_companies",
     "import_backbone",

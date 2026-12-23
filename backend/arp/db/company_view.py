@@ -288,7 +288,7 @@ def summary(session: Session, company_id: UUID, *, today: date, store=None, docu
     )
 
 
-def _primary_citations(session: Session, observation_ids: list[int]) -> dict[int, tuple[m.ValueCitation, str]]:
+def primary_citations(session: Session, observation_ids: list[int]) -> dict[int, tuple[m.ValueCitation, str]]:
     out: dict[int, tuple[m.ValueCitation, str]] = {}
     rows = session.execute(
         select(m.ValueCitation, m.Document.title)
@@ -332,7 +332,7 @@ def facts(
     if kind:
         query = query.where(m.Field.kind == kind)
     rows = session.execute(query).all()
-    cites = _primary_citations(session, [r[2].id for r in rows])
+    cites = primary_citations(session, [r[2].id for r in rows])
     out = []
     for fact, fkind, obs, source, fetched_at in rows:
         doc_id = page = None
@@ -492,7 +492,7 @@ def risk_factors(session: Session, company_id: UUID) -> CompanyRiskFactors:
     mitigations: dict[str, list[m.CompanyFact]] = {}
     for x in sorted((x for x in facts_ if x.field_id == "risk_mitigation"), key=lambda x: _risk_number(x.basis)):
         mitigations.setdefault(x.basis.split(".")[0], []).append(x)
-    cites = _primary_citations(session, [x.observation_id for x in risks])
+    cites = primary_citations(session, [x.observation_id for x in risks])
     out = []
     for x in risks:
         location = cites[x.observation_id][0].location if x.observation_id in cites else None

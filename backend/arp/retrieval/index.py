@@ -298,7 +298,7 @@ def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
         return None
     version, parsed = cached
     # An HTML filing has no pages: numbered text pages stand in, so a hit still says roughly where in the report it sits.
-    page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if _is_html(row) else [])
+    page_breaks = parsed.page_breaks or (text_page_breaks(parsed.full_text) if is_html(row) else [])
     full_text = parsed.full_text.replace("\x00", " ")  # Postgres text cannot hold NUL; a space keeps every offset
     return SourceDocument(
         doc_id=row.doc_id, company_id=str(row.company_id), doc_type=DocType(row.doc_type), title=row.title,
@@ -306,7 +306,7 @@ def _load(row: Document, store: DocumentContentStore) -> SourceDocument | None:
         page_breaks=page_breaks, table_spans=parsed.table_spans, chart_pages=chart_pages_of(parsed.parse_report))
 
 
-def _is_html(row: Document) -> bool:
+def is_html(row: Document) -> bool:
     return (row.local_path or row.source_url or "").lower().split("?")[0].endswith((".htm", ".html", ".xhtml"))
 
 
@@ -315,7 +315,7 @@ def repage_row(settings: Settings, store: DocumentContentStore, row: Document) -
     chunk said page 1); returns how many chunks changed. Writes nothing for a document with real pages."""
     c, s = DocumentChunkModel, DocumentSectionModel
     dsn = require_dsn(settings)
-    if not _is_html(row):
+    if not is_html(row):
         return 0
     with transaction(dsn) as session:
         if (session.scalar(select(func.max(c.page)).where(c.doc_id == row.doc_id)) or 1) > 1:

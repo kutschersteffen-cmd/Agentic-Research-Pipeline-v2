@@ -11,7 +11,9 @@ import re
 import tempfile
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
@@ -66,6 +68,24 @@ _PARSER_LOGIC_VERSION = 3  # bumped: table spans from Docling's table structure 
 
 # Set once docling failed to load in this process: PDFs are then read with pypdf (sticky, so docling is not retried).
 _plain_pdf = False
+
+_on_pages: ContextVar[Callable[[int, int], None] | None] = ContextVar("on_pages", default=None)
+
+
+@contextmanager
+def page_progress(report: Callable[[int, int], None]) -> Iterator[None]:
+    """Within it, a PDF parse calls `report(pages read, pages of all)` as it goes; Docling reading a whole document at once
+    reports nothing until it ends."""
+    token = _on_pages.set(report)
+    try:
+        yield
+    finally:
+        _on_pages.reset(token)
+
+
+def _report_pages(done: int, total: int) -> None:
+    if report := _on_pages.get():
+        report(done, total)
 
 
 def parser_version(settings: Settings | None = None) -> str:
@@ -397,7 +417,10 @@ def _extract_pdf_text_pages(path: Path) -> tuple[str, list[int], list[TableSpan]
         with pymupdf.open(str(path)) as doc:
             if doc.needs_pass and not doc.authenticate(""):
                 raise ValueError(f"PDF is encrypted with a user password: {path.name}")
-            parts = [pymupdf_page_text(page) for page in doc]
+            parts = []
+            for page in doc:
+                parts.append(pymupdf_page_text(page))
+                _report_pages(len(parts), len(doc))
         _parse_facts.text_reader = "pymupdf-text"
     else:
         parts = _pypdf_pages(path)
@@ -521,6 +544,7 @@ def _convert_pages(
             cp = checkpoint_path(cp_dir, file_hash, cfg_hash, pno)
             write_page_checkpoint(cp, texts[pno], spans[pno])
             used_cps.append(cp)
+        _report_pages(len(page_texts), len(src))
         return found
 
     size = settings.docling_batch_pages
