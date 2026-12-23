@@ -124,6 +124,14 @@ def test_ac64(env):
     assert decide(env, B_APPROVER, APPROVE).status_code == 200
 
 
+def test_the_dev_sign_in_decides_a_rating_that_uses_its_own_fact(env):
+    dev = A_APPROVER.model_copy(update={"approves_own": True})
+    queue(env, 0, "changed", entered_by=["a.approver"])
+    assert decide(env, dev, APPROVE).json()["state"] == "final"
+    queue(env, 1, "unchanged", entered_by=["a.approver"])
+    assert bulk(env, dev, [cell(1)]).json() == {"accepted": 1, "second_review": [], "refused": []}
+
+
 @pytest.mark.parametrize(("rate", "want"), [(1.0, ("first_done", ["sample"])), (0.0, ("final", []))])
 def test_unchanged_uses_normal_sampling(env, rate, want):
     env[1].second_review_sample_rate = rate

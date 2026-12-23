@@ -44,8 +44,8 @@ function Desk() {
   return <ProxyBeacon sub={l.pathname.split("/")[2]} search={l.search} />;
 }
 let api: Record<"save" | "release" | "compare" | "latest" | "list", ReturnType<typeof vi.fn>>;
-function mount(address = "/proxybeacon/policy", role: "analyst" | "viewer" = "analyst") {
-  vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "u1", name: "u1", role });
+function mount(address = "/proxybeacon/policy", role: "analyst" | "viewer" | "approver" = "analyst", approves_own = false) {
+  vi.spyOn(reviewer, "useMe").mockReturnValue({ user_id: "u1", name: "u1", role, approves_own });
   render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[address]}><WithPanel><Desk /></WithPanel><Where /></MemoryRouter></QueryClientProvider>);
 }
 const at = () => screen.getByLabelText("address").textContent;
@@ -70,6 +70,17 @@ afterEach(() => {
 });
 
 describe("Policies", () => {
+  it("tells the dev sign-in, which works alone, that it releases its own policy", async () => {
+    api.list.mockResolvedValue([house, { ...strict, status: "waiting" }]);
+    mount("/proxybeacon/policy", "approver", true);
+    expect(await screen.findByText("Waiting for your release")).toBeTruthy();
+    expect(screen.getByText(/test them before you release one\./)).toBeTruthy();
+    cleanup();
+    mount("/proxybeacon/policy?version=2", "approver", true);
+    expect(await screen.findByText(/^Release it in the/)).toBeTruthy();
+    expect(screen.queryByText(/second person/)).toBeNull();
+  });
+
   it("names the limits in words and leaves out what is no number", () => {
     expect(limitRows(HOUSE).map((r) => [r.name, r.does, r.value, r.unit])).toEqual([["Attendance", "Against a director who attended less", 75, "%"], ["Own, issue", "Too many", 4, ""]]);
   });

@@ -6,6 +6,7 @@ import { parseAddress } from "./address";
 import { CompaniesStep } from "./CompaniesStep";
 import { GraphStep } from "./GraphStep";
 import { Failure, Loading } from "./parts";
+import { OverviewPage } from "./OverviewPage";
 import { ResultsStep } from "./ResultsStep";
 import { SchemaStep } from "./SchemaStep";
 import { ThemeLabNav } from "./ThemeLabNav";
@@ -19,7 +20,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
   const { pathname, search } = shown ?? here;
   const address = parseAddress(pathname, search);
   const ref = address.screen === "start" ? null : address.theme;
-  const state = useThemeState(ref);
+  const state = useThemeState(ref, pathname);
   const theme = (ref && state.data) ?? null;
   const key = ref ? `${ref.taxonomyId}/${ref.version}` : "new"; // another theme starts with nothing picked or typed
   return (
@@ -27,6 +28,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
       <LeftPane><ThemeLabNav address={address} theme={theme} /></LeftPane>
       {address.screen === "start" ? <ThemesRadar />
         : ref && !theme ? (state.isError ? <Failure of={state.error} /> : <Loading />)
+        : address.screen === "overview" ? <OverviewPage key={key} theme={theme} />
         : address.screen === "graph" ? <GraphStep key={key} address={address} theme={theme} />
         : address.screen === "activities" ? <ActivitiesStep key={key} theme={theme} />
         : address.screen === "schema" ? <SchemaStep key={key} theme={theme} />

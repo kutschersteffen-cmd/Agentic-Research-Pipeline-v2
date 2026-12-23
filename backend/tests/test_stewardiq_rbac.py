@@ -50,6 +50,16 @@ def test_check_approval_refuses_an_author():  # AC-8
     assert exc.value.args == ("Four-eyes rule: outreach approval needs an approver who is not an author",)
 
 
+def test_who_approves_their_own_work_is_still_checked_for_the_rest():
+    def check(approver, role):
+        return check_approval(authors=["bo"], approver_id=approver, approver_role=role, action="x", approves_own=True)
+
+    assert check("bo", "approver") == "bo"
+    for approver, role in (("bo", "analyst"), ("model", "approver"), ("", "approver")):
+        with pytest.raises(ApprovalRefused):
+            check(approver, role)
+
+
 def test_model_is_checked_before_role():  # AC-9
     with pytest.raises(ApprovalRefused) as exc:
         check_approval(authors=["ana"], approver_id="model", approver_role="viewer", action="x")
@@ -104,6 +114,7 @@ def test_dev_sign_in_as_model_cannot_approve(real_auth, pg, monkeypatch, tmp_pat
         ("ana", "analyst", 403, "Requires role 'approver' for outreach approval"),
         ("Ana ", "approver", 403, "Four-eyes rule: outreach approval needs an approver who is not an author"),
         ("bo", "approver", 200, None),
+        ("ana", "approves_own", 200, None),
     ],
 )
 def test_approve_route_maps_refusals_to_403(pg, monkeypatch, tmp_path, user_id, role, status, detail):
@@ -114,7 +125,8 @@ def test_approve_route_maps_refusals_to_403(pg, monkeypatch, tmp_path, user_id, 
     get_settings.cache_clear()
     get_stream_store.cache_clear()
     _save_draft(pg)
-    principal = Principal(user_id=user_id, name=user_id, role=role)
+    own = role == "approves_own"  # the dev sign-in without a token
+    principal = Principal(user_id=user_id, name=user_id, role="approver" if own else role, approves_own=own)
     app.dependency_overrides[authorize] = lambda: principal
     app.dependency_overrides[current_user] = lambda: principal
     try:

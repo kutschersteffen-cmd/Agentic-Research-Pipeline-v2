@@ -10,7 +10,8 @@ import { createQueryClient } from "../src/lib/queryClient";
 import { readThemeGraph } from "../src/lib/useThemeGraph";
 import { ThemeLab } from "../src/pages/theme-builder/ThemeLab";
 import { graphHref, parseAddress, stepHref } from "../src/pages/theme-builder/address";
-import { layout, linkedTo, type GraphEdge, type GraphNode } from "../src/pages/theme-builder/graphLayout";
+import type { GraphEdge, GraphNode } from "../src/lib/themeGraphView";
+import { edgeWords, linksOf, wholeColumns } from "../src/pages/theme-builder/graphLayout";
 import type { CompanyRating, RunView, ThemeCompanies, ThemeState } from "../src/pages/theme-builder/themeApi";
 import { PanelHost } from "./PanelHost";
 
@@ -26,8 +27,8 @@ const approved = (over: Overrides = {}) => theme({ status: "approved", boxes: 3,
 const finished = (over: Overrides = {}) => approved({ run_id: "r1", run_status: "completed", ...over });
 
 const node = (node_id: string, kind: GraphNode["kind"], name: string, over: Partial<GraphNode> = {}) =>
-  ({ node_id, kind, name, status: "proposed", definition: `${name} as used here.`, sources: [], ...over }) as unknown as GraphNode;
-const edge = (from_node_id: string, to_node_id: string, over: Partial<GraphEdge> = {}) => ({ edge_id: `${from_node_id}-${to_node_id}`, from_node_id, to_node_id, status: "proposed", ...over }) as unknown as GraphEdge;
+  ({ node_id, kind, name, status: "proposed", definition: `${name} as used here.`, sources: [], synonyms: [], abbreviations: [], translations: {}, industry_codes: [], proposed_at: "2026-12-01T00:00:00Z", proposer: { kind: "model", id: "m" }, ...over }) as unknown as GraphNode;
+const edge = (from_node_id: string, to_node_id: string, over: Partial<GraphEdge> = {}) => ({ edge_id: `${from_node_id}-${to_node_id}`, from_node_id, to_node_id, relation: "uses", sources: [], status: "proposed", ...over }) as unknown as GraphEdge;
 const NODES = [
   node("act", "BusinessActivity", "Makes electrolysers", { status: "approved" }), node("pem", "ProductTechnology", "PEM electrolyser"),
   node("ir", "InputMaterial", "Iridium", { sources: [{ title: "Hydrogen Review", url: "https://example.org/a.pdf", page: 12, quote: "Iridium ".repeat(80).trim() }] as GraphNode["sources"] }),
@@ -100,11 +101,22 @@ describe("addresses", () => {
 });
 
 describe("the drawing of a graph", () => {
-  it("places the boxes in four columns, links a use to the activity, and leaves a rejected box out", () => {
-    const drawn = layout([...NODES, node("no", "InputMaterial", "Gold", { status: "rejected" })], [...EDGES, edge("no", "pem", { status: "rejected" })]);
-    expect(Object.fromEntries(drawn.boxes.map((b) => [b.node.node_id, b.column]))).toEqual({ ir: 0, pem: 1, act: 2, use: 3 });
-    expect(drawn.lines.map((l) => `${l.from.node.node_id} ${l.to.node.node_id}`).sort()).toEqual(["act use", "ir pem", "pem act"]);
-    expect(linkedTo(NODES[1], NODES, EDGES)).toBe("Iridium, Makes electrolysers, Green hydrogen");
+  it("places the boxes in columns from materials to uses, and drops a column without boxes", () => {
+    const columns = (nodes: GraphNode[]) => wholeColumns(nodes, EDGES).map((c) => [c.label, c.nodes.map((n) => n.node_id)]);
+    expect(columns(NODES)).toEqual([["Materials", ["ir"]], ["Technologies", ["pem"]], ["Activities", ["act"]], ["Used for", ["use"]]]);
+    expect(columns(NODES.slice(0, 2)).map(([label]) => label)).toEqual(["Technologies", "Activities"]);
+  });
+  it("puts a box next to the box it is linked to", () => {
+    const alk = node("alk", "ProductTechnology", "Alkaline"), ni = node("ni", "InputMaterial", "Nickel");
+    const [materials] = wholeColumns([ni, NODES[2], NODES[1], alk], [edge("ir", "pem"), edge("ni", "alk")]);
+    expect(materials.nodes.map((n) => n.node_id)).toEqual(["ir", "ni"]);
+  });
+  it("says on which side of a box each link stands, in words, and leaves rejected links and the theme out", () => {
+    const relation = (from: string, to: string, name: string, status = "approved") => edge(from, to, { relation: name, status } as Partial<GraphEdge>);
+    const nodes = [...NODES, node("t", "Theme", "Hydrogen"), node("alk", "ProductTechnology", "Alkaline")];
+    const links = linksOf(NODES[1], nodes, [relation("ir", "pem", "INPUT_TO"), relation("act", "pem", "PRODUCES"), relation("pem", "use", "USED_IN"), relation("pem", "alk", "SUBSTITUTES_FOR"), relation("use", "pem", "USES_TECHNOLOGY", "rejected"), relation("t", "pem", "INCLUDES_ACTIVITY")]);
+    expect(links.map((l) => `${l.side}: ${l.words} ${l.other.name}`).sort()).toEqual(["Downstream: Used for Green hydrogen", "Other links: Can replace Alkaline", "Upstream: Made by Makes electrolysers", "Upstream: Needs Iridium"]);
+    expect([edgeWords("PRODUCES", true), edgeWords("PRODUCES", false), edgeWords("NEW_ONE", true)]).toEqual(["Makes", "Made by", "Linked to"]);
   });
 });
 
@@ -119,9 +131,10 @@ describe("Themes & Radar", () => {
     answers["GET /api/theme-builder/themes"] = [approved({ next_step: "companies", next_text: "Choose companies" }), theme({ version: 2, next_step: "activities", next_text: "Check 2 boxes" })];
     answers["GET /api/emerging-themes/radar"] = { periods: [], companies: [], themes: [{ radar_id: "r1", label: "Steady one", flag: "steady", burst: 1 }, { radar_id: "r2", label: "Fast one", flag: "accelerating", burst: 9 }] };
     open("#/rdLab");
-    expect((await screen.findByRole("link", { name: "Electrolyser makers, version 1" })).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
-    expect(screen.getByRole("link", { name: "Electrolyser makers, version 2" }).getAttribute("href")).toBe("#/rdLab/activities/t1/2");
-    expect(screen.getByText("Check 2 boxes")).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Electrolyser makers, version 1" })).getAttribute("href")).toBe("#/rdLab/overview/t1/1");
+    expect(screen.getByRole("link", { name: "Electrolyser makers, version 2" }).getAttribute("href")).toBe("#/rdLab/overview/t1/2");
+    expect(screen.getByRole("link", { name: "Choose companies" }).getAttribute("href")).toBe("#/rdLab/companies/t1/1");
+    expect(screen.getByRole("link", { name: "Check 2 boxes" }).getAttribute("href")).toBe("#/rdLab/activities/t1/2");
     const signals = await screen.findByRole("table", { name: "Emerging radar signals" });
     expect(within(signals).getAllByRole("row").slice(1).map((r) => r.firstChild?.textContent)).toEqual(["Fast one", "Steady one"]);
     expect(within(signals).getByRole("link", { name: "New theme from Fast one" }).getAttribute("href")).toBe("#/rdLab/graph?signal=r2");
@@ -133,6 +146,86 @@ describe("Themes & Radar", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("The store is down.");
   });
 });
+
+const TRACE = "GET /api/theme-graph/t1/1/trace";
+const traceOf = (steps: Record<string, number>) => ({ nodes: NODES.filter((n) => n.node_id in steps).map((n) => ({ ...n, step: steps[n.node_id], distance: 1, path_to_theme: [] })), edges: EDGES, more: {} });
+
+describe("the graph in Theme Lab", () => {
+  it("shows the whole graph, then what is before and after the chosen box, and only what is approved", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 3 });
+    answers[TRACE] = traceOf({ act: -1, pem: 0, ir: -1, use: 1 });
+    open("#/rdLab/activities/t1/1");
+    await press(/PEM electrolyser/);
+    expect(screen.getByText("Used for", { selector: ".tg-col-head" })).toBeTruthy();
+    expect(screen.queryByText("Downstream 1")).toBeNull();
+    await press("Both");
+    expect(await screen.findByText("Downstream 1")).toBeTruthy();
+    expect(screen.getByText("Upstream 1")).toBeTruthy();
+    expect((await button(/PEM electrolyser/)).getAttribute("aria-current")).toBe("true");
+    await press("Whole graph"); await press("Approved only");
+    const cards = () => [...document.querySelectorAll(".tg-card")].map((c) => c.textContent);
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]).toContain("Makes electrolysers");
+  });
+  it("says when nothing comes before the chosen box", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4 });
+    answers[TRACE] = traceOf({ act: 0 });
+    open("#/rdLab/activities/t1/1");
+    await press("Upstream");
+    expect(await screen.findByText("The graph has nothing upstream of Makes electrolysers.")).toBeTruthy();
+  });
+});
+
+describe("the overview of a theme", () => {
+  it("shows what another person did meanwhile, on the next page and when the window is in front again", async () => {
+    const at = (state: "draft" | "in_review" | "approved") => finished({ next_step: "results", ratings: { rated: 1, state } });
+    answers[`GET ${T}`] = at("draft");
+    answers[`GET ${T}/ratings`] = [RATING];
+    open("#/rdLab/overview/t1/1");
+    expect((await stands())[4]).toBe("ResultsNot submitted yet");
+    answers[`GET ${T}`] = at("approved");
+    window.location.hash = "#/rdLab/results/t1/1";
+    expect(await button("Send to project Themes")).toBeTruthy();
+    answers[`GET ${T}`] = at("draft");
+    answers[`GET ${T}/ratings`] = [{ ...RATING, name: "Alpha Hydrogen" }]; // the list changed together with the state
+    window.dispatchEvent(new Event("focus"));
+    expect(await button("Submit ratings")).toBeTruthy();
+    expect(await screen.findByText("Alpha Hydrogen")).toBeTruthy();
+  });
+  it("asks for a theme when none is open", async () => {
+    open("#/rdLab/overview");
+    expect((await screen.findByRole("link", { name: "Go to Themes & Radar" })).getAttribute("href")).toBe("#/rdLab");
+  });
+  const stands = async () => within(await screen.findByRole("table", { name: "Where it stands" })).getAllByRole("row").slice(1).map((r) => r.textContent);
+  it("says of a draft what has not started", async () => {
+    answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 2, next_step: "activities" });
+    open("#/rdLab/overview/t1/1");
+    expect(await stands()).toEqual(["Theme Graph4 boxes, 2 to check", "ActivitiesNot submitted yet", "SchemaNot started", "CompaniesNot started", "ResultsNot started"]);
+    expect(screen.getByRole("link", { name: "Next step: Activities" }).getAttribute("href")).toBe("#/rdLab/activities/t1/1");
+    expect(await screen.findByRole("link", { name: "Hydrogen Review" })).toBeTruthy(); // a source of the graph
+    expect(screen.queryByText("Companies and ratings")).toBeNull();
+  });
+  it("shows the companies of a finished theme, the highest rating first", async () => {
+    answers[`GET ${T}`] = finished({ next_step: "results", ratings: { rated: 2, state: "approved", sent_at: "2026-12-02T00:00:00Z", sent_count: 2 } });
+    answers[`GET ${T}/ratings`] = [{ ...RATING, company_id: "c", name: "Gamma", rating: "Low", confidence: 0.9, decision: "open" }, RATING];
+    open("#/rdLab/overview/t1/1");
+    const rows = within(await screen.findByRole("table", { name: "Companies and ratings" })).getAllByRole("row").slice(1).map((r) => r.textContent);
+    expect(rows[0]).toContain(RATING.name);
+    expect(rows[1]).toMatch(/Gamma.*include.*Minor.*90%.*Awaiting review/);
+    expect(screen.getByText("2 companies: 1 Pure play, 1 Minor.")).toBeTruthy();
+    expect((await stands())[4]).toBe("ResultsApproved, 2 companies in the Argus project Themes");
+  });
+});
+
+it("the overview says what could not be loaded, not that it is missing", async () => {
+  answers[`GET ${T}`] = approved();
+  answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
+  answers[`GET ${T}/schema`] = new Refused(500, "The schema store is down.");
+  open("#/rdLab/overview/t1/1");
+  expect(await screen.findByText(/The graph store is down/)).toBeTruthy();
+  expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
+  expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
+}, 10_000);
 
 describe("step 1, Theme Graph", () => {
   it("lists only approved graphs, finds one by a box, and goes straight to its schema", async () => {
@@ -242,16 +335,16 @@ describe("step 2, Activities", () => {
     for (const id of ["ir", "pem"]) answers[`POST ${T}/boxes/${id}`] = checking();
     open("#/rdLab/activities/t1/1");
     expect(isOff(await button("Submit theme"))).toBe(true);
-    await press(/^Iridium/);
+    await press(/Iridium/);
     const link = await screen.findByRole("link", { name: "Hydrogen Review" });
-    expect(link.parentElement?.textContent).toBe("Source: Hydrogen Review, page 12");
+    expect(link.parentElement?.textContent).toBe("Hydrogen Review, page 12");
     await press("Show all");
     expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
     await press("Reject");
     expect(isOff(await button("Reject box"))).toBe(true);
     type("Why does it not fit?", "Too far away"); await press("Reject box");
     expect(await sent(`POST ${T}/boxes/ir`)).toEqual({ decision: "reject", reason: "Too far away" });
-    await press(/^PEM electrolyser/); await press("Approve");
+    await press(/PEM electrolyser/); await press("Approve");
     expect(await sent(`POST ${T}/boxes/pem`)).toEqual({ decision: "approve", reason: "" });
   });
   it("brings a rejected box back", async () => {
@@ -261,6 +354,20 @@ describe("step 2, Activities", () => {
     open("#/rdLab/activities/t1/1");
     await press(/^Undo/);
     expect(await sent(`POST ${T}/boxes/au`)).toMatchObject({ decision: "reopen" });
+  });
+  it("shows a box as approved in Both, also while its neighbour is still to check", async () => {
+    const walk = (status: string) => ({ ...traceOf({ pem: 0, ir: -1 }), nodes: traceOf({ pem: 0, ir: -1 }).nodes.map((n) => (n.node_id === "ir" ? { ...n, status } : n)) });
+    answers[`GET ${T}`] = checking();
+    answers[TRACE] = walk("proposed");
+    answers[`POST ${T}/boxes/ir`] = () => { answers[TRACE] = walk("approved"); return checking({ boxes_open: 2 }); };
+    open("#/rdLab/activities/t1/1");
+    const card = () => [...document.querySelectorAll(".tg-card")].find((c) => c.textContent?.includes("Iridium"))!;
+    await press(/PEM electrolyser/); await press("Both");
+    await screen.findByText("Upstream 1");
+    expect(card().hasAttribute("data-proposed")).toBe(true);
+    fireEvent.click(card());
+    await press("Approve");
+    await waitFor(() => expect(card().hasAttribute("data-proposed")).toBe(false));
   });
   it("the dev sign-in approves its own theme", async () => {
     setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
@@ -465,23 +572,63 @@ describe("step 5, Results", () => {
       return finished();
     };
     open("#/rdLab/results/t1/1");
-    expect(await screen.findByText("2 companies: 1 High, 1 Low. Left out: Gamma.")).toBeTruthy();
+    expect(await screen.findByText("2 companies: 1 Pure play, 1 Minor. Left out: Gamma.")).toBeTruthy();
     expect(await screen.findByText(/1 company is missing here because the last run found no report/)).toBeTruthy();
     await press("Source for Alpha");
     expect(await screen.findByText("Alpha report, page 7")).toBeTruthy();
     await press("Correct rating");
-    fireEvent.change(await screen.findByLabelText("New rating"), { target: { value: "Medium" } });
+    fireEvent.change(await screen.findByLabelText("New exposure"), { target: { value: "Medium" } });
     expect(isOff(await button("Save correction"))).toBe(true);
     type("Why?", "Only a pilot"); fireEvent.click(screen.getByRole("checkbox")); await press("Save correction");
     expect(await sent(`POST ${T}/ratings/a/correction`)).toEqual({ rating: "Medium", reason: "Only a pilot", non_public: true });
-    await screen.findByText(/Alpha is now Medium, before it was High/);
+    await screen.findByText(/Alpha is now Significant, before it was Pure play/);
     await press("Undo");
     await waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ rating: "High" }));
+  });
+  it("shows verdict, exposure and confidence in words, and filters by them", async () => {
+    answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low", confidence: 0.6, decision: "open" }, { ...RATING, company_id: "c", name: "Gamma", rating: "None", verdict: "uncertain", confidence: 0, decision: "open" }, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0.8 }];
+    open("#/rdLab/results/t1/1");
+    await button("All 4");
+    const table = () => screen.getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].slice(0, 5).map((c) => c.textContent));
+    expect(table()).toEqual([["Alpha", "include", "Pure play", "91%", ""], ["Beta", "include", "Minor", "60%", "Awaiting review"], ["Gamma", "uncertain", "None", "0%", "Awaiting review"], ["Delta", "exclude", "None", "80%", ""]]);
+    const names = () => table().map(([name]) => name);
+    await press("Needs me 2"); expect(names()).toEqual(["Beta", "Gamma"]);
+    await press("Exposed 2"); expect(names()).toEqual(["Alpha", "Beta"]);
+    await press("Excluded 2"); expect(names()).toEqual(["Gamma", "Delta"]);
+  });
+  it("offers no correction for a company that was left out, and asks for one where a decided company has no rating", async () => {
+    answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "c", name: "Gamma", rating: "None", verdict: "exclude", decision: "left_out" }, { ...RATING, company_id: "d", name: "Delta", rating: "None", verdict: "include", decision: "belongs" }];
+    open("#/rdLab/results/t1/1");
+    await press("Excluded 1");
+    expect(screen.queryByRole("button", { name: "Correct Gamma" })).toBeNull();
+    await press("Source for Gamma");
+    expect(await screen.findByText("Alpha report, page 7")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Correct rating" })).toBeNull();
+    await press("Needs me 1");
+    expect(await button("Correct Delta")).toBeTruthy();
+  });
+  it("keeps a long list in a window with a search, and a short one without", async () => {
+    answers[`GET ${T}/ratings`] = Array.from({ length: 11 }, (_, i) => ({ ...RATING, company_id: `c${i}`, name: `Company ${i}`, rating: i ? "High" : "None" }));
+    open("#/rdLab/results/t1/1");
+    const find = await screen.findByRole("searchbox", { name: "Find a company" });
+    const names = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")!.textContent);
+    const fixed = () => screen.getByRole("table", { name: "Ratings" }).parentElement!.dataset.long;
+    expect([names().length, fixed()]).toEqual([11, "true"]);
+    fireEvent.change(find, { target: { value: " company 1" } });
+    expect(names()).toEqual(["Company 1", "Company 10"]);
+    await press("Excluded 1"); // the window stays, also when nothing is left
+    expect(screen.getByText("Nothing found for “company 1”.")).toBeTruthy();
+    expect(fixed()).toBe("true");
+    cleanup();
+    answers[`GET ${T}/ratings`] = [RATING];
+    open("#/rdLab/results/t1/1");
+    await screen.findByRole("table", { name: "Ratings" });
+    expect([screen.queryByRole("searchbox"), fixed()]).toEqual([null, "false"]);
   });
   it("does not show a company that no model read as a model's rating", async () => {
     answers[`GET ${T}/ratings`] = [RATING, { ...RATING, company_id: "d", name: "Delta", rating: "None", confidence: 0, source: null, not_read: "no_search_word", rationale: "Searched for: electrolyser, 水電解." }];
     open("#/rdLab/results/t1/1");
-    await screen.findByText(/2 companies: 1 High, 1 without a search word or a matching passage, not read by the model/);
+    await screen.findByText(/2 companies: 1 Pure play, 1 without a search word or a matching passage, not read by the model/);
     expect(screen.getByText("No search word in the report")).toBeTruthy();
     await press("Source for Delta");
     expect(await screen.findByText("Searched for: electrolyser, 水電解.")).toBeTruthy();
@@ -558,7 +705,7 @@ it("gives a viewer nothing to change", async () => {
   setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);
   answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 3 });
   open("#/rdLab/activities/t1/1");
-  await press(/^Iridium/);
+  await press(/Iridium/);
   await screen.findByText("Why ARP proposes it");
   for (const name of ["Approve", "Reject", "Submit theme"]) expect(screen.queryByRole("button", { name })).toBeNull();
 });

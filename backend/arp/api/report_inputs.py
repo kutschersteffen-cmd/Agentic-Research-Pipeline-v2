@@ -27,6 +27,7 @@ from arp.domains.stewardiq.public import (
     HouseUniverseSetting,
     PostgresEngagementStore,
     VoteFilter,
+    both_sources_stored,
     issue_lines,
     unknown_vote_funds,
     vote_figures,
@@ -86,7 +87,8 @@ def voting_report(dsn: str, year: int, fund: str | None, today: date) -> ReportC
             if unknown_vote_funds(session, [fund]):
                 raise HTTPException(404, "Unknown fund.")
             name = next(f["name"] for f in vote_funds(session) if f["fund_id"] == fund)
-        flt = VoteFilter(year=[year], fund=[fund] if fund else [])
+        # as on the votes page: the filed votes of the index fund are no votes of ours
+        flt = VoteFilter(year=[year], fund=[fund] if fund else [], without_filing=both_sources_stored(session))
         against = replace(flt, against_only=True)
         totals = _figures(vote_figures(session, flt, group_by="year")["totals"])
         return voting_season.build(
@@ -180,7 +182,8 @@ def company_report(dsn: str, ref: str, today: date, holdings=None, one_page: boo
         segment_year, segments = _segments(session, company_id, wanted)
         metrics = {k: _latest_per_year(wanted, k) for k in _METRICS}
         meetings = war_room.meetings(session, company_id)
-        votes, against = overview_inputs.votes(meetings, row.name)
+        ours = [x for x in meetings if x["source"] != war_room.FILING_SOURCE]  # the filed votes of the index fund are only a benchmark
+        votes, against = overview_inputs.votes(ours, row.name)
         inputs = company.CompanyInputs(
             name=row.name, country=row.country, sector=row.sector, metrics=metrics,
             segment_year=segment_year, segments=segments, votes=votes,

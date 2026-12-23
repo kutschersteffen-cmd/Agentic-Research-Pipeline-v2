@@ -20,8 +20,8 @@ HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy/library", "/#/designStrategy", "
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
 
 
-def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar and the five steps, in order, on every page of the workspace
-    screens = ["Themes & Radar", "Theme Graph", "Activities", "Schema", "Companies", "Results"]
+def test_row_and_more(page):  # noqa: F811  AC-1, AC-2: Themes & Radar, the Overview and the five steps, in order, on every page of the workspace
+    screens = ["Themes & Radar", "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]
     for path in ("/#/rdLab", "/#/emergingThemes"):
         page.goto("about:blank")  # a hash-only goto keeps the old page
         _open(page, path)

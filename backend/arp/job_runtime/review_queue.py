@@ -138,7 +138,7 @@ def record_cosign(run_store: RunStore, run_id: str, item_key: str, principal: Pr
         raise ValueError("nothing to co-sign")
     if decision.get("step"):
         raise ValueError("use a second review")
-    if principal.user_id == decision.get("user_id"):  # legacy rows lack user_id: allowed
+    if principal.user_id == decision.get("user_id") and not principal.approves_own:  # legacy rows lack user_id: allowed
         raise ValueError("co-sign must be a different person")
     run_store.append_cosign(
         run_id,

@@ -85,13 +85,13 @@ def edit(doc: dict, user: str, *, version: int, texts: dict[str, str | None], fi
 
 def release(
     doc: dict, version: Version, record_sha256: str, *, anonymous: bool, sha256: str, user_id: str, role: str, at: str,
-    identity_checked: bool,
+    identity_checked: bool, approves_own: bool = False,
 ) -> dict:  # fmt: skip
     """Freezes `version` in its slot. Order of the refusals: content not the one seen (StaleContent), no second person
     (ApprovalRefused), problems (HasProblems), anonymous without the confirmation (IdentityUnchecked)."""
     if sha256 != version.sha256:
         raise StaleContent
-    check_approval(authors=authors(doc), approver_id=user_id, approver_role=role, action=RELEASE_ACTION)
+    check_approval(authors=authors(doc), approver_id=user_id, approver_role=role, action=RELEASE_ACTION, approves_own=approves_own)
     if version.problems:
         raise HasProblems(version.problems)
     if anonymous and not identity_checked:
