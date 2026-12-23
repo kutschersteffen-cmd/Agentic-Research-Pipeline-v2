@@ -21,7 +21,7 @@ export function PolicyPage(props: Props) {
   const base = useQuery({ queryKey: policyKeys.content(house.version), queryFn: () => votesApi.version(house.version) });
   const failed = content.error ?? base.error;
   if (failed) return <p className="pd-state" role="alert">The policy could not be loaded: {errorDetail(failed)}</p>;
-  if (!content.data || !base.data) return <p className="pd-state">Loading the policy…</p>;
+  if (!content.data || !base.data) return <p className="pd-state loading">Loading the policy…</p>;
   return <Editor {...props} content={content.data} base={base.data} />;
 }
 
@@ -108,8 +108,8 @@ function Editor({ policy, house, content, base, newPolicy, onCopy }: Props & { c
         {canEdit && (
           <div className="pd-dockrow pd-end">
             <button type="button" className="secondary" disabled={busy} onClick={() => { setAdding(true); showPanel(); }}>Add rule</button>
-            <button type="button" className="secondary" disabled={busy || !dirty} onClick={() => save.mutate()}>Save</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => test.mutate()}>Backtest</button>
+            <button type="button" className="secondary" disabled={busy || !dirty} aria-busy={busy} onClick={() => save.mutate()}>Save</button>
+            <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => test.mutate()}>Backtest</button>
             <button type="button" disabled={busy || waiting || untested !== ""} onClick={() => setAsking(true)}>{waiting ? "Waiting for release" : "Save and send for release"}</button>
           </div>
         )}
@@ -129,7 +129,7 @@ function Editor({ policy, house, content, base, newPolicy, onCopy }: Props & { c
         <Modal title="Send for release?" onClose={() => setAsking(false)} compact noClose>
           <p className="pd-ask">“{name}” goes out together with its backtest{items ? ` on ${nItems(items)}` : ""}. {me?.approves_own ? "You release it in the Review Queue." : "A second person has to release it."} Until then the house policy stays active.</p>
           <div className="pd-dockrow">
-            <button type="button" disabled={busy} onClick={() => release.mutate()}>Send for release</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => release.mutate()}>Send for release</button>
             <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancel</button>
           </div>
         </Modal>
@@ -223,7 +223,7 @@ function AddRule({ name, version, content, limits, onSaved }: AddProps) {
   });
   const change = (next: () => void) => { run.reset(); next(); };
   if (facts.isError) return <p className="error-text" role="alert">{errorDetail(facts.error)}</p>;
-  if (!facts.data) return <p className="pd-quiet">Loading the facts…</p>;
+  if (!facts.data) return <p className="pd-quiet loading">Loading the facts…</p>;
   return (
     <>
       <RuleForm
@@ -235,7 +235,7 @@ function AddRule({ name, version, content, limits, onSaved }: AddProps) {
         })}
       />
       {(add.error ?? run.error) && <p className="error-text" role="alert">{errorDetail(add.error ?? run.error)}</p>}
-      <div className="pd-dockrow"><button type="button" disabled={add.isPending} onClick={() => add.mutate()}>Add rule</button></div>
+      <div className="pd-dockrow"><button type="button" disabled={add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}>Add rule</button></div>
     </>
   );
 }

@@ -53,7 +53,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
   const toSchema = () => void navigate(schemaPath(schema.schema_id));
   const problem = error && <p className="error-text" role="alert">{error}</p>;
 
-  if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (latest.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (latest.isError) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
   if (picking || !answers) {
     if (!mayEdit) return <p className="muted">There is no test of v{schema.version} yet.</p>;
@@ -65,7 +65,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
         {problem}
         <div className="toolbar">
           <button type="button" onClick={() => setShowsEarly(true)}>Show results</button>
-          {mayEdit && <button type="button" className="secondary" disabled={busy} onClick={stop}>Stop</button>}
+          {mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={stop}>Stop</button>}
         </div>
       </RunningTest>
     );
@@ -74,7 +74,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
     <TestResults schema={schema} answers={answers} mayEdit={mayEdit}>
       {answers.state === "running"
         ? <button type="button" className="secondary" onClick={() => setShowsEarly(false)}>Progress</button>
-        : mayEdit && <button type="button" className="secondary" disabled={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}>Run again</button>}
+        : mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}>Run again</button>}
       {mayEdit && !schema.release_flag && <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(schema.schema_id)}/release`)}>Release</button>}
       {mayEdit && answers.state !== "running" && <button type="button" className="link-button" disabled={busy} onClick={() => setPicking(true)}>Test other companies</button>}
       {problem}
@@ -121,7 +121,7 @@ function PickCompanies({ schema, busy, problem, onRun, onCancel }: {
     <WideSplit label="Test" next="ARP reads the reports of these companies and shows per field whether it found an answer.">
       <h2>Test on reports</h2>
       <p className="swb-line">ARP answers the fields from the reports of a few companies. Nothing is saved to the company data.</p>
-      {proposal.isPending && <p className="muted" role="status">Loading…</p>}
+      {proposal.isPending && <p className="muted loading" role="status">Loading…</p>}
       {proposal.isError && <p className="error-text" role="alert">{apiMessage(proposal.error)}</p>}
       {none && <p className="muted">No company has reports yet.</p>}
       <form className="swb-form" onSubmit={(e) => { e.preventDefault(); onRun(companies.map((c) => c.company_id)); }}>
@@ -133,13 +133,13 @@ function PickCompanies({ schema, busy, problem, onRun, onCancel }: {
             />
             <label><span className="swb-label">Add a company</span>
               <input
-                type="search" placeholder="Type a name" value={search} disabled={companies.length >= MOST} onChange={(e) => setSearch(e.target.value)}
+                type="search" placeholder="Type a name" aria-busy={typed !== "" && (found.isPending || wanted !== typed)} value={search} disabled={companies.length >= MOST} onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && typed) { e.preventDefault(); if (offered[0]) add(offered[0]); } }}
               /></label>
             {typed && (
               <ul className="swb-offered" aria-label="Matching companies">
                 {offered.map((c) => <li key={c.company_id}><button type="button" className="link-button" onClick={() => add(c)}>{c.name}</button></li>)}
-                {!offered.length && <li className="muted">{found.isPending || wanted !== typed ? "Searching…" : found.isError ? apiMessage(found.error) : "No other company with reports has this name."}</li>}
+                {!offered.length && <li className={found.isPending || wanted !== typed ? "muted loading" : "muted"}>{found.isPending || wanted !== typed ? "Searching…" : found.isError ? apiMessage(found.error) : "No other company with reports has this name."}</li>}
               </ul>
             )}
             {companies.length >= MOST && <p className="muted">A test reads at most {MOST} companies.</p>}
@@ -153,7 +153,7 @@ function PickCompanies({ schema, busy, problem, onRun, onCancel }: {
         )}
         {problem}
         <div className="toolbar">
-          <button type="submit" disabled={busy || !companies.length}>Run test</button>
+          <button type="submit" disabled={busy || !companies.length} aria-busy={busy}>Run test</button>
           <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
         </div>
       </form>

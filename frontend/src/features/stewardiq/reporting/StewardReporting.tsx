@@ -94,7 +94,7 @@ function LayerA({ role }: { role: string }) {
       </div>
       {error && <p className="error-text" role="alert">{error}</p>}
       {q.isError && <p className="error-text" role="alert">{(q.error as Error).message}</p>}
-      {q.isPending && <p className="muted" role="status">Loading…</p>}
+      {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && d.rows.length === 0 && (
         <p className="muted">No engagements in the ledger yet. Run `arp stewardship voice-demo-seed` for demo data.</p>
       )}
@@ -241,7 +241,7 @@ function LayerB() {
             <div data-box="decision">
               {run.status === "draft" ? (
                 <>
-                  <button disabled={!mayRatify || ratifyPending} title={mayRatify ? "Ratify this report" : "Needs an approver who did not write it"} onClick={() => ratifyRun(run.report_run_id)}>Ratify</button>
+                  <button disabled={!mayRatify || ratifyPending} aria-busy={ratifyPending} title={mayRatify ? "Ratify this report" : "Needs an approver who did not write it"} onClick={() => ratifyRun(run.report_run_id)}>Ratify</button>
                   {!mayRatify && <p className="muted">Needs an approver who did not write it.</p>}
                 </>
               ) : <p>{run.status === "ratified" ? `Ratified by ${run.ratified_by ?? "—"}.` : `Status: ${run.status}.`}</p>}
@@ -272,7 +272,7 @@ function LayerB() {
             <input id={`layer-b-${k}`} type="checkbox" checked={!!toggles[k]} onChange={(e) => setToggles((t) => ({ ...t, [k]: e.target.checked }))} /> {label}
           </label>
         ))}
-        <button disabled={!canWrite || generate.isPending} onClick={() => generate.mutate()}>
+        <button disabled={!canWrite || generate.isPending} aria-busy={generate.isPending} onClick={() => generate.mutate()}>
           Generate
         </button>
       </div>
@@ -288,7 +288,7 @@ function LayerB() {
       />
       <div className="toolbar">
         <span role="status" className={flags.length ? "error-text" : "muted"}>E8 style check: {e8Label(flags)}</span>
-        <button disabled={!canWrite || !text.trim() || save.isPending || text === savedText} onClick={saveDraft}>
+        <button disabled={!canWrite || !text.trim() || save.isPending || text === savedText} aria-busy={save.isPending} onClick={saveDraft}>
           {text === savedText ? "Saved" : "Save draft"}
         </button>
       </div>

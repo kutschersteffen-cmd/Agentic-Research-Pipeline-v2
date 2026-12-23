@@ -21,7 +21,7 @@ export function RuleFrame({ submit, ready, busy, error, onSubmit, onCancel, onDe
       <fieldset className="swb-inputs" disabled={busy}>{children}</fieldset>
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        <button type="submit" disabled={busy || !ready}>{submit}</button>
+        <button type="submit" disabled={busy || !ready} aria-busy={busy}>{submit}</button>
         <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
         {onDelete && <button type="button" className="link-button swb-delete" disabled={busy} onClick={onDelete}>Delete rule</button>}
       </div>

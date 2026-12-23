@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
@@ -12,6 +13,14 @@ const KINDS: Kind[] = ["call", "meeting", "email", "letter", "shareholder_meetin
 const NO_POINT: Point = { question: "", answer: "" };
 
 type Props = { companyRef: string; companyId: string; kind?: Kind; date?: string; onClose: () => void };
+
+const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => ({
+  engagement, kind, date, title: "", with: "", summary: "", notes: "",
+  answered: false, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
+});
+/** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
+ * panel shows something else or a contact's page is opened. */
+const drafts = new Map<string, { form: ReturnType<typeof emptyForm>; points: Point[] }>();
 
 const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
@@ -32,11 +41,14 @@ function Points({ points, onChange }: { points: Point[]; onChange: (points: Poin
 }
 
 function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: Props & { engagements: Engagement[] }) {
-  const [form, setForm] = useState({
-    engagement: engagements[0].engagement_id, kind: start.kind ?? "call" as Kind, date: start.date ?? today(), title: "", with: "", summary: "", notes: "",
-    answered: false, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
-  });
-  const [points, setPoints] = useState([NO_POINT]);
+  const draftKey = `${useMe()?.name}:${companyId}:${start.kind ?? ""}`;
+  const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(engagements[0].engagement_id, start.kind, start.date));
+  const [points, setPoints] = useState(drafts.get(draftKey)?.points ?? [NO_POINT]);
+  const [opened] = useState({ form, points });
+  useEffect(() => {
+    if (form !== opened.form || points !== opened.points) drafts.set(draftKey, { form, points }); // only once something was typed
+  }, [draftKey, form, points, opened]);
+  const close = () => { drafts.delete(draftKey); onClose(); };
   const changed = useStewardshipChanged(companyId);
   const sentLabel = SENT_TEXT[form.kind]; // a letter, an e-mail or a shareholder meeting: we sent or read out a text, and may have no answer
   const save = useMutation({
@@ -47,7 +59,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue),
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
     }),
-    onSuccess: async ({ contact_id }) => { await changed(); onClose(); window.location.hash = contactPath(companyRef, contact_id); },
+    onSuccess: async ({ contact_id }) => { await changed(); close(); window.location.hash = contactPath(companyRef, contact_id); },
   });
 
   type Text = Exclude<keyof typeof form, "answered">;
@@ -80,8 +92,8 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       </details>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</button>
-        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="button" className="secondary" onClick={close}>Cancel</button>
       </div>
     </form>
   );
@@ -91,7 +103,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
 export function LogContact(props: Props) {
   const { page } = useStewardshipPage(props.companyId);
   if (page.error) return <p className="error-text" role="alert">{page.error.message}</p>;
-  if (!page.data) return <p className="muted" role="status">Loading…</p>;
+  if (!page.data) return <p className="muted loading" role="status">Loading…</p>;
   const open = byNewestContact(page.data).filter((e) => e.open);
   if (!open.length) return <p className="muted">Start an engagement first.</p>;
   return <ContactForm {...props} engagements={open} />;

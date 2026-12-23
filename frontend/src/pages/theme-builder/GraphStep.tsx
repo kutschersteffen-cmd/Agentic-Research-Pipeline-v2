@@ -121,7 +121,7 @@ function ExtendGraph({ base, signalName = "" }: { base: ThemeState; signalName?:
       title={TITLE} name={name || undefined} question="What should the graph add?" intro="You work on a copy. The original graph stays as it is."
       actions={<>
         <a className="button-link secondary" href={graphHref("choose")}>Back</a>
-        <button type="button" disabled={!name.trim() || !instruction.trim() || extend.isPending} onClick={() => extend.mutate(undefined)}>Propose new boxes</button>
+        <button type="button" disabled={!name.trim() || !instruction.trim() || extend.isPending} aria-busy={extend.isPending} onClick={() => extend.mutate(undefined)}>Propose new boxes</button>
       </>}
     >
       <Failure of={extend.error} />
@@ -144,7 +144,7 @@ function NewVersion({ base }: { base: ThemeState }) {
       title={TITLE} theme={base} question="What should the graph add?" intro={`You work on version ${next}. Version ${base.version} and its results stay as they are.`}
       actions={<>
         <a className="button-link secondary" href={stepHref("graph", refOf(base))}>Back</a>
-        <button type="button" disabled={!instruction.trim() || start.isPending} onClick={() => start.mutate(undefined)}>Propose new boxes</button>
+        <button type="button" disabled={!instruction.trim() || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate(undefined)}>Propose new boxes</button>
       </>}
     >
       <Failure of={start.error} />

@@ -4,7 +4,7 @@ import type { Source, Step, StepMark } from "./answer";
 const DRAW: Record<StepMark, { color: string; label: string; body: React.ReactNode }> = {
   ok: { color: "var(--arp-ink3)", label: "Done", body: <><circle cx="8" cy="8" r="6.5" /><path d="M5.2 8.2l2 2 3.6-4" /></> },
   wait: { color: "var(--arp-amber)", label: "Waiting for you", body: <><circle cx="8" cy="8" r="6.5" /><path d="M8 4.5V8l2.3 1.4" /></> },
-  run: { color: "var(--arp-run)", label: "Working", body: <circle cx="8" cy="8" r="6.5" strokeDasharray="26 16" /> },
+  run: { color: "var(--arp-run)", label: "Working", body: null },
   idle: { color: "var(--arp-segEdge)", label: "Not started", body: <circle cx="8" cy="8" r="6.5" /> },
   flag: { color: "var(--arp-red)", label: "Problem", body: <><circle cx="8" cy="8" r="6.5" /><path d="M8 4.6v4M8 11.2v.1" /></> },
 };
@@ -13,6 +13,7 @@ export const MARK_OF_ROW: Record<RowState, StepMark> = { done: "ok", wait: "wait
 /** The state of a step or a chat: grey done, amber the person's turn, blue ARP at work, red a problem. */
 export function Mark({ mark }: { mark: StepMark }) {
   const d = DRAW[mark];
+  if (mark === "run") return <span className="ag-mark ag-mark-run loading" role="img" aria-label={d.label} />;
   return (
     <svg className={`ag-mark ag-mark-${mark}`} viewBox="0 0 16 16" width="14" height="14" fill="none" stroke={d.color} strokeWidth="1.5" strokeLinecap="round" role="img" aria-label={d.label}>
       {d.body}

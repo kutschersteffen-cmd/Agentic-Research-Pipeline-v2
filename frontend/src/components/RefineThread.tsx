@@ -199,7 +199,7 @@ export function RefinePicker() {
       <h2 id="refine-picker-h">Refine a document</h2>
       <p className="muted">Pick an RFP response or a deck, then say what to change. The document shows under Steps and sources as it changes.</p>
       {error && <p className="error-text" role="alert">{error}</p>}
-      {docs === null && !error && <p className="muted">Loading…</p>}
+      {docs === null && !error && <p className="muted loading">Loading…</p>}
       {docs && groups.map((g) => {
         const items = docs.filter((d) => d.kind === g.kind);
         return (
@@ -229,7 +229,7 @@ export function RefineStream({ refine, emptyLine }: { refine: Refine; emptyLine:
     <>
       <h2 className="refine-title">{title ?? "Refine"}</h2>
       {loadError && <p className="error-text" role="alert">{loadError}</p>}
-      {turns === null ? <p className="muted">Loading…</p> : turns.length === 0 ? (
+      {turns === null ? <p className="muted loading">Loading…</p> : turns.length === 0 ? (
         <p className="muted">{emptyLine}</p>
       ) : (
         <ol className="agent-calls" aria-label="Turns">
@@ -237,7 +237,7 @@ export function RefineStream({ refine, emptyLine }: { refine: Refine; emptyLine:
             <li key={t.turn_id} className="ask-turn">
               <p className="ask-question"><span className="refine-who">{t.user_id}</span> {t.message}</p>
               <div className="ask-card refine-reply">
-                {t.status === "running" ? <p className="muted" role="status">Working…</p>
+                {t.status === "running" ? <p className="muted loading" role="status">Working…</p>
                   : t.status === "failed" ? <p className="error-text">{t.error ?? "The change failed."}</p>
                   : <p>{t.reply}</p>}
                 {t.status === "undone" && <p><span className="chip refine-undone">undone</span></p>}
@@ -260,7 +260,7 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
     <>
       {doc && canEdit && (
         <div className="refine-undo">
-          <button type="button" className="secondary" disabled={undoing || running !== null || turns === null} onClick={() => void refine.undo()}>
+          <button type="button" className="secondary" disabled={undoing || running !== null || turns === null} aria-busy={undoing || running !== null} onClick={() => void refine.undo()}>
             Undo last turn
           </button>
           {undoError && <p className="error-text" role="alert">{undoError}</p>}
@@ -279,8 +279,8 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
                   <div className="refine-export">
                     <p className="muted">Preview changed since last export</p>
                     {canEdit && (
-                      <button type="button" disabled={exporting || running !== null} onClick={() => void refine.exportDeck()}>
-                        {exporting ? "Exporting…" : "Export .pptx"}
+                      <button type="button" disabled={exporting || running !== null} aria-busy={exporting || running !== null} onClick={() => void refine.exportDeck()}>
+                        Export .pptx
                       </button>
                     )}
                     {exportError && <p className="error-text" role="alert">{exportError}</p>}
@@ -297,7 +297,7 @@ export function RefineStage({ refine, canEdit, idPrefix }: { refine: Refine; can
 }
 
 function RfpView({ project, changed }: { project: RfpProject | null; changed: number[] }) {
-  if (!project) return <p className="muted">Loading…</p>;
+  if (!project) return <p className="muted loading">Loading…</p>;
   if (project.questions.length === 0) return <p className="muted">No questions found yet.</p>;
   return (
     <ol className="refine-items" aria-label="Questions">
@@ -340,7 +340,7 @@ export function DeckView({ html, changed, show }: { html: string | null; changed
       setSelected(Number(firstChanged.split(",")[0]));
     }
   }, [firstChanged]);
-  if (html === null) return <p className="muted">Loading…</p>;
+  if (html === null) return <p className="muted loading">Loading…</p>;
   if (count === 0) return <p className="muted">This deck has no slides.</p>;
   const slide = Math.min(selected, count);
   return (

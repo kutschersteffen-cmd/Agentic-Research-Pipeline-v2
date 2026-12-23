@@ -4,9 +4,11 @@ while the user waits. Registered before the report builder's `/api/reports/{repo
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import asdict
 from datetime import date
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse, Response
@@ -89,20 +91,48 @@ def _content(report: str, scope: Scope, settings: Settings, run_store: RunStore,
 def _render(fmt: str, content: ReportContent) -> bytes:
     """The file in `fmt`. The writers need the optional `reporting` extra (python-pptx), so they are imported when a file is asked for."""
     try:
-        from arp.reporting.standard import deck, docx, fact_sheet_files, xlsx
+        from arp.reporting.standard import deck, docx, fact_sheet_files, running_text, xlsx
     except ImportError as exc:
         raise HTTPException(503, REPORTING_EXTRA) from exc
     if content.one_page and fmt != "xlsx":  # the Excel file is one sheet either way
         return fact_sheet_files.render(fmt, content)
+    if content.running_text and fmt == "pdf":
+        return running_text.render_pdf(content)
     return {"pptx": deck.render_pptx, "docx": docx.render, "pdf": deck.render_pdf, "xlsx": xlsx.render}[fmt](content)
+
+
+def _for_slides(content: ReportContent) -> ReportContent:
+    try:
+        from arp.reporting.standard.running_text import for_slides
+    except ImportError as exc:  # the same extra as the writers
+        raise HTTPException(503, REPORTING_EXTRA) from exc
+    return for_slides(content)
 
 
 def _misses(data: bytes, fmt: str, content: ReportContent) -> list:
     try:
-        from arp.reporting.standard import fact_sheet_files, release_check
+        from arp.reporting.standard import fact_sheet_files, release_check, running_text
     except ImportError as exc:  # the same extra as the writers
         raise HTTPException(503, REPORTING_EXTRA) from exc
+    if content.running_text and fmt == "pdf":
+        return running_text.check_pdf(data, content)
     return (fact_sheet_files if content.one_page and fmt != "xlsx" else release_check).check(data, fmt, content)
+
+
+def released_file(content: ReportContent, fmt: str, name: str) -> Response:
+    """The file as a download called `<name>.<fmt>`, or 409 when it does not say what `content` says."""
+    if content.running_text and fmt == "pptx":
+        content = _for_slides(content)
+    data = _render(fmt, content)
+    if misses := _misses(data, fmt, content):  # nothing is sent that the data does not say
+        log.error("report %s not released: %d misses, first %s", fmt, len(misses), [(m.where, m.reason) for m in misses[:MAX_MISSES]])  # no text: a note may be confidential
+        return JSONResponse({"detail": f"The report was not released: {len(misses)} figures do not match the data.", "misses": [asdict(m) for m in misses[:MAX_MISSES]]}, 409)
+    filename = f"{name}.{fmt}"
+    disposition = f'attachment; filename="{filename}"'
+    if not filename.isascii() or '"' in filename or "\\" in filename:  # headers are latin-1
+        fallback = re.sub(r'[^ -~]|["\\]', "_", filename)
+        disposition = f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename)}"
+    return Response(data, media_type=MEDIA[fmt], headers={"Content-Disposition": disposition})
 
 
 @router.post("/{report}")
@@ -117,8 +147,4 @@ def post_report(
             raise HTTPException(422, f"The scope needs `{name}`.")
     holdings = portfolios if "holdings_reader" in user.roles else None  # weights are holdings: no grant, no `Held in`
     content = with_closing(prepare(_content(report, body.scope, settings, run_store, flows, holdings, body.one_page), body.format))
-    data = _render(body.format, content)
-    if misses := _misses(data, body.format, content):  # nothing is sent that the data does not say
-        log.error("standard report %s as %s not released: %d misses, first %s", report, body.format, len(misses), misses[:MAX_MISSES])
-        return JSONResponse({"detail": f"The report was not released: {len(misses)} figures do not match the data.", "misses": [asdict(m) for m in misses[:MAX_MISSES]]}, 409)
-    return Response(data, media_type=MEDIA[body.format], headers={"Content-Disposition": f'attachment; filename="{report}.{body.format}"'})
+    return released_file(content, body.format, report)

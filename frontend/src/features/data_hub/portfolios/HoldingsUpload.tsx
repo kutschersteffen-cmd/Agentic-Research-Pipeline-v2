@@ -121,8 +121,8 @@ export function HoldingsUpload() {
           <input ref={reasonInput} value={fields.reason} onChange={(e) => set({ reason: e.target.value })} />
         </label>
       </div>
-      <button type="submit" className="btn-primary" disabled={upload.isPending || !file || !fields.holderId.trim() || !fields.asOf}>
-        {upload.isPending ? "Uploading…" : "Upload holdings"}
+      <button type="submit" className="btn-primary" disabled={upload.isPending || !file || !fields.holderId.trim() || !fields.asOf} aria-busy={upload.isPending}>
+        Upload holdings
       </button>
       {upload.data && (
         <p role="status">

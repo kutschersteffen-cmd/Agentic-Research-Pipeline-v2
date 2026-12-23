@@ -68,7 +68,7 @@ export function ResearchPane({ agent, onDraft, onOpen }: {
           }} />
         </label>
       </form>
-      {busy && <p className="muted" role="status">Working…</p>}
+      {busy && <p className="muted loading" role="status">Working…</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       {results.length > 0 && (
         <ul className="ti-results">

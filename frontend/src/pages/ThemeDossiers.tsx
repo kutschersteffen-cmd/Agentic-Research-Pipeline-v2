@@ -186,7 +186,7 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
   );
 
   if (error) return <div className="page scr-page rdl-dossier"><p className="error-text" role="alert">The dossier could not be loaded: {error}.</p><a href="#/themes">All theme dossiers</a></div>;
-  if (!dossier) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
+  if (!dossier) return <><header className="page-bar" /><p className="muted loading" role="status">Loading…</p></>;
   const banner = shelvedBanner(dossier);
   const step = (n: number) => dossier.steps.find((s) => s.number === n);
   const [spot, define, research, match] = [step(1), step(2), step(3), step(4)];
@@ -250,7 +250,7 @@ function DossierPage({ id, onFindCompanies }: { id: string; onFindCompanies: (ta
           >
             <label htmlFor="dossier-choose">Choose a taxonomy</label>
             <TaxonomySelect id="dossier-choose" value={chosen} onChange={setChosen} taxonomies={taxonomies} />
-            <button type="submit" disabled={busy || !chosen}>
+            <button type="submit" disabled={busy || !chosen} aria-busy={busy}>
               Choose a taxonomy
             </button>
           </form>

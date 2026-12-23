@@ -75,7 +75,7 @@ export function ArgusMeridianShell({ hash, search, inboxCount, onPick, children 
         />
       </LeftPane>
       <div className="ag-pd-main">
-        <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+        <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
           {children}
         </Suspense>
       </div>

@@ -109,7 +109,7 @@ export function SchemaStep({ bm, canEdit, search, onChange }: { bm: View; canEdi
                 <button type="button" className="secondary" disabled={busy} onClick={() => setRows((all) => all.map((r) => (r.field_id ? { ...r, confirmed: true } : r)))}>
                   Confirm all suggestions
                 </button>
-                <button type="button" disabled={busy || incomplete} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}>
+                <button type="button" disabled={busy || incomplete} aria-busy={busy} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}>
                   Save mapping
                 </button>
               </>

@@ -224,11 +224,11 @@ function LinkEditor({ subject, title, isCompany, codes, onChanged, onClose }: {
       )}
       <div className="toolbar">
         {mode !== "default" && (
-          <button type="button" onClick={save} disabled={busy || mode === null}>
+          <button type="button" onClick={save} disabled={busy || mode === null} aria-busy={busy}>
             Save
           </button>
         )}
-        <button type="button" className="secondary" onClick={reset} disabled={busy}>
+        <button type="button" className="secondary" onClick={reset} disabled={busy} aria-busy={busy}>
           Reset to default
         </button>
       </div>
@@ -282,7 +282,7 @@ export function PortfolioView({ id }: { id?: string }) {
       )}
       {!id && <p className="muted">Pick a portfolio.</p>}
       {id && !o && !error && (
-        <p className="muted" role="status">
+        <p className="muted loading" role="status">
           Loading…
         </p>
       )}

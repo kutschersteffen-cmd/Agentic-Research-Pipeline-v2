@@ -465,6 +465,10 @@ class PostgresEngagementStore:
             raise WatchError(404, "Unknown engagement")
         return row
 
+    def is_open(self, company_id: str, issue_id: str) -> bool:
+        """By the stored status, inside `lock`: an engagement stored without one is not open (`get` would read it as open)."""
+        return self._engagement(company_id, issue_id).status in _OPEN_ENGAGEMENT
+
     def _item(self, issue_id: str, item_kind: str, item_id: str):
         model, missing = _ITEMS[item_kind]
         row = self._tx.get(model, item_id)

@@ -236,7 +236,7 @@ function CompareMergeView({ taxonomies, onSaved }: { taxonomies: Taxonomy[]; onS
           ))}
         </select>
       </div>
-      <button onClick={compare} disabled={busy || !idA || !idB || idA === idB}>
+      <button onClick={compare} disabled={busy || !idA || !idB || idA === idB} aria-busy={busy}>
         Compare
       </button>
 
@@ -271,7 +271,7 @@ function CompareMergeView({ taxonomies, onSaved }: { taxonomies: Taxonomy[]; onS
         Description
         <input value={mergeDescription} onChange={(e) => setMergeDescription(e.target.value)} />
       </label>
-      <button onClick={merge} disabled={busy || !idA || !idB || idA === idB || !mergeName}>
+      <button onClick={merge} disabled={busy || !idA || !idB || idA === idB || !mergeName} aria-busy={busy}>
         Draft merge
       </button>
       {error && <p className="error-text" role="alert">{error}</p>}
@@ -280,7 +280,7 @@ function CompareMergeView({ taxonomies, onSaved }: { taxonomies: Taxonomy[]; onS
         <div className="detail-cell">
           <p className="muted">{mergeDraft.source_notes}</p>
           <ActivityEditorTable activities={mergeActivities} onChange={setMergeActivities} />
-          <button onClick={saveMerge} disabled={busy}>
+          <button onClick={saveMerge} disabled={busy} aria-busy={busy}>
             Save merged taxonomy
           </button>
         </div>
@@ -346,7 +346,7 @@ function UniverseBuilderView() {
           Sector or index name
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. S&amp;P 500, US technology sector" />
         </label>
-        <button onClick={search} disabled={busy || !query}>
+        <button onClick={search} disabled={busy || !query} aria-busy={busy}>
           Search
         </button>
         <SourceDiscoveryPanel candidates={funds} selected={selected} onToggle={toggle} emptyText={fundSearchEmptyText(searched)} />
@@ -496,7 +496,7 @@ function OverlapView() {
             </table>
           </div>
         )}
-        <button onClick={compute} disabled={busy || funds.length < 2}>
+        <button onClick={compute} disabled={busy || funds.length < 2} aria-busy={busy}>
           Compute holdings overlap
         </button>
         {error && <p className="error-text" role="alert">{error}</p>}

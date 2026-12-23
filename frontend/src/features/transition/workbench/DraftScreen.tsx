@@ -16,7 +16,7 @@ import { WideSplit } from "./WideSplit";
 export function DraftScreen({ draftId, mayEdit }: { draftId: string; mayEdit: boolean }) {
   const draft = useSchemaDraft(draftId);
   if (draft.isError) return <p className="error-text" role="alert">{isNotFound(draft.error) ? "This draft does not exist or has expired." : apiMessage(draft.error)}</p>;
-  if (!draft.data) return <p className="muted" role="status">Loading…</p>;
+  if (!draft.data) return <p className="muted loading" role="status">Loading…</p>;
   if (draft.data.status === "saved") return <p>This draft is saved as <a href={`#${schemaPath(draft.data.schema_id)}`}>{draft.data.name}</a>.</p>;
   return draft.data.status === "failed" ? <FailedDraft draft={draft.data} mayEdit={mayEdit} /> : <WrittenDraft draft={draft.data} mayEdit={mayEdit} />;
 }
@@ -65,8 +65,8 @@ function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean
       {mayEdit && (
         <div className="toolbar">
           {ready
-            ? <button type="button" disabled={busy} onClick={() => void open()}>Open the draft</button>
-            : <button type="button" className="secondary" disabled={busy} onClick={() => void act(() => stopDraft(draft.draft_id))}>Stop</button>}
+            ? <button type="button" disabled={busy} aria-busy={busy} onClick={() => void open()}>Open the draft</button>
+            : <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void act(() => stopDraft(draft.draft_id))}>Stop</button>}
         </div>
       )}
     </WideSplit>

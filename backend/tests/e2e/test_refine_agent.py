@@ -113,7 +113,7 @@ def test_a_turn_runs_then_shows_its_result(page, api):  # AC-74c, AC-66-style li
     box.press("Enter")
     page.get_by_role("list", name="Turns").get_by_text("Working…").wait_for()
     assert box.input_value() == ""  # the next instruction can be written meanwhile, not sent
-    assert page.get_by_role("button", name="Refining…").is_disabled()
+    assert page.get_by_role("button", name="Refine", exact=True).get_attribute("aria-busy") == "true"
     page.get_by_text("Changed: Slide 2").wait_for()
     assert page.get_by_role("list", name="Turns").get_by_text("dev").is_visible()
     _stage(page).get_by_role("button", name="Slide 2, changed").wait_for()

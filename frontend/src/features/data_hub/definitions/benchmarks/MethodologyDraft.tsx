@@ -34,7 +34,7 @@ export function MethodologyDraft({ bm, canEdit, onChange }: { bm: View; canEdit:
   return (
     <div className="defs-bench-draft">
       {canEdit && <button type="button" className="secondary" onClick={() => setOpen(true)}>Draft from the methodology document</button>}
-      {draft?.status === "running" && <p className="muted" role="status">Drafting…</p>}
+      {draft?.status === "running" && <p className="muted loading" role="status">Drafting…</p>}
       {draft?.status === "done" && <p><a href={newSchemaHref({ draft: draft.draft_id, return: benchmarkHref(bm.benchmark_id, 2) })}>Review in Schema Workbench</a></p>}
       {draft?.status === "failed" && <p className="error-text" role="alert">Drafting failed: {draft.message}</p>}
       {open && <DraftDialog bm={bm} onStarted={onChange} onClose={() => setOpen(false)} />}

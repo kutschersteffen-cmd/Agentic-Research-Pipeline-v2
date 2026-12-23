@@ -37,7 +37,7 @@ export function Engagements({ sub, rest = [], search = "" }: { sub: string | und
         ))}
       </nav>
       {failed?.isError && <p className="error-text" role="alert">{errorDetail(failed.error)}</p>}
-      {failed?.isPending && <p className="muted" role="status">Loading…</p>}
+      {failed?.isPending && <p className="muted loading" role="status">Loading…</p>}
       {tab === "objectives" && records.data && <Objectives records={records.data} focus={new URLSearchParams(search)} />}
       {tab === "universes" && programmes.data && <Universes programmes={programmes.data} />}
       {tab === "case-studies" && (rest[0] && rest[1] ? <CaseStudyPage key={`${rest[0]}/${rest[1]}`} companyId={rest[0]} issueId={rest[1]} /> : <CaseStudyList />)}

@@ -35,7 +35,7 @@ function EngagementForm({ companyId, suggested, onStarted, onCancel }: Props & {
       <p className="muted">Opens in StewardIQ at the stage Identified. Nothing is sent to the company.</p>
       {start.isError && <p className="error-text" role="alert">{start.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={start.isPending}>{start.isPending ? "Starting…" : "Start engagement"}</button>
+        <button type="submit" disabled={start.isPending} aria-busy={start.isPending}>Start engagement</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>
@@ -45,6 +45,6 @@ function EngagementForm({ companyId, suggested, onStarted, onCancel }: Props & {
 /** The form behind `Start engagement` (spec company-page, slice 4). It waits for the votes, which suggest the reason. */
 export function StartEngagement(props: Props) {
   const { meetings } = useStewardship(props.companyId);
-  if (meetings.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (meetings.isPending) return <p className="muted loading" role="status">Loading…</p>;
   return <EngagementForm {...props} suggested={againstReason(meetings.data ?? [])} />;
 }

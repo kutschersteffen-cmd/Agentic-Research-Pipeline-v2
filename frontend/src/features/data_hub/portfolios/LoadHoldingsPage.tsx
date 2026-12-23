@@ -29,7 +29,7 @@ export function LoadHoldingsPage() {
         </div>
       </div>
       {/* Together: a list that fills itself row by row would push the monthly run down. */}
-      {holders.isPending || portfolios.isPending || summary.isPending ? <p className="muted" role="status">Loading the portfolios…</p> : (
+      {holders.isPending || portfolios.isPending || summary.isPending ? <p className="muted loading" role="status">Loading the portfolios…</p> : (
         <>
           <WhatIsLoaded holders={holders} portfolios={portfolios.data ?? []} summary={summary.data ?? []} />
           <MonthlyRun />
