@@ -104,6 +104,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
           </div>
         )}
       </div>
+      {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
       <form
         className="ask-composer"
         onSubmit={(e) => {
