@@ -44,9 +44,9 @@ PRESETS: dict[str, Callable[[], DataPointSchema]] = {
     TRANSITION_NUMBERS_SCHEMA_ID: build_transition_numbers_schema,
     NATURE_NUMBERS_SCHEMA_ID: build_nature_numbers_schema,
     COMPANY_PROFILE_SCHEMA_ID: build_company_profile_schema,
+    GREEN_BOND_REPORT_SCHEMA_ID: build_green_bond_report_schema,
     CEMENT_SCHEMA_ID: build_cement_facts_schema,
     PAY_SCHEMA_ID: build_pay_facts_schema,
-    GREEN_BOND_REPORT_SCHEMA_ID: build_green_bond_report_schema,
 }
 
 
