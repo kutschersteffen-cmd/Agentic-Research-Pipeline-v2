@@ -10,6 +10,7 @@ import pytest
 from arp.reporting import vega
 from arp.reporting.house_style import load_tokens
 from arp.reporting.html_writer import html_slide
+from arp.reporting.primitives import decimals
 from arp.reporting.render_model import ChartPrim, Series, bar_plot_x, column_plot_y, line_point, palette, value_range
 
 T = load_tokens()
@@ -140,3 +141,10 @@ def test_ac18_theme_file_sets_label_size(tmp_path, monkeypatch):
 def test_ac19_vl_convert_dependency():
     deps = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())["project"]["optional-dependencies"]["reporting"]
     assert "vl-convert-python>=1.9,<2" in [d.replace(" ", "") for d in deps]
+
+
+@pytest.mark.parametrize(("values", "places"), [
+    ([85740000.0, 53242042.0, 51891063.0], 0), ([1.5, 2.25], 2), ([94.0], 0), ([0.00012], 5), ([], 0),
+])
+def test_decimals_ignore_the_exponent_of_large_and_small_numbers(values, places):
+    assert decimals(values) == places

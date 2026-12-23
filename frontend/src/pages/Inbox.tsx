@@ -11,6 +11,7 @@ import { PanelShowContext, useContextSelection, type PanelSelection } from "../l
 import { plainKey } from "../lib/keys";
 import { decisionChoices } from "../lib/reviewKeys";
 import { neighbour } from "../lib/rowFocus";
+import { useListSearch } from "../lib/useListSearch";
 import { useMe } from "../lib/reviewer";
 import { useInboxRows } from "../lib/useInbox";
 import { useNarrow } from "../lib/useNarrow";
@@ -134,7 +135,8 @@ export function Inbox({ search }: { search: string }) {
   const [done, setDone] = useState<Set<string>>(new Set());
   const table = useRef<HTMLTableElement>(null);
   const open = useMemo(() => all.filter((r) => !done.has(r.key)), [all, done]);
-  const rows = useMemo(() => (chip === "All" ? open : open.filter((r) => r.kind === chip)), [open, chip]);
+  const ofKind = useMemo(() => (chip === "All" ? open : open.filter((r) => r.kind === chip)), [open, chip]);
+  const { shown: rows, search: find } = useListSearch(ofKind, (r) => `${r.kind} ${r.item} ${r.subject} ${r.why}`, "Search the inbox");
   // The rows the panel decides; J and K and the first choice stay among them.
   const deciding = useMemo(() => rows.filter(inPanel), [rows]);
   // The first one is chosen on open from 760 px; a phone starts on the list.
@@ -236,7 +238,8 @@ export function Inbox({ search }: { search: string }) {
         </div>
       </header>
       {failed && <p className="rv-error" role="alert">Some decisions could not be loaded.</p>}
-      <table ref={table} className="inbox-table">
+      {find}
+      <div className="scroll-box scroll-page inbox-list"><table ref={table} className="inbox-table">
         <thead><tr><th>Kind</th><th>Item</th><th>Company or theme</th><th>Why it waits</th><th>Age</th></tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -251,8 +254,8 @@ export function Inbox({ search }: { search: string }) {
             </tr>
           ))}
         </tbody>
-      </table>
-      {loaded && rows.length === 0 && <p className="inbox-empty">Nothing needs you.</p>}
+      </table></div>
+      {loaded && ofKind.length === 0 && <p className="inbox-empty">Nothing needs you.</p>}
       {!loaded && <p className="inbox-empty" role="status">Loading…</p>}
     </section>
   );

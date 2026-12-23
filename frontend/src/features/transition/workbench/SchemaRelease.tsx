@@ -7,7 +7,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaRun } from "../../../types";
 import { schemaRules } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
-import { answersQuery, keepLatest, useRuns } from "./queries";
+import { answersQuery, keepLatest, latestKey, useRuns } from "./queries";
 import { countOf } from "./tables";
 import { brokenCount, type Answers } from "./testTexts";
 import type { Arrival } from "./useArrival";
@@ -44,6 +44,7 @@ function usedText(runs: SchemaRun[]): string {
 function warning(test: Answers | null): string | null {
   if (!test) return "No test for this version. You can still release.";
   if (test.state === "running") return "A test is still running.";
+  if (test.state === "failed") return "The last test failed. You can still release.";
   const missing = test.fields.flatMap((f) => f.answers).filter((a) => a.state === "not_found").length;
   return missing ? `${missing} ${missing === 1 ? "answer was" : "answers were"} not found in the test. You can still release.` : null;
 }
@@ -70,8 +71,10 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     setBusy(true);
     setError(null);
     try {
-      keepLatest(client, await api.releaseSchema(schema));
-      back({ note: "Released. You can now choose it in Argus View." });
+      await keepLatest(client, await api.releaseSchema(schema));
+      const now = client.getQueryData<DataPointSchema>(latestKey(id));
+      const nextStarted = now && now.version !== version; // somebody began the next version meanwhile, so that one is shown
+      back({ note: `${nextStarted ? `v${version} is released` : "Released"}. You can now choose it in Argus View.` });
     } catch (err) {
       setError(apiMessage(err));
       setBusy(false);

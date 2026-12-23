@@ -14,7 +14,7 @@ const at = (schema_id: string) => ({ params: { path: { schema_id } } });
  * version the person worked from, so the server can refuse to overwrite a change made elsewhere meanwhile. Not kept after the page is left:
  * work must not start from an old copy. */
 export const useLatest = (schemaId: string) =>
-  useQuery({ queryKey: ["schema", schemaId, "latest"], queryFn: () => api.getSchema(schemaId), staleTime: Infinity, gcTime: 0, refetchOnMount: "always" });
+  useQuery({ queryKey: latestKey(schemaId), queryFn: () => api.getSchema(schemaId), staleTime: Infinity, gcTime: 0, refetchOnMount: "always" });
 
 /** The uploaded file a schema was drafted from, null when it was made another way. That never changes, so it is read once. */
 export const useSource = (schemaId: string) =>
@@ -33,10 +33,12 @@ export async function saveDraft(base: DataPointSchema, schema: DataPointSchema):
   return unwrap(await typedApi.PUT("/api/extraction/schemas/{schema_id}/draft", { ...at(base.schema_id), body })) as Served<S["DataPointSchema"]>;
 }
 
-/** After a write: `saved` is the latest version now, and everything else read about schemas is read again. */
-export function keepLatest(client: QueryClient, saved: DataPointSchema): void {
-  client.setQueryData(["schema", saved.schema_id, "latest"], saved);
-  void refreshSchema(client, saved.schema_id);
+export const latestKey = (schemaId: string) => ["schema", schemaId, "latest"];
+
+/** After a write: `saved` is the latest version now, and everything else read about schemas is read again. Ends when that is read. */
+export async function keepLatest(client: QueryClient, saved: DataPointSchema): Promise<void> {
+  client.setQueryData(latestKey(saved.schema_id), saved);
+  await refreshSchema(client, saved.schema_id);
 }
 export const refreshSchema = (client: QueryClient, schemaId: string) =>
   Promise.all([["schema", schemaId], ["schema-overview"]].map((queryKey) => client.invalidateQueries({ queryKey })));
@@ -58,7 +60,8 @@ export const answersQuery = (schemaId: string, version: number) =>
         throw err;
       }
     },
-    retry: false, refetchInterval: (q) => (q.state.data?.state === "running" ? 2000 : false),
+    // After `Stop` the company that is being read still finishes, and its answers count.
+    retry: false, refetchInterval: ({ state: { data } }) => (data?.state === "running" || (data?.state === "stopped" && data.companies.some((c) => c.state === "reading")) ? 2000 : false),
   });
 
 export const stopTest = async (schemaId: string, version: number) =>
