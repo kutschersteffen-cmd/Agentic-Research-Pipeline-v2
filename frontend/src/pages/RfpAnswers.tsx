@@ -10,6 +10,7 @@ import { announce } from "../lib/announce";
 import { PANEL_DOCKED, PanelShowContext, type PanelSelection } from "../lib/contextPanel";
 import { scanDisclosureText } from "../lib/disclosureGuard";
 import { useMe } from "../lib/reviewer";
+import { needsOther } from "../lib/reviewKeys";
 import { shownRequest, withNumbers } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
@@ -294,7 +295,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
   const status = (q: RfpQuestion): [StepMark, string] =>
     q.status === "approved" ? ["ok", "Approved"] : q.status === "left blank" ? ["ok", "Left blank"]
       : !q.answer.trim() ? (running ? ["idle", "Next"] : ["flag", q.status === "no source" && project.run_status !== "failed" ? "No source" : "No answer"])
-      : me?.role === "approver" && q.last_editor !== me.user_id ? ["wait", "Your review"] : ["wait", "Second person"];
+      : me?.role === "approver" && !needsOther(me, [q.last_editor]) ? ["wait", "Your review"] : ["wait", "Second person"];
   const readTheRest = () => act(async () => unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/autofill", {
     params: { path: { project_id: id } }, body: { include_live_stewardship: liveStewardship, only_not_checked: true },
   })) as RfpProject); // the typed client's optional fields read as the served type
@@ -420,7 +421,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
   const over = settled(q);
   const dirty = text !== q.answer;
   const empty = q.answer.trim() === "";
-  const ownEdit = me?.role === "approver" && q.last_editor === me.user_id;
+  const ownEdit = me?.role === "approver" && needsOther(me, [q.last_editor]);
   const canApprove = me?.role === "approver" && !ownEdit;
   // `?? []`: the AC-145 stub in tests/e2e/test_showcase_stewardship_side.py sends no segments; keep this guard
   const segments = q.segments ?? [];

@@ -222,7 +222,7 @@ def post_layer_b_ratify(
     try:
         return runs.ratify(
             require_dsn(settings), run_id, approver_id=principal.user_id, approver_role=principal.role,
-            blocklist=_blocklist(streams),
+            blocklist=_blocklist(streams), approves_own=principal.approves_own,
         )
     except runs.RunNotFound as exc:
         raise HTTPException(404, str(exc)) from exc

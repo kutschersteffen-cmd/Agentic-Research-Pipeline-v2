@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../lib/contextPanel";
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
+import { useMe } from "../../lib/reviewer";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
 
 const TAGS: InteractionType[] = ["informational", "advocacy_pressure", "other"];
@@ -43,6 +44,7 @@ function FlagList({ flags }: { flags: StyleFlag[] }) {
  * the decision box, the interaction type and the four-eyes approval. A second person approves; open style flags need a note. The API has no
  * "send back" call yet: a draft that should change is edited in place by its author and approved again. */
 function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDone: () => void }) {
+  const me = useMe();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDo
     }
   }
   const authors = [...new Set([d.created_by, ...d.history.filter((h) => h.action === "edited" || h.action === "created").map((h) => h.by)])];
-  const author = authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
+  const author = !me?.approves_own && authors.some((a) => a.trim().toLowerCase() === actor.trim().toLowerCase());
   const waiting = d.status === "draft";
   return (
     <>

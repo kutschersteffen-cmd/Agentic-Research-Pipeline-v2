@@ -290,6 +290,10 @@ describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
 });
 
 describe("the Inbox's rows and times", () => {
+  it("asks the person who works alone for their own approval", () => {
+    expect(inboxRows([], [], [], 2, Date.now(), true).map((r) => [r.item, r.why])).toEqual([["StewardIQ Review: 2 items for you", "Waiting for your approval"]]);
+  });
+
   it("groups values and conflicts per run, with the failed runs of the last week", () => {
     const now = new Date(2026, 11, 14, 21, 0).getTime();
     const rows = inboxRows([item(1), item(2, { kind: "conflict" }), item(3, { kind: "discovered_document" }), item(4, { kind: "value" })], RUNS, [], 1, now);

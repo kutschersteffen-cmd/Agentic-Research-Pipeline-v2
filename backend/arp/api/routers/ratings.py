@@ -90,7 +90,7 @@ def propose_override(rating_id: str, version: int, body: dict = Body(...), user:
 def approve_override(rating_id: str, version: int, issuer_ref: str, body: dict | None = Body(None),
                      user: Principal = Depends(approver)) -> dict:
     """With `{"letter": ...}` (what the approver was shown) the approval is refused with 409 if it changed since."""
-    return ratings.approve_override(rating_id, version, issuer_ref, user.user_id, (body or {}).get("letter"))
+    return ratings.approve_override(rating_id, version, issuer_ref, user.user_id, (body or {}).get("letter"), user.approves_own)
 
 
 @router.delete("/{rating_id}/versions/{version}/overrides/{issuer_ref}", status_code=204)

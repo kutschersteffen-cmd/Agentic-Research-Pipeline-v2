@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
+import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
 import { actionText, CHECKED, LEAVE, checkedByRules, NUMERIC, usedParameters, withParameters, type PolicyView } from "./guidelines";
 import { Mandates } from "./Mandates";
@@ -52,7 +53,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
   const position = draft?.positions.find((x) => x.issue_id === picked) ?? null;
   const base = p?.active.positions.find((b) => b.issue_id === picked);
   const previewData = preview.data;
-  const mayActivateFor = useCallback((createdBy: string) => me?.role === "approver" && me.user_id !== createdBy, [me]);
+  const mayActivateFor = useCallback((createdBy: string) => me?.role === "approver" && !needsOther(me, [createdBy]), [me]);
   const { mutate: activateVersion } = activate; // stable, unlike `activate`, so the panel selection below is not rebuilt every render
   const onActivate = useCallback((version: number) => activateVersion(version), [activateVersion]);
   const activating = activate.isPending;

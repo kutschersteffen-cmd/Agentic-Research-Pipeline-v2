@@ -104,7 +104,7 @@ function Editor({ policy, house, content, base, newPolicy, onCopy }: Props & { c
       <div className="pd-bar">
         <button type="button" className="secondary" onClick={leave}>All policies</button>
         <strong className="pd-company">{name}</strong>
-        <span className="pd-quiet">{dirty ? "Draft, not saved" : statusOf(policy)}</span>
+        <span className="pd-quiet">{dirty ? "Draft, not saved" : statusOf(policy, me?.approves_own)}</span>
         {canEdit && (
           <div className="pd-dockrow pd-end">
             <button type="button" className="secondary" disabled={busy} onClick={() => { setAdding(true); showPanel(); }}>Add rule</button>
@@ -117,7 +117,7 @@ function Editor({ policy, house, content, base, newPolicy, onCopy }: Props & { c
       </div>
       <p className="pd-lead pd-above">{own ? "Change a limit or add a rule. Changed limits show the house value next to them." : "The house policy is read-only here. Copy it to try other limits."}</p>
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
-      {waiting && <p className="pd-note">A second person releases it in the <a href="#/stewardship/review">Review Queue</a>. Until then the house policy stays active.</p>}
+      {waiting && <p className="pd-note">{me?.approves_own ? "Release it" : "A second person releases it"} in the <a href="#/stewardship/review">Review Queue</a>. Until then the house policy stays active.</p>}
       {check.isError && <p className="error-text" role="alert">The rule tests could not run: {errorDetail(check.error)}</p>}
       {untested && <p className="pd-note pd-need" role="status">This policy cannot be released yet. {untested} <a href={`#${rulesPath(version)}`}>Open the rule tests</a></p>}
       <LimitTable rows={rows} house={limitRows(base)} limits={limits} added={newRules(content, base)} canEdit={canEdit && !busy} onLimit={setLimit} />
@@ -127,7 +127,7 @@ function Editor({ policy, house, content, base, newPolicy, onCopy }: Props & { c
       </p>
       {asking && (
         <Modal title="Send for release?" onClose={() => setAsking(false)} compact noClose>
-          <p className="pd-ask">“{name}” goes out together with its backtest{items ? ` on ${nItems(items)}` : ""}. A second person has to release it. Until then the house policy stays active.</p>
+          <p className="pd-ask">“{name}” goes out together with its backtest{items ? ` on ${nItems(items)}` : ""}. {me?.approves_own ? "You release it in the Review Queue." : "A second person has to release it."} Until then the house policy stays active.</p>
           <div className="pd-dockrow">
             <button type="button" disabled={busy} aria-busy={busy} onClick={() => release.mutate()}>Send for release</button>
             <button type="button" className="secondary" onClick={() => setAsking(false)}>Cancel</button>

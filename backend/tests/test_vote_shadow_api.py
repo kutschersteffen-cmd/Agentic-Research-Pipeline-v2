@@ -218,6 +218,11 @@ def test_proposer_cannot_decide_their_own_class(db, frozen):  # AC-159b
     assert one(db, "SELECT document_id FROM vote_shadow_disagreements") == "D1"
 
 
+def test_the_dev_sign_in_decides_its_own_class(db, frozen):
+    assert _as("dev").post(f"{BASE}/disagreements", json={**CLASS, "document_id": "D1", "page": 3}).status_code == 201
+    assert _as("dev").post(f"{BASE}/disagreements/M1-1/decide", json={"source": "npx", "class": "judgment", "reason": REASON}).status_code == 200
+
+
 # --- Dates and readiness -----------------------------------------------------------------------------------------
 
 

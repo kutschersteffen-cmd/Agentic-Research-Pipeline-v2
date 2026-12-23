@@ -152,14 +152,14 @@ def update(
     return store.save(draft)
 
 
-def approve(store: DraftStore, draft_id: str, approved_by: str, note: str = "") -> dict:
+def approve(store: DraftStore, draft_id: str, approved_by: str, note: str = "", approves_own: bool = False) -> dict:
     draft = store.get(draft_id)
     if draft["status"] != "draft":
         raise ValueError(f"Only a draft can be approved (this one is {draft['status']})")
     if not approved_by.strip():
         raise ValueError("Approving needs approved_by")
     authors = {h["by"].strip().lower() for h in draft["history"] if h["action"] in ("created", "edited")}
-    if approved_by.strip().lower() in authors:
+    if not approves_own and approved_by.strip().lower() in authors:
         raise ValueError("Four-eyes rule: outreach is approved by someone who did not write or edit it")
     if draft["style_flags"] and not note.strip():
         raise ValueError(

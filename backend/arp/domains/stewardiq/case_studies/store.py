@@ -214,7 +214,8 @@ class CaseStudies:
         return self.get(company_id, issue_id)
 
     def release(
-        self, company_id: str, issue_id: str, user_id: str, role: str, *, anonymous: bool, sha256: str, identity_checked: bool
+        self, company_id: str, issue_id: str, user_id: str, role: str, *, anonymous: bool, sha256: str, identity_checked: bool,
+        approves_own: bool = False,
     ) -> dict:
         """Raises StaleContent, ApprovalRefused, HasProblems or IdentityUnchecked (see `document.release`)."""
         target = self._target(company_id, issue_id)
@@ -228,7 +229,7 @@ class CaseStudies:
                 raise document.StaleContent
             return document.release(
                 doc, build(inp, doc, anonymous), record_sha256(inp, anonymous), anonymous=anonymous, sha256=sha256,
-                user_id=user_id, role=role, at=at, identity_checked=identity_checked,
+                user_id=user_id, role=role, at=at, identity_checked=identity_checked, approves_own=approves_own,
             )  # fmt: skip
 
         self.repo.update(issue_id, step)
