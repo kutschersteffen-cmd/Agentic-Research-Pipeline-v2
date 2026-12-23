@@ -2,12 +2,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Field, Loading, Note, Pill, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, Field, ListWindow, Loading, Note, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
-import { NOT_READ, act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
+import { EXPOSURE, RatingCells, RatingHeads, ReviewTag, TIERS, notRead, ratingCounts } from "./RatingCells";
+import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
 
 const QUESTION = "Is the result right?";
-const TIERS = ["High", "Medium", "Low", "None"] as const;
 type Tier = CompanyRating["rating"];
 type Panel = { kind: "source" | "correct"; id: string } | { kind: "sendBack" | "send" };
 type Correction = { id: string; rating: Tier; reason: string; non_public: boolean };
@@ -42,16 +42,13 @@ function introOf(theme: ThemeState, complete: boolean, mine: boolean, approvesOw
   return "Each company has a rating for how much it does in this theme. Open the source to check it, correct it if it is wrong, then submit the ratings.";
 }
 
-/** The reason to show in place of the rating; a correction by a person is a rating again. */
-const notRead = (r: CompanyRating) => (r.not_read && !r.correction ? NOT_READ[r.not_read] : null);
-
-function counts(rows: CompanyRating[]) {
-  const read = rows.filter((r) => !notRead(r));
-  const parts = TIERS.flatMap((t) => { const n = read.filter((r) => r.rating === t).length; return n ? [`${n} ${t}`] : []; });
-  const without = rows.length - read.length;
-  if (without > 0) parts.push(`${without} without a search word or a matching passage, not read by the model`);
-  return `${count(rows.length, "company", "companies")}: ${parts.join(", ")}.`;
-}
+type Show = "all" | "needs" | "exposed" | "excluded";
+const inList = (r: CompanyRating) => r.decision !== "left_out";
+/** A person decided that it belongs, but the run gave no rating: it needs a correction. */
+const noRating = (r: CompanyRating) => r.decision === "belongs" && r.rating === "None";
+const SHOWS: [Show, string, (r: CompanyRating) => boolean][] = [
+  ["all", "All", inList], ["needs", "Needs me", (r) => r.decision === "open" || noRating(r)], ["exposed", "Exposed", (r) => inList(r) && r.rating !== "None"], ["excluded", "Excluded", (r) => r.rating === "None" && !noRating(r)],
+];
 
 /** `old`: the rows are of the submit before, the new ones are on their way. */
 function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRating[]; old: boolean }) {
@@ -60,6 +57,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const { picked, pick, close } = usePick<Panel>();
   const run = useRunView(ref);
   const unread = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
+  const [show, setShow] = useState<Show>("all");
   const [saved, setSaved] = useState<string | null>(null);
   const step = useThemeAction((action: PlainAction) => act(ref, action), close);
   const submission = theme.ratings.submission ?? "";
@@ -68,9 +66,9 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
   const correct = useThemeAction(({ id, ...body }: Correction) => correctRating(ref, id, body), (_, c) => { setSaved(c.reason === UNDONE ? null : c.id); close(); });
 
   const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
-  const leftOut = rows.filter((r) => r.decision === "left_out");
-  const listed = rows.filter((r) => r.decision !== "left_out");
-  const unrated = listed.filter((r) => r.decision === "belongs" && r.rating === "None");
+  const listed = rows.filter(inList);
+  const shown = rows.filter(SHOWS.find(([id]) => id === show)![2]);
+  const unrated = listed.filter(noRating);
   const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
   const mine = submitted(submitted_by);
   const editable = canEdit && (state === "draft" || state === "sent_back");
@@ -95,34 +93,36 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
         <Note action={<button type="button" className="secondary" disabled={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}>Undo</button>}>
-          Saved: {just.name} is now {just.rating}, before it was {just.correction.before}. The reason is kept.
+          Saved: {just.name} is now {EXPOSURE[just.rating]}, before it was {EXPOSURE[just.correction.before]}. The reason is kept.
         </Note>
       )}
       {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
       {state === "approved" && <Export theme={theme} />}
-      <p className="muted">{counts(listed)}{leftOut.length > 0 && ` Left out: ${leftOut.map((r) => r.name).join(", ")}.`}</p>
+      <p className="muted">{ratingCounts(rows)}</p>
       {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}
-      <div className="tb-table-wrap tb-long">
+      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="tb-seg" role="group" aria-label="Which companies">
+        {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
+      </div>}>{(found) => (
         <table className="tb-table" aria-label="Ratings">
-          <thead><tr><th>Company</th><th className="tb-w-rating">Rating</th><th className="tb-w-number">Confidence</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
+          <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Review</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
-            {listed.map((r) => (
+            {found.map((r) => (
               <tr key={r.company_id} aria-selected={row === r}>
                 <td><strong>{r.name}</strong></td>
-                <td>{notRead(r) ?? r.rating} {r.correction && <Pill tone="warn">Corrected</Pill>}</td>
-                <td className="tb-number">{notRead(r) ? "–" : r.confidence.toFixed(2)}</td>
+                <RatingCells of={r} />
+                <td><ReviewTag of={r} /></td>
                 <td>
                   <div className="tb-actions">
                     <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
-                    {editable && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}
+                    {editable && inList(r) && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-      {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
+      )}</ListWindow>
+      {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable && inList(row) ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
       {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
       {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
       {picked?.kind === "send" && (
@@ -148,9 +148,9 @@ const UNDONE = "Correction undone";
 function SourcePanel({ row, onCorrect, onClose }: { row: CompanyRating; onCorrect?: () => void; onClose: () => void }) {
   return (
     <SidePanel title={row.name} onClose={onClose}>
-      <h3>{notRead(row) ?? `Rating: ${row.rating}`}</h3>
-      <p>{!notRead(row) && `Confidence ${row.confidence.toFixed(2)}. `}Activity: {row.activity}.</p>
-      {row.correction && <p>Corrected by {row.correction.by}: from {row.correction.before} to {row.rating}. Reason: “{row.correction.reason}”</p>}
+      <h3>{notRead(row) ?? `Exposure: ${EXPOSURE[row.rating]}`}</h3>
+      <p>{!notRead(row) && `Confidence ${Math.round(row.confidence * 100)}%. `}Activity: {row.activity}.</p>
+      {row.correction && <p>Corrected by {row.correction.by}: from {EXPOSURE[row.correction.before]} to {EXPOSURE[row.rating]}. Reason: “{row.correction.reason}”</p>}
       <RatingEvidence rating={row} reason={notRead(row) ? "What ARP did" : "Why ARP rated it so"} />
       {onCorrect && <div className="tb-actions"><button type="button" className="secondary" onClick={onCorrect}>Correct rating</button></div>}
     </SidePanel>
@@ -163,7 +163,7 @@ function CorrectPanel({ row, busy, error, onSave, onClose }: { row: CompanyRatin
   const [nonPublic, setNonPublic] = useState(row.correction?.non_public ?? false);
   return (
     <SidePanel title={`Correct ${row.name}`} onClose={onClose}>
-      <Field label="New rating"><select value={rating} onChange={(e) => setRating(e.target.value as Tier)}>{TIERS.map((t) => <option key={t}>{t}</option>)}</select></Field>
+      <Field label="New exposure"><select value={rating} onChange={(e) => setRating(e.target.value as Tier)}>{TIERS.map((t) => <option key={t} value={t}>{EXPOSURE[t]}</option>)}</select></Field>
       <Field label="Why?"><textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} /></Field>
       <label className="tb-check"><input type="checkbox" checked={nonPublic} onChange={(e) => setNonPublic(e.target.checked)} />This rests on non-public information. Leave it out of public exports.</label>
       <Failure of={error} />

@@ -40,11 +40,13 @@ from arp.schemas.taxonomy import Taxonomy
 
 Tier = Literal["High", "Medium", "Low", "None"]
 Decision = Literal["open", "belongs", "left_out"]
+Verdict = Literal["include", "exclude", "uncertain"]
 NotRead = Literal["no_search_word", "no_matching_chunks"]
 RatingsState = Literal["draft", "in_review", "sent_back", "approved"]
 _TIER = {estimate: tier for tier, estimate in ESTIMATE_OF_TIER.items()}
 UNFINISHED = {JobStatus.PENDING, JobStatus.RUNNING, JobStatus.CANCELLED, JobStatus.FAILED}
 _RANK = {"High": 3, "Medium": 2, "Low": 1, "None": 0}
+_DECIDED = {"belongs": "include", "left_out": "exclude"}  # a person's decision counts, not the model's verdict
 
 
 class RatingSource(BaseModel):
@@ -69,6 +71,7 @@ class CompanyRating(BaseModel):
     activity_id: str
     activity: str
     rating: Tier
+    verdict: Verdict | None = None  # none in a list that was submitted before verdicts were kept
     confidence: float
     rationale: str
     source: RatingSource | None = None
@@ -115,7 +118,7 @@ def _rating(run: RunManifest, matches: list[dict]) -> CompanyRating:
     return CompanyRating(
         company_id=best["company_id"], name=best["name"], run_id=run.run_id,
         rated_at=max(best.get("generated_at") or run.created_at, *(m.get("decided_at") or "" for m in matches)), activity_id=best["activity_id"], activity=best["activity_name"],
-        rating="None" if decision == "left_out" else _tier(best), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
+        rating="None" if decision == "left_out" else _tier(best), verdict=_DECIDED.get(decision, best["verdict"]), confidence=best["confidence"], rationale=best["adjudicator_rationale"], source=_source(best), decision=decision,
         not_read=status if (status := best.get("evidence_status")) in get_args(NotRead) else None)
 
 
@@ -147,7 +150,7 @@ def corrected(ratings: list[CompanyRating], workspace: ThemeWorkspace) -> list[C
         if entry["new_tier"] == row.rating:  # an undone correction
             rows.append(row)
             continue
-        rows.append(row.model_copy(update={"rating": entry["new_tier"], "correction": Correction(
+        rows.append(row.model_copy(update={"rating": entry["new_tier"], "verdict": "exclude" if entry["new_tier"] == "None" else "include", "correction": Correction(
             before=row.rating, reason=entry["rationale"], by=entry["actor"], non_public=entry.get("mnpi", False))}))
     return rows
 

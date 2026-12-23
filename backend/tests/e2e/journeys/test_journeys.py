@@ -237,7 +237,7 @@ def test_themelab(walk, tmp_path):
         page.get_by_role("link", name="Next: Activities").click()
         for _ in range(draft()["boxes_open"]):
             open_before = draft()["boxes_open"]
-            page.locator(".tb-box[data-open=true]").first.click()
+            page.locator(".tg-card[data-proposed]").first.click()
             page.get_by_role("button", name="Approve", exact=True).click()
             page.get_by_text(re.compile(rf"^{open_before - 1} of ")).or_(page.get_by_text("Every box is checked.")).first.wait_for()
         page.get_by_role("button", name="Submit theme").click()
