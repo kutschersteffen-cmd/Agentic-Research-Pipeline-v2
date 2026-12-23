@@ -2283,6 +2283,10 @@
       ],
       "title": "Model"
      },
+     "questions": {
+      "title": "Questions",
+      "type": "integer"
+     },
      "queued_at": {
       "anyOf": [
        {
@@ -2331,7 +2335,8 @@
      "finished_at",
      "error",
      "model",
-     "answers"
+     "answers",
+     "questions"
     ],
     "title": "Analysis",
     "type": "object"
@@ -27042,6 +27047,58 @@
      "payload_uri"
     ],
     "title": "LoadOut",
+    "type": "object"
+   },
+   "LoadableMeeting": {
+    "properties": {
+     "company_name": {
+      "title": "Company Name",
+      "type": "string"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company_name",
+     "meeting_date",
+     "items"
+    ],
+    "title": "LoadableMeeting",
+    "type": "object"
+   },
+   "LoadableMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/LoadableMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "LoadableMeetings",
     "type": "object"
    },
    "LogOutreachSentRequest": {
@@ -82518,7 +82575,7 @@
   },
   "/api/stewardship/voting/items/{item_id}/analysis": {
    "get": {
-    "description": "The last analysis of the item, with the model that wrote it and when.",
+    "description": "The last analysis of the item, with the model that wrote it and when, and the number of questions there are for such an item.",
     "operationId": "get_analysis_api_stewardship_voting_items__item_id__analysis_get",
     "parameters": [
      {
@@ -82741,6 +82798,50 @@
      }
     },
     "summary": "Put Rating",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/loadable-meetings": {
+   "get": {
+    "description": "The newest 50 meetings `POST /meetings/{meeting_id}/lab` can load research for; `company` is a part of the name.",
+    "operationId": "get_loadable_meetings_api_stewardship_voting_loadable_meetings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Company",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadableMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Loadable Meetings",
     "tags": [
      "stewardship"
     ]
