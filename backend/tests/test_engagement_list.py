@@ -11,7 +11,7 @@ from openpyxl import load_workbook
 
 from arp.db.companies import merge
 from arp.db.session import transaction
-from arp.domains.stewardiq.desk.list_file import FileRow, compare, read_file
+from arp.domains.stewardiq.desk.list_file import FileRow, Names, compare, read_file
 from arp.domains.stewardiq.desk.lists import Change, DeskError, EngagementList, Entry, add
 from arp.domains.stewardiq.desk.record import (
     CompanyRecord,
@@ -308,7 +308,7 @@ def test_a_file_row_without_a_theme_keeps_the_list_and_two_rows_are_one():
     add(lst, Entry(company_uuid="x", themes=["ai"]), Change(by="a", reason="r"))
     matched = {2: ("x", "X"), 3: ("y", "Y"), 4: ("y", "Y"), 5: ("z", "Z")}
     rows = [FileRow(2, lead="L"), FileRow(3, themes="AI"), FileRow(4, themes="Nature"), FileRow(5)]
-    check = compare(rows, matched, lst, None, {})
+    check = compare(rows, matched, lst, None, Names({}))
     assert [(e.company_uuid, e.themes, e.lead) for e in check.entries] == [("x", ["ai"], "L"), ("y", ["ai", "nature"], None)]
     assert [(c.change, c.detail) for c in check.changes] == [("Unknown theme", "No theme")]
 
