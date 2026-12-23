@@ -34,8 +34,8 @@ the question asks for (a plan or an ambition is not a firm commitment). answer "
 never fill a gap with what you know about the company or what is usual. When a period is named, a change, a figure or an event in the \
 question is one of that period.
 
-quote: the sentence or part of a sentence that decides it, copied word for word from one passage. Never shorten it with "..." and \
-never join two places. Empty for "unclear"."""
+quote: the whole sentence or table row that decides it, copied word for word from one passage, with every "not" and every condition in \
+it. Never shorten it with "..." and never join two places. Empty for "unclear"."""
 
 
 class RuleAnswer(BaseModel):
@@ -45,16 +45,24 @@ class RuleAnswer(BaseModel):
     quote: str = Field(default="", description="Word for word from one passage; empty for unclear.")
 
 
+def _whole_words(text: str, cited: Citation) -> bool:
+    """Whether the quote begins and ends where a word of the text does."""
+    return not any(text[at - 1 : at + 1].isalnum() and 0 < at < len(text) for at in (cited.char_start, cited.char_end))
+
+
 def _with_place(question: str, said: RuleAnswer, passages: list[DocumentChunk], documents: list[SourceDocument], fuzzy: float) -> RuleQuestionAnswer | None:
-    """The answer with the page and document of its quote; None for `unclear` and for a quote that stands in no passage."""
-    if said.answer == "unclear" or not said.quote.strip():
+    """The answer with the page and document of its quote; None for `unclear` and for a quote that stands in no passage.
+
+    An approximate match does not count: the word that differs may be a "not". Nor does a single word, which stands anywhere, or a part of
+    one ("able to exit" in "unable to exit")."""
+    if said.answer == "unclear" or len(said.quote.split()) < 2:
         return None
     by_id = {d.doc_id: d for d in documents}
     shown = {p.chunk_id: p for p in passages}
     for doc_id in dict.fromkeys(p.doc_id for p in passages):
         claim = Citation(doc_id=doc_id, doc_type=by_id[doc_id].doc_type, quote=said.quote)
         (cited,) = ground_citations([claim], by_id, fuzzy, passages=shown)
-        if cited.grounded:
+        if cited.match_method in ("exact", "normalised") and _whole_words(by_id[doc_id].full_text, cited):
             return RuleQuestionAnswer(question=question, answer=said.answer, quote=said.quote, page=cited.page, document=by_id[doc_id].title)
     return None
 

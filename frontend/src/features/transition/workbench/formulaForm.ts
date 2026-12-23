@@ -151,7 +151,7 @@ export function inputProblem(input: FormulaInput, keys: string[], fields: FieldD
 /** The fields the rule can be checked at: those the formula reads, then those of the condition; all that can hold a rule when it reads none. */
 export function holders(checked: Checked | undefined, fields: FieldDefinition[]): FieldDefinition[] {
   const ids = [checked?.test, checked?.only_if].flatMap((tree) => (tree ? formulaInputs({ rule_id: "", kind: "formula", test: tree as FormulaTree }) : []));
-  return ids.length ? [...new Set(ids)].flatMap((id) => fields.filter((f) => f.field_id === id)) : fields.filter((f) => !f.derived_rule);
+  return ids.length ? [...new Set(ids)].flatMap((id) => fields.filter((f) => f.field_id === id)) : fields.filter((f) => !isMade(f));
 }
 
 /** The rule as it is stored. Defaults and example values the formula does not read are left out. */
