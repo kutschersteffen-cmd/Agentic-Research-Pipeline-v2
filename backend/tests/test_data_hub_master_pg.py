@@ -341,6 +341,39 @@ def test_an_isin_given_to_its_real_owner_takes_the_holdings_along(db, client, al
     assert {t for t in after if after[t] != before[t]} <= {"legacy_companies", "company_identifiers"}  # the older id stays
 
 
+def _meeting(s, meeting, isin, company, day):
+    s.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, company_uuid, meeting_date) VALUES (:m, 't', :i, :c, :d)"),
+              {"m": meeting, "i": isin, "c": company, "d": day})
+    s.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, company_uuid) VALUES (:m, 't', :m, :c)"), {"m": meeting, "c": company})
+    s.execute(text("INSERT INTO vote_decisions (decision_id, source, item_id, vote, company_uuid) VALUES (:m, 't', :m, 'for', :c)"), {"m": meeting, "c": company})
+
+
+def _voted_at(db, meeting):  # noqa: F811
+    """The company on the meeting, its item and its decision."""
+    with transaction(db) as s:
+        return {s.scalar(text(f"SELECT company_uuid FROM {table} WHERE {key} = :m"), {"m": meeting})
+                for table, key in (("vote_meetings", "meeting_id"), ("vote_items", "item_id"), ("vote_decisions", "decision_id"))}
+
+
+@pytest.mark.parametrize("kind", ["typo", "changed"])
+def test_votes_follow_an_isin_but_not_from_before_it_changed(db, client, alpha, twins, kind):  # noqa: F811
+    old, new = UUID(alpha), UUID(twins["gamma"])
+    with transaction(db) as s:
+        _meeting(s, "early", KR_SHARE, old, "2025-05-01")
+        _meeting(s, "late", KR_SHARE, old, "2026-11-20")
+        _meeting(s, "other", SAP, UUID(twins["beta_se"]), "2026-11-20")
+    before = _rows(db)
+    corrected = _correct(client, alpha, KR_SHARE, value="US88160R1014", kind=kind, **({"on": "2026-11-15"} if kind == "changed" else {}))
+    assert _voted_at(db, "early") == _voted_at(db, "late") == {None if kind == "typo" else old}
+    added = _post(client, f"/companies/{new}/identifiers", scheme="ISIN", value=KR_SHARE)
+    assert (_voted_at(db, "early"), _voted_at(db, "late")) == ({new if kind == "typo" else old}, {new})
+    assert _voted_at(db, "other") == {UUID(twins["beta_se"])}
+    _undo(client, added)
+    _undo(client, corrected)
+    after = _rows(db)
+    assert {t for t in after if after[t] != before[t]} <= {"legacy_companies", "company_identifiers"}  # the older id stays
+
+
 def test_what_a_person_matched_stays_when_an_isin_moves(db, client, alpha, twins):  # noqa: F811
     _post(client, f"/companies/{alpha}/identifiers", scheme="ISIN", value=KR_RIGHT)
     _post(client, "/match", security_id="right", company_id=alpha)

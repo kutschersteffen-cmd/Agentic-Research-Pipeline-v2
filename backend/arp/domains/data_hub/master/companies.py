@@ -23,10 +23,9 @@ from arp.db.companies import lookup, normalise_identifier
 from arp.db.company_merge import merged_into, not_merged_away
 from arp.db.company_view import named_by_people
 from arp.db.models import Company, CompanyIdentifier, DataChange, IdScheme
-from arp.db.postgres_models import SecurityModel
+from arp.domains.data_hub.master.follow_isin import follow_isin
 from arp.domains.data_hub.states import matching
-from arp.domains.data_hub.states.companies import read_finder
-from arp.domains.data_hub.states.held import HeldSecurity, Line, finder_for, securities_in, snapshots_in_use
+from arp.domains.data_hub.states.held import HeldSecurity, finder_for, securities_in, snapshots_in_use
 from arp.domains.data_hub.states.twins import name_key
 from arp.holdings.validate import isin_is_valid
 from arp.schemas.issuer import lei_is_valid
@@ -233,7 +232,7 @@ def create_company(session: Session, new: NewCompany, by: Principal) -> DataChan
         session.add_all(CompanyIdentifier(company_id=company.id, scheme=scheme, value=value) for scheme, value in identifiers)
         matching.text_key(session, company.id)
         for scheme, value in identifiers:
-            _settle_holdings(session, scheme, value)
+            follow_isin(session, scheme, value, company)
     return change
 
 
@@ -242,7 +241,7 @@ def add_identifier(session: Session, company_id: UUID, new: NewIdentifier, by: P
     matching.text_key(session, company.id)  # before the change, see to_match.match
     with recording(session, IDENTIFIER, f"Added {new.scheme} {value} to {company.name}", by, _of(company)) as change:
         session.add(CompanyIdentifier(company_id=company.id, scheme=new.scheme, value=value))
-        _settle_holdings(session, new.scheme, value)
+        follow_isin(session, new.scheme, value, company)
     return change
 
 
@@ -260,12 +259,12 @@ def correct_identifier(session: Session, company_id: UUID, identifier_id: int, c
     with recording(session, IDENTIFIER, f"Changed {row.scheme} {row.value} of {company.name} to {value}", by, _of(company)) as change:
         if correction.kind == "typo":
             wrong, row.value = row.value, value
-            _settle_holdings(session, row.scheme, wrong, taken_from=company)
+            follow_isin(session, row.scheme, wrong, company, lost=True)
         else:
             row.valid_from, row.valid_to = min(row.valid_from, on), on  # valid_from is often only the day of the import
             session.flush()
             session.add(CompanyIdentifier(company_id=company.id, scheme=row.scheme, value=value, valid_from=on))
-        _settle_holdings(session, row.scheme, value)
+        follow_isin(session, row.scheme, value, company)
     return change
 
 
@@ -286,22 +285,3 @@ def _checked(session: Session, scheme: str, raw: str) -> str:
 def _of_same_name(session: Session, name: str) -> str | None:
     names = session.scalars(select(Company.name).where(named_by_people(), not_merged_away()))
     return next((other for other in names if name_key(other) == name_key(name)), None)
-
-
-def _settle_holdings(session: Session, scheme: str, value: str, taken_from: Company | None = None) -> None:
-    """The stored securities with this ISIN go to the company it leads to now, as they will in every later file. `taken_from`
-    had the value by mistake and loses them. What a person matched or set aside stays."""
-    session.flush()
-    if scheme != "ISIN":
-        return
-    decided = matching.read_matches(session)
-    securities = [s for s in session.scalars(select(SecurityModel).where(SecurityModel.isin == value))
-                  if s.security_id not in decided.companies and s.security_id not in decided.set_aside]
-    if taken_from is not None:
-        for security in securities:
-            matching.unlink_security(session, security.security_id, taken_from.id)
-    finder = read_finder(session, [s.security_id for s in securities], None)
-    for security in securities:
-        owner = finder.of(Line(security.security_id, value, None, security.name, None, 0, None), date.today().isoformat())
-        if owner and owner.company_id and owner.company_id != security.company_uuid:
-            matching.link_security(session, security.security_id, owner.company_id)
