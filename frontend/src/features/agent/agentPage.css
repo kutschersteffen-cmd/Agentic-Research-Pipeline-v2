@@ -12,7 +12,7 @@
 .ag-conv.less { --top: 26px; }
 .ag-conv.more { --end: 28px; }
 .ag-col { max-width: 860px; }
-.ag-conv h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.ag-conv h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 /* The newest turn fills the view: its question stands at the top and the answer grows into the free room below it. */
 .ag-turn + .ag-turn { margin-top: 28px; }
 .ag-turn + .ag-turn:last-child { min-height: calc(100cqh - 40px); }

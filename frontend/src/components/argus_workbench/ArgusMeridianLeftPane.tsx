@@ -43,7 +43,7 @@ function Row({ to, name, count, current }: { to: string | null; name: string; co
     <li>
       <a className="ag-nav-link" href={to} aria-current={current ? "page" : undefined}>
         <span>{name}</span>
-        {count ? <>{" "}<span className="ag-nav-count">{count}</span></> : null}
+        {count ? <>{" "}<span className="ag-nav-count">{count.toLocaleString("en-US")}</span></> : null}
       </a>
     </li>
   );

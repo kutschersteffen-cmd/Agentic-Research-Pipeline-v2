@@ -55,9 +55,9 @@ export function CompaniesPage() {
 
   const pick = (s: Scope) => setParams((p) => { const next = new URLSearchParams(p); next.set("scope", s); next.delete("group"); return next; });
   const radios: [Scope, string][] = [
-    ["coverage", `My coverage · ${coverageCount}`],
-    ["held", `Held${held.data ? ` · ${heldRows.length}` : ""}`],
-    ["all", `All companies${total != null ? ` · ${total}` : ""}`],
+    ["coverage", `My coverage · ${coverageCount.toLocaleString("en-US")}`],
+    ["held", `Held${held.data ? ` · ${heldRows.length.toLocaleString("en-US")}` : ""}`],
+    ["all", `All companies${total != null ? ` · ${total.toLocaleString("en-US")}` : ""}`],
   ];
   const error = onServer ? list.error : shown === "held" ? held.error : null;
 

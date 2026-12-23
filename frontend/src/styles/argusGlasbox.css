@@ -108,3 +108,12 @@
 @media (prefers-reduced-motion: reduce) {
   .gb-node-active, .gb-beacon-active::after, .gb-edge-flow { animation: none; }
 }
+/* Every company is through every stage: the five stages are one line, not five boxes. Each still opens its details. */
+.gb-chain[data-finished] { flex-direction: row; flex-wrap: wrap; border-block: 1px solid var(--arp-line); }
+.gb-chain[data-finished] .gb-step-wrap { flex: 1 1 auto; width: auto; align-items: flex-start; }
+.gb-chain[data-finished] .gb-node { border: 0; background: none; }
+.gb-chain[data-finished] .gb-node-selected { background: var(--arp-sel); }
+.gb-chain[data-finished] .gb-node-head { padding: 10px 8px; }
+.gb-chain[data-finished] .gb-node-count { margin-left: 0; white-space: nowrap; }
+.gb-chain[data-finished] :is(.gb-handle, .gb-edge) { display: none; }
+.gb-flow-wrap:has([data-finished]) { height: auto; }
