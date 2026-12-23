@@ -13,9 +13,9 @@ from arp.api.inbox.model import (
     Context,
     DecisionIn,
     DecisionOut,
-    Fact,
     OpenTask,
     Part,
+    PartFact,
     Place,
     Quote,
     Section,
@@ -126,7 +126,7 @@ def part(ctx: Context, task: str, key: str) -> Part:
     sections += [Section(title="Check before you approve", lines=[FLAG.get(f, words(f)) for f in q.flags])] if q.flags else []
     body = Part(
         title=q.question, sections=sections, href=f"#/agent?mode=rfp&project={project_id}",
-        facts=[Fact(label="Last edited by", value=q.last_editor)] if q.last_editor else [],
+        facts=[PartFact(label="Last edited by", value=q.last_editor)] if q.last_editor else [],
         quotes=[Quote(text=s.quote, place=f"Page {s.page}" if s.page else name) for s, name in zip(q.sources, names, strict=True) if s.quote.strip() != q.answer.strip()],
         buttons=[] if status == "done" else [Button(verb="approve", label="Approve"), Button(verb="send_back", label="Send back", reason=True)],
     )

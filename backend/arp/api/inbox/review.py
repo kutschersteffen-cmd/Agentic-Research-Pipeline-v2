@@ -22,9 +22,9 @@ from arp.api.inbox.model import (
     DecisionIn,
     DecisionOut,
     DoneRow,
-    Fact,
     OpenTask,
     Part,
+    PartFact,
     Place,
     Quote,
     Section,
@@ -260,7 +260,7 @@ def part(ctx: Context, task: str, key: str) -> Part:
     else:
         body = for_viewer(body, _place(ctx, item))
     if (first := _other_decision(item)) and not _to_confirm(item):
-        body = body.model_copy(update={"facts": [*body.facts, Fact(label="First decision", value=_label(item, first))]})
+        body = body.model_copy(update={"facts": [*body.facts, PartFact(label="First decision", value=_label(item, first))]})
     if item.decision and (item.state in FINAL_STATES or item.decision["mine"]):
         reopen = item.reviewers[-1] == ctx.principal.user_id and review.can_reopen(item.kind.value, item.state)
         body = body.model_copy(update={"decided": Decided(label=_label(item, item.decision), reason=_reason(item, item.decision), reopen=reopen, at=item.decided_at)})
@@ -301,20 +301,20 @@ def _value_part(ctx: Context, item: ReviewItem, names: _Names) -> Part:
     bundle, p = _bundle(ctx, item), item.payload
     value, field = bundle["value"] or {}, bundle["field_definition"] or {}
     unit, period = value.get("unit"), p.get("period_end") or value.get("period_end")
-    facts = [Fact(label="Company", value=names.company(p))]
-    facts += [Fact(label="Year", value=period[:4])] if period else []
+    facts = [PartFact(label="Company", value=names.company(p))]
+    facts += [PartFact(label="Year", value=period[:4])] if period else []
     conflict = item.kind.value == "conflict"
     if conflict:
-        facts.append(Fact(label="Value now", value=shown(p["accepted"]["value"], unit)))
+        facts.append(PartFact(label="Value now", value=shown(p["accepted"]["value"], unit)))
     if item.kind.value == "restatement_candidate":
-        facts.append(Fact(label="Value before", value=shown(p["previous_value"], unit)))
-    facts.append(Fact(label="New value" if conflict else "Value", value=shown(value.get("value"), unit)))
+        facts.append(PartFact(label="Value before", value=shown(p["previous_value"], unit)))
+    facts.append(PartFact(label="New value" if conflict else "Value", value=shown(value.get("value"), unit)))
     sections = [Section(title="Why it waits", lines=[c["plain"] for c in bundle["failed_checks"]])]
     if first := _to_confirm(item):
-        facts.append(Fact(label="Changed to", value=shown(first["corrected_value"]["value"], unit)))
+        facts.append(PartFact(label="Changed to", value=shown(first["corrected_value"]["value"], unit)))
         sections.append(Section(title="Reason for the change", lines=[first["comment"] or ""]))
     if (confidence := value.get("confidence")) is not None:
-        facts.append(Fact(label="Confidence", value=percent(confidence)))
+        facts.append(PartFact(label="Confidence", value=percent(confidence)))
     sections.append(Section(title="From the report", lines=[value.get("basis") or ""]))
     quotes = [Quote(text=e["quote"] or "", place=f"Page {e['page']}" if e["page"] else e["title"] or "") for e in bundle["evidence"]]
     buttons = [APPROVE, CHANGE, REJECT]
@@ -344,7 +344,7 @@ def _theme_part(item: ReviewItem) -> Part:
     facts = [("Activity", p.get("activity_name")), ("ARP proposes", verdict), ("Share of business", share), ("Confidence", percent(p.get("confidence")))]
     choice = [Button(verb="change", label=v, value=v, reason=True) for v in (BELONGS, NOT_BELONGS)]
     return Part(
-        title=p.get("name") or p.get("company_id") or item.item_key, facts=[Fact(label=k, value=v) for k, v in facts if v], href="",
+        title=p.get("name") or p.get("company_id") or item.item_key, facts=[PartFact(label=k, value=v) for k, v in facts if v], href="",
         sections=_filled([Section(title="Why", lines=[p.get("adjudicator_rationale") or p.get("rationale") or ""])]),
         quotes=[Quote(text=c["quote"], place=f"Page {c['page']}" if c.get("page") else "") for c in p.get("citations") or [] if c.get("quote")],
         buttons=choice if unclear else [APPROVE, CHANGE, REJECT],
@@ -359,9 +359,9 @@ def _plain_part(item: ReviewItem, names: _Names) -> Part:
     if first := _to_confirm(item):
         p = {**p, **{k: v for k, v in first["corrected_value"].items() if k != "value"}, "confirm": first["corrected_value"].get("value")}
         pairs = [*pairs, ("Changed to", "confirm")]
-    facts = [Fact(label=label, value=words(p[key]) if key == "doc_type" else shown(p[key])) for label, key in pairs if p.get(key) not in (None, "")]
+    facts = [PartFact(label=label, value=words(p[key]) if key == "doc_type" else shown(p[key])) for label, key in pairs if p.get(key) not in (None, "")]
     if p.get("confidence") is not None and kind == "identity":
-        facts.append(Fact(label="Confidence", value=percent(p["confidence"])))
+        facts.append(PartFact(label="Confidence", value=percent(p["confidence"])))
     sections = [Section(title=title, lines=p.get(key) or []) for key, title in LISTS.items() if isinstance(p.get(key), list)]
     sections.append(Section(title="Why", lines=[p.get("rationale") or ""]))
     if first:

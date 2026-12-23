@@ -21344,6 +21344,42 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** Fact */
+        Fact: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Director Name */
+            director_name: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Fact Id */
+            fact_id: string;
+            /** Fact Key */
+            fact_key: string;
+            /** Fiscal Period */
+            fiscal_period: string | null;
+            /** Grounded */
+            grounded: boolean;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            /** Source */
+            source: string;
+            /** Value Bool */
+            value_bool: boolean | null;
+            /** Value Num */
+            value_num: number | null;
+            /** Value Text */
+            value_text: string | null;
+        };
         /** FactCheck */
         FactCheck: {
             /**
@@ -25388,7 +25424,7 @@ export interface components {
              * Facts
              * @default []
              */
-            facts: components["schemas"]["arp__api__inbox__model__Fact"][];
+            facts: components["schemas"]["PartFact"][];
             /** Href */
             href: string;
             /** Note */
@@ -25410,6 +25446,13 @@ export interface components {
             sections: components["schemas"]["Section"][];
             /** Title */
             title: string;
+        };
+        /** PartFact */
+        PartFact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
         };
         /** Passage */
         Passage: {
@@ -35380,13 +35423,6 @@ export interface components {
              */
             waiting: boolean;
         };
-        /** Fact */
-        arp__api__inbox__model__Fact: {
-            /** Label */
-            label: string;
-            /** Value */
-            value: string;
-        };
         /** ReopenIn */
         arp__api__inbox__model__ReopenIn: {
             /** At */
@@ -35471,42 +35507,6 @@ export interface components {
              * @enum {string}
              */
             source: "sample" | "portfolio";
-        };
-        /** Fact */
-        arp__api__routers__stewardship_voting__Fact: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By */
-            created_by: string;
-            /** Director Name */
-            director_name: string | null;
-            /** Document Id */
-            document_id: string | null;
-            /** Fact Id */
-            fact_id: string;
-            /** Fact Key */
-            fact_key: string;
-            /** Fiscal Period */
-            fiscal_period: string | null;
-            /** Grounded */
-            grounded: boolean;
-            /** Meeting Id */
-            meeting_id: string;
-            /** Page */
-            page: number | null;
-            /** Quote */
-            quote: string | null;
-            /** Source */
-            source: string;
-            /** Value Bool */
-            value_bool: boolean | null;
-            /** Value Num */
-            value_num: number | null;
-            /** Value Text */
-            value_text: string | null;
         };
         /** GapDocument */
         arp__api__routers__stewardship_voting__GapDocument: {
@@ -55025,7 +55025,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["arp__api__routers__stewardship_voting__Fact"];
+                    "application/json": components["schemas"]["Fact"];
                 };
             };
             /** @description Validation Error */

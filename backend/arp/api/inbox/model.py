@@ -61,7 +61,7 @@ class TaskDetail(BaseModel):
     parts: list[TaskPart]
 
 
-class Fact(BaseModel):
+class PartFact(BaseModel):
     label: str
     value: str
 
@@ -102,7 +102,7 @@ class Decided(BaseModel):
 
 class Part(BaseModel):
     title: str
-    facts: list[Fact] = []
+    facts: list[PartFact] = []
     reasons: list[str] = []  # route reason codes; the page has the sentence of each
     sections: list[Section] = []
     quotes: list[Quote] = []

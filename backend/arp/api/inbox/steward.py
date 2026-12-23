@@ -17,9 +17,9 @@ from arp.api.inbox.model import (
     Context,
     DecisionIn,
     DecisionOut,
-    Fact,
     OpenTask,
     Part,
+    PartFact,
     Section,
     TaskDetail,
     for_viewer,
@@ -156,8 +156,8 @@ def part(ctx: Context, task: str, key: str) -> Part:
                 workspace=WORKSPACE, item=item, content=content)  # fmt: skip
 
 
-def _facts(pairs: list[tuple[str, object]]) -> list[Fact]:
-    return [Fact(label=label, value=str(value)) for label, value in pairs if value not in (None, "")]
+def _facts(pairs: list[tuple[str, object]]) -> list[PartFact]:
+    return [PartFact(label=label, value=str(value)) for label, value in pairs if value not in (None, "")]
 
 
 def _day(at: object) -> str | None:

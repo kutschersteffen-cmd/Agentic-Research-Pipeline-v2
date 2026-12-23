@@ -10,9 +10,9 @@ from arp.api.inbox.model import (
     Context,
     DecisionIn,
     DecisionOut,
-    Fact,
     OpenTask,
     Part,
+    PartFact,
     Place,
     Section,
     TaskDetail,
@@ -88,7 +88,7 @@ def run_part(ctx: Context, task: str, key: str) -> Part:
         buttons.insert(0, Button(verb="retry", label="Try again"))
     except NotResumable:
         pass  # it can only be dismissed
-    facts = [Fact(label="Companies done", value=f"{run.completed_count} of {run.company_count}"), Fact(label="Failed", value=str(run.failed_count))]
+    facts = [PartFact(label="Companies done", value=f"{run.completed_count} of {run.company_count}"), PartFact(label="Failed", value=str(run.failed_count))]
     part = Part(title=row.title, facts=facts if run.company_count else [], sections=[Section(title="Why", lines=[run.error or "ARP stored no reason"])],
                 buttons=buttons, href=row.href)  # fmt: skip
     return seal(for_viewer(part, row.places[0]), run.updated_at, workspace=row.workspace)
@@ -143,7 +143,7 @@ def action_detail(ctx: Context, task: str) -> TaskDetail:
 def action_part(ctx: Context, task: str, key: str) -> Part:
     a = _action(task)
     row = _action_task(ctx, a)
-    facts = [Fact(label="Proposed by", value=a.proposed_by), Fact(label=words(a.target_entity_kind.value), value=a.target_entity_id)]
+    facts = [PartFact(label="Proposed by", value=a.proposed_by), PartFact(label=words(a.target_entity_kind.value), value=a.target_entity_id)]
     changes = [f"{words(k)}: {v}" for k, v in a.payload.items() if isinstance(v, (str, int, float))]
     sections = [Section(title="What changes", lines=changes)] if changes else []
     part = Part(title=row.title, facts=facts, sections=[*sections, Section(title="Why", lines=[a.rationale])], href=row.href,
@@ -169,6 +169,6 @@ def returned_task(r: records.Returned) -> OpenTask:
 
 
 def returned_part(r: records.Returned) -> Part:
-    facts = [Fact(label="Sent back by", value=r.by)]
+    facts = [PartFact(label="Sent back by", value=r.by)]
     part = Part(title=r.title, facts=facts, sections=[Section(title="Why", lines=[r.reason])], href=r.href, buttons=[Button(verb="got_it", label="Got it")])
     return seal(part, r.at)

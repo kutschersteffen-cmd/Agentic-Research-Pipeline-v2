@@ -22381,6 +22381,146 @@
     "title": "ExtractStarted",
     "type": "object"
    },
+   "Fact": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "fact_id": {
+      "title": "Fact Id",
+      "type": "string"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     },
+     "fiscal_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Period"
+     },
+     "grounded": {
+      "title": "Grounded",
+      "type": "boolean"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "value_bool": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Bool"
+     },
+     "value_num": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Num"
+     },
+     "value_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Text"
+     }
+    },
+    "required": [
+     "fact_id",
+     "meeting_id",
+     "director_name",
+     "fact_key",
+     "value_num",
+     "value_bool",
+     "value_text",
+     "fiscal_period",
+     "document_id",
+     "page",
+     "quote",
+     "grounded",
+     "source",
+     "created_by",
+     "created_at"
+    ],
+    "title": "Fact",
+    "type": "object"
+   },
    "FactCheck": {
     "properties": {
      "at": {
@@ -34021,7 +34161,7 @@
      "facts": {
       "default": [],
       "items": {
-       "$ref": "#/components/schemas/arp__api__inbox__model__Fact"
+       "$ref": "#/components/schemas/PartFact"
       },
       "title": "Facts",
       "type": "array"
@@ -34075,6 +34215,24 @@
      "href"
     ],
     "title": "Part",
+    "type": "object"
+   },
+   "PartFact": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "PartFact",
     "type": "object"
    },
    "Passage": {
@@ -62714,24 +62872,6 @@
     "title": "DecisionOut",
     "type": "object"
    },
-   "arp__api__inbox__model__Fact": {
-    "properties": {
-     "label": {
-      "title": "Label",
-      "type": "string"
-     },
-     "value": {
-      "title": "Value",
-      "type": "string"
-     }
-    },
-    "required": [
-     "label",
-     "value"
-    ],
-    "title": "Fact",
-    "type": "object"
-   },
    "arp__api__inbox__model__ReopenIn": {
     "properties": {
      "at": {
@@ -62961,146 +63101,6 @@
      "source"
     ],
     "title": "UniverseRequest",
-    "type": "object"
-   },
-   "arp__api__routers__stewardship_voting__Fact": {
-    "properties": {
-     "created_at": {
-      "format": "date-time",
-      "title": "Created At",
-      "type": "string"
-     },
-     "created_by": {
-      "title": "Created By",
-      "type": "string"
-     },
-     "director_name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Director Name"
-     },
-     "document_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Document Id"
-     },
-     "fact_id": {
-      "title": "Fact Id",
-      "type": "string"
-     },
-     "fact_key": {
-      "title": "Fact Key",
-      "type": "string"
-     },
-     "fiscal_period": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Fiscal Period"
-     },
-     "grounded": {
-      "title": "Grounded",
-      "type": "boolean"
-     },
-     "meeting_id": {
-      "title": "Meeting Id",
-      "type": "string"
-     },
-     "page": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Page"
-     },
-     "quote": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Quote"
-     },
-     "source": {
-      "title": "Source",
-      "type": "string"
-     },
-     "value_bool": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value Bool"
-     },
-     "value_num": {
-      "anyOf": [
-       {
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value Num"
-     },
-     "value_text": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value Text"
-     }
-    },
-    "required": [
-     "fact_id",
-     "meeting_id",
-     "director_name",
-     "fact_key",
-     "value_num",
-     "value_bool",
-     "value_text",
-     "fiscal_period",
-     "document_id",
-     "page",
-     "quote",
-     "grounded",
-     "source",
-     "created_by",
-     "created_at"
-    ],
-    "title": "Fact",
     "type": "object"
    },
    "arp__api__routers__stewardship_voting__GapDocument": {
@@ -92239,7 +92239,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/arp__api__routers__stewardship_voting__Fact"
+         "$ref": "#/components/schemas/Fact"
         }
        }
       },
