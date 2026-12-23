@@ -14076,6 +14076,14 @@
       "title": "Name",
       "type": "string"
      },
+     "object_types": {
+      "description": "What the fields with an `object_type` describe.",
+      "items": {
+       "$ref": "#/components/schemas/ObjectType"
+      },
+      "title": "Object Types",
+      "type": "array"
+     },
      "release_flag": {
       "default": false,
       "title": "Release Flag",
@@ -22468,6 +22476,17 @@
       "title": "Description",
       "type": "string"
      },
+     "distinguish": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "What separates two values of the field for one object, with the allowed answers.",
+      "title": "Distinguish",
+      "type": "object"
+     },
      "document_routing": {
       "anyOf": [
        {
@@ -22555,6 +22574,18 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The object type (`type_id`) of the schema this field describes; it then has one value per object.",
+      "title": "Object Type"
      },
      "planned_field_id": {
       "anyOf": [
@@ -25667,6 +25698,17 @@
       "title": "Description",
       "type": "string"
      },
+     "distinguish": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "description": "What separates two values of the field for one object, with the allowed answers.",
+      "title": "Distinguish",
+      "type": "object"
+     },
      "document_routing": {
       "anyOf": [
        {
@@ -25754,6 +25796,18 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "object_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The object type (`type_id`) of the schema this field describes; it then has one value per object.",
+      "title": "Object Type"
      },
      "planned_field_id": {
       "anyOf": [
@@ -31253,6 +31307,81 @@
      "quarantined"
     ],
     "title": "NpxFile",
+    "type": "object"
+   },
+   "ObjectType": {
+    "properties": {
+     "counter_queries": {
+      "description": "How a report says that there is none.",
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 8,
+      "title": "Counter Queries",
+      "type": "array"
+     },
+     "dated": {
+      "default": true,
+      "description": "False: the facts have no reporting year of their own, as for a target.",
+      "title": "Dated",
+      "type": "boolean"
+     },
+     "description": {
+      "description": "What is one object and how it is named.",
+      "title": "Description",
+      "type": "string"
+     },
+     "doc_types": {
+      "description": "Document types to search; empty: all.",
+      "items": {
+       "$ref": "#/components/schemas/DocType"
+      },
+      "title": "Doc Types",
+      "type": "array"
+     },
+     "max_pages": {
+      "default": 14,
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Max Pages",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "search_queries": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Search Queries",
+      "type": "array"
+     },
+     "standard_refs": {
+      "description": "Disclosure standards, e.g. 'ESRS E1-6'.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Standard Refs",
+      "type": "array"
+     },
+     "type_id": {
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Type Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type_id",
+     "name",
+     "description",
+     "search_queries"
+    ],
+    "title": "ObjectType",
     "type": "object"
    },
    "ObjectiveIn": {

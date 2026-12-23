@@ -14,7 +14,7 @@ export interface Me {
 export const needsOther = (me: Pick<Me, "user_id" | "approves_own"> | null, authors: (string | null | undefined)[]): boolean =>
   !!me && !me.approves_own && authors.some((a) => (a ?? "").trim().toLowerCase() === me.user_id.trim().toLowerCase());
 
-const LIST_BASIS = /^(action|region|target|phaseout):/;
+const LIST_BASIS = /^(action|region|target|phaseout|object):/;
 
 /** Key of one extracted field's decision: per-field and per-period for new runs, `company:field` for old ones.
  * A list item's basis is appended as the backend does (arp/schemas/review.py period_key), so each item has its own key. */

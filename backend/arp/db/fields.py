@@ -114,6 +114,8 @@ def _content(schema: DataPointSchema) -> dict:
     }
     if schema.default_applicability is not None:
         content["default_applicability"] = schema.default_applicability.model_dump(mode="json")
+    if schema.object_types:
+        content["object_types"] = [t.model_dump(mode="json") for t in schema.object_types]
     return content
 
 
