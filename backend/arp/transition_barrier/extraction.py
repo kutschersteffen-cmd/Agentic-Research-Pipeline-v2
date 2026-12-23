@@ -121,7 +121,7 @@ def answer(row: ExtractedField) -> Answer | None:
         return None
     cite = next((c for c in row.citations if c.grounded), None) if row.grounded else None
     return Answer(
-        value=row.value, unit=row.unit, quote=cite.quote if cite else (row.citations[0].quote if row.citations else ""),
+        value=row.value, unit=row.unit, quote=cite.span_text if cite else (row.citations[0].quote if row.citations else ""),
         grounded=cite is not None, page=cite.page if cite else None, locator=cite.location if cite else None,
         as_of=date.fromisoformat(row.period_end) if row.period_end else None,
     )

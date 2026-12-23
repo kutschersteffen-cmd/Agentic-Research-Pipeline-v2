@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/explorations/{exploration_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Exploration
+         * @description A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.
+         */
+        post: operations["discard_exploration_api_agent_explorations__exploration_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/explorations/{exploration_id}/miniapp": {
         parameters: {
             query?: never;
@@ -436,6 +456,26 @@ export interface paths {
         get: operations["get_agent_turn_api_agent_turns__turn_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns/{turn_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Agent Turn
+         * @description The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.
+         */
+        post: operations["stop_agent_turn_api_agent_turns__turn_id__stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2721,6 +2761,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desk/question-scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Question Scope
+         * @description Which companies a question is about; reads only, the caller puts them into a chat's scope.
+         */
+        post: operations["question_scope_api_desk_question_scope_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desk/turns/{turn_id}": {
         parameters: {
             query?: never;
@@ -4360,7 +4420,7 @@ export interface paths {
         };
         /**
          * Schemas Overview
-         * @description One row per schema id for the Definitions page: workspace, latest and latest released version, state.
+         * @description One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names.
          */
         get: operations["schemas_overview_api_extraction_schemas_overview_get"];
         put?: never;
@@ -4409,6 +4469,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Draft
+         * @description Replaces a draft no run has used, else makes the next version. 409 when the stored content is not `base` any more.
+         */
+        put: operations["save_draft_api_extraction_schemas__schema_id__draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/reference-cases": {
         parameters: {
             query?: never;
@@ -4442,6 +4522,26 @@ export interface paths {
          * @description The extraction runs of any version of the schema, newest first, at most 50.
          */
         get: operations["get_runs_api_extraction_schemas__schema_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description Every version, newest first, with how many fields it added, removed and changed.
+         */
+        get: operations["list_versions_api_extraction_schemas__schema_id__versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5099,6 +5199,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/emissions-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Emissions History
+         * @description Financed emissions (Scope 1 + 2) per month: one series, or one per portfolio for `all`.
+         */
+        get: operations["emissions_history_api_portfolio_emissions_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portfolio/esg/template": {
         parameters: {
             query?: never;
@@ -5127,6 +5247,26 @@ export interface paths {
         put?: never;
         /** Upload Esg */
         post: operations["upload_esg_api_portfolio_esg_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/export/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export
+         * @description Widgets as a file; the body and its limits are those of the voting dashboards.
+         */
+        post: operations["export_api_portfolio_export__fmt__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5382,6 +5522,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/portfolio/portfolios/{portfolio_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Portfolio */
+        patch: operations["patch_portfolio_api_portfolio_portfolios__portfolio_id__patch"];
+        trace?: never;
+    };
+    "/api/portfolio/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Positions
+         * @description One row per held company with its facts, for one portfolio or for `all`.
+         */
+        get: operations["positions_api_portfolio_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/portfolio/qa-audit": {
         parameters: {
             query?: never;
@@ -5391,6 +5568,23 @@ export interface paths {
         };
         /** Qa Audit Log */
         get: operations["qa_audit_log_api_portfolio_qa_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_portfolio_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5416,6 +5610,41 @@ export interface paths {
          */
         post: operations["holdings_universe_api_portfolio_universe_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/workspace/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Documents */
+        get: operations["list_documents_api_portfolio_workspace__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/workspace/{kind}/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Document */
+        put: operations["put_document_api_portfolio_workspace__kind___document_id__put"];
+        post?: never;
+        /** Delete Document */
+        delete: operations["delete_document_api_portfolio_workspace__kind___document_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9049,6 +9278,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/items/{item_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Analysis
+         * @description The last analysis of the item, with the model that wrote it and when.
+         */
+        get: operations["get_analysis_api_stewardship_voting_items__item_id__analysis_get"];
+        put?: never;
+        /**
+         * Post Analysis
+         * @description Have the model answer the questions of the item's kind from the company's documents (job `vote_analysis`).
+         */
+        post: operations["post_analysis_api_stewardship_voting_items__item_id__analysis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/items/{item_id}/dossier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dossier
+         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context.
+         */
+        get: operations["get_dossier_api_stewardship_voting_items__item_id__dossier_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/items/{item_id}/rating": {
         parameters: {
             query?: never;
@@ -9519,7 +9792,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Votes */
+        /**
+         * Get Votes
+         * @description `desc` is true by default for the date, false for the other columns.
+         */
         get: operations["get_votes_api_stewardship_voting_votes_get"];
         put?: never;
         post?: never;
@@ -9557,7 +9833,7 @@ export interface paths {
         put?: never;
         /**
          * Export Dashboard
-         * @description A dashboard, or one widget (a body of one widget), as a file; 413 above 25 MB, 422 above 30 widgets or 1,000 rows.
+         * @description A dashboard, or one widget (a body of one widget), as a file.
          */
         post: operations["export_dashboard_api_stewardship_voting_votes_dashboards_export__fmt__post"];
         delete?: never;
@@ -9629,6 +9905,26 @@ export interface paths {
         };
         /** Get Funds */
         get: operations["get_funds_api_stewardship_voting_votes_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/guidelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Guidelines
+         * @description Every guideline a vote can refer to, in our own words.
+         */
+        get: operations["get_guidelines_api_stewardship_voting_votes_guidelines_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12316,6 +12612,11 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "running" | "draft" | "failed";
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["TurnStep"][];
             /** Thread Id */
             thread_id: string;
             /** Turn Id */
@@ -12345,6 +12646,8 @@ export interface components {
         AggregateGroup: {
             /** Key */
             key: string;
+            /** Label */
+            label?: string | null;
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /** Value */
             value: number | null;
@@ -12364,10 +12667,17 @@ export interface components {
             };
             /** Group By */
             group_by?: ("portfolio_id" | "company_id" | "sector" | "country" | "currency" | "asset_class") | null;
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
             /** Metric Id */
             metric_id: string;
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /** Top N */
+            top_n?: number | null;
             /**
              * Trust Floor
              * @default accepted
@@ -12381,13 +12691,26 @@ export interface components {
             aggregation: string;
             /** Denominator Count */
             denominator_count?: number | null;
+            /** Group Count */
+            group_count?: number | null;
             /** Groups */
             groups?: components["schemas"]["AggregateGroup"][] | null;
             /** Metric Id */
             metric_id: string;
+            /** Metric Name */
+            metric_name?: string | null;
             /** Numerator Count */
             numerator_count?: number | null;
+            /**
+             * Portfolio Names
+             * @default []
+             */
+            portfolio_names: string[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Top Value */
+            top_value?: number | null;
+            /** Unit */
+            unit?: string | null;
             /** Value */
             value: number | null;
         };
@@ -12514,7 +12837,8 @@ export interface components {
          * @description A configurable limit the monitoring evaluator checks on every pass.
          *     `field_id` is required for field_threshold/portfolio_aggregate_threshold
          *     (a climate field_id, e.g. climate_carbon_intensity) and ignored for
-         *     concentration_threshold. `company_ids`/`portfolio_ids` scope which
+         *     concentration_threshold. A portfolio_aggregate_threshold also takes
+         *     financed_emissions_tco2e, the portfolio's Scope 1 + 2 financed emissions. `company_ids`/`portfolio_ids` scope which
          *     companies/portfolios the rule applies to; empty means "every company
          *     with holdings" / "every portfolio" respectively.
          */
@@ -12587,6 +12911,50 @@ export interface components {
             shown: string;
             /** Year */
             year: number;
+        };
+        /** Analysis */
+        Analysis: {
+            /** Answers */
+            answers: components["schemas"]["AnalysisAnswer"][];
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Model */
+            model: string | null;
+            /** Queued At */
+            queued_at: string | null;
+            /** Started By */
+            started_by: string | null;
+            /** Status */
+            status: ("queued" | "running" | "done" | "failed") | null;
+        };
+        /** AnalysisAnswer */
+        AnalysisAnswer: {
+            /** Document */
+            document: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Question */
+            question: string;
+            /** Question Id */
+            question_id: string;
+            /** Quote */
+            quote: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "not_found" | "error";
+            /** Text */
+            text: string;
+            /**
+             * Value
+             * @enum {string}
+             */
+            value: "yes" | "no" | "not_found";
         };
         /**
          * AnalyticSpec
@@ -15207,6 +15575,8 @@ export interface components {
             share_pct: number | null;
             /** Source */
             source: string;
+            /** Title */
+            title?: string | null;
         };
         /** ClearAlertsRequest */
         ClearAlertsRequest: {
@@ -16507,6 +16877,13 @@ export interface components {
             /** Skeleton */
             skeleton: string;
         };
+        /** DeskAmbiguousName */
+        DeskAmbiguousName: {
+            /** Companies */
+            companies: components["schemas"]["DeskNamedCompany"][];
+            /** Term */
+            term: string;
+        };
         /** DeskChatCreated */
         DeskChatCreated: {
             /**
@@ -16594,6 +16971,13 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** DeskNamedCompany */
+        DeskNamedCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * DeskOrigin
          * @description The Research Desk chat a flow was started from, and how many fields it took over from that answer.
@@ -16605,6 +16989,26 @@ export interface components {
             fields: number;
             /** Title */
             title: string;
+        };
+        /** DeskQuestionIn */
+        DeskQuestionIn: {
+            /** Question */
+            question: string;
+        };
+        /**
+         * DeskQuestionScope
+         * @description The companies a question reads. `named` is false when it names none: `companies` then holds the ones with a
+         *     report, at most as many as a scope takes, out of `total`.
+         */
+        DeskQuestionScope: {
+            /** Ambiguous */
+            ambiguous: components["schemas"]["DeskAmbiguousName"][];
+            /** Companies */
+            companies: components["schemas"]["DeskNamedCompany"][];
+            /** Named */
+            named: boolean;
+            /** Total */
+            total: number;
         };
         /** DeskScopeIn */
         DeskScopeIn: {
@@ -16973,12 +17377,89 @@ export interface components {
             /** Section Id */
             section_id: string;
         };
+        /** Dossier */
+        Dossier: {
+            /** Against */
+            against: components["schemas"]["TraceEntry"][];
+            /** Confidence */
+            confidence: ("high" | "medium" | "low") | null;
+            /** Deadline */
+            deadline: string | null;
+            decision: components["schemas"]["DossierDecision"] | null;
+            engagement: components["schemas"]["DossierEngagement"];
+            /** Facts */
+            facts: components["schemas"]["DossierFact"][];
+            /** For */
+            for: components["schemas"]["TraceEntry"][];
+            /** Item Id */
+            item_id: string;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Open */
+            open: components["schemas"]["DossierOpen"][];
+            /** Peers */
+            peers: components["schemas"]["DossierPeer"][];
+            prior_year: components["schemas"]["DossierPrior"] | null;
+            /** Proposal */
+            proposal: string | null;
+            question: components["schemas"]["DossierQuestion"];
+        };
         /** DossierCreate */
         DossierCreate: {
             /** Name */
             name: string;
             /** Taxonomy Id */
             taxonomy_id?: string | null;
+        };
+        /** DossierDecision */
+        DossierDecision: {
+            /** Direction */
+            direction: string;
+            /** Final Direction */
+            final_direction: string;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+        };
+        /** DossierEngagement */
+        DossierEngagement: {
+            /** Issues */
+            issues: components["schemas"]["DossierIssue"][];
+            /** Missed Commitments */
+            missed_commitments: number;
+        };
+        /** DossierFact */
+        DossierFact: {
+            /** Director Name */
+            director_name: string | null;
+            /** Document */
+            document: string | null;
+            /** Document Id */
+            document_id: string | null;
+            /** Fact Id */
+            fact_id: string;
+            /** Fact Key */
+            fact_key: string;
+            /** Grounded */
+            grounded: boolean;
+            /** Page */
+            page: number | null;
+            /** Quote */
+            quote: string | null;
+            /** Value */
+            value: number | boolean | string | null;
+        };
+        /** DossierIssue */
+        DossierIssue: {
+            /** Engagement Id */
+            engagement_id: string;
+            /** Escalation Stage */
+            escalation_stage: string | null;
+            /** Status */
+            status: string | null;
+            /** Theme */
+            theme: string | null;
         };
         /** DossierItem */
         DossierItem: {
@@ -17004,6 +17485,36 @@ export interface components {
             /** Items */
             items: components["schemas"]["DossierItem"][];
         };
+        /** DossierOpen */
+        DossierOpen: {
+            /** Basis */
+            basis?: string | null;
+            /** Documents */
+            documents: string[];
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Issue Id */
+            issue_id: string;
+            /** Level */
+            level?: string | null;
+            /** Limit */
+            limit?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "fired" | "passed" | "missing" | "skipped" | "not_checked" | "out_of_scope" | "not_applicable" | "excepted" | "undisclosed" | "decided";
+            /** Rationale */
+            rationale?: string | null;
+            /** Reason */
+            reason: string;
+            /** Result */
+            result?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Value */
+            value?: string | null;
+        };
         /** DossierPatch */
         DossierPatch: {
             /** Reason */
@@ -17012,6 +17523,47 @@ export interface components {
             status?: ("shelved" | "active") | null;
             /** Taxonomy Id */
             taxonomy_id?: string | null;
+        };
+        /** DossierPeer */
+        DossierPeer: {
+            /** Fact Key */
+            fact_key: string;
+            /** Median */
+            median: number;
+            /** Peers */
+            peers: number;
+            /** Percentile */
+            percentile: number;
+            /** Value */
+            value: number;
+        };
+        /** DossierPrior */
+        DossierPrior: {
+            /** Description */
+            description: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Support Pct */
+            support_pct: number | null;
+            /** Votes */
+            votes: components["schemas"]["FiledVote"][];
+        };
+        /** DossierQuestion */
+        DossierQuestion: {
+            /** Company */
+            company: string | null;
+            /** Director Name */
+            director_name: string | null;
+            /** Kind */
+            kind: string;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Text */
+            text: string;
         };
         /** DossierStep */
         DossierStep: {
@@ -17758,6 +18310,22 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** EmissionsHistory */
+        EmissionsHistory: {
+            /** Name */
+            name: string;
+            /** Points */
+            points: components["schemas"]["EmissionsPoint"][];
+            /** Portfolio Id */
+            portfolio_id: string;
+        };
+        /** EmissionsPoint */
+        EmissionsPoint: {
+            /** As Of */
+            as_of: string;
+            /** Financed Emissions Tco2E */
+            financed_emissions_tco2e: number | null;
+        };
         /** Engaged */
         Engaged: {
             /** Last */
@@ -18101,6 +18669,44 @@ export interface components {
             };
             /** Section */
             section?: string | null;
+        };
+        /** ExclusionRule */
+        ExclusionRule: {
+            /** Criterion */
+            criterion: ("sector" | "region" | "country" | "transition_grade" | "company") | ("esg_below" | "controversy_from" | "intensity_above" | "coal_above" | "oil_gas_above" | "tobacco_above" | "weapons_above") | ("norms_violation" | "controversial_weapons");
+            /**
+             * Value
+             * @default true
+             */
+            value: boolean | number | string;
+        };
+        /** ExclusionRuleSet */
+        ExclusionRuleSet: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Redistribute
+             * @default all
+             * @enum {string}
+             */
+            redistribute: "all" | "sector";
+            /** Rules */
+            rules: components["schemas"]["ExclusionRule"][];
+        };
+        /** ExclusionRuleSetIn */
+        ExclusionRuleSetIn: {
+            /** Name */
+            name: string;
+            /**
+             * Redistribute
+             * @default all
+             * @enum {string}
+             */
+            redistribute: "all" | "sector";
+            /** Rules */
+            rules: components["schemas"]["ExclusionRule"][];
         };
         /** Exploration */
         Exploration: {
@@ -18572,8 +19178,12 @@ export interface components {
             }[];
             /** Company Id */
             company_id: string;
+            /** Company Name */
+            company_name?: string | null;
             /** Field Id */
             field_id: string;
+            /** Field Name */
+            field_name?: string | null;
             /** Period End */
             period_end: string | null;
             /** Source */
@@ -20124,6 +20734,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Guideline */
+        Guideline: {
+            /** Expects */
+            expects: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -20319,6 +20938,22 @@ export interface components {
              * @description Empty: every portfolio.
              */
             portfolio_ids?: string[];
+        };
+        /** HoldingsView */
+        HoldingsView: {
+            /** Columns */
+            columns: string[];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** HoldingsViewIn */
+        HoldingsViewIn: {
+            /** Columns */
+            columns: string[];
+            /** Name */
+            name: string;
         };
         /** Identifier */
         Identifier: {
@@ -20973,6 +21608,15 @@ export interface components {
             last_scan_id?: string | null;
             /** Next Run At */
             next_run_at?: string | null;
+        };
+        /** LineGuideline */
+        LineGuideline: {
+            /** Expects */
+            expects: string;
+            /** Id */
+            id: string;
+            /** Section */
+            section: string | null;
         };
         /**
          * LinkRule
@@ -22069,6 +22713,19 @@ export interface components {
             /** Theme */
             theme: string;
         };
+        /** OtherVotes */
+        OtherVotes: {
+            /** Earlier */
+            earlier: {
+                [key: string]: string;
+            };
+            /** Own */
+            own: string | null;
+            /** Providers */
+            providers: {
+                [key: string]: string;
+            };
+        };
         /** OutcomeCounts */
         OutcomeCounts: {
             /**
@@ -22473,6 +23130,22 @@ export interface components {
             /** Unquantified Weight Pct */
             unquantified_weight_pct: number;
         };
+        /** PortfolioDashboard */
+        PortfolioDashboard: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Widgets */
+            widgets: components["schemas"]["PortfolioWidget"][];
+        };
+        /** PortfolioDashboardIn */
+        PortfolioDashboardIn: {
+            /** Name */
+            name: string;
+            /** Widgets */
+            widgets: components["schemas"]["PortfolioWidget"][];
+        };
         /** PortfolioFootprint */
         PortfolioFootprint: {
             /** By Region */
@@ -22548,6 +23221,90 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /**
+         * PortfolioPatch
+         * @description Only the fields that are sent change; a null or blank legal entity and a null style remove the tag.
+         */
+        PortfolioPatch: {
+            /** Legal Entity */
+            legal_entity?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Style */
+            style?: ("active" | "passive") | null;
+        };
+        /**
+         * PortfolioPosition
+         * @description One held company, or one security without a company. A missing fact is null, never 0.
+         */
+        PortfolioPosition: {
+            /** Coal */
+            coal?: number | null;
+            /** Company Id */
+            company_id?: string | null;
+            /** Controversial Weapons */
+            controversial_weapons?: boolean | null;
+            /** Controversy */
+            controversy?: number | null;
+            /** Country */
+            country: string;
+            /** Esg */
+            esg?: number | null;
+            /** Esg E */
+            esg_e?: number | null;
+            /** Esg G */
+            esg_g?: number | null;
+            /** Esg S */
+            esg_s?: number | null;
+            /** Financed 12 */
+            financed_12?: number | null;
+            /** Financed 3 */
+            financed_3?: number | null;
+            /** Green */
+            green?: number | null;
+            /** Intensity */
+            intensity?: number | null;
+            /** Key */
+            key: string;
+            /** Market Value Eur */
+            market_value_eur: number;
+            /** Name */
+            name: string;
+            /** Norms Violation */
+            norms_violation?: boolean | null;
+            /** Oil Gas */
+            oil_gas?: number | null;
+            /** Region */
+            region: string;
+            /** Sector */
+            sector: string;
+            /** Tobacco */
+            tobacco?: number | null;
+            /** Transition Grade */
+            transition_grade?: string | null;
+            /** Weapons */
+            weapons?: number | null;
+        };
+        /** PortfolioPositions */
+        PortfolioPositions: {
+            /** As Of */
+            as_of: string | null;
+            /** Legal Entity */
+            legal_entity: string | null;
+            /** Name */
+            name: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Positions */
+            positions: components["schemas"]["PortfolioPosition"][];
+            /** Simulated */
+            simulated: boolean;
+            /** Style */
+            style: string | null;
+        };
         /** PortfolioPriceLens */
         PortfolioPriceLens: {
             /** As Of */
@@ -22601,6 +23358,43 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** PortfolioSummary */
+        PortfolioSummary: {
+            /** As Of */
+            as_of: string | null;
+            /** By Region */
+            by_region: {
+                [key: string]: number;
+            };
+            /** By Sector */
+            by_sector: {
+                [key: string]: number;
+            };
+            /** Coverage */
+            coverage: number | null;
+            /** Esg */
+            esg: number | null;
+            /** Financed Emissions Tco2E */
+            financed_emissions_tco2e: number | null;
+            /** Financed Per Eur M */
+            financed_per_eur_m: number | null;
+            /** Holdings */
+            holdings: number;
+            /** Legal Entity */
+            legal_entity: string | null;
+            /** Market Value Eur */
+            market_value_eur: number;
+            /** Name */
+            name: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Style */
+            style: string | null;
+            /** Waci */
+            waci: number | null;
+        };
         /**
          * PortfolioThemeInputs
          * @description A portfolio's held companies (weights of its newest snapshot) and what the newest finished theme runs say about them.
@@ -22614,6 +23408,40 @@ export interface components {
             holdings: components["schemas"]["PortfolioHolding"][];
             /** Portfolio Name */
             portfolio_name: string;
+        };
+        /** PortfolioWidget */
+        PortfolioWidget: {
+            /**
+             * Chart
+             * @enum {string}
+             */
+            chart: "bar" | "line" | "ranking" | "lollipop" | "stacked" | "donut" | "treemap" | "waffle" | "diverging" | "scatter" | "heatmap" | "small";
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "sector" | "region" | "country" | "company" | "transition_grade" | "esg_criterion" | "esg_score";
+            /** Id */
+            id: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "weight" | "market_value" | "financed_emissions" | "per_eur_m" | "esg" | "waci" | "holdings";
+            /**
+             * Show
+             * @enum {string}
+             */
+            show: "chart" | "table";
+            /** Split By */
+            split_by?: ("sector" | "region" | "country" | "company" | "transition_grade" | "esg_criterion" | "esg_score") | null;
+            /** Title */
+            title: string;
+            /**
+             * Width
+             * @enum {integer}
+             */
+            width: 2 | 3 | 6;
         };
         /** PreFilterCascadeRequest */
         PreFilterCascadeRequest: {
@@ -23617,6 +24445,11 @@ export interface components {
              * @default false
              */
             include_citations: boolean;
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
             /**
              * Limit
              * @default 500
@@ -26446,6 +27279,38 @@ export interface components {
             /** Unit */
             unit?: string | null;
         };
+        /** SchemaDraftSave */
+        SchemaDraftSave: {
+            base: components["schemas"]["DataPointSchema"];
+            schema: components["schemas"]["DataPointSchema"];
+        };
+        /** SchemaOverviewRow */
+        SchemaOverviewRow: {
+            /** Field Count */
+            field_count: number;
+            /** Field Names */
+            field_names: string[];
+            /** Latest Released Version */
+            latest_released_version: number | null;
+            /** Latest Version */
+            latest_version: number;
+            /** Name */
+            name: string;
+            /** Read Only */
+            read_only: boolean;
+            /** Schema Id */
+            schema_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "released" | "read-only";
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "Argus" | "R&D Lab" | "Transition";
+        };
         /**
          * SchemaPreview
          * @description What the approved graph would give an extraction schema. Nothing is saved.
@@ -26466,6 +27331,35 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** SchemaVersion */
+        SchemaVersion: {
+            /** Added */
+            added: number;
+            /** Changed */
+            changed: number;
+            /** Current */
+            current: boolean;
+            /** Field Count */
+            field_count: number;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            /** Removed */
+            removed: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "released";
+            /** Version */
+            version: number;
+        };
+        /** SchemaVersions */
+        SchemaVersions: {
+            /** Versions */
+            versions: components["schemas"]["SchemaVersion"][];
         };
         /** Scope */
         Scope: {
@@ -29151,8 +30045,42 @@ export interface components {
             /** Skill */
             skill?: string | null;
         };
+        /**
+         * TurnStep
+         * @description What ARP did for the answer, in order, for the Steps tab of Agent ARP.
+         */
+        TurnStep: {
+            /**
+             * Args
+             * @default {}
+             */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Capability */
+            capability: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "read";
+            /** Seconds */
+            seconds?: number | null;
+        };
         /** TurnThread */
         TurnThread: {
+            /**
+             * Exploration Ids
+             * @default []
+             */
+            exploration_ids: string[];
+            /**
+             * Plan Ids
+             * @default []
+             */
+            plan_ids: string[];
+            /** Status */
+            status: string;
             /** Thread Id */
             thread_id: string;
             /** Title */
@@ -29871,6 +30799,8 @@ export interface components {
         VoteLine: {
             /** Against Management */
             against_management: boolean;
+            /** Area */
+            area: string | null;
             /** Categories */
             categories: string[];
             /** Company */
@@ -29879,6 +30809,12 @@ export interface components {
             country: string;
             /** Description */
             description: string | null;
+            /** Guidelines */
+            guidelines: components["schemas"]["LineGuideline"][];
+            /** Isin */
+            isin: string | null;
+            /** Issue */
+            issue: string;
             /** Item Id */
             item_id: string;
             /** Item Number */
@@ -29889,12 +30825,21 @@ export interface components {
             meeting_date: string | null;
             /** Meeting Id */
             meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
+            /**
+             * Pillar
+             * @enum {string}
+             */
+            pillar: "E" | "S" | "G";
             /** Proponent */
             proponent: string;
             /** Rationale */
             rationale: string | null;
             /** Source */
             source: string;
+            /** Topic */
+            topic: string | null;
             /** Vote */
             vote: string | null;
         };
@@ -29982,6 +30927,10 @@ export interface components {
             /** Fact Checks */
             fact_checks: {
                 [key: string]: components["schemas"]["FactCheck"];
+            };
+            /** Others */
+            others: {
+                [key: string]: components["schemas"]["OtherVotes"];
             };
             /** Ratings */
             ratings: {
@@ -31271,6 +32220,37 @@ export interface operations {
             };
         };
     };
+    discard_exploration_api_agent_explorations__exploration_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exploration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exploration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_miniapp_api_agent_explorations__exploration_id__miniapp_post: {
         parameters: {
             query?: never;
@@ -31616,6 +32596,37 @@ export interface operations {
         };
     };
     get_agent_turn_api_agent_turns__turn_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_agent_turn_api_agent_turns__turn_id__stop_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -36254,6 +37265,39 @@ export interface operations {
             };
         };
     };
+    question_scope_api_desk_question_scope_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskQuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskQuestionScope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_turn_api_desk_turns__turn_id__get: {
         parameters: {
             query?: never;
@@ -39363,9 +40407,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["SchemaOverviewRow"][];
                 };
             };
         };
@@ -39415,6 +40457,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_extraction_schemas__schema_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaDraftSave"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -39526,6 +40603,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_extraction_schemas__schema_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaVersions"];
                 };
             };
             /** @description Validation Error */
@@ -40663,6 +41771,37 @@ export interface operations {
             };
         };
     };
+    emissions_history_api_portfolio_emissions_history_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionsHistory"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     esg_template_api_portfolio_esg_template_get: {
         parameters: {
             query?: {
@@ -40716,6 +41855,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_api_portfolio_export__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fmt: "xlsx" | "pptx" | "pdf";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -41167,6 +42337,72 @@ export interface operations {
             };
         };
     };
+    patch_portfolio_api_portfolio_portfolios__portfolio_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Portfolio"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    positions_api_portfolio_positions_get: {
+        parameters: {
+            query: {
+                portfolio_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioPositions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     qa_audit_log_api_portfolio_qa_audit_get: {
         parameters: {
             query?: {
@@ -41200,6 +42436,26 @@ export interface operations {
             };
         };
     };
+    summary_api_portfolio_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioSummary"][];
+                };
+            };
+        };
+    };
     holdings_universe_api_portfolio_universe_post: {
         parameters: {
             query?: never;
@@ -41223,6 +42479,103 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_api_portfolio_workspace__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "dashboards" | "rule-sets" | "holdings-views";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["PortfolioDashboard"] | components["schemas"]["ExclusionRuleSet"] | components["schemas"]["HoldingsView"])[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_document_api_portfolio_workspace__kind___document_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "dashboards" | "rule-sets" | "holdings-views";
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioDashboardIn"] | components["schemas"]["ExclusionRuleSetIn"] | components["schemas"]["HoldingsViewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioDashboard"] | components["schemas"]["ExclusionRuleSet"] | components["schemas"]["HoldingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_document_api_portfolio_workspace__kind___document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "dashboards" | "rule-sets" | "holdings-views";
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -48040,6 +49393,101 @@ export interface operations {
             };
         };
     };
+    get_analysis_api_stewardship_voting_items__item_id__analysis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Analysis"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_analysis_api_stewardship_voting_items__item_id__analysis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dossier_api_stewardship_voting_items__item_id__dossier_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dossier"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_rating_api_stewardship_voting_items__item_id__rating_put: {
         parameters: {
             query?: never;
@@ -48895,6 +50343,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: "date" | "company" | "item" | "category" | "vote";
+                desc?: boolean | null;
                 year?: number[];
                 company?: string[];
                 category?: string[];
@@ -48907,6 +50357,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -49096,6 +50553,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -49196,6 +50660,26 @@ export interface operations {
             };
         };
     };
+    get_guidelines_api_stewardship_voting_votes_guidelines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Guideline"][];
+                };
+            };
+        };
+    };
     get_report_api_stewardship_voting_votes_report_get: {
         parameters: {
             query: {
@@ -49213,6 +50697,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;
@@ -49261,6 +50752,13 @@ export interface operations {
                 legal_entity?: string[];
                 against_only?: boolean;
                 q?: string | null;
+                month?: number[];
+                vote?: string[];
+                meeting_type?: string[];
+                pillar?: ("E" | "S" | "G")[];
+                topic?: string[];
+                area?: string[];
+                guideline?: string[];
             };
             header?: never;
             path?: never;

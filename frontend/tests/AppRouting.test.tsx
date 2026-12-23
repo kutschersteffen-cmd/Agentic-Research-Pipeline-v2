@@ -71,6 +71,9 @@ beforeEach(() => {
       if (url.includes("/api/theme-graph")) {
         return new Response(JSON.stringify({ detail: "no graph" }), { status: 404, headers: { "Content-Type": "application/json" } });
       }
+      if (/\/api\/(agent\/|plans|refine\/threads)/.test(url)) {
+        return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       if (url.includes("/api/runs")) {
         return new Response(JSON.stringify({ runs: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
       }
@@ -132,8 +135,8 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Start"));
   });
 
-  it("the company routes: the list, one company's page, and its old facts address, which opens the data tab (research-workbench AC-25, AC-30)", async () => {
-    // Spec research-workbench slice 3: `#/companies/<ref>/facts` is the data tab, and `#/companies/<ref>` opens the overview.
+  it("the company routes: the list, one company's page, and its old facts address, which opens the ledger (company-page AC-1, AC-2)", async () => {
+    // Spec company-page: `#/companies/<ref>/facts` is the ledger, and `#/companies/<ref>` opens the overview.
     const fetchBefore = fetch;
     vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       if (!requestUrl(input).includes("/ledger")) return fetchBefore(input, init);
@@ -147,7 +150,7 @@ describe("App routing with HashRouter / MemoryRouter", () => {
 
     renderEntry(["/companies/c-1/facts"]);
     expect(await screen.findByRole("heading", { name: "Ledger", level: 2 })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Data and documents" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Ledger" }).getAttribute("aria-selected")).toBe("true");
     cleanup();
 
     renderEntry(["/companies/c-1"]);

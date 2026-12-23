@@ -27,6 +27,7 @@ NUMERIC_TYPES = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataT
 _SPACES = "    "
 # One separator at a time, so a table row's double-space column gap splits numbers.
 _NUM_RE = re.compile(rf"[(\-−]?\d+(?:[.,'{_SPACES}]\d+)*\)?")
+_GROUPED = re.compile(rf"[(\-−]?\d{{1,3}}(?:[{_SPACES}]\d{{3}})+(?:[.,]\d+)?\)?")  # thousands set apart by spaces: 3 700 000,5
 _CURRENCY = re.compile(r"\b(?:USD|EUR|GBP|CHF|JPY|CNY|AUD|CAD)\b|[$€£¥]")
 _IN_SCALE = re.compile(r"\bin\s+(\S+)", re.I)
 _PAREN = re.compile(r"\(([^)]*)\)")
@@ -41,7 +42,9 @@ def numbers_in(text: str) -> list[float]:
 
 
 def candidates(text: str) -> list[float]:
-    """Every parse of each match and of each run of its space-separated pieces ("1 4,210" -> 14210, 4210, 1)."""
+    """Every number each match can state: each of its space-separated pieces, and each run of pieces that is one number
+    with its thousands set apart by spaces ("3 700" -> 3700). Other pieces are never joined, since the second can be a
+    footnote mark ("2023 89") or another number ("Scope 1 4,210")."""
     out = []
     for m in _NUM_RE.finditer(text):
         g = m.group()
@@ -50,7 +53,8 @@ def candidates(text: str) -> list[float]:
         ends = [*seps, len(g)]
         for a in cuts:
             for b in ends:
-                if b > a and (v := parse_number(g[a:b])) is not None:
+                one_number = not any(a <= i < b for i in seps) or _GROUPED.fullmatch(g[a:b])
+                if b > a and one_number and (v := parse_number(g[a:b])) is not None:
                     out.append(v)
     return out
 

@@ -27,6 +27,7 @@
 .i360-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
 .i360-head p { margin: 4px 0 0; }
 .i360-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.i360-actions button { margin: 0; }
 .i360.scr-page .i360-actions a.button-link { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .i360.scr-page .i360-actions a.button-link:hover { background: var(--arp-hover); text-decoration: none; }
 .i360-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }

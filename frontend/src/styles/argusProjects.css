@@ -136,6 +136,10 @@
   text-transform: none;
 }
 
+.aprj-cell small {
+  color: var(--arp-ink3);
+}
+
 .aprj-cell {
   position: relative; /* holds the visually hidden "needs review" inside the scrolling table */
   white-space: nowrap;
@@ -217,6 +221,9 @@
   color: var(--arp-ink);
   font: 450 13px/1 var(--font-sans);
 }
+
+/* The settings are the page: they scroll with it, not in a box of their own. */
+#main .wb-scroll:has(> .aprj-settings) { max-height: none; }
 
 .aprj-settings td select,
 .aprj-settings td input {

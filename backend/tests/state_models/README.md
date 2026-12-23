@@ -14,6 +14,7 @@ break: it is not a proof.
 | `test_vote_shadow.py` | vote shadow season: freeze and reopen of a meeting, class of a disagreement | F1..F4 |
 | `test_frameworks.py` | Design Studio framework versions (draft, ratify, new version, delete; scale, indicators, ESMA edits) | FW1..FW8 |
 | `test_schema_draft.py` | a schema draft's status (schema from a document) | SD1, SD2 |
+| `test_schema_versions.py` | an extraction schema's versions: save, save over a draft, release, used by a run | SV1, SV2 |
 | `test_run_review_suggestions.py` | stored run review: POST, task finishes, apply or dismiss, 15 minutes pass | RS1..RS4 |
 | `test_framework_overrides.py` | a saved framework run's grade overrides (propose, supersede, ratify by a second person) | FA1..FA4 |
 | `test_screen_rules.py` | Design Studio screen rules (draft, ratify, delete) | SR1..SR2 |
@@ -23,6 +24,7 @@ break: it is not a proof.
 | `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
 | `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers | BT1, BT2 |
 | `test_gap_searches.py` | searches for missing facts: queued, running, done or failed, one active search per meeting, results kept | GF1 |
+| `test_analyses.py` | analyses of ballot items: queued, running, done or failed, one active analysis per item, answers kept | AN1 |
 | `test_vote_reviews.py` | ratings of ballot items: rate, withdraw, use a correction once | VR1, VR2, VR3 |
 | `test_argus_projects.py` | an Argus project's `rev`: settings, review rules and schema change in any order | PJ1 |
 | `test_agent_turns.py` | a code or plan agent turn run as an `agent_turn` job, with a sweep | T1, T2 |

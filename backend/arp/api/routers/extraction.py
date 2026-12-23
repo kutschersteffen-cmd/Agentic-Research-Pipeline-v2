@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -21,6 +21,7 @@ from arp.api.saved_universe import load_saved_universe
 from arp.argus.profiles import RunParams
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
+from arp.core.fixed_model import refuse_latest
 from arp.db.company_view import results_by_company
 from arp.db.fields import SchemaRegistry, SchemaVersionConflict
 from arp.db.runs import RunStore
@@ -59,7 +60,7 @@ router = APIRouter(prefix="/api/extraction", tags=["extraction"])
 RULEBOOK_READ_ONLY = "The rule book schema is read-only; change rule_book.json and sign it."
 
 
-def _refuse_rulebook_body(schema: DataPointSchema | None) -> None:
+def refuse_rulebook_body(schema: DataPointSchema | None) -> None:
     if schema is not None and schema.schema_id == RULEBOOK_SCHEMA_ID:
         raise HTTPException(409, RULEBOOK_READ_ONLY)
 
@@ -98,7 +99,7 @@ def register_schema(
     principal: Principal = Depends(require_role("analyst")),
     base_version: Annotated[int | None, Query(ge=1)] = None,
 ) -> DataPointSchema:
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     try:
         return registry.save(schema, base_version=base_version)
     except SchemaVersionConflict as exc:
@@ -125,9 +126,21 @@ def _workspace(schema_id: str, store: TaxonomyStore) -> str:
     return "R&D Lab" if generated and store.get(generated[1], int(generated[2])) is not None else "Argus"
 
 
-@router.get("/schemas/overview")
+class SchemaOverviewRow(BaseModel):
+    schema_id: str
+    name: str
+    workspace: Literal["Argus", "R&D Lab", "Transition"]
+    latest_version: int
+    latest_released_version: int | None
+    state: Literal["draft", "released", "read-only"]
+    field_count: int
+    field_names: list[str]
+    read_only: bool
+
+
+@router.get("/schemas/overview", response_model=list[SchemaOverviewRow])
 def schemas_overview(registry: SchemaRegistry = Depends(_registry_for), store: TaxonomyStore = Depends(get_taxonomy_store)) -> list[dict]:
-    """One row per schema id for the Definitions page: workspace, latest and latest released version, state."""
+    """One row per schema id for the lists of schemas: workspace, latest and latest released version, state, field names."""
     rows = []
     for row in registry.overview():
         read_only = row["schema_id"] == RULEBOOK_SCHEMA_ID
@@ -223,7 +236,7 @@ def _create_run(req: RunRequest, settings: Settings, run_store: RunStore, princi
         raise HTTPException(400, "Provide either `companies` or `universe_path`.")
 
     schema = req.datapoint_schema
-    _refuse_rulebook_body(schema)
+    refuse_rulebook_body(schema)
     if req.schema_ref is not None:
         if schema is not None:
             raise HTTPException(400, "Provide one of datapoint_schema or schema_ref.")
@@ -401,7 +414,7 @@ def get_run_steps(run_id: str, company_id: str | None = None, run_store: RunStor
     return {
         **view,
         "live": live,
-        "settings": StepSettings.model_validate(settings) if settings else None,
+        "settings": StepSettings.model_construct(**settings) if settings else None,  # as stored: today's rules are for new runs
         "restarted_from": json.loads(restarted) if restarted else None,
         "restartable": run_store.get_input(run_id, "start_request") is not None,
     }
@@ -423,7 +436,7 @@ def run_companies(run_store: RunStore, run_id: str, results: list[dict], errors:
     review = {r.get("key") for r in errors if r.get("review")} - done
     failed = {r.get("key") for r in errors} - done - review
     if saved:
-        companies = StartRequest.model_validate(saved).companies or []
+        companies = [CompanyRef.model_validate(c) for c in saved.get("companies") or []]
         # entity_id: the central id the company was matched to, so its company link opens that record
         rows = [{"company_id": c.company_id, "name": c.name, "entity_id": str(c.entity_id) if c.entity_id else None} for c in companies]
     else:  # a run started before /start saved its companies: only those with an outcome
@@ -460,6 +473,7 @@ async def restart_run(
     saved = run_store.get_input(run_id, "start_request")
     if saved is None:
         raise HTTPException(400, "This run was not started from the Extraction screen, so there is nothing to restart it from.")
+    refuse_latest((saved.get("step_settings") or {}).values())
     original = StartRequest.model_validate(saved)
     if "trial" not in original.model_fields_set:  # saved before the release gate existed: it ran ungated
         original = original.model_copy(update={"trial": True})

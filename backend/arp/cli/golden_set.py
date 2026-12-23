@@ -6,7 +6,7 @@ import statistics
 from pathlib import Path
 
 import typer
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from arp.api.auth import Principal
 from arp.cli._shared import _run_store
@@ -20,11 +20,14 @@ from arp.golden_set.role_runner import load_role_cases as load_role_golden_set_c
 from arp.golden_set.role_runner import run_role_golden_set
 from arp.golden_set.runner import load_cases as load_golden_set_cases
 from arp.golden_set.runner import run_golden_set
+from arp.golden_set.tagged import DEFAULT_SCHEMA, run_tagged, worse_than
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.presets.registry import PRESETS
 from arp.review.items import list_open_items
 from arp.review.quality import seed_known_answers
+from arp.schemas.common import CompanyRef
 from arp.schemas.datapoints import DataPointSchema
+from arp.schemas.golden_set import TaggedReport
 from arp.schemas.review import ReviewDecision
 
 golden_set_app = typer.Typer(help="Golden-set regression testing for the extraction pipeline -- run before every prompt/model change reaches a real batch.")
@@ -345,6 +348,69 @@ def golden_set_precision(
         typer.echo("FAIL: no value was auto-accepted, so precision is unmeasured.", err=True)
         raise typer.Exit(1)
     if report.precision < min_precision:
+        raise typer.Exit(1)
+
+
+def _percent(share: float | None) -> str:
+    return "n/a" if share is None else f"{share:.1%}".replace("%", " %")
+
+
+def _echo_tagged(report: TaggedReport) -> None:
+    for f in report.fields:
+        if f.outcome != "right":
+            if f.outcome == "missed":
+                read = "nothing for this period" + (f" (but {f.other_periods})" if f.other_periods else "")
+            else:
+                read = f"{f.actual} {f.actual_unit or '(no unit)'}, page {f.page or 'unknown'}"
+            typer.echo(f"{f.outcome.upper()} {f.company_id} {f.field_id} {f.period_end}: tagged {f.expected} {f.expected_unit}, read {read}")
+    for c in report.companies:
+        typer.echo(f"{c.company_id}: " + (f"skipped, {c.skipped}" if c.skipped else c.error or f"{c.cost_usd:.4f} USD"))
+    typer.echo(f"right {report.right}, wrong {report.wrong}, missed {report.missed}")
+    typer.echo(
+        f"precision {_percent(report.precision)}, coverage {_percent(report.coverage)}, "
+        f"error upper bound {_percent(report.error_upper_bound)}"
+    )
+    typer.echo(f"extractor {report.extractor_model}, verifier {report.verifier_model}, reading {report.reading}")
+
+
+@golden_set_app.command("tagged")
+def golden_set_tagged(
+    companies_file: Path = typer.Option(..., "--companies", exists=True, dir_okay=False, help="JSON array of CompanyRef objects."),
+    documents_dir: Path = typer.Option(..., "--documents-dir", help="Directory holding <company_id>/ document folders."),
+    schema_file: Path = typer.Option(DEFAULT_SCHEMA, "--schema-file", exists=True, dir_okay=False, help="A DataPointSchema JSON file whose fields have XBRL tags. Defaults to seven key financials."),
+    out: Path = typer.Option(None, "--out", help="Write the full report (JSON) here."),
+    baseline: Path = typer.Option(None, "--baseline", exists=True, dir_okay=False, help="An earlier --out file: exit 1 when fewer of the fields scored in both are right."),
+    min_precision: float = typer.Option(0.0, "--min-precision", min=0, max=1, help="Exit 1 below this share of right values among the read ones."),
+    min_coverage: float = typer.Option(0.0, "--min-coverage", min=0, max=1, help="Exit 1 below this share of read values among the scored fields."),
+) -> None:
+    """Reads the documents with the model and compares each value with the one the filer tagged in XBRL (SEC
+    companyfacts or an ESEF filing in the folder)."""
+    settings = get_settings()
+    before = TaggedReport.model_validate_json(baseline.read_text(encoding="utf-8")) if baseline else None
+    report = asyncio.run(
+        run_tagged(
+            TypeAdapter(list[CompanyRef]).validate_json(companies_file.read_text(encoding="utf-8")),
+            schema=DataPointSchema.model_validate_json(schema_file.read_text(encoding="utf-8")),
+            documents_dir=documents_dir,
+            llm=build_llm_client(settings),
+            verifier_llm=build_verifier_llm_client(settings),
+            settings=settings,
+        )
+    )
+    _echo_tagged(report)
+    if out:
+        out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    failures = [f"worse than the baseline: {f.company_id} {f.field_id}" for f in (worse_than(before, report) if before else [])]
+    failures += [f"{c.company_id} could not be read" for c in report.companies if c.error]
+    if not report.fields:
+        failures.append("nothing was scored")
+    elif (report.precision or 0.0) < min_precision:
+        failures.append(f"precision is below {_percent(min_precision)}")
+    if report.fields and report.coverage < min_coverage:
+        failures.append(f"coverage is below {_percent(min_coverage)}")
+    for failure in failures:
+        typer.echo(f"FAIL: {failure}", err=True)
+    if failures:
         raise typer.Exit(1)
 
 

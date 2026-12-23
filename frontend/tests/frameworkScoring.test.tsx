@@ -105,7 +105,7 @@ describe("Scoring screen", () => {
     expect(screen.queryByRole("link", { name: "Assessments & Rankings" })).toBeNull();
     cleanup();
     renderAt("/transition/assessments");
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Plan assessment");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Plan Assessments");
   });
 
   it("offers no editing to a viewer", async () => {

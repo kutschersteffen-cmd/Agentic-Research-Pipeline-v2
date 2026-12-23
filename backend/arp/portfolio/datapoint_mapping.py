@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+from typing import TypeVar
+
 from arp.schemas.portfolio import DataPointObservation
+from arp.storage.postgres_portfolio_records import Observed
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
+
+Observation = TypeVar("Observation", DataPointObservation, Observed)
 
 _SOURCE_PRIORITY = {"internal_api": 0, "extracted": 1, "catalogue": 2, "estimated_proxy": 3, "simulated": 4}  # simulated loses to anything real
 """A disclosed/API-sourced number is never second-guessed by an inferred
@@ -20,13 +25,13 @@ def resolve_field_value(store: PostgresPortfolioStore, company_id: str, field_id
     return resolve_observations(store.load_observations(company_id, field_id), as_of)
 
 
-def resolve_observations(observations: list[DataPointObservation], as_of: str | None) -> DataPointObservation | None:
+def resolve_observations(observations: list[Observation], as_of: str | None) -> Observation | None:
     if as_of:
         observations = [o for o in observations if o.observed_at[:10] <= as_of]
     if not observations:
         return None
 
-    latest_by_source: dict[str, DataPointObservation] = {}
+    latest_by_source: dict[str, Observation] = {}
     for obs in observations:
         current = latest_by_source.get(obs.source)
         if current is None or obs.observed_at >= current.observed_at:  # a tie: the later row is the correction

@@ -182,7 +182,10 @@
 .rfp-question { display: grid; gap: 12px; padding: 12px 16px; }
 .rfp-decision { display: grid; gap: 8px; }
 .rfp-decision .decision-title { margin: 0; font-weight: 600; }
-.rfp-library { display: grid; gap: 24px; padding: 12px 16px; }
+.rfp-library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 12px 16px; }
+.rfp-library :is(form, .inline-fields, .row-actions) { flex-wrap: wrap; }
+.rfp-library :is(input, select) { min-width: 0; max-width: 100%; }
+.rfp-library section { min-width: 0; }
 .rfp-library h3 { margin: 0 0 8px; }
 
 /* A phone (759 px and less): the rail is a 56 px bar at the bottom, and the list pane is the page until a row is opened. */
