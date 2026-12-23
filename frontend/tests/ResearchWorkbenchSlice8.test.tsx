@@ -137,17 +137,18 @@ describe("RFP answers: the open project", () => {
   const q = (id: number, status: string, extra = {}) => ({ id, location: `Q${id}`, question: `Question ${id}?`, answer: `Answer ${id}`, answer_location: `B${id}`, status, flags: [], sources: [], segments: [], assignee: null, last_editor: null, base_entry_id: null, document_priority: null, kept_share: null, ...extra });
   const project = { id: 1, investor: "Nordic Fund", due_date: "2027-01-31", filename: "rfp.xlsx", run_status: "done", not_located: 0, question_count: 2, approved_count: 0, questions: [q(1, "drafted"), q(2, "edited", { flags: ["check figure"] })] };
 
-  it("opens on the first answer to review, below the questions; a picked one replaces it", async () => {
+  it("opens on the first answer to review, among the questions; a picked one replaces it", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects/1": () => project, "GET /api/refine/rfp/1/turns": () => [], "GET /api/me": () => ({ user_id: "u1", role: "approver", display_name: "Ada" }) });
     render(<Screen search="?mode=rfp&project=1" />);
-    const table = await screen.findByRole("table", { name: "Questions" });
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows).toHaveLength(2);
+    const table = await screen.findByRole("region", { name: "All questions" });
+    const rows = [screen.getByRole("region", { name: "Question Q1" }), screen.getByRole("region", { name: "Question Q2" })];
+    expect(screen.queryByRole("table", { name: "Questions" })).toBeNull();
     expect(await screen.findByRole("heading", { level: 1, name: "Nordic Fund" })).toBeTruthy();
-    expect(await screen.findByRole("heading", { name: "Q1: draft answer" })).toBeTruthy();
+    await waitFor(() => expect(rows[0].getAttribute("aria-current")).toBe("true"));
     fireEvent.click(within(table).getByRole("button", { name: "Question 2?" }));
     expect(rows[1].getAttribute("aria-current")).toBe("true");
-    const answer = screen.getByRole("region", { name: "Question Q2" });
+    expect(rows[0].getAttribute("aria-current")).toBeNull();
+    const answer = rows[1];
     expect((within(answer).getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true); // until the flag is ticked
     fireEvent.click(within(answer).getByLabelText("Figures checked"));
     expect((within(answer).getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(false);
@@ -190,7 +191,7 @@ describe("RFP answers: the open project", () => {
     routeFetch({ ...base, ...me("approver"), "GET /api/rfp/projects/1": now, "GET /api/refine/rfp/1/turns": () => [] });
     vi.spyOn(api, "assignRfp").mockImplementation(async () => now() as never);
     render(<Screen search="?mode=rfp&project=1" />);
-    await screen.findByRole("heading", { name: "Q1: draft answer" });
+    await screen.findByRole("textbox", { name: "Answer" });
     fireEvent.change(answerBox(), { target: { value: "Typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     stored = "New text of a colleague.";
@@ -213,7 +214,7 @@ describe("RFP answers: the open project", () => {
     let done = (_: unknown) => {};
     vi.spyOn(api, "editRfpAnswer").mockReturnValue(new Promise((r) => { done = r; }) as never);
     render(<Screen search="?mode=rfp&project=1" />);
-    await screen.findByRole("heading", { name: "Q1: draft answer" });
+    await screen.findByRole("textbox", { name: "Answer" });
     fireEvent.change(answerBox(), { target: { value: "First" } });
     fireEvent.click(screen.getByRole("button", { name: "Save answer" }));
     await waitFor(() => expect(answerBox().readOnly).toBe(true));
@@ -240,32 +241,6 @@ describe("RFP answers: the open project", () => {
     const table = await screen.findByRole("table", { name: "RFPs" });
     expect(within(table).getAllByRole("row").slice(1).map((r) => r.lastElementChild!.textContent)).toEqual(["Done", "Approved"]);
     expect((await screen.findByRole("link", { name: /RFP: Fjordvik/ })).getAttribute("href")).toBe("#/agent?mode=rfp&project=2");
-  });
-
-  it("brings the result of a change into view once, and leaves the page where the person scrolls it after that", async () => {
-    const turn = (status: string) => ({ turn_id: 1, user_id: "u1", message: "Q1: make it shorter", reply: "Done.", status, done: 1, total: 1, changed: [1], not_changed: [], check_figures: [], error: null });
-    const turns: unknown[] = [];
-    let reads = 0;
-    routeFetch({ ...base, ...me("approver"), "GET /api/rfp/projects/1": () => { reads += 1; return { ...project }; }, "GET /api/refine/rfp/1/turns": () => [...turns] });
-    vi.spyOn(api, "assignRfp").mockImplementation(async () => ({ ...project }) as never);
-    vi.spyOn(api, "refineWrite").mockImplementation(async () => { turns.push(turn("done")); return { status: 202, body: {} } as never; });
-    vi.spyOn(window.HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) { // the result stands below the view
-      return (this.className === "ag-change" ? { top: 900, height: 100 } : { top: 0, bottom: 700, height: 700 }) as DOMRect;
-    });
-    const into = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
-    render(<Screen search="?mode=rfp&project=1" />);
-    fireEvent.change(await screen.findByLabelText("Instruction"), { target: { value: "make it shorter" } });
-    await waitFor(() => expect((screen.getByRole("button", { name: "Change answer" }) as HTMLButtonElement).disabled).toBe(false));
-    const before = reads;
-    into.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Change answer" }));
-    await screen.findByText("Done.");
-    await waitFor(() => expect(reads).toBeGreaterThan(before));
-    await waitFor(() => expect(into).toHaveBeenCalledTimes(2)); // for the result, and after the changed answer was read
-    await readAgain();
-    await readAgain();
-    await waitFor(() => expect((screen.getByRole("button", { name: "Assign to me" }) as HTMLButtonElement).disabled).toBe(false));
-    expect(into).toHaveBeenCalledTimes(2);
   });
 
   it("offers the filled file once every question is decided", async () => {

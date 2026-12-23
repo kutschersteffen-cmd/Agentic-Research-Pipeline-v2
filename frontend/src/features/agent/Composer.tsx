@@ -5,8 +5,10 @@ import { MODE_LABEL, MODES, READ_ONLY_PLACEHOLDER, sendsComposer, type Mode } fr
 type Copy = { label: string; submit: string; help: string; placeholder: string };
 
 /** The chat box: the same size at the same place on every screen of Agent ARP. Its text scrolls inside; its options open over the page. */
-export function Composer({ copy, mode, onMode, options, text, onText, maxLength, input, readOnly, closed, sending, canSend, onSend, onStop }: {
+export function Composer({ copy, compact, mode, onMode, options, text, onText, maxLength, input, readOnly, closed, sending, canSend, onSend, onStop }: {
   copy: Copy;
+  /** One line high until something is typed (the RFP page, where the list wants the room). */
+  compact?: boolean;
   /** The chosen result, null when the box talks to one document and has nothing to choose. */
   mode: Mode | null;
   onMode: (m: Mode) => void;
@@ -26,7 +28,7 @@ export function Composer({ copy, mode, onMode, options, text, onText, maxLength,
   onStop?: () => void;
 }) {
   return (
-    <div className="ag-box">
+    <div className={compact ? "ag-box ag-compact" : "ag-box"}>
       <form aria-label="Chat box" onSubmit={(e) => { e.preventDefault(); onSend(); }}>
         <textarea
           id="agent-brief"
