@@ -78,7 +78,7 @@ function GoingBack({ state, request, before }: { state: HubState; request: S["Re
         {decides && <button type="button" disabled={busy} onClick={() => setRefusing(true)}>Refuse</button>}
         {mayPrepare && <button type="button" disabled={busy} aria-busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Withdraw</button>}
       </span>
-      {inTheWay && <p className="error-text" role="alert">{impossible ? "Going back is not possible any more. Load the right files and release them as a new state." : <>{inTheWay} {state.error && <a href="#/securityMaster">Open the changes</a>}</>}</p>}
+      {inTheWay && <p className="error-text" role="alert">{impossible ? "Going back is not possible any more. Load the right files and release them as a new state." : <>{inTheWay} {state.error && <a href="#/securityMaster?tab=changes">Open the changes</a>}</>}</p>}
       {refusing && <ReasonPanel title="Refuse to go back" explanation={`${state.name} stays in use.`} action="Refuse" onSend={(reason) => refuseGoingBack(state.state_id, reason)} onClose={() => setRefusing(false)} />}
     </div>
   );

@@ -307,7 +307,7 @@ describe("Earlier states and going back (AC-75)", () => {
     states = [{ ...RELEASED, error: "Merged Alpha into Beta", going_back: { by: "S. Weber", at: "2026-12-23T10:00:00", reason: "Wrong file" } }];
     open("states/s2");
     expect((await screen.findByRole("alert")).textContent).toBe("Later changes are in the way: Merged Alpha into Beta. Open the changes");
-    expect(href("Open the changes")).toBe("#/securityMaster");
+    expect(href("Open the changes")).toBe("#/securityMaster?tab=changes");
   });
 
   it("says when going back is not possible any more", async () => {
