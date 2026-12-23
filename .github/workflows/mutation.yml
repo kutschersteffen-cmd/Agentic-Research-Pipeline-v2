@@ -184,9 +184,11 @@ jobs:
           out=$(python scripts/state_model_mutants.py --stale) || echo "::warning title=State model stale::$(echo "$out" | grep -v 'in sync' | tr '\n' ' ')"
           printf '### State models\n```\n%s\n```\n' "$out" >>"$GITHUB_STEP_SUMMARY"
 
+  # Starts no new file after 4 hours and lists the rest as "not run", so the report lands before the 6 hour limit.
   mutation-frontend:
     name: Mutation check (frontend)
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -206,4 +208,4 @@ jobs:
       - name: Mutation check
         env:
           SCOPE: --since=26 hours
-        run: python3 .github/scripts/mutation_frontend.py "$SCOPE" --summary "$GITHUB_STEP_SUMMARY"
+        run: python3 .github/scripts/mutation_frontend.py "$SCOPE" --budget-minutes 240 --summary "$GITHUB_STEP_SUMMARY"

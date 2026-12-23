@@ -10,7 +10,8 @@ type-only and generated files are listed as skipped, since there is nothing to r
 
 Usage (from the repo root):
     python3 .github/scripts/mutation_frontend.py --base=origin/main | --since="26 hours"
-    options: --min-score 60 (exit 1 below it; default 0 = report only), --summary FILE
+    options: --min-score 60 (exit 1 below it; default 0 = report only), --summary FILE,
+             --budget-minutes M (start no new file after M minutes and list the rest as not run, so the report always lands)
 """
 
 import argparse
@@ -19,6 +20,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 FRONTEND = Path("frontend")
@@ -102,6 +104,7 @@ def main() -> int:
     src.add_argument("--since")
     ap.add_argument("--min-score", type=float, default=0)
     ap.add_argument("--summary")
+    ap.add_argument("--budget-minutes", type=float, default=0, help="start no new file after this long (0 = no limit)")
     args = ap.parse_args()
 
     files = changed_files(args.base, args.since)
@@ -116,7 +119,11 @@ def main() -> int:
         ensure_local_stryker()
         TEMP_DIR.mkdir(exist_ok=True)
         shutil.copy("DESIGN.md", TEMP_DIR / "DESIGN.md")
+    started = time.monotonic()
     for f in files:
+        if args.budget_minutes and time.monotonic() - started > args.budget_minutes * 60:
+            lines.append(f"| `{f}` | – | – | – | **not run**: the {args.budget_minutes:g}-minute budget is used up |")
+            continue
         if reason := skip_reason(f):
             lines.append(f"| `{f}` | – | – | – | skipped: {reason} |")
             continue
