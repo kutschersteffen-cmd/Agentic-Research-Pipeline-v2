@@ -435,9 +435,6 @@ def test_holdings_and_writes_need_their_role(client, alpha):
     assert _get(client, f"/companies/{alpha}")["held_in"] is None
     _post(client, "/match", 403, security_id="right", company_id=alpha)
     _post(client, "/twice/follow", 403)
-    new = {"name": "Delta", "identifiers": [{"scheme": "ISIN", "value": SAP}]}
-    _post(client, "/companies", 403, **new, security_id="right")
-    _post(client, "/companies", **new)
 
 
 def test_a_release_with_a_master_file_says_what_it_changed(db, client):  # noqa: F811

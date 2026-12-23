@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from arp.api.auth import Principal, current_user, require_holdings_reader, require_role
@@ -117,8 +117,8 @@ def export_master_companies(dsn: Dsn, wanted: Annotated[companies.MasterFilter, 
 @router.post("/companies", status_code=201)
 def create_company(body: companies.NewCompany, user: Analyst, dsn: Dsn) -> DataChangeOut:
     """A company with at least one identifier; with `security_id` that security is matched to it, as a change of its own."""
-    if body.security_id:
-        require_holdings_reader(user)
+    if body.security_id and "holdings_reader" not in user.roles:
+        raise HTTPException(403, "Requires role 'holdings_reader'")
     with transaction(dsn) as session:
         change = companies.create_company(session, body, user)
         if body.security_id:
