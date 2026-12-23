@@ -33,4 +33,5 @@
   .ov-financials tr > :first-child { grid-column: 1 / -1; }
   .co-table.ov-financials :is(td, thead th:not(:first-child)) { padding-left: 0; text-align: left; }
 }
+.released-source { padding: 0 16px; }
 .released-quote { margin: 0 0 8px; padding: 0; border: 0; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }

@@ -52,6 +52,7 @@ function CollectingState({ state, inUse, stops }: { state: HubState; inUse: HubS
         <div className="dr-returned" role="note">
           <h2 data-needs-you={mayPrepare || undefined}>{`${state.returned.by} sent the state back`}</h2>
           <p>{`“${state.returned.reason}”`}</p>
+          <p className="muted">{when(state.returned.at)}</p>
         </div>
       )}
       <div className="dr-status">
@@ -66,7 +67,6 @@ function CollectingState({ state, inUse, stops }: { state: HubState; inUse: HubS
           </span>
         )}
       </div>
-      {state.returned && <p className="muted dr-when">{`Sent back ${when(state.returned.at)}`}</p>}
       {stops.length > 0 && <StopPoints points={stops} state={state} mayPrepare={mayPrepare} />}
       <StateComparison state={state} preview />
       {sending && !blocked && <SendPanel state={state} onClose={() => setSending(false)} />}

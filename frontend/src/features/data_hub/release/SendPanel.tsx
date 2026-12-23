@@ -25,10 +25,7 @@ export function SendPanel({ state, onClose }: { state: HubState; onClose: () => 
         </label>
         {onDate && <label className="wg-field">Date<input type="date" required min={tomorrow()} value={day} onChange={(e) => setDay(e.target.value)} /></label>}
         <label className="wg-field">Note (optional)<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        <div className="wg-actions">
-          <button type="submit" className="wg-done" disabled={send.isPending} aria-busy={send.isPending}>Send</button>
-          <button type="button" className="wg-button" onClick={onClose}>Cancel</button>
-        </div>
+        <button type="submit" className="wg-done" disabled={send.isPending} aria-busy={send.isPending}>Send</button>
         {send.isError && <p className="error-text" role="alert">{refusalOf(send.error)}</p>}
       </form>
     </SidePanel>

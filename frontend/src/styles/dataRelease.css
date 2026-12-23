@@ -15,9 +15,12 @@
 .dr-status[data-status="failed"] h2 { color: var(--arp-red); }
 .dr-returned { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--arp-line); }
 .wb-page.dr-page :is(h2, p)[data-needs-you], .wb-page.dr-page p[data-needs-you] a { color: var(--arp-amber); }
-.dr-page .dr-when { margin: 0 0 16px; font-size: 13px; }
 .dr-page .dr-preview { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
 .dr-failed { display: grid; justify-items: start; gap: 8px; }
+
+.wb-page.dr-page .key-figures > div { align-content: start; }
+.wb-page.dr-page .key-figures dd.note { font-size: 13px; }
+.wb-page.dr-page .wb-section + .key-figures { margin-top: 24px; }
 
 .dr-list { margin: 8px 0 0; padding: 0; list-style: none; }
 .dr-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
@@ -33,7 +36,7 @@
 .dr-state[data-status="in_use"]::before { background: var(--arp-green); }
 
 /* A change in value: right of the middle it grew, left of it it fell. */
-.dr-bar-cell { width: 22%; min-width: 90px; }
+.wb-page.dr-page td.dr-bar-cell { width: 22%; min-width: 90px; vertical-align: middle; }
 .dr-bar { display: block; width: calc(50% * var(--share)); height: 8px; margin-left: 50%; background: var(--cat-1); }
 .dr-bar[data-down] { margin-left: calc(50% - 50% * var(--share)); background: var(--cat-2); }
-@media (max-width: 720px) { .dr-bar-cell { display: none; } }
+@media (max-width: 720px) { .wb-page.dr-page .dr-bar-cell { display: none; } }

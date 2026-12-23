@@ -1,3 +1,4 @@
+import "../../../styles/widgets.css";
 import "../../../styles/portfolios.css";
 import "../../../styles/dataRelease.css";
 import { ChangedPositions } from "./ChangedPositions";

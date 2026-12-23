@@ -8,7 +8,9 @@ import { valueText } from "./ledgerFormat";
 
 type Released = S["ReleasedValue"];
 
-const shownValue = ({ value, unit }: Released) => (value === null ? "Not disclosed" : valueText(value, unit));
+/** A year such as `Net zero year` stays 2045, without the comma of an amount. */
+const isYear = (value: unknown) => Number.isInteger(value) && Number(value) >= 1900 && Number(value) <= 2100;
+const shownValue = ({ value, unit }: Released) => (value === null ? "Not disclosed" : !unit && isYear(value) ? String(value) : valueText(value, unit));
 
 /** The values Argus projects handed over and an approver released, each with the page it was read on; nothing without any. */
 export function ReleasedFromArgus({ company, name, openSource }: { company: string; name: string; openSource: OpenSource }) {
@@ -46,7 +48,7 @@ export function ReleasedFromArgus({ company, name, openSource }: { company: stri
 
 function Source({ value }: { value: Released }) {
   return (
-    <div>
+    <div className="released-source">
       <p>{`${shownValue(value)}, ${value.year}`}</p>
       {value.quote && <blockquote className="released-quote">{value.quote}</blockquote>}
       <p className="muted">{[value.page !== null && `Page ${value.page}`, `${value.project}, version ${value.version}`].filter(Boolean).join(" · ")}</p>

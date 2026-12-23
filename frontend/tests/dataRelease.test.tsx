@@ -332,10 +332,12 @@ describe("data as of", () => {
 describe("released Argus values", () => {
   it("stand on the company page with their source (AC-79); without any the part is absent", async () => {
     const openSource = vi.fn();
+    values = [VALUE, { ...VALUE, field_id: "f2", field: "Net zero year", value: 2045, unit: null }, { ...VALUE, field_id: "f3", value: null }];
     show(<ReleasedFromArgus company="c1" name="Alpha" openSource={openSource} />);
     await screen.findByRole("region", { name: "Released from Argus" });
     expect(within(screen.getAllByRole("row")[1]).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Scope 1", "ESG", "2025", "18.2 t", "12"]);
-    await press("12");
+    expect(within(screen.getByRole("table")).getAllByRole("row").slice(2).map((r) => within(r).getAllByRole("cell")[3].textContent)).toEqual(["2045", "Not disclosed"]);
+    fireEvent.click(screen.getAllByRole("button", { name: "12" })[0]);
     render(openSource.mock.calls[0][0].node(() => {}));
     expect(screen.getByText("Scope 1 was 18.2 t.")).toBeTruthy();
     expect(href("Open in Argus View")).toBe("#/argus/review/r1/c1%3Af1");
