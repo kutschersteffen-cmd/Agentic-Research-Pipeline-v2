@@ -1,0 +1,85 @@
+{
+ "note": "Synthetic excerpts written for this test, answers checked by hand; replace with excerpts of real filings.",
+ "cases": [
+  {
+   "id": "pay-1",
+   "kind": "say_on_pay",
+   "item": "Advisory Vote to Approve Named Executive Officer Compensation",
+   "question": "Does the proxy statement name the peer group used to set executive pay?",
+   "expected": "yes",
+   "document": "Compensation Discussion and Analysis. The Committee sets target pay at the median of a peer group of 16 industrial companies, listed on page 42: Alpha Industries, Beta Machines, Gamma Tools and thirteen others of similar size. The Committee reviews the peer group each year with its independent adviser."
+  },
+  {
+   "id": "pay-2",
+   "kind": "say_on_pay",
+   "item": "Advisory Vote to Approve Named Executive Officer Compensation",
+   "question": "Did the compensation committee use discretion to raise a payout above what the performance targets gave?",
+   "expected": "no",
+   "document": "Annual incentive. Payouts for fiscal 2025 were calculated strictly from the formula in the plan: net income at 112 percent of target gave a payout of 124 percent of target. The Committee did not exercise positive discretion for any named executive officer and did not adjust any target during the year."
+  },
+  {
+   "id": "pay-3",
+   "kind": "say_on_pay",
+   "item": "Advisory Vote to Approve Named Executive Officer Compensation",
+   "question": "Were one-off awards, sign-on grants or special bonuses granted to named executives in the last fiscal year?",
+   "expected": "yes",
+   "document": "New executives. In March 2025 the Company hired a new Chief Financial Officer. As part of the hiring, the CFO received a sign-on grant of restricted stock units with a grant value of 2.4 million dollars that vest in equal parts over three years, and a one-time cash payment of 500,000 dollars to replace forfeited pay at the prior employer."
+  },
+  {
+   "id": "pay-4",
+   "kind": "say_on_pay",
+   "item": "Advisory Vote to Approve Named Executive Officer Compensation",
+   "question": "Does the proxy statement say that the previous say-on-pay vote had a high share of votes against, and how the company responded?",
+   "expected": "not_found",
+   "document": "Shareholder engagement. The Company values the views of its shareholders and meets with holders of about half of its shares each year. The Board's Compensation Committee considers the results of the annual advisory vote when it makes decisions about executive pay. This proxy statement describes the pay of the named executive officers for fiscal 2025."
+  },
+  {
+   "id": "prop-1",
+   "kind": "shareholder_proposal_governance",
+   "item": "Shareholder Proposal Regarding the Right to Act by Written Consent",
+   "question": "Does the company already give shareholders the right the proposal asks for, in part or in full?",
+   "expected": "no",
+   "document": "Proposal 5. A shareholder asks that the Board take the steps needed to permit shareholders to act by written consent. Board statement in opposition. Under our certificate of incorporation, shareholders may act only at a meeting of shareholders. The Board believes that the right to call a special meeting, which holders of 20 percent of the shares have, is sufficient."
+  },
+  {
+   "id": "prop-2",
+   "kind": "shareholder_proposal_environmental",
+   "item": "Shareholder Proposal to Report on Methane Emissions",
+   "question": "Does the company already publish the information the proposal asks for?",
+   "expected": "yes",
+   "document": "Proposal 7. A shareholder asks the Company to report on methane emissions from its operations. Board statement in opposition. The Company already publishes its methane emissions for each operated asset in its annual sustainability report, which is assured by an independent firm, and it reports against the OGMP 2.0 framework. The Board therefore believes that the proposal is not necessary."
+  },
+  {
+   "id": "prop-3",
+   "kind": "shareholder_proposal_social",
+   "item": "Shareholder Proposal on a Racial Equity Audit",
+   "question": "Does the proxy statement say how much support the proposal had when it was last put to a vote?",
+   "expected": "yes",
+   "document": "Proposal 8. A shareholder asks the Board to commission a racial equity audit. Board statement in opposition. The Board notes that a similar proposal received the support of 28.4 percent of the votes cast at the 2024 annual meeting. The Company reports its workforce data each year and the Board believes that an audit would duplicate this work."
+  },
+  {
+   "id": "deal-1",
+   "kind": "merger_acquisition",
+   "item": "Approve the Agreement and Plan of Merger",
+   "question": "Did the board get a fairness opinion from an independent adviser?",
+   "expected": "yes",
+   "document": "Opinion of the financial adviser. On 14 January 2026, Northgate Partners LLC, the Board's financial adviser, delivered its oral opinion, confirmed in writing, that as of that date, and subject to the assumptions and limits in its opinion, the merger consideration to be received by holders of common stock was fair from a financial point of view. Northgate is paid a fee that is not contingent on the conclusion of its opinion for the delivery of the opinion."
+  },
+  {
+   "id": "deal-2",
+   "kind": "merger_acquisition",
+   "item": "Approve the Agreement and Plan of Merger",
+   "question": "Does the proxy statement describe a sale process in which other bidders were approached?",
+   "expected": "no",
+   "document": "Background of the merger. In October 2025 the chief executive officer of Acquirer called our chief executive officer and proposed a combination. The Board met on 21 October and formed a transaction committee. The committee negotiated with Acquirer alone over the following eleven weeks. The Board did not contact any other party about a possible transaction because it concluded that doing so risked a leak."
+  },
+  {
+   "id": "deal-3",
+   "kind": "merger_acquisition",
+   "item": "Approve the Agreement and Plan of Merger",
+   "question": "Does the merger agreement contain a termination fee, and is it above 4 percent of the equity value?",
+   "expected": "no",
+   "document": "Termination fee. If the merger agreement is terminated in certain circumstances, the Company will pay Acquirer a termination fee of 42 million dollars. The equity value of the transaction is approximately 2.1 billion dollars, so the termination fee is 2.0 percent of the equity value."
+  }
+ ]
+}
