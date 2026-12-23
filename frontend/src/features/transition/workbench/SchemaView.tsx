@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { apiMessage, isNotFound } from "../../../lib/apiError";
+import { WORKBENCH, schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { PreviewHitsButton } from "../../data_hub/definitions/PreviewHitsButton";
 import { fieldTags, schemaChanges } from "../../data_hub/definitions/schemaEdit";
@@ -10,9 +11,12 @@ import { deletionBlocked, EMPTY_FORM, formOf, missingLabel, sameForm, withField,
 import { FieldTable } from "./FieldTable";
 import { useEarlier, useLatest } from "./queries";
 import { NextSteps, SchemaHead } from "./SchemaHead";
+import { SchemaRelease } from "./SchemaRelease";
 import { SchemaRules } from "./SchemaRules";
-import { countOf, HOME, MADE, schemaPath } from "./tables";
+import { SchemaTest } from "./SchemaTest";
+import { countOf } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
+import { useArrival } from "./useArrival";
 import { useKeepFocus } from "./useKeepFocus";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
@@ -28,30 +32,35 @@ function workNote(latest: DataPointSchema, from: number | undefined): string {
     : `These are the fields of v${from}. Save draft makes them the new draft.`;
 }
 
-/** One schema: its fields on the left, the chosen field or its form on the right. With `part` `versions` its versions instead. */
+/** One schema: its fields on the left, the chosen field or its form on the right. `part` is one of its other screens: `versions`, `rules`, `test` or `release`. */
 export function SchemaView({ schemaId, part, row }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const latest = useLatest(schemaId);
+  if (latest.data && part === "test") return <SchemaTest key={latest.data.version} schema={latest.data} />;
+  if (latest.data && part === "release") return <SchemaRelease latest={latest.data} />;
   if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} />;
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
   if (!isNotFound(latest.error)) return <p className="error-text" role="alert">{apiMessage(latest.error)}</p>;
-  return <p>No schema {schemaId}. <a href={`#${HOME}`}>Show all schemas</a></p>;
+  return <p>No schema {schemaId}. <a href={`#${WORKBENCH}`}>Show all schemas</a></p>;
 }
 
 function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const navigate = useNavigate();
+  const arrival = useArrival();
   const [latest, setLatest] = useState(stored);
-  const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest);
-  const [fieldId, setFieldId] = useState(latest.fields[0]?.field_id ?? "");
-  const [side, setSide] = useState<Side>("read");
-  const [form, setForm] = useState<FieldForm>(EMPTY_FORM);
+  const { shown, work, note, error, busy, setError, start, drop, keep, store, refresh } = useSchemaWork(latest, arrival.note);
+  const mayEdit = useMayEdit(latest.schema_id);
+  const asked = latest.fields.find((f) => f.field_id === arrival.fieldId); // `Change the field` of a test
+  const opens = !!asked && !!arrival.edit && mayEdit && !latest.release_flag;
+  const [fieldId, setFieldId] = useState((asked ?? latest.fields[0])?.field_id ?? "");
+  const [side, setSide] = useState<Side>(opens ? "edit" : "read");
+  const [form, setForm] = useState<FieldForm>(opens ? formOf(asked) : EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
   const { pane, moved } = useSidePane(error);
-  const left = useKeepFocus(null, useLocation().state === MADE);
+  const left = useKeepFocus(null, !!arrival.made);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
 
-  const mayEdit = useMayEdit(latest.schema_id);
   const field = shown.fields.find((f) => f.field_id === fieldId) ?? shown.fields[0];
   const before = useEarlier(latest.schema_id, latest.release_flag ? null : (latest.version ?? 1) - 1).data;
   const compared = latest.release_flag ? work && latest : before;
@@ -157,7 +166,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             <h2>{side === "new" ? "New field" : "Edit field"}</h2>
             <FieldEditor
               key={side === "new" ? "new" : field?.field_id} form={form} onForm={(next) => { setForm(next); setMissing(null); }} missing={missing} busy={busy} onSubmit={() => void submit(keep)}
-              preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version} keywords={form.seed_keywords} exclude={form.exclusion_keywords} docTypes={form.doc_types} />}
+              preview={<PreviewHitsButton schemaId={latest.schema_id} version={latest.version ?? 1} keywords={form.seed_keywords} exclude={form.exclusion_keywords} docTypes={form.doc_types} />}
             >
               {error && <p className="error-text" role="alert">{error}</p>}
               <div className="toolbar">

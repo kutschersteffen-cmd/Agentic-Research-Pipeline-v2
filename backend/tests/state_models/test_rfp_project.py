@@ -246,3 +246,18 @@ class RfpProjectMachine(RuleBasedStateMachine):
 
 def test_rfp_project(pg):
     run_state_machine_as_test(RfpProjectMachine, settings=settings.get_profile("state-models"))
+
+
+def test_a_check_that_fails_leaves_the_flag_and_the_answer(pg):
+    """F2: the second model is down while it checks an answer copied for a similar question: the flag `similar question` stays
+    and so does the answer. The random model reaches this only on some sequences (F2-3 survived in CI), so it is written out."""
+    machine = RfpProjectMachine()
+    before = machine.rows()
+    flagged = [r for r in before if "similar question" in r["flags"]]
+    assert flagged, "the project starts with an answer copied for a similar question"
+    llm = StandIn("error", "none", None, machine.entry_id)
+    asyncio.run(store.autofill(machine.project, llm, llm))
+    after = {r["id"]: r for r in machine.rows()}
+    for row in flagged:
+        assert "similar question" in after[row["id"]]["flags"], "F2: the check failed and the flag `similar question` still went"
+        assert after[row["id"]]["answer"] == row["answer"], "F2: the check failed and the answer changed"

@@ -2,13 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ruleIdOf, schemaRules } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
+import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition, RuleSuggestion, SchemaOverviewRow } from "../../../types";
 import { Entry } from "./FieldDetails";
 import { AppliesChoice, RuleInputs } from "./RuleInputs";
-import { checkForm, formOfRule, newRuleForm, onlyAfter, previewOf, withApplies, withoutRule, withRule, withSuggestion, type RuleForm } from "./ruleForm";
+import { checkForm, formOfRule, formToChange, newRuleForm, onlyAfter, previewOf, withApplies, withoutRule, withRule, withSuggestion, type RuleForm } from "./ruleForm";
 import { Suggestions, useSuggestions } from "./RuleSuggestions";
 import { NextSteps, SchemaHead } from "./SchemaHead";
-import { choosable, countOf, schemaPath } from "./tables";
+import { choosable, countOf } from "./tables";
+import { useArrival } from "./useArrival";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
@@ -24,12 +26,15 @@ const SAVED = "Saved. The rule applies from the next test.";
  * the first change of a released schema makes its next version. */
 export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: SchemaOverviewRow | undefined }) {
   const navigate = useNavigate();
+  const arrival = useArrival();
   const [latest, setLatest] = useState(stored);
   const { note, error, busy, setNote, setError, store } = useSchemaWork(latest);
   const [editing, setEditing] = useState(false); // `Edit` was pressed on a released schema
-  const [chosenId, setChosenId] = useState("");
-  const [side, setSide] = useState<Side>("read");
-  const [form, setForm] = useState<RuleForm>(newRuleForm("compare"));
+  const mayEdit = useMayEdit(latest.schema_id);
+  const asked = arrival.edit && mayEdit && !latest.release_flag ? schemaRules(latest.fields).find((r) => ruleIdOf(r) === arrival.ruleId) : undefined; // `Change the rule` of a test
+  const [chosenId, setChosenId] = useState(arrival.ruleId ?? "");
+  const [side, setSide] = useState<Side>(asked ? "edit" : "read");
+  const [form, setForm] = useState<RuleForm>(asked ? formToChange(asked, latest.fields) : newRuleForm("compare"));
   // For `Undo`: the fields before a rule was deleted, and what was stored then. It is offered only while nothing newer is stored.
   const [deleted, setDeleted] = useState<{ before: FieldDefinition[]; after: string } | null>(null);
   const { pane, moved } = useSidePane(error);
@@ -42,9 +47,8 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   const old = side === "new" ? null : chosen ?? null;
   const ownForm = old && formOfRule(old, fields);
   const fixed = old && !ownForm ? old : null; // a rule without a form: only its `Applies` can change
-  const startForm = side === "new" ? newRuleForm(form.kind) : ownForm ?? { ...newRuleForm("compare"), during: !!fixed?.during };
+  const startForm = side === "new" || !old ? newRuleForm(form.kind) : formToChange(old, fields);
   const formChanged = side !== "read" && JSON.stringify(form) !== JSON.stringify(startForm);
-  const mayEdit = useMayEdit(latest.schema_id);
   const canEdit = mayEdit && (editing || !latest.release_flag);
 
   const show = (next: Side, content = newRuleForm("compare")) => { setSide(next); setForm(content); setError(null); moved(); if (next !== "read") setNote(null); };

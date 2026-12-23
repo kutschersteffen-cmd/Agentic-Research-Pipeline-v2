@@ -4,7 +4,7 @@ import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
-import { saveDraft } from "./queries";
+import { keepLatest, refreshSchema, saveDraft } from "./queries";
 
 /** Whether the person may change `schemaId`: a viewer may not, and nobody may change the rule book. */
 export function useMayEdit(schemaId?: string): boolean {
@@ -16,19 +16,16 @@ export function useMayEdit(schemaId?: string): boolean {
 export interface Work { schema: DataPointSchema; changed: boolean }
 
 /** The content a person works on. A draft is stored with every change; a released schema gets a next version that stays in the browser until
- * it is saved. `shown` is that next version, else the stored latest one. */
-export function useSchemaWork(latest: DataPointSchema) {
+ * it is saved. `shown` is that next version, else the stored latest one. `firstNote` is a message from the screen before. */
+export function useSchemaWork(latest: DataPointSchema, firstNote: string | null = null) {
   const client = useQueryClient();
   const [work, setWork] = useState<Work | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState(firstNote);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const shown = work?.schema ?? latest;
 
-  const refresh = () => Promise.all([
-    client.invalidateQueries({ queryKey: ["schema", latest.schema_id] }),
-    client.invalidateQueries({ queryKey: ["schema-overview"] }),
-  ]);
+  const refresh = () => refreshSchema(client, latest.schema_id);
 
   /** Stores the shown content with `fields` and answers what is stored now; null when the server refused, then `error` says why and nothing
    * is lost. `said` is the note after it. */
@@ -37,8 +34,7 @@ export function useSchemaWork(latest: DataPointSchema) {
     setError(null);
     try {
       const saved = await saveDraft(latest, { ...shown, fields });
-      client.setQueryData(["schema", latest.schema_id, "latest"], saved);
-      void refresh();
+      keepLatest(client, saved);
       setWork(null);
       setNote(said ?? ((saved.version ?? 1) > 1 ? "Saved. Changed fields are marked." : "Saved."));
       return saved;

@@ -1,3 +1,4 @@
+import "./definitions.css";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../api/client";

@@ -12,11 +12,10 @@ import { PanelShowContext, useContextSelection, type PanelSelection } from "../.
 import { AskPanelContext } from "../../../lib/useAskChat";
 import { engagementKeys } from "../engagements/api";
 import { dateText, errorDetail } from "../proxybeacon/votes";
-import { votingStatsApi, votingStatsKeys } from "../proxybeacon/votingStats";
+import { votingApi, votingKeys } from "../voting/api";
 
 // All meetings from today on, not only the open ones: a meeting nobody has touched yet is an upcoming vote too.
 const meetingsSince = (day: string) => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 5000, since: day } } }).then((r) => unwrap(r));
-const ALL_GROUPS = { limit: 200 };
 const SHOWN = 15; // rows of the statistics table; Voting Analytics has them all
 const count = (n: number | undefined) => (n === undefined ? "" : n.toLocaleString("en-US"));
 import { openIssues } from "../../../lib/engagements";
@@ -38,8 +37,7 @@ export function StewardCockpit() {
   const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings", win.from], queryFn: () => meetingsSince(win.from) });
   // This year's votes come from the figures behind Voting Analytics, so both pages say the same. A Topic has no votes of its own.
   const place = segment === "Sector" ? "sector" : "country";
-  const filters = { year: String(year) };
-  const voting = useQuery({ queryKey: votingStatsKeys.stats(place, filters, ALL_GROUPS), queryFn: () => votingStatsApi.stats(place, filters, ALL_GROUPS), placeholderData: keepPreviousData });
+  const voting = useQuery({ queryKey: votingKeys.stats(place, year), queryFn: () => votingApi.stats(place, year), placeholderData: keepPreviousData });
   const totals = voting.data?.totals;
   const records = useQuery({ queryKey: engagementKeys.records, queryFn: async () => ((await api.listEngagementRecords()) as { records: EngagementRecord[] }).records });
   const issuers = useQuery({ queryKey: ["stewardiq", "issuers"], queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/issuers")).issuers });

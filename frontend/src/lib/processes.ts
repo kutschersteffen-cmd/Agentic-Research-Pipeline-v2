@@ -140,15 +140,15 @@ export const WORKSPACES: Workspace[] = [
     screens: [
       ["#/transition/reference", "Reference Library"],
       ["#/portfolios", "Portfolios"],
-      ["#/transition/schemas", "Extraction Schemas"],
-      ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/workbench", "Schema Workbench"],
+      ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/reference", "#/portfolios", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence"],
+    row: ["#/transition/reference", "#/portfolios", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence"],
     more: ["#/argus/new/transition_plan"],
     processes: [
       {

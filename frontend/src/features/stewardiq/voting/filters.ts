@@ -32,6 +32,10 @@ export function queryOf(filters: Filters) {
   return { ...rest, year: year?.map(Number), month: month?.map(Number) };
 }
 
+/** Filters with a control of their own on the page, which clearing the others leaves as they are. */
+export const BESIDE_CHIPS: string[] = ["year", "fund", "legal_entity"];
+export const cleared = ({ year, fund, legal_entity, source }: Filters): Filters => ({ year, fund, legal_entity, source });
+
 /** Both filters at once: the page's and the ones stored with a widget. Where both name values for one key, only the shared ones pass. */
 export function both(page: Filters, widget: Filters): Filters {
   const out: Filters = { ...page, against_only: page.against_only || widget.against_only };

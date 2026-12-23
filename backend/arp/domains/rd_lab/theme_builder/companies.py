@@ -101,6 +101,14 @@ def _on_disk(documents_dir: Path, company_id: str) -> Filing | None:
     return Filing(title=f"{count} uploaded document{'' if count == 1 else 's'}") if count else None
 
 
+def _newer_upload(documents_dir: Path, company_id: str, stored: Filing) -> Filing | None:
+    """A report uploaded after the stored one came in. A run stores it when it reads it, so until then only the file is there."""
+    if stored.added_at is None or not files_on_disk(documents_dir, company_id):
+        return None
+    newest = max((f for f in (documents_dir / company_id).rglob("*") if f.is_file()), key=lambda f: f.stat().st_mtime)
+    return Filing(title=newest.name) if newest.name != stored.title and newest.stat().st_mtime > stored.added_at.timestamp() else None
+
+
 def _online(ref: CompanyRef, esef: bool) -> Filing | None:
     """A company the run finds a filing for by itself: the SEC by CIK, the European filing index by LEI."""
     if ref.cik:
@@ -135,6 +143,8 @@ def company_list(
         rating = rated.get(ref.company_id) or rated_as_other.get(registry.get(ref.company_id))
         new = bool(filing and rating and _is_new(filing, rating))
         action: Action = "has_result" if rating and not new else "read" if filing else "missing"
+        if action == "read" and ref.company_id in stored:
+            filing = _newer_upload(documents_dir, ref.company_id, stored[ref.company_id]) or filing
         rows.append(CompanyRow(company_id=ref.company_id, name=ref.name, region=country_region(ref.country), sector=ref.sector,
                                filing=filing.title if filing else None, action=action, new_filing=new))
     return ThemeCompanies(

@@ -6,19 +6,10 @@ import { companyListPage, heldIssuers } from "./api";
 import { NACE_SECTIONS, filterRows, fromIssuer, fromList, type CompanyRow, type Scope } from "./companyRows";
 import { ledgerHref, pctText, storedText, valueText } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
+import { useDebounced } from "../../../lib/useDebounced";
 
 const SEARCH_DELAY_MS = 300;
 const EMPTY: Record<Scope, string> = { coverage: "No companies in your coverage yet.", held: "No portfolio holds a company yet.", all: "No company matches." };
-
-/** `value`, but only once it has stayed the same for `ms`. */
-function useDebounced<T>(value: T, ms: number): T {
-  const [late, setLate] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setLate(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return late;
-}
 
 /** Calls `onNear` when the element is on screen (or just below it) and `enabled`. */
 function useNearEnd(onNear: () => void, enabled: boolean) {

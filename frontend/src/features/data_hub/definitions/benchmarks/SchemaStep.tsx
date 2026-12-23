@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../../../api/client";
 import type { components } from "../../../../api/schema.gen";
 import { apiMessage } from "../../../../lib/apiError";
+import { schemaHref } from "../../../../lib/schemaAddress";
 import { saveMapping, setSchema } from "./api";
 import { benchmarkHref } from "./format";
 import { MethodologyDraft } from "./MethodologyDraft";
@@ -102,7 +103,7 @@ export function SchemaStep({ bm, canEdit, search, onChange }: { bm: View; canEdi
           </div>
           {incomplete && <p className="muted" role="status">Enter a tolerance and a scale for every row.</p>}
           <div className="row-actions">
-            <a href={`#/definitions/extraction/${encodeURIComponent(bm.schema_id)}`}>Edit fields and rules in Schema Workbench</a>
+            <a href={schemaHref(bm.schema_id)}>Edit fields and rules in Schema Workbench</a>
             {canEdit && (
               <>
                 <button type="button" className="secondary" disabled={busy} onClick={() => setRows((all) => all.map((r) => (r.field_id ? { ...r, confirmed: true } : r)))}>

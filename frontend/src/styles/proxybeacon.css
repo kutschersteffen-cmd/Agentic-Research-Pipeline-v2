@@ -81,21 +81,7 @@
   }
 }
 
-/* Voting analytics (spec one-voting-store): the against-management bar is plain CSS, no chart library. */
-.pb-vs .pb-bar2 { align-items: flex-end; }
-.pb-vs .pb-table-wrap { overflow-x: auto; }
-.pb-vs .pb-vs-table { table-layout: auto; }
-.pb-vs-table td:not(:first-child):not(.pb-wrap), .pb-vs-table th:not(:first-child) { white-space: nowrap; }
-.pb-vs-table td.pb-nowrap { white-space: nowrap; }
-.pb-vs-table td.pb-wrap { min-width: 220px; max-width: 420px; overflow-wrap: anywhere; }
-.pb-pct { position: relative; z-index: 0; display: inline-block; min-width: 72px; padding: 0 4px; isolation: isolate; }
-.pb-pct-fill { position: absolute; inset: 0 auto 0 0; background: var(--arp-sel); z-index: -1; }
 
-/* Voting dashboards: widgets and their export buttons */
-.pb-widget { margin: 20px 0 28px; }
-.pb-widget h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--arp-ink); }
-.pb-export { display: inline-flex; align-items: center; gap: 6px; }
-.pb-widget-form { align-items: flex-end; margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
 
 /* Rules view (voting-rules-engine slice 2) */
 .pb-tablewrap { overflow-x: auto; max-width: 100%; }

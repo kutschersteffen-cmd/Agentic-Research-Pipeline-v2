@@ -8,7 +8,7 @@ from pathlib import Path
 
 # The classification of the older company list names some GICS sectors differently from the rest.
 _SECTOR_ALIASES = {"tech": "Information Technology", "technology": "Information Technology",
-                   "telecommunications": "Communication Services"}
+                   "telecommunications": "Communication Services", "unknown": "Unclassified"}
 
 
 def sector_name(sector: str | None) -> str:

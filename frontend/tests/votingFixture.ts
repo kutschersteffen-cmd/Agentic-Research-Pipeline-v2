@@ -4,7 +4,7 @@ import type { Repeats } from "../src/features/stewardiq/voting/repeated";
 
 /** A small vote cube for the tests of Voting Analytics. */
 
-export const kind = (vote: string | null, more: Partial<Kind> = {}): Kind => ({
+const kind = (vote: string | null, more: Partial<Kind> = {}): Kind => ({
   against: vote === "against", area: "board", category: ["DIRECTOR ELECTIONS"], guidelines: ["board.independence"], pillar: "G", proponent: "issuer", reason: false, topic: null, vote, ...more,
 } as Kind);
 
