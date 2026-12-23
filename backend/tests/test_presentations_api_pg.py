@@ -117,7 +117,7 @@ def test_brief_drafts_a_storyline_and_waits_for_review(env):  # AC-1b, AC-3, AC-
     rows = [r for r in env.client.get("/api/agent/inbox").json() if r.get("report_id") == rid]
     assert rows == [{"kind": "storyline_review", "report_id": rid, "title": "Review storyline: Q3 climate update",
                      "href": f"#/agent/presentation/{rid}", "plan_id": None, "seq": None, "exploration_id": None}]
-    assert env.sources(rid) == {"run_refs": [], "datasets": [{"dataset_id": "d1", "name": "d1", "rows": 2}],
+    assert env.sources(rid) == {"brief": env.reports.load_request(rid).goal, "run_refs": [], "datasets": [{"dataset_id": "d1", "name": "d1", "rows": 2}],
                                 "notes": "", "images": [], "theme": "light"}
 
 
@@ -174,7 +174,6 @@ def test_run_refs_load_their_datasets(env, tmp_path):  # AC-4
     rid = env.create(run_refs=[{"kind": "run", "ref_id": "run_1"}])
     assert env.wait(rid)["status"] == "storyline_ready"
     got = env.sources(rid)
-    assert got["brief"] == env.reports.load_request(rid).goal != ""
     assert got["run_refs"] == ["run_1"] and sorted(d["dataset_id"] for d in got["datasets"]) == ["d1", "run_run_1"]
 
 

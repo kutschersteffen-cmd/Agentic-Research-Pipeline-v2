@@ -150,7 +150,7 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
     if (!(await saved.current)) {
       setError(NOT_SAVED);
       setPosting(false);
-      return false;
+      return NOT_SAVED;
     }
     const r = await api.refineWrite(`/api/refine/${kind}/${encodeURIComponent(reportId)}/turns`, { message, history: refineHistory(turns[kind]) });
     const refused = r.status === 202 ? null : refineErrorText(r.status, r.body);

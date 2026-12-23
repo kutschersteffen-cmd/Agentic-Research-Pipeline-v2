@@ -44,7 +44,7 @@ const STORYLINE = {
   slides: [{ headline: "A and B compared", purpose: "compare", kicker: "" }, { headline: "How it works", purpose: "", kicker: "" }],
 };
 const SOURCES = {
-  brief: "Slides on Q3 for the committee", run_refs: ["run_1"], datasets: [{ dataset_id: "d1", name: "d1", rows: 2 }], notes: "Source: ask a1\nScope 1 fell 12%",
+  brief: "Slides on Q3 for the committee", run_refs: ["run_1"], datasets: [{ dataset_id: "aggregate_holdings_1", name: "aggregate_holdings_1", rows: 2 }], notes: "Source: ask a1\nScope 1 fell 12%",
   images: ["logo"], theme: "light",
 };
 const DECK_HTML = '<html><head></head><body><section class="slide" data-slide="0">One</section><section class="slide" data-slide="1">Two</section></body></html>';
@@ -180,7 +180,7 @@ describe("a presentation", () => {
     expect(pane("Steps").getByText("Your approval")).toBeTruthy();
     fold("Record");
     expect(await pane("Steps").findByText("1,320 tokens")).toBeTruthy();
-    for (const title of ["run_1", "d1", "logo", "What ARP read for the slides"]) expect(pane("Sources").getByText(title)).toBeTruthy();
+    for (const title of ["run_1", "Holdings", "logo", "What ARP read for the slides"]) expect(pane("Sources").getByText(title)).toBeTruthy();
     expect(pane("Sources").getByText("Table, 2 rows")).toBeTruthy();
     fireEvent.click(pane("Sources").getByText("What ARP read for the slides"));
     expect(pane("Sources").getByText(/Source: ask a1/)).toBeTruthy();

@@ -6,7 +6,7 @@ import { refineResultLines } from "../../lib/agent";
 import { reviewSlide } from "../../lib/findings";
 import { findingGroups, findingSlide, fixPrompt, tokensLine } from "../../lib/present";
 import type { Storyline } from "../../types";
-import type { Source, Step } from "./answer";
+import { dataSourceName, type Source, type Step } from "./answer";
 import { Question } from "./ChatView";
 import { Fold } from "./PlanRecord";
 import { StepList } from "./StepList";
@@ -192,7 +192,7 @@ export function presentSources(p: Present): Source[] {
   if (!s) return [];
   return [
     ...s.run_refs.map((r) => ({ key: `run:${r}`, title: r, detail: "Run" })),
-    ...s.datasets.map((d) => ({ key: `data:${d.dataset_id}`, title: d.name, detail: `Table, ${d.rows} rows` })),
+    ...s.datasets.map((d) => ({ key: `data:${d.dataset_id}`, title: dataSourceName(d.name.replace(/_\d+$/, "")), detail: `Table, ${d.rows} rows` })),
     ...s.images.map((n) => ({ key: `image:${n}`, title: n, detail: "Image" })),
     ...(s.notes.trim() ? [{ key: "notes", title: "What ARP read for the slides", detail: "Notes", quote: s.notes }] : []),
   ];
