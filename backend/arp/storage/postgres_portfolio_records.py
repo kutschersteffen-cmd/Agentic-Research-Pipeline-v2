@@ -240,8 +240,14 @@ class PortfolioRecords:
     # --- data-point observations (append-only; the latest one per pair is a `real before simulated` pick) ---
 
     def append_observation(self, obs: DataPointObservation) -> None:
+        self.append_observations([obs])
+
+    def append_observations(self, new: list[DataPointObservation]) -> None:
+        """In the order given: of two for one company and field the later one counts."""
+        rows = [_obs_row(*_pair(obs), _json(obs)) for obs in new]
         with self._session() as session:
-            session.execute(insert(PortfolioObservationModel), [_obs_row(*_pair(obs), _json(obs))])
+            for start in range(0, len(rows), _BATCH):
+                session.execute(insert(PortfolioObservationModel), rows[start:start + _BATCH])
             session.commit()
 
     def append_new_observations(self, new: list[DataPointObservation]) -> int:

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from arp.core.errors import NotConfigured
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from sqlalchemy import Connection, Engine
 
 
 class PostgresExtraNotInstalled(NotConfigured):
@@ -27,9 +27,14 @@ class PostgresExtraNotInstalled(NotConfigured):
 _CONNECT_TIMEOUT_SECONDS = 10
 
 
+def get_engine(dsn: str | Connection) -> Engine | Connection:
+    """One pooled Engine per DSN for the process lifetime. A store built on an open Connection instead of a DSN works
+    inside that connection's transaction: its own commits reach the database only when the owner commits."""
+    return _pooled_engine(dsn) if isinstance(dsn, str) else dsn
+
+
 @lru_cache
-def get_engine(dsn: str) -> Engine:
-    """One pooled Engine per DSN for the process lifetime."""
+def _pooled_engine(dsn: str) -> Engine:
     try:
         from sqlalchemy import create_engine, event
     except ImportError as exc:  # pragma: no cover - exercised only without the optional extra

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 from arp.config import get_settings
 from arp.db.runs import RunStore
+from arp.domains.data_hub import public as data_hub
 from arp.domains.data_hub.public import library_intake
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import JobKind, register_kind, restore_settings
@@ -39,6 +40,7 @@ VOTE_COMPARISON_TIMEOUT_S = 60 * 60
 VOTE_GAP_FILL_TIMEOUT_S = 30 * 60
 VOTE_ANALYSIS_TIMEOUT_S = 15 * 60
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; no model call
+DATA_STATE_TIMEOUT_S = 30 * 60  # writes a released data state in one transaction
 _registered = False
 
 
@@ -139,6 +141,8 @@ def register_job_kinds() -> None:
                           on_fail=job_handlers.library_read_gave_up, sweep=library_intake.sweep))
     register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,
                           on_fail=lambda p, _e: desk_turn.fail_turn(p["turn_id"]), sweep=desk_turn.sweep))
+    register_kind(JobKind(data_hub.RELEASE_JOB, job_handlers.data_state_release, timeout_s=DATA_STATE_TIMEOUT_S,
+                          on_fail=job_handlers.data_state_release_gave_up, sweep=data_hub.fail_interrupted_releases))
     register_kind(JobKind("agent_turn", job_handlers.agent_turn, timeout_s=AGENT_TURN_TIMEOUT_S,
                           on_fail=job_handlers.agent_turn_gave_up, sweep=job_handlers.sweep_agent_turns))
     register_kind(JobKind("run_review", job_handlers.run_review, timeout_s=REVIEW_TIMEOUT_S,

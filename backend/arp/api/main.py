@@ -42,6 +42,7 @@ from arp.api.routers import (
     company_gaps,
     company_ledger,
     company_stewardship,
+    data_hub,
     data_hub_changes,
     data_library,
     design_studio,
@@ -290,6 +291,8 @@ app.include_router(waiting.router, dependencies=[Depends(authorize)])
 app.include_router(walkthrough.router, dependencies=[Depends(authorize)])
 app.include_router(publish.router, dependencies=[Depends(authorize)])
 app.include_router(holdings.router, dependencies=[Depends(authorize)])
+app.include_router(data_hub.router, dependencies=[Depends(authorize)])
+app.include_router(data_hub.datasets_router, dependencies=[Depends(authorize)])
 app.include_router(data_hub_changes.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.router, dependencies=[Depends(authorize)])
 app.include_router(outputs.router, dependencies=[Depends(authorize)])
