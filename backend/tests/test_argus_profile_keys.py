@@ -194,10 +194,10 @@ def test_the_text_reader_joins_the_pages_and_reports_the_empty_ones(tmp_path):  
 def test_each_reader_has_its_own_parser_version():  # AC-12
     app = local_files.parser_version()
     assert app == local_files._remote_parser_version()
-    assert local_files.parser_version(text_settings()).endswith("|pdf=text")
+    assert local_files.parser_version(text_settings()).endswith("|raised=1|pdf=text")
     assert "|hybrid=tables|" in local_files.parser_version(Settings(pdf_parser="hybrid"))
     assert local_files.parser_version(Settings(pdf_parser="docling")) == app
-    assert not any("raised=" in local_files.parser_version(Settings(pdf_parser=r)) for r in ("docling", "hybrid", "text"))
+    assert not any("raised=" in local_files.parser_version(Settings(pdf_parser=r)) for r in ("docling", "hybrid"))
 
 
 def test_without_pymupdf_the_text_reader_falls_back_to_pypdf(tmp_path, monkeypatch):  # AC-13

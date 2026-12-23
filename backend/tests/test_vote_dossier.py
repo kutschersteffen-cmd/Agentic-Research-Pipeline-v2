@@ -270,3 +270,27 @@ def test_confidence():
     assert confidence([entry(basis="computed", fact_ids=["f1", "f3"])]) == "high"  # computed from this year's proxy statement alone
     assert confidence([entry(basis="computed", fact_ids=["f1", "f2"])]) == "medium"
     assert confidence([entry(basis="computed")]) == "medium"  # no fact behind it
+    assert confidence([entry(basis="context", fact_ids=["f2"])]) == "medium"  # a sector condition hides the 10-K fact
+    assert confidence([entry(basis="context", fact_ids=["f1"])]) == "high"
+
+
+@pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
+def test_every_kind_of_trace_entry_lands_where_it_belongs(db):
+    seed_facts()
+    activate_starter(db)
+    evaluate()
+    kept = {"issue_id": "p.x", "rule_id": None, "level": "house", "fact_ids": [], "result": None, "value": None, "limit": None, "basis": "proxy statement", "rationale": None}
+    trace = [
+        {**kept, "rule_id": "r.passed", "outcome": "passed", "reason": "within the limit"},
+        {**kept, "rule_id": "r.fired_for", "outcome": "fired", "result": "for", "reason": "good"},
+        {**kept, "rule_id": "r.undisclosed", "outcome": "undisclosed", "result": "against", "basis": "not disclosed", "reason": "not disclosed: x"},
+        {**kept, "rule_id": None, "issue_id": "p.y", "outcome": "not_checked", "level": None, "reason": "no rule checks this position"},
+        {**kept, "rule_id": None, "issue_id": "engine.decision", "outcome": "decided", "level": None, "reason": "against: r.undisclosed"},
+    ]
+    sql(db, "UPDATE vote_recommendations SET trace = CAST(:t AS jsonb), final_direction = 'for' WHERE item_id = 'M1-3'", t=json.dumps(trace))
+    d = _as("viewer1").get(f"{BASE}/items/M1-3/dossier").json()
+    assert [e["rule_id"] for e in d["for"]] == ["r.passed", "r.fired_for"]
+    assert [e["rule_id"] for e in d["against"]] == ["r.undisclosed"]
+    assert [e["issue_id"] for e in d["open"]] == ["p.y"] and d["open"][0]["documents"] == []
+    assert d["decision"]["final_direction"] == "for" and d["decision"]["reason"] == "against: r.undisclosed"
+    assert d["confidence"] == "low"

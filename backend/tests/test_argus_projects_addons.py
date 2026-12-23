@@ -193,8 +193,8 @@ def test_the_csv_has_a_comment_line_a_header_and_one_row_per_company(client, set
     assert r.headers["content-disposition"] == 'attachment; filename="esg-results.csv"'
     lines = r.text.split("\r\n")
     assert lines[0] == "# project: ESG; schema: esg__sch_src v1; year: 2025"
-    assert lines[1] == "company_id,company,F1,F2"
-    assert lines[2:] == [f"{a},Alpha,5,", f"{b},Beta,,", ""]
+    assert lines[1] == "company_id,company,F1,F1 unit,F2,F2 unit"
+    assert lines[2:] == [f"{a},Alpha,5,t,,", f"{b},Beta,,,,", ""]
 
 
 def test_the_add_on_csv_is_named_after_the_add_on(client, settings, run_store):  # AC-11
@@ -210,14 +210,14 @@ def test_the_csv_needs_a_schema(client):
     assert (r.status_code, r.json()["detail"]) == (409, "Copy a schema first.")
 
 
-def _csv(name: str, cells: dict[str, object], monkeypatch) -> str:
+def _csv(name: str, cells: dict[str, object], monkeypatch, unit: str | None = None) -> str:
     from arp.domains.argus.projects import results as project_results
     from arp.domains.argus.projects.model import Project
     from arp.schemas.datapoints import SchemaRef
 
     data = ProjectResults(
         year=2025, fields=[ResultField(field_id=k, name=k, unit=None) for k in cells],
-        rows=[ResultRow(company_id="c1", name="Co", values={k: ResultCell(value=v, unit=None, status="unreviewed", needs_review=False, schema_version=1) for k, v in cells.items()})])
+        rows=[ResultRow(company_id="c1", name="Co", values={k: ResultCell(value=v, unit=unit, status="unreviewed", needs_review=False, schema_version=1) for k, v in cells.items()})])
     monkeypatch.setattr(project_results, "results", lambda *a, **k: data)
     project = Project(project_id="esg", name=name, schema_ref=SchemaRef(schema_id="s", version=3))
     return project_results.results_csv(project, None, None)
@@ -225,11 +225,15 @@ def _csv(name: str, cells: dict[str, object], monkeypatch) -> str:
 
 def test_a_text_that_starts_a_formula_gets_a_quote_and_lines_end_with_crlf(monkeypatch):  # AC-37
     text = _csv("ESG", {"f": "=1+1", "g": "-x", "h": "-12.5"}, monkeypatch)
-    assert text.split("\r\n")[2] == "c1,Co,'=1+1,'-x,-12.5" and text.endswith("\r\n") and "\n" not in text.replace("\r\n", "")
+    assert text.split("\r\n")[2] == "c1,Co,'=1+1,,'-x,,-12.5," and text.endswith("\r\n") and "\n" not in text.replace("\r\n", "")
 
 
 def test_a_comma_and_a_quote_in_a_cell_are_quoted_and_doubled(monkeypatch):  # AC-12
-    assert _csv("ESG", {"f": 'a "b", c'}, monkeypatch).split("\r\n")[2] == 'c1,Co,"a ""b"", c"'
+    assert _csv("ESG", {"f": 'a "b", c'}, monkeypatch).split("\r\n")[2] == 'c1,Co,"a ""b"", c",'
+
+
+def test_a_value_is_followed_by_its_own_unit(monkeypatch):  # AC-11
+    assert _csv("ESG", {"f": 11115.0}, monkeypatch, unit="€ million").split("\r\n")[1:3] == ["company_id,company,f,f unit", "c1,Co,11115.0,€ million"]
 
 
 def test_line_breaks_in_the_project_name_become_a_space(monkeypatch):
