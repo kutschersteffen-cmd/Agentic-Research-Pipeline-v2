@@ -83,7 +83,7 @@ as before, except for the derived fact of point 1.
    **Own criteria in a version.** The content may have `criteria`, a list of the definitions of slice 2. The check and the engine know the
    keys of the catalogue and of this list. A key that is in neither is the error `unknown fact key '<key>'`, as today.
 7. **Values a person enters** through `PUT /meetings/{id}/values/{key}` (slice 2) are stored with `source` `analyst` and `grounded` true, without a quote. The engine reads
-   them like any grounded fact; their basis is `analyst`. Saving a rating with the cause `fact_wrong` on such a fact sets `grounded` to false at once (there is no filing to
+   them like any grounded fact; their basis is `analyst`, ranked in `_BASIS` after `other document` and before `computed`. Saving a rating with the cause `fact_wrong` on such a fact sets `grounded` to false at once (there is no filing to
    send it to); withdrawing the rating, or replacing it with one that does not name this fact as wrong, sets it back. Facts posted
    through `POST /meetings/{id}/facts` need their quote, as today, for every key.
 8. **New criteria in the catalogue:** `environmental_severity` and `social_severity` (number, 0 to 5, `analyst`), `ceo_pay_ratio`
@@ -92,31 +92,39 @@ as before, except for the derived fact of point 1.
    `repeat_years_against`: over the company's own votes (`vds`), grouped by the `area` label of `vote_labels`, not by item text: the number of
    consecutive calendar years, ending with the newest year of an own meeting before this one, in which at least one item of that area
    was voted against management; the highest over all areas. No own meeting before this one: missing.
-9. **Generated tests.** `generated_tests(content, rule_id)` gives up to three tests of a rule: one that fires, one that passes, one with a missing
-   fact. A number is set on its limit, and one step past it (1, or 0.01 for a limit with decimals); a yes/no value to what the condition
-   asks for and to its opposite. Each case is run, and one that does not give its outcome is left out, so the rule is reported as untested as today.
-   A test of a `responsible` rule gives `"responsible": true` (the test director is the responsible person). Generated tests
-   carry `"generated": true`; a rule with a condition on a text gets none.
+9. **Generated tests.** `generated_tests(content, rule_id)` gives up to three tests of a rule.
+   - *Fires:* every condition of `fires_if` true (of an `any` the first), `when` true, `unless` false, and the first role, market and sector the rule names. A number is set on its limit when that fulfils the condition, else one step past it (1, or
+     0.01 for a limit with decimals); a yes/no value to what is asked for. A limit `{"fact": k}` is set to 10 first.
+   - *Passes:* the same with the first condition of `fires_if` (of an `any` every condition) not fulfilled. *Missing:* the same as *fires* without the first fact of `fires_if`.
+   - Each case is run, and one that does not give its outcome is left out, so the rule is reported as untested as today. A test of a `responsible` rule gives `"responsible": true` (the test director is the responsible person). Generated tests
+     carry `"generated": true`; a rule with a condition on a text gets none.
+10. An own rule (`own.…`, the templates and the rule of `Custom Policy` included) has the `level` `house`. The editor keeps the level of an existing rule and does not show it.
 
 ## Slice 2: criteria, committees, trying a rule, policies (backend)
 
 New router `stewardship_voting_builder.py`; stores in `app_documents`.
 
-**Own criteria**, namespace `vote_criteria`. Definition: `key` (`own_` and a slug of the name, made unique with a number), `name` (1 to 80 characters), `type`
+**Own criteria**, namespace `vote_criteria`. Definition: `key` (`own_` and a slug of the name, made unique with a number; a key is never given twice, not even after its criterion was deleted, so the store keeps the keys of deleted ones), `name` (1 to 80 characters), `type`
 (`number` or `bool`), `unit` or null, `level` (`company` or `director`), `source` (`analyst`, `filing` or `calculated`), for `filing`
 `form` (`DEF 14A` or `10-K`) and `question` (1 to 500 characters), for `calculated` `a`, `op` (`+ - * /`) and `b`: two number criteria of the same level,
 neither of them calculated by a person.
 
 - `GET /criteria` → `{"criteria": […]}`: the catalogue and the own ones: `key`, `name`, `group`, `type`, `unit`, `level`, `source`, `source_label`,
   `own`, `definition` (own only) and `used_by`, the number of rules that read it in the newest version of every policy shown.
-  `name` of a catalogue criterion is null (the screen has the labels). `group` is one of `Your criteria`, `Controversies`, `Engagement`, `Nature and climate`, `Board`, `Pay`, `Auditor`, `Shareholder rights and capital`. `source_label` is `Entered by an analyst`,
-  the form, `Calculated`, `Climate data`, `Engagements`, `Sector` or `Own votes`. Labels of the new criteria: `Environmental controversy severity (0 to 5)`, `Social controversy severity (0 to 5)`, `CEO pay to median employee pay`,
+  `name` of a catalogue criterion is null (the screen has the labels). `group` is one of `Your criteria`, `Controversies`, `Engagement`, `Climate and nature`, `Board`, `Pay`, `Auditor`, `Shareholder rights and capital`. `source_label` is `Entered by an analyst`,
+  the forms joined by ` or `, `Calculated`, `Climate data`, `Engagements`, `Sector`, `Own votes` or `Ballot`. Labels of the new criteria: `Environmental controversy severity (0 to 5)`, `Social controversy severity (0 to 5)`, `CEO pay to median employee pay`,
   `Pay growth minus shareholder return, in points`, `Years in a row against the same guideline`.
+  Groups by key: *Controversies* `controversy_severity`, `human_rights_severity`, `ungc_fail`, `environmental_severity`, `social_severity`; *Engagement* `engagement_escalating`, `missed_commitments`, `months_without_progress`, `repeat_years_against`;
+  *Climate and nature* the sources `sector` and `esg`; *Auditor* `audit_fees`, `non_audit_*`, `auditor_*`, `audit_fees_itemised`, `lead_partner_*`, `qualified_opinion`, `material_weakness`; *Pay* `ceo_pay_*`, `ceo_total_pay`, `pay_*`, `tsr_*`, `prior_say_on_pay_*`,
+  `dissent_addressed`, `long_term_*`, `min_vesting_years`, `*_in_pay`, `severance_multiple`, `single_trigger`, `targets_disclosed`, `undisclosed_discretion`, `nonexec_*`, `plan_*`, `awards_outstanding`, `*_in_place` without `lead_independent_director`, `individual_pay_disclosed`,
+  `performance_period_years`, `bonus_exceeds_long_term`, `fixed_pay_share_pct`; *Shareholder rights and capital* `issuance_*`, `buyback_*`, `dual_class*`, `unapproved_pill`, `supermajority_required`, `virtual_only_meeting`, `majority_proposal_ignored`, `related_party_reviewed`,
+  `shares_outstanding`, `payout_ratio_pct`, `item_text`, `contested_election`; all others *Board*.
 - `POST /criteria` → 201 with the definition. A name that exists already, compared trimmed and without case: 422 `This criterion already exists`.
 - `DELETE /criteria/{key}` → 204; used by a rule or by another criterion: 409 `Used in <n> rules` (or `1 rule`), and when no rule uses it `Used by the criterion <name>`. A definition is never changed. The
   stored values stay.
-- `PUT /meetings/{meeting_id}/values/{key}` with `{"value", "director_name"?}` stores the value as a fact with source `analyst` by this user and replaces an
-  earlier one of that source; `null` removes it. 422 `This value comes from a filing` for a catalogue criterion that has another source than `analyst`, and for an own criterion whose value a filing has given;
+- `PUT /meetings/{meeting_id}/values/{key}` is for own criteria, `environmental_severity` and `social_severity`. The four older criteria with the source `analyst` (`controversy_severity`, `human_rights_severity`, `ungc_fail`, `weighted_mandates`) keep
+  `POST /facts` with document and quote: 422 `Enter this value with a document and a quote`. The body `{"value", "director_name"?}` stores the value as a fact with source `analyst` by this user and replaces an
+  earlier one of that source; `null` removes it. 422 `This value comes from a filing` for a catalogue criterion that has another source than `analyst`, and for an own criterion whose value a filing has given (a value the search finds with its quote replaces the entered one);
   422 `This value is calculated` for a calculated one; a severity outside 0 to 5 → 422 `Enter a number from 0 to 5`; a frozen meeting → 409 `Meeting is frozen`.
 - Saving a value or committees evaluates the meeting again under the active version when it has recommendations and is not frozen, with the same effects as `POST /meetings/{id}/evaluate`.
 - A calculated criterion is missing when a part is missing or the divisor is 0. An own criterion with source `filing` joins the search for
@@ -132,7 +140,8 @@ stored proxy statement `document_id`, white space aside, else 422 `The quote is 
 **Evaluating without storing.** Nothing here writes, so both routes need only a signed-in user.
 
 - `POST /evaluations` with `version` or `content`, optional `baseline_version` and `meeting_ids` (at most 200; default: the newest 200 researched
-  meetings) → `{"meetings": [{meeting_id, items: [{item_id, direction, trace, baseline_direction}], unplaced}], "changed"}`. `changed` counts the items whose
+  meetings) → `{"meetings": [{meeting_id, items: [{item_id, direction, trace, baseline_direction}], unplaced}], "changed"}`. Traces and `unplaced` come only when `meeting_ids` is given; without it an
+  item has `item_id`, `direction` and `baseline_direction` (the Overview needs no more). `changed` counts the items whose
   direction differs from the baseline. Bad content → 422 with the first error of the rule check.
 - `POST /rules/try` with `rule`, `positions`, `criteria`, `meeting_ids` (1 to 3) and `assume` `{"values": {key: value}, "committee": "as_filed" | "unknown" |
   "not_up"}` → per meeting `finding` (`true`, `false`, `"missing"`), `missing`, `excepted`, `responsible` as in the trace, `items` with `item_id` and `direction` (the rule's result when it fires, `refer` when a fact is missing, else null),
@@ -149,7 +158,7 @@ stored proxy statement `document_id`, white space aside, else 422 `The quote is 
   `Another policy already has this name`; a hidden name may be taken and is then shown again. `DELETE /policies/{version}` → 204 hides the policy; `POST /policies/{version}/restore` → 204 shows it again. All
   three: the active version → 409 `The house policy cannot be renamed or deleted`; a name of which any version waits for release → 409 `The policy waits for release`. Hiding a name hides its versions that are not active; the house policy is always listed. Hidden names stand in namespace
   `vote_policies_hidden`; no version is ever deleted. Saving a policy under a hidden name shows it again.
-- `GET /policies` leaves hidden policies out and adds `description`, `rules_on`, `rules_total` and `example` (true for the three below, while unchanged).
+- `GET /policies` leaves hidden policies out and adds `description`, `rules_on`, `rules_total` and `example` (true while the newest version of the name is the one `POST /policies/examples` saved).
 - `POST /policies` with `empty: true` saves a version with the positions of the active one, all `required: false`, and no rules. Every item is then open: `no default rule for <kind>`.
 - `POST /policies/examples` → 201 `{"added": [names]}` saves those of the three examples whose names do not exist yet, hidden ones included; `arp voting load-demo` does the same when the active
   version has `rules`, else it prints `Example policies skipped: the active guidelines have no rules` and exits 0. Each starts from the active version (which needs `rules`, else 409 `The active guidelines have no rules`):
@@ -179,7 +188,7 @@ stored proxy statement `document_id`, white space aside, else 422 `The quote is 
 - **Memo.** `GET /meetings/{id}/memo?version=` → `{"text"}`, the sections under Texts, from stored values under the
   given policy version (default: the active one). No model. A missing value reads `not found`.
 - **Freeze.** A new freeze has, per recommendation, `facts`: the facts its trace names, with `key`, `value`, `quote`, `page`, `source` and `document_sha256`. They are part of the snapshot and its checksum. Earlier freezes stay as they are and still verify.
-- **Log.** `GET /log?company=&limit=100&before=` → `{"entries": [{at, by, action, company, detail}], "next"}`, newest first, put together from what is stored: filings loaded and checked, evaluations, ratings and
+- **Log.** `GET /log?company=&limit=100&before=` (`company`: part of the company's name, without case) → `{"entries": [{at, by, action, company, detail}], "next"}`, newest first, put together from what is stored: filings loaded and checked, evaluations, ratings and
   withdrawn ratings, fact checks, values and committees entered, criteria added and deleted, policies saved, renamed, deleted, restored, sent for release and activated, freezes. `action` is one of `FILINGS_LOADED`, `FILING_CHECKED`, `EVALUATED`, `RATED`, `RATING_REMOVED`,
   `FACT_CHECKED`, `VALUE_ENTERED`, `COMMITTEES_ENTERED`, `CRITERION`, `POLICY`, `FROZEN`. The documents of slices 2 and 3 therefore keep a `history` of who did what and when,
   and withdrawn ratings and cleared fact checks are recorded with person and time from this slice on (earlier ones are not in the log). One entry stands for one evaluation of a meeting that changed something. `next` is an opaque cursor. Reading the log or a memo writes nothing.
@@ -239,7 +248,8 @@ Research & Ballot without a meeting opens the newest researched one.
 3. `Decide` asks for a cause as well, because Corrections needs it.
 4. A criterion can be read from a DEF 14A or a 10-K; the prototype also offers 10-Q and 8-K.
 5. `Applies to` has markets and sectors instead of single companies.
-6. The app's own frame, left pane and icons replace the prototype's sidebar.
+6. The template for a repeat breach reaches the chair of the nomination committee, not the environment committee: the count covers every guideline, pay included. Criteria have one more group, `Shareholder rights and capital`.
+7. The app's own frame, left pane and icons replace the prototype's sidebar.
 
 ## Texts
 
@@ -264,7 +274,7 @@ Research & Ballot without a meeting opens the newest researched one.
 | Social controversy: responsible person | `social_severity >= 4` | topic social |
 | Missed engagement commitments | `missed_commitments >= 1` | topic environment |
 | Escalation reaches the responsible person | `engagement_escalating` is true | topic environment |
-| Repeat breach: whole committee | `repeat_years_against >= 2` | topic environment, all members |
+| Repeat breach: nomination committee chair | `repeat_years_against >= 2` | role `nomination_committee_chair` |
 | Weak financial controls | `material_weakness` is true | topic audit |
 | No climate target: responsible person | `high_emitter` is true and `net_zero_target` is false | topic environment |
 | Pay criticism ignored | `prior_say_on_pay_dissent_pct > 20` and `dissent_addressed` is false | role `compensation_committee_chair` |
@@ -282,7 +292,7 @@ AC-32 (AC-115, AC-111), AC-31 (AC-110); AC-42 keeps its backtest and gets the ne
 
 **F-meeting**, **F-facts**, **F-rules**, **F-provider** and "Evaluated" as in `voting-rules-engine` (meeting `M1` with items `M1-1` "Elect Director Anna Berg" to `M1-7`, document `D1`). viewer1, analyst1, approver1 have those roles.
 `D1` has `sha256` set to the SHA-256 of its text. "Evaluated" with F-facts and F-rules gives `M1-1` to `M1-7`: against, against, against, for, for, refer, for.
-**F-board** (engine rows, passed in directly): directors Anna Berg (`board_chair`), Carl Dahl (`nomination_committee_chair`), Eva Falk (no role), all on the ballot. **C-env**: a committee `EHS Committee`, topic `environment`, chair Eva Falk, members Eva Falk and Carl Dahl.
+**F-board** (on purpose with the two roles the other way round than in F-facts; engine rows, passed in directly): directors Anna Berg (`board_chair`), Carl Dahl (`nomination_committee_chair`), Eva Falk (no role), all on the ballot. **C-env**: a committee `EHS Committee`, topic `environment`, chair Eva Falk, members Eva Falk and Carl Dahl.
 **R-env**: the rule `own.environmental_controversy` of `Custom Policy` alone, plus the default rule for director elections, no required position. **Sev4**: `environmental_severity` 4, entered by a person.
 
 ## Acceptance
@@ -307,16 +317,20 @@ AC-32 (AC-115, AC-111), AC-31 (AC-110); AC-42 keeps its backtest and gets the ne
 | AC-16 | 1 | R-env, F-board, C-env, no severity | evaluate | Falk `refer`, missing `environmental_severity` | unit |
 | AC-17 | 1 | a rule with `roles` and `responsible` | check | the error contains `use either roles or responsible` | unit |
 | AC-18 | 1 | a company with own votes against items of the same area in 2024 and 2025 and none in 2023, a meeting in 2026; then no earlier own meeting | read `repeat_years_against` | 2; then missing | unit |
-| AC-19 | 1 | a rule `attendance_pct < 75`, no tests | generate tests, run them | facts 74 `fired`, 75 `passed`, none `missing`; the rule is not listed as untested | unit |
+| AC-19 | 1 | a rule `attendance_pct < 75`, no tests | generate tests, run them | facts 74 `fired`, 75 `passed`, no facts `missing`; the rule is not listed as untested | unit |
+| AC-19a | 1 | each of the eight templates; a rule with an `unless`; a rule with a limit `{"fact": …}` | generate tests, run them | every rule gets three tests with `fired`, `passed` and `missing`, none is listed as untested | unit |
+| AC-19b | 1 | a rule that reads a fact with source `analyst` and one from the proxy statement | evaluate | basis `analyst`, no error | unit |
 | AC-20 | 1 | the starter content and its 151 tests | run all | 151 of 151 as expected (must not change) | unit |
 | AC-21 | 1 | F-facts, F-rules, Evaluated | read the recommendations of `M1` | `M1-1` to `M1-7`: against, against, against, for, for, refer, for (must not change) | holdout |
 | AC-22 | 1 | F-facts, F-rules, a fact `controversy_severity` 4 posted through `POST /meetings/M1/facts` without a quote | evaluate | the fact has `grounded` false; `gov.controversy_accountability` is `missing` in the trace of `M1-2` (must not change) | holdout |
-| AC-23 | 1 | the starter rules with `gov.controversy_accountability` set to `responsible` topic `environment`, F-board, C-env, no fact for the rule | evaluate | the position is in Falk's trace as `missing`; Berg has no `not_checked` entry for it | unit |
+| AC-23 | 1 | the starter rules, `roles` of `gov.controversy_accountability` replaced by `responsible` with the topic `environment`, F-board, C-env, no fact for the rule | evaluate | the position is in Falk's trace as `missing`; Berg has no `not_checked` entry for it | unit |
 | AC-24 | 1 | a rule with `responsible` and the result `for` | check | the error contains `a rule for a responsible person cannot recommend for` | unit |
 | AC-30 | 2 | F-meeting | analyst1 posts a criterion `Climate expertise`, bool, company, analyst; posts ` climate EXPERTISE ` | 201 with `key` starting `own_climate_expertise`; then 422 `This criterion already exists` | holdout |
 | AC-31 | 2 | AC-30 | `PUT /meetings/M1/values/<key>` true, then null | the fact is in `GET /meetings/M1` with `value_bool` true, `source` `analyst`; then it is gone | holdout |
 | AC-32 | 2 | AC-30, a policy whose rule reads it | `GET /criteria`, then `DELETE` it | `used_by` 1; 409 `Used in 1 rule` | holdout |
 | AC-33 | 2 | F-meeting | put 6 for `environmental_severity` | 422 `Enter a number from 0 to 5` | holdout |
+| AC-33d | 2 | F-meeting | put a value for `controversy_severity` | 422 `Enter this value with a document and a quote` | holdout |
+| AC-33e | 2 | a criterion of the type `bool` with a value, deleted | add one of the same name as `number` | another key; no value stands under it | holdout |
 | AC-33a | 2 | F-meeting | put a value for `mandates` | 422 `This value comes from a filing` | holdout |
 | AC-33b | 2 | a value entered for an analyst criterion on which a rule fired | save a rating with cause `fact_wrong` on it, evaluate; withdraw the rating, evaluate | `missing`; then `fired` | unit |
 | AC-33c | 2 | a calculated criterion `Beta` that reads an own number criterion `Alpha`, no rule | delete `Alpha` | 409 `Used by the criterion Beta` | holdout |
