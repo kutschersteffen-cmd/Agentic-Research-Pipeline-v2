@@ -42,9 +42,15 @@ def facts_of(topic: Topic) -> Facts:
     found = topic.found
     active = [o for o in found["objectives"] if _is_active(o)]
     return Facts(
-        topic.row["engagement_id"], _day(topic.row["started_at"]), topic.shown.theme_id, bool(active), found["escalation"],
-        [{"due": _day(p["target_date"]), "kept": p["status"] in KEPT} for p in found["promises"]],
-        [d for o in active if (d := _day(o["target_date"]))], topic.shown.step == "Delivered")
+        engagement_id=topic.row["engagement_id"],
+        started=_day(topic.row["started_at"]),
+        theme_id=topic.shown.theme_id,
+        has_objective=bool(active),
+        log=found["escalation"],
+        promises=[{"due": _day(p["target_date"]), "kept": p["status"] in KEPT} for p in found["promises"]],
+        targets=[d for o in active if (d := _day(o["target_date"]))],
+        delivered=topic.shown.step == "Delivered",
+    )
 
 
 def kind_of(description: str | None, categories: list[str], proponent: str | None) -> str:

@@ -67,7 +67,7 @@ export function NextShareholderMeeting({ meeting }: { meeting: NextMeeting | nul
       {!meeting ? <p className="muted">No shareholder meeting on file.</p> : (
         <>
           <p className="c3-when"><b>{dayMonth(meeting.date)}</b><span>{inDays(meeting.date)}</span></p>
-          <p>{meetingTypeName(meeting.meeting_type)}{meeting.cutoff && <span className="muted"> · Ballot cutoff {dayMonth(meeting.cutoff)}</span>} · <a href="#/proxybeacon">Open in Proxy Desk</a></p>
+          <p>{meetingTypeName(meeting.meeting_type)}{meeting.cutoff && <span className="muted"> · Ballot cutoff {dayMonth(meeting.cutoff)}</span>} · <a href={`#/proxybeacon?meeting=${encodeURIComponent(meeting.meeting_id)}`}>Open in Proxy Desk</a></p>
           <h3>How we are likely to vote</h3>
           {items.length === 0 ? <p className="muted">No items stored.</p> : (
             <div {...(items.length > 5 ? { className: "scroll-box c3-items", tabIndex: 0, role: "region", "aria-label": "Items of the next meeting" } : {})}>

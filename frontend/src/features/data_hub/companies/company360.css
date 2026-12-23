@@ -34,6 +34,9 @@
 .c3-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 20px; padding: 7px 0; }
 .c3-row dt { color: var(--arp-ink3); font-size: 14px; }
 .c3-row dd { margin: 0; }
+.c3-entry { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 2px 16px; padding: 3px 0; align-items: baseline; }
+.c3-edate { color: var(--arp-ink3); font-size: 14px; white-space: nowrap; }
+.c3-eside { text-align: right; font-size: 14px; }
 .c3-goal { display: grid; }
 .c3-goal-text { font-size: 17px; line-height: 1.4; text-wrap: pretty; }
 .c3-missing { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
@@ -50,7 +53,7 @@
 .wb-page .cs-page .c3-event > button { display: grid; height: auto; white-space: normal; line-height: 1.4; grid-template-columns: 64px 18px minmax(0, 1fr); align-items: baseline; gap: 4px 14px; width: 100%; margin: 0; padding: 8px 4px; border: 0; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; text-align: left; cursor: pointer; }
 .wb-page .cs-page .c3-event > button:hover { background: var(--arp-hover); }
 .c3-date { color: var(--arp-ink2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.c3-icon { align-self: center; color: var(--arp-ink3); }
+.c3-icon { align-self: start; margin-top: 3px; color: var(--arp-ink3); }
 .c3-body { display: grid; gap: 2px; min-width: 0; }
 .c3-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .c3-headline b { color: var(--arp-ink); font-weight: 400; }
@@ -77,13 +80,12 @@
 @container stewardship (max-width: 900px) { .c3-two { grid-template-columns: minmax(0, 1fr); } }
 @container stewardship (max-width: 640px) {
   .c3-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .c3-entry { grid-template-columns: 88px minmax(0, 1fr); }
+  .c3-eside { grid-column: 2; text-align: left; }
   .wb-page .cs-page .c3-event > button { grid-template-columns: 52px 18px minmax(0, 1fr); gap: 4px 10px; }
   .c3-detail { padding-left: 4px; }
   .c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
-
-/* The one button the page leads with */
-.scr-actions button.co-primary { border-color: var(--arp-run); background: var(--arp-sel); color: var(--arp-ink); }
 
 /* The filters of the timeline wrap on a narrow screen instead of running out of it */
 .cs-page .st-filter { flex-wrap: wrap; gap: 6px; }

@@ -713,7 +713,8 @@ describe("the four tabs (AC-27)", () => {
     expect(row("Next step")).toBe("Call the chair · Late since 5 Jan 2026");
     expect(row("Escalation level")).toBe("Stage 1 · Private Engagement");
     expect(row("Escalation log")).toBe("No escalation.");
-    expect(row("Company commitments")).toBe("24 Sep 2026 · Plan in spring · Open, due 31 Mar 2099");
+    const promise = within(topic).getByText("Plan in spring").closest("li")!;
+    expect([...promise.children].map((c) => c.textContent)).toEqual(["24 Sep 2026", "Plan in spring", "Open, due 31 Mar 2099"]);
     expect(row("Contacts")).toContain("Call with IR");
     expect(within(topic).getByRole("link", { name: /Call with IR/ }).getAttribute("href")).toBe("#/companies/c-rwe/stewardship/a2");
     expect(topic.querySelector('[aria-current="step"]')?.textContent).toBe("Contacted11 Mar 2026");
