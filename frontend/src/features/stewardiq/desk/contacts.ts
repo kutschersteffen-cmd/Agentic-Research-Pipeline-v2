@@ -26,7 +26,7 @@ export const countsText = (kind: Kind, answered: boolean, date: string): string 
 export const withDay = (text: string, due: string) => (due ? `${text}, ${dayMonth(due)}` : text);
 
 /** `#/stewardiq/log`, filled with what is known already. */
-export const logPath = (known: { company?: string | null; engagement?: string } = {}): string => {
+export const logPath = (known: { company?: string | null; engagement?: string | null } = {}): string => {
   const query = new URLSearchParams(Object.entries(known).filter((e): e is [string, string] => !!e[1])).toString();
   return `#/stewardiq/log${query && `?${query}`}`;
 };

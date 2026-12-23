@@ -34,7 +34,7 @@ export function nextEscalations(taken: Row["escalation"]): EscalationStep[] {
   return ladder.slice(taken.length ? ladder.indexOf(taken[taken.length - 1].step) + 1 : 0);
 }
 
-export const engagementPath = (id: string, view?: "prepare"): string => `#/engagements/${encodeURIComponent(id)}${view ? `/${view}` : ""}`;
+export const engagementPath = (id: string, view?: "prepare" | "letter"): string => `#/engagements/${encodeURIComponent(id)}${view ? `/${view}` : ""}`;
 export const newEngagementPath = (companyUuid?: string): string => `#/engagements/new${companyUuid ? `?company=${encodeURIComponent(companyUuid)}` : ""}`;
 
 /** The `Goal` column. */

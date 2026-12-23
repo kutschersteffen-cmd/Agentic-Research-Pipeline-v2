@@ -11,7 +11,7 @@ import { StewardReviewQueue } from "../src/features/stewardiq/review/StewardRevi
 import { beaconWaiting, kindLine, mayPress, needsLine, stagedLine, type ReviewItem, type ReviewQueue } from "../src/features/stewardiq/review/review";
 
 const item = (over: Partial<ReviewItem>): ReviewItem => ({
-  kind: "outreach_draft", ref: "drf_1", title: "letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
+  kind: "outreach_draft", ref: "drf_1", engagement_id: "iss_1", title: "letter on climate", company: "Test Corp", staged_by: "analyst1", staged_at: "2026-12-12T09:00:00Z",
   authors: ["analyst1"], mandate_id: null, category_label: null, ...over,
 });
 const OVERRIDE = item({ kind: "vote_override", ref: "vrec_6", title: "Item 6 Approve Reverse Stock Split: refer → against", authors: ["analyst1", "analyst2"] });
@@ -81,9 +81,9 @@ describe("Review Queue page", () => {
     expect(screen.getByText("Alpha AG")).toBeTruthy();
     expect(screen.getByText("Broken commitment")).toBeTruthy();
     expect(screen.getByRole("link", { name: "3 recommendations wait in Proxy Desk" }).getAttribute("href")).toBe("#/proxybeacon");
-    expect(screen.queryByRole("link", { name: "Open in Drafting" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Read the letter" })).toBeNull();
     const panel = open("letter on climate");
-    expect(panel.getByRole("link", { name: "Open in Drafting" }).getAttribute("href")).toBe("#/stewardship/drafting");
+    expect(panel.getByRole("link", { name: "Read the letter" }).getAttribute("href")).toBe("#/engagements/iss_1/letter");
     expect(panel.getByText("Outreach draft · Test Corp")).toBeTruthy();
     expect(screen.getAllByText("letter on climate").length).toBe(2); // the row and the panel's head
   });

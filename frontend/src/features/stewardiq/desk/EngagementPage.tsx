@@ -22,20 +22,19 @@ import { ReopenForm } from "./ReopenForm";
 
 type Promise_ = S["Promise"];
 type Form = "goal" | "escalate" | "joint" | "close" | "reopen" | { check: Promise_ };
-type Log = { kind?: "letter" };
 
 const PROMISE_STATES: Record<Promise_["status"], string> = { open: "Not checked yet", verified: "Kept", missed: "Not kept" };
 const HAPPENED_SHOWN = 300;
 
 /** No answer to our last letter or e-mail: the one place that asks a person to act. */
-function NoReply({ page, onRemind, onEscalate }: { page: OnePage; onRemind?: () => void; onEscalate: () => void }) {
+function NoReply({ page, onEscalate }: { page: OnePage; onEscalate: () => void }) {
   const wait = useEngagementChange(page.engagement_id);
   const last = lastContact(page.events);
   return (
     <div className="dk-next">
       <p><b className="dk-amber">No reply for {page.no_reply_days} days</b>{last?.at && <small>{last.title}, {dayMonth(last.at)}</small>}</p>
       <span className="wg-actions">
-        {onRemind && <button type="button" className="wg-button" onClick={onRemind}>Send a reminder</button>}
+        <a className="wg-button" href={engagementPath(page.engagement_id, "letter")}>Send a reminder</a>
         <button type="button" className="wg-button" disabled={wait.isPending} onClick={() => wait.mutate(() => actions.wait(page.engagement_id, 30))}>Wait 30 days</button>
         <button type="button" className="wg-button" onClick={onEscalate}>Escalate</button>
       </span>
@@ -92,7 +91,7 @@ function Closed({ page, onReopen }: { page: OnePage; onReopen?: () => void }) {
   );
 }
 
-type RecordProps = { page: OnePage; mayChange: boolean; onReopen?: () => void; onForm: (form: Form) => void; onLog: (log: Log) => void; onCompany?: () => void };
+type RecordProps = { page: OnePage; mayChange: boolean; onReopen?: () => void; onForm: (form: Form) => void; onLog: () => void; onCompany?: () => void };
 
 /** The record of one engagement: goal, steps, what comes next, promises and what happened, without tabs. */
 function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordProps) {
@@ -113,14 +112,15 @@ function Record({ page, mayChange, onReopen, onForm, onLog, onCompany }: RecordP
       </div>
       {page.steps.length > 0 && <Steps engagement={page} />}
       {!isOpen && <Closed page={page} onReopen={onReopen} />}
-      {mayChange && silent && <NoReply page={page} onRemind={log && (() => log({ kind: "letter" }))} onEscalate={() => onForm("escalate")} />}
+      {mayChange && silent && <NoReply page={page} onEscalate={() => onForm("escalate")} />}
       {isOpen && (
         <div className="dk-next">
           <p><b>{next?.text ?? "No next step yet"}</b>{next?.due && <small className={isLate(next.due) ? "dk-amber" : undefined}>{dueText(next.due)}</small>}</p>
           <span className="wg-actions">
             {mayChange && !silent && !talk && <button type="button" className="wg-button" onClick={() => onForm("escalate")}>Escalate</button>}
+            {mayChange && !silent && <a className="wg-button" href={engagementPath(page.engagement_id, "letter")}>Write a letter</a>}
             <a className="wg-button" href={engagementPath(page.engagement_id, "prepare")}>Prepare</a>
-            {log && <button type="button" className="btn-primary" onClick={() => log({})}>Log contact</button>}
+            {log && <button type="button" className="btn-primary" onClick={log}>Log contact</button>}
           </span>
         </div>
       )}
@@ -145,18 +145,18 @@ function FormOf({ form, page, onForm }: { form: Form; page: OnePage; onForm: (fo
 /** `#/engagements/<id>`: one page per engagement. A form takes the place of the record; `Log contact` opens in the right panel. */
 export function EngagementPage({ page, mayChange }: { page: OnePage; mayChange: boolean }) {
   const [form, setForm] = useState<Form | null>(null);
-  const [log, setLog] = useState<Log | null>(null);
+  const [log, setLog] = useState(false);
   const hidePanel = useContext(PanelHideContext);
   const showPanel = useShowPanel();
   const docked = useNarrow(PANEL_DOCKED);
   const isOpen = page.result === null;
-  const closeLog = () => { setLog(null); if (!docked) hidePanel(); };
+  const closeLog = () => { setLog(false); if (!docked) hidePanel(); };
   return (
     <>
-      {form ? <FormOf form={form} page={page} onForm={setForm} /> : <Record page={page} mayChange={mayChange && isOpen} onReopen={mayChange ? () => setForm("reopen") : undefined} onForm={setForm} onLog={setLog} onCompany={docked ? undefined : showPanel} />}
+      {form ? <FormOf form={form} page={page} onForm={setForm} /> : <Record page={page} mayChange={mayChange && isOpen} onReopen={mayChange ? () => setForm("reopen") : undefined} onForm={setForm} onLog={() => setLog(true)} onCompany={docked ? undefined : showPanel} />}
       {log ? (
-        <SidePanel key="log" title={log.kind ? "Log the reminder" : "Log contact"} tab="Contact" onClose={closeLog}>
-          <LogContact companyRef={page.company_uuid!} companyId={page.company_uuid!} engagementId={page.engagement_id} kind={log.kind} stay onClose={closeLog} />
+        <SidePanel key="log" title="Log contact" tab="Contact" onClose={closeLog}>
+          <LogContact companyRef={page.company_uuid!} companyId={page.company_uuid!} engagementId={page.engagement_id} stay onClose={closeLog} />
         </SidePanel>
       ) : (
         <SidePanel key="company" title={page.company} tab="Company" besideOnly onClose={() => undefined}>

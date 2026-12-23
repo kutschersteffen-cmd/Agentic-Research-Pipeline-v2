@@ -10,6 +10,7 @@ import { DeskSearch } from "./DeskSearch";
 import { Frame, Waiting } from "./DeskPage";
 import { themeName } from "./engagementList";
 import { engagementPath } from "./engagements";
+import { campaignPath } from "./letters";
 import { reportPath } from "./reports/reports";
 import { useThemeNames } from "./standardsApi";
 import { useToday, type Scope } from "./todayApi";
@@ -17,8 +18,12 @@ import { useToday, type Scope } from "./todayApi";
 type Line = S["Line"] | S["WaitingLine"];
 
 type Column<T> = { name: string; cell: (line: T) => ReactNode; className?: string };
-/** The page of the engagement, or of the report a waiting line is about. */
-const pageOf = (l: Line) => (l.engagement_id ? engagementPath(l.engagement_id) : reportPath("report_id" in l ? l.report_id! : ""));
+/** The page of the engagement, the letters or the report a line is about. */
+function pageOf(l: Line): string {
+  if (l.engagement_id) return engagementPath(l.engagement_id);
+  if ("campaign_id" in l && l.campaign_id) return campaignPath(l.campaign_id);
+  return reportPath("report_id" in l ? l.report_id! : "");
+}
 const COMPANY: Column<Line> = { name: "Company", cell: (l) => <a href={pageOf(l)}>{l.company}</a>, className: "dk-company" };
 const due = (l: Line) => <span className={isLate(l.due) ? "dk-amber" : undefined}>{l.due ? dayMonth(l.due) : "—"}</span>;
 
@@ -43,10 +48,16 @@ function Part<T extends Line>({ title, find, rows, columns, none }: PartProps<T>
   );
 }
 
+function actHref(line: S["WaitingLine"]): string {
+  const { kind, company_uuid, engagement_id } = line;
+  if (!engagement_id) return pageOf(line);
+  if (kind === "next_step") return logPath({ company: company_uuid, engagement: engagement_id });
+  return engagementPath(engagement_id, kind === "letter" || kind === "legal_check" ? "letter" : undefined);
+}
+
 /** The button of a waiting line leads to where it is done; the engagement's page holds everything but the contact form. */
 function Act({ line }: { line: S["WaitingLine"] }) {
-  const href = line.kind === "next_step" ? logPath({ company: line.company_uuid, engagement: line.engagement_id ?? undefined }) : pageOf(line);
-  return <a className="wg-button" href={href}>{line.action}</a>;
+  return <a className="wg-button" href={actHref(line)}>{line.action}</a>;
 }
 
 function NextOnTheList({ companies }: { companies: S["NextCompany"][] }) {

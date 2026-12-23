@@ -29,6 +29,7 @@ class ReviewItem(BaseModel):
     staged_at: datetime | None
     authors: list[str]
     mandate_id: str | None  # client exceptions only
+    engagement_id: str | None = None  # outreach drafts only
     category_label: str | None  # triage items only
 
 
