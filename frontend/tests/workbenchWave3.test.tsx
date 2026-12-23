@@ -88,7 +88,7 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
 
-    const p = wrap(<PortfolioListPane hash="#/portfolios" search="" onPick={() => {}} />);
+    const p = wrap(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
     expect(p.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 

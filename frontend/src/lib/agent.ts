@@ -269,6 +269,11 @@ export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "R
 /** The composer on a Present thread: the instruction goes to the storyline while it waits for review, then to the deck. */
 export const PRESENT_TURN_COPY = { label: "Instruction", submit: "Send", sending: "Sending…",
   help: "Enter sends, Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
+/** The composer while a draft plan's steps are changed: the person says what should be different. */
+export const PLAN_CHANGE_COPY = { label: "Change to the plan", submit: "Change plan", sending: "Changing…",
+  help: "ARP updates the steps. Nothing runs yet.", placeholder: "Describe the change, for example: also include BASF" };
+/** The composer while the stored steps are edited by hand: it waits, so that saving them undoes no change made in words. */
+export const PLAN_EDIT_COPY = { ...PLAN_CHANGE_COPY, help: "Save or cancel the steps above first.", placeholder: "The stored steps are open above" };
 /** The example in a Refine thread's empty text box, by document kind. */
 export const REFINE_PLACEHOLDER: Record<RefineKind, string> = { rfp: "Make every ESG answer shorter", deck: "Make slide 3 a bar chart" };
 
