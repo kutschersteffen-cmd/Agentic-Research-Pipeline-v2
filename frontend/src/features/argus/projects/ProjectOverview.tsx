@@ -5,6 +5,7 @@ import { when } from "../../../lib/runs";
 import { runPercent } from "../../../lib/runTrace";
 import { runListQuery } from "../../../lib/sharedQueries";
 import type { Project, ProjectSummary, RunManifest } from "../../../types";
+import type { ProjectParts } from "./projectParts";
 import { StartRun } from "./StartRun";
 import { useCanEdit } from "./useCanEdit";
 
@@ -77,13 +78,14 @@ function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }
 }
 
 /** `#/argus/projects/<id>`: before the first value the steps to it, afterwards what the project holds and what needs a person. */
-export function ProjectOverview({ project, summary }: { project: Project; summary: ProjectSummary | undefined }) {
+export function ProjectOverview({ project, summary, parts: { Notice, Overview } }: { project: Project; summary: ProjectSummary | undefined; parts: ProjectParts }) {
   const { runs, loaded, tested } = useProjectRuns(project.project_id);
   if (!summary || !loaded) return <p className="muted" role="status">Loading…</p>;
   const open = summary.open_review;
   if (summary.covered === 0 && open === 0) {
-    return <div className="aprj-body"><GetStarted project={project} tested={tested} ran={runs.some((r) => FINISHED.includes(r.status))} /></div>;
+    return <div className="aprj-body">{Notice && <Notice project={project} />}<GetStarted project={project} tested={tested} ran={runs.some((r) => FINISHED.includes(r.status))} /></div>;
   }
+  if (Overview) return <Overview project={project} summary={summary} />;
   return (
     <div className="aprj-body">
       <div className="page-sub"><p className="page-what">{project.universe.length} {project.universe.length === 1 ? "company" : "companies"}</p><div className="scr-actions"><StartRun project={project} /></div></div>

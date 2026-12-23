@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { Handover } from "../features/argus/projects/Handover";
 import { ProjectOverview } from "../features/argus/projects/ProjectOverview";
+import { partsOf } from "../features/argus/projects/projectParts";
 import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
 import { ProjectSetup } from "../features/argus/projects/ProjectSetup";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
@@ -37,13 +38,17 @@ function ProjectHead({ project, tab, open, phone }: { project: Project; tab: str
 
 function ProjectPage({ project, tab, page, search }: { project: Project; tab: string; page: string | undefined; search: string }) {
   const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === project.project_id);
+  const parts = partsOf(project.project_id);
+  const Results = parts.Results;
   switch (tab) {
-    case "": return <ProjectOverview project={project} summary={summary} />;
-    case "setup": return <ProjectSetup project={project} page={page} />;
+    case "": return <ProjectOverview project={project} summary={summary} parts={parts} />;
+    case "setup": return <ProjectSetup project={project} page={page} own={parts.setup} />;
     case "workbench": return <ArgusProjectWorkbench project={project} search={search} />;
     case "runs": return <ProjectRuns project={project} search={search} />;
     case "review": return <ArgusReview runId={null} itemKey={null} project={project} />;
-    case "results": return page === "handover" ? <Handover project={project} /> : <ArgusProjectResults project={project} search={search} />;
+    case "results":
+      if (page === "handover") return <Handover project={project} />;
+      return Results ? <Results project={project} page={page} search={search} /> : <ArgusProjectResults project={project} search={search} />;
     case "calibration": return <ArgusProjectCalibration project={project} />;
     default: return <p className="scr-empty">There is no such page. <a href={projectHref(project.project_id)}>Back to the overview</a>.</p>;
   }

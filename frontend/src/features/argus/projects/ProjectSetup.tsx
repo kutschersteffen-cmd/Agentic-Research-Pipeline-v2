@@ -8,7 +8,8 @@ import { AddCompanies } from "./AddCompanies";
 import { SchemaCompare } from "./SchemaCompare";
 import { SchemaSection } from "./SchemaSection";
 import { SearchList } from "./SearchList";
-import { MAIN, useSetupDraft, type SetupDraft, type SetupSection } from "./setupDraft";
+import type { ProjectParts } from "./projectParts";
+import { MAIN, sourceKey, useSetupDraft, type SetupDraft, type SetupSection } from "./setupDraft";
 import { useCanEdit } from "./useCanEdit";
 
 function Section({ id, title, what, error, children }: { id: string; title: string; what: string; error?: string; children: ReactNode }) {
@@ -23,8 +24,6 @@ function Section({ id, title, what, error, children }: { id: string; title: stri
   );
 }
 
-const sourceKey = (s: ProjectSource) => `${s.kind}/${s.id ?? ""}`;
-
 function CompaniesPart({ draft, disabled }: { draft: SetupDraft; disabled: boolean }) {
   const { project, now, edit } = draft;
   // A viewer may not ask for the preview; the server counts the lists for everyone else.
@@ -32,7 +31,7 @@ function CompaniesPart({ draft, disabled }: { draft: SetupDraft; disabled: boole
   const count = (s: ProjectSource, i: number) => (s.kind === "list" ? preview.data?.sources[i]?.companies : s.company_ids.length);
   return (
     <>
-      {now.sources.length === 0 && <p className="aprj-need">Choose companies first.</p>}
+      {now.sources.length === 0 && draft.own.bonds.length === 0 && <p className="aprj-need">Choose companies first.</p>}
       {now.sources.length > 0 && (
         <SearchList label="Sources of companies" items={now.sources.map((s, i) => ({ s, i }))} text={({ s }) => s.label}>
           {(shown) => (
@@ -118,7 +117,7 @@ function SaveBar({ draft }: { draft: SetupDraft }) {
   );
 }
 
-function SetupSections({ draft, disabled }: { draft: SetupDraft; disabled: boolean }) {
+function SetupSections({ draft, disabled, own }: { draft: SetupDraft; disabled: boolean; own: ProjectParts["setup"] }) {
   const { project, now, edit, errors, schemas } = draft;
   const error = (s: SetupSection) => errors[s];
   return (
@@ -128,6 +127,7 @@ function SetupSections({ draft, disabled }: { draft: SetupDraft; disabled: boole
       <Section id="companies" title="Companies" what="Whose reports to read" error={error("companies")}><CompaniesPart draft={draft} disabled={disabled} /></Section>
       <Section id="documents" title="Documents" what="What to read, and when" error={error("documents")}><DocumentsPart draft={draft} disabled={disabled} /></Section>
       <Section id="schema" title="Schema" what="Which fields to extract"><SchemaSection draft={draft} disabled={disabled} /></Section>
+      {own && <Section id="own" title={own.title} what={own.what} error={error("own")}><own.Part draft={draft} disabled={disabled} /></Section>}
       <Section id="checks" title="Checks" what="Applied to each value" error={error("checks")}><ChecksPart draft={draft} disabled={disabled} /></Section>
       <Section id="review" title="Review" what="What a person must see" error={error("review")}>
         {schemas[MAIN] ? (
@@ -143,10 +143,10 @@ function SetupSections({ draft, disabled }: { draft: SetupDraft; disabled: boole
 }
 
 /** `#/argus/projects/<id>/setup[/companies|schema]`: everything a run of the project depends on, on one page. */
-export function ProjectSetup({ project, page }: { project: Project; page: string | undefined }) {
+export function ProjectSetup({ project, page, own }: { project: Project; page: string | undefined; own: ProjectParts["setup"] }) {
   const disabled = !useCanEdit();
   const draft = useSetupDraft(project);
   if (page === "companies" && !disabled) return <AddCompanies draft={draft} />;
   if (page === "schema") return <SchemaCompare draft={draft} disabled={disabled} />;
-  return <SetupSections draft={draft} disabled={disabled} />;
+  return <SetupSections draft={draft} disabled={disabled} own={own} />;
 }

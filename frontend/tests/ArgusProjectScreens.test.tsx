@@ -1,11 +1,12 @@
 // The shared pages of an Argus project (spec argus-project-screens, slice 2): Get started, Setup, Add companies, the start dialog, Runs, Review, hand-over.
-import { cellText } from "../src/lib/argusLedger";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PanelHost } from "./PanelHost";
 import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
+import { cellText } from "../src/lib/argusLedger";
+import { mergedSources } from "../src/features/argus/projects/setupDraft";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, Project } from "../src/types";
@@ -214,5 +215,16 @@ describe("who sees what", () => {
 describe("cellText", () => {
   it("separates thousands of an amount that looks like a year, and leaves a year alone", () => {
     expect([cellText(2031, "tCO2e"), cellText(2031), cellText(2031, "year")]).toEqual(["2,031", "2031", "2031"]);
+  });
+});
+
+describe("mergedSources", () => {
+  const source = (id: string, company_ids: string[] = []) => ({ kind: "theme" as const, id, label: id, company_ids, ratings: [] });
+
+  it("keeps a theme that arrived after the page was opened, and applies what the person removed, changed and added", () => {
+    const opened = [source("a"), source("b", ["c1"])];
+    const stored = [...opened, source("sent-meanwhile")];
+    const edited = [source("b", ["c1", "c2"]), source("new")];
+    expect(mergedSources(stored, opened, edited)).toEqual([source("b", ["c1", "c2"]), source("sent-meanwhile"), source("new")]);
   });
 });
