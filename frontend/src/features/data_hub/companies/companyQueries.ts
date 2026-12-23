@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/frameworkAssess";
-import { portfoliosQuery } from "../../../pages/portfolios/portfolioQueries";
+import { portfoliosQuery } from "../portfolios/queries";
 import type { CompanyDocumentRow, S } from "../../../types";
 import { companyGaps, companyLedger, companyRiskFactors, issuerDialogue, issuerMeetings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";

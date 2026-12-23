@@ -143,6 +143,8 @@ def test_pillar():
         ("Approve Remuneration of Directors for the Year Ended 31 December 2024", "Approve Remuneration of Directors"),
         ("Approve Upper Limit of Donations for 2025", "Approve Upper Limit of Donations"),
         ("Approve 2025 Share Scheme", "Approve 2025 Share Scheme"),  # the year names the plan
+        ("Approve 2025 and 2026 Remuneration of Directors", "Approve Remuneration of Directors"),
+        ("Approve 2025 Profit Distribution", "Approve Profit Distribution"),
         ("Approve Remuneration of Fiscal Council Members", "Approve Remuneration of Fiscal Council Members"),
         (None, ""),
     ],

@@ -5353,6 +5353,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plans/{plan_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise
+         * @description The planner changes the steps of a draft as the person says in words; it stays a draft to approve.
+         */
+        post: operations["revise_api_plans__plan_id__revise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans/{plan_id}/run": {
         parameters: {
             query?: never;
@@ -10077,6 +10097,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/votes/cube": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Cube
+         * @description All votes folded to meetings and kinds of items; the browser asks again with `If-None-Match` and gets 304 when nothing changed.
+         */
+        get: operations["get_cube_api_stewardship_voting_votes_cube_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/votes/dashboards": {
         parameters: {
             query?: never;
@@ -10197,6 +10237,26 @@ export interface paths {
          * @description Every guideline a vote can refer to, in our own words.
          */
         get: operations["get_guidelines_api_stewardship_voting_votes_guidelines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/votes/repeats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Repeats
+         * @description Items of our own votes that we voted against at two or more meetings of a company.
+         */
+        get: operations["get_repeats_api_stewardship_voting_votes_repeats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16937,10 +16997,73 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Cube */
+        Cube: {
+            /** Companies */
+            companies: components["schemas"]["CubeCompany"][];
+            /** Funds */
+            funds: components["schemas"]["FundName"][];
+            /** Kinds */
+            kinds: components["schemas"]["CubeKind"][];
+            /** Meetings */
+            meetings: [
+                string,
+                string | null,
+                number,
+                string,
+                string,
+                string | null,
+                number[],
+                number[]
+            ][];
+            /** Stamp */
+            stamp: string;
+        };
+        /** CubeCompany */
+        CubeCompany: {
+            /** Isin */
+            isin: string | null;
+            /** Name */
+            name: string;
+            /** Names */
+            names: string[];
+            /** Sector */
+            sector: string;
+        };
+        /** CubeKind */
+        CubeKind: {
+            /** Against */
+            against: boolean;
+            /** Area */
+            area: string | null;
+            /** Category */
+            category: string[];
+            /** Guidelines */
+            guidelines: string[];
+            /**
+             * Pillar
+             * @enum {string}
+             */
+            pillar: "E" | "S" | "G";
+            /** Proponent */
+            proponent: string;
+            /** Reason */
+            reason: boolean;
+            /** Topic */
+            topic: string | null;
+            /** Vote */
+            vote: string | null;
+        };
         /** Dashboard */
         Dashboard: {
             /** Id */
             id: string;
+            /**
+             * Page
+             * @default overview
+             * @enum {string}
+             */
+            page: "overview" | "proposals" | "company" | "benchmark";
             /** Title */
             title: string;
             /** Widgets */
@@ -16948,6 +17071,12 @@ export interface components {
         };
         /** DashboardIn */
         DashboardIn: {
+            /**
+             * Page
+             * @default overview
+             * @enum {string}
+             */
+            page: "overview" | "proposals" | "company" | "benchmark";
             /** Title */
             title: string;
             /** Widgets */
@@ -16957,6 +17086,11 @@ export interface components {
         DashboardItem: {
             /** Id */
             id: string;
+            /**
+             * Page
+             * @enum {string}
+             */
+            page: "overview" | "proposals" | "company" | "benchmark";
             /** Title */
             title: string;
             /** Widgets */
@@ -20845,6 +20979,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** FundName */
+        FundName: {
+            /** Fund Id */
+            fund_id: string;
+            /** Legal Entity */
+            legal_entity: string | null;
+            /** Name */
+            name: string;
+        };
         /**
          * FunnelRecord
          * @description Why the theme funnel passed or screened out one company x activity pair (arp/research/funnel.py).
@@ -23842,6 +23985,8 @@ export interface components {
             coverage: number | null;
             /** Esg */
             esg: number | null;
+            /** Esg Coverage */
+            esg_coverage: number | null;
             /** Financed Emissions Tco2E */
             financed_emissions_tco2e: number | null;
             /** Financed Per Eur M */
@@ -23862,6 +24007,8 @@ export interface components {
             style: string | null;
             /** Waci */
             waci: number | null;
+            /** Waci Coverage */
+            waci_coverage: number | null;
         };
         /**
          * PortfolioThemeInputs
@@ -24936,6 +25083,11 @@ export interface components {
         };
         /** QueryFactsResponse */
         QueryFactsResponse: {
+            /**
+             * Companies Without Value
+             * @default []
+             */
+            companies_without_value: string[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /** Rows */
             rows: components["schemas"]["FactRow"][];
@@ -26234,6 +26386,36 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Repeat */
+        Repeat: {
+            /** Area */
+            area: string;
+            /** Category */
+            category: string[];
+            /** Company */
+            company: string;
+            /** Isin */
+            isin: string | null;
+            /** Item */
+            item: string;
+            /** Meetings */
+            meetings: components["schemas"]["RepeatMeeting"][];
+            /**
+             * Pillar
+             * @enum {string}
+             */
+            pillar: "E" | "S" | "G";
+        };
+        /** RepeatMeeting */
+        RepeatMeeting: {
+            /** Against */
+            against: boolean;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
         /** RepeatRow */
         RepeatRow: {
             /** Added */
@@ -26253,6 +26435,15 @@ export interface components {
             run_id: string;
             /** Waiting */
             waiting: number;
+        };
+        /** Repeats */
+        Repeats: {
+            /** Again */
+            again: number;
+            /** Back */
+            back: number;
+            /** Items */
+            items: components["schemas"]["Repeat"][];
         };
         /**
          * ReportImage
@@ -26760,6 +26951,11 @@ export interface components {
              * @default 0
              */
             sample_pct: number;
+        };
+        /** ReviseRequest */
+        ReviseRequest: {
+            /** Instruction */
+            instruction: string;
         };
         /** RfpAnswerIn */
         RfpAnswerIn: {
@@ -32021,38 +32217,69 @@ export interface components {
             /**
              * @default {
              *       "against_only": false,
+             *       "area": [],
              *       "category": [],
              *       "company": [],
              *       "country": [],
              *       "fund": [],
+             *       "guideline": [],
              *       "legal_entity": [],
+             *       "meeting_type": [],
+             *       "month": [],
+             *       "pillar": [],
              *       "proponent": [],
              *       "region": [],
              *       "sector": [],
              *       "source": [],
+             *       "topic": [],
+             *       "vote": [],
              *       "year": []
              *     }
              */
             filters: components["schemas"]["WidgetFilters"];
+            /** Group By */
+            group_by?: ("year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent" | "month" | "vote" | "meeting_type" | "fund" | "legal_entity" | "pillar" | "topic" | "area" | "guideline") | null;
             /**
-             * Group By
+             * Hide
+             * @default []
+             */
+            hide: string[];
+            /**
+             * Kind
+             * @default chart
              * @enum {string}
              */
-            group_by: "year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent";
+            kind: "chart" | "key_figures" | "proposals" | "against_by_year" | "by_category" | "by_year" | "by_pillar" | "timeline" | "peers" | "master_data" | "funds" | "agenda" | "how_to_read" | "gap" | "over_the_years" | "new_topics" | "vote_lines" | "repeats" | "breaches";
             /**
              * Measure
              * @default items
              * @enum {string}
              */
-            measure: "items" | "voted" | "against_management" | "against_pct" | "meetings";
+            measure: "items" | "voted" | "against_management" | "against_pct" | "meetings" | "fund_votes" | "for_pct" | "share_pct" | "with_reason";
+            /**
+             * More
+             * @default []
+             */
+            more: ("items" | "voted" | "against_management" | "against_pct" | "meetings" | "fund_votes" | "for_pct" | "share_pct" | "with_reason")[];
+            /**
+             * Size
+             * @default 3
+             * @enum {integer}
+             */
+            size: 2 | 3 | 4 | 6;
+            /**
+             * Table
+             * @default false
+             */
+            table: boolean;
             /** Then By */
-            then_by?: ("year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent") | null;
+            then_by?: ("year" | "category" | "country" | "region" | "sector" | "company" | "source" | "proponent" | "month" | "vote" | "meeting_type" | "fund" | "legal_entity" | "pillar" | "topic" | "area" | "guideline") | null;
             /** Title */
             title: string;
         };
         /**
          * WidgetFilters
-         * @description The filter parameters of `GET /votes/stats`.
+         * @description The filter parameters of `GET /votes/stats`; without a source the layout counts our own votes, `all` is every source.
          */
         WidgetFilters: {
             /**
@@ -32060,6 +32287,11 @@ export interface components {
              * @default false
              */
             against_only: boolean;
+            /**
+             * Area
+             * @default []
+             */
+            area: string[];
             /**
              * Category
              * @default []
@@ -32081,10 +32313,30 @@ export interface components {
              */
             fund: string[];
             /**
+             * Guideline
+             * @default []
+             */
+            guideline: string[];
+            /**
              * Legal Entity
              * @default []
              */
             legal_entity: string[];
+            /**
+             * Meeting Type
+             * @default []
+             */
+            meeting_type: string[];
+            /**
+             * Month
+             * @default []
+             */
+            month: number[];
+            /**
+             * Pillar
+             * @default []
+             */
+            pillar: string[];
             /**
              * Proponent
              * @default []
@@ -32107,6 +32359,16 @@ export interface components {
              * @default []
              */
             source: string[];
+            /**
+             * Topic
+             * @default []
+             */
+            topic: string[];
+            /**
+             * Vote
+             * @default []
+             */
+            vote: string[];
             /**
              * Year
              * @default []
@@ -42660,6 +42922,43 @@ export interface operations {
             };
         };
     };
+    revise_api_plans__plan_id__revise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     start_plan_api_plans__plan_id__run_post: {
         parameters: {
             query?: never;
@@ -51459,6 +51758,26 @@ export interface operations {
             };
         };
     };
+    get_cube_api_stewardship_voting_votes_cube_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cube"];
+                };
+            };
+        };
+    };
     list_dashboards_api_stewardship_voting_votes_dashboards_get: {
         parameters: {
             query?: never;
@@ -51744,6 +52063,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Guideline"][];
+                };
+            };
+        };
+    };
+    get_repeats_api_stewardship_voting_votes_repeats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Repeats"];
                 };
             };
         };

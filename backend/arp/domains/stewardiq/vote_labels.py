@@ -90,6 +90,7 @@ def issue(text: str | None) -> str:
     """The item without brackets, years and roles, so that the same item is found at the next meeting."""
     text = re.sub(r" \([^)]*\)", "", text or "")
     text = re.sub(r" for (the )?(Fiscal Year|Fiscal(?= \d)|FY|Year(?= \d| End)).*| for \d{4}$", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^Approve \d{4}( and \d{4})? (?=Remuneration|Profit Distribution|Related Party)", "Approve ", text, flags=re.IGNORECASE)
     text = re.sub(r"^Approve Discharge of ((Management|Supervisory) Board Member )?", "Discharge: ", text, flags=re.IGNORECASE)
     text = re.sub(r"^(Re-?e|E)lect (Director )?", "Election: ", text, flags=re.IGNORECASE)
     if re.match(r"Election|Ratify|Appoint|Reappoint", text):

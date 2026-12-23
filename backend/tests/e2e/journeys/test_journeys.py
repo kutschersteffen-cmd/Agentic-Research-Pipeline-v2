@@ -132,12 +132,12 @@ def test_portfolios(walk):
     @w.step("open Portfolios")
     def _():
         w.go("#/portfolios")
-        return (re.search(r"All portfolios · \d+", w.text()) or [""])[0]
+        return (re.search(r"\d+ portfolios", w.text()) or [""])[0]
 
     @w.step("click the first portfolio row")
     def _():
         if w.phone:
-            page.get_by_text(re.compile(r"All portfolios · \d+")).first.click()
+            page.get_by_role("complementary", name="Portfolios").get_by_role("link", name="Portfolios", exact=True).click()
             page.wait_for_timeout(1500)
         row = page.locator("main#main table tbody tr").first
         name = row.inner_text().split("\n")[0]

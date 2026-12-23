@@ -10,7 +10,6 @@ test("Portfolio analytics opens on Analytics when the route names no sub-tab", (
 test("a named, legacy or unknown sub-tab opens as before", () => {
   assert.equal(openingSubTab("profiles"), "profiles");
   assert.equal(openingSubTab("ask"), "ask");
-  assert.equal(openingSubTab("holdings"), "holdings");
   assert.equal(openingSubTab("dashboards"), "monitoring");
   assert.equal(openingSubTab("pivot"), "monitoring");
   assert.equal(openingSubTab("analytics"), "analytics");
