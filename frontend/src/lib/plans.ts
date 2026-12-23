@@ -52,13 +52,6 @@ export function stepRows(plan: Plan): { step: DryRunStep; status: CallStatus; ca
   return rows.sort((a, b) => a.step.seq - b.step.seq);
 }
 
-/** The plan's steps as dots for the Thread tab: done once the step's call is done, now for the first step that is not, wait after it. */
-export function planDots(plan: Plan): { label: string; state: "done" | "now" | "wait" }[] {
-  const rows = stepRows(plan);
-  const now = rows.findIndex((r) => r.status !== "done");
-  return rows.map((r, i) => ({ label: `Step ${r.step.seq} · ${r.step.kind}`, state: r.status === "done" ? "done" : i === now ? "now" : "wait" }));
-}
-
 /** Where a finished step's result is shown: its run in Run History, or the screen that owns a run-less result. */
 export function resultHref(call: PlanCall): string | null {
   if (call.run_id) return `#/history/${encodeURIComponent(call.run_id)}`;
