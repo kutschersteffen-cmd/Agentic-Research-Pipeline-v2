@@ -36,6 +36,12 @@ def theme_name(theme: str | None, fir_theme: str | None) -> str:
     return words[:1].upper() + words[1:] if words else "No theme"
 
 
+def desk_theme(e: dict) -> str:
+    """The engagement theme of the desk; one that is none of the eight keeps its own name."""
+    theme_id = theme_of(e["theme_id"], e["theme"], e["fir_theme"])
+    return THEMES[theme_id].name if e["theme_id"] or theme_id != INDIVIDUAL else theme_name(e["theme"], e["fir_theme"])
+
+
 def _day(iso: str | None) -> str | None:
     """The UTC day of a stored time stamp. Target dates are free text, so what is no date stays as it is."""
     if not iso:
@@ -79,7 +85,7 @@ def _engagement(e: dict, objectives: list[dict], commitments: list[dict], transi
     next_step = e["next_step"]
     return {
         "engagement_id": e["engagement_id"], "company_id": e["company_id"],
-        "theme": theme_name(e["theme"], e["fir_theme"]),
+        "theme": theme_name(e["theme"], e["fir_theme"]), "desk_theme": desk_theme(e),
         "open": is_open, "simulated": e["source"] in EXAMPLE_SOURCES,
         "lead": e["lead_engager"], "reason": e["source_detail"], "started_at": _day(e["started_at"]),
         "step": STEP_OF_STAGE.get(e["milestone_stage"], STEPS[0]),

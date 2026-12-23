@@ -40,7 +40,7 @@ function Latest({ companyId, contact: c, page }: { companyId: string; contact: C
   const next = engagement?.next_step;
   const summary = summaryOf(c);
   const rows: [string, ReactNode][] = [
-    ["Theme", c.theme],
+    ["Theme", engagement?.desk_theme ?? c.theme],
     ["Objective", objective && <>{objective.description ?? "No text stored"}{objective.target_date && <small>Target date: {dayMonth(objective.target_date)}</small>}</>],
     ["With", c.with_whom],
     ["By", c.our_side ?? c.logged_by],

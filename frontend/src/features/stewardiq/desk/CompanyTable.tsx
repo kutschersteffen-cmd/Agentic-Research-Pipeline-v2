@@ -16,11 +16,19 @@ function Engaged({ company, year }: { company: Listed; year: number }) {
 /** A past year asks why a company was not engaged; that is the one thing a person can still add to it. */
 function WhyNot({ year, company: c, mayChange }: { year: number; company: Listed; mayChange: boolean }) {
   const [reason, setReason] = useState("");
+  const [editing, setEditing] = useState(!c.not_engaged_reason);
   const save = useListChange(year);
-  if (c.not_engaged_reason) return <>{c.not_engaged_reason}</>;
+  if (c.not_engaged_reason && !editing) {
+    return (
+      <span className="dk-reason">
+        {c.not_engaged_reason}
+        {mayChange && <button type="button" className="link-button" aria-label={`Change the reason for ${c.name}`} onClick={() => { setReason(c.not_engaged_reason!); setEditing(true); }}>Change</button>}
+      </span>
+    );
+  }
   return (
-    <form className="dk-reason" onSubmit={(e) => { e.preventDefault(); save.mutate({ kind: "not-engaged", company: c.company_uuid, reason }); }}>
-      <span className="dk-amber">Reason missing</span>
+    <form className="dk-reason" onSubmit={(e) => { e.preventDefault(); save.mutate({ kind: "not-engaged", company: c.company_uuid, reason }, { onSuccess: () => setEditing(false) }); }}>
+      {!c.not_engaged_reason && <span className="dk-amber">Reason missing</span>}
       {mayChange && <input aria-label={`Why ${c.name} was not engaged`} value={reason} onChange={(e) => setReason(e.target.value)} />}
       {mayChange && <button type="submit" className="wg-button" disabled={!reason.trim() || save.isPending}>Save</button>}
       {save.isError && <span className="error-text" role="alert">{detailOf(save.error)}</span>}
@@ -60,12 +68,12 @@ export function CompanyTable({ year, companies, total, openId, mayChange, seesHo
               <tr key={c.company_uuid} aria-selected={c.company_uuid === openId || undefined} onClick={(e) => { if (!(e.target as HTMLElement).closest("form, button")) onOpen(c.company_uuid); }}>
                 <td><button type="button" className="link-button" onClick={() => onOpen(c.company_uuid)}>{c.name}</button></td>
                 {wide && <td className="mono dk-wide">{c.isin ?? "—"}</td>}
-                <td>{themesText(c) || "—"}</td>
+                <td className="dk-of">{themesText(c) || "—"}</td>
                 <td><Engaged company={c} year={year} /></td>
-                {past && <td>{c.state === "engaged" || c.themes.length === 0 ? resultText(c) : <WhyNot year={year} company={c} mayChange={mayChange} />}</td>}
+                {past && <td className="dk-of">{c.state === "engaged" || c.themes.length === 0 ? resultText(c) : <WhyNot year={year} company={c} mayChange={mayChange} />}</td>}
                 {wide && <><td className="r dk-wide">{c.contacts[year - 1] ?? 0}</td><td className="r dk-wide">{c.contacts[year - 2] ?? 0}</td><td className="dk-wide"><StageDots stage={c.stage} /></td></>}
-                {!past && seesHoldings && <td className="r">{millions(c.held_eur ?? 0)}</td>}
-                {wide && <td className="dk-wide">{c.lead ?? "—"}</td>}
+                {!past && seesHoldings && <td className="r dk-held">{millions(c.held_eur ?? 0)}</td>}
+                {wide && <td className="dk-wide dk-who-leads">{c.lead ?? "—"}</td>}
               </tr>
             ))}
           </tbody>

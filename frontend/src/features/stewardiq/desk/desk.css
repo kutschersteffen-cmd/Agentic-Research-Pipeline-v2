@@ -24,13 +24,15 @@
 .co-table.dk-table :is(th, td):last-child { padding-right: 4px; }
 .dk-table tr[aria-selected="true"] td { background: var(--arp-sel); }
 .wb-page.pf-page .dk-table .link-button { color: var(--arp-ink); font: inherit; }
+.wb-page.pf-page .dk-table .dk-reason .link-button { color: var(--arp-teal); }
 .dk-check tbody tr { cursor: default; }
 .co-table.dk-check :is(th, td):last-child { text-align: right; }
 .page.dk-page .dk-check select { width: auto; }
 .dk-engaged, .dk-stage { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .dk-engaged:not([data-state="engaged"]) { color: var(--arp-ink2); }
 .dk-engaged[data-state="engaged"] .st-mark { color: var(--arp-teal); }
-.dk-engaged .st-mark { width: 9px; height: 9px; border-width: 1.5px; }
+.dk-who-leads { white-space: nowrap; }
+.dk-engaged .st-mark { flex: none; width: 9px; height: 9px; border-width: 1.5px; }
 .dk-stage > span { display: inline-flex; gap: 4px; }
 .dk-stage i { box-sizing: border-box; width: 7px; height: 7px; border: 1px solid var(--arp-ink3); border-radius: 50%; }
 .dk-stage i[data-filled] { border-color: var(--arp-teal); background: var(--arp-teal); }
@@ -65,10 +67,22 @@
   .dk-add > .dk-themes legend { position: static; }
   .dk-lead > .wg-switch { margin-left: 0; }
   .dk-table .dk-wide { display: none; }
-  .dk-table .dk-engaged { white-space: normal; }
+  /* Each company is a small block, so that nothing lies outside the window. */
+  .dk-table:not(.dk-check) thead { display: none; }
+  .dk-table:not(.dk-check) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+  .co-table.dk-table:not(.dk-check) td:is(td, :last-child) { height: auto; padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+  .dk-table .dk-of { grid-column: 1 / -1; }
+  .dk-table .dk-held { grid-area: 1 / 2; }
+  .dk-table .dk-held::before { content: "€"; }
+  .dk-table .dk-held::after { content: "m"; }
   .dk-check thead { display: none; }
   .dk-check tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
   .co-table.dk-check td:is(td, :last-child) { height: auto; padding: 2px 0; border: 0; text-align: left; }
+}
+
+/* Where the panel covers the page, the notice with Undo lies over both. */
+@media (max-width: 759px) {
+  .dk-notice { position: fixed; right: 12px; bottom: 68px; left: 12px; z-index: 70; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); background: var(--arp-rail); }
 }
 
 /* The right panel */

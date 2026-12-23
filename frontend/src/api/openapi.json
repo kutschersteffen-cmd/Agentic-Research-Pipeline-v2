@@ -51171,6 +51171,10 @@
       "title": "Company Id",
       "type": "string"
      },
+     "desk_theme": {
+      "title": "Desk Theme",
+      "type": "string"
+     },
      "engagement_id": {
       "title": "Engagement Id",
       "type": "string"
@@ -51260,6 +51264,7 @@
      "engagement_id",
      "company_id",
      "theme",
+     "desk_theme",
      "open",
      "simulated",
      "lead",

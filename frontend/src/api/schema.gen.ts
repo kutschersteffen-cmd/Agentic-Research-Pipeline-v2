@@ -30970,6 +30970,8 @@ export interface components {
         StewardshipEngagement: {
             /** Company Id */
             company_id: string;
+            /** Desk Theme */
+            desk_theme: string;
             /** Engagement Id */
             engagement_id: string;
             /** Lead */

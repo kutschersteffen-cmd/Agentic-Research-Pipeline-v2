@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import io
 from datetime import UTC, datetime
+from uuid import UUID
 
 import pytest
 from openpyxl import load_workbook
 
+from arp.db.companies import merge
+from arp.db.session import transaction
 from arp.domains.stewardiq.desk.list_file import FileRow, compare, read_file
 from arp.domains.stewardiq.desk.lists import Change, DeskError, EngagementList, Entry, add
 from arp.domains.stewardiq.desk.record import (
@@ -316,3 +319,25 @@ def test_a_file_without_the_needed_columns_is_refused(data):
         read_file(data, "f.csv")
     with pytest.raises(DeskError, match="could not be read"):
         read_file(b"no zip", "f.xlsx")
+
+
+def test_a_csv_in_the_code_page_of_windows_keeps_its_umlauts():
+    lines = "ISIN;Theme;Lead\nDE1;AI;J. Müller"
+    assert [r.lead for encoding in ("cp1252", "utf-8", "utf-8-sig") for r in read_file(lines.encode(encoding), "f.csv")] == ["J. Müller"] * 3
+
+
+@needs_pg
+def test_merging_two_listed_companies_leaves_one_entry(db, desk, x, y):  # noqa: F811
+    z = _company(db, "Company Z", isin="DE000TEST0003")
+    _add(desk, x, ["ai"], lead="X. Lead")
+    _add(desk, y, ["transition", "ai"], version=1)
+    _add(desk, y, ["nature"], year=Y0 + 1)
+    with transaction(db) as session:
+        merge(session, UUID(x), UUID(y))
+    page = desk("GET", f"/{Y0}").json()
+    assert [(c["company_uuid"], c["themes"], c["lead"]) for c in page["companies"]] == [(x, ["ai", "transition"], "X. Lead")]
+    assert {h["company_uuid"] for h in page["history"]} == {x}
+    assert [(c["company_uuid"], c["isin"]) for c in desk("GET", f"/{Y0 + 1}").json()["companies"]] == [(x, ISIN_X)]
+    with transaction(db) as session:
+        merge(session, UUID(z), UUID(x))
+    assert [c["company_uuid"] for c in desk("GET", f"/{Y0}").json()["companies"]] == [z]

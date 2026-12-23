@@ -87,7 +87,10 @@ def _lines(data: bytes, file_name: str) -> Iterable[tuple]:
             return list(load_workbook(io.BytesIO(data), read_only=True, data_only=True).worksheets[0].iter_rows(values_only=True))
         except Exception as exc:  # openpyxl raises a different error for each kind of bad file
             raise DeskError(422, "The file could not be read.") from exc
-    text = data.decode("utf-8-sig", errors="replace")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:  # Excel on Windows saves csv in its own code page
+        text = data.decode("cp1252", errors="replace")
     header = text.partition("\n")[0]
     return list(csv.reader(io.StringIO(text, newline=""), delimiter=";" if header.count(";") > header.count(",") else ","))
 

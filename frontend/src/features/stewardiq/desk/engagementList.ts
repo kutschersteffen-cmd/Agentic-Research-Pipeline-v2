@@ -51,7 +51,7 @@ export function engagedText(c: Listed, year: number): string {
 const RESULTS: Record<NonNullable<Listed["result"]>, string> = {
   reached: "Goal reached", partly: "Partly reached", not_reached: "Not reached", still_open: "Goal, still open", information: "Information talk", no_goal: "No goal",
 };
-export const resultText = (c: Listed): string => (c.result ? RESULTS[c.result] : "");
+export const resultText = (c: Listed): string => (c.result ? RESULTS[c.result] : "—");
 
 /** Millions of euros: whole ones, and one decimal below ten. */
 export const millions = (eur: number): string => {

@@ -22,7 +22,7 @@ const contact = (id: string, over: Record<string, unknown>) => ({
 const RECORD = {
   programmes: [], contacts: [contact("new", { kind: "letter", date: "2025-06-02" }), contact("old", {})],
   engagements: [{
-    company_id: "c-a", engagement_id: "e1", theme: "Transition", lead: null, open: true, reason: null, started_at: "2025-01-01", step: "Contacted", steps: [], promises: [], simulated: false,
+    company_id: "c-a", engagement_id: "e1", theme: "Climate mitigation", desk_theme: "Transition", lead: null, open: true, reason: null, started_at: "2025-01-01", step: "Contacted", steps: [], promises: [], simulated: false,
     next_step: { text: "Send the questions", due: "2026-01-14" }, objectives: [{ objective_id: "o1", description: "Publish a plan", measured_by: null, target_date: "2027-12-31" }],
   }],
 };
@@ -90,6 +90,7 @@ describe("the engagement list", () => {
     for (const text of ["Publish a plan", "Send the questions", "Title old", "1 against", "Not independent", "38 kt"]) expect(panel.getByText(text)).toBeTruthy();
     expect(panel.getByRole("link", { name: "Stewardship page" }).getAttribute("href")).toBe("#/companies/c-a/stewardship");
     expect(panel.queryByRole("button", { name: "Open engagement" })).toBeNull();
+    expect(panel.queryByText("Climate mitigation")).toBeNull();
   });
 
   it("changes themes only with a reason, and takes it back", async () => {
@@ -134,6 +135,16 @@ describe("the engagement list", () => {
     open(`?year=${YEAR - 1}`);
     expect(await screen.findByText("Reason missing")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add company" })).toBeNull();
+    type("Why Alpha Steel was not engaged", "No capacity");
+    press("Save");
+    await vi.waitFor(() => expect(sent).toEqual([["PUT", `/${YEAR - 1}/companies/c-a/not-engaged`, { reason: "No capacity", version: 3 }]]));
+  });
+
+  it("lets a person correct the reason of a past year", async () => {
+    list = { ...list, companies: [company({ not_engaged_reason: "No capcity" })] };
+    open(`?year=${YEAR - 1}`);
+    expect(await screen.findByText("No capcity")).toBeTruthy();
+    press("Change the reason for Alpha Steel");
     type("Why Alpha Steel was not engaged", "No capacity");
     press("Save");
     await vi.waitFor(() => expect(sent).toEqual([["PUT", `/${YEAR - 1}/companies/c-a/not-engaged`, { reason: "No capacity", version: 3 }]]));
