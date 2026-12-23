@@ -1,8 +1,0 @@
-/* The StewardIQ cockpit (spec research-workbench, slice 7): sections are a title, content and hairlines; no frames. */
-.sc-page section { margin-top: 28px; min-width: 0; }
-.sc-page h2 { margin: 0 0 10px; font: 600 20px/1.2 var(--font-display); color: var(--arp-ink); }
-.sc-page .data-table { width: 100%; border-collapse: collapse; }
-.sc-page .data-table th { padding: 4px 8px 4px 0; text-align: left; font-weight: 400; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); background: none; }
-.sc-page .data-table td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--arp-line); background: none; }
-.sc-segment { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
-.sc-page .key-figures { border-top: 0; }

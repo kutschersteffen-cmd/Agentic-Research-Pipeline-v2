@@ -221,13 +221,13 @@ BUGS: list[dict] = [
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L3-1", "file": LISTS, "find": "            if lst.version != version:", "replace": "            if False:", "test": LIST_TEST},
     {"id": "C0-1", "file": CAMPAIGN_ACTIONS, "find": "letter.fixed = letters.facts(company)", "replace": "_ = letters.facts(company)", "test": CAMPAIGN_TEST},
-    {"id": "C1-3", "file": CAMPAIGN_ACTIONS, "find": 'need_state(campaign, "draft", "in_review", "approved")', "replace": "pass", "test": CAMPAIGN_TEST},
+    {"id": "C1-4", "file": CAMPAIGN_ACTIONS, "find": 'need_state(campaign, "draft", "in_review", "approved")', "replace": "pass", "test": CAMPAIGN_TEST},
     {"id": "C2-4", "file": CAMPAIGN_SENDING, "find": 'need_state(campaign, "approved")', "replace": "pass", "test": CAMPAIGN_TEST},
-    {"id": "C3-1", "file": CAMPAIGN_ACTIONS, "find": "campaign.authors.append(self.actor.user_id)", "replace": "pass", "test": CAMPAIGN_TEST},
+    {"id": "C3-2", "file": CAMPAIGN_ACTIONS, "find": "campaign.authors.append(self.actor.user_id)", "replace": "pass", "test": CAMPAIGN_TEST},
     {"id": "C4-1", "file": CAMPAIGNS, "find": "check if check and check.of == self.words_for_legal(company) else None", "replace": "check", "test": CAMPAIGN_TEST},
-    {"id": "D1-1", "file": DRAFTING, "find": 'if text is not None or "subject" in given:', "replace": "if text is not None:", "test": LETTER_TEST},
+    {"id": "D1-3", "file": DRAFTING, "find": 'if text is not None or "subject" in given:', "replace": "if text is not None:", "test": LETTER_TEST},
     {"id": "D1-2", "file": DRAFTING, "find": 'if needs_legal and not draft.get("legal_check"):', "replace": "if False:", "test": LETTER_TEST},
-    {"id": "D2-1", "file": DRAFTING, "find": 'raise ValueError("A sent draft cannot change")', "replace": "pass", "test": LETTER_TEST},
+    {"id": "D2-2", "file": DRAFTING, "find": 'raise ValueError("A sent draft cannot change")', "replace": "pass", "test": LETTER_TEST},
 ]
 # fmt: on
 

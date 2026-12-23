@@ -358,6 +358,13 @@ class PostgresEngagementStore:
                 company_id, "correspondence_added", {"issue_id": issue_id, "entry_id": entry.entry_id, "type": entry.type.value}
             )
 
+    def set_contact(self, company_id: str, contact_id: str, contact: dict) -> None:
+        """Replaces what `add_correspondence` kept as `contact`."""
+        with self.lock(company_id):
+            row = self._tx.get(StwActivityModel, contact_id)
+            row.extension_metadata = {**(row.extension_metadata or {}), "contact": contact}
+            self._log(company_id, "contact_changed", {"issue_id": row.engagement_id, "entry_id": contact_id})
+
     def set_next_step(self, company_id: str, issue_id: str, step: str, due: date | None) -> EngagementRecord:
         """What we do next on this engagement; it replaces the step set before."""
         with self.lock(company_id):

@@ -87,7 +87,7 @@ class ReadIn(VersionIn):
     parts: Annotated[list[str], Field(min_length=1)]
 
 
-class SendBackIn(BaseModel):
+class CampaignSendBack(BaseModel):
     reason: Text
 
 
@@ -206,7 +206,7 @@ class CampaignDesk:
 
         self.campaigns.change(campaign_id, version, apply)
 
-    def send_back(self, campaign_id: str, body: SendBackIn) -> None:
+    def send_back(self, campaign_id: str, body: CampaignSendBack) -> None:
         def apply(letters: Letters) -> None:
             _need_second_person(letters.campaign, self.actor)
             need_state(letters.campaign, "in_review")

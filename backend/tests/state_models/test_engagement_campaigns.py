@@ -79,15 +79,14 @@ class CampaignMachine(RuleBasedStateMachine):
             self.for_legal = None
         return True
 
-    @initialize(to_the_reader=st.booleans())
-    def name_the_recipients(self, to_the_reader):
-        """Half of the runs start with letters that were already sent for reading."""
+    @initialize(steps=st.integers(0, 5))
+    def start_further_on(self, steps):
+        """Chance alone seldom gets the letters as far as sent."""
         letters = [act.LetterIn(company_uuid=c, recipient="Chair") for c in (self.us, self.de)]
         self.edit("a1", letters=letters)
-        if to_the_reader:
-            self.legal_reads()
-            self.send_for_reading("a1")
-            assert self.now.state == "in_review"
+        way = (self.legal_reads, lambda: self.send_for_reading("a1"), lambda: self.read_everything("p1"), lambda: self.approve("p1"), self.mark_as_sent)
+        for step in way[:steps]:
+            step()
 
     def edit(self, who: str, **changes) -> None:
         before = self.now
@@ -146,7 +145,7 @@ class CampaignMachine(RuleBasedStateMachine):
 
     @rule(who=APPROVERS)
     def send_back(self, who):
-        self.do(lambda: self.desk(who).send_back(self.id, act.SendBackIn(reason="R")))
+        self.do(lambda: self.desk(who).send_back(self.id, act.CampaignSendBack(reason="R")))
 
     @rule()
     def mark_as_sent(self):

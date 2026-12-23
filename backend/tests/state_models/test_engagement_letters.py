@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from hypothesis import settings
 from hypothesis import strategies as st
-from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
+from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule, run_state_machine_as_test
 
 from arp.schemas.common import new_id
 from arp.schemas.engagement import CorrespondenceType
@@ -52,13 +52,21 @@ class LetterMachine(RuleBasedStateMachine):
         return self.do(drafting.update, store=self.drafts, engagements=self.engagements, blocklist=BLOCKLIST, draft_id=self.id,
                        updated_by="a1", **changes)
 
+    @initialize(steps=st.integers(0, 3))
+    def start_further_on(self, steps):
+        """Chance alone seldom gets a letter as far as sent."""
+        for step in (self.legal_reads, self.approve, self.mark_as_sent)[:steps]:
+            step()
+
     @rule(text=TEXTS)
     def write(self, text):
-        self.checked = self.checked and not self.edit(text=text)
+        if self.edit(text=text):
+            self.checked = False
 
     @rule(subject=TEXTS)
     def change_the_subject(self, subject):
-        self.checked = self.checked and not self.edit(subject=subject)
+        if self.edit(subject=subject):
+            self.checked = False
 
     @rule()
     def name_another_recipient(self):

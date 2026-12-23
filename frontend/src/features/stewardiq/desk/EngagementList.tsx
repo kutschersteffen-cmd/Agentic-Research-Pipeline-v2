@@ -5,6 +5,7 @@ import { dayMonth } from "../../../lib/issuer360";
 import { useMe } from "../../../lib/reviewer";
 import { useListSearch } from "../../../lib/useListSearch";
 import { Switch } from "../voting/Switch";
+import { DeskSearch } from "./DeskSearch";
 import { engagementPath, goalText, newEngagementPath, OUR_PARTS, RESULTS, type Row, type State } from "./engagements";
 import { StageDots } from "./StageDots";
 
@@ -48,6 +49,7 @@ export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
   return (
     <>
       <div className="pf-filters dk-bar">
+        <DeskSearch />
         <Switch label="Lead" options={{ all: "All", mine: "Mine" }} value={leads} onChange={setLeads} />
         <span className="pf-end wg-actions">{me?.role !== "viewer" && <a className="wg-button" href={newEngagementPath()}>New engagement</a>}</span>
       </div>

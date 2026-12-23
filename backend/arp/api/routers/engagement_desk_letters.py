@@ -105,7 +105,7 @@ def approve_campaign(campaign_id: str, body: act.VersionIn, desk: LetterDesk = D
 
 
 @router.post(f"{ONE}/send-back")
-def send_campaign_back(campaign_id: str, body: act.SendBackIn, desk: LetterDesk = Depends()) -> CampaignOut:
+def send_campaign_back(campaign_id: str, body: act.CampaignSendBack, desk: LetterDesk = Depends()) -> CampaignOut:
     desk.send_back(campaign_id, body)
     return desk.page(campaign_id)
 
