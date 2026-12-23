@@ -214,7 +214,7 @@ the ready-made rules below the 13 without `answer`, each with text, tree, senten
 `answer("Is the coal exit a firm commitment?")`. Until slice 3 the parser says `Questions to the report are not available yet.`
 
 - ARP first checks the rule without the answers and asks only when the result depends on one. One question per company, period and wording in a run, however many rules use it.
-- Passages come from `find_evidence` over those documents of the company in the run whose `period_plan` names the row's `period_end`, as the current or a comparative period; for a row without `period_end`, or when no document names it, over all documents of the company in the run. The model answers as `RuleAnswer {answer: "yes"|"no"|"unclear", quote}`. The quote must stand in the passage (`is_grounded`).
+- Passages come from `find_evidence` over those documents of the company in the run whose `period_plan` names the row's `period_end`, as the current or a comparative period; for a row without `period_end`, or when no document names it, over all documents of the company in the run. The model answers as `RuleAnswer {answer: "yes"|"no"|"unclear", quote}`. The quote must have at least two words and stand in the passage word for word. Only line breaks and spaces, hyphenation at a line end, dashes, quotation marks and upper or lower case may differ. The approximate match of `is_grounded` is not enough: it can accept a quote that leaves out a `not` near its start or end.
   `unclear`, no passage, a quote that is not there and a failed call all count as missing: `Not checked`, `Not found: an answer to “<question>”.`
 - The check result stores `answers: [{question, answer, quote, page, document}]`. `Rules in this test` and the Review item show question, answer, quote and page.
 - `arp golden-set rule-questions --cases <file> --min-correct 0.9` checks the real model. `golden-set.yml` runs it when `arp/core/rule_formula.py`, the question code or the cases change.
@@ -376,6 +376,7 @@ Unless a row says otherwise: the app as `backend/scripts/e2e_stack.sh up` starts
 | AC-61 | 3 | stand-in `RuleAnswer` says yes with a quote that is in the passage; rule `answer("Is it firm?")` on `B` | the row is checked | `pass`; the check has one entry in `answers` with question, `yes`, quote, page and document | unit |
 | AC-62 | 3 | as AC-61 with `no` | same | `fail`, `warn`; the value is unchanged | unit |
 | AC-63 | 3 | as AC-61 with a quote that is not in the passage | same | `not_applicable`, `reason` `missing`, `Not checked. Not found: an answer to “Is it firm?”.` | unit |
+| AC-63b | 3 | as AC-61; the passage says `We have not committed to phase out coal-fired power generation in all our markets by the end of 2030 under current policies.`, which `is_grounded` accepts without the `not` today; the quote is that sentence without `not`; then the quote is only `policies` | same | both times as AC-63 | unit |
 | AC-64 | 3 | rule `[Green capex] > 1 or answer("Is it firm?")` with B 5 | same | `pass`; the model was not called | unit |
 | AC-65 | 3 | two rules with the same question on one company and period | a run | the model was called once for it | unit |
 | AC-66 | 3 | a formula with `answer(…)` in the editor | look at `When does the rule apply?` | `During extraction` is disabled | holdout |
