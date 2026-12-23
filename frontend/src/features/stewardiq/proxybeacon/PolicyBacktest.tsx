@@ -56,7 +56,7 @@ export function PolicyBacktest({ policies }: { policies: VotingPolicy[] }) {
               <option value="fund">Index fund votes</option>
             </select>
           </label>
-          <button type="button" disabled={off} onClick={() => start({})}>{shown ? "Run again" : "Run backtest"}</button>
+          <button type="button" disabled={off} aria-busy={busy} onClick={() => start({})}>{shown ? "Run again" : "Run backtest"}</button>
         </div>
       </div>
       <div className="pd-choices" role="group" aria-label="Policies to test">
@@ -69,7 +69,7 @@ export function PolicyBacktest({ policies }: { policies: VotingPolicy[] }) {
       {run.isError && <p className="error-text" role="alert">{errorDetail(run.error)}</p>}
       {busy ? (
         <div className="pd-state" role="status">
-          <p className="pd-running">Testing {asked.versions.length} {asked.versions.length === 1 ? "policy" : "policies"} on every item with finished research…</p>
+          <p className="pd-running loading">Testing {asked.versions.length} {asked.versions.length === 1 ? "policy" : "policies"} on every item with finished research…</p>
           <p className="pd-quiet">You can leave this page. The result stays here.</p>
         </div>
       ) : !shown ? (

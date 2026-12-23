@@ -167,7 +167,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
             </select>
           </label>
           {/* aria-disabled, not disabled: a focused button that becomes disabled drops focus to <body> */}
-          <button aria-disabled={busy}>Upload document</button>
+          <button aria-disabled={busy} aria-busy={busy}>Upload document</button>
         </form>
       )}
       <div className="table-wrap">
@@ -185,7 +185,7 @@ function ReferenceDocuments({ approver }: { approver: boolean }) {
                 <td>{d.status}</td>
                 <td>
                   {approver && d.status === "active" && (
-                    <button className="secondary" aria-disabled={busy} onClick={() => retire(d)}>Retire</button>
+                    <button className="secondary" aria-disabled={busy} aria-busy={busy} onClick={() => retire(d)}>Retire</button>
                   )}
                 </td>
               </tr>
