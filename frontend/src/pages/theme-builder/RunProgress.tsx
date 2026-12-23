@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
-import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type RunView, type ThemeState } from "./themeApi";
+import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "./RatingCells";
+import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "./themeApi";
 import { RatingEvidence } from "./RatingEvidence";
 
 type Row = RunView["rows"][number];
@@ -56,7 +57,8 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   const unclear = [...rows, ...run.earlier].filter((r) => r.status === "unclear");
   const editable = canEdit && theme.ratings.state !== "in_review" && theme.ratings.state !== "approved";
   const company = unclear.find((r) => r.company_id === picked);
-  const table = { picked, onPick: pick, decidable: editable && !going, onUndo: editable ? (id: string) => decide.mutate({ id, decision: "open" }) : undefined, busy: decide.isPending };
+  const ratings = new Map(useRatings(ref, theme.ratings.submission).data?.map((r) => [r.company_id, r]));
+  const table = { ratings, picked, onPick: pick, decidable: editable && !going, onUndo: editable ? (id: string) => decide.mutate({ id, decision: "open" }) : undefined, busy: decide.isPending };
   return (
     <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
       {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
@@ -88,19 +90,19 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   );
 }
 
-function RunTable({ label, rows, picked, decidable, busy, onPick, onUndo }: {
-  label: string; rows: Row[]; picked: string | null; decidable: boolean; busy: boolean; onPick: (id: string) => void; onUndo?: (id: string) => void;
+function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUndo }: {
+  label: string; rows: Row[]; ratings: Map<string, CompanyRating>; picked: string | null; decidable: boolean; busy: boolean; onPick: (id: string) => void; onUndo?: (id: string) => void;
 }) {
   return (
     <div className="tb-table-wrap tb-long">
       <table className="tb-table" aria-label={label}>
-        <thead><tr><th>Company</th><th>Now</th><th className="tb-w-status">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
+        <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.company_id} aria-selected={picked === r.company_id}>
               <td>{r.name}</td>
-              <td>{STATUS[r.status].now(r)}</td>
-              <td><Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill></td>
+              {FINISHED.has(r.status) && ratings.has(r.company_id) ? <RatingCells of={ratings.get(r.company_id)!} /> : <td colSpan={3}>{STATUS[r.status].now(r)}</td>}
+              <td>{r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
               <td>
                 {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
                 {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
@@ -119,7 +121,7 @@ function DecidePanel({ theme, row, busy, error, onDecide, onClose }: { theme: Th
   return (
     <SidePanel title={row.name} onClose={onClose}>
       <h3>Does it belong to the theme?</h3>
-      <p>Proposed rating: {row.rating}. Confidence {(row.confidence ?? 0).toFixed(2)}.</p>
+      <p>Proposed exposure: {EXPOSURE[(row.rating ?? "None") as CompanyRating["rating"]]}. Confidence {Math.round((row.confidence ?? 0) * 100)}%.</p>
       {rating && <RatingEvidence rating={rating} reason="Why it is unclear" />}
       <Failure of={error ?? ratings.error} />
       <div className="tb-actions">

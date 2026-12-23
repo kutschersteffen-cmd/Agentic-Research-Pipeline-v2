@@ -2,7 +2,8 @@ import { useThemeGraph } from "../../lib/useThemeGraph";
 import { STEPS, overviewHref, stepHref, type Step } from "./address";
 import { Activities, SourceTable, activitiesOf } from "./DescribeTheme";
 import { ApprovedGraph } from "./GraphStep";
-import { Failure, Loading, Pill, Section, StatusPill, StepPage, count } from "./parts";
+import { Failure, Loading, Section, StatusPill, StepPage, count } from "./parts";
+import { RatingCells, RatingHeads, ReviewTag, TIERS, ratingCounts } from "./RatingCells";
 import { byActivity, splitName } from "./SchemaStep";
 import { refOf, useCompanyList, useCompanySources, useRatings, useSchema, useThemes, type CompanyRating, type ThemeState } from "./themeApi";
 
@@ -32,12 +33,12 @@ function Stand({ theme }: { theme: ThemeState }) {
   const approved = theme.status === "approved";
   const chosen = sources.data?.find((s) => s.source_id === list.data?.scope?.source_id)?.name;
   const signedOff = {
-    approved: `Approved${theme.approved_by ? ` by ${theme.approved_by}` : ""}`, in_review: `Submitted by ${theme.submitted_by}, waits for a second person`,
+    approved: `Approved${theme.approved_by ? ` by ${theme.approved_by}` : ""}`, in_review: `Submitted by ${theme.submitted_by}, waits for approval`,
     sent_back: `Sent back: ${theme.reason ?? ""}`, draft: theme.boxes ? "Not submitted yet" : "Not started",
   }[theme.status];
   const rated = {
     approved: ratings.sent_at ? `Approved, ${count(ratings.sent_count, "company", "companies")} in the Argus project Themes` : "Approved, not sent to Argus yet",
-    in_review: `Submitted by ${ratings.submitted_by}, waits for a second person`, sent_back: `Sent back: ${ratings.reason ?? ""}`, draft: theme.run_id ? "Not submitted yet" : "Not started",
+    in_review: `Submitted by ${ratings.submitted_by}, waits for approval`, sent_back: `Sent back: ${ratings.reason ?? ""}`, draft: theme.run_id ? "Not submitted yet" : "Not started",
   }[ratings.state];
   const text: Record<Step, string> = {
     graph: theme.build.state === "running" ? "ARP is building it" : theme.boxes ? `${count(theme.boxes, "box", "boxes")}, ${theme.boxes_open ? `${theme.boxes_open} to check` : "all checked"}` : "Not started",
@@ -71,9 +72,6 @@ function SchemaPart({ theme }: { theme: ThemeState }) {
   );
 }
 
-const TIERS = ["High", "Medium", "Low", "None"] as const;
-const DECISION: Record<string, string> = { open: "To decide", belongs: "Decided: belongs", left_out: "Left out" };
-
 function Companies({ theme }: { theme: ThemeState }) {
   const ratings = useRatings(refOf(theme), theme.ratings.submission);
   const rows = ratings.data ?? [];
@@ -82,16 +80,15 @@ function Companies({ theme }: { theme: ThemeState }) {
     <Section title="Companies and ratings">
       <Failure of={ratings.error} />
       {ratings.isPending && <Loading />}
-      {ratings.data && <p className="muted">{TIERS.map((t) => `${rows.filter((r) => r.rating === t).length} ${t}`).join(" · ")}</p>}
+      {rows.length > 0 && <p className="muted">{ratingCounts(rows)}</p>}
       {rows.length > 0 && (
         <div className="tb-table-wrap tb-ten">
           <table className="tb-table" aria-label="Companies and ratings">
-            <thead><tr><th>Company</th><th>Activity</th><th className="tb-w-number">Rating</th><th className="tb-w-number">Confidence</th><th className="tb-w-status">State</th></tr></thead>
+            <thead><tr><th>Company</th><th>Activity</th><RatingHeads /><th className="tb-w-review">Review</th></tr></thead>
             <tbody>
               {[...rows].sort((a, b) => order(a) - order(b) || b.confidence - a.confidence).map((r) => (
                 <tr key={r.company_id}>
-                  <td>{r.name}</td><td>{r.activity}</td><td className="tb-number">{r.rating}</td><td className="tb-number">{r.confidence.toFixed(2)}</td>
-                  <td>{r.correction ? <Pill tone="warn">Corrected</Pill> : r.decision === "open" ? <Pill tone="warn">To decide</Pill> : DECISION[r.decision ?? ""] ?? "Clear"}</td>
+                  <td>{r.name}</td><td>{r.activity}</td><RatingCells of={r} /><td><ReviewTag of={r} /></td>
                 </tr>
               ))}
             </tbody>

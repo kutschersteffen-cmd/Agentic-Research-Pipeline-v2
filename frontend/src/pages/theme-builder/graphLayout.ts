@@ -39,7 +39,7 @@ const RELATION: Record<string, [string, string, ("from" | "to")?] | undefined> =
   INCLUDES_ACTIVITY: ["Has the activity", "Belongs to"],
 };
 
-export type Side = "Upstream" | "Downstream" | "Other links";
+type Side = "Upstream" | "Downstream" | "Other links";
 export type Link = { edge: GraphEdge; words: string; side: Side; other: GraphNode };
 
 /** The links of a box in words, and on which side of it the other box stands. The theme itself and rejected links are left out. */

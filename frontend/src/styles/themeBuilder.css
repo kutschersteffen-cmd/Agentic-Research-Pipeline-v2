@@ -155,3 +155,9 @@
   .tb-page .tb-seg button { padding: 0 9px; }
   .tb-page .tb-graph-head :is(input, select) { height: 44px; }
 }
+.tb-w-verdict { width: 92px; }
+.tb-w-exposure { width: 150px; }
+.tb-w-confidence { width: 104px; }
+.tb-w-review { width: 150px; }
+.tb-shows { width: fit-content; }
+.tb-table .proposed-tag { margin: 0; vertical-align: middle; }

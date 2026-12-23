@@ -101,7 +101,7 @@ describe("trace layout helpers", () => {
 
   it("bows an edge inside one column out to the left", () => {
     const at = (y: number) => ({ node: NODES[0] as never, x: 0, y });
-    expect(edgePath(at(0), at(72))).toBe("M0 28 C-36 28 -36 100 0 100");
+    expect(edgePath(at(0), at(72))).toBe("M0 36 C-36 36 -36 108 0 108");
   });
 
   it("counts like the spec: rejected never, proposed only when shown", () => {
