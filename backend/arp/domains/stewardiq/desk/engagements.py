@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import UTC, date, datetime
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -24,14 +24,17 @@ from arp.domains.stewardiq.company_stewardship import (
     is_answered,
     step_dates,
 )
+from arp.domains.stewardiq.desk.desk_settings import desk_settings
+from arp.domains.stewardiq.desk.expectation_results import NotMet, not_met_by
+from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.record import RESULT_OF_STATUS, best_result
-from arp.domains.stewardiq.desk.themes import INDIVIDUAL, THEMES, theme_of
+from arp.domains.stewardiq.desk.theme_texts import current_names
+from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of
 from arp.domains.stewardiq.war_room import _rows
 from arp.reporting.standard.company_stewardship import KINDS
 from arp.storage.postgres_engagement_store import DESK_EVENT
 
-NO_REPLY_DAYS = 60
 WRITTEN_KINDS = ("letter", "email")
 VERIFIED_COMMITMENT = ("verified", "Fulfilled")
 
@@ -150,6 +153,7 @@ class EngagementPage(DeskEngagement):
     promises: list[Promise]
     events: list[Happened]  # newest first
     open_questions: list[OpenQuestion]  # asked in earlier contacts and never answered
+    not_met: list[NotMet]  # expectations of the theme this company does not meet, for `Prepare`
     joint: Joint | None
     investment_view: InvestmentView | None
     held_eur: float | None
@@ -198,8 +202,8 @@ def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
     state = "e.status IN :open" if is_open else "(e.status IS NULL OR e.status NOT IN :open)"
     with transaction(dsn) as session:
         rows = _rows(session, f"{_ENGAGEMENTS} WHERE {state}", open=OPEN_ENGAGEMENT)
-        found = _children(session, rows)
-    out = sorted((DeskEngagement(**_shown(r, found[r["engagement_id"]])) for r in rows), key=lambda e: (e.company.lower(), e.engagement_id))
+        found, words = _children(session, rows), _words(session)
+    out = sorted((DeskEngagement(**_shown(r, found[r["engagement_id"]], words)) for r in rows), key=lambda e: (e.company.lower(), e.engagement_id))
     if is_open:
         out.sort(key=lambda e: (e.next_step and e.next_step.due) or "9999")
     else:
@@ -234,8 +238,8 @@ def _result(result: dict | None, objectives: list[dict], status: str | None) -> 
     return best_result(o["result"] for o in objectives) or RESULT_OF_STATUS.get(status or "", "not_reached")
 
 
-def no_reply_days(contacts: list[dict], wait_until: str | None, on: date) -> int | None:
-    """Days since our newest letter or e-mail when it has waited `NO_REPLY_DAYS` or longer without an answer.
+def no_reply_days(contacts: list[dict], wait_until: str | None, on: date, after_days: int) -> int | None:
+    """Days since our newest letter or e-mail when it has waited `after_days` or longer without an answer.
     `contacts` come newest first."""
     counted = [c for c in contacts if c["occurred_at"] and _kind(c["activity_type"], c["type"]) != "other"]
     newest = [c for c in counted if _day(c["occurred_at"]) == _day(counted[0]["occurred_at"])]
@@ -244,33 +248,45 @@ def no_reply_days(contacts: list[dict], wait_until: str | None, on: date) -> int
     if any(_kind(c["activity_type"], c["type"]) not in WRITTEN_KINDS for c in newest):
         return None
     days = (on - date.fromisoformat(_day(newest[0]["occurred_at"]))).days
-    return days if days >= NO_REPLY_DAYS else None
+    return days if days >= after_days else None
 
 
-def _shown(e: dict, found: dict[str, list[dict]]) -> dict:
+class _Words(NamedTuple):
+    """What a person sets for all engagements."""
+
+    theme_names: dict[str, str]
+    no_reply_after: int
+
+
+def _words(session: Session) -> _Words:
+    return _Words(current_names(session), desk_settings(session).no_reply_days)
+
+
+def _shown(e: dict, found: dict[str, list[dict]], words: _Words) -> dict:
     """The fields of `DeskEngagement`."""
     more, is_open = e["more"] or {}, e["status"] in OPEN_ENGAGEMENT
     result = more.get("result")
     purpose = more.get("purpose") or "change"
-    theme_id = theme_of(more.get("theme_id"), e["theme"], e["fir_theme"])
+    theme_id = theme_of(more.get("theme_id"), e["theme"], e["fir_theme"], words.theme_names)
     step = STEP_OF_STAGE.get(e["milestone_stage"], STEPS[0]) if purpose == "change" else None
     goal = goal_of(found["objectives"], result, is_open)
     return {
         "engagement_id": e["engagement_id"], "company_uuid": e["company_uuid"], "company": e["name"] or e["stored_name"],
-        "goal": goal and goal["description"], "purpose": purpose, "theme": THEMES[theme_id].name, "theme_id": theme_id,
+        "goal": goal and goal["description"], "purpose": purpose, "theme": words.theme_names[theme_id], "theme_id": theme_id,
         "step": step, "steps": step_dates(step, found["transitions"], found["objectives"]) if step else [],
         "next_step": more.get("next_step"), "lead": e["lead_engager"],
         "result": None if is_open else _result(result, found["objectives"], e["status"]),
         "our_part": None if is_open or not result else result["our_part"],
         "closed_on": None if is_open or not found["closings"] else _day(found["closings"][0]["at"]),
         "escalation": more.get("escalation") or [],
-        "no_reply_days": no_reply_days(found["contacts"], more.get("wait_until"), today()) if is_open else None,
+        "no_reply_days": no_reply_days(found["contacts"], more.get("wait_until"), today(), words.no_reply_after) if is_open else None,
         "simulated": any(row["source"] in EXAMPLE_SOURCES for row in (e, *found["contacts"])),
     }
 
 
 def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> EngagementPage:
     """`held` is None for a user who may not see holdings."""
+    expectations = Expectations(dsn).all()
     with transaction(dsn) as session:
         rows = _rows(session, f"{_ENGAGEMENTS} WHERE e.engagement_id = :id", id=engagement_id)
         if not rows:
@@ -282,7 +298,9 @@ def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> Engage
         done = _rows(session, """
             SELECT at, detail FROM stw_events WHERE company_id = :c AND event_type = :desk AND detail ->> 'issue_id' = :id
             ORDER BY event_id DESC""", c=rows[0]["company_id"], desk=DESK_EVENT, id=engagement_id)
-    more, row = rows[0]["more"] or {}, _shown(rows[0], found)
+        row = _shown(rows[0], found, _words(session))
+        not_met = not_met_by(session, expectations, row["company_uuid"], row["theme_id"]) if row["company_uuid"] else []
+    more = rows[0]["more"] or {}
     goal = goal_of(found["objectives"], more.get("result"), rows[0]["status"] in OPEN_ENGAGEMENT)
     mine = held.companies.get(row["company_uuid"], HeldCompany()) if held and row["company_uuid"] else None
     return EngagementPage(
@@ -293,7 +311,7 @@ def engagement_page(dsn: str, engagement_id: str, held: HeldOn | None) -> Engage
         open_questions=[
             OpenQuestion(question=p["question"], asked_on=_day(c["occurred_at"]))
             for c in found["contacts"] for p in (c["contact"] or {}).get("points") or [] if not p.get("answer")],
-        joint=more.get("joint"), investment_view=more.get("investment_view"),
+        not_met=not_met, joint=more.get("joint"), investment_view=more.get("investment_view"),
         held_eur=mine.held_eur if mine else None, portfolios=mine.portfolios if mine else None)
 
 
@@ -323,8 +341,9 @@ def open_on_theme(session: Session, company_uuid: str, theme_id: str) -> str | N
     that one is found by its stored id only."""
     rows = _rows(session, f"{_ENGAGEMENTS} WHERE c.id = :c AND e.status IN :open ORDER BY e.started_at, e.engagement_id",
                  c=company_uuid, open=OPEN_ENGAGEMENT)
+    names = current_names(session)
     for r in rows:
         stored = (r["more"] or {}).get("theme_id")
-        if theme_id == (stored if theme_id == INDIVIDUAL else theme_of(stored, r["theme"], r["fir_theme"])):
+        if theme_id == (stored if theme_id == INDIVIDUAL else theme_of(stored, r["theme"], r["fir_theme"], names)):
             return r["engagement_id"]
     return None

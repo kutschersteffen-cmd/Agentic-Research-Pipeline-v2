@@ -19,6 +19,7 @@ from arp.domains.stewardiq.company_stewardship import (
     _day,
     _kind,
 )
+from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import theme_of
 from arp.domains.stewardiq.war_room import _rows
 
@@ -153,7 +154,7 @@ _OBJECTIVES = """
 
 
 def records_of(session: Session, companies: list[str]) -> dict[str, CompanyRecord]:
-    """The record of each registry company that has an engagement; three queries, however many companies."""
+    """The record of each registry company that has an engagement; four queries, however many companies."""
     rows = _rows(session, _ENGAGEMENTS, companies=companies) if companies else []
     if not rows:
         return {}
@@ -164,9 +165,9 @@ def records_of(session: Session, companies: list[str]) -> dict[str, CompanyRecor
             contacts[contact.engagement_id].append(contact)
     for r in _rows(session, _OBJECTIVES, engagements=ids):
         objectives[r["engagement_id"]].append(Objective(r["engagement_id"], _day(r["started_at"]), _day(r["closed_at"]), r["result"]))
-    owned = defaultdict(list)
+    owned, names = defaultdict(list), current_names(session)
     for r in rows:
-        owned[r["registry_id"]].append(_engagement(r))
+        owned[r["registry_id"]].append(_engagement(r, names))
     return {
         registry_id: CompanyRecord(
             engagements,
@@ -181,9 +182,9 @@ def _contact(row: dict) -> Contact:
                    row["shared_id"], row["source"] in EXAMPLE_SOURCES)
 
 
-def _engagement(row: dict) -> Engagement:
+def _engagement(row: dict, names: dict[str, str]) -> Engagement:
     is_open = row["status"] in OPEN_ENGAGEMENT
     return Engagement(
-        row["engagement_id"], theme_of(row["theme_id"], row["theme"], row["fir_theme"]), row["status"],
+        row["engagement_id"], theme_of(row["theme_id"], row["theme"], row["fir_theme"], names), row["status"],
         STEP_OF_STAGE.get(row["milestone_stage"], STEPS[0]), row["purpose"] or "change", _day(row["started_at"]),
         None if is_open else _day(row["closed_at"]), row["source"] in EXAMPLE_SOURCES, row["result"])

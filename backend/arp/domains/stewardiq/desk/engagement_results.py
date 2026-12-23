@@ -12,6 +12,7 @@ from arp.domains.stewardiq.company_stewardship import OPEN_COMMITMENT
 from arp.domains.stewardiq.desk.engagement_actions import AlreadyOpen, Desk, Editing, OptionalText, Text
 from arp.domains.stewardiq.desk.engagements import VERIFIED_COMMITMENT, OurPart, Result, company_uuid_of, open_on_theme
 from arp.domains.stewardiq.desk.lists import DeskError
+from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of
 from arp.domains.stewardiq.war_room import _rows
 from arp.schemas.common import now_iso
@@ -149,6 +150,7 @@ def reopen(desk: Desk, engagement_id: str, body: OpenAgainIn) -> None:
 def _refuse_second_on_theme(e: Editing) -> None:
     """Another engagement on the theme may have been started since the closing."""
     company, stored = company_uuid_of(e.session, e.row.engagement_id), e.details.get("theme_id")
-    theme_id = theme_of(stored, e.row.theme, e.row.fir_theme)
+    names = current_names(e.session)
+    theme_id = theme_of(stored, e.row.theme, e.row.fir_theme, names)
     if company and (stored or theme_id != INDIVIDUAL) and (found := open_on_theme(e.session, company, theme_id)):
-        raise AlreadyOpen(theme_id, found)
+        raise AlreadyOpen(names[theme_id], found)

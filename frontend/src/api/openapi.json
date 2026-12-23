@@ -10667,6 +10667,41 @@
     "title": "CompanyBrief",
     "type": "object"
    },
+   "CompanyCheckIn": {
+    "description": "What a person found at one company.",
+    "properties": {
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "found": {
+      "minLength": 1,
+      "title": "Found",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "met",
+       "not_met"
+      ],
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "result",
+     "found",
+     "checked_on"
+    ],
+    "title": "CompanyCheckIn",
+    "type": "object"
+   },
    "CompanyClassificationSummary": {
     "properties": {
      "basis": {
@@ -11854,6 +11889,130 @@
      "codes"
     ],
     "title": "CompanyNodeExposure",
+    "type": "object"
+   },
+   "CompanyOut": {
+    "properties": {
+     "checked_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked By"
+     },
+     "checked_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked On"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
+     },
+     "held_eur": {
+      "title": "Held Eur",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "met",
+       "not_met",
+       "not_checked"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "result",
+     "value",
+     "unit",
+     "source",
+     "checked_by",
+     "checked_on",
+     "held_eur",
+     "engagement_id",
+     "stage"
+    ],
+    "title": "CompanyOut",
     "type": "object"
    },
    "CompanyRating": {
@@ -15846,6 +16005,29 @@
      "scope"
     ],
     "title": "DeskScopeOut",
+    "type": "object"
+   },
+   "DeskSettings": {
+    "properties": {
+     "no_reply_days": {
+      "default": 60,
+      "maximum": 365.0,
+      "minimum": 7.0,
+      "title": "No Reply Days",
+      "type": "integer"
+     },
+     "second_reader_reports": {
+      "default": true,
+      "title": "Second Reader Reports",
+      "type": "boolean"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "DeskSettings",
     "type": "object"
    },
    "DeskStage": {
@@ -19909,6 +20091,150 @@
     "title": "EditCompany",
     "type": "object"
    },
+   "EditExpectation": {
+    "properties": {
+     "manual": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ManualCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FactRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "what_changed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "What Changed"
+     }
+    },
+    "required": [
+     "text",
+     "version"
+    ],
+    "title": "EditExpectation",
+    "type": "object"
+   },
+   "EditTheme": {
+    "properties": {
+     "covers": {
+      "minLength": 1,
+      "title": "Covers",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "covers",
+     "pillar",
+     "version"
+    ],
+    "title": "EditTheme",
+    "type": "object"
+   },
    "EmergingCandidateSummary": {
     "properties": {
      "description": {
@@ -20356,6 +20682,13 @@
       ],
       "title": "No Reply Days"
      },
+     "not_met": {
+      "items": {
+       "$ref": "#/components/schemas/NotMet"
+      },
+      "title": "Not Met",
+      "type": "array"
+     },
      "objective": {
       "anyOf": [
        {
@@ -20498,6 +20831,7 @@
      "promises",
      "events",
      "open_questions",
+     "not_met",
      "joint",
      "investment_view",
      "held_eur",
@@ -21422,6 +21756,64 @@
     "title": "EvidenceRef",
     "type": "object"
    },
+   "Example": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "met",
+       "not_met",
+       "not_checked"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "result",
+     "value",
+     "unit"
+    ],
+    "title": "Example",
+    "type": "object"
+   },
    "ExampleResult": {
     "properties": {
      "detail": {
@@ -21596,6 +21988,265 @@
      "rules"
     ],
     "title": "ExclusionRuleSetIn",
+    "type": "object"
+   },
+   "ExpectationIn": {
+    "properties": {
+     "manual": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ManualCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FactRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "ExpectationIn",
+    "type": "object"
+   },
+   "ExpectationOut": {
+    "properties": {
+     "checked_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked With"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "manual": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ManualCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "not_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Met"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FactRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectationVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "with_value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Value"
+     }
+    },
+    "required": [
+     "text",
+     "id",
+     "checked_with",
+     "not_met",
+     "with_value",
+     "version",
+     "versions"
+    ],
+    "title": "ExpectationOut",
+    "type": "object"
+   },
+   "ExpectationVersion": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "what_changed": {
+      "title": "What Changed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "text",
+     "what_changed",
+     "by",
+     "at"
+    ],
+    "title": "ExpectationVersion",
     "type": "object"
    },
    "Exploration": {
@@ -22994,6 +23645,51 @@
     "title": "FactIn",
     "type": "object"
    },
+   "FactOut": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "yes_no",
+       "text"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "fact",
+     "label",
+     "unit",
+     "type",
+     "companies"
+    ],
+    "title": "FactOut",
+    "type": "object"
+   },
    "FactRow": {
     "properties": {
      "basis": {
@@ -23126,6 +23822,53 @@
      "tier"
     ],
     "title": "FactRow",
+    "type": "object"
+   },
+   "FactRule": {
+    "description": "One published fact and when it is good enough; the limit has the unit of the fact.",
+    "properties": {
+     "fact": {
+      "minLength": 1,
+      "title": "Fact",
+      "type": "string"
+     },
+     "op": {
+      "enum": [
+       "at_least",
+       "at_most",
+       "is",
+       "exists"
+      ],
+      "title": "Op",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "fact",
+     "op"
+    ],
+    "title": "FactRule",
     "type": "object"
    },
    "FactStatus": {
@@ -26576,6 +27319,46 @@
     "title": "Guideline",
     "type": "object"
    },
+   "GuidelinesOut": {
+    "properties": {
+     "expectations": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectationOut"
+      },
+      "title": "Expectations",
+      "type": "array"
+     },
+     "held": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held"
+     },
+     "policy": {
+      "$ref": "#/components/schemas/HousePolicy"
+     },
+     "voting": {
+      "items": {
+       "$ref": "#/components/schemas/VotingGuideline"
+      },
+      "title": "Voting",
+      "type": "array"
+     }
+    },
+    "required": [
+     "policy",
+     "held",
+     "voting",
+     "expectations"
+    ],
+    "title": "GuidelinesOut",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -27626,6 +28409,43 @@
      "columns"
     ],
     "title": "HoldingsViewIn",
+    "type": "object"
+   },
+   "HousePolicy": {
+    "properties": {
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "released_by",
+     "released_at"
+    ],
+    "title": "HousePolicy",
     "type": "object"
    },
    "Identifier": {
@@ -30854,6 +31674,29 @@
     "title": "MandateList",
     "type": "object"
    },
+   "ManualCheck": {
+    "properties": {
+     "every": {
+      "enum": [
+       "year",
+       "half_year"
+      ],
+      "title": "Every",
+      "type": "string"
+     },
+     "who": {
+      "minLength": 1,
+      "title": "Who",
+      "type": "string"
+     }
+    },
+    "required": [
+     "who",
+     "every"
+    ],
+    "title": "ManualCheck",
+    "type": "object"
+   },
    "MapStandardsRequest": {
     "properties": {
      "use_sample_io": {
@@ -32917,6 +33760,59 @@
      "name"
     ],
     "title": "NodeIn",
+    "type": "object"
+   },
+   "NotMet": {
+    "description": "An expectation one company does not meet.",
+    "properties": {
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "text",
+     "value",
+     "unit",
+     "source"
+    ],
+    "title": "NotMet",
     "type": "object"
    },
    "NotableVote": {
@@ -54558,6 +55454,55 @@
     "title": "ThemeNoteSummary",
     "type": "object"
    },
+   "ThemeOut": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "covers": {
+      "title": "Covers",
+      "type": "string"
+     },
+     "guidelines": {
+      "title": "Guidelines",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     }
+    },
+    "required": [
+     "name",
+     "covers",
+     "id",
+     "guidelines",
+     "companies"
+    ],
+    "title": "ThemeOut",
+    "type": "object"
+   },
    "ThemePathway": {
     "description": "Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph.",
     "properties": {
@@ -55415,6 +56360,27 @@
      "expected_version"
     ],
     "title": "ThemeWorkspaceUpdate",
+    "type": "object"
+   },
+   "ThemesOut": {
+    "properties": {
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeOut"
+      },
+      "title": "Themes",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "themes"
+    ],
+    "title": "ThemesOut",
     "type": "object"
    },
    "Threshold": {
@@ -57022,6 +57988,60 @@
     "title": "TrialRule",
     "type": "object"
    },
+   "Tried": {
+    "description": "Null for a user who may not see holdings: which companies are held is part of that.",
+    "properties": {
+     "examples": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/Example"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Examples"
+     },
+     "met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Met"
+     },
+     "not_checked": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Checked"
+     },
+     "not_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Met"
+     }
+    },
+    "title": "Tried",
+    "type": "object"
+   },
    "TriedExample": {
     "properties": {
      "values": {
@@ -57144,6 +58164,27 @@
     ],
     "title": "TrustTier",
     "type": "string"
+   },
+   "TryIn": {
+    "properties": {
+     "rule": {
+      "$ref": "#/components/schemas/FactRule"
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rule"
+    ],
+    "title": "TryIn",
+    "type": "object"
    },
    "Turn": {
     "properties": {
@@ -59264,6 +60305,19 @@
     "title": "VerifyCommitmentRequest",
     "type": "object"
    },
+   "VersionSeen": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionSeen",
+    "type": "object"
+   },
    "ViewIn": {
     "properties": {
      "group_by": {
@@ -60520,6 +61574,80 @@
      }
     },
     "title": "VoteSummary",
+    "type": "object"
+   },
+   "VotingGuideline": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "by_person": {
+      "title": "By Person",
+      "type": "boolean"
+     },
+     "checked_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked With"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "not_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Met"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "theme_id",
+     "checked_with",
+     "by_person",
+     "action",
+     "not_met"
+    ],
+    "title": "VotingGuideline",
     "type": "object"
    },
    "VotingPolicies": {
@@ -74653,6 +75781,330 @@
     ]
    }
   },
+  "/api/engagement/desk/expectations": {
+   "post": {
+    "operationId": "add_expectation_api_engagement_desk_expectations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExpectationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpectationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/try": {
+   "post": {
+    "description": "What a rule would say about the companies we hold; nothing is stored.",
+    "operationId": "try_expectation_api_engagement_desk_expectations_try_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tried"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Try Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}": {
+   "put": {
+    "operationId": "edit_expectation_api_engagement_desk_expectations__expectation_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditExpectation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpectationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}/checks": {
+   "post": {
+    "operationId": "record_check_api_engagement_desk_expectations__expectation_id__checks_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpectationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}/companies": {
+   "get": {
+    "operationId": "list_companies_api_engagement_desk_expectations__expectation_id__companies_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CompanyOut"
+         },
+         "title": "Response List Companies Api Engagement Desk Expectations  Expectation Id  Companies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Companies",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}/remove": {
+   "post": {
+    "operationId": "remove_expectation_api_engagement_desk_expectations__expectation_id__remove_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionSeen"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/facts": {
+   "get": {
+    "operationId": "list_facts_api_engagement_desk_facts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FactOut"
+         },
+         "title": "Response List Facts Api Engagement Desk Facts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Facts",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/guidelines": {
+   "get": {
+    "operationId": "get_guidelines_api_engagement_desk_guidelines_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuidelinesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Guidelines",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/lists": {
    "get": {
     "operationId": "list_years_api_engagement_desk_lists_get",
@@ -75221,6 +76673,149 @@
      }
     },
     "summary": "Load List",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/settings": {
+   "get": {
+    "operationId": "get_settings_of_the_desk_api_engagement_desk_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Settings Of The Desk",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "put_settings_api_engagement_desk_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeskSettings"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Settings",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/themes": {
+   "get": {
+    "operationId": "get_themes_api_engagement_desk_themes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Themes",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/themes/{theme_id}": {
+   "put": {
+    "operationId": "edit_theme_api_engagement_desk_themes__theme_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "theme_id",
+      "required": true,
+      "schema": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "title": "Theme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditTheme"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Theme",
     "tags": [
      "engagement"
     ]

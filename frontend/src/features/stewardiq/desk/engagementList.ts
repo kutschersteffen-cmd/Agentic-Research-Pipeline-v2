@@ -11,16 +11,18 @@ type ListCheck = S["ListCheck"];
 type FileChange = S["FileChange"];
 type ListItem = S["ListItem"];
 
+/** The shipped names. */
 export const THEMES: Record<ThemeId, string> = {
   corporate_governance: "Corporate Governance", nature: "Nature", transition: "Transition", ai: "AI",
   supply_chain_human_rights: "Supply Chain & Human Rights", norm_violations: "Norm Violations", financial_matters: "Financial Matters", individual: "Individual",
 };
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
-const themeName = (id: string): string => THEMES[id as ThemeId] ?? id;
-const namesOf = (ids: string[]): string => ids.map(themeName).join(", ");
+/** The names of the themes today; a person can change them (`useThemeNames`). */
+export type ThemeNames = Record<ThemeId, string>;
+const themeName = (id: string, names: ThemeNames): string => names[id as ThemeId] ?? id;
 /** The themes of a company; `Individual` is named by its own text. */
-export const themesText = (c: Pick<Listed, "themes" | "individual_theme">): string =>
-  c.themes.map((id) => (id === "individual" && c.individual_theme ? c.individual_theme : themeName(id))).join(", ");
+export const themesText = (c: Pick<Listed, "themes" | "individual_theme">, names: ThemeNames = THEMES): string =>
+  c.themes.map((id) => (id === "individual" && c.individual_theme ? c.individual_theme : themeName(id, names))).join(", ");
 
 export const STAGES = ["Goal set", "Contacted", "Acknowledged", "Promised", "Delivered"];
 export const NOT_STARTED = "Not started";
@@ -75,9 +77,9 @@ export const shownCompanies = (companies: Listed[], filters: Filters, state: Sta
   companies.filter((c) => (state === "all" || isEngaged(c) === (state === "engaged")) && FIELDS.every((f) => !filters[f] || VALUES[f](c).includes(filters[f])));
 
 /** The values a filter offers: those of the companies, in a fixed order for themes and stages. */
-export function filterOptions(companies: Listed[], field: keyof Filters): { value: string; label: string }[] {
+export function filterOptions(companies: Listed[], field: keyof Filters, names: ThemeNames = THEMES): { value: string; label: string }[] {
   const there = new Set(companies.flatMap(VALUES[field]));
-  if (field === "theme") return THEME_IDS.filter((id) => there.has(id)).map((id) => ({ value: id, label: THEMES[id] }));
+  if (field === "theme") return THEME_IDS.filter((id) => there.has(id)).map((id) => ({ value: id, label: names[id] }));
   if (field === "stage") return [NO_VALUE, ...STAGES].filter((s) => there.has(s)).map((s) => ({ value: s, label: s === NO_VALUE ? NOT_STARTED : s }));
   return [...there].sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value }));
 }
@@ -92,9 +94,9 @@ export function fileQuery(filters: Filters, state: State, scope: "list" | "held"
 
 export const engagedCount = (companies: Listed[]): number => companies.filter(isEngaged).length;
 
-const asText = (v: HistoryItem["before"]): string => (Array.isArray(v) ? namesOf(v) : v) || "none";
 /** What one change of the list did. */
-export function historyText({ action, before, after, also }: HistoryItem): string {
+export function historyText({ action, before, after, also }: HistoryItem, names: ThemeNames = THEMES): string {
+  const asText = (v: HistoryItem["before"]): string => (Array.isArray(v) ? v.map((id) => themeName(id, names)).join(", ") : v) || "none";
   const lead = also.lead ? ` Lead: ${also.lead[1] ?? "none"}.` : "";
   if (action === "added") return `Added with ${asText(after)}.${lead}`;
   if (action === "removed") return "Taken off the list.";
@@ -111,15 +113,14 @@ const TAKE_FILE = ["Use file", "Add"];
 const NO_TEXT = ["Individual (no text)", "No theme"]; // details that are no word of the file
 
 /** The company's item with the theme a person chose for a word the file could not be read with. */
-function withTheme(item: ListItem, change: FileChange, choice: string): ListItem {
-  const theme = THEME_IDS.find((id) => THEMES[id] === choice)!;
+function withTheme(item: ListItem, change: FileChange, theme: ThemeId): ListItem {
   const word = theme === "individual" && !NO_TEXT.includes(change.detail) ? change.detail : null;
   const texts = [item.individual_theme, word].filter(Boolean);
   return { ...item, themes: [...new Set([...item.themes, theme])], individual_theme: texts.join("; ") || null };
 }
 
 /** What `Save list` sends: the file as checked, with the choices a person made (`choices[i]` belongs to `changes[i]`). */
-export function loadBody(check: ListCheck, choices: string[], fileName: string): S["LoadList"] {
+export function loadBody(check: ListCheck, choices: string[], fileName: string, names: ThemeNames = THEMES): S["LoadList"] {
   const items = new Map(check.entries.map((e) => [e.company_uuid, e]));
   const removed: string[] = [];
   const leftOut = new Set<string>();
@@ -132,7 +133,8 @@ export function loadBody(check: ListCheck, choices: string[], fileName: string):
   }
   for (const { change, choice } of cases) {
     const item = change.company_uuid && (items.get(change.company_uuid) ?? change.entry);
-    if (change.change === "Unknown theme" && choice !== "Ignore" && item && !leftOut.has(item.company_uuid)) items.set(item.company_uuid, withTheme(item, change, choice));
+    const theme = change.change === "Unknown theme" && THEME_IDS.find((id) => names[id] === choice); // none for `Ignore`
+    if (theme && item && !leftOut.has(item.company_uuid)) items.set(item.company_uuid, withTheme(item, change, theme));
   }
   // A company without any theme cannot be on the list.
   const entries = [...items.values()].filter((e) => e.themes.length > 0) as S["LoadItem"][];

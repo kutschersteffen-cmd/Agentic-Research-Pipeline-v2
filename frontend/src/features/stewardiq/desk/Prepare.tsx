@@ -4,6 +4,7 @@ import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { downloadBrief } from "./engagementApi";
 import { engagementPath, lastContact, metaText, type OnePage } from "./engagements";
+import { valueText } from "./standards";
 
 type Format = "docx" | "pdf";
 
@@ -31,6 +32,12 @@ export function Prepare({ page }: { page: OnePage }) {
         <h2>Where we stand</h2>
         {last ? <p>{last.title}{last.at && <span className="muted">, {dayMonth(last.at)}</span>}{last.text && <><br />{last.text}</>}</p> : <p className="muted">No contact yet.</p>}
         {page.next_step && <p>Next step: {page.next_step.text}{page.next_step.due && `, ${dayMonth(page.next_step.due)}`}</p>}
+        {page.not_met.length > 0 && (
+          <>
+            <h2>What the company does not meet yet</h2>
+            <ul>{page.not_met.map((n) => <li key={n.text}>{n.text}<span className="muted">. Found: {valueText(n.value, n.unit)}{n.source && `, ${n.source}`}</span></li>)}</ul>
+          </>
+        )}
         <h2>Open promises</h2>
         {open.length === 0 ? <p className="muted">None.</p> : <ul>{open.map((p) => <li key={p.commitment_id}>{p.text}{p.due && <span className="muted">, due {dayMonth(p.due)}</span>}</li>)}</ul>}
         <h2>Questions</h2>

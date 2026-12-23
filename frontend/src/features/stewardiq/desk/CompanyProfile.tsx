@@ -9,6 +9,7 @@ import { byYear, contactPath, isTalk, kindText, lastContact, ownMeetings, summar
 import { emissions, historyText, isPastYear, millions, themesText, type List, type Listed } from "./engagementList";
 import { newEngagementPath } from "./engagements";
 import { StageDots } from "./StageDots";
+import { useThemeNames } from "./standardsApi";
 
 type Meeting = S["IssuerMeeting"];
 const MEETINGS_SHOWN = 3;
@@ -122,11 +123,12 @@ function Record({ companyId, mayChange }: { companyId: string; mayChange: boolea
 }
 
 function Changes({ history }: { history: List["history"] }) {
+  const names = useThemeNames();
   return (
     <section>
       <h3>Changes</h3>
       <ul className="dk-changes">
-        {history.map((h, i) => <li key={i}><span className="muted">{dayMonth(h.at)}, {h.by}</span>{historyText(h)}<small>{h.reason}</small></li>)}
+        {history.map((h, i) => <li key={i}><span className="muted">{dayMonth(h.at)}, {h.by}</span>{historyText(h, names)}<small>{h.reason}</small></li>)}
       </ul>
     </section>
   );
@@ -140,6 +142,7 @@ type Props = {
 
 /** Everything we know of one company, newest first (spec engagement-desk, slice 1). */
 export function CompanyProfile({ company: c, list, mayChange, onClose, onChangeThemes, onAdd, takeOff }: Props) {
+  const names = useThemeNames();
   const history = list.history.filter((h) => h.company_uuid === c.company_uuid);
   const editable = mayChange && !isPastYear(list.year);
   const listed = c.themes.length > 0;
@@ -150,7 +153,7 @@ export function CompanyProfile({ company: c, list, mayChange, onClose, onChangeT
         <Record companyId={c.company_uuid} mayChange={mayChange} />
         <section>
           <h3>Themes</h3>
-          <p>{listed ? themesText(c) : `Not on the engagement list ${list.year}.`}</p>
+          <p>{listed ? themesText(c, names) : `Not on the engagement list ${list.year}.`}</p>
           {c.why && <p className="muted">{c.why}</p>}
           {editable && (listed
             ? <button type="button" className="secondary" onClick={onChangeThemes}>Change themes</button>

@@ -17,7 +17,7 @@ const PAGE = {
   step: "Contacted", steps: STEPS, next_step: { text: "Call the chair", due: "2099-01-14" }, lead: "Ana", result: null, our_part: null, closed_on: null, escalation: [], no_reply_days: null, simulated: false,
   question: null, objective: { objective_id: "o1", description: "Publish a target for 2030.", target_date: "2027-06-30", measured_by: "25 % less" }, promises: [PROMISE],
   events: [{ at: "2026-10-28", kind: "letter", title: "Letter to the chair", text: "We ask for a target.", by: "Ana", contact_id: "c1" }, { at: "2026-10-14", kind: "started", title: "Goal set", text: "Until 2027-06-30.", by: "Ana", contact_id: null }],
-  open_questions: [{ question: "When does the board decide?", asked_on: "2026-10-28" }], joint: null, investment_view: null, held_eur: 74_000_000, portfolios: 3,
+  not_met: [{ text: "Suppliers are audited", value: 40, unit: "%", source: "Annual report, page 12" }], open_questions: [{ question: "When does the board decide?", asked_on: "2026-10-28" }], joint: null, investment_view: null, held_eur: 74_000_000, portfolios: 3,
 };
 
 let page: Record<string, unknown>;
@@ -178,6 +178,7 @@ describe("the page of an engagement", () => {
     expect(await screen.findByText("When does the board decide?")).toBeTruthy();
     expect(screen.getByText("Internal")).toBeTruthy();
     expect(screen.getByText("Publish the audits")).toBeTruthy();
+    expect(screen.getByText(/Suppliers are audited/).textContent).toBe("Suppliers are audited. Found: 40 %, Annual report, page 12");
   });
 });
 

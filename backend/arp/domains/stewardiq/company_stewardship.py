@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from arp.domains.stewardiq.case_studies.content import SIMULATED_SOURCES
 from arp.domains.stewardiq.desk.lists import Entry, entry_of, this_year
-from arp.domains.stewardiq.desk.themes import INDIVIDUAL, THEMES, theme_of
+from arp.domains.stewardiq.desk.theme_texts import current_names
+from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of
 from arp.domains.stewardiq.war_room import _by_engagement, _Issuer, _programmes, _rows, stewardship_company_id
 from arp.schemas.engagement import FIR_THEME_LABELS
 
@@ -36,10 +37,10 @@ def theme_name(theme: str | None, fir_theme: str | None) -> str:
     return words[:1].upper() + words[1:] if words else "No theme"
 
 
-def desk_theme(e: dict) -> str:
+def desk_theme(e: dict, names: dict[str, str]) -> str:
     """The engagement theme of the desk; one that is none of the eight keeps its own name."""
-    theme_id = theme_of(e["theme_id"], e["theme"], e["fir_theme"])
-    return THEMES[theme_id].name if e["theme_id"] or theme_id != INDIVIDUAL else theme_name(e["theme"], e["fir_theme"])
+    theme_id = theme_of(e["theme_id"], e["theme"], e["fir_theme"], names)
+    return names[theme_id] if e["theme_id"] or theme_id != INDIVIDUAL else theme_name(e["theme"], e["fir_theme"])
 
 
 def _day(iso: str | None) -> str | None:
@@ -86,12 +87,12 @@ def _of(rows: list[dict], engagement_id: str) -> list[dict]:
     return [r for r in rows if r["engagement_id"] == engagement_id]
 
 
-def _engagement(e: dict, objectives: list[dict], commitments: list[dict], transitions: list[dict]) -> dict:
+def _engagement(e: dict, names: dict[str, str], objectives: list[dict], commitments: list[dict], transitions: list[dict]) -> dict:
     is_open = e["status"] in OPEN_ENGAGEMENT
     next_step, step = e["next_step"], STEP_OF_STAGE.get(e["milestone_stage"], STEPS[0])
     return {
         "engagement_id": e["engagement_id"], "company_id": e["company_id"],
-        "theme": theme_name(e["theme"], e["fir_theme"]), "desk_theme": desk_theme(e),
+        "theme": theme_name(e["theme"], e["fir_theme"]), "desk_theme": desk_theme(e, names),
         "open": is_open, "simulated": e["source"] in EXAMPLE_SOURCES,
         "lead": e["lead_engager"], "reason": e["source_detail"], "started_at": _day(e["started_at"]),
         "step": step,
@@ -156,11 +157,11 @@ def _selected_programmes(session: Session, cuuid: uuid.UUID, members: list[dict]
             for pid, label in names.items()]
 
 
-def _listed_programmes(entry: Entry, engagements: list[dict]) -> list[dict]:
+def _listed_programmes(entry: Entry, engagements: list[dict], names: dict[str, str]) -> list[dict]:
     """The themes the company is on this year's engagement list for (spec `engagement-desk`, slice 1)."""
-    ongoing = {theme_of(e["theme_id"], e["theme"], e["fir_theme"]) for e in engagements
-               if e["status"] in OPEN_ENGAGEMENT and (e["theme_id"] or theme_of(None, e["theme"], e["fir_theme"]) != INDIVIDUAL)}
-    return [{"programme_id": t, "label": THEMES[t].name, "covered": t in ongoing} for t in entry.themes]
+    ongoing = {theme_of(e["theme_id"], e["theme"], e["fir_theme"], names) for e in engagements
+               if e["status"] in OPEN_ENGAGEMENT and (e["theme_id"] or theme_of(None, e["theme"], e["fir_theme"], names) != INDIVIDUAL)}
+    return [{"programme_id": t, "label": names[t], "covered": t in ongoing} for t in entry.themes]
 
 
 def company_stewardship(session: Session, cuuid: uuid.UUID, memberships: dict[str, list[dict]]) -> dict:
@@ -185,14 +186,15 @@ def company_stewardship(session: Session, cuuid: uuid.UUID, memberships: dict[st
                logged_by, doc_ref, extension_metadata -> 'contact' AS contact
         FROM stw_activities WHERE engagement_id IN :e ORDER BY occurred_at DESC NULLS LAST, activity_id""", ids)
     themes = {e["engagement_id"]: theme_name(e["theme"], e["fir_theme"]) for e in engagements}
+    names = current_names(session)
     if entry := entry_of(session, this_year(), str(cuuid)):
-        programmes = _listed_programmes(entry, engagements)
+        programmes = _listed_programmes(entry, engagements, names)
     else:
         programmes = _selected_programmes(session, cuuid, memberships.get(stewardship_company_id(session, cuuid), []), engagements)
     return {
         "programmes": programmes,
         "engagements": [
-            _engagement(e, *(_of(rows, e["engagement_id"]) for rows in (objectives, commitments, transitions)))
+            _engagement(e, names, *(_of(rows, e["engagement_id"]) for rows in (objectives, commitments, transitions)))
             for e in engagements],
         "contacts": [_contact(a, themes[a["engagement_id"]]) for a in activities],
     }
