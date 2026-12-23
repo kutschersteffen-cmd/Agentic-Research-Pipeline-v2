@@ -21,7 +21,7 @@ export function comparingOf(compare: string | null, asked: string | null, votes:
   return { by, with: own || by === "category" ? "own" : "filed", forced: !own && by === "category" };
 }
 
-export type Gap = { key: string; items: number; ours: number; other: number; /** In percentage points; above zero we are more critical. */ gap: number };
+type Gap = { key: string; items: number; ours: number; other: number; /** In percentage points; above zero we are more critical. */ gap: number };
 export type Benchmark = {
   /** Meetings compared: with the index fund only those where both voted. */
   meetings: number;

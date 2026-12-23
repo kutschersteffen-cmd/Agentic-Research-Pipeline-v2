@@ -28,6 +28,7 @@ export const votingApi = {
   guidelines: () => typedApi.GET(`${VOTES}/guidelines`).then((r) => unwrap(r)),
   repeats: () => typedApi.GET(`${VOTES}/repeats`).then((r) => unwrap(r)),
   lines: (filters: Filters, page: LineQuery) => typedApi.GET(VOTES, { params: { query: { ...queryOf(filters), ...page } as never } }).then((r) => unwrap(r)),
+  funds: () => typedApi.GET(`${VOTES}/funds`).then((r) => unwrap(r)),
   fundGroups: () => typedApi.GET(`${VOTES}/fund-groups`).then((r) => unwrap(r)),
   /** Adds a group, or replaces the one of this name; the server stores all groups at once. */
   saveFundGroup: async (group: FundGroup) => {

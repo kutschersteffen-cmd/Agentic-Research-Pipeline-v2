@@ -26,7 +26,8 @@ export type WidgetProps = {
   note?: string;
 };
 
-type FrameProps = Pick<WidgetProps, "title" | "subtitle" | "editing" | "note"> & {
+type FrameProps = Pick<WidgetProps, "subtitle" | "editing" | "note"> & {
+  title: ReactNode;
   /** The handle that moves the widget in a grid. */
   grip?: ReactNode;
   /** The switch and the buttons at the end of the title line. */

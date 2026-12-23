@@ -15,7 +15,7 @@ const PAGES: { id: Page; label: string }[] = [
   { id: "overview", label: "Overview" }, { id: "proposals", label: "Proposals" }, { id: "company", label: "Company" }, { id: "benchmark", label: "Benchmark" },
 ];
 /** Links from before the pages. */
-const RENAMED: Record<string, Page> = { categories: "proposals", dashboards: "overview" };
+const RENAMED: Record<string, Page> = { categories: "overview", dashboards: "overview" };
 
 /** `#/proxybeacon/analytics?view=overview|proposals|company|benchmark` (spec voting-dashboards, amendment of 2026-12-22). The address also
  * holds the layout and the filters, so a reload and a shared link show the same. */

@@ -123,5 +123,5 @@ export function RepeatsView({ widget, votes, filters, names, values, repeats }: 
       return at.length ? <VoteDot key={y} against={against} name={against ? "Against" : "Not against"} /> : "–";
     }), timesAgainst(r)],
   }));
-  return <>{sentence}<DataTable label={widget.title} columns={columns} rows={rows} /><p className="wg-note">{`A filled dot is a vote against, an open dot is not.${cases.length > MOST_ROWS ? ` The first ${MOST_ROWS} of ${count(cases.length)} are listed.` : ""}`}</p></>;
+  return <>{sentence}<DataTable label={widget.title} columns={columns} rows={rows} /><p className="wg-note"><span data-screen>A filled dot is a vote against, an open dot is not. </span>{cases.length > MOST_ROWS && `The first ${MOST_ROWS} of ${count(cases.length)} are listed.`}</p></>;
 }

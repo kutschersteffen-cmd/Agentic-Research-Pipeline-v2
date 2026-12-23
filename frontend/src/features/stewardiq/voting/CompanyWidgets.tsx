@@ -6,7 +6,7 @@ import type { Figure } from "../../../components/charts/widget/figure";
 import { averageOf, countsBy, everyYear, meetingsOf, peersOf, sectorOf, shareOf, type Company } from "./company";
 import { fold, select, totals, type Selected, type Votes } from "./cube";
 import { DataTable, VoteDot } from "./DataTable";
-import { useDetails } from "./openDetails";
+import { useDetails, useInFile } from "./openDetails";
 import type { Widget } from "./layouts";
 import { PEER_CHOICES, type Look } from "./look";
 import { count, dateText, percent, type NameOf } from "./names";
@@ -137,12 +137,13 @@ export function FundsHeld({ widget, votes, company }: CompanyProps) {
 
 export function Agenda({ widget, company, names, look, year }: CompanyProps & { year: string[] | undefined }) {
   const open = useDetails();
-  const { loading, error, meeting } = useAgenda(company, year, look);
+  const inFile = useInFile();
+  const { loading, error, meetings, meeting } = useAgenda(company, year, look);
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
   if (loading) return <p className="wg-note" role="status">Loading votes…</p>;
   if (!meeting) return <p className="wg-note">No meeting of this company in the selected year.</p>;
-  const lines = look.againstOnly ? meeting.lines.filter((l) => l.against_management) : meeting.lines;
-  if (!lines.length) return <p className="wg-note">{`No vote against management on ${dateText(meeting.date)}.`}</p>;
+  const lines = (inFile ? meetings : [meeting]).flatMap((m) => m.lines).filter((l) => !look.againstOnly || l.against_management);
+  if (!lines.length) return <p className="wg-note">{inFile ? "No vote against management." : `No vote against management on ${dateText(meeting.date)}.`}</p>;
   const columns = [{ name: "No.", width: 7 }, { name: "Item", long: true, width: 36 }, { name: "Category", long: true, width: 19 }, { name: "Vote", width: 12 }, { name: "Reason", long: true, width: 26 }];
   const rows = lines.map((line) => ({
     key: line.item_id, onOpen: () => open({ kind: "vote", line }),
@@ -151,6 +152,7 @@ export function Agenda({ widget, company, names, look, year }: CompanyProps & { 
       <span key="vote"><VoteDot against={line.against_management} name={line.against_management ? "Against management" : undefined} />{line.vote ? names("vote", line.vote) : "–"}</span>, <Reason key="reason" line={line} names={names} />,
     ],
   }));
+  if (inFile) return <DataTable label={widget.title} columns={[{ name: "Meeting" }, ...columns]} rows={rows.map((r, i) => ({ ...r, cells: [dateText(lines[i].meeting_date ?? ""), ...r.cells] }))} />;
   return <><DataTable label={widget.title} columns={columns} rows={rows} /><ReasonNote /></>;
 }
 

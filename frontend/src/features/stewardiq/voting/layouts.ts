@@ -258,6 +258,12 @@ export function subtitle(w: Widget, ofCompany = false): string {
   return `${measure} by ${inText(w.group_by)}${w.then_by && w.chart !== "diverging" ? ` and ${inText(w.then_by)}` : ""}`;
 }
 
+const FOR_THE_SCREEN: Kind[] = ["key_figures", "vote_lines", "proposals", "gap", "agenda"];
+/** The same line in a file, where nothing can be clicked; it stands beside the chart and the table at once. */
+export const fileSubtitle = (w: Widget, ofCompany: boolean) => (FOR_THE_SCREEN.includes(w.kind) ? "" : subtitle({ ...w, table: hasChart(w.kind) && w.kind !== "chart" }, ofCompany).replace(/\.? All years$/, ""));
+/** Whether a widget shows every year, whichever is chosen. */
+export const everyYearIn = (kind: Kind) => ["timeline", "against_by_year", "by_year", "peers", "funds", "repeats", "breaches", "over_the_years", "new_topics"].includes(kind);
+
 export const newWidget = (page: Page): Widget => (page === "company" ? chart("Votes by proposal category", "category", "ranking") : chart("Votes by sector", "sector", "ranking"));
 export const copyOf = (w: Widget): Widget => ({ ...w, id: newId() });
 

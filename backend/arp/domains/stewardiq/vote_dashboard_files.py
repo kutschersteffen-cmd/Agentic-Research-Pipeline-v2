@@ -2,7 +2,8 @@
 
 The browser draws each chart with the light tokens and sends its PNG with the rows of the table; this module only lays
 them out: a white page, the chart colours of the screen, hairline tables. A dashboard export has a title page first, a
-widget export has not."""
+widget export has not. With `layout` `report` the sheets of the Excel file are made for reading: a title above the table,
+fitted columns, percentages and dates as values."""
 
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.drawing.image import Image as XlImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 from PIL import Image, UnidentifiedImageError
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -67,6 +69,8 @@ class ExportBody(BaseModel):
     title: Name
     scope_text: Annotated[Text, StringConstraints(max_length=500)] | None = None
     widgets: Annotated[list[ExportWidget], Field(min_length=1, max_length=MAX_WIDGETS)]
+    layout: Literal["plain", "report"] = "plain"  # of the Excel file
+    color: Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")] | None = None  # of the header of a report
 
 
 def _png(widget: ExportWidget) -> tuple[bytes, tuple[int, int]] | None:
@@ -124,13 +128,80 @@ def _column_widths(widget: ExportWidget, total: float, longest: int = 24) -> lis
     return [n * scale for n in need]
 
 
+_PERCENT = re.compile(r"-?\d+(\.\d+)?%")
+_DAY = re.compile(r"\d{1,2} [A-Z][a-z]{2} \d{4}")
+_SIGNED = re.compile(r"[+−]\d+(\.\d+)?")
+_NUMBER_LIKE = re.compile(r"[+−-]?\d[\d,]*(\.\d+)?%?")
+
+
+def _number_columns(widget: ExportWidget) -> list[bool]:
+    """Which columns hold nothing but numbers and are right-aligned; the first one names the row."""
+
+    def holds_numbers(j: int) -> bool:
+        cells = [row[j] for row in widget.rows if row[j] not in (None, "")]
+        return j > 0 and bool(cells) and all(not isinstance(v, str) or _NUMBER_LIKE.fullmatch(v) for v in cells)
+
+    return [holds_numbers(j) for j in range(len(widget.columns))]
+
+
+def _typed(value: Cell) -> tuple[Any, str]:
+    """What a report cell holds, and its number format: `29.7%` and `24 Apr 2026` are values Excel can sort and compute with."""
+    if isinstance(value, str):
+        if _PERCENT.fullmatch(value):
+            return round(float(value[:-1]) / 100, 6), "0.0%"
+        if _SIGNED.fullmatch(value):
+            return float(value.replace("−", "-")), "+0.0;-0.0;0.0"
+        if _DAY.fullmatch(value):
+            try:
+                return datetime.strptime(value, "%d %b %Y").date(), "d mmm yyyy"
+            except ValueError:
+                pass  # looks like a day but is none
+        return _cell(value), "General"
+    return value, "#,##0.00" if isinstance(value, float) else "#,##0"
+
+
+_REPORT_HEADER_ROW = 3
+_WIDEST = 60  # characters; longer text wraps
+
+
+def _report_sheet(sheet: Any, widget: ExportWidget, color: str) -> None:
+    """The title in row 1, what it shows in row 2, the header in row 3; the chart to the right of the table."""
+    edge = Border(bottom=Side(style="thin", color=LINE))
+    sheet["A1"], sheet["A2"] = _cell(widget.title), _cell(widget.subtitle)
+    sheet["A1"].font, sheet["A2"].font = Font(bold=True, size=14, color=INK), Font(color=INK3)
+    numbers = _number_columns(widget)
+    for j, name in enumerate(widget.columns, start=1):
+        cell = sheet.cell(_REPORT_HEADER_ROW, j, _cell(name))
+        cell.font, cell.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor=color)
+        cell.alignment = Alignment(horizontal="right" if numbers[j - 1] else "left", vertical="center")
+    for i, row in enumerate(widget.rows, start=_REPORT_HEADER_ROW + 1):
+        for j, value in enumerate(row, start=1):
+            cell = sheet.cell(i, j)
+            cell.value, cell.number_format = _typed(value)
+            cell.font, cell.border = Font(color=INK), edge
+            cell.alignment = Alignment(horizontal="right" if numbers[j - 1] else "left", vertical="top", wrap_text=True)
+    for j, name in enumerate(widget.columns):
+        longest = max([len(name), *(len(line) for row in widget.rows for line in _text(row[j]).split("\n"))])
+        sheet.column_dimensions[get_column_letter(j + 1)].width = min(longest, _WIDEST) + 3
+    sheet.freeze_panes = sheet.cell(_REPORT_HEADER_ROW + 1, 1)
+    sheet.sheet_view.showGridLines = False
+    if picture := _png(widget):
+        data, (w, h) = picture
+        image = XlImage(io.BytesIO(data))
+        image.width, image.height = w // 2, h // 2  # the browser draws at twice the size
+        sheet.add_image(image, f"{get_column_letter(len(widget.columns) + 2)}{_REPORT_HEADER_ROW}")
+
+
 def to_xlsx(body: ExportBody) -> bytes:
-    """One sheet per widget: the table from `A1`, the chart picture beside it."""
+    """One sheet per widget: the table from `A1`, the chart picture beside it. A report: see `_report_sheet`."""
     book = Workbook()
     book.remove(book.active)
     edge = Border(bottom=Side(style="thin", color=LINE))
     for widget in body.widgets:
         sheet = book.create_sheet(_sheet_name(widget.title, set(book.sheetnames)))
+        if body.layout == "report":
+            _report_sheet(sheet, widget, (body.color or f"#{INK2}")[1:])
+            continue
         sheet.append([_cell(c) for c in widget.columns])
         for cell in sheet[1]:
             cell.font, cell.fill, cell.border = Font(bold=True, color=INK3), PatternFill("solid", fgColor=WASH), edge
@@ -209,7 +280,7 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
             room = 4.8 if len(widget.columns) > 5 else 6.4  # a table of many columns needs the larger share of the slide
             fit = min(Inches(room) / w, Inches(5.4) / h)  # both sides scale together: a tall chart is not squashed
             slide.shapes.add_picture(io.BytesIO(data), Inches(0.6), Inches(1.5), width=round(w * fit), height=round(h * fit))
-            left_table = Inches(room + 0.9)
+            left_table = Inches(0.9) + round(w * fit)
         shown = widget.rows[:_SLIDE_ROWS]
         cols = len(widget.columns)
         width = Inches(12.7) - left_table
@@ -227,6 +298,7 @@ def to_pptx(body: ExportBody, *, title_slide: bool = True) -> bytes:
                 _pptx_border(cell)
                 cell.fill.solid()
                 cell.fill.fore_color.rgb = rgb(WASH if i == 0 else "FFFFFF")
+                text = text or "\u00a0"  # an empty cell would get the default 18 pt and a taller row
                 write(cell.text_frame.paragraphs[0], text if len(text) <= fits[j] else text[: fits[j] - 1] + "…", Pt(9), INK3 if i == 0 else INK, bold=i == 0)
         if len(widget.rows) > _SLIDE_ROWS:
             textbox(slide, Inches(0.6), Inches(6.9), Inches(12.1), Inches(0.4), [(f"Showing the first {_SLIDE_ROWS} of {len(widget.rows)} rows.", Pt(10), INK3, False)])
@@ -289,7 +361,8 @@ def to_docx(body: ExportBody, *, title_heading: bool = True) -> bytes:
         if widget.subtitle:
             doc.add_paragraph(widget.subtitle).runs[0].font.size = Pt(10)
         if picture := _png(widget):
-            doc.add_picture(io.BytesIO(picture[0]), width=Inches(6.2))
+            data, (w, h) = picture
+            doc.add_picture(io.BytesIO(data), width=Inches(min(6.2, 9 * w / h)))  # a tall chart fits one page
         _docx_table(doc, widget)
     out = io.BytesIO()
     doc.save(out)
@@ -301,15 +374,16 @@ body {{ font-family: Calibri, "Segoe UI", Arial, sans-serif; color: #{INK}; back
 h1 {{ font-size: 22pt; margin: 0 0 2mm; }} h2 {{ font-size: 15pt; margin: 0 0 2mm; }}
 p.meta {{ color: #{INK3}; margin: 0 0 6mm; }}
 section {{ break-inside: avoid; margin-bottom: 9mm; }}
-img {{ display: block; max-width: 100%; max-height: 105mm; margin: 3mm 0; }}
+img {{ display: block; max-width: 100%; max-height: 105mm; margin: 3mm 0; }} img.tall {{ max-height: 235mm; }}
+tr {{ break-inside: avoid; }} td.s {{ white-space: nowrap; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 9pt; }}
 th {{ text-align: left; font-weight: 600; color: #{INK3}; background: #{WASH}; }}
 th, td {{ padding: 1.2mm 2mm; border-bottom: 0.3pt solid #{LINE}; }}
 td.n, th.n {{ text-align: right; }}"""
 
 
-def _align(column: int) -> str:
-    return ' class="n"' if column else ""  # numbers are right-aligned
+def _align(is_number: bool, text: str = "") -> str:
+    return ' class="n"' if is_number else ' class="s"' if _DAY.fullmatch(text) else ""
 
 
 def to_pdf_html(body: ExportBody, *, title_heading: bool = True) -> str:
@@ -323,12 +397,15 @@ def to_pdf_html(body: ExportBody, *, title_heading: bool = True) -> str:
         parts.append(f"<section><{tag}>{e(widget.title)}</{tag}>")
         if widget.subtitle:
             parts.append(f"<p class=\"meta\">{e(widget.subtitle)}</p>")
-        if _png(widget):
-            parts.append(f"<img alt=\"{e(widget.title)}\" src=\"data:image/png;base64,{widget.png}\">")
-        header = "".join(f"<th{_align(i)}>{e(c)}</th>" for i, c in enumerate(widget.columns))
+        if picture := _png(widget):
+            _, (w, h) = picture
+            tall = ' class="tall"' if h > w else ""
+            parts.append(f"<img{tall} alt=\"{e(widget.title)}\" src=\"data:image/png;base64,{widget.png}\">")
+        numbers = _number_columns(widget)
+        header = "".join(f"<th{_align(n)}>{e(c)}</th>" for n, c in zip(numbers, widget.columns, strict=True))
         parts.append(f"<table><thead><tr>{header}</tr></thead><tbody>")
         for row in widget.rows:
-            parts.append("<tr>" + "".join(f"<td{_align(i)}>{e(_text(v))}</td>" for i, v in enumerate(row)) + "</tr>")
+            parts.append("<tr>" + "".join(f"<td{_align(n, _text(v))}>{e(_text(v))}</td>" for n, v in zip(numbers, row, strict=True)) + "</tr>")
         parts.append("</tbody></table></section>")
     parts.append("</body></html>")
     return "".join(parts)

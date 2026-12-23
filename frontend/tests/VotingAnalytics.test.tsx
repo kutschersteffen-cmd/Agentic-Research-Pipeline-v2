@@ -6,8 +6,8 @@ import * as client from "../src/api/client";
 import { createQueryClient } from "../src/lib/queryClient";
 import { VotingAnalytics } from "../src/features/stewardiq/voting/VotingAnalytics";
 import { votingApi } from "../src/features/stewardiq/voting/api";
+import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { chart, toSaved } from "../src/features/stewardiq/voting/layouts";
-import { votingStatsApi } from "../src/features/stewardiq/proxybeacon/votingStats";
 import { PanelHost } from "./PanelHost";
 import { cube, filedOnly, guidelines, line, repeats } from "./votingFixture";
 import type { Cube } from "../src/features/stewardiq/voting/cube";
@@ -92,9 +92,12 @@ describe("the Overview page", () => {
     await waitFor(() => expect(titles()).toEqual(OVERVIEW));
   });
 
-  it("keeps the old views on the other pages and comes back to the same address", async () => {
-    vi.spyOn(votingStatsApi, "stats").mockReturnValue(new Promise(() => undefined));
-    vi.spyOn(votingStatsApi, "funds").mockResolvedValue([] as never);
+  it("opens for a link to the old categories view (AC-89)", async () => {
+    await open("?view=categories");
+    expect(titles()).toEqual(OVERVIEW);
+  });
+
+  it("opens for a link to the old dashboards view and comes back to the same address (AC-89)", async () => {
     await open("?view=dashboards&year=2025");
     expect(button("Overview").getAttribute("aria-pressed")).toBe("true");
     press("Proposals");
@@ -399,13 +402,29 @@ describe("style and files", () => {
   it("downloads the filtered votes and says when that fails", async () => {
     const download = vi.spyOn(client, "downloadFile").mockResolvedValue(undefined as never);
     await open("?year=2025");
-    press("Export"); press(/^Excel/);
+    press("Export"); press("Vote lines (Excel)");
     expect(screen.getByText(/^The file is being made/)).toBeTruthy();
     expect(download.mock.lastCall![0]).toMatch(/\/votes\/report\?format=xlsx&year=2025$/);
     expect(await screen.findByText("The file is saved.")).toBeTruthy();
     download.mockRejectedValueOnce(new Error("422: Too many rows"));
-    press("Export"); press(/^CSV/);
+    press("Export"); press("Vote lines (CSV)");
     expect(download.mock.lastCall![0]).toMatch(/\/votes\/export\?format=csv&year=2025$/);
     expect(await screen.findByText("Too many rows")).toBeTruthy();
+  });
+});
+
+describe("StewardIQList", () => {
+  it("lists the Proxy Desk views and picks Voting Analytics", () => {
+    const onPick = vi.fn();
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <StewardIQList hash="#/proxybeacon/analytics" search="" onPick={onPick} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByText("Dashboards")).toBeNull();
+    fireEvent.click(screen.getByText("Voting Analytics"));
+    expect(onPick).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Proxy Desk views" }));
+    expect(screen.getByRole("button", { name: "Expand Proxy Desk views" })).toBeTruthy();
   });
 });

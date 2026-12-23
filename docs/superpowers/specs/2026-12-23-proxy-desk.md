@@ -224,6 +224,6 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-61a | a `rule_misfit` correction | "Add to a policy draft", then open Policies | "House policy, draft" is listed with 1 changed limit; the correction shows "In policy draft" after a reload | holdout |
 | AC-61b | no provider file | "Load provider file" on an item, choose F-provider's file | the line "Voting provider" shows the file's recommendation, also after a reload | holdout |
 | AC-62 | the prototype | compare the screens named in slice 4 in dark and light | same layout, order and wording, apart from real data | evaluator |
-| AC-63 | any slice | open Voting Analytics | the four views open; the overview shows the same number of meetings and items as `main` | evaluator |
+| ~~AC-63~~ | ~~any slice~~ | ~~open Voting Analytics~~ | Retired with the new Voting Analytics: replaced by AC-61 of `voting-dashboards` | evaluator |
 
 Must not change: AC-7, AC-44, AC-45, AC-63.

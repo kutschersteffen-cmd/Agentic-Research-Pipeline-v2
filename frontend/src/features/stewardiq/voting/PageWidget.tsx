@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { memo, useMemo, type ComponentType, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ShowSwitch, WidgetFrame } from "../../../components/charts/widget/Widget";
 import { WidgetChart } from "../../../components/charts/widget/WidgetChart";
@@ -10,33 +10,39 @@ import type { Company } from "./company";
 import { AgainstByYear, Agenda, ByCategory, ByPillar, ByYear, FundsHeld, MasterData, Peers, VotesAgainst, type CompanyProps } from "./CompanyWidgets";
 import { narrowed, select, type Selected, type Votes } from "./cube";
 import { DataTable } from "./DataTable";
+import { FILE_FORMATS, type FileFormat } from "./files";
 import { drawingOf, tableOf } from "./figures";
 import { both, type Filters } from "./filters";
 import { KeyFigures } from "./KeyFigures";
 import { TITLE, hasChart, subtitle, widthsOf, type Widget } from "./layouts";
-import { FIRST_LOOK, type Look } from "./look";
+import type { Look } from "./look";
 import { Menu, MenuItem } from "./Menu";
 import type { NameOf } from "./names";
 import { useOpenPage } from "./openDetails";
-import { Proposals, useProposalHeading } from "./Proposals";
+import { Proposals, SEARCHING, useProposalHeading } from "./Proposals";
 import { BreachesView, RepeatsView } from "./Repeated";
 import { VoteLines } from "./VoteLines";
 import { WidgetSwitches } from "./WidgetSwitches";
 
-type Actions = { edit: () => void; change: (w: Widget) => void; duplicate: () => void; remove: () => void; full: boolean; earlier: (() => void) | null; later: (() => void) | null };
-type ShownProps = Actions & { widget: Widget; grip: ReactNode; editing: boolean; votes: Votes; selected: Selected; filters: Filters; names: NameOf; values: boolean; company: Company | undefined; comparing: Comparing; onCompared: (by: CompareBy, key: string) => void };
+type Actions = { edit: () => void; change: (w: Widget) => void; duplicate: () => void; remove: () => void; full: boolean; save: ((format: FileFormat) => void) | null; earlier: (() => void) | null; later: (() => void) | null };
+type ShownProps = Actions & { widget: Widget; grip: ReactNode; editing: boolean; votes: Votes; selected: Selected; filters: Filters; names: NameOf; values: boolean; company: Company | undefined; comparing: Comparing; onCompared: (by: CompareBy, key: string) => void; look: Look; onLook: (id: string, change: Partial<Look>) => void };
+
+/** The title as it is written, or with what the widget shows right now. */
+export function WidgetTitle({ widget: w, filters, selected, comparing }: Pick<ShownProps, "widget" | "filters" | "selected" | "comparing">) {
+  const proposals = useProposalHeading(filters, selected, w.kind === "proposals");
+  if (w.kind === "proposals" && w.title === TITLE.proposals) return proposals === SEARCHING ? <span role="status">{proposals}</span> : proposals;
+  return w.kind === "gap" && w.title === TITLE.gap ? `${w.title} by ${COMPARE_LABEL[comparing.by].toLowerCase()}` : w.title;
+}
 
 /** One widget with its switch and its menu. */
-export function PageWidget({ widget: w, grip, editing, votes, selected, filters, names, values, company, comparing, onCompared, ...act }: ShownProps) {
-  const [look, setLook] = useState<Look>(FIRST_LOOK);
+export function PageWidget({ widget: w, grip, editing, votes, selected, filters, names, values, company, comparing, onCompared, look, onLook, ...act }: ShownProps) {
   const show = (table: boolean) => act.change({ ...w, table });
-  const proposals = useProposalHeading(filters, selected, w.kind === "proposals");
-  const title = w.kind === "proposals" && w.title === TITLE.proposals ? proposals : w.kind === "gap" && w.title === TITLE.gap ? `${w.title} by ${COMPARE_LABEL[comparing.by].toLowerCase()}` : w.title;
   const roomForSwitch = w.size > 2;
   const controls = (
     <>
-      <WidgetSwitches kind={w.kind} table={w.table} onTable={show} look={look} onLook={(change) => setLook({ ...look, ...change })} company={company} year={filters.year} />
+      <WidgetSwitches kind={w.kind} table={w.table} onTable={show} look={look} onLook={(change) => onLook(w.id, change)} company={company} year={filters.year} />
       {hasChart(w.kind) && w.kind !== "timeline" && roomForSwitch && <ShowSwitch show={w.table ? "table" : "chart"} onShow={(s) => show(s === "table")} />}
+      {roomForSwitch && <Menu className="wg-button" name={`Export ${w.title}`} label="Export" align="right">{(close) => <FileItems save={act.save} close={close} />}</Menu>}
       <Menu className="wg-button va-dots" name={`Options of ${w.title}`} label="⋯" align="right">
         {(close) => {
           const item = (text: string, go: () => void, more: { on?: boolean; disabled?: boolean } = {}) => <MenuItem key={text} {...more} onClick={() => { close(); go(); }}>{text}</MenuItem>;
@@ -52,6 +58,7 @@ export function PageWidget({ widget: w, grip, editing, votes, selected, filters,
               {item("Move forward", () => act.earlier?.(), { disabled: !act.earlier })}
               {item("Move back", () => act.later?.(), { disabled: !act.later })}
               <hr />
+              {!roomForSwitch && <><p>Export</p><FileItems save={act.save} close={close} /><hr /></>}
               {item("Remove", act.remove)}
             </>
           );
@@ -60,19 +67,24 @@ export function PageWidget({ widget: w, grip, editing, votes, selected, filters,
     </>
   );
   return (
-    <WidgetFrame title={title} subtitle={subtitle(w, company !== undefined)} grip={grip} editing={editing} controls={controls}>
-      <Content widget={w} votes={votes} selected={selected} filters={filters} names={names} values={values} company={company} look={look} comparing={comparing} onCompared={onCompared} />
+    <WidgetFrame title={<WidgetTitle widget={w} filters={filters} selected={selected} comparing={comparing} />} subtitle={subtitle(w, company !== undefined)} grip={grip} editing={editing} controls={controls}>
+      <Content widget={w} votes={votes} selected={selected} filters={filters} names={names} values={values} company={company} look={look} onLook={onLook} comparing={comparing} onCompared={onCompared} />
     </WidgetFrame>
   );
 }
 
-type ContentProps = Pick<ShownProps, "widget" | "votes" | "selected" | "filters" | "names" | "values" | "company" | "comparing" | "onCompared"> & { look: Look };
+/** `save`: null while a file is being made. */
+export function FileItems({ save, close }: { save: ((format: FileFormat) => void) | null; close: () => void }) {
+  return (Object.keys(FILE_FORMATS) as FileFormat[]).map((format) => <MenuItem key={format} disabled={!save} onClick={() => { close(); save?.(format); }}>{FILE_FORMATS[format]}</MenuItem>);
+}
+
+type ContentProps = Pick<ShownProps, "widget" | "votes" | "selected" | "filters" | "names" | "values" | "company" | "comparing" | "onCompared" | "look" | "onLook">;
 
 const COMPANY_WIDGETS: Partial<Record<Widget["kind"], ComponentType<CompanyProps & { year: string[] | undefined }>>> = {
   against_by_year: AgainstByYear, by_category: ByCategory, by_year: ByYear, by_pillar: ByPillar, timeline: VotesAgainst, peers: Peers, master_data: MasterData, funds: FundsHeld, agenda: Agenda,
 };
 
-const Content = memo(function Content({ widget: w, votes, selected: ofPage, filters: pageFilters, names, values, company, look, comparing, onCompared }: ContentProps) {
+export const Content = memo(function Content({ widget: w, votes, selected: ofPage, filters: pageFilters, names, values, company, look, onLook, comparing, onCompared }: ContentProps) {
   const openPage = useOpenPage();
   // Only layouts from before the pages hold filters of their own.
   const filters = useMemo(() => (w.filters ? both(pageFilters, filledOnly(w.filters)) : pageFilters), [w.filters, pageFilters]);
@@ -85,7 +97,7 @@ const Content = memo(function Content({ widget: w, votes, selected: ofPage, filt
     case "gap": return <GapView {...compared} />;
     case "over_the_years": return <OverTheYears {...compared} />;
     case "new_topics": return <NewTopics widget={w} votes={votes} filters={filters} names={names} values={values} />;
-    case "proposals": return <Proposals widget={w} filters={filters} names={names} />;
+    case "proposals": return <Proposals widget={w} filters={filters} names={names} sort={look.sort} onSort={(sort) => onLook(w.id, { sort })} />;
     case "key_figures": return <KeyFigures widget={w} selected={selected} company={company} year={filters.year} />;
     case "vote_lines": return <VoteLines widget={w} filters={filters} names={names} againstOnly={look.againstOnly} />;
     case "breaches": return <BreachesView widget={w} votes={votes} filters={filters} names={names} values={values} />;

@@ -13,10 +13,13 @@ import { CompanyHead, CompanySearch } from "./CompanyBar";
 import { OWN, fold, narrowed, select, type Votes } from "./cube";
 import { DetailsPanel } from "./Details";
 import { EditPanel } from "./EditPanel";
+import { saveFile, scopeText, type FileFormat, type Sheet } from "./files";
+import { FileStage } from "./FileStage";
 import { Chips, FundMenu, YearSwitch } from "./FilterBar";
 import { FiltersPanel } from "./FiltersPanel";
 import { filtersOf, withFilters, type Filters } from "./filters";
-import { hasChart, suggestedTitle, widthsOf, type Page, type Widget } from "./layouts";
+import { everyYearIn, hasChart, suggestedTitle, widthsOf, type Page, type Widget } from "./layouts";
+import { FIRST_LOOK, type Look } from "./look";
 import { DetailsContext, OpenPageContext, headingOf, type Detail, type OpenPage } from "./openDetails";
 import { PageBar } from "./PageBar";
 import { PageWidget } from "./PageWidget";
@@ -97,6 +100,11 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
     const timer = setTimeout(() => setSaid(null), 6000);
     return () => clearTimeout(timer);
   }, [said]);
+  const [looks, setLooks] = useState<Record<string, Look>>({});
+  const lookOf = (id: string) => looks[id] ?? FIRST_LOOK;
+  const changeLook = useStable((id: string, change: Partial<Look>) => setLooks({ ...looks, [id]: { ...lookOf(id), ...change } }));
+  /** The file that is being made. */
+  const [file, setFile] = useState<{ format: FileFormat; widgets: Widget[]; title: string } | null>(null);
   const added = useRef<string | null>(null);
   useEffect(() => {
     if (!added.current) return;
@@ -132,18 +140,27 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
     setSaid({ text: "Widget removed.", of: draft.key, undo: () => { layout.change(widgets); setSaid(null); } });
   };
   const move = (w: Widget, by: number) => layout.change(moved(widgets, w.id, widgets.indexOf(w) + by));
+  const makeFile = file ? null : (format: FileFormat, title: string, of: Widget[]) => { setFile({ format, title, widgets: of }); setSaid({ text: "The file is being made.", lasting: true }); };
+  const scope = (year: Filters["year"]) => scopeText(company ? { year } : { ...filters, year, source: page === "benchmark" ? undefined : filters.source }, names);
+  const aboutOf = (w: Widget) => [company?.name, scope(everyYearIn(w.kind) ? undefined : filters.year)].filter(Boolean).join(". ");
+  const sendFile = (sheets: Sheet[]) => {
+    const color = String((paletteStyle(style.palette) as Record<string, string>)["--d0"]);
+    return saveFile(file!.format, { title: file!.title, scope_text: [draft.title, scope(filters.year)].join(". "), widgets: sheets, color }).then(() => endFile("The file is saved."), (e: Error) => endFile(e.message.replace(/^\d{3}: /, "")));
+  };
+  const endFile = (text: string) => { setFile(null); setSaid({ text }); };
   const withTables = widgets.filter((w) => hasChart(w.kind));
   const allTables = withTables.length > 0 && withTables.every((w) => w.table);
   const actions = (w: Widget) => ({
     edit: () => open({ kind: "widget", id: w.id, adding: false, titled: true }),
     change: replace, duplicate: () => layout.duplicate(w), remove: () => remove(w), full: widgets.length >= MOST_WIDGETS,
+    save: makeFile && ((format: FileFormat) => makeFile(format, company ? `${company.name}, ${w.title}` : w.title, [w])), look: lookOf(w.id), onLook: changeLook,
     earlier: widgets[0] === w ? null : () => move(w, -1), later: widgets.at(-1) === w ? null : () => move(w, 1),
   });
   return (
     <OpenPageContext.Provider value={openPage}>
     <DetailsContext.Provider value={openDetail}>
     <div className="va-page" style={paletteStyle(style.palette)}>
-      <PageBar lead={search} page={page} layout={layout} draft={draft} filters={filters} style={style} onStyle={onStyle} onAdd={add} onSay={(text, lasting) => setSaid({ text, lasting })} />
+      <PageBar lead={search} page={page} layout={layout} draft={draft} filters={filters} style={style} onStyle={onStyle} onAdd={add} onFile={widgets.length && makeFile ? (format) => makeFile(format, company ? `${company.name}, voting report` : `Voting Analytics, ${page}`, widgets) : null} onSay={(text, lasting) => setSaid({ text, lasting })} />
       <div className="va-filters">
         {free && <FundMenu votes={votes} filters={filters} onChange={setFilters} onSay={(text) => setSaid({ text })} />}
         {page === "benchmark"
@@ -179,6 +196,8 @@ export function WidgetPage({ page, votes, names, style, onStyle, onOpenPage }: {
             }} />
         )}
       </PanelPortal>
+      {file && <FileStage widgets={file.widgets} format={file.format} aboutOf={aboutOf} palette={style.palette} lookOf={lookOf} onDrawn={(sheets) => void sendFile(sheets)} onFailed={endFile}
+        votes={votes} selected={now} filters={filters} names={names} values={style.values} company={company} comparing={comparing} />}
       <div className="va-toast" role="status" data-shown={said !== null || undefined}>{said?.text}{said?.undo && said.of === draft.key && <button type="button" onClick={said.undo}>Undo</button>}</div>
     </div>
     </DetailsContext.Provider>

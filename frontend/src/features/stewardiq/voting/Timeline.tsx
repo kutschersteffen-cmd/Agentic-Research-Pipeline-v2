@@ -4,7 +4,7 @@ import { cut, textWidth, wrapped } from "../../../components/charts/widget/text"
 import type { Line } from "./api";
 import { againstAt, linksOf, reasonsOf, shownItems, type MeetingVotes, type Reason } from "./company";
 import { DataTable, VoteDot } from "./DataTable";
-import { useDetails } from "./openDetails";
+import { useDetails, useInFile } from "./openDetails";
 import type { Look } from "./look";
 import { count, dateText, voteText, type NameOf } from "./names";
 
@@ -17,6 +17,8 @@ const items = (n: number) => `${count(n)} ${n === 1 ? "item" : "items"}`;
 const numbered = (line: Line) => [line.item_number, line.issue].filter(Boolean).join("  ");
 
 export function Timeline({ title, meetings, names, look, table }: Props) {
+  const inFile = useInFile();
+  if (table && inFile) return <VoteTable title={title} meetings={meetings} names={names} />;
   if (table) return <ItemTable title={title} meetings={meetings} names={names} />;
   if (look.as === "cards") return <Cards meetings={meetings} names={names} look={look} />;
   return look.timeline === "reason" ? <ByReason title={title} meetings={meetings} names={names} short={look.as === "lines"} /> : <ByItem title={title} meetings={meetings} names={names} look={look} />;
@@ -142,7 +144,7 @@ function ByItem({ title, meetings, names, look }: Omit<Props, "table">) {
 
 /** The published reason as it stands; without one the guideline that follows from the type of item. */
 const reasonText = (line: Line, names: NameOf) => line.rationale ?? line.guidelines.map((g) => names("guideline", g.id)).join(", ");
-export const ReasonNote = () => <p className="wg-note">A reason in italics is derived from the type of item, all others are published. Click an item to read it in full, with what our guideline expects.</p>;
+export const ReasonNote = () => <p className="wg-note" data-screen>A reason in italics is derived from the type of item, all others are published. Click an item to read it in full, with what our guideline expects.</p>;
 
 const REASON_GAP = 56;
 
@@ -244,4 +246,20 @@ function ItemTable({ title, meetings, names }: Pick<Props, "title" | "meetings" 
     };
   });
   return <><DataTable label={title} columns={columns} rows={rows} /><p className="wg-note">A dot is a year in which we voted against the item. Reason and guideline are those of the newest vote against it.</p></>;
+}
+
+/** For a file: every vote against management in a row of its own, the newest meeting first. */
+function VoteTable({ title, meetings, names }: Pick<Props, "title" | "meetings" | "names">) {
+  const columns = ["Date", "Item no.", "Item", "Our vote", "Guideline", "Published reason", "Our guideline expects"].map((name) => ({ name }));
+  const against = [...meetings].reverse().flatMap((m) => m.lines.filter((l) => l.against_management).map((line) => ({ date: m.date, line })));
+  if (!against.length) return <p className="wg-note">No vote against management.</p>;
+  const guidelines = (line: Line) => { const text = line.guidelines.map((g) => names("guideline", g.id)).join(", "); return !text ? "–" : line.rationale ? text : <em>{text}</em>; };
+  const rows = against.map(({ date, line }) => ({
+    key: line.item_id,
+    cells: [
+      dateText(date), line.item_number ?? "–", line.description || line.issue, line.vote ? names("vote", line.vote) : "–",
+      guidelines(line), line.rationale ?? "–", line.guidelines.map((g) => g.expects).join(" ") || "–",
+    ],
+  }));
+  return <DataTable label={title} columns={columns} rows={rows} />;
 }

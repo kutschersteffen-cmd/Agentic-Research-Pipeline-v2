@@ -3,18 +3,20 @@ import { PALETTES, type PaletteName } from "../../../components/charts/palettes"
 import { Modal } from "../../../components/Modal";
 import { downloadFile } from "../../../api/client";
 import { votingApi } from "./api";
+import type { FileFormat } from "./files";
 import type { Filters } from "./filters";
 import { READY_MADE, type Page } from "./layouts";
 import { Caret, Menu, MenuItem } from "./Menu";
+import { FileItems } from "./PageWidget";
 import { EMPTY, MOST_WIDGETS, nameTaken, proposedName, type Draft, type Layout } from "./useLayout";
 import type { ChartStyle } from "./useChartStyle";
 
 type Asked = { text: string; go: () => void } | null;
 
 /** One bar on every page: the layout, `Save`, `Style`, `Export` and `+ Add widget`. */
-export function PageBar({ lead, page, layout, draft, filters, style, onStyle, onAdd, onSay }: {
+export function PageBar({ lead, page, layout, draft, filters, style, onStyle, onAdd, onFile, onSay }: {
   /** Stands first in the bar. */
-  lead?: ReactNode; page: Page; layout: Layout; draft: Draft; filters: Filters; style: ChartStyle; onStyle: (style: ChartStyle) => void; onAdd: () => void; onSay: (text: string, lasting?: boolean) => void;
+  lead?: ReactNode; page: Page; layout: Layout; draft: Draft; filters: Filters; style: ChartStyle; onStyle: (style: ChartStyle) => void; onAdd: () => void; /** Makes a file of all widgets; null while one is being made. */ onFile: ((format: FileFormat) => void) | null; onSay: (text: string, lasting?: boolean) => void;
 }) {
   const [leaving, setLeaving] = useState<Asked>(null);
   const [deleting, setDeleting] = useState(false);
@@ -61,12 +63,15 @@ export function PageBar({ lead, page, layout, draft, filters, style, onStyle, on
           </>
         )}
       </Menu>
-      <Menu label="Export" align="right">
+      <Menu label={page === "company" ? "Export report" : "Export"} align="right">
         {(close) => (
           <>
+            <p>{page === "company" ? "The whole page" : "All widgets of the page"}</p>
+            <FileItems save={onFile} close={close} />
+            <hr />
             <p>Every vote of the selection</p>
-            <MenuItem hint="figures and vote lines" onClick={() => { close(); file("report", "xlsx", "Voting report.xlsx"); }}>Excel</MenuItem>
-            <MenuItem hint="vote lines" onClick={() => { close(); file("export", "csv", "Vote lines.csv"); }}>CSV</MenuItem>
+            <MenuItem onClick={() => { close(); file("report", "xlsx", "Vote lines.xlsx"); }}>Vote lines (Excel)</MenuItem>
+            <MenuItem onClick={() => { close(); file("export", "csv", "Vote lines.csv"); }}>Vote lines (CSV)</MenuItem>
           </>
         )}
       </Menu>

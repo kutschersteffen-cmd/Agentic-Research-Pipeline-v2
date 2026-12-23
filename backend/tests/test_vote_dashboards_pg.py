@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import io
+from datetime import datetime
 
 import pytest
 from docx import Document
@@ -13,6 +14,7 @@ from PIL import Image
 from pptx import Presentation
 from pypdf import PdfReader
 
+from arp.domains.stewardiq.vote_dashboard_files import ExportBody, to_pdf_html
 from arp.reporting.browser import BrowserUnavailable
 from tests.test_vote_funds_pg import BASE, client  # noqa: F401  (fixture)
 
@@ -73,6 +75,45 @@ def test_xlsx_has_a_sheet_per_widget_with_its_table_and_picture(client):  # AC-3
     for sheet in book:
         assert [[c.value for c in r] for r in sheet.iter_rows(max_col=2)] == [["Year", "Items"], ["2024", 1], ["2025", 5.5]]
         assert len(sheet._images) == 1
+
+
+def test_the_sheet_of_a_report_is_made_for_reading(client):  # AC-85
+    body = {**_body("Votes against"), "layout": "report", "color": "#2A6FBB"}
+    long = "The chair is not independent. " * 6
+    body["widgets"][0] |= {
+        "columns": ["Date", "Item", "Votes", "Share against", "Gap, points"],
+        "rows": [["24 Apr 2026", long, 1234, "29.7%", "+3.2"], ["31 Feb 2026", "=1+1", None, "–", "−0.4"]],
+    }
+    res = _export(client, "xlsx", body)
+    assert res.status_code == 200
+    sheet = load_workbook(io.BytesIO(res.content))["Votes against"]
+    assert [sheet["A1"].value, sheet["A2"].value, [c.value for c in sheet[3][:5]]] == ["Votes against", "All funds", body["widgets"][0]["columns"]]
+    assert sheet["A3"].fill.fgColor.rgb == "002A6FBB" and sheet.freeze_panes == "A4"
+    first, second = ([c.value for c in sheet[row][:5]] for row in (4, 5))
+    assert first == [datetime(2026, 4, 24), long, 1234, 0.297, 3.2] and second == ["31 Feb 2026", "'=1+1", None, "–", -0.4]
+    assert [sheet.cell(4, j).number_format for j in (1, 3, 4)] == ["d mmm yyyy", "#,##0", "0.0%"]
+    assert sheet.column_dimensions["B"].width == 63 and sheet.column_dimensions["A"].width < 20  # a long text wraps at 60 characters
+    (picture,) = sheet._images
+    assert (picture.anchor._from.col, picture.anchor._from.row) == (6, 2)  # to the right of the table, beside the header
+
+
+def test_a_report_takes_a_colour_only(client):
+    assert _export(client, "xlsx", {**_body("A"), "layout": "report", "color": "red"}).status_code == 422
+    assert _export(client, "xlsx", {**_body("A"), "layout": "poster"}).status_code == 422
+
+
+def test_a_sheet_takes_5000_rows_of_24_columns(client):  # AC-119
+    body = _body("A")
+    body["widgets"][0] |= {"columns": [f"C{i}" for i in range(24)], "rows": [["x"] * 24] * 5000}
+    assert _export(client, "xlsx", body).status_code == 200
+    assert _export(client, "pptx", body).status_code == 422
+    body["widgets"][0]["rows"].append(["x"] * 24)
+    assert _export(client, "xlsx", body).status_code == 422
+
+
+def test_only_columns_of_numbers_are_right_aligned():
+    body = ExportBody.model_validate({"title": "T", "widgets": [{"title": "A", "columns": ["Year", "Item", "Share"], "rows": [["2025", "Elect", "4.0%"], ["2026", None, None]]}]})
+    assert '<th>Year</th><th>Item</th><th class="n">Share</th>' in to_pdf_html(body)
 
 
 def test_sheet_names_are_cut_unique_and_safe(client):  # AC-40

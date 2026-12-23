@@ -19,3 +19,7 @@ export const useOpenPage = () => useContext(OpenPageContext);
 
 /** The title of the right panel. */
 export const headingOf = (detail: Detail) => (detail.kind === "vote" ? ["Item", detail.line.item_number].filter(Boolean).join(" ") : detail.kind === "meeting" ? "Meeting" : "Reason");
+
+/** Whether a widget is drawn for a file: then it lists more and one table names every meeting. */
+export const InFileContext = createContext(false);
+export const useInFile = () => useContext(InFileContext);

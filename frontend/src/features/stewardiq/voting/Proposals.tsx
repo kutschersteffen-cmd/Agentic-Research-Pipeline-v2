@@ -8,7 +8,8 @@ import { FilterSelects } from "./FiltersPanel";
 import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
 import { count, dateText, percent, type NameOf } from "./names";
-import { useDetails } from "./openDetails";
+import type { Look } from "./look";
+import { useDetails, useInFile } from "./openDetails";
 
 /** The page `Proposals`: its filters below the bar, and the list of items. */
 
@@ -42,6 +43,7 @@ function SearchField({ text, onSearch }: { text: string; onSearch: (text: string
   );
 }
 
+export const SEARCHING = "Searching the proposals…";
 /** `2,410 proposals, 512 voted against management (21.2%)`. Words are searched by the server, everything else is counted here. */
 export function useProposalHeading(filters: Filters, selected: Selected, enabled: boolean): string {
   const searched = enabled && Boolean(filters.q);
@@ -54,24 +56,23 @@ export function useProposalHeading(filters: Filters, selected: Selected, enabled
   const counted = searched ? null : totals(selected);
   const items = counted?.items ?? found;
   const against = counted?.against ?? refused;
-  if (items === undefined || against === undefined) return "Searching the proposals…";
+  if (items === undefined || against === undefined) return SEARCHING;
   return `${count(items)} ${items === 1 ? "proposal" : "proposals"}, ${count(against)} voted against management${items ? ` (${percent((100 * against) / items)})` : ""}`;
 }
 
-const PAGE = 200;
 const COLUMNS: (Column & { by?: LineSort })[] = [
   { name: "Date", width: 9, by: "date" }, { name: "Company", long: true, width: 14, by: "company" }, { name: "Item", long: true, width: 18, by: "item" }, { name: "Category", long: true, width: 12, by: "category" },
   { name: "E, S or G", width: 9, extra: true }, { name: "Proposed by", width: 10, extra: true }, { name: "Market", long: true, width: 9 }, { name: "Vote", width: 9, by: "vote" }, { name: "Against mgmt.", width: 10 },
 ];
 
 /** Every item of the selection, sorted by the server. A click on a row opens its details. */
-export function Proposals({ widget, filters, names }: { widget: Widget; filters: Filters; names: NameOf }) {
-  const [sort, setSort] = useState<{ sort: LineSort; desc: boolean }>({ sort: "date", desc: true });
+export function Proposals({ widget, filters, names, sort, onSort }: { widget: Widget; filters: Filters; names: NameOf; sort: Look["sort"]; onSort: (sort: Look["sort"]) => void }) {
   const open = useDetails();
+  const page = useInFile() ? 500 : 200;
   const lines = useInfiniteQuery({
-    queryKey: [...votingKeys.lines(filters, { limit: PAGE, ...sort }), "pages"],
-    queryFn: ({ pageParam }) => votingApi.lines(filters, { limit: PAGE, offset: pageParam, ...sort }),
-    initialPageParam: 0, getNextPageParam: (last, pages) => (pages.length * PAGE < last.total ? pages.length * PAGE : undefined), placeholderData: keepPreviousData,
+    queryKey: [...votingKeys.lines(filters, { limit: page, ...sort }), "pages"],
+    queryFn: ({ pageParam }) => votingApi.lines(filters, { limit: page, offset: pageParam, ...sort }),
+    initialPageParam: 0, getNextPageParam: (last, pages) => (pages.length * page < last.total ? pages.length * page : undefined), placeholderData: keepPreviousData,
   });
   if (lines.isError) return <p className="error-text" role="alert">{lines.error.message}</p>;
   if (!lines.data) return <p className="wg-note va-lines-wait" role="status">Loading proposals…</p>;
@@ -79,15 +80,15 @@ export function Proposals({ widget, filters, names }: { widget: Widget; filters:
   if (!items.length) return <p className="wg-note va-lines-wait">No proposal fits these filters. Remove one of them above.</p>;
   const columns = COLUMNS.map(({ by, ...column }): Column => (by ? {
     ...column, sorted: sort.sort !== by ? "none" : sort.desc ? "descending" : "ascending",
-    onSort: () => setSort({ sort: by, desc: sort.sort === by ? !sort.desc : by === "date" }), // a new column starts with A, the date with the newest
+    onSort: () => onSort({ sort: by, desc: sort.sort === by ? !sort.desc : by === "date" }), // a new column starts with A, the date with the newest
   } : column));
   const { total } = lines.data.pages[0];
   return (
     <>
       <DataTable label={widget.title} columns={columns} rows={items.map((line) => ({ key: line.item_id, onOpen: () => open({ kind: "vote", line }), cells: cellsOf(line, names) }))} />
       <div className="va-under">
-        <p className="wg-note">{total > items.length ? `${count(items.length)} of ${count(total)} are listed. ` : ""}A filled dot is a vote against management.</p>
-        {lines.hasNextPage && <button type="button" className="va-link" disabled={lines.isFetchingNextPage} onClick={() => void lines.fetchNextPage()}>{lines.isFetchingNextPage ? "Loading…" : `List ${count(Math.min(PAGE, total - items.length))} more`}</button>}
+        <p className="wg-note">{total > items.length ? `${count(items.length)} of ${count(total)} are listed.` : ""}<span data-screen> A filled dot is a vote against management.</span></p>
+        {lines.hasNextPage && <button type="button" className="va-link" disabled={lines.isFetchingNextPage} onClick={() => void lines.fetchNextPage()}>{lines.isFetchingNextPage ? "Loading…" : `List ${count(Math.min(page, total - items.length))} more`}</button>}
       </div>
     </>
   );

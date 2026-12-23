@@ -4,9 +4,7 @@ import { DataTable, VoteDot } from "./DataTable";
 import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
 import { count, dateText, type NameOf } from "./names";
-import { useDetails } from "./openDetails";
-
-const LINES = 200;
+import { useDetails, useInFile } from "./openDetails";
 
 /** The published reason as it stands; without one the guideline that follows from the type of item, in italics. */
 export function Reason({ line, names }: { line: Line; names: NameOf }) {
@@ -22,8 +20,9 @@ const COLUMNS = [
 /** The newest votes of the selection, one row per item. */
 export function VoteLines({ widget, filters, names, againstOnly }: { widget: Widget; filters: Filters; names: NameOf; againstOnly: boolean }) {
   const open = useDetails();
+  const limit = useInFile() ? 500 : 200;
   const asked = { ...filters, against_only: filters.against_only || againstOnly || undefined };
-  const lines = useQuery({ queryKey: votingKeys.lines(asked, { limit: LINES }), queryFn: () => votingApi.lines(asked, { limit: LINES }), placeholderData: keepPreviousData });
+  const lines = useQuery({ queryKey: votingKeys.lines(asked, { limit }), queryFn: () => votingApi.lines(asked, { limit }), placeholderData: keepPreviousData });
   if (lines.isError) return <p className="error-text" role="alert">{(lines.error as Error).message}</p>;
   if (!lines.data) return <p className="wg-note va-lines-wait" role="status">Loading votes…</p>;
   const { items, total } = lines.data;
@@ -38,7 +37,7 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
   return (
     <>
       <DataTable label={widget.title} columns={COLUMNS} rows={rows} />
-      <p className="wg-note">{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. The CSV file under Export holds all of them.` : `${count(total)} vote lines.`} A filled dot is a vote against management. A reason in italics is derived from the type of item, all others are published.</p>
+      <p className="wg-note">{total > items.length ? `The newest ${count(items.length)} of ${count(total)} vote lines. “Vote lines” under Export holds all of them.` : `${count(total)} vote lines.`}<span data-screen> A filled dot is a vote against management. A reason in italics is derived from the type of item, all others are published.</span></p>
     </>
   );
 }

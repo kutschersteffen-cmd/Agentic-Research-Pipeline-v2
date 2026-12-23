@@ -200,3 +200,10 @@
 
 @media (max-width: 1099px) { .va-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 759px) { .va-inline { width: 100%; } .va-inline select { flex: 1 1 120px; } }
+
+/* Widgets drawn for a file, beside the visible page. */
+.va-file { position: fixed; top: 0; left: -10000px; }
+.va-file-chart { width: 640px; background: #fff; color: var(--arp-ink); font: 400 14px/1.4 var(--font-sans); }
+.va-file-chart[data-wide] { width: 1000px; }
+.va-file-chart :is(.va-timeline, .va-timeline-body, .va-cards, .va-cards-list) { overflow: visible; max-height: none; }
+.va-file-chart :is(.wg-note, .va-say) { display: none; } /* they stand in the text of the file */

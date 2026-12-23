@@ -73,7 +73,7 @@ export function HowToRead({ votes, filters, comparing }: Pick<BenchmarkProps, "v
     <div className="va-how">
       <div><h3>What is compared</h3><p>{compared}</p></div>
       <div><h3>How to read it</h3><p>{`Each row has two dots: our share against management and ${own ? "our own average" : "the index fund"}. The longer the line between them, the more we differ, in percentage points.`}</p></div>
-      <div><h3>What to do with it</h3><p>{`Start at the top. A wide gap is a position we should be able to explain. ${NEXT_STEP[comparing.by] ?? "Click a row to see the proposals behind it."}`}</p></div>
+      <div><h3>What to do with it</h3><p>Start at the top. A wide gap is a position we should be able to explain. <span data-screen>{NEXT_STEP[comparing.by] ?? "Click a row to see the proposals behind it."}</span></p></div>
     </div>
   );
 }
