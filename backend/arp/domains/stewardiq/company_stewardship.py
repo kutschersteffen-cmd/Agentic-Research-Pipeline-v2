@@ -109,6 +109,22 @@ def _contact(a: dict, theme: str) -> dict:
     }
 
 
+def find_engagement(session: Session, cuuid: uuid.UUID, engagement_id: str) -> str | None:
+    """The stewardship company that holds this engagement, when it is one of the registry company's."""
+    return next((r["company_id"] for r in _by_engagement(
+        session, "SELECT engagement_id, company_id FROM stw_engagements WHERE engagement_id IN :e", _Issuer(session, cuuid).eng_ids)
+        if r["engagement_id"] == engagement_id), None)
+
+
+def open_engagement_on(session: Session, cuuid: uuid.UUID, theme: str) -> tuple[str, str] | None:
+    """(stewardship company, engagement) of the newest open engagement shown under this theme name."""
+    rows = _by_engagement(session, """
+        SELECT engagement_id, company_id, theme, fir_theme, status FROM stw_engagements
+        WHERE engagement_id IN :e ORDER BY started_at DESC NULLS LAST, engagement_id""", _Issuer(session, cuuid).eng_ids)
+    return next(((r["company_id"], r["engagement_id"]) for r in rows
+                 if r["status"] in OPEN_ENGAGEMENT and theme_name(r["theme"], r["fir_theme"]).lower() == theme_name(theme, None).lower()), None)
+
+
 def _selected_programmes(session: Session, cuuid: uuid.UUID, members: list[dict], engagements: list[dict]) -> list[dict]:
     """The programmes the company is enrolled in or confirmed for. `covered`: an open engagement works on it."""
     known = {p["programme_id"]: p for p in _rows(session, "SELECT programme_id, label, fir_theme FROM stw_programmes")}

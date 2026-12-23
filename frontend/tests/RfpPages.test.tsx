@@ -132,7 +132,7 @@ it("drafts open questions again and downloads the file from the Steps pane", asy
   const again = vi.spyOn(api, "autofillRfp").mockResolvedValue(project([q(1)]) as never);
   const download = vi.spyOn(client, "downloadFile").mockRejectedValue(new Error("The file is gone"));
   render(<Page />);
-  expect(await screen.findByText(/Neither the approved answers nor the documents cover this question/)).toBeTruthy();
+  expect(await screen.findByText(/do not cover the whole question, so ARP left it blank/)).toBeTruthy();
   const steps = pane("steps");
   for (const fold of steps.getAllByText(/^(Draft again|File)$/).map((s) => s.closest("details")!)) { fold.open = true; fireEvent(fold, new Event("toggle")); }
   fireEvent.click(await steps.findByLabelText(/Live StewardIQ evidence/));
