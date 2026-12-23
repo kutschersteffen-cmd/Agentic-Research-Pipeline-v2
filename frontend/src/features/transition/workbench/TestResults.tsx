@@ -45,6 +45,11 @@ function AnswerDetails({ schema, fieldId, answer, state }: { schema: DataPointSc
   );
 }
 
+function brokenAdvice(outcome: Outcome, canBeEarlier: boolean): string {
+  if (outcome.answers.length > 0) return `Read the quote. If the answer is wrong, word the question more exactly.${outcome.values?.length ? " If a value is wrong, improve its extraction instructions." : ""}`;
+  return canBeEarlier ? "Improve the extraction instructions, or let the rule apply during extraction." : "Improve the extraction instructions.";
+}
+
 function OutcomeDetails({ outcome, canBeEarlier, noteOnly, state }: { outcome: Outcome; canBeEarlier: boolean; noteOnly: boolean; state: Answers["state"] }) {
   const [text, tone] = outcomeState(outcome, state);
   return (
@@ -58,7 +63,7 @@ function OutcomeDetails({ outcome, canBeEarlier, noteOnly, state }: { outcome: O
       {outcome.outcome === "broken" && (
         <>
           <Entry label="What happens in a real run" wide>{noteOnly ? NOTE_ONLY : "The value is kept and marked. It waits in Review with this reason."}</Entry>
-          <Entry label="What you can do" wide>{canBeEarlier ? "Improve the extraction instructions, or let the rule apply during extraction." : "Improve the extraction instructions."}</Entry>
+          <Entry label="What you can do" wide>{brokenAdvice(outcome, canBeEarlier)}</Entry>
         </>
       )}
       {outcome.outcome === "kept" && outcome.read_twice && <Entry label="If the second reading breaks it too" wide>The value is kept, marked and sent to Review.</Entry>}

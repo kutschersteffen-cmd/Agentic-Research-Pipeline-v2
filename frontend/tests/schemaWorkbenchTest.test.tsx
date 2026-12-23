@@ -214,8 +214,7 @@ describe("Schema Workbench: test", () => {
     await open("/test", /5 of 6 found/);
     click("Rules in this test");
     expect(details()).toContain("Questions to the reportIs it firm? NoWe aim to exit coal.Annual report 2024, page 12");
-    expect(details()).toContain("Improve the extraction instructions.");
-    expect(details()).not.toContain("let the rule apply during extraction"); // it cannot
+    expect(details()).toContain("What you can doRead the quote. If the answer is wrong, word the question more exactly."); // "during extraction" it cannot apply
   });
 
   it("shows both readings of a field that was read twice", async () => {

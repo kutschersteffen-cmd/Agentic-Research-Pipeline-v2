@@ -91,6 +91,21 @@ async def test_without_a_quote_from_a_passage_there_is_no_answer(fake_llm, read,
     assert "answers" not in check.model_dump()
 
 
+@pytest.mark.parametrize("quote, counts", [
+    ("We have not committed to phase out coal-fired power generation in all our markets by the end of 2030 under current policies.", True),
+    ("we have not committed to phase out  coal\u2010fired power generation", True),  # spaces, line breaks, dashes and case may differ
+    ("We have committed to phase out coal-fired power generation in all our markets by the end of 2030 under current policies.", False),
+    ("policies", False),
+    ("able to say more", False),  # the report says "unable"
+])
+async def test_a_quote_counts_only_word_for_word(fake_llm, read, quote, counts):  # AC-63b
+    text = ("Page one.\nWe have not committed to phase out\ncoal-fired power generation in all our markets by the end of 2030 under current policies. "
+            "We are unable to say more.")
+    check, _ = await _one(fake_llm, f'answer("{FIRM}")', RuleAnswer(answer="yes", quote=quote), documents=[_report(text=text)])
+    assert check.outcome == ("pass" if counts else "not_applicable")
+    assert check.detail == ("" if counts else f"Not checked. Not found: an answer to “{FIRM}”.")
+
+
 async def test_a_failed_call_leaves_the_rule_unchecked(fake_llm, read):
     check, asked = await _one(fake_llm, f'answer("{FIRM}")')  # the stand-in raises: it has no answer
     assert (check.outcome, check.reason, asked) == ("not_applicable", "missing", 1)
@@ -193,7 +208,8 @@ def test_the_golden_cases_are_counted(monkeypatch, mistake, code):  # AC-68, wit
             answer = label[prompt.split("Question: ")[1].split("\n")[0]]
             if once and once[0] and answer == once[0][0]:
                 answer = once.pop()[1]
-            return output_model(answer=answer, quote=prompt.split("]\n", 1)[1].strip().split("\n")[0]), LLMUsage()
+            passage = prompt.split("Passages:\n")[1].split("]\n", 1)[1]
+            return output_model(answer=answer, quote=next(line for line in passage.splitlines()[1:] if len(line.split()) > 2)), LLMUsage()
 
     monkeypatch.setattr("arp.cli.golden_set.build_llm_client", lambda settings: Model())
     result = CliRunner().invoke(golden_set_app, ["rule-questions", "--cases", str(CASES), "--min-correct", "0.9"])

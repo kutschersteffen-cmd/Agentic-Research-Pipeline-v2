@@ -71,6 +71,11 @@ describe("the formula form", () => {
       { formula: "[Total emissions] > 1 and [Total emissions] < 9", only_if: "found([Total emissions])", holder: FIELDS[0].field_id });
   });
 
+  it("offers no made field for a formula that only asks the report", () => { // the server refuses a rule on one
+    const fields = [field("x1", "Capex"), field("x2", "Net debt", { computed_from: { op: "difference" } as never }), field("x3", "Is large", { derived_rule: {} as never })];
+    expect(holders({ test: { call: "answer", question: "Is it firm?" }, only_if: null } as unknown as Checked, fields).map((f) => f.field_id)).toEqual(["x1"]);
+  });
+
   it("names a field by its id when its name is not enough", () => {
     const fields = [field("x1", "Capex"), field("x2", "capex"), field("x3", "Capex [net]"), field("x4", "Debt")];
     expect(fields.map((f) => inFormula(f, fields))).toEqual(["[x1]", "[x2]", "[x3]", "[Debt]"]);
