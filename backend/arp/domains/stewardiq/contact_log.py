@@ -137,7 +137,7 @@ def add_objective(store: PostgresEngagementStore, company_id: str, engagement_id
 def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
     """Stores the contact, then the new version of the case study."""
     contact_id = store_contact(store, company_id, body, by)
-    CaseStudies(store.dsn, store).keep_version(body.engagement_id, body.title)
+    CaseStudies(store.dsn, store).after_change(body.engagement_id, body.title)
     return contact_id
 
 
@@ -199,4 +199,4 @@ def add_answers(store: PostgresEngagementStore, registry_id: UUID, contact_id: s
         store.set_contact(company_id, contact_id, {**contact, **moved, "points": points, "answered": True})
         if after != before:
             store.set_milestone_stage(company_id, engagement_id, after, reason=ANSWERS_ADDED)
-    CaseStudies(store.dsn, store).keep_version(engagement_id, ANSWERS_ADDED)
+    CaseStudies(store.dsn, store).after_change(engagement_id, ANSWERS_ADDED)

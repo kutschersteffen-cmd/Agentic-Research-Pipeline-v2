@@ -161,3 +161,31 @@ def test_a_meeting_makes_one_version_on_each_of_its_engagements(db, study, one, 
     r = client.post(f"/api/engagement/companies/{x}/contacts/{contact}/answers", headers=ANALYST, json={"answers": [{"index": 0, "answer": "The auditor"}]})
     assert r.status_code == 200, r.text
     assert study.causes()[2:] == [(3, "Answers added")]
+
+
+@needs_pg
+def test_what_comes_next_starts_with_our_next_step(study):  # noqa: F811
+    study.log(next_step={"text": "Call them again", "due": UNTIL}, promise={"text": "Publish it"})
+    page = study.page()["named"]
+    assert page["content"]["next_step"] == f"Call them again (target date {UNTIL})\nPublish it"
+    assert "next_step" not in [p["part"] for p in page["problems"]]
+
+
+@needs_pg
+def test_a_contact_is_stored_once_when_its_version_fails(study, monkeypatch):  # noqa: F811
+    from arp.domains.stewardiq.case_studies.store import CaseStudies
+
+    def fail(*_args):
+        raise RuntimeError("no version")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(CaseStudies, "_keep_version", fail)
+        study.log()  # 201 all the same
+    assert study.causes() == [(1, "Goal set"), (2, "Call with IR")]
+
+
+@needs_pg
+def test_a_first_version_is_named_after_what_was_stored_last(db, study, one):  # noqa: F811
+    study.log()
+    _sql(db, "DELETE FROM app_documents WHERE namespace = 'engagement_case_versions'")
+    assert study.causes() == [(1, "Call with IR")]  # though a contact has a day and the goal has a time

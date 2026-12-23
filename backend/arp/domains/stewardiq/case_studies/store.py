@@ -5,6 +5,7 @@ The document lives in `app_documents`, namespace `case_studies`, key = the issue
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from uuid import UUID
 
@@ -23,6 +24,8 @@ from arp.schemas.engagement import EngagementIssue, EngagementRecord
 from arp.stewardship.config_store import PolicyStore
 from arp.storage.postgres_engagement_store import DESK_EVENT, PostgresEngagementStore
 
+logger = logging.getLogger(__name__)
+
 NAMESPACE = "case_studies"
 VERSIONS = "engagement_case_versions"
 TEXT_CHANGED = "Text changed"
@@ -33,13 +36,16 @@ _LEVELS = text(
     "FROM v_voice_layer_a_external WHERE case_id IN :ids"
 ).bindparams(bindparam("ids", expanding=True, type_=Text))
 
-# The contacts of an engagement and what a person did on the desk; a closing of the older routes is a contact there.
+# The contacts of an engagement, at the time they were stored where that is known, and what a person did on the desk; a
+# closing of the older routes is a contact there.
 _NEWEST_EVENT = text("""
     SELECT title FROM (
-        SELECT occurred_at AS at, CASE WHEN summary LIKE 'Outcome (%' THEN 'Closed' ELSE COALESCE(
-                   extension_metadata -> 'contact' ->> 'title',
-                   INITCAP(REPLACE(NULLIF(COALESCE(activity_type, type), 'other'), '_', ' ')), 'Contact') END AS title
-        FROM stw_activities WHERE engagement_id = :id
+        SELECT COALESCE(stored.at, a.occurred_at) AS at, CASE WHEN a.summary LIKE 'Outcome (%' THEN 'Closed' ELSE COALESCE(
+                   a.extension_metadata -> 'contact' ->> 'title',
+                   INITCAP(REPLACE(NULLIF(COALESCE(a.activity_type, a.type), 'other'), '_', ' ')), 'Contact') END AS title
+        FROM stw_activities a LEFT JOIN stw_events stored
+            ON stored.event_type = 'correspondence_added' AND stored.detail ->> 'entry_id' = a.activity_id
+        WHERE a.engagement_id = :id
         UNION ALL
         SELECT at, detail ->> 'title' FROM stw_events WHERE event_type = :desk AND detail ->> 'issue_id' = :id
     ) happened ORDER BY at DESC NULLS LAST LIMIT 1""")
@@ -124,6 +130,8 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         for case_id, objective_id, level, gate in s.execute(_LEVELS, {"ids": issue_ids}):
             if level is not None and not is_held({"reporting_gate_status": gate}):
                 levels[case_id][objective_id] = str(level)
+        next_steps = dict(s.execute(select(StwEngagementModel.engagement_id, StwEngagementModel.extension_metadata["next_step"]).where(
+            StwEngagementModel.engagement_id.in_(issue_ids))).all())  # fmt: skip
         facts = _fact_views(s, uuids, fields)
     closed = {issue_id: at.date().isoformat() for issue_id, at in PostgresEngagementStore(dsn).closed_at().items()}
     blocklist = PolicyStore(dsn).active("phrase_blocklist")
@@ -134,7 +142,7 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         company = companies.get(company_uuid)  # (name, sector, restricted) or None
         choice = choices.get(issue.issue_id)
         out[issue.issue_id] = Inputs(
-            record=record, issue=issue, closed_on=closed.get(issue.issue_id),
+            record=record, issue=issue, next_step=next_steps.get(issue.issue_id), closed_on=closed.get(issue.issue_id),
             register_sector=company[1] if company else None, linked=company is not None,
             company_key=str(company_uuid) if company_uuid else record.company_id,
             restricted=bool(company and company[2]), levels=dict(levels[issue.issue_id]),
@@ -224,6 +232,14 @@ class CaseStudies:
         target = self._find(issue_id)
         doc = self._stored(issue_id)
         return self._keep_version(target, versions.both_slots(self._inputs(target, doc), doc), cause)
+
+    def after_change(self, issue_id: str, cause: str) -> None:
+        """Keeps the version of a change that is committed. A failure is only logged: the change stands, and the next read
+        stores the version."""
+        try:
+            self.keep_version(issue_id, cause)
+        except Exception:  # noqa: BLE001 - an error here would make a person store the change twice
+            logger.exception("No case study version stored for %s", issue_id)
 
     def _keep_version(self, target: Target, content: dict, cause: str | None = None) -> list[dict]:
         record, issue = target

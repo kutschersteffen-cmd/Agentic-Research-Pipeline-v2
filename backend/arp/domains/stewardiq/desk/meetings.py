@@ -141,7 +141,7 @@ def save_meeting(desk: Desk, body: MeetingIn) -> list[StoredTheme]:
             change = Change(by=desk.by, reason=body.add_to_list.reason)
             EngagementLists(desk.store.dsn).add_themes(this_year(), str(body.company_uuid), body.add_to_list.themes, change)
     for contact in stored:
-        CaseStudies(desk.store.dsn, desk.store).keep_version(contact.engagement_id, body.title)
+        CaseStudies(desk.store.dsn, desk.store).after_change(contact.engagement_id, body.title)
     return stored
 
 

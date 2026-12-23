@@ -73,6 +73,7 @@ class Inputs:
 
     record: EngagementRecord
     issue: EngagementIssue
+    next_step: dict | None = None  # what we do next, set on the desk: `text` and `due`
     closed_on: str | None = None  # day of the last status event to resolved or closed
     register_sector: str | None = None
     linked: bool = False
@@ -187,11 +188,9 @@ def _record_texts(inp: Inputs, anonymous: bool) -> dict[str, str]:
     if issue.status in CLOSED:
         next_step = "The engagement is closed."
     else:
-        next_step = "\n".join(
-            clean(c.text) + (f" (target date {_day(c.target_date)})" if c.target_date else "")
-            for c in issue.commitments
-            if c.status == CommitmentStatus.OPEN
-        )
+        ours = [(inp.next_step["text"], inp.next_step.get("due"))] if inp.next_step else []
+        promised = [(c.text, c.target_date) for c in issue.commitments if c.status == CommitmentStatus.OPEN]
+        next_step = "\n".join(clean(words) + (f" (target date {_day(due)})" if due else "") for words, due in ours + promised)
     return {
         "theme": clean(_theme(issue)),
         "reason": clean(issue.rationale) or clean(issue.source_detail),
@@ -298,6 +297,9 @@ def _record_numbers(inp: Inputs) -> tuple[set[float], set[str], set[int]]:
         texts += [c.text, c.evidence or "", c.proof_statement or ""]
     texts += [c.summary for c in issue.correspondence] + [t.reason for t in issue.escalation_history + issue.milestone_history]
     fields = [issue.opened_at, inp.closed_on or ""]
+    if inp.next_step:
+        texts.append(inp.next_step["text"])
+        fields.append(inp.next_step.get("due") or "")
     fields += (
         [o.target_date or "" for o in issue.objectives]
         + [o.started_at or "" for o in issue.objectives]
