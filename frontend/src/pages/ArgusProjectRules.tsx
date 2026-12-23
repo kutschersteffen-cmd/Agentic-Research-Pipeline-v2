@@ -70,7 +70,7 @@ export function FieldsTable({ schema, disabled, region = "Checks per field", onF
 }
 
 /** `Review rules`: the share of automatically accepted values a person still sees, and the fields that are never accepted automatically. */
-function ReviewSection({ fields, review, disabled, onChange }: { fields: FieldDefinition[]; review: ReviewRules; disabled: boolean; onChange: (r: ReviewRules) => void }) {
+export function ReviewSection({ fields, review, disabled, onChange }: { fields: FieldDefinition[]; review: ReviewRules; disabled: boolean; onChange: (r: ReviewRules) => void }) {
   const picked = review.always_review_fields;
   return (
     <section aria-labelledby="aprj-review-rules">

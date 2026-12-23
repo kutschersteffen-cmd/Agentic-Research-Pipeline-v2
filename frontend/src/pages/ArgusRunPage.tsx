@@ -7,6 +7,7 @@ import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
+import { reasonSentence } from "../lib/routeReasons";
 import { valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
@@ -42,7 +43,7 @@ function storedLines(f: ExtractedField): [string, string][] {
     ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", f.fx_rate_ref ?? f.fx_rate],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
-    ["Route", f.route], ["Review reasons", f.review_reasons?.join("; ")],
+    ["Route", f.route], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
     ["Checks failed", f.checks?.filter((c) => c.outcome === "fail").map((c) => `${c.check_id}: ${c.detail}`).join("; ")],
     ["Verifier notes", f.verifier_notes], ["Field id", f.field_id],
   ];
@@ -177,7 +178,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   return (
     <section className="scr run-page">
       <ScreenHead title="Results" what={<span className="mono scr-run">{runId}</span>}>
-        <a className="button-link secondary" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Walkthrough and inspector</a>
+        <a className="button-link" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
         {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
         <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
@@ -211,7 +212,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                         <td key={id}>
                           {f ? (
                             <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
-                              {hasValue(f) ? valueLabel(f) : "—"}{f.review_status && <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small>}
+                              {hasValue(f) ? valueLabel(f) : "—"}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
                             </button>
                           ) : "—"}
                         </td>
@@ -261,7 +262,7 @@ function RunLog({ runId, live, names, fieldNames }: { runId: string; live: boole
           </li>
         ))}
       </ol>
-      {rows.length === 0 && <p className="muted ctx-empty">No model calls{needle ? " match" : " yet"}.</p>}
+      {rows.length === 0 && <p className="muted ctx-empty">No model calls{needle ? " match" : live ? " yet" : " in this run; answers reused from an earlier run need none"}.</p>}
     </div>
   );
 }

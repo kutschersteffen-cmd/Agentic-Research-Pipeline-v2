@@ -1,9 +1,5 @@
 import { checkHref, flowHref, reviewHref } from "../../lib/argusFlow";
 
-/** The extraction the settings profiles were opened from (`#/argus/settings?flow=<id>`): the left pane keeps its pages there. */
-export const settingsFlow = (parts: string[], search: string): string | null =>
-  parts[0] === "argus" && parts[1] === "settings" ? new URLSearchParams(search).get("flow") : null;
-
 export interface ExtractionPage {
   label: string;
   /** Null while the extraction has not reached the page. */

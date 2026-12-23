@@ -320,7 +320,7 @@ def test_ledger_rwe(walk):
     """Company ledger of RWE: the four page tabs, the Value column is on screen, a value opens its source (F4-11)."""
     w = walk("ledger-rwe")
     page = w.page
-    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Data and documents": "data"}
+    slugs = {"Overview": "overview", "Transition": "transition", "Stewardship": "stewardship", "Ledger": "ledger"}
 
     @w.step("open #/argus/ledger/RWE")
     def _():
@@ -397,7 +397,7 @@ def test_ask_turn(walk):
 
 def test_argus_new_run(walk):
     """New extraction with the model stand-ins: add by ISIN -> upload + keep -> reload -> profile -> check -> Start -> completed
-    -> Run history -> Glasbox 1/1. Guards the main extraction path."""
+    -> Review -> Results -> Inspector by button -> Run history -> Glasbox 1/1. Guards the main extraction path."""
     w = walk("argus-new-run")
     _prepare_extraction(w)
     _start_and_finish_run(w)
@@ -476,9 +476,9 @@ def _start_and_finish_run(w):
         start = page.get_by_role("button", name="Start", exact=True)
         start.wait_for()
         start.click()
-        page.wait_for_url(re.compile(r"argus/run/"), timeout=30_000)
-        state["run"] = (re.search(r"argus/run/([a-z_0-9]+)", page.url) or [None, ""])[1]
-        assert state["run"], "no run page after Start: " + " / ".join(page.locator("[role=alert]").all_inner_texts())
+        page.wait_for_url(re.compile(r"argus/glasbox/"), timeout=30_000)  # Progress follows the start
+        state["run"] = (re.search(r"argus/glasbox/([a-z_0-9]+)", page.url) or [None, ""])[1]
+        assert state["run"], "no Progress page after Start: " + " / ".join(page.locator("[role=alert]").all_inner_texts())
         return state["run"]
 
     @w.step("the run completes")
@@ -491,8 +491,18 @@ def _start_and_finish_run(w):
             time.sleep(5)
         w.reload()
         assert run["status"] == "completed", f"run {run['status']}: {run.get('error', '')}"
+        return f"{run['status']}, {run['completed_count']} done"
+
+    @w.step("one button leads to each next page: Review, Results, Inspector")
+    def _():
+        for button, path in (("Continue to review", "review"), ("Continue to results", "run"), ("Continue to inspector", "inspector")):
+            page.get_by_role("link", name=button).click()
+            page.wait_for_url(re.compile(rf"argus/{path}/{state['run']}"))
+            page.wait_for_timeout(1500)
+        w.go(f"#/argus/run/{state['run']}")
         values = re.search(r"\d+ of \d+ values \d+%", w.text())
-        return f"{run['status']}, {run['completed_count']} done | {values[0] if values else ''}"
+        assert values, "the Results page counts no values"
+        return values[0]
 
     @w.step("the run is in Run history", fresh=True)
     def _():

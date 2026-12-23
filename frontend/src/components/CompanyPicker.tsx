@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { api } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
-import { InputPicker } from "./InputPicker";
+import { outputLabels } from "./InputPicker";
 
 export type OneCompany = { name: string; ticker?: string; isin?: string; lei?: string; cik?: string };
 
@@ -32,6 +33,10 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
     const text = `${c.name} ${c.sector ?? ""} ${c.country ?? ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
+  // "RWE" finds NORWEGIAN CRUISE LINE too: names that start with what was typed come first, the rest keeps its order.
+  const typed = words.join(" ");
+  const starts = (c: { name: string }) => c.name.toLowerCase().startsWith(typed);
+  if (typed) shown.sort((a, b) => Number(starts(b)) - Number(starts(a)));
   const free = shown.filter((c) => !added.has(c.id));
   const allPicked = free.length > 0 && free.every((c) => picked.has(c.id));
   const toggle = (ids: string[], on: boolean) => {
@@ -41,7 +46,7 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
   };
   return (
     <fieldset className="argus-held" aria-busy={list.isPending}>
-      <legend>Companies in your portfolios</legend>
+      <legend>Single companies</legend>
       <div className="argus-held-bar">
         <input type="search" aria-label="Find a company" placeholder="Name, sector or country" value={q} onChange={(e) => setQ(e.target.value)} />
         <label>
@@ -79,24 +84,70 @@ function HeldCompanies({ busy, added, onAdd }: { busy: boolean; added: ReadonlyS
   );
 }
 
-/** The one way to bring companies into Argus (step 1): tick the ones held in a portfolio, upload a list, or pick a saved universe.
- * The caller decides what each choice does. */
+/** A whole index, portfolio or saved universe, chosen in one list and added together. */
+function CompanyLists({ busy, onAddList, onUniverse }: { busy: boolean; onAddList: (id: string) => Promise<boolean>; onUniverse: (path: string) => Promise<boolean> }) {
+  const lists = useQuery({ queryKey: ["argus", "company-lists"], queryFn: async () => unwrap(await typedApi.GET("/api/argus/company-lists")), staleTime: 300_000 });
+  const saved = useQuery({ queryKey: ["outputs", "universe"], queryFn: () => api.listOutputs("universe").then((r) => r.outputs) });
+  const [pick, setPick] = useState("");
+  const universes = saved.data ?? [];
+  const names = outputLabels(universes);
+  const groups = [
+    { label: "Indices", items: (lists.data ?? []).filter((x) => x.kind === "index").map((x) => ({ value: `list:${x.id}`, name: x.name, count: x.companies as number | null })) },
+    { label: "Portfolios", items: (lists.data ?? []).filter((x) => x.kind === "portfolio").map((x) => ({ value: `list:${x.id}`, name: x.name, count: x.companies as number | null })) },
+    { label: "Saved universes", items: universes.map((o, i) => ({ value: `universe:${o.id}`, name: names[i], count: o.count ?? null })) },
+  ];
+  const chosen = groups.flatMap((g) => g.items).find((x) => x.value === pick);
+  const counted = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "company" : "companies"}`;
+  const loading = lists.isPending || saved.isPending;
+  return (
+    <div className="argus-lists">
+      <label className="field-label" htmlFor="argus-company-list">Index, portfolio or saved universe</label>
+      <div className="argus-held-bar">
+        <select id="argus-company-list" value={pick} disabled={busy} onChange={(e) => setPick(e.target.value)}>
+          <option value="">{loading ? "Loading…" : "Choose one…"}</option>
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.items.map((x) => <option key={x.value} value={x.value}>{x.name}{x.count !== null && !x.name.includes("compan") ? ` · ${counted(x.count)}` : ""}</option>)}
+              {!loading && !g.items.length && <option disabled>None yet</option>}
+            </optgroup>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy || !chosen}
+          onClick={async () => {
+            if (await (pick.startsWith("list:") ? onAddList(pick.slice(5)) : onUniverse(pick.slice(9)))) setPick("");
+          }}
+        >
+          Add {chosen?.count != null ? counted(chosen.count) : "companies"}
+        </button>
+      </div>
+      {(lists.isError || saved.isError) && <p className="error-text" role="alert">{lists.isError ? "The indices and portfolios" : "The saved universes"} could not be loaded.</p>}
+    </div>
+  );
+}
+
+/** The one way to bring companies into Argus (step 1): a whole index, portfolio or saved universe first, then single
+ * companies held in a portfolio, or an uploaded list. The caller decides what each choice does. */
 export function CompanyPicker({
   busy,
   added,
   onUpload,
   onUniverse,
+  onAddList,
   onAddHeld,
 }: {
   busy: boolean;
   added: ReadonlySet<string>; // central ids of the companies already in the study
   onUpload: (file: File) => void;
-  onUniverse: (path: string, count: number | null) => void;
-  onAddHeld: (ids: string[]) => Promise<boolean>; // false: it failed, so keep what was ticked
+  onUniverse: (path: string) => Promise<boolean>; // false: it failed, so keep what was chosen
+  onAddList: (id: string) => Promise<boolean>;
+  onAddHeld: (ids: string[]) => Promise<boolean>;
 }) {
-  const [saved, setSaved] = useState("");
   return (
     <section className="card argus-add" aria-label="Add companies">
+      <CompanyLists busy={busy} onAddList={onAddList} onUniverse={onUniverse} />
       <HeldCompanies busy={busy} added={added} onAdd={onAddHeld} />
       <label className="field-label">
         Upload a list
@@ -112,15 +163,6 @@ export function CompanyPicker({
         />
       </label>
       <p className="help-text">CSV or JSON with name and any of lei, isin, cik, ticker, sector, country, company_id.</p>
-      <InputPicker
-        kind="universe"
-        label="Or pick a saved universe"
-        value={saved}
-        onChange={(o) => {
-          setSaved(o?.id ?? "");
-          if (o) onUniverse(o.id, o.count ?? null);
-        }}
-      />
     </section>
   );
 }

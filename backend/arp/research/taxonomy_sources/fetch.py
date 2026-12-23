@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 
 from arp import standins
+from arp.core.pdf_text import page_text
 from arp.ingestion.html_text import extract_html_text
 from arp.net_safety import UnsafeURLError, assert_safe_fetch_target, ssrf_guard_request_hook
 
@@ -157,7 +158,7 @@ def extract_pdf_pages(content: bytes) -> tuple[str | None, list[int]]:
 
     try:
         reader = PdfReader(io.BytesIO(content))
-        pages = [(page.extract_text() or "") for page in reader.pages]
+        pages = [page_text(page) for page in reader.pages]
     except Exception as exc:  # noqa: BLE001 - malformed PDF shouldn't abort the derivation
         logger.info("Failed to parse PDF: %s", exc)
         return None, []

@@ -11,6 +11,7 @@ import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
 import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
+import { KeyShortcuts } from "./components/KeyShortcuts";
 import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { dropRadar } from "./lib/useRadar";
@@ -28,7 +29,7 @@ import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { computeStatusDots } from "./lib/workbenchGuidance";
-import { SlotListPane } from "./components/workbench/ListSlot";
+import { AgentList } from "./features/agent/AgentList";
 import { useInboxCount } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
@@ -42,7 +43,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusSettings, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -92,10 +93,10 @@ const TABS = [
   { id: "themes", label: "Theme dossiers" },
   { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
-  { id: "transitionBarrier", label: "Barriers" },
+  { id: "transitionBarrier", label: "Transition Barriers" },
   { id: "portfolios", label: "Portfolios" },
   { id: "portfolio-monitoring", label: "Portfolio analytics" },
-  { id: "transition", label: "Plan assessment" },
+  { id: "transition", label: "Plan Assessments" },
   { id: "inbox", label: "Inbox" },
   { id: "agent", label: "Agent ARP" },
   { id: "reports", label: "Standard reports" },
@@ -139,6 +140,8 @@ function buildPath(tab: TabId, ...params: string[]) {
   return "/" + [tab, ...params].map(encodeURIComponent).join("/");
 }
 
+const noPanel = () => undefined;
+
 function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
@@ -151,18 +154,23 @@ function App() {
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
-  // The pathname last shown, so a navigation the open screen refuses can be put back.
+  // The address last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
+  const shownSearch = useRef(location.search);
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) return;
+    if (location.pathname === shownPath.current) {
+      shownSearch.current = location.search;
+      return;
+    }
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
-      routerNavigate(shownPath.current, { replace: true });
+      routerNavigate(shownPath.current + shownSearch.current, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
     shownPath.current = location.pathname;
+    shownSearch.current = location.search;
     setRoute(parsePath(location.pathname));
     window.scrollTo(0, 0);
   }, [location.pathname, location.search, routerNavigate]);
@@ -233,18 +241,28 @@ function App() {
   const canAsk = me != null && me.role !== "viewer";
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
-  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, panel.show);
+  // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
+  const onAgent = active === "agent";
+  const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, onAgent ? noPanel : panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`));
   const [picked, setPicked] = useState(false);
   // On a phone the rail's "Workspace pane" button brings the left pane back over the page.
   const phone = useNarrow("(max-width: 759px)");
   const [phoneList, setPhoneList] = useState(false);
-  useEffect(() => { setPicked(false); setPhoneList(false); }, [location.pathname]);
+  useEffect(() => setPicked(false), [location.pathname]);
+  useEffect(() => setPhoneList(false), [location.pathname, location.search]);
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
-  const { closeForRoute } = panel;
-  useLayoutEffect(() => closeForRoute(), [location.pathname, closeForRoute]);
-  const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
+  // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
+  const { closeForRoute, openForRoute } = panel;
+  const wasAgent = useRef(false);
+  useLayoutEffect(() => {
+    const agent = /^\/agent(\/|$)/.test(location.pathname);
+    closeForRoute(agent && wasAgent.current);
+    if (agent && !wasAgent.current) openForRoute();
+    wasAgent.current = agent;
+  }, [location.pathname, closeForRoute, openForRoute]);
+  const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
   const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
@@ -329,7 +347,7 @@ function App() {
       {!list.workspace && (list.root === "#/companies"
         ? <CompaniesListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />
         : list.name
-          ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
+          ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
@@ -338,6 +356,7 @@ function App() {
     </>
   );
 
+  const pageKeys = active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : [];
   return (
     <AskPanelContext.Provider value={{ show: chat.show, about: chat.about, asking: chat.asking !== null }}>
     <PanelSelectionContext.Provider value={panel.setSelection}>
@@ -380,12 +399,13 @@ function App() {
         />
         {!compactNow && <PaneGrip label="Resize navigation rail" value={navW} min={148} max={280} onChange={updateNavW} onReset={() => updateNavW(196)} />}
       </div>
+      <KeyShortcuts pageKeys={pageKeys} />
       {paletteOpen && (
         <CommandPalette
           items={paletteItems(PALETTE_ITEMS, recentRuns.map(runItem))}
           onClose={() => setPaletteOpen(false)}
-          onAsk={canAsk ? chat.askNow : undefined}
-          keys={[...(active === "inbox" ? INBOX_KEYS : active === "argus" && route.params[0] === "review" ? REVIEW_KEYS : []), ASK_KEY]}
+          onAsk={canAsk ? (onAgent ? askAgent : chat.askNow) : undefined}
+          keys={[...pageKeys, ASK_KEY]}
         />
       )}
       <WorkbenchShell
@@ -393,9 +413,9 @@ function App() {
         listW={listW}
         onListW={updateListW}
         onPick={() => setPicked(true)}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={areaOf(`#${location.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
-        {list && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
+        {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
@@ -413,7 +433,6 @@ function App() {
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
             {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
-            {route.params[0] === "settings" && <ArgusSettings flowId={new URLSearchParams(location.search).get("flow")} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}
@@ -451,7 +470,7 @@ function App() {
         {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
-          <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}
+          <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
