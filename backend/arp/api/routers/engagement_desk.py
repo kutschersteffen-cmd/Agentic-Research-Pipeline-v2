@@ -15,6 +15,7 @@ from arp.api.deps import read_capped, settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.desk import list_file, lists
+from arp.domains.stewardiq.desk.campaigns import Actor
 from arp.domains.stewardiq.desk.engagement_actions import OptionalText, Text
 from arp.domains.stewardiq.desk.list_view import EngagementListOut, ListYear, held_today, list_view, registry_rows, years
 from arp.domains.stewardiq.desk.theme_texts import current_names
@@ -82,6 +83,7 @@ class DeskUser:
         self.name = principal.name
         self.may_approve = ROLE_RANK[principal.role] >= ROLE_RANK["approver"]
         self.sees_holdings = "holdings_reader" in principal.roles
+        self.actor = Actor(principal.user_id, principal.name, principal.role, principal.approves_own, self.sees_holdings)
 
     def held(self):
         return held_today(self.dsn) if self.sees_holdings else None

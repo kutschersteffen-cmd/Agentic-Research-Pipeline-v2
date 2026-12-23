@@ -32,10 +32,10 @@ def _not_met(found: list) -> tuple[Section, ...]:
     if not found:
         return ()
     return (Section("What the company does not meet yet", tuple(
-        line for n in found for line in (*_lines(n.text), *_lines(_value(n.value, n.unit), "Found"), *_lines(n.source, "Source")))),)
+        line for n in found for line in (*_lines(n.text), *_lines(value_text(n.value, n.unit), "Found"), *_lines(n.source, "Source")))),)
 
 
-def _value(value: bool | float | str, unit: str | None) -> str:
+def value_text(value: bool | float | str, unit: str | None) -> str:
     if isinstance(value, bool):
         return "Yes" if value else "No"
     shown = f"{value:,.10g}" if isinstance(value, float | int) else value
