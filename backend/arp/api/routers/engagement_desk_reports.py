@@ -14,7 +14,7 @@ from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.standard_reports import MEDIA, released_file
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
-from arp.domains.stewardiq.desk.reports import ChangedReport, NewReport, Report, ReportLine, Reports
+from arp.domains.stewardiq.desk.reports import ChangedReport, DeskReport, NewReport, ReportLine, Reports
 from arp.reporting.standard.content import prepare
 from arp.reporting.standard.engagement_report import engagement_report
 
@@ -26,7 +26,7 @@ class SeenReport(BaseModel):
     version: int  # the one the caller saw
 
 
-class SendBackIn(BaseModel):
+class ReportSendBackIn(BaseModel):
     reason: Text
 
 
@@ -44,37 +44,37 @@ def list_reports(reports: ReportsDep) -> list[ReportLine]:
 
 
 @router.post("", status_code=201)
-def create_report(body: NewReport, reports: ReportsDep, user: UserDep) -> Report:
+def create_report(body: NewReport, reports: ReportsDep, user: UserDep) -> DeskReport:
     return reports.create(body, user.name)
 
 
 @router.get(ONE)
-def get_report(report_id: str, reports: ReportsDep) -> Report:
+def get_report(report_id: str, reports: ReportsDep) -> DeskReport:
     return reports.get(report_id)
 
 
 @router.put(ONE)
-def change_report(report_id: str, body: ChangedReport, reports: ReportsDep, user: UserDep) -> Report:
+def change_report(report_id: str, body: ChangedReport, reports: ReportsDep, user: UserDep) -> DeskReport:
     return reports.change(report_id, body, user.name)
 
 
 @router.post(f"{ONE}/review")
-def send_report_for_reading(report_id: str, body: SeenReport, reports: ReportsDep) -> Report:
+def send_report_for_reading(report_id: str, body: SeenReport, reports: ReportsDep) -> DeskReport:
     return reports.send_for_reading(report_id, body.version)
 
 
 @router.post(f"{ONE}/approve")
-def approve_report(report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep) -> Report:
+def approve_report(report_id: str, body: SeenReport, reports: ReportsDep, user: UserDep) -> DeskReport:
     return reports.approve(report_id, body.version, user.name, user.role, user.approves_own)
 
 
 @router.post(f"{ONE}/send-back")
-def send_report_back(report_id: str, body: SendBackIn, reports: ReportsDep) -> Report:
+def send_report_back(report_id: str, body: ReportSendBackIn, reports: ReportsDep) -> DeskReport:
     return reports.send_back(report_id, body.reason)
 
 
 @router.post(f"{ONE}/new-version", status_code=201)
-def new_report_version(report_id: str, reports: ReportsDep, user: UserDep) -> Report:
+def new_report_version(report_id: str, reports: ReportsDep, user: UserDep) -> DeskReport:
     return reports.new_version(report_id, user.name)
 
 

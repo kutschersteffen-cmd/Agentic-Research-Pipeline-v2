@@ -76,14 +76,14 @@ class ReportLine(BaseModel):
     open_points: int
 
 
-class ReportSection(BaseModel):
+class DeskReportSection(BaseModel):
     key: str
     title: str
     text: str
     from_record: bool  # nobody wrote it: it follows the record until the report is approved
 
 
-class Report(BaseModel):
+class DeskReport(BaseModel):
     id: str
     version: int
     kind: Kind
@@ -93,7 +93,7 @@ class Report(BaseModel):
     due: str | None
     state: State
     open_points: list[OpenPoint]
-    sections: list[ReportSection]
+    sections: list[DeskReportSection]
     figures: dict
     case_studies: list[ReportCase]
     authors: list[str]
@@ -123,10 +123,10 @@ class Reports:
         points = document.open_points(r, filled, cases) if r.state == "draft" else []
         return ReportLine(id=report_id, open_points=len(points), **r.model_dump(include=ReportLine.model_fields.keys() - {"id", "open_points"}))
 
-    def get(self, report_id: str) -> Report:
+    def get(self, report_id: str) -> DeskReport:
         return self._shown(report_id, self._stored(report_id))
 
-    def create(self, new: NewReport, by: str) -> Report:
+    def create(self, new: NewReport, by: str) -> DeskReport:
         if new.portfolio_ids and not self.sees_holdings:
             raise DeskError(403, NO_HOLDINGS)
         report = StoredReport(
@@ -134,7 +134,7 @@ class Reports:
             audience=AUDIENCES.get(new.kind) or self._portfolio_names(new.portfolio_ids), authors=[by])
         return self._add(report)
 
-    def change(self, report_id: str, body: ChangedReport, by: str) -> Report:
+    def change(self, report_id: str, body: ChangedReport, by: str) -> DeskReport:
         more: dict = {"due": body.due and body.due.isoformat()} if "due" in body.model_fields_set else {}
         if body.case_studies is not None:
             more["case_studies"] = list(dict.fromkeys(c.engagement_id for c in body.case_studies))
@@ -142,11 +142,11 @@ class Reports:
                 raise DeskError(422, "One of these engagements is not known.")
         return self._update(report_id, lambda r: document.change(r, body.version, by, {s.key: s.text for s in body.sections}, **more))
 
-    def send_for_reading(self, report_id: str, version: int) -> Report:
+    def send_for_reading(self, report_id: str, version: int) -> DeskReport:
         points = self.get(report_id).open_points
         return self._update(report_id, lambda r: document.send_for_reading(r, version, points))
 
-    def approve(self, report_id: str, version: int, by: str, role: str, approves_own: bool) -> Report:
+    def approve(self, report_id: str, version: int, by: str, role: str, approves_own: bool) -> DeskReport:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
         frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures, case_studies=shown.case_studies)
@@ -154,18 +154,18 @@ class Reports:
             alone = approves_own or not desk_settings(session).second_reader_reports
         return self._update(report_id, lambda r: document.approve(r, version, shown.open_points, frozen, by, role, alone))
 
-    def send_back(self, report_id: str, reason: str) -> Report:
+    def send_back(self, report_id: str, reason: str) -> DeskReport:
         return self._update(report_id, lambda r: document.send_back(r, reason))
 
-    def new_version(self, report_id: str, by: str) -> Report:
+    def new_version(self, report_id: str, by: str) -> DeskReport:
         return self._add(document.copied(self._stored(report_id), by))
 
-    def _add(self, report: StoredReport) -> Report:
+    def _add(self, report: StoredReport) -> DeskReport:
         report_id = uuid4().hex
         self._repo.put(report_id, report.model_dump())
         return self._shown(report_id, report)
 
-    def _update(self, report_id: str, apply) -> Report:
+    def _update(self, report_id: str, apply) -> DeskReport:
         self._stored(report_id)  # 404 and the right to see it
         doc = self._repo.update(report_id, lambda stored: apply(StoredReport.model_validate(stored)).model_dump())
         return self._shown(report_id, StoredReport.model_validate(doc))
@@ -179,7 +179,7 @@ class Reports:
             raise DeskError(403, NO_HOLDINGS)
         return report
 
-    def _shown(self, report_id: str, r: StoredReport) -> Report:
+    def _shown(self, report_id: str, r: StoredReport) -> DeskReport:
         if r.frozen:
             texts, figures, cases, points = r.frozen.texts, r.frozen.figures, r.frozen.case_studies, []
         else:
@@ -188,10 +188,10 @@ class Reports:
             texts, figures = document.texts_of(r, record.texts), record.figures.model_dump()
             points = document.open_points(r, record.texts, cases)
         sections = [
-            ReportSection(key=s.key, title=s.title, text=texts[s.key], from_record=bool(texts[s.key]) and s.key not in r.texts)
+            DeskReportSection(key=s.key, title=s.title, text=texts[s.key], from_record=bool(texts[s.key]) and s.key not in r.texts)
             for s in SECTIONS[r.kind]]
-        return Report(id=report_id, open_points=points, sections=sections, figures=figures, case_studies=cases, **r.model_dump(
-            include=Report.model_fields.keys() - {"id", "open_points", "sections", "figures", "case_studies"}))
+        return DeskReport(id=report_id, open_points=points, sections=sections, figures=figures, case_studies=cases, **r.model_dump(
+            include=DeskReport.model_fields.keys() - {"id", "open_points", "sections", "figures", "case_studies"}))
 
     def _portfolio_names(self, ids: list[str]) -> str:
         with transaction(self.dsn) as session:

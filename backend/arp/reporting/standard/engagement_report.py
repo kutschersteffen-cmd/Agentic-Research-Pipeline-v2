@@ -14,7 +14,7 @@ _PILLARS = {"E": "Environment", "S": "Social", "G": "Governance", "none": "Witho
 
 
 def engagement_report(report, today: date) -> ReportContent:
-    """`report` is the `Report` of the desk; reporting does not import the domain."""
+    """`report` is the `DeskReport` of the desk; reporting does not import the domain."""
     sections = [Section(s.title, tuple(line for text in s.text.splitlines() for line in _lines(text)) or (said("Not written yet."),)) for s in report.sections]
     figures = Section("Figures", table=Table(("Figure", "Value"), tuple(_figures(report.figures)), (4.5, 1.5)))
     subtitle = f"{DRAFT}. For {report.audience}." if report.state != "approved" else f"For {report.audience}."
