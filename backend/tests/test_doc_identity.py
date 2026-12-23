@@ -37,6 +37,33 @@ def test_corrected_republication_links_to_first(tmp_path):
     assert docs["Sustainability Report 2023.txt"].version == 1
 
 
+def test_a_company_named_by_its_isin_is_read_from_the_folder_of_its_ticker(tmp_path):
+    from arp.db.companies import resolve
+    from arp.db.models import IdScheme
+    from arp.db.session import transaction
+
+    folder = tmp_path / "docs" / "acme" / DocType.ANNUAL_REPORT_10K.value
+    folder.mkdir(parents=True)
+    (folder / "Annual report 2023.txt").write_text(BODY)
+    store = DocumentContentStore(tmp_path / "store", dsn=pg_dsn())
+    source = LocalFileDocumentSource(tmp_path / "docs", content_store=store)
+    (stored,) = asyncio.run(source.fetch(ACME))
+    by_isin = CompanyRef(company_id="isin_DE0007037129", name="Acme")
+    assert asyncio.run(source.fetch(by_isin)) == []  # nobody said yet that it is the same company
+
+    with transaction(pg_dsn()) as session:
+        resolve(session, [(IdScheme.UNIVERSE, "acme"), (IdScheme.UNIVERSE, by_isin.company_id)], name="Acme", allow_create=False)
+    (read,) = asyncio.run(source.fetch(by_isin))
+    # the same document, with the id its file route needs
+    assert (read.doc_id, read.company_id, read.full_text) == (stored.doc_id, "acme", stored.full_text)
+    assert len(store.list_all_documents()) == 1
+
+    upload = tmp_path / "docs" / by_isin.company_id / DocType.OTHER.value
+    upload.mkdir(parents=True)
+    (upload / "Site list.txt").write_text("Acme has a plant in Essen. " * 20)
+    assert sorted(d.title for d in asyncio.run(source.fetch(by_isin))) == ["Annual report 2023.txt", "Site list.txt"]
+
+
 def _assign(title, text="", published_at=None, members=()):
     return assign_identity(
         doc_id="doc_abcdef0123456789", company_id="acme", doc_type="sustainability_report",

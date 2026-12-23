@@ -228,6 +228,24 @@ def test_extraction_ranks_with_keywords_only(monkeypatch):
     assert hybrid.evidence_profile == "lean"  # the caller's settings are left alone
 
 
+def test_a_barrier_fact_is_read_from_passages_whatever_the_app_reads():  # page-reading-fact-vocabulary AC-22a
+    class Recording(FactStub):
+        async def complete_structured(self, *, prompt, images=None, **kw):
+            sent.append((prompt, images))
+            return await super().complete_structured(prompt=prompt, **kw)
+
+    d = doc("D1")
+    calls = []
+    for reading in ("passages", "pages"):
+        sent = []
+        stub = Recording({("price", d["title"]): pv(72, QUOTES["D1"][12])}, {f"tbsrc_{d['id']}": d["title"]}.__getitem__)
+        settings = SETTINGS.model_copy(update={"evidence_reading": reading})
+        out = asyncio.run(extraction.extract(FACTS["price"], CELL, d, BOOK.conversions, llm=stub, verifier_llm=stub, settings=settings))
+        assert out.counted
+        calls.append(sent)
+    assert calls[0] == calls[1] and all(images is None for _, images in calls[1])
+
+
 def test_lone_surrogate_in_pdf_text_is_replaced(monkeypatch):
     # pypdf returns lone surrogates for some glyphs (math italic); unreplaced, chunking raised UnicodeEncodeError
     real = facts.page_text

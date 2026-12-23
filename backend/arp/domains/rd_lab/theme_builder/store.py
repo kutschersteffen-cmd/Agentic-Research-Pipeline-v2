@@ -1,0 +1,88 @@
+"""What the Theme Builder keeps per taxonomy version, next to the taxonomy, its graph and its runs."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from arp.db.json_document_repo import JsonDocumentRepo
+
+NAMESPACE = "theme_builder"
+
+
+class BuilderSource(BaseModel):
+    """A document the user added to the theme: a web address, or an uploaded file's path on the server."""
+
+    title: str = Field(min_length=1, max_length=300)
+    publisher: str = ""
+    url: str | None = None
+    file: str | None = None
+
+
+class BuildState(BaseModel):
+    """The background step that proposes boxes for the graph."""
+
+    state: Literal["idle", "running", "failed"] = "idle"
+    instruction: str = ""
+    started_at: str | None = None
+    error: str | None = None
+
+
+class SignOff(BaseModel):
+    """The four-eyes state of the theme (its graph): one person submits, another one approves or sends it back."""
+
+    state: Literal["draft", "in_review", "sent_back"] = "draft"
+    submitted_by: str | None = None
+    submission: str | None = None  # names one submit, so an approval covers what the approver was shown
+    reason: str | None = None  # why it was sent back
+
+
+class CompanyScope(BaseModel):
+    """Which companies a run checks. An empty list of regions or sectors means all of them."""
+
+    source_id: str | None = None
+    regions: list[str] = Field(default_factory=list)
+    sectors: list[str] = Field(default_factory=list)
+
+
+class BuilderRecord(BaseModel):
+    sources: list[BuilderSource] = Field(default_factory=list)
+    not_in_theme: list[str] = Field(default_factory=list)
+    signal_id: str | None = None  # the radar signal the theme was started from
+    build: BuildState = Field(default_factory=BuildState)
+    sign_off: SignOff = Field(default_factory=SignOff)
+    scope: CompanyScope = Field(default_factory=CompanyScope)
+    ratings_reason: str | None = None  # why the approver sent the ratings back
+    sent_at: str | None = None  # when the approved list went to the Argus project
+    sent_count: int = 0
+
+
+def builder_key(taxonomy_id: str, version: int) -> str:
+    return f"{taxonomy_id}:v{version}"
+
+
+class BuilderStore:
+    def __init__(self, dsn: str) -> None:
+        self._repo = JsonDocumentRepo(dsn, NAMESPACE)
+
+    def get(self, taxonomy_id: str, version: int) -> BuilderRecord:
+        return BuilderRecord.model_validate(self._repo.get(builder_key(taxonomy_id, version)) or {})
+
+    def has(self, taxonomy_id: str, version: int) -> bool:
+        """The version was started or changed in the Theme Builder."""
+        return self._repo.get(builder_key(taxonomy_id, version)) is not None
+
+    def all(self) -> dict[str, BuilderRecord]:
+        return {key: BuilderRecord.model_validate(doc) for key, doc in self._repo.list_items()}
+
+    def change(self, taxonomy_id: str, version: int, edit: Callable[[BuilderRecord], None]) -> BuilderRecord:
+        """Applies `edit` to the stored record under its lock; an exception from `edit` changes nothing."""
+
+        def updater(stored: dict | None) -> dict:
+            record = BuilderRecord.model_validate(stored or {})
+            edit(record)
+            return record.model_dump(mode="json")
+
+        return BuilderRecord.model_validate(self._repo.update(builder_key(taxonomy_id, version), updater))

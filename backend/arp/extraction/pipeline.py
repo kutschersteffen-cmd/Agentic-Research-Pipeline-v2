@@ -20,8 +20,9 @@ from arp.extraction.corrections import apply_corrections
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
-from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, field_evidence, merge_evidence
+from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, merge_evidence, reading_evidence
 from arp.extraction.model_roles import effective_models
+from arp.extraction.page_evidence import PageChunk, with_images
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.project_review import apply_project_review_rows
@@ -49,7 +50,7 @@ from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.presets import transition_plan_actions as plan_preset
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
-from arp.schemas.common import CompanyRef, DocType, MatchStatus, SourceDocument
+from arp.schemas.common import CompanyRef, DocType, DocumentChunk, MatchStatus, SourceDocument
 from arp.schemas.datapoints import (
     CheckResult,
     DataPointSchema,
@@ -163,6 +164,7 @@ def input_settings(settings: Settings) -> dict:
         **({"tree_context_enabled": True} if settings.context_headers_enabled and settings.tree_context_enabled else {}),
         **({"small_to_big_enabled": True} if settings.small_to_big_enabled else {}),
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
+        **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }
 
 
@@ -270,6 +272,14 @@ async def _gather_all(*awaitables):
     return results
 
 
+def _shared_evidence(rankings: list[list[DocumentChunk]], settings: Settings, source: dict[str, int]) -> list[DocumentChunk]:
+    """The group's evidence: twice what one field gets, counted apart for pages and passages."""
+    pages = [[c for c in r if isinstance(c, PageChunk)] for r in rankings]
+    passages = [[c for c in r if not isinstance(c, PageChunk)] for r in rankings]
+    return [*merge_evidence(pages, settings.evidence_max_pages * 2, source),
+            *merge_evidence(passages, settings.evidence_max_chunks * 2, source)]
+
+
 async def _extract_field_group(
     items: list[tuple[FieldDefinition, str | None, list[ExtractedField]]],
     *,
@@ -289,10 +299,10 @@ async def _extract_field_group(
     own = [i for i in items if i[0].exclusion_keywords]
     items = [i for i in items if not i[0].exclusion_keywords]
     explains = [None if traces is None else {} for _ in items]  # recorded only for the walkthrough trace
-    evidence = await asyncio.gather(*(asyncio.to_thread(field_evidence, f, kept, settings, None, ex)
+    evidence = await asyncio.gather(*(asyncio.to_thread(reading_evidence, f, kept, settings, None, ex)
                                       for (f, _, _), ex in zip(items, explains, strict=True)))
     source: dict[str, int] = {}
-    shared = merge_evidence(evidence, settings.evidence_max_chunks * 2, source)
+    shared = await asyncio.to_thread(with_images, _shared_evidence(evidence, settings, source), kept)
     shared_explain = None
     if traces is not None:  # each passage keeps the scores of the field ranking it was taken from; no near-misses
         first = next((ex for ex in explains if ex and "method" in ex), None)

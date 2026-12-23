@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
+from arp.reporting.standard.company_overview import Overview, fact_sections, figure_sections
 from arp.reporting.standard.content import (
     Chart,
     Label,
@@ -31,6 +32,7 @@ class Segment:
     value: float
     unit: str
     share_pct: float | None
+    fy: int | None = None  # the year of the breakdown it is part of
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class CompanyInputs:
     simulated: int
     own_report: tuple[int, ...] = ()  # years whose capex is taken from the company's own report, not from the provider
     pending: frozenset[str] = frozenset()  # metrics with a value that is in review: the section says so instead of "No data"
+    overview: Overview | None = None  # what the Overview of the company's page says
 
 
 def _money(value: Money, key: str) -> Num:
@@ -110,7 +113,7 @@ def _segments(c: CompanyInputs) -> Section:
     if not c.segments:
         return empty_section("Revenue by segment")
     rows = tuple(
-        (Label(s.axis.replace("_", " ")), Label(s.name), Num(s.value, "amount", f"segment.{s.axis}.{s.name}", unit=s.unit),
+        (Label(s.axis.replace("_", " ") + (f", FY{s.fy}" if c.segment_year is None and s.fy else "")), Label(s.name), Num(s.value, "amount", f"segment.{s.axis}.{s.name}", unit=s.unit),
          Num(s.share_pct, "pct1", f"segment.{s.axis}.{s.name}.share") if s.share_pct is not None else None)
         for s in c.segments
     )
@@ -136,7 +139,7 @@ def _engagements(c: CompanyInputs) -> Section:
     return Section("Engagements", table=Table(("Theme", "Status", "Opened"), rows))
 
 
-def _not_shown(c: CompanyInputs) -> Section | None:
+def not_shown(c: CompanyInputs) -> Section | None:
     lines = []
     if c.in_review:
         n = Num(c.in_review, "int", "facts.in_review")
@@ -154,5 +157,6 @@ def _sources(c: CompanyInputs) -> Section:
 
 
 def build(c: CompanyInputs, as_of: date) -> ReportContent:
-    sections = [_profile(c), _revenue(c), _spending(c), _segments(c), _votes(c), _engagements(c), _sources(c), _not_shown(c)]
+    figures, facts = (figure_sections(c.overview), fact_sections(c.overview)) if c.overview else ([], [])
+    sections = [_profile(c), *figures, _revenue(c), _spending(c), _segments(c), *facts, _votes(c), _engagements(c), _sources(c), not_shown(c)]
     return ReportContent(c.name, "Company report", as_of, tuple(s for s in sections if s is not None))
