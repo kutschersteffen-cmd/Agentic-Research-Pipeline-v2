@@ -47,7 +47,8 @@ function warning(test: Answers | null): string | null {
 }
 
 /** `#/transition/workbench/<schema id>/release`: what is known about the draft, and the button that releases it. */
-export function SchemaRelease({ schema }: { schema: DataPointSchema }) {
+export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
+  const [schema] = useState(latest); // what the page showed first: the server refuses to release anything else
   const client = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();

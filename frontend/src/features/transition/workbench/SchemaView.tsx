@@ -34,7 +34,7 @@ function workNote(latest: DataPointSchema, from: number | undefined): string {
 export function SchemaView({ schemaId, part, row }: { schemaId: string; part: string | undefined; row: SchemaOverviewRow | undefined }) {
   const latest = useLatest(schemaId);
   if (latest.data && part === "test") return <SchemaTest key={latest.data.version} schema={latest.data} />;
-  if (latest.data && part === "release") return <SchemaRelease schema={latest.data} />;
+  if (latest.data && part === "release") return <SchemaRelease latest={latest.data} />;
   if (latest.data && part === "rules") return <SchemaRules stored={latest.data} row={row} />;
   if (latest.data) return <LoadedSchema stored={latest.data} part={part} row={row} />;
   if (latest.isPending) return <p className="muted" role="status">Loading…</p>;
