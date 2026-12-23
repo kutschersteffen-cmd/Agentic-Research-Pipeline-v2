@@ -6,6 +6,12 @@ from arp.db.origin_facts import copies_of, origin_facts
 from arp.domains.data_hub.backbone import CodeView, DuplicateCode, MissingFile, import_backbone
 from arp.domains.data_hub.backbone import lookup as lookup_backbone_code
 from arp.domains.data_hub.changes import merge_companies, merge_preview, undo_change
+from arp.domains.data_hub.library import collections as library_collections
+from arp.domains.data_hub.library import document as library_document
+from arp.domains.data_hub.library import hidden as library_hidden
+from arp.domains.data_hub.library import intake as library_intake
+from arp.domains.data_hub.library import passages as library_passages
+from arp.domains.data_hub.library import search as library_search
 from arp.domains.data_hub.master import companies as security_master_companies
 from arp.domains.data_hub.master import to_match as security_master_to_match
 from arp.domains.data_hub.master import twice as security_master_twice
@@ -68,6 +74,12 @@ __all__ = [
     "climate_factors",
     "copies_of",
     "decided_companies",
+    "library_collections",
+    "library_document",
+    "library_hidden",
+    "library_intake",
+    "library_passages",
+    "library_search",
     "facts_as_of",
     "fail_interrupted_releases",
     "fail_release",

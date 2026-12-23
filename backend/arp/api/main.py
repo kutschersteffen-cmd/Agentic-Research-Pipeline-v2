@@ -45,6 +45,7 @@ from arp.api.routers import (
     data_hub,
     data_hub_changes,
     data_hub_master,
+    data_library,
     design_studio,
     design_studio_analytics,
     design_studio_send,
@@ -57,6 +58,7 @@ from arp.api.routers import (
     emerging_themes,
     engagement,
     engagement_desk,
+    engagement_desk_case_studies,
     engagement_desk_engagements,
     engagement_desk_figures,
     engagement_desk_standards,
@@ -256,6 +258,7 @@ app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
 app.include_router(company_stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_case_studies.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_engagements.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_figures.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])
@@ -273,6 +276,7 @@ app.include_router(refine.router, dependencies=[Depends(current_user)])  # own r
 app.include_router(desk.router)  # every endpoint requires an analyst
 app.include_router(portfolio.router, dependencies=[Depends(authorize)])
 app.include_router(portfolio_workspace.router, dependencies=[Depends(authorize)])
+app.include_router(data_library.router, dependencies=[Depends(authorize)])
 app.include_router(climate.router, dependencies=[Depends(authorize)])
 app.include_router(search.router, dependencies=[Depends(authorize)])
 app.include_router(emerging_themes.router, dependencies=[Depends(authorize)])

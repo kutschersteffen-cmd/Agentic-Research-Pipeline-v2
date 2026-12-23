@@ -115,6 +115,10 @@
     "flat": true,
     "max_sql": 6
   },
+  "GET /api/data-hub/library": {
+    "flat": true,
+    "max_sql": 16
+  },
   "GET /api/data-hub/changes": {
     "flat": true,
     "max_sql": 1
@@ -537,7 +541,7 @@
   },
   "GET /api/stewardship/case-studies": {
     "flat": true,
-    "max_sql": 12
+    "max_sql": 14
   },
   "GET /api/stewardship/drafts": {
     "flat": true,

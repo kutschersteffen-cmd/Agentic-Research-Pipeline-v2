@@ -35,7 +35,7 @@ const Theme = ({ name, color }: { name: string; color: string }) => <h3><i class
 function Block({ engagement: e, color }: { engagement: Engagement; color: string }) {
   return (
     <article className="st-objective">
-      <div className="wb-title"><Theme name={e.theme} color={color} /><a href={`#/engagements/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>Case study</a></div>
+      <div className="wb-title"><Theme name={e.theme} color={color} /><a href={`#/stewardiq/reports/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>Case study</a></div>
       {e.objectives.map((o) => (
         <div key={o.objective_id}>
           <p className="st-goal">{o.description ?? "No text stored"}</p>

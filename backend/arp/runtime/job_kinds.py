@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from arp.config import get_settings
 from arp.db.runs import RunStore
 from arp.domains.data_hub import public as data_hub
+from arp.domains.data_hub.public import library_intake
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import JobKind, register_kind, restore_settings
 from arp.orchestration.resume import execute_stored_run, resume_run
@@ -136,6 +137,8 @@ def register_job_kinds() -> None:
     register_kind(JobKind("plan_run", job_handlers.plan_run, max_attempts=PLAN_ATTEMPTS, on_fail=job_handlers.plan_run_gave_up))
     register_kind(JobKind("desk_upload", job_handlers.desk_upload, timeout_s=DESK_UPLOAD_TIMEOUT_S,
                           on_fail=lambda p, _e: uploads.fail_reading(p["upload_id"]), sweep=uploads.sweep))
+    register_kind(JobKind(library_intake.JOB, job_handlers.library_read, timeout_s=DESK_UPLOAD_TIMEOUT_S,
+                          on_fail=job_handlers.library_read_gave_up, sweep=library_intake.sweep))
     register_kind(JobKind("desk_turn", job_handlers.desk_turn, timeout_s=DESK_TURN_TIMEOUT_S,
                           on_fail=lambda p, _e: desk_turn.fail_turn(p["turn_id"]), sweep=desk_turn.sweep))
     register_kind(JobKind(data_hub.RELEASE_JOB, job_handlers.data_state_release, timeout_s=DATA_STATE_TIMEOUT_S,

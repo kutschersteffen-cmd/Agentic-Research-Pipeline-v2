@@ -87,7 +87,7 @@ describe("the page of an engagement", () => {
     expect(screen.getByRole("link", { name: "Letter to the chair" }).getAttribute("href")).toBe("#/companies/c-a/stewardship/c1");
     expect(screen.getByText("€74m")).toBeTruthy();
     expect(await screen.findByText("12 May 2099")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Case study" }).getAttribute("href")).toBe("#/engagements/case-studies/isin_A/e1");
+    expect(screen.getByRole("link", { name: "Case study" }).getAttribute("href")).toBe("#/stewardiq/reports/case-studies/isin_A/e1");
   });
 
   it("asks for the rest and a new date when a promise is partly kept", async () => {
