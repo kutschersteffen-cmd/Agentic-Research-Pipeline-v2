@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from hypothesis import settings
+from hypothesis import Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, rule, run_state_machine_as_test
 
@@ -197,4 +197,6 @@ class CampaignMachine(RuleBasedStateMachine):
 
 @needs_pg
 def test_engagement_campaigns(db):  # noqa: F811
-    run_state_machine_as_test(lambda: CampaignMachine(db), settings=settings(settings.get_profile("state-models"), max_examples=40))
+    without_shrinking = (Phase.explicit, Phase.reuse, Phase.generate)  # making a failure shorter would outlast the time limit
+    limits = settings(settings.get_profile("state-models"), max_examples=40, phases=without_shrinking)
+    run_state_machine_as_test(lambda: CampaignMachine(db), settings=limits)
