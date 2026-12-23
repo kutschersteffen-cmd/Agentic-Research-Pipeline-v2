@@ -187,8 +187,10 @@ describe("the overview of a theme", () => {
     window.location.hash = "#/rdLab/results/t1/1";
     expect(await button("Send to project Themes")).toBeTruthy();
     answers[`GET ${T}`] = at("draft");
-    window.dispatchEvent(new Event("visibilitychange"));
+    answers[`GET ${T}/ratings`] = [{ ...RATING, name: "Alpha Hydrogen" }]; // the list changed together with the state
+    window.dispatchEvent(new Event("focus"));
     expect(await button("Submit ratings")).toBeTruthy();
+    expect(await screen.findByText("Alpha Hydrogen")).toBeTruthy();
   });
   it("asks for a theme when none is open", async () => {
     open("#/rdLab/overview");
