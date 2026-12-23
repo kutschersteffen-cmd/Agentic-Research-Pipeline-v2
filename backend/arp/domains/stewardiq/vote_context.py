@@ -129,3 +129,12 @@ def not_found(s: Session, meeting_id: str) -> frozenset[tuple[str, str | None]]:
     """What a search for missing facts of the meeting read every source for and did not find."""
     row = s.get(AppDocument, (voting_gaps.NAMESPACE, meeting_id))
     return voting_gaps.not_found_in(row.payload if row else None)
+
+
+def searched(s: Session, meeting_id: str) -> dict[str, list[str]]:
+    """The titles of the documents the searches for missing facts of the meeting read, per fact key."""
+    row = s.get(AppDocument, (voting_gaps.NAMESPACE, meeting_id))
+    found: dict[str, list[str]] = {}
+    for r in ((row.payload if row else {}).get("results") or {}).values():
+        found[r["fact_key"]] = list(dict.fromkeys([*found.get(r["fact_key"], []), *r.get("documents", [])]))
+    return found

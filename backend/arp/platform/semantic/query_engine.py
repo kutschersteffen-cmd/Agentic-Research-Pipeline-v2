@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from functools import cached_property
 from typing import Any, Literal
 from uuid import UUID
 
@@ -454,11 +456,11 @@ class _Picked:
     """The precedence rule applied per (company, field, period_end, basis), after the entitlement filter."""
 
     def __init__(self, facts: list[StoredFact], floor: TrustFloor, principal: Principal) -> None:
-        self.filtered: set[str] = set()
+        self.filtered_by: dict[str, set[str]] = defaultdict(set)  # company -> the sources left out
         by_key: dict[tuple, list[StoredFact]] = defaultdict(list)
         for sf in facts:
             if not is_entitled(sf.source_slug, principal.entitled_sources):
-                self.filtered.add(sf.source_slug or "")
+                self.filtered_by[sf.company_uuid].add(sf.source_slug or "")
                 continue
             by_key[(sf.company_uuid, sf.field_id, sf.period_end, sf.basis)].append(sf)
         self.rows: list[tuple[StoredFact, Pick]] = []
@@ -468,6 +470,10 @@ class _Picked:
             pick = pick_fact(cands, floor)
             if pick is not None:
                 self.rows.append((group[next(i for i, c in enumerate(cands) if c is pick.winner)], pick))
+
+    @property
+    def filtered(self) -> set[str]:
+        return set().union(*self.filtered_by.values())
 
     def envelope(self, floor: TrustFloor, as_of: str | None, **kw) -> ProvenanceEnvelope:
         tiers: dict[str, int] = defaultdict(int)
@@ -636,7 +642,19 @@ class _Values:
 
     def __init__(self) -> None:
         self.by_key: dict[tuple[str, str], tuple[StoredFact, Pick]] = {}
-        self.filtered: set[str] = set()
+        self.filtered_at: dict[tuple[str, str], set[str]] = {}  # the sources the caller may not read, per key
+
+    @property
+    def filtered(self) -> set[str]:
+        return set().union(*self.filtered_at.values())
+
+    def only(self, holdings: list[HoldingRow]) -> _Values:
+        """The same values for a part of the holdings."""
+        out = _Values()
+        keys = {(h.company_uuid, h.as_of_date) for h in holdings if h.company_uuid}
+        out.by_key = {k: self.by_key[k] for k in keys if k in self.by_key}
+        out.filtered_at = {k: self.filtered_at[k] for k in keys if k in self.filtered_at}
+        return out
 
     def at(self, company: str | None, snapshot: str) -> StoredFact | None:
         hit = self.by_key.get((company, snapshot)) if company else None
@@ -673,7 +691,7 @@ def _fact_values(
     for snap, companies in sorted(by_date.items()):
         facts = _gather(sorted(companies), [stored], period_end=None, as_of=as_of, snapshot_date=snap)
         picked = _Picked(facts, floor, principal)
-        out.filtered |= picked.filtered
+        out.filtered_at.update({(cid, snap): sources for cid, sources in picked.filtered_by.items()})
         for sf, pick in picked.rows:
             if sf.period_end is not None and sf.period_end > snap:
                 continue
@@ -714,18 +732,51 @@ def _companies(holdings: list[HoldingRow]) -> list[str]:
     return sorted({h.company_uuid for h in holdings if h.company_uuid})
 
 
-def _values_for(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Values:
+@dataclass
+class _Scope:
+    """One `aggregate_holdings` call. Everything stored is read once for all its holdings, however many groups it has;
+    a group then takes its part."""
+
+    holdings: list[HoldingRow]
+    floor: TrustFloor
+    principal: Principal
+    as_of: str | None
+    catalog: list[MetricDef]
+    _values: dict[str, _Values] = field(default_factory=dict)
+    _open_counts: dict[str, dict[str, int]] = field(default_factory=dict)
+
+    def values(self, stored: str, holdings: list[HoldingRow]) -> _Values:
+        if stored not in self._values:
+            self._values[stored] = _fact_values(stored, self.holdings, self.floor, self.principal, self.as_of)
+        return self._values[stored].only(holdings)
+
+    def open_counts(self, metric_id: str, holdings: list[HoldingRow]) -> dict[str, int]:
+        if metric_id not in self._open_counts:
+            self._open_counts[metric_id] = registry.get("StewardshipSource").open_counts(_companies(self.holdings), metric_id)
+        counts = self._open_counts[metric_id]
+        return {cid: counts[cid] for cid in _companies(holdings) if cid in counts}
+
+    @cached_property
+    def financed_emissions(self) -> Callable[[list[HoldingRow]], dict]:
+        return registry.get("HoldingsSource").financed_emissions(self.holdings, allowed_tiers(self.floor))
+
+    @cached_property
+    def restricted(self) -> set[str]:
+        return set(_restricted(_companies(self.holdings)))
+
+
+def _values_for(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Values:
     if metric.field_id in _TP_METRICS or metric.source_kind != "builtin" or metric.source_field_id:
-        return _fact_values(metric.source_field_id or metric.field_id, holdings, floor, principal, as_of)
+        return scope.values(metric.source_field_id or metric.field_id, holdings)
     if metric.domain == "rd_lab":
         raise SemanticQueryError(f"metric {metric.field_id} needs the R&D Lab adapter, not registered yet")
     raise SemanticQueryError(f"metric {metric.field_id} has no per-company values")
 
 
-def _sum(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+def _sum(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
     if metric.field_id == "market_value_eur":
         return _Result(round(sum(h.market_value_eur for h in holdings), 2))
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+    vals = _values_for(metric, holdings, scope)
     res = _Result()
     res.picked, res.filtered = vals.picked, vals.filtered
     total = 0.0
@@ -742,12 +793,12 @@ def _sum(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Resu
     return res
 
 
-def _ratio(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
-    num_m = _metric(metric.numerator_field_id or "", catalog)
-    den_m = _metric(metric.denominator_field_id or "", catalog)
+def _ratio(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
+    num_m = _metric(metric.numerator_field_id or "", scope.catalog)
+    den_m = _metric(metric.denominator_field_id or "", scope.catalog)
     unit = num_m.canonical_unit or den_m.canonical_unit
-    num = _values_for(num_m, holdings, floor, principal, as_of, catalog)
-    den = _values_for(den_m, holdings, floor, principal, as_of, catalog)
+    num = _values_for(num_m, holdings, scope)
+    den = _values_for(den_m, holdings, scope)
     res = _Result()
     res.picked, res.filtered = num.picked + den.picked, num.filtered | den.filtered
     n_sum = d_sum = 0.0
@@ -768,9 +819,9 @@ def _ratio(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Re
     return res
 
 
-def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
+def _weighted(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
     """Each holding weighted with its company's value as of the holding's own snapshot date."""
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+    vals = _values_for(metric, holdings, scope)
     numbers = [_number(sf.value) if (sf := vals.at(h.company_uuid, h.as_of_date)) else None for h in holdings]
     res = _Result(registry.get("HoldingsSource").weighted_average(holdings, numbers))
     used = {(h.company_uuid, h.as_of_date) for h, v in zip(holdings, numbers, strict=True) if v is not None}
@@ -782,8 +833,8 @@ def _weighted(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> 
     return res
 
 
-def _pcaf(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
-    out = registry.get("HoldingsSource").financed_emissions(holdings, allowed_tiers(floor))
+def _pcaf(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
+    out = scope.financed_emissions(holdings)
     # no covered holding means no figure, not zero emissions
     res = _Result(out["financed_emissions_tco2e"] if out["covered_market_value_eur"] else None)
     res.missing = int(out["uncovered_holding_count"])
@@ -791,15 +842,15 @@ def _pcaf(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Res
     return res
 
 
-def _count(metric: MetricDef, holdings, floor, principal, as_of, catalog, distinct: bool) -> _Result:
+def _count(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope, distinct: bool) -> _Result:
     if metric.field_id == "holding_count":
         return _Result(float(len(holdings)))
     if metric.field_id in _STEWARDSHIP_COUNTS:
-        counts = registry.get("StewardshipSource").open_counts(_companies(holdings), metric.field_id)
+        counts = scope.open_counts(metric.field_id, holdings)
         res = _Result(float(sum(counts.values())))
         res.covered = set(counts)
         return res
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+    vals = _values_for(metric, holdings, scope)
     res = _Result()
     res.picked, res.filtered, res.covered = vals.picked, vals.filtered, set(vals.by_company)
     res.missing = len(_companies(holdings)) - len(vals.by_company) + sum(1 for h in holdings if not h.company_uuid)
@@ -810,8 +861,8 @@ def _count(metric: MetricDef, holdings, floor, principal, as_of, catalog, distin
     return res
 
 
-def _latest(metric: MetricDef, holdings, floor, principal, as_of, catalog) -> _Result:
-    vals = _values_for(metric, holdings, floor, principal, as_of, catalog)
+def _latest(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Result:
+    vals = _values_for(metric, holdings, scope)
     if len(vals.by_company) != 1:
         raise InvalidAggregationError(
             f"aggregation 'latest' for {metric.field_id} needs exactly one company with a value; got {len(vals.by_company)}")
@@ -828,9 +879,9 @@ def _weight_pct(holdings: list[HoldingRow], total: float) -> float | None:
     return sum(h.market_value_eur for h in holdings) * 100 / total if holdings and total else None
 
 
-def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, principal, as_of, catalog, *,
+def _compute(agg: AggregationPolicy, metric: MetricDef, holdings: list[HoldingRow], scope: _Scope, *,
              weight_total: float) -> _Result:
-    args = (metric, holdings, floor, principal, as_of, catalog)
+    args = (metric, holdings, scope)
     if agg == P.SUM and metric.field_id == "portfolio_weight_pct":
         return _Result(_weight_pct(holdings, weight_total))
     if agg == P.SUM:
@@ -846,7 +897,7 @@ def _compute(agg: AggregationPolicy, metric: MetricDef, holdings, floor, princip
     return _latest(*args)
 
 
-def _envelope(res: _Result, holdings: list[HoldingRow], floor: TrustFloor, as_of: str | None) -> ProvenanceEnvelope:
+def _envelope(res: _Result, holdings: list[HoldingRow], scope: _Scope) -> ProvenanceEnvelope:
     total_mv = sum(h.market_value_eur for h in holdings)
     covered_mv = res.covered_mv
     if covered_mv is None:
@@ -860,7 +911,7 @@ def _envelope(res: _Result, holdings: list[HoldingRow], floor: TrustFloor, as_of
     simulated = tiers.get(TrustTier.SIMULATED.value, 0)
     dates = sorted({h.as_of_date for h in holdings})
     return ProvenanceEnvelope(
-        trust_floor=floor, as_of=as_of or (dates[-1] if dates else None), coverage_by_tier=dict(tiers),
+        trust_floor=scope.floor, as_of=scope.as_of or (dates[-1] if dates else None), coverage_by_tier=dict(tiers),
         missing_count=res.missing,
         covered_weight_pct=round(covered_mv / total_mv * 100, 4) if total_mv and covered_mv is not None else None,
         unresolved_weight_pct=round(unresolved_mv / total_mv * 100, 4) if total_mv else None,
@@ -868,7 +919,7 @@ def _envelope(res: _Result, holdings: list[HoldingRow], floor: TrustFloor, as_of
         simulated_note=SIMULATED_NOTE.format(n=simulated, total=len(res.picked)) if simulated else "",
         licences=sorted({sf.licence for sf, _ in res.picked if sf.licence}),
         filtered_unentitled_sources=sorted(res.filtered),
-        restricted_issuers=_restricted(_companies(holdings)),
+        restricted_issuers=[c for c in _companies(holdings) if c in scope.restricted],
         warnings=sorted(res.warnings | {w for _, p in res.picked for w in p.warnings}),
     )
 
@@ -898,7 +949,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
     in_scope = wanted.get("portfolio_id", set(totals))
     scope_total = sum(total for pid, total in totals.items() if pid in in_scope)
-    res = _compute(agg, metric, holdings, req.trust_floor, principal, req.as_of, catalog, weight_total=scope_total)
+    scope = _Scope(holdings, req.trust_floor, principal, req.as_of, catalog)
+    res = _compute(agg, metric, holdings, scope, weight_total=scope_total)
     groups = None
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
@@ -907,13 +959,12 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
         groups = []
         for key in sorted(by_key):
             own = totals.get(key, 0.0) if req.group_by == "portfolio_id" else scope_total  # a portfolio's share is of itself
-            g = _compute(agg, metric, by_key[key], req.trust_floor, principal, req.as_of, catalog, weight_total=own)
-            groups.append(AggregateGroup(key=key, value=g.value,
-                                         provenance=_envelope(g, by_key[key], req.trust_floor, req.as_of)))
+            g = _compute(agg, metric, by_key[key], scope, weight_total=own)
+            groups.append(AggregateGroup(key=key, value=g.value, provenance=_envelope(g, by_key[key], scope)))
     return AggregateHoldingsResponse(
         metric_id=metric.field_id, aggregation=agg.value, value=res.value, numerator_count=res.numerator_count,
         denominator_count=res.denominator_count, groups=groups,
-        provenance=_envelope(res, holdings, req.trust_floor, req.as_of),
+        provenance=_envelope(res, holdings, scope),
     )
 
 

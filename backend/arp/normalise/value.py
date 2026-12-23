@@ -91,16 +91,31 @@ def unit_from_raw(raw: str | None) -> str | None:
     return None
 
 
-def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
-    """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
-    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
+def _stated_scale(unit_text: str | None, raw_text: str | None) -> tuple[float, str | None]:
+    """The scale word's factor and the unit without it ("$ billion" -> 1e9, "$"); raises _CheckFailed when unclear."""
     unit_scale, unit_amb, base = _split(unit_text) if unit_text else (1.0, False, None)
-    raw = _raw_scale(pv.raw_value_text)
+    raw = _raw_scale(raw_text)
     if unit_scale != 1.0 and raw and raw[0] != unit_scale:
         raise _CheckFailed("scale stated twice and differs")
     scale, amb = (unit_scale, unit_amb) if unit_scale != 1.0 else (raw or (1.0, False))
     if amb:
-        raise _CheckFailed(f"ambiguous scale in {unit_text if unit_scale != 1.0 else pv.raw_value_text!r}")
+        raise _CheckFailed(f"ambiguous scale in {unit_text if unit_scale != 1.0 else raw_text!r}")
+    return scale, base
+
+
+def printed_amount(value: float, unit_text: str | None, raw_text: str | None) -> tuple[float, str | None] | None:
+    """The number after its scale word and its unit as printed, an ambiguous "$" included; None when the scale is unclear."""
+    try:
+        scale, base = _stated_scale(unit_text or unit_from_raw(raw_text), raw_text)
+    except _CheckFailed:
+        return None
+    return value * scale, base
+
+
+def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
+    """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
+    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
+    scale, base = _stated_scale(unit_text, pv.raw_value_text)
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")
