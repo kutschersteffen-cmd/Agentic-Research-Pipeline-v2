@@ -512,3 +512,21 @@ def test_fact_sheet_counts_the_agm_once_and_names_the_last_contact(db, client): 
     assert "20 May 2026" in cells and "1 of 2 against management" in cells
     assert any(c.startswith("1 meeting in the votes data: 2 items, 1 against management") for c in cells)
     assert "Held in" not in cells and "Main risks" not in cells and "Transition" not in cells
+
+
+@needs_pg
+def test_filed_votes_of_the_index_fund_are_not_ours(db, client):
+    company = _company(db)
+    _meeting(db, "fund", company, "2025-05-21", source="npx_urth_demo")
+    _item(db, "fund", "1", ("AGAINST", True, None))
+
+    def shown() -> tuple:
+        brief = client.get(f"{BASE}/{company}/brief").text.splitlines()[-1]
+        history = client.get(f"{BASE}/{company}/history", params={"kind": "vote"}).json()["items"]
+        return brief, [c for c in _sheet(client, company) if " in the votes data: " in c], len(history)
+
+    assert shown() == ("Votes against management: 0 of 0", [], 0)
+    _meeting(db, "own", company, "2026-05-20")
+    _item(db, "own", "1", ("FOR", False, None))
+    _item(db, "own", "2", ("AGAINST", True, None))
+    assert shown() == ("Votes against management: 1 of 2", ["1 meeting in the votes data: 2 items, 1 against management (50.0 %)."], 2)

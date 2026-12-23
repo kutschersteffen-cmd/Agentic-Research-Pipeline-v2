@@ -14,7 +14,7 @@ import { plainKey } from "../lib/keys";
 import { queryKeys } from "../lib/queryClient";
 import { useMe } from "../lib/reviewer";
 import { useItemDecision } from "../lib/useItemDecision";
-import { ITEM_KIND_LABEL } from "../lib/reviewKeys";
+import { ITEM_KIND_LABEL, type Me } from "../lib/reviewKeys";
 import { decidedText, itemsFor, reviewRow, valueHead, waitsForSecond, type DecidedAs, type ReviewPill, type ReviewRow } from "../lib/reviewRows";
 import { neighbour } from "../lib/rowFocus";
 import { reviewItemsQuery } from "../lib/sharedQueries";
@@ -29,8 +29,8 @@ const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
 const PILLS: [ReviewPill, string][] = [["all", "All"], ["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
-function rowOf(i: ReviewItem): ReviewRow {
-  const row = { ...reviewRow(i), ...(waitsForSecond(i) && { reason: "Waiting for a second reviewer" }) };
+function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
+  const row = { ...reviewRow(i), ...(waitsForSecond(i, me) && { reason: "Waiting for a second reviewer" }) };
   if (isArgusValue(i)) return row;
   const name = typeof i.payload.name === "string" ? i.payload.name : i.item_key.split(":").map((p) => p.replace(/_/g, " ")).join(" · ");
   return { ...row, company: name, field: `${REVIEW_KIND_LABEL[i.run_type]} · ${ITEM_KIND_LABEL[i.kind]}` };
@@ -69,7 +69,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const all = !!needsYou;
   const queryClient = useQueryClient();
   const askPanel = useContext(AskPanelContext);
-  const reviewer = useMe()?.name ?? "";
+  const me = useMe();
+  const reviewer = me?.name ?? "";
   const { runs } = useRuns();
   const [pill, setPill] = useState<ReviewPill>("needs");
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
@@ -94,8 +95,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const allSorted = useMemo(() => {
     const raw = [...(list.data ?? [])];
     const sorted = all ? raw.sort((a, b) => confidenceOf(a) - confidenceOf(b)) : raw.sort((a, b) => (created.get(b.run_id) ?? "").localeCompare(created.get(a.run_id) ?? ""));
-    return [...sorted.filter((i) => !waitsForSecond(i)), ...sorted.filter(waitsForSecond)];
-  }, [list.data, created, all]);
+    return [...sorted.filter((i) => !waitsForSecond(i, me)), ...sorted.filter((i) => waitsForSecond(i, me))];
+  }, [list.data, created, all, me]);
   const open = useMemo(() => allSorted.filter((i) => !done.has(itemKeyOf(i))), [allSorted, done]);
   const shownAll = useMemo(() => (show ? allSorted.filter((i) => runKeyOf(i) === show) : allSorted), [allSorted, show]);
   const shown = useMemo(() => (show ? open.filter((i) => runKeyOf(i) === show) : open), [open, show]);
@@ -110,10 +111,10 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const quickKeys = useMemo(() => (quickOnly && card ? new Set(card.quick_keys) : null), [quickOnly, card]);
   const rows: ReviewRow[] = useMemo(
     () => itemsFor(pill === "all" ? shownAll : shown, pill).filter((i) => !quickKeys || quickKeys.has(i.item_key)).map((i) => {
-      const r = rowOf(i);
+      const r = rowOf(i, me);
       return done.has(r.key) ? { ...r, reason: ((d) => (d ? decidedText(d) : "Decided"))(done.get(r.key)) } : r;
     }),
-    [shownAll, shown, pill, quickKeys, done],
+    [shownAll, shown, pill, quickKeys, done, me],
   );
   const at = Math.max(0, rows.findIndex((r) => r.key === picked));
   const chosen = rows[at] ?? null;
@@ -128,7 +129,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   });
   const ctx = context.data;
   const { busy, error, setError, note, decide } = useItemDecision(chosen?.item ?? null, ctx, finish);
-  const canDecide = !!chosen && !!ctx && !busy && argusValue && !waitsForSecond(chosen.item);
+  const canDecide = !!chosen && !!ctx && !busy && argusValue && !waitsForSecond(chosen.item, me);
 
   function choose(to: number) {
     const next = rows[Math.min(Math.max(to, 0), rows.length - 1)];
@@ -199,7 +200,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
 
   const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
   // "Needs you" does not count what I approved first: it waits for someone else, it no longer needs me (F4-14).
-  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).filter((i) => p !== "needs" || !waitsForSecond(i)).length;
+  const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).filter((i) => p !== "needs" || !waitsForSecond(i, me)).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
   const runOptions = [...new Set([...open.map(runKeyOf), ...(needsYou?.pendingReview ? [`${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}`] : [])])];
   const barrierRuns = [...new Set(shown.filter((i) => i.run_type === "transition_barrier_derivation").map((i) => i.run_id))];

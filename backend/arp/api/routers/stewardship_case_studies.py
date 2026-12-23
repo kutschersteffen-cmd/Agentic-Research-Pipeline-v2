@@ -144,7 +144,7 @@ def release_case_study(
     try:
         return service.release(
             company_id, issue_id, principal.user_id, principal.role, anonymous=body.anonymous, sha256=body.content_sha256,
-            identity_checked=body.identity_checked,
+            identity_checked=body.identity_checked, approves_own=principal.approves_own,
         )  # fmt: skip
     except LookupError as exc:
         raise _unknown(exc) from exc

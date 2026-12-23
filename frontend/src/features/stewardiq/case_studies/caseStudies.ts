@@ -1,6 +1,6 @@
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
-import type { Me } from "../../../lib/reviewKeys";
+import { needsOther, type Me } from "../../../lib/reviewKeys";
 
 // Engagement case studies (spec engagement-case-studies, slice 3): what the routes return, what a person may do with it,
 // and the calls the screen makes.
@@ -93,7 +93,7 @@ export function collectionBlock(rows: CaseStudyRow[], ticked: ReadonlySet<string
 /** Why "Release" is not offered, or null when it is: an approver, who wrote no part of it, and nothing left to fix. */
 export function releaseBlock(me: Me | null, authors: string[], problems: Problem[]): string | null {
   if (me?.role !== "approver") return "Only an approver can release a case study.";
-  if (authors.includes(me.user_id)) return "You wrote part of this case study, so another approver has to release it.";
+  if (needsOther(me, authors)) return "You wrote part of this case study, so another approver has to release it.";
   return problems.length ? "Fix the problems before you release it." : null;
 }
 

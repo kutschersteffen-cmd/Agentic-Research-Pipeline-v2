@@ -1,5 +1,5 @@
 import { typedApi, unwrap } from "../../../api/typedClient";
-import type { Me } from "../../../lib/reviewKeys";
+import { needsOther, type Me } from "../../../lib/reviewKeys";
 import type { S } from "../../../types";
 import { dateText, votesApi } from "../proxybeacon/votes";
 
@@ -19,7 +19,6 @@ export const KIND_LABELS: Record<ReviewItem["kind"], string> = {
 };
 
 const BODY = { note: "" };
-const same = (a: string | null | undefined, b: string) => (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
 
 export type Verb = "Approve" | "Reject" | "Activate" | "Adopt" | "Decline" | "Ratify";
 
@@ -32,19 +31,21 @@ export const VERBS: Record<ReviewItem["kind"], Verb[]> = {
   triage_item: ["Ratify"],
 };
 
+/** The server refuses a triage item ratified by its author, for two kinds even in the database, so there the dev sign-in needs a second person too. */
+const ownTriage = (item: ReviewItem, me: Me): Me => (item.kind === "triage_item" ? { ...me, approves_own: false } : me);
+
 /** Which buttons the signed-in person may press. Everything needs an approver who is not an author of the item,
  * except a vote override's `Reject`, which only the person who requested the override may not press. */
 export function mayPress(item: ReviewItem, verb: Verb, me: Me | null): boolean {
   if (me?.role !== "approver") return false;
-  if (item.kind === "vote_override" && verb === "Reject") return !same(item.staged_by, me.user_id);
-  return !item.authors.some((a) => same(a, me.user_id));
+  if (item.kind === "vote_override" && verb === "Reject") return !needsOther(me, [item.staged_by]);
+  return !needsOther(ownTriage(item, me), item.authors);
 }
 
 /** The sentence under a row whose main decision the signed-in person may not take, else null. */
 export function needsLine(item: ReviewItem, me: Me | null): string | null {
   if (mayPress(item, VERBS[item.kind][0], me)) return null;
-  const author = me && item.authors.some((a) => same(a, me.user_id));
-  return author ? `Needs an approver other than ${me.user_id}` : "Needs an approver";
+  return me && needsOther(ownTriage(item, me), item.authors) ? `Needs an approver other than ${me.user_id}` : "Needs an approver";
 }
 
 /** "<kind label> · <company>" over the title. */

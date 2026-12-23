@@ -177,12 +177,12 @@ def check_class(value: str) -> None:
         raise VoteRefused(422, "class must be factual_error, policy_difference, timing or judgment")
 
 
-def decide_class(row: dict | None, subject: str, cls: str, reason: str | None, actor: str, role: str, now: datetime) -> dict:
+def decide_class(row: dict | None, subject: str, cls: str, reason: str | None, actor: str, role: str, now: datetime, approves_own: bool = False) -> dict:
     """A proposed class decided by an approver who did not propose it; a decided class is final. `row` is the proposal
     of the meeting's latest freeze version, None when there is none; `subject` names it in the refusal ("M1-1 against npx")."""
     check_class(cls)
     reason = check_reason(reason)
-    check_approval(authors=[row["proposed_by"]] if row else [], approver_id=actor, approver_role=role, action="decide disagreement class")
+    check_approval(authors=[row["proposed_by"]] if row else [], approver_id=actor, approver_role=role, action="decide disagreement class", approves_own=approves_own)
     if row is None:
         raise VoteRefused(409, f"No class proposed for {subject}")
     if row["decided_class"]:
