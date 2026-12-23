@@ -10,6 +10,7 @@ import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { deviates, isProjectRun, withSetting } from "../src/lib/argusProjects";
 import { ArgusProject } from "../src/pages/ArgusProject";
+import { ProjectOverview } from "../src/features/argus/projects/ProjectOverview";
 import { ArgusReview } from "../src/pages/ArgusReview";
 import type { ArgusProfileOverrides, ArgusProfileSettings, Project, ProjectResults, ProjectSummary, ReviewItem } from "../src/types";
 
@@ -119,8 +120,8 @@ describe("a new project", () => {
 
 describe("the overview", () => {
   it("AC-44/45: key figures, and only the project's own runs", async () => {
-    mount(world());
-    expect(await screen.findByRole("heading", { level: 1, name: /ESG/ })).toBeTruthy();
+    stub(world()); // the shared overview, for a project without one of its own
+    render(<QueryClientProvider client={createQueryClient()}><ProjectOverview project={project()} summary={SUMMARIES[1]} parts={{}} /></QueryClientProvider>);
     const figures = await screen.findByLabelText("Key figures");
     expect(figures.textContent).toBe("Needs you3Companies with values1 of 2Runs1");
     const rows = within(screen.getByRole("region", { name: "Newest runs" })).getAllByRole("row").slice(1);
@@ -147,7 +148,8 @@ describe("the results", () => {
   };
 
   it("AC-50: a column per field, a row per company, a value that needs review in amber, the schema version as tooltip", async () => {
-    mount(world({ results }), "results");
+    mount(world({ results }), "results", "?view=all");
+    expect(await screen.findByRole("heading", { level: 1, name: /ESG/ })).toBeTruthy();
     const table = await screen.findByRole("region", { name: "Results" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Scope 1 tCO2e", "Scope 2 tCO2e"]);
     expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Acme", "Beta"]);
@@ -162,7 +164,7 @@ describe("the results", () => {
     mount(world({ results: { ...results, fields: [{ field_id: "esg__f1", name: "CapEx", unit: "EUR" }], rows: [
       { company_id: "c1", name: "Acme", values: { esg__f1: { ...cell, value: 11115, unit: "€ million" } } },
       { company_id: "c2", name: "Beta", values: { esg__f1: { ...cell, value: 7, unit: "EUR" } } },
-    ] } }), "results");
+    ] } }), "results", "?view=all");
     const table = await screen.findByRole("region", { name: "Results" });
     expect(within(table).getByText("11,115").closest("td")!.textContent).toBe("11,115 € million");
     expect(within(table).getByText("7").closest("td")!.textContent).toBe("7");
@@ -171,13 +173,13 @@ describe("the results", () => {
   it("calls a value a person confirmed as missing not disclosed", async () => {
     const [f] = results.fields;
     const cell = { value: null, unit: null, needs_review: false, schema_version: 1 };
-    mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: { [f.field_id]: { ...cell, status: "not_disclosed" } } }, { company_id: "c2", name: "Beta", values: { [f.field_id]: { ...cell, status: "unreviewed" } } }] } }), "results");
+    mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: { [f.field_id]: { ...cell, status: "not_disclosed" } } }, { company_id: "c2", name: "Beta", values: { [f.field_id]: { ...cell, status: "unreviewed" } } }] } }), "results", "?view=all");
     const rows = within(await screen.findByRole("region", { name: "Results" })).getAllByRole("row");
     expect([rows[1].textContent, rows[2].textContent].map((t) => /not disclosed|open/.exec(t!)?.[0])).toEqual(["not disclosed", "open"]);
   });
 
   it("AC-51: no stored value shows the empty text", async () => {
-    mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: {} }] } }), "results");
+    mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: {} }] } }), "results", "?view=all");
     expect(await screen.findByText("No values yet. They appear once a run has read them and a person has decided the open ones.")).toBeTruthy();
   });
 });
