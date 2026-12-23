@@ -17,13 +17,19 @@ import type { GreenBonds } from "./useGreenBonds";
 
 const KINDS = [["annual_report", "Annual report"], ["sustainability_report", "Sustainability report"]] as const;
 
+type Kind = (typeof KINDS)[number][0];
+/** The kinds the project's runs read; one kind stands for the annual report and the 10-K, and no choice in Setup means every kind. */
+const readKinds = ({ document_kinds: chosen }: Project) =>
+  KINDS.filter(([kind]) => chosen.length === 0 || chosen.includes(kind) || (kind === "annual_report" && chosen.includes("10-K")));
+
 /** What a person can do about an overdue report. */
 function ReportMissing({ project, bond }: { project: Project; bond: Bond }) {
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
-  const [kind, setKind] = useState<(typeof KINDS)[number][0]>("annual_report");
+  const kinds = readKinds(project);
+  const [kind, setKind] = useState<Kind | undefined>(kinds[0]?.[0]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectKeys.one(project.project_id) });
-  const upload = useMutation({ mutationFn: (file: File) => projectApi.uploadDocument(project.project_id, bond.company_id!, kind, file), onSuccess: refresh });
+  const upload = useMutation({ mutationFn: (file: File) => projectApi.uploadDocument(project.project_id, bond.company_id!, kind!, file), onSuccess: refresh });
   const accept = useMutation({ mutationFn: () => projectApi.acceptWithoutReport(project.project_id, bond.security_id, bond.fiscal_year!), onSuccess: (next) => putProject(queryClient, next) });
   const error = upload.error ?? accept.error;
   if (!bond.report_overdue) return upload.isSuccess ? <div className="aprj-start"><span role="status">The report is in ARP. A run reads it.</span><StartRun project={project} /></div> : null;
@@ -34,12 +40,12 @@ function ReportMissing({ project, bond }: { project: Project; bond: Bond }) {
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
       <table className="plain-table gbo-steps">
         <tbody>
-          {canEdit && (
+          {canEdit && kind && (
             <tr>
               <td><strong>Upload the report</strong><small className="muted gbo-under">The next run reads it</small></td>
               <td>
                 <div className="gbo-upload">
-                  <select aria-label="Kind of report" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>{KINDS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
+                  <select aria-label="Kind of report" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>{kinds.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
                   <input type="file" aria-label="Upload the report" accept=".pdf,.html,.htm" disabled={upload.isPending} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) upload.mutate(file); }} />
                   {upload.isPending && <span className="muted loading" role="status">Uploading…</span>}
                 </div>

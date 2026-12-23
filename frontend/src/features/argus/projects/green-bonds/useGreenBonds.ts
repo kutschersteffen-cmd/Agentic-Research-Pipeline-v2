@@ -21,7 +21,7 @@ export function useGreenBonds(project: Project) {
     combine: (all) => ({ matrix: all.find((q) => q.data && presetFields(q.data).size > 0)?.data, loaded: all.every((q) => !q.isPending), error: all.find((q) => q.error)?.error ?? null }),
   });
   const rows = useMemo(() => {
-    const reports = matrix ? reportsOf(matrix, presetFields(matrix)) : { byCompany: new Map(), open: new Map() };
+    const reports = matrix ? reportsOf(matrix, presetFields(matrix)) : { byCompany: new Map(), open: new Map(), readUpTo: new Map() };
     return follow(project, bonds.data ?? [], reports);
   }, [matrix, bonds.data, project]);
   return { rows, matrix, hasFields: !!matrix, loading: bonds.isPending || !loaded, error: bonds.error ?? failed };

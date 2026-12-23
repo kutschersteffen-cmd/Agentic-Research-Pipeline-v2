@@ -74,15 +74,23 @@ function report(year: number, values: Record<string, Cell>): Report {
   };
 }
 
-export interface Reports { byCompany: Map<string, Report>; open: Map<string, Cell[]> }
+export interface Reports {
+  byCompany: Map<string, Report>;
+  open: Map<string, Cell[]>;
+  /** The newest year a run has read, whatever became of its values. */
+  readUpTo: Map<string, number>;
+}
 
-/** Per company the newest year with an approved value, and the values that still wait for a person. */
+/** Per company its report, and the values that still wait for a person. The report is the newest year with an approved allocated amount, so that
+ * one still in review does not hide the one before; only without such a year it is the newest with any approved value. */
 export function reportsOf(matrix: ProjectMatrix, preset: Map<string, string>): Reports {
   const years = new Map<string, Map<number, Record<string, Cell>>>();
   const open: Reports["open"] = new Map();
+  const readUpTo: Reports["readUpTo"] = new Map();
   for (const cell of matrix.cells) {
     const id = preset.get(cell.field_id);
     if (!id) continue;
+    readUpTo.set(cell.company_id, Math.max(cell.year, readUpTo.get(cell.company_id) ?? cell.year));
     if (cell.status === "needs_you") open.set(cell.company_id, [...(open.get(cell.company_id) ?? []), cell]);
     if (!COUNTED.includes(cell.status) || cell.value === null) continue;
     const ofCompany = years.get(cell.company_id) ?? new Map<number, Record<string, Cell>>();
@@ -90,10 +98,11 @@ export function reportsOf(matrix: ProjectMatrix, preset: Map<string, string>): R
     years.set(cell.company_id, ofCompany);
   }
   const byCompany = new Map([...years].map(([company, byYear]) => {
-    const year = Math.max(...byYear.keys());
+    const allocated = [...byYear.keys()].filter((y) => byYear.get(y)!.gb_allocated_amount);
+    const year = Math.max(...(allocated.length ? allocated : byYear.keys()));
     return [company, report(year, byYear.get(year)!)] as const;
   }));
-  return { byCompany, open };
+  return { byCompany, open, readUpTo };
 }
 
 /** Preset id of each field that came from it, by the field's id in the project. */
@@ -101,21 +110,27 @@ export const presetFields = (matrix: ProjectMatrix) =>
   new Map(matrix.fields.flatMap((f) => (f.source_field_id?.startsWith("gb_") ? [[f.field_id, f.source_field_id] as const] : [])));
 
 /** A bond with what its issuer's report says. */
-export interface Followed { bond: Bond; report: Report | null; open: number; accepted: boolean }
+export interface Followed {
+  bond: Bond; report: Report | null; open: number; accepted: boolean;
+  /** The newest year a run has read of the issuer; null before the first. */
+  readUpTo: number | null;
+}
 
 export const follow = (project: Project, bonds: Bond[], reports: Reports): Followed[] => bonds.map((bond) => ({
   bond, report: (bond.company_id && reports.byCompany.get(bond.company_id)) || null, open: (bond.company_id && reports.open.get(bond.company_id)?.length) || 0,
+  readUpTo: (bond.company_id && reports.readUpTo.get(bond.company_id)) || null,
   accepted: bond.fiscal_year !== null && project.setup.reports_accepted[bond.security_id] === bond.fiscal_year && !bond.report_in,
 }));
 
 /** Where a bond stands, in a word or two; `need`: a person must act. */
-export function statusOf({ bond, report: read, open, accepted }: Followed): { text: string; need: boolean } {
+export function statusOf({ bond, report: read, open, accepted, readUpTo }: Followed): { text: string; need: boolean } {
   if (!bond.company_id) return { text: "Issuer not in the register", need: false };
   if (bond.report_overdue) return { text: "Report missing", need: true };
   if (open > 0) return { text: `Needs you: ${open}`, need: true };
   if (accepted) return { text: `Accepted without a report for ${bond.fiscal_year}`, need: false };
-  if (read) return { text: "Approved", need: false };
-  return { text: bond.last_report ? "Report not read yet" : "No report yet", need: false };
+  if (readUpTo === null) return { text: bond.last_report ? "Report not read yet" : "No report yet", need: false };
+  if (bond.report_in && bond.fiscal_year !== null && readUpTo < bond.fiscal_year) return { text: "New report not read yet", need: false };
+  return { text: read ? "Approved" : "No approved value", need: false };
 }
 
 export interface PortfolioRow {

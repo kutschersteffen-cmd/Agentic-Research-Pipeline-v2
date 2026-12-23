@@ -94,6 +94,13 @@ describe("figures", () => {
     expect(waiting.get("c1")).toHaveLength(1);
   });
 
+  it.each([["one approved value beside it", "approved"], ["a report still in review", "needs_you"]] as const)("a newer year with %s does not hide the last report", (_, status) => {
+    const newer = [cell("gb_issue_size", 500, "EUR million", { year: 2026 }), cell("gb_allocated_amount", status === "approved" ? null : 300, "EUR million", { year: 2026, status })];
+    const shown = read([...SPLIT, ...newer]).byCompany.get("c1")!;
+    expect([shown.year, shown.mainUse?.label]).toEqual([2025, "Renewable energy"]);
+    expect(read(newer).byCompany.get("c1")!.year).toBe(2026);
+  });
+
   it("states avoided CO₂ per million only for an issue size in euros", () => {
     expect(read([cell("gb_issue_size", 500), cell("gb_avoided_co2", 206, "ktCO2e")]).byCompany.get("c1")!.avoidedPerMillion).toBe(412);
     expect(read([cell("gb_issue_size", 500, "USD million"), cell("gb_avoided_co2", 206, "ktCO2e")]).byCompany.get("c1")!.avoidedPerMillion).toBeNull();
@@ -101,7 +108,7 @@ describe("figures", () => {
 
   it("weights a portfolio's mean with what it holds and leaves out bonds without the figure", () => {
     const row = (id: string, eur: number | null, perMillion: number | null): Followed => ({
-      bond: bond({ security_id: id, portfolios: [{ id: "P1", name: "Euro Credit", held_eur: eur }] }), open: 0, accepted: false,
+      bond: bond({ security_id: id, portfolios: [{ id: "P1", name: "Euro Credit", held_eur: eur }] }), open: 0, accepted: false, readUpTo: 2025,
       report: perMillion === null ? null : { year: 2025, values: {}, uses: [], mainUse: null, allocated: null, avoidedPerMillion: perMillion },
     });
     expect(byPortfolio([row("a", 10, 100), row("b", 30, 200), row("c", 60, null)])).toEqual([{ id: "P1", name: "Euro Credit", bonds: 3, held: 100, withReport: 0.4, allocated: null, avoidedPerMillion: 175 }]);
@@ -198,6 +205,21 @@ describe("Results", () => {
     expect(await screen.findByText("Renewable energy")).toBeTruthy();
   });
 
+  it.each([
+    ["values nobody approved", {}, SPLIT.map((c) => ({ ...c, status: "unreviewed" as const })), "No approved value"],
+    ["a new report no run has read", { fiscal_year: 2026 }, SPLIT, "New report not read yet"],
+    ["a report no run has read", {}, [], "Report not read yet"],
+  ])("says so for %s", async (_, over, cells, status) => {
+    open("results", { bonds: [bond(over)], matrix: matrix(cells) });
+    expect((await screen.findByRole("link", { name: "Wind 2031" })).closest("tr")!.textContent).toMatch(new RegExp(`${status}$`));
+  });
+
+  it("by portfolio, a mean of 0 t draws no bar", async () => {
+    open("results?view=portfolio", { matrix: matrix([cell("gb_issue_size", 500), cell("gb_avoided_co2", 0, "tCO2e")]) });
+    await screen.findByRole("rowheader", { name: "Green Income" });
+    expect([...document.querySelectorAll<HTMLElement>(".aprj-bar i")].map((i) => i.style.width)).toEqual(["0%", "0%"]);
+  });
+
   it("a value that waits for a person leads to Review", async () => {
     open("results", { matrix: matrix([cell("gb_allocated_amount", 100, "EUR million", { status: "needs_you" })]) });
     expect((await screen.findByRole("link", { name: "Needs you: 1" })).getAttribute("href")).toBe("#/argus/projects/green-bonds/review");
@@ -238,6 +260,12 @@ describe("a bond's page", () => {
     expect(sent(w, "POST", `${P}/documents`)).toHaveLength(1);
     expect(screen.queryByText("Report missing")).toBeNull();
     expect(screen.getByText("The report is in ARP. A run reads it.")).toBeTruthy();
+  });
+
+  it.each([[["sustainability_report"], ["Sustainability report"]], [["10-K"], ["Annual report"]], [["DEF-14A"], []]] as const)("offers to upload only what the runs read: %s", async (kinds, offered) => {
+    open("results?bond=b1", { bonds: [OVERDUE], current: project({ document_kinds: [...kinds] }) });
+    await screen.findByText("Ask the issuer");
+    expect(screen.queryAllByRole("option").map((o) => o.textContent)).toEqual(offered);
   });
 
   it("AC-101: a year accepted without a report is not missing any more", async () => {

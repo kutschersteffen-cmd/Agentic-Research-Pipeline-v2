@@ -84,7 +84,7 @@ function ByPortfolio({ rows }: { rows: Followed[] }) {
                   <td className="mono gbo-num aprj-wide-only">{heldText(p.held)}</td>
                   <td className="mono gbo-num aprj-wide-only">{percent(p.withReport)}</td>
                   <td className="mono gbo-num aprj-wide-only">{percent(p.allocated)}</td>
-                  <td><span className="gbo-measure">{p.avoidedPerMillion !== null && <span className="aprj-bar aprj-wide-only" aria-hidden="true"><i data-kind="approved" style={{ width: `${(100 * p.avoidedPerMillion) / most}%` }} /></span>}<span className="mono">{tonnesText(p.avoidedPerMillion)}</span></span></td>
+                  <td><span className="gbo-measure">{p.avoidedPerMillion !== null && <span className="aprj-bar aprj-wide-only" aria-hidden="true"><i data-kind="approved" style={{ width: `${most > 0 ? (100 * p.avoidedPerMillion) / most : 0}%` }} /></span>}<span className="mono">{tonnesText(p.avoidedPerMillion)}</span></span></td>
                 </tr>
               ))}
             </tbody>

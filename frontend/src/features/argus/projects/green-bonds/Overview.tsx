@@ -83,7 +83,7 @@ export function GreenBondsOverview({ project }: { project: Project }) {
       <div className="page-sub"><p className="page-what">{rows.length > 0 ? heldTotal(rows) : <>No bond picked yet. <a href={projectHref(project.project_id, "setup")}>Pick bonds in Setup</a></>}</p><div className="scr-actions"><StartRun project={project} /></div></div>
       <dl className="aprj-figures" aria-label="Key figures">
         <Figure label="Bonds followed" value={String(rows.length)} href={projectHref(project.project_id, "results")} />
-        <Figure label="Reports read" value={`${rows.filter((r) => r.report).length} of ${rows.length}`} />
+        <Figure label="Reports read" value={`${rows.filter((r) => r.readUpTo !== null).length} of ${rows.length}`} />
         <Figure label="Needs you" value={String(open)} href={projectHref(project.project_id, "review")} need={open > 0} />
         <Figure label="Reports missing" value={String(missing)} need={missing > 0} />
       </dl>
