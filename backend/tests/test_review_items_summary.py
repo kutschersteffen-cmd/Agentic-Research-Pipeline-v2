@@ -60,6 +60,16 @@ def test_the_summary_counts_by_kind_and_names_the_runs_with_values(seeded):
     assert summary["total"] == 8 and summary["value_runs"] == ["ext1"]  # ext2's only value is decided; voting is never listed
 
 
+def test_the_summary_counts_the_values_that_wait_for_a_second_person_only_for_who_decided_them(seeded):
+    assert open_item_summary(seeded, ALICE)["values_waiting"] == 0
+    append_decision(seeded, "ext1", ReviewDecision(item_key="ISS1:f1:2024", decision="approve", reason_code="confirmed", reviewer="Alice",
+                                                   user_id="u_alice", role="analyst", snapshot_id="s1", step="first", second_required=True))
+    summary = open_item_summary(seeded, ALICE)
+    assert (summary["values_waiting"], summary["by_kind"]["value"]) == (1, 2)
+    bob = Principal(user_id="u_bob", name="Bob", role="approver")
+    assert open_item_summary(seeded, bob)["values_waiting"] == 0
+
+
 def test_the_waiting_count_is_the_summary_total(seeded):
     assert waiting_counts(seeded, ALICE).review == open_item_summary(seeded, ALICE)["total"]
 

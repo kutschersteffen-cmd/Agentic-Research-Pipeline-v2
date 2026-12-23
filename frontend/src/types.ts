@@ -46,8 +46,6 @@ export type ArgusDraft = Served<S["ArgusFlow"]>; // as GET /api/argus/flows list
 export type ArgusProfile = Served<S["Profile"]>;
 export type ArgusProfileSettings = ArgusProfile["settings"];
 export type ArgusProfileTemplate = Served<S["ProfileTemplate"]>;
-export type ArgusProfileTest = Served<S["ProfileTest"]>;
-export type ArgusProfileTestView = Served<S["ProfileTestView"]>;
 export type Project = Served<S["Project"]>; // an Argus project (spec argus-projects)
 export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
@@ -252,7 +250,7 @@ export interface CompanyMatch {
   indirect_exposure?: IndirectExposureResult | null;
   revenue_exposure?: RevenueExposureResult | null;
   flagged_for_review: boolean;
-  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "not_assessed" | null;
+  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed" | null;
   generated_at: string;
 }
 

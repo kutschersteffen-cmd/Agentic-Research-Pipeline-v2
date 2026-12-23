@@ -116,6 +116,14 @@ confidence 0.00-0.50: calls 0, correct 0, rate n/a""" in r.output
     assert not list((env / "S").iterdir())
 
 
+def test_a_company_without_a_search_word_counts_as_not_assessed(env):
+    _set(env / "F")
+    english = "The board met four times during the year to review the governance of the group and the audit of the accounts. "
+    (env / "docs" / "g" / "annual_report" / "g.txt").write_text(f"{english * 3}We make cement.")
+    r = _run("--set", str(env / "F"), "--documents-dir", str(env / "docs"), "--split", "tune")
+    assert r.exit_code == 0 and "not assessed: 2" in r.output, r.output
+
+
 def test_holdout_gate_and_stored_scorecard(env):
     _set(env / "H", split="holdout")
     r = _run("--set", str(env / "H"), "--documents-dir", str(env / "docs"), "--split", "holdout", "--min-precision", "0.7")

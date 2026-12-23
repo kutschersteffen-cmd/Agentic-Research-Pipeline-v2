@@ -56,8 +56,8 @@ describe("audit package links", () => {
     );
     const link = await screen.findByRole("link", { name: "Download audit package" });
     await waitFor(() => expect(screen.getByRole("link", { name: "Run review" })).toBeTruthy());
-    const names = screen.getAllByRole("link").map((a) => a.textContent).filter((t) => ["Walkthrough and inspector", "Download audit package", "Run review"].includes(t ?? ""));
-    expect(names).toEqual(["Walkthrough and inspector", "Download audit package", "Run review"]);
+    const names = screen.getAllByRole("link").map((a) => a.textContent).filter((t) => ["Continue to inspector", "Download audit package", "Run review"].includes(t ?? ""));
+    expect(names).toEqual(["Continue to inspector", "Download audit package", "Run review"]);
     expect(link.className).toBe("button-link secondary");
     expect(link.getAttribute("href")).toMatch(/\/api\/runs\/R\/audit-package\.zip$/);
   });

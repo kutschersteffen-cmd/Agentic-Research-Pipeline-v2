@@ -72,9 +72,8 @@ def test_transition_plan_opens_a_new_flow_with_the_template_preselected(page):  
     choice = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["schema_choice"]
     assert (choice["kind"], choice["schema_id"]) == ("schema", "transition_plan_indicators")
     page.goto(f"{URL}/#/argus/{fid}/3")
-    heading = page.get_by_role("heading", name=re.compile("Transition plan", re.I)).first
-    heading.wait_for()
-    assert "transition plan" in heading.inner_text().lower()
+    # the Schema part names the chosen schema in its line
+    page.locator('details[aria-label="Schema"] > summary').get_by_text(re.compile("Transition plan", re.I)).wait_for()
 
 
 def test_back_after_a_redirect_does_not_create_another_flow(page):

@@ -1,0 +1,10 @@
+/* The company page's Stewardship tab (spec company-page): two facts, then engagements and meetings as lines that open. */
+.cs-page .key-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 16px; }
+.cs-page .key-figures > div { align-content: start; }
+.cs-page > p { font-size: 13px; }
+.cs-date { display: inline-block; min-width: 96px; color: var(--arp-ink3); font-variant-numeric: tabular-nums; }
+.cs-end { margin-left: auto; }
+.cs-items :is(th, td):first-child { width: 44px; }
+.cs-items :is(th, td):nth-child(n + 3) { width: 96px; }
+.cs-items b { font-weight: 600; }
+@media (max-width: 640px) { .cs-items :is(th, td):is(:first-child, :nth-child(n + 3)) { width: 1%; } }

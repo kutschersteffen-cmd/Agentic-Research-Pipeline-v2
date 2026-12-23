@@ -6,18 +6,17 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from arp.api.auth import current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import vote_export, vote_funds, vote_index, vote_labels, vote_stats, votes_xlsx_report
-from arp.domains.stewardiq.vote_stats import VoteFilter
+from arp.domains.stewardiq import vote_cube, vote_export, vote_funds, vote_index, vote_labels, vote_stats, votes_xlsx_report
+from arp.domains.stewardiq.vote_stats import ALL_SOURCES, VoteFilter
 
 router = APIRouter(prefix="/api/stewardship/voting/votes", tags=["stewardship"], dependencies=[Depends(current_user)])
-ALL_SOURCES = "all"
 
 
 class Figures(BaseModel):
@@ -33,10 +32,13 @@ class StatsRow(Figures):
     key2: str | None = None  # only with `then_by`
 
 
-class Fund(BaseModel):
+class FundName(BaseModel):
     fund_id: str
     name: str
     legal_entity: str | None
+
+
+class Fund(FundName):
     meetings: int
 
 
@@ -91,6 +93,56 @@ class VoteLines(BaseModel):
     items: list[VoteLine]
 
 
+class CubeCompany(BaseModel):
+    name: str  # at its newest own meeting
+    names: list[str]
+    isin: str | None
+    sector: str
+
+
+class CubeKind(BaseModel):
+    category: list[str]
+    vote: str | None
+    proponent: str
+    pillar: Literal["E", "S", "G"]
+    topic: str | None
+    area: str | None
+    guidelines: list[str]
+    against: bool
+    reason: bool  # a published reason is stored
+
+
+# source, date, company, country, region, meeting type, funds, then kind and number of items by turns; numbers are positions
+CubeMeeting = tuple[str, date | None, int, str, str, str | None, list[int], list[int]]
+
+
+class Cube(BaseModel):
+    stamp: str
+    funds: list[FundName]
+    companies: list[CubeCompany]
+    kinds: list[CubeKind]
+    meetings: list[CubeMeeting]
+
+
+class RepeatMeeting(BaseModel):
+    date: date
+    against: bool
+
+
+class Repeat(BaseModel):
+    company: str
+    isin: str | None
+    item: str
+    category: list[str]
+    pillar: Literal["E", "S", "G"]
+    area: str
+    meetings: list[RepeatMeeting]
+
+
+class Repeats(BaseModel):
+    again: int  # how often an item voted against was voted against at its next meeting
+    back: int  # how often not
+    items: list[Repeat]
 Month = Annotated[int, Field(ge=1, le=12)]
 
 
@@ -120,6 +172,24 @@ def vote_filter(
 def get_guidelines() -> list[dict]:
     """Every guideline a vote can refer to, in our own words."""
     return vote_labels.catalogue()
+
+
+@router.get("/cube", response_model=Cube)
+def get_cube(request: Request, settings: Settings = Depends(settings_dep)) -> Response:
+    """All votes folded to meetings and kinds of items; the browser asks again with `If-None-Match` and gets 304 when nothing changed."""
+    with transaction(require_dsn(settings)) as session:
+        data = vote_cube.screen_data(session)
+    headers = {"ETag": data.etag, "Cache-Control": "private, no-cache"}
+    if data.etag in request.headers.get("if-none-match", ""):  # also as `W/"..."`, which a proxy may make of it
+        return Response(status_code=304, headers=headers)
+    return Response(data.cube, media_type="application/json", headers=headers)
+
+
+@router.get("/repeats", response_model=Repeats)
+def get_repeats(settings: Settings = Depends(settings_dep)) -> dict:
+    """Items of our own votes that we voted against at two or more meetings of a company."""
+    with transaction(require_dsn(settings)) as session:
+        return vote_cube.screen_data(session).repeats
 
 
 @router.get("/funds", response_model=list[Fund])

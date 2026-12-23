@@ -45,7 +45,7 @@ class ResearchPlan(Base):
     # Re-planning: rows created before these columns existed read NULL, which PlanStore reads as 1 and [].
     version: Mapped[int | None] = mapped_column(Integer, nullable=True, default=1)
     previous_scripts: Mapped[list | None] = mapped_column(JSONB, nullable=True, default=list)  # [{version, script,
-    # error, kept, replanned_at, replanned_by}]
+    # error, kept, instruction, replanned_at, replanned_by}]
     # Set on a plan instantiated from a saved template.
     template_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     template_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
