@@ -29,7 +29,7 @@ DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="needs ARP_TEST_POSTGRES_DSN")
 
 USERS = {
-    "analyst1": "analyst", "approver1": "approver", "approver2": "approver", "viewer1": "viewer",
+    "analyst1": "analyst", "approver1": "approver", "approver2": "approver", "viewer1": "viewer", "dev": "approver",
 }  # fmt: skip
 TRUNCATE = (
     "TRUNCATE holdings, security_resolutions, securities, portfolios, legacy_companies, stw_client_exceptions, "
@@ -125,7 +125,7 @@ def _fixture(dsn: str, **extra) -> None:
 def _as(user: str) -> TestClient:
     """Sign in as `user` through the real router-level `authorize` (the autouse fixture overrides it)."""
     app.dependency_overrides.pop(authorize, None)
-    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=USERS[user], roles=["holdings_reader"])
+    app.dependency_overrides[current_user] = lambda: Principal(user_id=user, name=user, role=USERS[user], roles=["holdings_reader"], approves_own=user == "dev")
     return TestClient(app)
 
 
@@ -306,6 +306,11 @@ def test_ac23_four_eyes(db):
     assert r.status_code == 403
     assert r.json()["detail"] == "Four-eyes rule: client exception decision needs an approver who is not an author"
     assert _sql(db, "SELECT decision FROM stw_client_exceptions") == [("pending",)]
+
+
+def test_the_dev_sign_in_decides_its_own_exception(db):
+    _fixture(db)
+    assert _decide("dev", _create("dev")["exception_id"], "adopt").json()["decision"] == "adopt"
 
 
 def test_ac24_analyst_cannot_decide(db):

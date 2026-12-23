@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
 import { dateText, errorDetail, voteKeys, votesApi, type ClientException, type Position } from "./votes";
 
@@ -71,10 +72,10 @@ function PendingRule({ rule, mandateId, title }: { rule: ClientException; mandat
     mutationFn: (decision: "adopt" | "decline") => votesApi.decideVotingRule(mandateId, rule.exception_id, decision),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] }),
   });
-  const mayDecide = me?.role === "approver" && me.user_id !== rule.created_by;
+  const mayDecide = me?.role === "approver" && !needsOther(me, [rule.created_by]);
   return (
     <div className="pb-pending">
-      <span>{title}: {rule.vote_direction}</span> <span className="pb-amber">Waiting for a second person</span>
+      <span>{title}: {rule.vote_direction}</span> <span className="pb-amber">{me?.approves_own ? "Waiting for your decision" : "Waiting for a second person"}</span>
       {mayDecide && (
         <span className="pb-buttons">
           <button type="button" disabled={decide.isPending} onClick={() => decide.mutate("adopt")}>Adopt</button>

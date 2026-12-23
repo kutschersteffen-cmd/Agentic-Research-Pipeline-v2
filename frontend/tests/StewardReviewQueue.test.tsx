@@ -53,6 +53,11 @@ describe("review helpers", () => {
     expect(needsLine(VERSION, as("analyst2", "analyst"))).toBe("Needs an approver");
     expect(needsLine(VERSION, null)).toBe("Needs an approver");
     expect(needsLine(item({}), as("approver2", "approver"))).toBeNull();
+    const dev = { ...as("approver1", "approver"), approves_own: true }; // signed in without a token: works alone
+    expect(mayPress(VERSION, "Activate", dev)).toBe(true);
+    expect(needsLine(VERSION, dev)).toBeNull();
+    // the server refuses a triage item ratified by its author, so it still needs somebody else
+    expect(mayPress({ ...VERSION, kind: "triage_item" }, "Ratify", dev)).toBe(false);
   });
 });
 
@@ -63,6 +68,11 @@ const open = (title: string) => {
 };
 
 describe("Review Queue page", () => {
+  it("does not speak of a second person to the dev sign-in", async () => {
+    mount({ ...as("dev", "approver"), approves_own: true }, { items: [], ballots: 0 });
+    expect(await screen.findByText("Nothing waits for approval.")).toBeTruthy();
+  });
+
   it("lists the rows with the head, the count and the ProxyBeacon line, and opens one in the panel", async () => {
     mount(as("approver2", "approver"));
     expect(await screen.findByRole("heading", { name: "Review Queue", level: 1 })).toBeTruthy();

@@ -386,7 +386,7 @@ def propose_override(rating_id: str, version: int, body: dict, by: str) -> dict:
     return override
 
 
-def approve_override(rating_id: str, version: int, issuer_ref: str, by: str, letter: str | None = None) -> dict:
+def approve_override(rating_id: str, version: int, issuer_ref: str, by: str, letter: str | None = None, approves_own: bool = False) -> dict:
     """Approves the proposed override. With `letter`, only if it is still the letter the approver looked at: a
     re-proposal with another letter in between is a Conflict, never approved unseen."""
     _stored(rating_id, version)
@@ -397,7 +397,7 @@ def approve_override(rating_id: str, version: int, issuer_ref: str, by: str, let
         override = (doc or {}).get(key)
         if override is None:
             raise NotFound(f"no override for {issuer_ref} in rating {rating_id} version {version}")
-        if override["proposed_by"] == by:
+        if override["proposed_by"] == by and not approves_own:
             raise Forbidden("the proposer cannot approve their own override")
         if letter is not None and override["letter"] != letter:
             raise Conflict(f"the proposed letter is now {override['letter']}, not {letter}; review it again")
