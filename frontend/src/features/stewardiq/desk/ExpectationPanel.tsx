@@ -5,16 +5,15 @@ import { dayMonth } from "../../../lib/issuer360";
 import { LinkToData } from "./LinkToData";
 import { Pairs } from "./Pairs";
 import { EVERY, expectationPath, metWhen, type Expectation, type Guidelines } from "./standards";
-import { standards, useFacts, useStandardsChange, useThemeNames } from "./standardsApi";
+import { standards, useStandardsChange, useThemeNames } from "./standardsApi";
 
 type View = "expectation" | "link" | "versions";
 const companies = (n: number): string => `${n.toLocaleString("en")} ${n === 1 ? "company" : "companies"}`;
 
 function Data({ expectation: e }: { expectation: Expectation }) {
-  const fact = useFacts().data?.find((f) => f.fact === e.rule?.fact);
   if (!e.rule && !e.manual) return <p className="muted">Not linked yet. No company is checked against it.</p>;
   const how: [string, string][] = e.rule
-    ? [["Fact", e.checked_with ?? e.rule.fact], ["Met when", metWhen(e.rule, fact?.unit)]]
+    ? [["Fact", e.checked_with ?? e.rule.fact], ["Met when", metWhen(e.rule)]]
     : [["Checked by", e.manual!.who], ["How often", EVERY[e.manual!.every]]];
   return (
     <>

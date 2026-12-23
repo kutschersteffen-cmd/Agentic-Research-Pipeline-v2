@@ -33,7 +33,8 @@ _PARTS_OF_A_COMPANY = ("segment:", "object:")  # facts about a segment or a plan
 class FactOut(BaseModel):
     fact: str
     label: str
-    unit: str | None
+    unit: str | None  # null when the values have none, or several
+    units: list[str]  # those of the published values
     type: FactType
     companies: int  # with a published value
 
@@ -99,29 +100,43 @@ def facts(session: Session) -> list[FactOut]:
             FROM field_definitions d JOIN fields f USING (field_id) WHERE f.retired_at IS NULL ORDER BY d.field_id, d.version DESC
         ), published AS (
             SELECT COALESCE(n.origin, n.field_id) AS field_id, COUNT(DISTINCT c.company_id) AS companies,
-                   MIN(c.canonical_unit) AS unit, COUNT(DISTINCT c.canonical_unit) AS units
+                   array_remove(array_agg(DISTINCT NULLIF(COALESCE(c.canonical_unit, n.unit), '1')), NULL) AS units
             FROM company_facts c JOIN newest n USING (field_id)
             WHERE c.valid_to IS NULL AND c.status IN ('auto_accepted', 'approved', 'edited') GROUP BY 1
         )
         SELECT n.field_id AS fact, n.name AS label, n.data_type, COALESCE(p.companies, 0) AS companies,
-               NULLIF(COALESCE(n.unit, CASE WHEN p.units = 1 THEN p.unit END), '1') AS unit
+               COALESCE(p.units, '{}') AS units, NULLIF(n.unit, '1') AS own_unit
         FROM newest n LEFT JOIN published p USING (field_id) WHERE n.origin IS NULL
         ORDER BY companies DESC, lower(n.name), n.field_id""")
-    return [FactOut(**{**row, "type": _TYPES.get(row.pop("data_type"), "text")}) for row in rows]
+    return [_fact_out(**row) for row in rows]
 
 
-def check_rule(session: Session, rule: FactRule | None) -> None:
-    """Refuses a rule on an unknown fact or with a limit of another type than the fact."""
+def _fact_out(fact: str, label: str, data_type: str, companies: int, units: list[str], own_unit: str | None) -> FactOut:
+    if label == fact:  # neither a name nor a description: `theme:act_steel_making` reads `Act steel making`
+        label = fact.rpartition(":")[2].replace("_", " ").capitalize()
+    unit = own_unit if not units else units[0] if len(units) == 1 else None
+    return FactOut(fact=fact, label=label, unit=unit, units=units, type=_TYPES.get(data_type, "text"), companies=companies)
+
+
+def checked_rule(session: Session, rule: FactRule | None) -> FactRule | None:
+    """The rule with the unit of its limit. Refuses an unknown fact, a limit of another type than the fact, and a limit without
+    a unit where the values have several."""
     if rule is None:
-        return
+        return None
     fact = next((f for f in facts(session) if f.fact == rule.fact), None)
     if fact is None:
         raise DeskError(422, f"Unknown fact {rule.fact}")
     if rule.op == "exists":
-        return
+        return rule.model_copy(update={"unit": None})
     given = "yes_no" if isinstance(rule.value, bool) else "text" if isinstance(rule.value, str) else "number"
     if given != fact.type or (rule.op != "is" and fact.type != "number"):
         raise DeskError(422, f"The limit does not fit the fact {fact.label}.")
+    if fact.type != "number":
+        return rule.model_copy(update={"unit": None})
+    unit = rule.unit or fact.unit
+    if fact.units and unit not in fact.units:
+        raise DeskError(422, f"The values of {fact.label} are in {', '.join(fact.units)}. Choose the unit of the limit.")
+    return rule.model_copy(update={"unit": unit})
 
 
 def published_values(session: Session, rules: Iterable[FactRule | None], companies: list[str]) -> dict[tuple[str, str], Published]:
@@ -130,11 +145,22 @@ def published_values(session: Session, rules: Iterable[FactRule | None], compani
     found = [f for f in origin_facts(wanted, [UUID(c) for c in companies], session=session)
              if f.value is not None and not f.basis.startswith(_PARTS_OF_A_COMPANY)]
     found.sort(key=lambda f: (f.period_end or date.min, f.basis == "", f.valid_from))
-    return {(f.origin_id, str(f.company_id)): _published(f) for f in found}
+    own_units = _own_units(session, {f.origin_id for f in found if f.canonical_value is not None and f.canonical_unit is None})
+    return {(f.origin_id, str(f.company_id)): _published(f, own_units.get(f.origin_id)) for f in found}
 
 
-def _published(fact) -> Published:
-    unit = None if fact.canonical_unit == "1" else fact.canonical_unit  # `1` is the unit of a plain number
+def _own_units(session: Session, fact_ids: set[str]) -> dict[str, str | None]:
+    """The units the facts are defined in, for values that came without one."""
+    if not fact_ids:
+        return {}
+    return {row["field_id"]: row["unit"] for row in _rows(session, """
+        SELECT DISTINCT ON (field_id) field_id, unit FROM field_definitions WHERE field_id IN :ids
+        ORDER BY field_id, version DESC""", ids=sorted(fact_ids))}
+
+
+def _published(fact, own_unit: str | None) -> Published:
+    unit = fact.canonical_unit or own_unit
+    unit = None if unit == "1" else unit  # the unit of a plain number
     if fact.canonical_value is not None and not isinstance(fact.value, bool):
         return Published(float(fact.canonical_value), unit, fact.observation_id)
     value = fact.value if isinstance(fact.value, bool | int | float | str) else str(fact.value)
@@ -156,6 +182,11 @@ def meets(rule: FactRule, value: Value) -> bool:
     return value >= rule.value if rule.op == "at_least" else value <= rule.value
 
 
+def _comparable(rule: FactRule, published: Published) -> bool:
+    """Whether the rule can judge the value: an amount in EUR says nothing about a limit in USD."""
+    return rule.op == "exists" or isinstance(published.value, bool | str) or published.unit == rule.unit
+
+
 def is_due(check: RecordedCheck, every: str, today: date) -> bool:
     """A result of a person holds for a year or half a year; from the day it is due it no longer counts."""
     months = check.checked_on.month - 1 + (6 if every == "half_year" else 12)
@@ -164,14 +195,14 @@ def is_due(check: RecordedCheck, every: str, today: date) -> bool:
 
 
 def result_of(expectation: StoredExpectation, company_uuid: str, published: Published | None, today: date) -> CompanyResult:
-    """A published value goes before what a person found."""
-    if expectation.rule and published:
+    """A published value goes before what a person found, unless its unit is another than that of the limit."""
+    if expectation.rule and published and _comparable(expectation.rule, published):
         return CompanyResult("met" if meets(expectation.rule, published.value) else "not_met", published)
     check = expectation.newest_check(company_uuid)
     if not (expectation.rule or expectation.manual) or check is None:
-        return CompanyResult("not_checked")
+        return CompanyResult("not_checked", published)
     if is_due(check, expectation.manual.every if expectation.manual else "year", today):
-        return CompanyResult("not_checked")
+        return CompanyResult("not_checked", published)
     return CompanyResult(check.result, check=check)
 
 
@@ -234,7 +265,7 @@ def _source(cited: dict, published: Published | None) -> str | None:
 
 
 def try_rule(session: Session, rule: FactRule, sectors: list[str], held: HeldOn | None) -> Tried:
-    check_rule(session, rule)
+    rule = checked_rule(session, rule)
     if held is None:
         return Tried()
     companies = HeldCompanies(session, held, [rule])
@@ -252,7 +283,7 @@ def refuse_known_value(session: Session, expectation: StoredExpectation, company
         raise DeskError(404, f"Unknown company {company_uuid}")
     if not (expectation.rule or expectation.manual):
         raise DeskError(409, "This expectation is not linked yet. Choose a check by a person first.")
-    if published_values(session, [expectation.rule], [company_uuid]):
+    if any(_comparable(expectation.rule, value) for value in published_values(session, [expectation.rule], [company_uuid]).values()):
         raise DeskError(409, "There is a published value for this company.")
 
 

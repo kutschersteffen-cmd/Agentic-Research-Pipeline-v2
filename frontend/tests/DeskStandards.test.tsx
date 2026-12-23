@@ -24,7 +24,7 @@ const signIn = (role: string) => setMe({ user_id: "u", name: "u", role, roles: [
 
 const answers: Record<string, () => unknown> = {
   "/guidelines": () => ({ policy: { version: 3, released_by: "B. Person", released_at: "2026-11-02T00:00:00Z" }, held: 40, voting: [VOTING], expectations }),
-  "/facts": () => [{ fact: "capex", label: "Green capex", unit: "%", type: "number", companies: 5 }, { fact: "plan", label: "Has a plan", unit: null, type: "yes_no", companies: 2 }],
+  "/facts": () => [{ fact: "capex", label: "Green capex", unit: "%", units: ["%"], type: "number", companies: 5 }, { fact: "plan", label: "Has a plan", unit: null, units: [], type: "yes_no", companies: 2 }],
   "/themes": () => ({ version: 2, themes: [{ id: "transition", name: "Climate transition", covers: "Emissions", pillar: "E", guidelines: 1, companies: 1 }] }),
   "/settings": () => ({ version: 1, no_reply_days: 60, second_reader_reports: true }),
   "/expectations/exp1/companies": () => [COMPANY],
@@ -88,7 +88,7 @@ it("links a fact once the rule was tried, and keeps the other fields", async () 
   expect(await screen.findByText("Result for 40 companies")).toBeTruthy();
   press("Save");
   await waitFor(() => expect(sent).toHaveLength(2));
-  const rule = { fact: "capex", op: "at_least", value: 50 };
+  const rule = { fact: "capex", op: "at_least", value: 50, unit: "%" };
   expect(sent[0]).toEqual(["POST", "/expectations/try", { rule, sectors: [] }]);
   expect(sent[1]).toEqual(["PUT", "/expectations/exp1", { text: "Targets are published", theme_id: "transition", sectors: [], objective: "Publish a target", measured_by: "The report", rule, manual: null, version: 1 }]);
 });

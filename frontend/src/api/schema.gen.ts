@@ -21673,6 +21673,8 @@ export interface components {
             type: "number" | "yes_no" | "text";
             /** Unit */
             unit: string | null;
+            /** Units */
+            units: string[];
         };
         /** FactRow */
         FactRow: {
@@ -21713,7 +21715,7 @@ export interface components {
         };
         /**
          * FactRule
-         * @description One published fact and when it is good enough; the limit has the unit of the fact.
+         * @description One published fact and when it is good enough.
          */
         FactRule: {
             /** Fact */
@@ -21723,6 +21725,8 @@ export interface components {
              * @enum {string}
              */
             op: "at_least" | "at_most" | "is" | "exists";
+            /** Unit */
+            unit?: string | null;
             /** Value */
             value?: boolean | number | string | null;
         };

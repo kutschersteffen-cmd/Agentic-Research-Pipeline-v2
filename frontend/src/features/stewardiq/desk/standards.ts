@@ -54,19 +54,20 @@ export function valueText(value: boolean | number | string | null | undefined, u
 }
 
 /** `At least 50 %`. */
-export const metWhen = (rule: Rule, unit?: string | null): string => (rule.op === "exists" ? OPS.exists : `${OPS[rule.op]} ${valueText(rule.value, unit)}`);
+export const metWhen = (rule: Rule): string => (rule.op === "exists" ? OPS.exists : `${OPS[rule.op]} ${valueText(rule.value, rule.unit)}`);
 
 /** The conditions that make sense for a fact. */
 export const opsFor = (type: Fact["type"]): Rule["op"][] => (type === "number" ? ["at_least", "at_most", "is", "exists"] : ["is", "exists"]);
 
 /** The rule a person put together, or null while something is missing. */
-export function ruleOf(fact: Fact | null, op: Rule["op"], typed: string): Rule | null {
+export function ruleOf(fact: Fact | null, op: Rule["op"], typed: string, unit: string | null = null): Rule | null {
   if (!fact) return null;
   if (op === "exists") return { fact: fact.fact, op };
   if (!typed.trim()) return null;
   if (fact.type === "yes_no") return { fact: fact.fact, op, value: typed === "yes" };
   if (fact.type === "text") return { fact: fact.fact, op, value: typed.trim() };
-  return Number.isFinite(Number(typed)) ? { fact: fact.fact, op, value: Number(typed) } : null;
+  if (fact.units.length > 1 && !unit) return null;
+  return Number.isFinite(Number(typed)) ? { fact: fact.fact, op, value: Number(typed), unit: unit ?? fact.unit } : null;
 }
 
 /** The limit of a stored rule as its field shows it. */

@@ -58,6 +58,9 @@ def current_names(session: Session) -> dict[str, str]:
 
 
 def change_theme(dsn: str, theme_id: str, new: ThemeText, version: int) -> None:
+    if set(new.name) & set(",;"):
+        raise DeskError(422, "A theme name has no comma and no semicolon: they separate the themes in the list file.")
+
     def updated(doc: dict | None) -> dict:
         texts = _read(doc)
         if texts.version != version:

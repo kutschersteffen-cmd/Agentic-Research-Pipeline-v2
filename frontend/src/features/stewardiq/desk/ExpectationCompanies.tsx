@@ -59,7 +59,7 @@ function CompanyRows({ rows, valueName, onRecord }: TableProps) {
                 <td className="dk-of">{valueText(c.value, c.unit)}{c.source && <small>{c.source}</small>}{c.checked_by && c.checked_on && <small>{c.checked_by}, {dayMonth(c.checked_on)}</small>}</td>
                 <td className="r dk-held">{millions(c.held_eur)}</td>
                 <td className="dk-of">{c.engagement_id ? <a href={engagementPath(c.engagement_id)}>{c.stage ? <StageDots stage={c.stage} /> : "Information talk"}</a> : <span className="muted">None</span>}</td>
-                {onRecord && <td>{(c.checked_by || c.value === null) && <button type="button" className="link-button" aria-label={`Record a result for ${c.name}`} onClick={() => onRecord(c)}>Record</button>}</td>}
+                {onRecord && <td>{(c.checked_by || c.result === "not_checked") && <button type="button" className="link-button" aria-label={`Record a result for ${c.name}`} onClick={() => onRecord(c)}>Record</button>}</td>}
               </tr>
             ))}
           </tbody>

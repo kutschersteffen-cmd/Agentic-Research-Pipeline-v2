@@ -9,7 +9,7 @@ const expectation = (over: Partial<Expectation> = {}): Expectation => ({
   id: "e", text: "E", theme_id: "transition", sectors: ["Energy"], objective: "O", measured_by: "M", rule: null, manual: { who: "Lead", every: "year" }, checked_with: "Checked by a person",
   not_met: 2, with_value: 3, version: 4, versions: [], ...over,
 });
-const fact = (type: Fact["type"]): Fact => ({ fact: "f", label: "F", unit: null, type, companies: 1 });
+const fact = (type: Fact["type"]): Fact => ({ fact: "f", label: "F", unit: null, units: [], type, companies: 1 });
 
 test("both kinds stand theme by theme, those without a theme last", () => {
   const rows = rowsOf({ voting: [voting({ id: "none", by_person: true }), voting({ id: "climate", theme_id: "transition", checked_with: "target" })], expectations: [expectation(), expectation({ id: "gov", theme_id: "corporate_governance" })] }, (key) => `<${key}>`);
@@ -17,7 +17,7 @@ test("both kinds stand theme by theme, those without a theme last", () => {
 });
 
 test("a rule reads as a sentence and comes back into its fields", () => {
-  assert.equal(metWhen({ fact: "f", op: "at_least", value: 50 }, "%"), "At least 50 %");
+  assert.equal(metWhen({ fact: "f", op: "at_least", value: 50, unit: "%" }), "At least 50 %");
   assert.equal(metWhen({ fact: "f", op: "is", value: true }), "Is Yes");
   assert.equal(metWhen({ fact: "f", op: "exists" }), "A value exists");
   assert.deepEqual([typedLimit({ fact: "f", op: "is", value: false }), typedLimit({ fact: "f", op: "at_most", value: 0 }), typedLimit(null)], ["no", "0", ""]);
@@ -28,7 +28,10 @@ test("a rule needs a fact and a limit of its type", () => {
   assert.equal(ruleOf(null, "exists", ""), null);
   assert.equal(ruleOf(fact("number"), "at_least", " "), null);
   assert.equal(ruleOf(fact("number"), "at_least", "many"), null);
-  assert.deepEqual(ruleOf(fact("number"), "at_least", "12.5"), { fact: "f", op: "at_least", value: 12.5 });
+  assert.deepEqual(ruleOf(fact("number"), "at_least", "12.5"), { fact: "f", op: "at_least", value: 12.5, unit: null });
+  const several = { ...fact("number"), units: ["EUR", "USD"] };
+  assert.equal(ruleOf(several, "at_least", "5"), null);
+  assert.deepEqual(ruleOf(several, "at_least", "5", "USD"), { fact: "f", op: "at_least", value: 5, unit: "USD" });
   assert.deepEqual(ruleOf(fact("yes_no"), "is", "no"), { fact: "f", op: "is", value: false });
   assert.deepEqual(ruleOf(fact("text"), "is", " High "), { fact: "f", op: "is", value: "High" });
   assert.deepEqual(ruleOf(fact("text"), "exists", ""), { fact: "f", op: "exists" });

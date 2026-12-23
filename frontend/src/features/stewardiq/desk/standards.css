@@ -32,11 +32,16 @@
 .dk-picked-fact b { font-weight: 500; }
 .dk-condition { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .dk-condition :is(input, select, label) { margin-bottom: 0; }
+.dk-condition > .dk-unit { grid-column: 1 / -1; }
 .dk-condition > span { padding-bottom: 8px; }
 .dk-remove { flex-basis: 100%; }
 @media (max-width: 720px) {
   .dk-count:not(:empty)::before { content: "Not met "; color: var(--arp-ink2); }
   .dk-theme .dk-check-with { width: auto; }
+  .dk-theme tr:has(.dk-check-with) > td:first-child { grid-column: 1 / -1; }
+  .co-table.dk-table.dk-people td:is(.dk-n-open, .dk-n-listed) { grid-column: 1 / -1; text-align: left; }
+  .dk-n-open::after { content: " open engagements"; }
+  .dk-n-listed::after { content: " companies on the list"; }
   .co-table.dk-table.dk-versions tr { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 0 8px; }
   .co-table.dk-table.dk-steps tr { grid-template-columns: 24px minmax(0, 1fr) auto; }
 }

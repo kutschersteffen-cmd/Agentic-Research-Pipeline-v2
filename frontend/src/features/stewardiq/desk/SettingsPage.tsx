@@ -78,7 +78,7 @@ function Team() {
         <div className="scroll-box" tabIndex={0} role="region" aria-label="Team">
           <table className="co-table dk-table dk-plain dk-people">
             <thead><tr><th scope="col">Name</th><th scope="col" className="r">Open engagements</th><th scope="col" className="r">Companies on the list</th></tr></thead>
-            <tbody>{shown.map((p) => <tr key={p.name}><td>{p.name}</td><td className="r">{p.open}</td><td className="r">{p.listed}</td></tr>)}</tbody>
+            <tbody>{shown.map((p) => <tr key={p.name}><td>{p.name}</td><td className="r dk-n-open">{p.open}</td><td className="r dk-n-listed">{p.listed}</td></tr>)}</tbody>
           </table>
         </div>
       )}

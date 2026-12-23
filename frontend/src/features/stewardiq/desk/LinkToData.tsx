@@ -9,7 +9,7 @@ import { standards, tryRule, useFacts, useStandardsChange } from "./standardsApi
 const HITS_SHOWN = 8;
 type FormProps = { expectation: Expectation; onDone: () => void };
 
-const about = (f: Fact): string => [f.unit, f.companies === 1 ? "1 company" : `${f.companies} companies`].filter(Boolean).join(", ");
+const about = (f: Fact): string => [f.units.length > 1 ? f.units.join(" or ") : f.unit, f.companies === 1 ? "1 company" : `${f.companies} companies`].filter(Boolean).join(", ");
 
 /** Finds a fact by its name; those with the most values stand first. */
 function FactPick({ facts, onPick }: { facts: Fact[]; onPick: (fact: Fact) => void }) {
@@ -27,14 +27,23 @@ function FactPick({ facts, onPick }: { facts: Fact[]; onPick: (fact: Fact) => vo
   );
 }
 
-function Limit({ fact, value, onChange }: { fact: Fact; value: string; onChange: (value: string) => void }) {
+type LimitProps = { fact: Fact; value: string; unit: string; onChange: (value: string) => void; onUnit: (unit: string) => void };
+
+function Limit({ fact, value, unit, onChange, onUnit }: LimitProps) {
   if (fact.type === "yes_no") return <select aria-label="Limit" required value={value} onChange={(e) => onChange(e.target.value)}><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>;
-  return <><input aria-label="Limit" required type={fact.type === "number" ? "number" : "text"} step="any" value={value} onChange={(e) => onChange(e.target.value)} />{fact.unit && <span>{fact.unit}</span>}</>;
+  return (
+    <>
+      <input aria-label="Limit" required type={fact.type === "number" ? "number" : "text"} step="any" value={value} onChange={(e) => onChange(e.target.value)} />
+      {fact.units.length > 1
+        ? <select className="dk-unit" aria-label="Unit" required value={unit} onChange={(e) => onUnit(e.target.value)}><option value="">Unit</option>{fact.units.map((u) => <option key={u}>{u}</option>)}</select>
+        : fact.unit && <span>{fact.unit}</span>}
+    </>
+  );
 }
 
 function TriedOut({ tried }: { tried: S["Tried"] }) {
   if (tried.met === null || tried.met === undefined) return <p className="muted">You may not see holdings.</p>;
-  const counts: [string, number][] = [["Met", tried.met], ["Not met", tried.not_met!], ["Not checked, no value", tried.not_checked!]];
+  const counts: [string, number][] = [["Met", tried.met], ["Not met", tried.not_met!], ["Not checked", tried.not_checked!]];
   return (
     <>
       <section>
@@ -54,10 +63,11 @@ function RuleForm({ expectation: e, facts, onDone }: FormProps & { facts: Fact[]
   const [fact, setFact] = useState<Fact | null>(facts.find((f) => f.fact === e.rule?.fact) ?? null);
   const [op, setOp] = useState<Rule["op"]>(e.rule?.op ?? "at_least");
   const [limit, setLimit] = useState(typedLimit(e.rule));
+  const [unit, setUnit] = useState(e.rule?.unit ?? "");
   const trying = useMutation({ mutationFn: (rule: Rule) => tryRule(rule, e.sectors) });
   const save = useStandardsChange();
-  if (!fact) return <><FactPick facts={facts} onPick={(f) => { setFact(f); setOp(opsFor(f.type)[0]); setLimit(""); }} /><div className="row-actions"><button type="button" className="secondary" onClick={onDone}>Cancel</button></div></>;
-  const rule = ruleOf(fact, op, limit);
+  if (!fact) return <><FactPick facts={facts} onPick={(f) => { setFact(f); setOp(opsFor(f.type)[0]); setLimit(""); setUnit(""); }} /><div className="row-actions"><button type="button" className="secondary" onClick={onDone}>Cancel</button></div></>;
+  const rule = ruleOf(fact, op, limit, unit || null);
   const change = (apply: () => void) => { apply(); trying.reset(); };
   const error = trying.error ?? save.error;
   return (
@@ -65,9 +75,9 @@ function RuleForm({ expectation: e, facts, onDone }: FormProps & { facts: Fact[]
       <div className="dk-picked-fact"><span className="muted">Fact</span><b>{fact.label}</b><button type="button" className="link-button" onClick={() => change(() => setFact(null))}>Choose another</button></div>
       <div className="dk-condition">
         <label className="field-label">Met when<select value={op} onChange={(event) => change(() => setOp(event.target.value as Rule["op"]))}>{opsFor(fact.type).map((o) => <option key={o} value={o}>{OPS[o]}</option>)}</select></label>
-        {op !== "exists" && <Limit fact={fact} value={limit} onChange={(value) => change(() => setLimit(value))} />}
+        {op !== "exists" && <Limit fact={fact} value={limit} unit={unit} onChange={(value) => change(() => setLimit(value))} onUnit={(value) => change(() => setUnit(value))} />}
       </div>
-      <p className="muted">If there is no value: Not checked. A person can record the result then.</p>
+      <p className="muted">Without a value{fact.units.length > 1 && ", or with one in another unit"}: Not checked. A person can record the result then.</p>
       <button type="submit" className="secondary" disabled={trying.isPending} aria-busy={trying.isPending}>Try it on our companies</button>
       {trying.data && <TriedOut tried={trying.data} />}
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}

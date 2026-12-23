@@ -23,11 +23,12 @@ Limit = StrictBool | StrictInt | StrictFloat | Text
 
 
 class FactRule(BaseModel):
-    """One published fact and when it is good enough; the limit has the unit of the fact."""
+    """One published fact and when it is good enough."""
 
     fact: Text
     op: Literal["at_least", "at_most", "is", "exists"]
     value: Limit | None = None
+    unit: OptionalText = None  # of the limit; a value in another unit is not judged
 
     @model_validator(mode="after")
     def _limit_where_needed(self) -> FactRule:
@@ -70,6 +71,7 @@ class CompanyCheckIn(BaseModel):
 class RecordedCheck(CompanyCheckIn):
     by: str
     at: str
+    version: int = 1  # of the expectation the person looked at
 
 
 class ExpectationVersion(BaseModel):
@@ -84,6 +86,7 @@ class StoredExpectation(ExpectationIn):
     id: str
     versions: list[ExpectationVersion] = []  # oldest first
     checks: list[RecordedCheck] = []
+    asked_since: int = 1  # the version that last changed what is asked; results recorded before it no longer count
     removed: bool = False
 
     @property
@@ -91,7 +94,8 @@ class StoredExpectation(ExpectationIn):
         return self.versions[-1].version
 
     def newest_check(self, company_uuid: str) -> RecordedCheck | None:
-        return max((c for c in self.checks if c.company_uuid == company_uuid), key=lambda c: (c.checked_on, c.at), default=None)
+        valid = (c for c in self.checks if c.company_uuid == company_uuid and c.version >= self.asked_since)
+        return max(valid, key=lambda c: (c.checked_on, c.at), default=None)
 
 
 _SHIPPED: tuple[tuple[ThemeId, str, str, str], ...] = (  # theme, text, objective, measured by
@@ -155,7 +159,8 @@ class Expectations:
         def apply(old: StoredExpectation) -> StoredExpectation:
             _refuse_stale(old, version)
             newest = ExpectationVersion(version=version + 1, text=new.text, what_changed=what_changed or _what_changed(old, new), by=by, at=now_iso())
-            return StoredExpectation(**new.model_dump(), id=old.id, versions=[*old.versions, newest], checks=old.checks)
+            asked_since = old.asked_since if (old.text, old.rule) == (new.text, new.rule) else newest.version
+            return StoredExpectation(**new.model_dump(), id=old.id, versions=[*old.versions, newest], checks=old.checks, asked_since=asked_since)
 
         return self._change(expectation_id, apply)
 
@@ -169,8 +174,12 @@ class Expectations:
     def record_check(self, expectation_id: str, check: CompanyCheckIn, by: str) -> None:
         if check.checked_on > datetime.now(UTC).date():
             raise DeskError(422, "The day of the check is in the future.")
-        recorded = RecordedCheck(**check.model_dump(), by=by, at=now_iso())
-        self._change(expectation_id, lambda old: old.model_copy(update={"checks": [*old.checks, recorded]}))
+
+        def apply(old: StoredExpectation) -> StoredExpectation:
+            recorded = RecordedCheck(**check.model_dump(), by=by, at=now_iso(), version=old.version)
+            return old.model_copy(update={"checks": [*old.checks, recorded]})
+
+        self._change(expectation_id, apply)
 
     def _change(self, expectation_id: str, apply: Callable[[StoredExpectation], StoredExpectation]) -> StoredExpectation:
         return StoredExpectation.model_validate(

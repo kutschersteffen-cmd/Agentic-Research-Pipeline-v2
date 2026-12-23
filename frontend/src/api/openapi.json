@@ -23678,12 +23678,20 @@
        }
       ],
       "title": "Unit"
+     },
+     "units": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Units",
+      "type": "array"
      }
     },
     "required": [
      "fact",
      "label",
      "unit",
+     "units",
      "type",
      "companies"
     ],
@@ -23825,7 +23833,7 @@
     "type": "object"
    },
    "FactRule": {
-    "description": "One published fact and when it is good enough; the limit has the unit of the fact.",
+    "description": "One published fact and when it is good enough.",
     "properties": {
      "fact": {
       "minLength": 1,
@@ -23841,6 +23849,17 @@
       ],
       "title": "Op",
       "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
      },
      "value": {
       "anyOf": [

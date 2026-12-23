@@ -150,6 +150,34 @@ def test_a_rule_must_fit_its_fact(db, call, x):  # noqa: F811
 
 
 @needs_pg
+def test_a_limit_judges_only_values_in_its_unit(db, call, x, y):  # noqa: F811
+    for company, unit in ((x, "EUR"), (y, "USD")):
+        _held(db, company, 1)
+        _fact(db, company, 100, field="capex", unit=unit)
+    rule = {"fact": "capex", "op": "at_least", "value": 150}
+    fact = next(f for f in call("GET", "/facts") if f["fact"] == "capex")
+    assert (fact["unit"], fact["units"]) == (None, ["EUR", "USD"])
+    call("POST", "/expectations", 422, text="T", rule=rule)
+    call("POST", "/expectations/try", 422, rule={**rule, "unit": "GBP"})
+    e = _expect(call, rule={**rule, "unit": "EUR"})
+    found = _companies(call, e)
+    assert [(found[c]["result"], found[c]["value"], found[c]["unit"]) for c in (x, y)] == [("not_met", 100, "EUR"), ("not_checked", 100, "USD")]
+    check = {"result": "met", "found": "170 in EUR", "checked_on": TODAY.isoformat()}
+    call("POST", f"/expectations/{e['id']}/checks", 409, company_uuid=x, **check)
+    call("POST", f"/expectations/{e['id']}/checks", 201, company_uuid=y, **check)
+    assert [_companies(call, e)[y][k] for k in ("result", "value", "unit")] == ["met", "170 in EUR", None]
+
+
+@needs_pg
+def test_a_value_without_a_unit_has_the_one_of_its_fact(db, call, x):  # noqa: F811
+    _held(db, x, 1)
+    _fact(db, x, 60)
+    _sql(db, "UPDATE company_facts SET canonical_unit = NULL")
+    e = _expect(call, rule=AT_LEAST_50)
+    assert (e["rule"]["unit"], _companies(call, e)[x]["result"], _companies(call, e)[x]["unit"]) == ("%", "met", "%")
+
+
+@needs_pg
 def test_trying_a_rule_counts_our_companies(db, call, x, y):  # noqa: F811  # AC-67
     z = _company(db, "Company Z", isin="DE000TEST0003")
     for company in (x, y, z):
@@ -194,6 +222,20 @@ def test_what_a_person_found_counts_where_no_value_is_published(db, call, x, y):
     with transaction(db) as session:
         merge(session, UUID(y), UUID(x))
     assert _companies(call, e)[y]["value"] == "Two of nine"
+
+
+@needs_pg
+def test_a_result_of_a_person_ends_when_something_else_is_asked(db, call, x):  # noqa: F811
+    _held(db, x, 1)
+    e = _expect(call, manual=BY_PERSON)
+    path, asked = f"/expectations/{e['id']}", {"text": e["text"], "manual": BY_PERSON}
+    check = {"company_uuid": x, "result": "met", "found": "Page 3", "checked_on": TODAY.isoformat()}
+    call("POST", f"{path}/checks", 201, **check)
+    assert call("PUT", path, **asked, objective="Other", version=1)["with_value"] == 1
+    assert call("PUT", path, **{**asked, "text": "Another question"}, version=2)["with_value"] is None
+    assert call("POST", f"{path}/checks", 201, **check)["with_value"] == 1
+    _fact(db, _company(db, "Not held", isin=None), 10)
+    assert call("PUT", path, text="Another question", rule=AT_LEAST_50, version=3)["with_value"] == 0
 
 
 @needs_pg
@@ -260,6 +302,7 @@ def test_a_renamed_theme_has_its_new_name_everywhere(db, desk, call, client, x):
     call("PUT", "/themes/transition", 409, **change, version=0)
     call("PUT", "/themes/nature", 422, **change, version=1)
     call("PUT", "/themes/unknown", 422, **change, version=1)
+    call("PUT", "/themes/nature", 422, name="Water, forests", covers="Land", pillar="E", version=1)
     page = call("GET", "/engagements/e1")
     assert (page["theme_id"], page["theme"]) == ("transition", "Climate transition")
     again = call("POST", "/engagements", 409, company_uuid=x, purpose="change", goal="G", theme_id="transition", until=f"{Y0 + 1}-06-30", lead="L")

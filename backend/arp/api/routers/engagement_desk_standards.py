@@ -99,13 +99,13 @@ class Standards:
     def one(self, expectation_id: str) -> ExpectationOut:
         return next(e for e in self.guidelines().expectations if e.id == expectation_id)
 
-    def check_rule(self, rule: FactRule | None) -> None:
+    def checked(self, new: ExpectationIn) -> ExpectationIn:
         with transaction(self.user.dsn) as session:
-            results.check_rule(session, rule)
+            return new.model_copy(update={"rule": results.checked_rule(session, new.rule)})
 
 
 def _shown(e: StoredExpectation, labels: dict[str, str], counts: results.Counts) -> ExpectationOut:
-    return ExpectationOut(**e.model_dump(exclude={"checks", "removed"}), version=e.version, checked_with=results.checked_with(e, labels),
+    return ExpectationOut(**e.model_dump(exclude={"checks", "asked_since", "removed"}), version=e.version, checked_with=results.checked_with(e, labels),
                           not_met=counts.not_met, with_value=counts.with_value)
 
 
@@ -122,8 +122,7 @@ def list_facts(user: DeskUser = Depends()) -> list[results.FactOut]:
 
 @router.post("/expectations", status_code=201)
 def add_expectation(body: ExpectationIn, standards: Standards = Depends()) -> ExpectationOut:
-    standards.check_rule(body.rule)
-    return standards.one(standards.expectations.add(body, standards.user.name).id)
+    return standards.one(standards.expectations.add(standards.checked(body), standards.user.name).id)
 
 
 @router.post("/expectations/try")
@@ -137,8 +136,7 @@ def try_expectation(body: TryIn, user: DeskUser = Depends()) -> results.Tried:
 @router.put(ONE)
 def edit_expectation(expectation_id: str, body: EditExpectation, standards: Standards = Depends()) -> ExpectationOut:
     standards.expectations.get(expectation_id)  # an unknown one is a 404 before its rule is looked at
-    standards.check_rule(body.rule)
-    new = ExpectationIn(**body.model_dump(exclude={"version", "what_changed"}))
+    new = standards.checked(ExpectationIn(**body.model_dump(exclude={"version", "what_changed"})))
     standards.expectations.edit(expectation_id, new, body.version, by=standards.user.name, what_changed=body.what_changed)
     return standards.one(expectation_id)
 
