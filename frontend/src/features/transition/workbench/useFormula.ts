@@ -14,8 +14,8 @@ export function useFormula(schema: DataPointSchema, changed: FormulaInput | unde
   const written = useQuery({ ...formulaQuery(schema, { rule: stored?.rule as FormulaRule }), enabled: !!stored });
   const input = changed ?? (stored ? written.data && inputOfRule(stored.rule, stored.at, written.data) : NEW_FORMULA);
 
-  const { formula, onlyIf, sectors, examples } = input ?? NEW_FORMULA;
-  const now = JSON.stringify({ formula, only_if: onlyIf, sectors: sectorsOf(sectors), examples: examples.map((e) => ({ values: valuesOf(e, fields) })) });
+  const { formula, only_if, sectors, examples } = input ?? NEW_FORMULA;
+  const now = JSON.stringify({ formula, only_if, sectors: sectorsOf(sectors), examples: examples.map((e) => ({ values: valuesOf(e, fields) })) });
   const asked = useDebounced(now, PAUSE_MS);
   const check = useQuery({ ...formulaQuery(schema, { text: JSON.parse(asked) as FormulaText }), enabled: !!input, placeholderData: keepPreviousData });
   const checked = check.data;

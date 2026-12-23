@@ -302,26 +302,24 @@ def answers_read(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> l
 
 
 def question_to_ask(rule: FormulaRule, row: ExtractedField, ctx: CheckContext, asked: set[str]) -> str | None:
-    """The next question the result on this row depends on. `asked` holds the ones the report was already asked, with or without an answer."""
-    verdict = formula_verdict(rule, row, ctx)
-    if verdict is None or verdict.outcome != "not_checked":
+    """The next question whose answer can change the result on this row, whatever the others turn out to be. `asked` holds the ones the
+    report was already asked, with or without an answer."""
+    if formula_verdict(rule, row, ctx) in (None, OTHER_SECTOR):
         return None
     still_open = [q for q in rule.questions() if q not in asked]
     facts = facts_for(row, ctx)
+    results = {}
     for guess in product((True, False), repeat=len(still_open)):
-        guessed = dict(zip(still_open, guess, strict=True))
-        would = rule.verdict(ctx.formula_fields, lambda read, g=guessed: [Fact(g[read.question])] if read.question in g else facts(read))
-        if would.outcome != "not_checked":
-            return still_open[0] if still_open else None
+        said = dict(zip(still_open, guess, strict=True))
+        results[guess] = rule.verdict(ctx.formula_fields, lambda read, said=said: [Fact(said[read.question])] if read.question in said else facts(read)).outcome
+    for i, question in enumerate(still_open):
+        if any(result != results[(*guess[:i], not guess[i], *guess[i + 1:])] for guess, result in results.items()):
+            return question
     return None
 
 
 def _formula_result(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> dict:
     """The parts of the stored check; a broken rule with `note` and an unchecked one without `review` leave the value's way alone."""
-    return {**_formula_outcome(rule, row, ctx), "answers": answers_read(rule, row, ctx)}
-
-
-def _formula_outcome(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) -> dict:
     verdict = formula_verdict(rule, row, ctx)
     if verdict is None:
         return {"outcome": CheckOutcome.NOT_APPLICABLE}
@@ -336,7 +334,7 @@ def _formula_outcome(rule: FormulaRule, row: ExtractedField, ctx: CheckContext) 
 
 def _rule_result(rule: FieldRule, spec: FieldDefinition, row: ExtractedField, ctx: CheckContext, names: dict[str, str]) -> dict:
     if isinstance(rule, FormulaRule):
-        return _formula_result(rule, row, ctx)
+        return {**_formula_result(rule, row, ctx), "answers": answers_read(rule, row, ctx)}
     if not _found(row) or not (rule.when is None or _matches(row, rule.when)):
         return {"outcome": CheckOutcome.NOT_APPLICABLE}
     ok, part = _eval(rule, row, ctx, names, spec.field_id)

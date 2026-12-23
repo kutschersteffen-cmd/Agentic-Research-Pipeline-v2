@@ -31,7 +31,8 @@ You answer one question about a company from passages of its reports. The answer
 
 answer "yes" when the passages clearly say so, and "no" when they clearly say the opposite or clearly describe something else than what \
 the question asks for (a plan or an ambition is not a firm commitment). answer "unclear" when the passages do not settle the question; \
-never fill a gap with what you know about the company or what is usual.
+never fill a gap with what you know about the company or what is usual. When a period is named, a change, a figure or an event in the \
+question is one of that period.
 
 quote: the sentence or part of a sentence that decides it, copied word for word from one passage. Never shorten it with "..." and \
 never join two places. Empty for "unclear"."""
@@ -59,15 +60,16 @@ def _with_place(question: str, said: RuleAnswer, passages: list[DocumentChunk], 
 
 
 async def ask_report(
-    question: str, company_name: str, documents: list[SourceDocument], llm: LLMClient, settings: Settings
+    question: str, company_name: str, documents: list[SourceDocument], llm: LLMClient, settings: Settings, period_end: str | None = None
 ) -> tuple[RuleQuestionAnswer | None, LLMUsage | None]:
     """The report's answer, or None. No passage about the question: the model is not asked."""
     passages = await asyncio.to_thread(document_evidence, documents, question, [], settings) if documents else []
     if not passages:
         return None, None
-    prompt = f"Company: {company_name}\n\nQuestion: {question}\n\nPassages:\n{format_evidence(passages)}"
+    period = f"Period: the one that ends on {period_end}\n\n" if period_end else ""
+    prompt = f"Company: {company_name}\n\n{period}Question: {question}\n\nPassages:\n{format_evidence(passages)}"
     said, usage = await llm.complete_structured(system=_PROMPT, prompt=prompt, output_model=RuleAnswer)
-    return _with_place(question, said, passages, documents, settings.grounding_fuzzy_threshold), usage
+    return await asyncio.to_thread(_with_place, question, said, passages, documents, settings.grounding_fuzzy_threshold), usage
 
 
 class _Questions:
@@ -85,7 +87,8 @@ class _Questions:
     async def _answer(self, period_end: str | None, question: str) -> RuleQuestionAnswer | None:
         try:
             async with self.limit:
-                answer, usage = await ask_report(question, self.ctx.company.name, self._documents_for(period_end), self.llm, self.settings)
+                documents = self._documents_for(period_end)
+                answer, usage = await ask_report(question, self.ctx.company.name, documents, self.llm, self.settings, period_end)
         except Exception as exc:  # noqa: BLE001 -- the rule is then not checked, and the run goes on
             logger.warning("the question %r got no answer: %s", question, exc)
             return None

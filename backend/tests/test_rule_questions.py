@@ -106,10 +106,19 @@ async def test_a_failed_call_leaves_the_rule_unchecked(fake_llm, read):
     ('answer("Is it firm?") or answer("Is it funded?")', None, [YES], "pass", 1),
     ('answer("Is it firm?") or answer("Is it funded?")', None, [NO, YES], "pass", 2),
     ('answer("Is it firm?")', 'answer("Is it promised?")', [NO], "not_applicable", 1),
+    ('([Green capex] > 9 and answer("Is it firm?")) or answer("Is it funded?")', None, [YES], "pass", 1),  # only the second one counts
 ])
 async def test_the_report_is_asked_only_when_the_result_depends_on_it(fake_llm, read, formula, only_if, said, outcome, asked):
     check, calls = await _one(fake_llm, formula, *said, only_if=only_if)
     assert (check.outcome, calls) == (outcome, asked)
+
+
+async def test_the_question_is_about_the_period_of_the_row(fake_llm, read):
+    schema, llm = _schema(test=_tree(f'answer("{FIRM}")')), fake_llm({"RuleAnswer": [YES, NO]})
+    checks = await _checked(schema, [B, _row("b", 4, period_end="2023-12-31")], llm, [_report()])
+    assert sorted(c.outcome for c in checks) == ["fail", "pass"]
+    assert sorted(line for p in llm.prompts for line in p.splitlines() if line.startswith("Period")) == [
+        "Period: the one that ends on 2023-12-31", "Period: the one that ends on 2024-12-31"]
 
 
 async def test_one_question_for_every_rule_of_a_period(fake_llm, read):  # AC-65

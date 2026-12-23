@@ -2,10 +2,11 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ReportAnswers } from "../../../components/ReportAnswers";
 import type { DataPointSchema } from "../../../types";
-import { isNoteOnly, mayApplyDuring, ruleIdOf } from "../../../lib/fieldRules";
+import { isNoteOnly, ruleIdOf } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
 import { Entry } from "./FieldDetails";
 import { ResultTable, type Cell, type ResultRow } from "./ResultTable";
+import { mayApplyDuring } from "./ruleForm";
 import { NOTE_ONLY, adviceFor, answerState, brokenCount, brokenText, outcomeState, readingText, searchedText, type Answer, type Answers, type Outcome } from "./testTexts";
 import type { Arrival } from "./useArrival";
 

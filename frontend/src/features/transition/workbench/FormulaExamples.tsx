@@ -5,8 +5,13 @@ import { unitOf } from "../../../lib/fieldRules";
 const EXPECTS: Expect[] = ["kept", "broken", "not_checked"];
 const TONES: Partial<Record<Checked["results"][number]["outcome"], string>> = { kept: "done", broken: "failed" };
 
-function ValueInput({ field, yesNo, label, value, wrong, onChange }: { field: FieldDefinition | undefined; yesNo: boolean; label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
-  const options = yesNo ? [["yes", "Yes"], ["no", "No"]] : field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => [v, v]) : null;
+/** What can be chosen as the value of a field or the answer to a question; null when it is typed. */
+function optionsOf(read: Checked["reads"][number], field: FieldDefinition | undefined): [value: string, text: string][] | null {
+  if (read.question || field?.data_type === "boolean") return [["yes", "Yes"], ["no", "No"]];
+  return field?.data_type === "enum" ? (field.allowed_values ?? []).map((v) => [v, v]) : null;
+}
+
+function ValueInput({ options, label, value, wrong, onChange }: { options: ReturnType<typeof optionsOf>; label: string; value: string; wrong: boolean; onChange: (value: string) => void }) {
   if (!options) return <input aria-label={label} aria-invalid={wrong || undefined} value={value} onChange={(e) => onChange(e.target.value)} />;
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -24,7 +29,7 @@ export function FormulaExamples({ checked, results, examples, fields, onChange }
   results: Checked["results"];
   examples: Example[]; fields: FieldDefinition[]; onChange: (examples: Example[]) => void;
 }) {
-  const set = (n: number, patch: (e: Example) => Partial<Example>) => onChange(examples.map((e, i) => (i === n ? { ...e, ...patch(e) } : e)));
+  const set = (n: number, patch: Partial<Example>) => onChange(examples.map((e, i) => (i === n ? { ...e, ...patch } : e)));
   const add = () => onChange([...examples, { values: {}, expect: examples.some((e) => e.expect === "kept") ? "broken" : "kept" }]);
   const expects = examples.map((e) => e.expect);
   const wrong = wrongExample(expects, results);
@@ -40,14 +45,15 @@ export function FormulaExamples({ checked, results, examples, fields, onChange }
               {checked.reads.map((read) => {
                 const field = fields.find((f) => f.field_id === read.field_id);
                 const name = readName(read, fields);
+                const options = optionsOf(read, field);
                 return (
                   <tr key={read.key}>
                     <th scope="row">{name} {field && unitOf(field) && <span className="muted">{unitOf(field)}</span>}</th>
                     {examples.map((e, i) => {
                       const value = e.values[read.key] ?? "";
                       return (
-                        <td key={i}><ValueInput field={field} yesNo={!!read.question || field?.data_type === "boolean"} label={`${name}, example ${i + 1}`} value={value} wrong={valueOf(read.key, value, fields) === null}
-                          onChange={(v) => set(i, ({ values }) => ({ values: { ...values, [read.key]: v } }))} /></td>
+                        <td key={i}><ValueInput options={options} label={`${name}, example ${i + 1}`} value={value} wrong={valueOf(read.key, value, fields) === null}
+                          onChange={(v) => set(i, { values: { ...e.values, [read.key]: v } })} /></td>
                       );
                     })}
                   </tr>
@@ -57,7 +63,7 @@ export function FormulaExamples({ checked, results, examples, fields, onChange }
                 <th scope="row">You expect</th>
                 {examples.map((e, i) => (
                   <td key={i}>
-                    <select aria-label={`You expect, example ${i + 1}`} value={e.expect} onChange={(ev) => set(i, () => ({ expect: ev.target.value as Expect }))}>
+                    <select aria-label={`You expect, example ${i + 1}`} value={e.expect} onChange={(ev) => set(i, { expect: ev.target.value as Expect })}>
                       {EXPECTS.map((x) => <option key={x} value={x}>{OUTCOMES[x]}</option>)}
                     </select>
                   </td>

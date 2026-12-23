@@ -5,7 +5,7 @@ import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaRun } from "../../../types";
-import { ruleIdOf, schemaRules, typedRule } from "../../../lib/fieldRules";
+import { formulaOf, ruleIdOf, schemaRules } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
 import { releaseProblem } from "./formulaForm";
 import { answersQuery, formulaQuery, keepLatest, latestKey, useRuns } from "./queries";
@@ -54,8 +54,8 @@ function warning(test: Answers | null): string | null {
 /** The formula rules whose examples do not show yet that they do what was meant; the server refuses a release with one. */
 function useWaitingRules(schema: DataPointSchema) {
   const formulas = schemaRules(schema.fields).flatMap((r) => {
-    const rule = typedRule(schema.fields.find((f) => f.field_id === r.field_id), r.key);
-    return rule?.kind === "formula" ? [{ id: ruleIdOf(r), sentence: r.sentence, rule }] : [];
+    const rule = formulaOf(r, schema.fields);
+    return rule ? [{ id: ruleIdOf(r), sentence: r.sentence, rule }] : [];
   });
   const checks = useQueries({ queries: formulas.map(({ rule }) => formulaQuery(schema, { rule })) });
   return {

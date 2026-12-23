@@ -82,13 +82,10 @@ async def draft_formula(schema: DataPointSchema, text: str, llm: LLMClient) -> F
         raise FormulaDraftRefused(f"The sentence is limited to {MAX_SENTENCE} characters.")
     fields = schema.formula_fields()
     prompt = "Fields:\n" + "\n".join(_field_line(f, fields) for f in fields) + f"\n\nThe rule, in the user's words:\n{text}"
-    draft, _ = await llm.complete_structured(system=_PROMPT, prompt=prompt, output_model=FormulaDraft)
-    try:
-        return _checked(draft, fields)
-    except FormulaError as exc:
-        prompt += f"\n\nYour last answer was refused: {draft.model_dump_json()}\nReason: {exc.message}\nAnswer again without this mistake."
-    draft, _ = await llm.complete_structured(system=_PROMPT, prompt=prompt, output_model=FormulaDraft)
-    try:
-        return _checked(draft, fields)
-    except FormulaError as exc:
-        raise FormulaDraftRefused("ARP could not write a formula for this. Write it yourself or describe it differently.") from exc
+    for _ in range(2):
+        draft, _usage = await llm.complete_structured(system=_PROMPT, prompt=prompt, output_model=FormulaDraft)
+        try:
+            return _checked(draft, fields)
+        except FormulaError as exc:
+            prompt += f"\n\nYour last answer was refused: {draft.model_dump_json()}\nReason: {exc.message}\nAnswer again without this mistake."
+    raise FormulaDraftRefused("ARP could not write a formula for this. Write it yourself or describe it differently.")

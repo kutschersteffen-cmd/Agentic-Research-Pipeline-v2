@@ -18,14 +18,25 @@ export function asksReport({ test, only_if }: FormulaRule): boolean {
   return asks(test) || (!!only_if && asks(only_if));
 }
 
-/** The rule with other field ids, in its trees and in the keys of its examples (`<id>`, `<id>@-1`, `<id>@all`; `?<question>` stays). */
+/** The key of an example value, as `Read.key` of the backend writes it: `s1` is a field, `s1@-1` a year earlier, `s1@all` all its rows;
+ * `?Is it firm?` is a question to the report and has no `rest`. */
+export const isQuestion = (key: string) => key.startsWith("?");
+export function splitKey(key: string): [base: string, rest: string] {
+  const base = isQuestion(key) ? key : key.split("@")[0];
+  return [base, key.slice(base.length)];
+}
+export function renameKey(key: string, rename: (id: string) => string): string {
+  const [base, rest] = splitKey(key);
+  return isQuestion(key) ? key : rename(base) + rest;
+}
+
+/** The rule with other field ids, in its trees and in the keys of its examples. */
 export function renameFormula(rule: FormulaRule, rename: (id: string) => string): FormulaRule {
   const renamed = (tree: FormulaTree): FormulaTree =>
     JSON.parse(JSON.stringify(tree), (key, value: unknown) => (key === "field" ? rename(value as string) : value)) as FormulaTree;
-  const key = (k: string) => (k.startsWith("?") ? k : k.replace(/^[^@]*/, rename));
   return {
     ...rule, test: renamed(rule.test), ...(rule.only_if && { only_if: renamed(rule.only_if) }),
-    ...(rule.examples && { examples: rule.examples.map((e) => ({ ...e, values: Object.fromEntries(Object.entries(e.values).map(([k, v]) => [key(k), v])) })) }),
+    ...(rule.examples && { examples: rule.examples.map((e) => ({ ...e, values: Object.fromEntries(Object.entries(e.values).map(([k, v]) => [renameKey(k, rename), v])) })) }),
   };
 }
 

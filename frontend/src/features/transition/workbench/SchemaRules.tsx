@@ -8,7 +8,7 @@ import { Entry } from "./FieldDetails";
 import { FormulaForm } from "./FormulaForm";
 import { RuleFrame } from "./RuleFrame";
 import { AppliesChoice, KindTabs, RuleInputs } from "./RuleInputs";
-import { checkForm, formOfRule, formToChange, newRuleForm, onlyAfter, previewOf, withApplies, withoutRule, withRule, withSuggestion, type RuleForm } from "./ruleForm";
+import { checkForm, formOfRule, formToChange, newRuleForm, NOT_DURING, onlyAfter, previewOf, withApplies, withoutRule, withRule, withSuggestion, type RuleForm } from "./ruleForm";
 import { Suggestions, useSuggestions } from "./RuleSuggestions";
 import { NextSteps, SchemaHead } from "./SchemaHead";
 import { choosable, countOf } from "./tables";
@@ -173,7 +173,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
             ) : (
               <RuleFrame {...frame} ready={!!fixed || checked.ok} onSubmit={() => void submit()}>
                 {!fixed && <RuleInputs form={form} fields={fields} onForm={setForm} />}
-                <AppliesChoice during={form.during} onlyAfter={onlyAfter(form, fields, fixed)} onChange={(during) => setForm({ ...form, during })} />
+                <AppliesChoice during={form.during} notDuring={onlyAfter(form, fields, fixed) ? NOT_DURING.made : null} onChange={(during) => setForm({ ...form, during })} />
                 {checked.problem && !fixed ? <p className="error-text" role="alert">{checked.problem}</p> : (
                   <div className="swb-reads">
                     <span className="swb-label">The rule reads</span>

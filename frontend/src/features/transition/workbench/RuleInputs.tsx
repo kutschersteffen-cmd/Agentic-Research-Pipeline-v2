@@ -8,8 +8,8 @@ import { choices, KIND_NAMES, newRuleForm, type Choice, type RuleForm, type Rule
 const TABS = (Object.entries(KIND_NAMES) as [RuleKind, string][]).map(([id, label]) => ({ id, label }));
 
 /** A field picker. Each line names the field's unit, or why the field cannot be chosen. */
-function FieldPicker({ label, value, from, onChange }: {
-  label: string; value: string; from: Choice[]; onChange: (id: string) => void;
+export function FieldPicker({ label, value, from, onChange }: {
+  label: string; value: string; from: (Pick<Choice, "id" | "name"> & Partial<Choice>)[]; onChange: (id: string) => void;
 }) {
   return (
     <label><span className="swb-label">{label}</span>
@@ -84,21 +84,20 @@ const APPLIES = [
   [false, "After extraction", "ARP reads without the rule. A broken value is kept and goes to Review."],
 ] as const;
 
-/** When the rule applies; `onlyAfter` for a field that is made from other fields and so never read, `asks` for a rule with a question to
- * the report. */
-export function AppliesChoice({ during, onlyAfter, asks = false, onChange }: { during: boolean; onlyAfter: boolean; asks?: boolean; onChange: (during: boolean) => void }) {
+/** When the rule applies; `notDuring` says why it cannot apply during extraction, null when it can. */
+export function AppliesChoice({ during, notDuring, onChange }: { during: boolean; notDuring: string | null; onChange: (during: boolean) => void }) {
   const name = useId();
   return (
     <fieldset className="swb-ways swb-applies">
       <legend className="swb-label">When does the rule apply?</legend>
       {APPLIES.map(([value, title, text]) => {
-        const off = value && (onlyAfter || asks);
-        const on = value === (during && !onlyAfter && !asks);
+        const off = value && !!notDuring;
+        const on = value === (during && !notDuring);
         return (
           <label key={title} data-chosen={on || undefined} data-off={off || undefined}>
             <input type="radio" name={name} checked={on} disabled={off} aria-label={title} aria-describedby={`${name}${value}`} onChange={() => onChange(value)} />
             <strong>{title}</strong>
-            <span id={`${name}${value}`}>{!off ? text : asks ? "Not possible here: a rule with a question to the report applies after extraction." : "Not for a field that is made from other fields: ARP does not read it."}</span>
+            <span id={`${name}${value}`}>{off ? notDuring : text}</span>
           </label>
         );
       })}

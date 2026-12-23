@@ -1,18 +1,18 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiMessage } from "../../../lib/apiError";
-import { typedRule, type SchemaRule } from "../../../lib/fieldRules";
+import { formulaOf, type SchemaRule } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
 import { useStableCallback } from "../../../lib/useStableCallback";
-import type { DataPointSchema, FieldDefinition, FormulaRule } from "../../../types";
+import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { FormulaExamples } from "./FormulaExamples";
 import { FormulaText } from "./FormulaText";
-import { withField, withReady, type FormulaInput } from "./formulaForm";
+import { withField, withReady, type FormulaInput, type Problem } from "./formulaForm";
 import { draftFormula } from "./queries";
 import { READY_RULES } from "./readyRules";
-import { AppliesChoice } from "./RuleInputs";
+import { AppliesChoice, FieldPicker } from "./RuleInputs";
 import { RuleFrame, type FrameProps } from "./RuleFrame";
-import { onlyAfter, typedId, withTyped, type RuleForm } from "./ruleForm";
+import { isMade, NOT_DURING, typedId, withTyped, type RuleForm } from "./ruleForm";
 import { useFormula } from "./useFormula";
 
 const FUNCTIONS: [call: string, meaning: string][] = [
@@ -34,7 +34,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   onRule: (next: { fields: FieldDefinition[]; id: string }) => void;
 } & Omit<FrameProps, "ready" | "onSubmit" | "children">) {
   const { fields } = schema;
-  const stored = old && { rule: typedRule(fields.find((f) => f.field_id === old.field_id), old.key) as FormulaRule, at: old.field_id };
+  const stored = old && { rule: formulaOf(old, fields)!, at: old.field_id };
   const rule = useFormula(schema, form.formula, stored);
   const { input, checked } = rule;
   const [given, setGiven] = useState(""); // the formula ARP put in last; another one was typed by a person
@@ -51,7 +51,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   const area = useRef<HTMLTextAreaElement>(null);
   const draft = useMutation({
     mutationFn: () => draftFormula(schema, say),
-    onSuccess: (d) => offer((now) => ({ ...now, formula: d.formula, onlyIf: d.only_if ?? "", sectors: (d.sectors ?? []).join(", "), holder: "" })),
+    onSuccess: (d) => offer((now) => ({ ...now, formula: d.formula, only_if: d.only_if ?? "", sectors: (d.sectors ?? []).join(", "), holder: "" })),
   });
 
   if (!input) return ( // it can be left and deleted all the same
@@ -61,8 +61,8 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   );
   const set = (patch: Partial<FormulaInput>) => change({ ...input, ...patch });
   const mistake = checked?.error ?? null;
-  const text = (part: "formula" | "onlyIf") => ({
-    value: input[part], problem: mistake?.part === (part === "formula" ? "formula" : "only_if") ? mistake : null, current: rule.current, fields,
+  const text = (part: Problem["part"]) => ({
+    value: input[part], problem: mistake?.part === part ? mistake : null, current: rule.current, fields,
     onChange: (value: string) => set({ [part]: value }), onField: (f: FieldDefinition) => change(withField(input, mistake!, f, fields)),
   });
   const insert = (call: string) => {
@@ -71,9 +71,11 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
     set({ formula: el.value });
     el.focus();
   };
+  const madeHolder = rule.offered.some((f) => f.field_id === rule.holder && isMade(f));
+  const notDuring = rule.asks ? NOT_DURING.asks : madeHolder ? NOT_DURING.made : null;
   const submit = () => {
     const ready = rule.rule(typedId(old, randomId()));
-    if (ready) onRule(withTyped(fields, rule.holder, ready, form.during && !rule.asks, old));
+    if (ready) onRule(withTyped(fields, rule.holder, ready, form.during, old));
   };
   return (
     <RuleFrame {...frame} ready={rule.complete} onSubmit={submit}>
@@ -117,15 +119,11 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
       </div>
       {rule.readable && <FormulaExamples checked={rule.readable} results={checked?.results ?? []} examples={input.examples} fields={fields} onChange={(examples) => set({ examples })} />}
       <div className="swb-form-flow">
-        <label><span className="swb-label">Checked at field</span>
-          <select value={rule.holder} onChange={(e) => set({ holder: e.target.value })}>
-            <option value="" disabled>Choose a field</option>
-            {rule.offered.map((f) => <option key={f.field_id} value={f.field_id}>{f.name}</option>)}
-          </select></label>
+        <FieldPicker label="Checked at field" value={rule.holder} from={rule.offered.map((f) => ({ id: f.field_id, name: f.name }))} onChange={(holder) => set({ holder })} />
         <label><span className="swb-label">Only for sectors</span>
           <input value={input.sectors} placeholder="ISIC codes such as 351, 352. Empty means all." onChange={(e) => set({ sectors: e.target.value })} /></label>
       </div>
-      <FormulaText label="Only if" placeholder="Optional, for example [Claims progress] = yes" rows={1} {...text("onlyIf")} />
+      <FormulaText label="Only if" placeholder="Optional, for example [Claims progress] = yes" rows={1} {...text("only_if")} />
       <label><span className="swb-label">If a value is missing</span>
         <select value={input.missing} onChange={(e) => set({ missing: e.target.value as FormulaInput["missing"] })}>
           <option value="not_checked">Say “Not checked” and what is missing</option>
@@ -136,7 +134,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
           <option value="review">Send the value to Review</option>
           <option value="note">Only show a note at the value</option>
         </select></label>
-      <AppliesChoice during={form.during} asks={rule.asks} onlyAfter={onlyAfter({ ...form, field: rule.holder }, fields)} onChange={(during) => onForm({ ...form, during })} />
+      <AppliesChoice during={form.during} notDuring={notDuring} onChange={(during) => onForm({ ...form, during })} />
       {(rule.problem || rule.error) && <p className="error-text" role="alert">{rule.problem ?? apiMessage(rule.error)}</p>}
     </RuleFrame>
   );

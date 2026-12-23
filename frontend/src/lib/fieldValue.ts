@@ -58,7 +58,6 @@ export function routeLabel(f: Pick<ExtractedField, "route" | "route_reasons">): 
 export const failedChecks = (f: Pick<ExtractedField, "checks">): CheckResult[] =>
   (f.checks ?? []).filter((c) => c.outcome === "fail" && (c.severity === "warn" || c.severity === "block"));
 
-/** A broken rule that only leaves a note at the value. */
-export const isNote = (c: CheckResult) => c.outcome === "fail" && c.severity === "info" && c.check_id.startsWith("rule.");
 /** The sentences of the broken rules that only leave a note. The stored detail goes on with what was found. */
-export const ruleNotes = (f: Pick<ExtractedField, "checks">): string[] => (f.checks ?? []).filter(isNote).map((c) => c.detail.split(" Failed.")[0]);
+export const ruleNotes = (f: Pick<ExtractedField, "checks">): string[] =>
+  (f.checks ?? []).filter((c) => c.outcome === "fail" && c.severity === "info" && c.check_id.startsWith("rule.")).map((c) => c.detail.split(" Failed.")[0]);
