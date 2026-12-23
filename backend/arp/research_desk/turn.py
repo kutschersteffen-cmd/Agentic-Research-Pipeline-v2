@@ -548,7 +548,8 @@ async def _write_answers(progress: _Progress, rows: list[CompanyRow], ask: Calla
     await _gather(PARALLEL_ANSWERS, [partial(write, r) for r in readable])
     if all(r.status == "failed" for r in readable):
         raise RuntimeError(readable[0].error)
-    progress.done({"calculations": sum(len(r.checked["calculations"]) for r in readable if r.checked)})
+    progress.done({"calculations": sum(len(r.checked["calculations"]) for r in readable if r.checked),
+                   "companies": [r.as_dict() for r in rows]})  # the page shows these until it has read the finished answer
 
 
 def _mark_cited(answer: dict, sources: list[dict]) -> None:

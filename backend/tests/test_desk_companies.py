@@ -82,6 +82,8 @@ def test_every_company_gets_its_own_passages_call_and_row(env):  # noqa: F811
     assert (rows[0]["answer"], rows[0]["to_check"], rows[0]["source"]) == ("Group capex was EUR 3,100 million.", False, 1)
     assert rows[1]["to_check"] is True  # the stand-in's quote is beta's: it does not count for Acme
     assert [r["sentences"] for r in rows] == [[1], [2], []]
+    written = next(s for s in out["stages"] if s["name"] == "write")["detail"]["companies"]
+    assert [(r["company_id"], r["status"]) for r in written] == [(r["company_id"], r["status"]) for r in rows]
     assert {s["company_id"] for s in out["sources"]} == {"beta", "acme"}
     assert [s["n"] for s in out["sources"]] == list(range(1, len(out["sources"]) + 1))
     prompts = [c["prompt"] for c in env.model_calls("DeskAnswer")]
