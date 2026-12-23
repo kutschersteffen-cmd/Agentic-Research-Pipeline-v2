@@ -36,7 +36,7 @@ def _intake_error(e: IntakeError, headers: dict[str, str] | None = None) -> HTTP
     return HTTPException(e.status, {"message": e.message, "errors": [asdict(x) for x in errors]})
 
 
-@router.post("/upload", dependencies=[Depends(before_first_release)])
+@router.post("/upload")
 async def upload(
     file: UploadFile = File(...),
     holder_id: str = Form(...),
@@ -54,6 +54,7 @@ async def upload(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
 
     headers: dict[str, str] = {}
 

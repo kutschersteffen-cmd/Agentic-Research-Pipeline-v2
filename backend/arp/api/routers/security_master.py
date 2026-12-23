@@ -96,7 +96,7 @@ def download_template() -> Response:
                     headers={"Content-Disposition": 'attachment; filename="security-master-template.csv"'})
 
 
-@router.post("/upload", dependencies=[Depends(before_first_release)])
+@router.post("/upload")
 async def upload(
     file: UploadFile = File(...),
     user: Principal = Depends(require_role("approver")),  # replaces the golden source for the whole tool
@@ -107,6 +107,7 @@ async def upload(
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
+    await run_in_threadpool(before_first_release, settings)
     try:
         # ponytail: no lock -- two simultaneous loads each replace the map whole, last one wins; add a KeyedLock if that happens.
         return await run_in_threadpool(security_master.load, store, idmap, data, file.filename or "")
