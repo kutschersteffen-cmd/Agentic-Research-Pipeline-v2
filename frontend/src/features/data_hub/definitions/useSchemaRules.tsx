@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { api } from "../../../api/client";
 import { ruleMarkers, RulesList } from "../../../components/RulesList";
 import { apiMessage } from "../../../lib/apiError";
-import { ruleInputs, sameRule } from "../../../lib/ruleSentence";
+import { openSuggestions } from "../../../lib/ruleSentence";
 import type { DataPointSchema, RuleSuggestion } from "../../../types";
 
 /** The rules of a schema being edited: suggested by the model, accepted, changed or dropped by the user. Waiting suggestions
@@ -28,16 +28,7 @@ export function useSchemaRules(draft: DataPointSchema | null, setDraft: (s: Data
       const res = await api.suggestRules(s);
       const now = latest.current;
       if (!now || now.schema_id !== s.schema_id) return; // closed, or another draft replaced the fields these rules name
-      const known = [
-        ...now.fields.flatMap((f) => (f.rules ?? []).map((rule) => ({ fieldId: f.field_id, rule }))),
-        ...dropped.map((d) => ({ fieldId: d.field_id, rule: d.rule })),
-      ];
-      const helpers = res.helper_fields ?? [];
-      setWaiting(
-        (res.rules ?? [])
-          .filter((r) => !known.some((k) => sameRule(k, { fieldId: r.field_id, rule: r.rule })))
-          .map((r) => ({ ...r, helper_fields: helpers.filter((h) => h.field_id === r.field_id || ruleInputs(r.rule).includes(h.field_id)) })),
-      );
+      setWaiting(openSuggestions(res, now.fields, dropped));
     } catch (err) {
       setError(`Rule suggestions failed: ${apiMessage(err)}`);
     } finally {

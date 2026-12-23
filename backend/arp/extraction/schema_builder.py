@@ -183,7 +183,7 @@ async def suggest_rules(schema: DataPointSchema, llm: LLMClient) -> tuple[RuleSu
         if target not in used_ids:
             continue
         if (rule.when is not None and not _fits(rule.when, by_id[target])) or (
-            isinstance(rule, RequiresRule) and rule.field in by_id and not _fits(rule.equals, by_id[rule.field])
+            isinstance(rule, RequiresRule) and rule.equals is not None and rule.field in by_id and not _fits(rule.equals, by_id[rule.field])
         ):
             continue
         try:

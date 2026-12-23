@@ -102,9 +102,9 @@ With `pages`, for every field that reaches a model, except the list fields of th
 
 - **Which pages.** The search runs as today but asks for four passages per page wanted (`4 × evidence_max_pages`, at
   most 50), and never for fewer than `evidence_max_chunks`. The passages count in the order of the whole ranking, also
-  those from outside the ranked sections. Pages are taken in the order of their best passage until
-  `evidence_max_pages` are found. A passage across a page break counts for the page it starts on. In the prompt the
-  pages stand by document and page number.
+  those from outside the ranked sections; a numeric field's best table counts right after the best passage. Pages are
+  taken in the order of their best passage until `evidence_max_pages` are found. A passage across a page break counts
+  for the page it starts on. In the prompt the pages stand by document and page number.
 - **What a page is.** One evidence block with the page's whole text, passage id `page:<doc_id>:<page>`, and the page
   as PNG (`render_page`, full scale). The block header names its image: `image=<n>`, counted from 1.
 - **Without an image.** When the PDF is not on disk or the page does not render, the block has text only.

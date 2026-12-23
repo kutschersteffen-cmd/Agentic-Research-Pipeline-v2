@@ -33,6 +33,8 @@ function special(kind: Kind, title: string, size: Width, more: Partial<Widget> =
 const keyFigures = () => special("key_figures", "Key figures", 6);
 const breaches = () => special("breaches", "Who repeatedly breaches our guidelines", 6);
 const repeats = (more: Partial<Widget> = {}) => special("repeats", "Repeat cases", 3, more);
+const timeline = () => special("timeline", "Votes against, linked across meetings", 6);
+const agenda = () => special("agenda", "Agenda and votes", 6);
 
 export const READY_MADE: Record<Page, Record<string, () => Widget[]>> = {
   overview: {
@@ -100,7 +102,29 @@ export const READY_MADE: Record<Page, Record<string, () => Widget[]>> = {
     ],
   },
   proposals: {},
-  company: {},
+  company: {
+    "Company profile": () => [
+      keyFigures(),
+      special("against_by_year", "Against management by year", 3),
+      special("by_category", "What we voted against", 3),
+      special("by_year", "How we voted by year", 3),
+      special("by_pillar", "E, S and G", 3),
+      timeline(),
+      special("peers", "Comparison with peers", 6),
+      special("master_data", "Master data", 3),
+      special("funds", "Funds that hold the share", 3),
+      agenda(),
+    ],
+    "Votes against, linked across meetings": () => [
+      timeline(),
+      keyFigures(),
+      chart("Share against, by subject", "area", "ranking", { measure: "against_pct" }),
+      special("by_category", "What we voted against", 3),
+      special("against_by_year", "Against management by year", 3),
+      special("peers", "Comparison with peers", 3),
+      agenda(),
+    ],
+  },
   benchmark: {},
 };
 
@@ -110,14 +134,22 @@ export const SPECIAL: Partial<Record<Page, { kind: Kind; title: string }[]>> = {
     { kind: "key_figures", title: "Key figures" }, { kind: "repeats", title: "Repeat cases" }, { kind: "breaches", title: "Repeated breaches" },
     { kind: "vote_lines", title: "Vote lines" },
   ],
+  company: [
+    { kind: "key_figures", title: "Key figures" }, { kind: "timeline", title: "Votes against, linked across meetings" }, { kind: "against_by_year", title: "Against management by year" },
+    { kind: "by_category", title: "What we voted against" }, { kind: "by_year", title: "How we voted by year" }, { kind: "by_pillar", title: "E, S and G" },
+    { kind: "peers", title: "Comparison with peers" }, { kind: "master_data", title: "Master data" }, { kind: "funds", title: "Funds that hold the share" }, { kind: "agenda", title: "Agenda and votes" },
+  ],
 };
 const TITLE_OF_KIND = Object.fromEntries(Object.values(SPECIAL).flat().map((s) => [s.kind, s.title])) as Partial<Record<Kind, string>>;
 
 const WIDTHS: Width[] = [2, 3, 4, 6];
-const NARROWEST: Partial<Record<Kind, Width>> = { key_figures: 3, vote_lines: 4 };
+const NARROWEST: Partial<Record<Kind, Width>> = { key_figures: 3, vote_lines: 4, timeline: 4, agenda: 4 };
 export const widthsOf = (kind: Kind) => WIDTHS.filter((w) => w >= (NARROWEST[kind] ?? 2));
+const CHART_OR_TABLE: Kind[] = ["chart", "repeats", "breaches", "against_by_year", "by_category", "by_year", "by_pillar", "timeline", "peers"];
 /** Whether a widget can be a chart or a table. */
-export const hasChart = (kind: Kind) => kind === "chart" || kind === "repeats" || kind === "breaches";
+export const hasChart = (kind: Kind) => CHART_OR_TABLE.includes(kind);
+/** Whether its chart can be drawn as another type. */
+export const hasChartTypes = (kind: Kind) => kind === "chart" || kind === "repeats" || kind === "breaches";
 
 const SPLITS: Dimension[] = ["year", "region", "vote", "pillar", "proponent", "meeting_type"];
 /** What the groups of a dimension can be split by; a ranking of companies is not split. */
@@ -171,15 +203,24 @@ export function suggestedTitle(w: Widget): string {
 }
 
 /** One line under the title: what the widget shows. */
-export function subtitle(w: Widget): string {
+export function subtitle(w: Widget, ofCompany = false): string {
   switch (w.kind) {
-    case "key_figures": return "The votes in the selection above";
+    case "key_figures": return ofCompany ? "This company in the selected years" : "The votes in the selection above";
     case "vote_lines": return "Ten rows visible, the rest scrolls inside";
     case "repeats": return "The same item, voted against at two or more meetings of a company. All years";
     case "breaches":
       return w.measure === "meetings" && !w.table
         ? "Number of companies voted against in two or more years"
         : "Companies we voted against under the same guideline in two or more years";
+    case "timeline": return w.table ? "Every item we voted against, with its reason" : "Our votes against management at each meeting, the newest on the right. All years";
+    case "against_by_year": return "This company, its sector in the region, and all our votes";
+    case "by_category": return "Items per category, against and not against";
+    case "by_year": return "Votes for, against management and other votes. All years";
+    case "by_pillar": return "Items per pillar, against and not against";
+    case "peers": return "Share against management in the same sector and region";
+    case "master_data": return "What the data holds about this company";
+    case "funds": return "Years in which each fund voted at a meeting";
+    case "agenda": return "One meeting at a time, in agenda order. Click a row for the details of an item";
     default:
   }
   if (w.more.length) return `Several measures by ${inText(w.group_by)}, each on its own scale`;
@@ -187,7 +228,7 @@ export function subtitle(w: Widget): string {
   return `${measure} by ${inText(w.group_by)}${w.then_by && w.chart !== "diverging" ? ` and ${inText(w.then_by)}` : ""}`;
 }
 
-export const newWidget = (): Widget => chart("Votes by sector", "sector", "ranking");
+export const newWidget = (page: Page): Widget => (page === "company" ? chart("Votes by proposal category", "category", "ranking") : chart("Votes by sector", "sector", "ranking"));
 export const copyOf = (w: Widget): Widget => ({ ...w, id: newId() });
 
 const chartIds = WIDGET_CHARTS.map((c) => c.id) as string[];
@@ -201,4 +242,6 @@ export function toSaved({ id: _, filters, ...w }: Widget): Omit<SavedWidget, "fi
   return { ...w, ...(w.kind === "chart" ? {} : SPECIAL_HAS_NO_GROUP), ...(filters && { filters }) };
 }
 
-export const DIMENSION_CHOICES = (Object.keys(DIMENSIONS) as Dimension[]).filter((d) => d !== "source");
+/** What a chart of the page can be grouped by; all votes of one company share its name, sector and country. */
+const ONE_COMPANY: Dimension[] = ["company", "sector", "region", "country"];
+export const dimensionsOf = (page: Page) => (Object.keys(DIMENSIONS) as Dimension[]).filter((d) => d !== "source" && !(page === "company" && ONE_COMPANY.includes(d)));

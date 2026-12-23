@@ -11,8 +11,8 @@
 .wb-page :is(.ov-facts, .key-figures, .ov-financials) .link-button:hover { text-decoration: underline; }
 .ov-counts div { grid-template-columns: minmax(0, 1fr) auto; }
 .ov-bars { columns: 2 230px; column-gap: 28px; }
-.ov-bars > div { break-inside: avoid; padding-bottom: 12px; }
-.wb-page .ov-bars h3 { margin-top: 0; }
+.ov-bars > section { break-inside: avoid; padding-bottom: 12px; }
+.wb-page .ov-bars h3 { margin: 0 0 4px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .ov-bars ul { margin: 0; padding: 0; list-style: none; }
 .ov-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 4px 0; font-size: 13px; }
 .ov-bars li .mono { font: inherit; font-variant-numeric: tabular-nums; }

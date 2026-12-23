@@ -1,8 +1,8 @@
 import { ChartTypes, Choice, WidthSwitch } from "../../../components/charts/widget/EditWidgetPanel";
 import { ShowSwitch } from "../../../components/charts/widget/Widget";
-import { KEY_FIGURES } from "./KeyFigures";
+import { keyFiguresOf } from "./KeyFigures";
 import type { Dimension } from "./cube";
-import { DIMENSION_CHOICES, SPECIAL, changed, hasChart, splitsOf, whyNotHere, widthsOf, type Kind, type Page, type Widget } from "./layouts";
+import {  SPECIAL, changed, dimensionsOf, hasChart, hasChartTypes, splitsOf, whyNotHere, widthsOf, type Kind, type Page, type Widget } from "./layouts";
 import { MEASURES, type Measure } from "./measures";
 import { DIMENSIONS } from "./names";
 
@@ -23,11 +23,11 @@ export function EditPanel({ page, widget, onChange, onDone, onRemove }: { page: 
   };
   return (
     <div className="wg-edit">
-      {hasChart(w.kind) && <ChartTypes chosen={w.table ? null : w.chart} whyNot={(type) => whyNotHere(type, w)} onPick={(chart) => set({ chart, table: false })} />}
+      {hasChartTypes(w.kind) && <ChartTypes chosen={w.table ? null : w.chart} whyNot={(type) => whyNotHere(type, w)} onPick={(chart) => set({ chart, table: false })} />}
       <label className="wg-field">What to show
         <select value={isChart ? w.group_by : w.kind} onChange={(e) => pick(e.target.value)}>
           <optgroup label="Made for this page">{special.map((s) => <option key={s.kind} value={s.kind}>{s.title}</option>)}</optgroup>
-          <optgroup label="Any analysis">{DIMENSION_CHOICES.map((d) => <option key={d} value={d}>{DIMENSIONS[d]}</option>)}</optgroup>
+          <optgroup label="Any analysis">{dimensionsOf(page).map((d) => <option key={d} value={d}>{DIMENSIONS[d]}</option>)}</optgroup>
         </select>
       </label>
       {isChart && (
@@ -48,7 +48,7 @@ export function EditPanel({ page, widget, onChange, onDone, onRemove }: { page: 
       {w.kind === "key_figures" && (
         <fieldset className="wg-field va-checks">
           <legend>Figures</legend>
-          {KEY_FIGURES.map((name) => <label key={name} className="va-check"><input type="checkbox" checked={!w.hide.includes(name)} onChange={(e) => set({ hide: toggled(w.hide, name, !e.target.checked) })} />{name}</label>)}
+          {keyFiguresOf(page).map((name) => <label key={name} className="va-check"><input type="checkbox" checked={!w.hide.includes(name)} onChange={(e) => set({ hide: toggled(w.hide, name, !e.target.checked) })} />{name}</label>)}
         </fieldset>
       )}
       {hasChart(w.kind) && <div className="wg-field">Show as<ShowSwitch show={w.table ? "table" : "chart"} onShow={(show) => set({ table: show === "table" })} /></div>}

@@ -105,7 +105,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 /* The chat box. */
 .ag-foot { position: relative; margin-inline: calc(-1 * var(--pad-x)); border-top: 1px solid var(--arp-line); }
 .ag-jump { position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 4; translate: -50% 0; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); }
-.ag-box-error { position: absolute; right: var(--pad-x); bottom: 100%; left: var(--pad-x); margin: 0; padding: 8px 0; background: var(--arp-ground); }
+/* Above the box and outside the part that scrolls: the conversation gives way, the box stays where it is. */
+.ag-box-error { max-height: 20dvh; margin: 0; padding: 12px var(--pad-x) 0; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; }
 .ag-box { padding: 12px var(--pad-x); }
 .ag-box form { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 36px; gap: 4px; box-sizing: border-box; max-width: 860px; height: 128px; padding: 8px 10px; border: 1px solid var(--arp-segLine); border-radius: 10px; background: var(--arp-card); }
 .ag-box form:focus-within { border-color: var(--arp-navy); }

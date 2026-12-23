@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PALETTES, type PaletteName } from "../../../components/charts/palettes";
 import { Modal } from "../../../components/Modal";
 import { downloadFile } from "../../../api/client";
@@ -12,8 +12,9 @@ import type { ChartStyle } from "./useChartStyle";
 type Asked = { text: string; go: () => void } | null;
 
 /** One bar on every page: the layout, `Save`, `Style`, `Export` and `+ Add widget`. */
-export function PageBar({ page, layout, draft, filters, style, onStyle, onAdd, onSay }: {
-  page: Page; layout: Layout; draft: Draft; filters: Filters; style: ChartStyle; onStyle: (style: ChartStyle) => void; onAdd: () => void; onSay: (text: string, lasting?: boolean) => void;
+export function PageBar({ lead, page, layout, draft, filters, style, onStyle, onAdd, onSay }: {
+  /** Stands first in the bar. */
+  lead?: ReactNode; page: Page; layout: Layout; draft: Draft; filters: Filters; style: ChartStyle; onStyle: (style: ChartStyle) => void; onAdd: () => void; onSay: (text: string, lasting?: boolean) => void;
 }) {
   const [leaving, setLeaving] = useState<Asked>(null);
   const [deleting, setDeleting] = useState(false);
@@ -25,6 +26,7 @@ export function PageBar({ page, layout, draft, filters, style, onStyle, onAdd, o
   };
   return (
     <div className="va-bar">
+      {lead}
       <Menu className="va-button va-wide" name={`Layout: ${draft.title}`} label={<><b>{draft.title}</b>{draft.edited && <small>edited</small>}<Caret /></>}>
         {(close) => {
           const open = (key: string) => { close(); leave(() => layout.open(key)); };
@@ -36,6 +38,7 @@ export function PageBar({ page, layout, draft, filters, style, onStyle, onAdd, o
               {layout.own.map((o) => <MenuItem key={o.id} on={draft.own === o.id} onClick={() => open(o.id)}>{o.title}</MenuItem>)}
               {!layout.own.length && <p>None saved yet. Use Save.</p>}
               <hr />
+              {page === "company" && <p>A layout applies to every company.</p>}
               <MenuItem onClick={() => open(EMPTY)}>New empty</MenuItem>
               {draft.own && <MenuItem onClick={() => { close(); setDeleting(true); }}>Delete this layout</MenuItem>}
             </>
