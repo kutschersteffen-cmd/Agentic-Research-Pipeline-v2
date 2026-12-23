@@ -398,11 +398,12 @@ def test_the_matrix_shows_the_newest_years(client, settings, run_store):  # AC-1
     assert client.get(f"{ESG}/matrix", params={"years": 6}).status_code == 422
 
 
-def _computed_source(settings) -> DataPointSchema:
+def _computed_source(settings, formula: str = "sum") -> DataPointSchema:
     field = {"description": "d", "data_type": "number", "extraction_instructions": "Look", "unit": "t"}
     body = {"schema_id": "sch_src", "name": "Source", "fields": [
         {"field_id": "f1", "name": "F1", **field}, {"field_id": "f2", "name": "F2", **field},
-        {"field_id": "f3", "name": "F3", **field, "computed_from": {"formula": "sum", "inputs": ["f1", "f2"]}}]}
+        {"field_id": "f3", "name": "F3", **field, "computed_from": {"formula": formula, "inputs": ["f1", "f2"]},
+         **({"data_type": "boolean", "unit": None} if formula == "all_found" else {})}]}
     registry = SchemaRegistry(settings.postgres_dsn)
     saved = registry.save(DataPointSchema.model_validate(body))
     return registry.release(saved.schema_id, saved.version, "approver")
@@ -450,6 +451,49 @@ def test_a_computed_value_is_made_of_the_values_shown_beside_it(client, settings
     _decide(run_store, "extraction_1", a, "f1", decision="correct", corrected_value={"value": 50}, at=NOW + timedelta(minutes=1), step="resolution")
     assert shown() == (202, "unreviewed")  # neither fits 50 + 2
     assert [v["field_id"] for v in client.post(f"{ESG}/datasets", json={}).json()["values"]] == ["esg__f1", "esg__f2"]
+    _decide(run_store, "extraction_2", a, "f3", decision="correct", corrected_value={"value": 52}, at=NOW + timedelta(minutes=2), step="resolution")
+    assert shown() == (52, "calculated")  # a person wrote the total after its inputs were decided
+    _decide(run_store, "extraction_1", a, "f2", decision="correct", corrected_value={"value": 9}, at=NOW + timedelta(minutes=3), step="resolution")
+    assert shown() == (52, "unreviewed")
+
+
+def _computed_project(client, settings, formula: str) -> dict:
+    a = _company("Alpha")
+    client.patch(ESG, json={"universe": [a]})
+    ref = client.post(f"{ESG}/schema", json={"from": {"schema_id": _computed_source(settings, formula).schema_id, "version": 1}}).json()["schema_ref"]
+    return {"company": a, "schema": SchemaRegistry(settings.postgres_dsn).get(**ref).model_dump(mode="json")}
+
+
+def _total(client) -> tuple:
+    cell = next(c for c in client.get(f"{ESG}/matrix").json()["cells"] if c["field_id"] == "esg__f3")
+    return cell["value"], cell["status"]
+
+
+def test_a_no_falls_once_the_missing_input_is_found(client, settings, run_store):  # AC-84
+    made = _computed_project(client, settings, "all_found")
+    a = made["company"]
+    _run(run_store, "extraction_1", [a], {a: [_field("f1", 1), _field("f2", None), _field("f3", False, **_used(f1=1))]}, started=NOW - timedelta(hours=1))
+    run_store.put_input("extraction_1", "schema", made["schema"])
+    _decide(run_store, "extraction_1", a, "f1")
+    assert _total(client) == (False, "unreviewed")  # nobody confirmed that f2 is missing
+    _decide(run_store, "extraction_1", a, "f3")
+    assert _total(client) == (False, "calculated")
+    _run(run_store, "extraction_2", [a], {a: [_field("f2", 7)]})
+    _decide(run_store, "extraction_2", a, "f2")
+    assert _total(client) == (False, "unreviewed")
+
+
+def test_an_open_newer_total_does_not_replace_one_that_fits(client, settings, run_store):  # AC-84
+    made = _computed_project(client, settings, "sum")
+    a = made["company"]
+    _run(run_store, "extraction_1", [a], {a: [_field("f1", 1), _field("f2", 2), _field("f3", 3, **_used(f1=1, f2=2))]}, started=NOW - timedelta(hours=1))
+    _run(run_store, "extraction_2", [a], {a: [_field("f1", 8, route="review"), _field("f2", 2), _field("f3", 10, route="review", **_used(f1=8, f2=2))]})
+    for run in ("extraction_1", "extraction_2"):
+        run_store.put_input(run, "schema", made["schema"])
+    assert _total(client) == (10, "needs_you")
+    for f in ("f1", "f2"):
+        _decide(run_store, "extraction_1", a, f)
+    assert _total(client) == (3, "calculated")
 
 
 def test_a_year_of_misses_is_not_the_year_shown(client, settings, run_store):  # AC-87

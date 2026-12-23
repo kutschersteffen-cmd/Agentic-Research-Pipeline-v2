@@ -192,45 +192,62 @@ _Slot = tuple[str, str, int]  # company in lower case, field, year
 _STANDS = ("approved", "calculated", "not_disclosed")
 
 
+def _is_corrected(c: _Candidate) -> bool:
+    """A person wrote the value, so it no longer is what the run computed."""
+    return c.state is not None and c.state.state in FINAL_STATES and c.state.effective.get("decision") in ("edit", "correct")
+
+
 class _Standing:
     """The cell each slot shows once computed values are held to their inputs: one counts as `calculated` only while every
-    value it was made from is the settled value shown for that input. The newest one that fits is shown; when none does, the
-    winner is, as `unreviewed`."""
+    input shown is settled and is what the value was made from, or while a person corrected it after its inputs were
+    decided. The best ranked one that fits is shown, also instead of a newer open one; when none does, the winner is."""
 
     def __init__(self, ranked: dict[_Slot, list[_Candidate]], inputs: dict[str, list[str]], values: dict[tuple[str, _Slot], dict]) -> None:
         self.ranked, self.inputs = ranked, inputs  # a slot's candidates, the winner first; computed field -> its inputs
         self.values = values  # (run id, slot) -> the field the run stored there
-        self.cells: dict[_Slot, GridCell] = {}
+        self.shown: dict[_Slot, tuple[_Candidate, GridCell]] = {}
 
     def cell(self, slot: _Slot) -> GridCell:
-        if slot not in self.cells:
-            self.cells[slot] = self._pick(slot)
-        return self.cells[slot]
+        return self._shown(slot)[1]
 
-    def _pick(self, slot: _Slot) -> GridCell:
-        winner = _cell(self.ranked[slot][0], self.ranked[slot][0].company_id)
-        if winner.status != "calculated":
-            return winner
+    def _shown(self, slot: _Slot) -> tuple[_Candidate, GridCell]:
+        if slot not in self.shown:
+            self.shown[slot] = self._pick(slot)
+        return self.shown[slot]
+
+    def _pick(self, slot: _Slot) -> tuple[_Candidate, GridCell]:
+        first = self.ranked[slot][0]
+        winner = _cell(first, first.company_id)
+        if not first.derived or winner.status == "not_disclosed":
+            return first, winner
         for c in self.ranked[slot]:
             cell = _cell(c, c.company_id)
             if cell.status == "calculated" and self._fits(c, slot):
-                return cell
-        return winner.model_copy(update={"status": "unreviewed"})
+                return c, cell
+        return first, winner.model_copy(update={"status": "unreviewed"}) if winner.status == "calculated" else winner
 
     def _fits(self, c: _Candidate, slot: _Slot) -> bool:
-        return all(at in self.ranked and self._same(self.cell(at), used) for at, used in self._used(c, slot))
+        return all(self._input_fits(c, at, used) for at, used in self._used(c, slot).items())
 
-    @staticmethod
-    def _same(shown: GridCell, used: dict) -> bool:
-        return shown.status in _STANDS and shown.unit == used.get("unit") and same_value(shown.value, _scalar(used.get("value")))
+    def _input_fits(self, c: _Candidate, at: _Slot, used: dict) -> bool:
+        if at not in self.ranked:  # nothing is shown for the input: right for a value that was made without it
+            return used.get("value") is None
+        shown_c, shown = self._shown(at)
+        settled = shown.status in _STANDS
+        if _is_corrected(c):
+            return settled and shown_c.time <= c.time
+        if shown.value is None and used.get("value") is None:  # approving a "No" also settles what it did not find
+            return settled or _is_settled(c)
+        return settled and shown.unit == used.get("unit") and same_value(shown.value, _scalar(used.get("value")))
 
-    def _used(self, c: _Candidate, slot: _Slot) -> list[tuple[_Slot, dict]]:
-        """What the value was made from: the row's own note, else (a yes/no rule keeps none) what its run read for the inputs."""
+    def _used(self, c: _Candidate, slot: _Slot) -> dict[_Slot, dict]:
+        """What each input was when the value was made: the row's own note, and for an input it does not name (a "No" names
+        only what was found, a yes/no rule nothing) what its run read."""
         company, field, year = slot
-        if used := c.field.get("computed_used"):
-            return [((company, u["field_id"], int(end[:4]) if (end := str(u.get("period_end") or ""))[:4].isdigit() else year), u) for u in used]
-        slots = [(company, i, year) for i in self.inputs.get(field, [])]
-        return [(at, self.values.get((c.run_id, at), {})) for at in slots]
+        noted = c.field.get("computed_used") or []
+        used = {(company, u["field_id"], int(end[:4]) if (end := str(u.get("period_end") or ""))[:4].isdigit() else year): u for u in noted}
+        named = {u["field_id"] for u in noted}
+        return used | {(at := (company, i, year)): self.values.get((c.run_id, at), {}) for i in self.inputs.get(field, []) if i not in named}
 
 
 def cells_keeping_decided(
