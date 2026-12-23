@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import "../../styles/charts.css";
 
-/** The chart system of the app: hand-drawn SVG over plain rows, no chart library. It knows nothing about votes or portfolios. */
+/** The charts of the voting screens: hand-drawn SVG over plain rows, no chart library. The widgets of Portfolios have their own drawing in
+ * `widget/WidgetChart.tsx`; don't mix the two. */
 
 /** `split`: the chart can show a second grouping (series, columns, panels); `needsSplit`: it cannot without one;
  * `additive`: parts of a whole, so only measures that add up (a percentage does not); `pair`: it draws two values of each row against each other. */

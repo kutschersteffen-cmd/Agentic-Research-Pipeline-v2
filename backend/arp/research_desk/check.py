@@ -39,6 +39,7 @@ class DeskCalculation(BaseModel):
 class DeskAnswer(BaseModel):
     sentences: list[DeskSentence]
     calculations: list[DeskCalculation] = []
+    found: bool = True
 
 
 class DeskSubQuestions(BaseModel):

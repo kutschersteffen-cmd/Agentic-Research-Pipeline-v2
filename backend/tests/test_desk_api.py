@@ -274,7 +274,7 @@ def test_an_html_report_gets_numbered_text_pages_in_the_desk(env):  # B2-B11
     folder = get_settings().documents_dir / "beta" / "10-K"
     folder.mkdir(parents=True)
     (folder / "beta-2025.html").write_text("<html><body>" + "".join(f"<p>Paragraph {i} of the report.</p>" for i in range(400)) + "</body></html>")
-    [doc] = [d for d in _pick_sources(["beta"]).values() if d.title.endswith(".html")]
+    [doc] = [d for d in _pick_sources(["beta"])[0].values() if d.title.endswith(".html")]
     assert len(doc.page_breaks) > 1
 
 
@@ -402,7 +402,7 @@ def test_desk_risk_citation_is_checked_in_code(env, tmp_path):  # AC-7, AC-14
     assert [(s["n"], s["used"]) for s in _sources(out)] == [(1, True), (2, False)]
 
 
-def test_desk_risk_caps_per_company_and_in_all(env, tmp_path):  # AC-8, AC-9
+def test_desk_risk_caps_per_company_not_in_all(env, tmp_path):  # AC-9; research-desk-company-table drops AC-8's total
     risks = [_risk(f"r{i}", f"Tariff exposure number {i}.") for i in range(1, 6)]
     _import_risks(tmp_path, {f"C{i}": risks for i in range(7)})
     cid = env.client.post("/api/desk/chats", json={}).json()["id"]
@@ -410,7 +410,7 @@ def test_desk_risk_caps_per_company_and_in_all(env, tmp_path):  # AC-8, AC-9
     assert scope(7).status_code == 200
     out = env.wait(env.ask(cid, "tariff exposure"))
     sources = _sources(out)
-    assert len(sources) == 18 and max(sum(s["company_id"] == f"C{i}" for s in sources) for i in range(7)) == 3
+    assert [sum(s["company_id"] == f"C{i}" for s in sources) for i in range(7)] == [3] * 7
     assert scope(4).status_code == 200
     assert len(_sources(env.wait(env.ask(cid, "tariff exposure")))) == 12
 

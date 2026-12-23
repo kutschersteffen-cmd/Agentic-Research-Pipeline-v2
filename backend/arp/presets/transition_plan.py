@@ -10,6 +10,7 @@ default unless a field changed after the preset shipped (_VERSIONS)."""
 from __future__ import annotations
 
 import json
+from functools import cache
 from pathlib import Path
 
 import yaml
@@ -111,6 +112,7 @@ def _rules() -> dict[str, list]:
     return rules
 
 
+@cache
 def _load_ontology_crosswalk() -> dict[str, dict]:
     raw = yaml.safe_load(_ONTOLOGY.read_text(encoding="utf8")) or {}
     return raw.get("indicator_crosswalk", {})

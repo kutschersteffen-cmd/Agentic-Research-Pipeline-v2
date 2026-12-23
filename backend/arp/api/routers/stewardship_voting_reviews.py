@@ -16,7 +16,7 @@ from arp.api.inline_file import inline_headers
 from arp.api.routers.stewardship_voting import POLICY, _run, start_gap_search
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.domains.stewardiq import vote_effects, vote_gaps, vote_original, vote_reviews
+from arp.domains.stewardiq import vote_effects, vote_gaps, vote_original, vote_reviews, vote_twins
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -65,9 +65,16 @@ class FactCheck(BaseModel):
     at: datetime
 
 
+class OtherVotes(BaseModel):
+    own: str | None
+    earlier: dict[str, str]  # year -> our vote
+    providers: dict[str, str]  # provider -> its recommendation
+
+
 class VoteReviews(BaseModel):
     ratings: dict[str, VoteRating]
     fact_checks: dict[str, FactCheck]
+    others: dict[str, OtherVotes]
 
 
 class ResearchedMeeting(BaseModel):
@@ -121,7 +128,8 @@ def get_researched_meetings(settings: Settings = Depends(settings_dep), _: Princ
 
 @router.get("/meetings/{meeting_id}/reviews", response_model=VoteReviews)
 def get_reviews(meeting_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(current_user)) -> dict:
-    return _run(settings, vote_reviews.of_meeting, require_dsn(settings), meeting_id)
+    reviews = _run(settings, vote_reviews.of_meeting, require_dsn(settings), meeting_id)
+    return {**reviews, "others": _run(settings, vote_twins.others, meeting_id)}
 
 
 @router.put("/items/{item_id}/rating", response_model=PastVoteRating)
