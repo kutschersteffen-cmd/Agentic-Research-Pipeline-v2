@@ -9,7 +9,6 @@ import { ListPane } from "../src/components/workbench/ListPane";
 import { PortfolioListPane } from "../src/components/workbench/PortfolioListPane";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../src/lib/argusStudyDraft";
-import { computeStatusDots, screenMeta } from "../src/lib/workbenchGuidance";
 import { ArgusDocuments } from "../src/pages/ArgusDocuments";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
 import { HomePage } from "../src/pages/Home";
@@ -75,13 +74,13 @@ function makeFlow(overrides: Partial<Flow> = {}): Flow {
 }
 
 describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench-shell D2)", () => {
-  it("renders proc-step status dots, mono subtitles, and no Done-when footer in ListPane", () => {
-    render(<ListPane workspace="argus" hash="#/argus/glasbox" onPick={() => {}} />);
+  it("gives each screen one row with its name only, marks the open one, and has no Done-when footer in ListPane", () => {
+    render(<ListPane workspace="argus" hash="#/argus/runs" onPick={() => {}} />);
     const pane = screen.getByRole("complementary", { name: "Argus View" });
     expect(pane.querySelector(".wb-done-when")).toBeNull();
-    expect(pane.querySelector(".wb-proc-step[data-active='true'] .wb-proc-dot[data-state='active']")).not.toBeNull();
-    expect(pane.textContent).toContain("flow · matrix · stream");
-    expect(screenMeta("#/unknown")).toBeNull();
+    const current = within(pane).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.getAttribute("href"))).toEqual(["#/argus/runs"]);
+    for (const row of within(pane).getAllByRole("listitem")) expect(row.children).toHaveLength(1);
   });
 
   it("shows no Done-when footer in PortfolioListPane", async () => {
@@ -171,35 +170,19 @@ describe("Wave 3 ArgusDocuments: documents by company & per-company PDF dropzone
   });
 });
 
-describe("Workbench parity polish (live dots, unified Argus Left Panel, StewardIQList, Home scroll)", () => {
-  it("derives live semantic status dots from runs and inboxCount and renders them in ListPane", () => {
-    const runningDots = computeStatusDots([{ run_type: "extraction", status: "running" }], 3);
-    expect(runningDots["#/argus/glasbox"]).toBe("run");
-    expect(runningDots["#/argus/review"]).toBe("warn");
-    expect(runningDots["#/stewardship/review"]).toBe("warn");
-
-    const failedDots = computeStatusDots([{ run_type: "extraction", status: "failed" }], 0);
-    expect(failedDots["#/argus/glasbox"]).toBe("fail");
-    expect(failedDots["#/argus/runs"]).toBe("fail");
-    expect(failedDots["#/argus/review"]).toBeUndefined();
-
-    const doneDots = computeStatusDots([{ run_type: "extraction", status: "completed" }], 0);
-    expect(doneDots["#/argus/glasbox"]).toBe("done");
-
-    render(<ListPane workspace="argus" hash="#/argus/docs" onPick={() => {}} statusDots={runningDots} />);
-    const pane = screen.getByRole("complementary", { name: "Argus View" });
-    expect(pane.querySelector(".wb-proc-dot[data-state='run']")).not.toBeNull();
-    expect(pane.querySelector(".wb-proc-dot[data-state='warn']")).not.toBeNull();
-  });
-
+describe("Workbench parity polish (unified Argus Left Panel, StewardIQList, Home scroll)", () => {
   it("StewardIQList has no Done-when footer", () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
 
-    const s = wrap(<MemoryRouter><StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} statusDots={{ "#/stewardship/review": "warn" }} /></MemoryRouter>);
+    const s = wrap(<MemoryRouter><StewardIQList hash="#/proxybeacon" search="" onPick={() => {}} /></MemoryRouter>);
     expect(s.container.querySelector(".wb-done-when")).toBeNull();
-    expect(s.container.querySelector(".wb-proc-step")).not.toBeNull();
+    const views = screen.getByRole("list", { name: "Proxy Desk views" });
+    expect(within(views).getByRole("link", { name: "Verify research" }).getAttribute("aria-current")).toBe("page");
+    expect(s.container.querySelectorAll("[aria-current]")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Proxy Desk views" }));
+    expect(screen.getByRole("link", { name: "Proxy Desk" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("scrolls Home's runs inside their own window", async () => {

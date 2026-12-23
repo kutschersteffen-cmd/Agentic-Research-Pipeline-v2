@@ -16,25 +16,17 @@ export function PortfolioListPane({ hash, onPick }: { hash: string; onPick: () =
   const portfolio = last ?? largest ?? portfolios?.[0]?.portfolio_id;
   const inList = LIST_PAGES.includes(hash);
   const pages = [
-    { label: "Portfolios", href: "#/portfolios", note: portfolios ? `${portfolios.length} portfolios` : "\u00a0", current: inList },
-    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}/overview` : "#/portfolios", note: "holdings · ESG · emissions", current: !inList && hash !== ALERTS },
-    { label: "Alerts & Rules", href: ALERTS, note: "thresholds", current: hash === ALERTS },
+    { label: "Portfolios", href: "#/portfolios", current: inList },
+    { label: "Portfolio Analytics", href: portfolio ? `#/portfolios/${encodeURIComponent(portfolio)}/overview` : "#/portfolios", current: !inList && hash !== ALERTS },
+    { label: "Alerts & Rules", href: ALERTS, current: hash === ALERTS },
   ];
   return (
     <aside className="wb-list" aria-label="Portfolios" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
         <h2>Portfolios</h2>
         <ul>
-          {pages.map(({ label, href, note, current }) => (
-            <li key={label}>
-              <div className="wb-proc-step" data-active={current ? "true" : undefined}>
-                <span className="wb-proc-dot" data-state={current ? "active" : "idle"} aria-hidden="true" />
-                <div className="wb-proc-main">
-                  <a className="wb-proc-link" href={href} aria-current={current ? (href === hash ? "page" : "true") : undefined}>{label}</a>
-                  <span className="wb-proc-meta">{note}</span>
-                </div>
-              </div>
-            </li>
+          {pages.map(({ label, href, current }) => (
+            <li key={label}><a href={href} aria-current={current ? (href === hash ? "page" : "true") : undefined}>{label}</a></li>
           ))}
         </ul>
       </div>

@@ -78,7 +78,7 @@
 
 .pf-page .wb-tabs { overflow: auto hidden; }
 .pf-page .wb-tabs a { white-space: nowrap; }
-.page.pf-page button.btn-primary:enabled { border-color: transparent; background: var(--arp-teal); color: var(--arp-ground); }
+.page.pf-page button.btn-primary:enabled { border-color: transparent; background: var(--arp-btn); color: var(--arp-onBtn); }
 
 /* Exclusions: the rules on the left, what they do on the right. */
 .pf-filters > p.muted { flex: 1 1 320px; max-width: 72ch; margin: 0; font-size: 13px; }
@@ -123,7 +123,6 @@
 .wg-edit .pf-scroll thead th { position: sticky; top: 0; background: var(--arp-rail); }
 .wg-edit .pf-figures { font-size: 13px; }
 .wg-edit .pf-figures :is(th, td) { padding: 6px; }
-.wg-edit .pf-figures th { font-family: var(--font-sans); letter-spacing: normal; text-transform: none; }
 .wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }
 /* As high as the widget with its line, so what stands below does not move when the line comes. */
 .pf-line-to-come { min-height: 254px; }

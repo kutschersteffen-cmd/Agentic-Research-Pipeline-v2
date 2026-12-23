@@ -106,7 +106,7 @@
 .home h2 .count { color: var(--arp-amber); font: 500 14px var(--font-mono); }
 .home .page-bar + h2, .home .page-bar + .home-head h2 { margin-top: 4px; }
 .home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.home-head a { color: var(--arp-run); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.home-head a { color: var(--arp-teal); font-size: 14px; text-decoration: none; white-space: nowrap; }
 .home-head + .inbox-skeleton { height: 296px; } /* the head and five rows of the table that comes */
 .home-none { margin: 0; color: var(--arp-ink3); }
 .home-runs { --scroll-h: 320px; }
