@@ -171,6 +171,9 @@ class FieldDefinition(BaseModel):
     graph_keywords: list[str] = Field(
         default_factory=list, description="The seed keywords that came from the theme graph (each is also in seed_keywords)."
     )
+    exclusion_keywords: list[str] = Field(
+        default_factory=list, description="A passage that contains one of these words or phrases is never read for this field."
+    )
     search_queries: list[str] = Field(
         default_factory=list, description="Declarative multi-query strings fused via RRF during evidence retrieval."
     )
@@ -195,6 +198,10 @@ class FieldDefinition(BaseModel):
         default=None, description="Boolean fields only: computed from other fields by rule, with no model call."
     )
     rules: list[FieldRule] = Field(default_factory=list, description="Typed conditions on this field's extracted value.")
+    during_extraction: list[str] = Field(
+        default_factory=list,
+        description="The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
+    )
     planned_field_id: str | None = Field(
         default=None, description="On an actual-figure field: the field_id of its planned sibling."
     )
@@ -208,17 +215,53 @@ class FieldDefinition(BaseModel):
         default=None, description="The id this field had in the schema first copied (bundled or not); empty outside a project copy."
     )
 
+    @property
+    def model_instructions(self) -> str:
+        """The extraction instructions as every model call reads them, with the words that rule a passage out."""
+        if not self.exclusion_keywords:
+            return self.extraction_instructions
+        return (f"{self.extraction_instructions}\nNever take the value from a sentence or table row that contains: "
+                f"{'; '.join(self.exclusion_keywords)}.")
+
     @model_serializer(mode="wrap")
     def _omit_unset_keys(self, handler):
         # unset keys stay out of the dump, so stored field definitions keep their content hash
         out = handler(self)
+        if not self.exclusion_keywords:
+            out.pop("exclusion_keywords", None)
         if not self.source_refs:
             out.pop("source_refs", None)
         if self.computed_from is None:
             out.pop("computed_from", None)
         if self.source_field_id is None:
             out.pop("source_field_id", None)
+        if not self.during_extraction:
+            out.pop("during_extraction", None)
         return out
+
+    def rule_keys(self) -> list[str]:
+        """The key of each rule this field holds, unique within the field: the checks a person can set, then the typed rules."""
+        c = self.check_config
+        to_target = c.sum_target is not None or bool(c.sum_target_field)
+        checks = {
+            "sum_of": c.sum_of and not to_target, "range": c.min_value is not None or c.max_value is not None, "non_negative": c.non_negative,
+            "part_of": c.part_of, "ratio_of": len(c.ratio_of) == 2, "sum_target": c.sum_of and to_target,
+        }
+        return [*(f"le_of:{i}" for i in c.le_of), *(key for key, on in checks.items() if on), *(f"rule:{r.rule_id}" for r in self.rules)]
+
+    def with_rules_replaced(self, **update) -> FieldDefinition:
+        """This field with other checks or rules; a rule taken away takes its "during extraction" mark with it."""
+        new = self.model_copy(update=update)
+        kept = new.rule_keys()
+        return new.model_copy(update={"during_extraction": [k for k in self.during_extraction if k in kept]})
+
+    @model_validator(mode="after")
+    def _during_names_rules(self) -> FieldDefinition:
+        keys = self.rule_keys()
+        for key in self.during_extraction:
+            if key not in keys:
+                raise ValueError(f"during_extraction names no rule: {key}")
+        return self
 
     @model_validator(mode="after")
     def _derived_is_boolean(self) -> FieldDefinition:
@@ -385,6 +428,16 @@ class Correction(BaseModel):
     reason: str = Field(description="One sentence a reviewer can read, naming the evidence.")
 
 
+class SecondReading(BaseModel):
+    """A row broke a rule that applies during extraction, so its field was read once more."""
+
+    used: bool = Field(description="True when the second reading is the row's value now.")
+    value: str | float | bool | None = Field(default=None, description="The reading that was not kept; None when it found nothing.")
+    unit: str | None = None
+    page: int | None = None
+    rules: list[str] = Field(description="The keys of the broken rules; `<field id>/<key>` for a rule another field holds.")
+
+
 class ExtractedField(BaseModel):
     field_id: str
     field_name: str
@@ -403,7 +456,7 @@ class ExtractedField(BaseModel):
         default=None, description="Which extractor/verifier model+prompt version produced this field."
     )
     value_state: ValueState = ValueState.NOT_FOUND
-    not_found_reason: Literal["no_passage", "passages_silent", "held", "extraction_failed"] | None = None
+    not_found_reason: Literal["no_passage", "all_excluded", "some_excluded", "passages_silent", "held", "extraction_failed"] | None = None
     unit: str | None = Field(default=None, description="The unit as reported.")
     canonical_value: float | None = None
     canonical_unit: str | None = None
@@ -426,6 +479,14 @@ class ExtractedField(BaseModel):
     computed_used: list[dict] = Field(
         default_factory=list, description="A computed row: the input rows it was made of (field_id, period_end, value)."
     )
+    second_reading: SecondReading | None = Field(default=None, description="Only on a row that broke a rule applying during extraction.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler):
+        out = handler(self)
+        if self.second_reading is None:
+            out.pop("second_reading", None)
+        return out
 
     @model_validator(mode="before")
     @classmethod

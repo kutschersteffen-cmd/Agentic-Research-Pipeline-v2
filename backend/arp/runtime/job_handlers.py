@@ -32,7 +32,12 @@ from arp.db.runs import RunStore
 from arp.db.session import require_dsn, transaction
 from arp.discovery.site_finder import SearchUnreachable, build_web_search_client
 from arp.domains.argus.projects import calibration
+from arp.domains.rd_lab import theme_graph
+from arp.domains.rd_lab.theme_builder import proposals as theme_proposals
+from arp.domains.rd_lab.theme_builder.store import BuilderStore
+from arp.domains.stewardiq import vote_analysis as vote_analysis_job
 from arp.domains.stewardiq import vote_backtest as vote_backtest_job
+from arp.domains.stewardiq import vote_compare
 from arp.domains.stewardiq import vote_gaps as vote_gaps_job
 from arp.emerging_themes.pipeline import execute_emerging_themes_run
 from arp.emerging_themes.scheduler import default_sources
@@ -65,7 +70,7 @@ from arp.runtime.schedulers import get_signal_store, get_topic_store, get_web_se
 from arp.schemas.common import CompanyRef, now_iso
 from arp.schemas.reporting import PresentationOrigin, ReportStatus
 from arp.schemas.thematic import ThemeDefinition
-from arp.stewardship import voting_backtest, voting_gaps
+from arp.stewardship import voting_analysis, voting_backtest, voting_gaps
 from arp.storage.reporting_store import ReportingStore
 from arp.storage.taxonomy_store import TaxonomyStore
 from arp.themes.research import (
@@ -424,6 +429,14 @@ async def _draft_plan_turn(question: str, llm: LLMClient, store: PlanStore, skil
     return {"status": "draft", "plan_id": plan_id}
 
 
+def _drop_stopped(outcome: dict, dsn: str, user_id: str) -> None:
+    """What a turn made after its asker stopped it must not wait for a review."""
+    if outcome.get("exploration_id"):
+        ExplorationStore(dsn).discard(outcome["exploration_id"], user_id)
+    if outcome.get("plan_id"):
+        PlanStore(dsn).set_status(outcome["plan_id"], "cancelled")
+
+
 async def agent_turn(params: dict) -> None:
     """Kind `agent_turn`: runs a `code` or `plan` turn and writes its outcome into the stored turn.
     A handler that raises ends its own turn: `on_fail` runs only on a timeout or a give-up."""
@@ -442,7 +455,9 @@ async def agent_turn(params: dict) -> None:
                 outcome = await _draft_plan_turn(params["question"], build_llm_client(settings), PlanStore(dsn), skill)
         except NotConfigured as exc:
             outcome = agent_turns.failed(str(exc))
-        agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        kept = agent_turns.TurnStore(dsn).finish(params["turn_id"], outcome)
+        if not kept:
+            _drop_stopped(outcome, dsn, principal.user_id)
     except Exception as exc:
         agent_turns.TurnStore(require_dsn(get_settings())).finish(params["turn_id"], agent_turns.failed(f"the turn failed: {exc}"))
         raise
@@ -483,6 +498,22 @@ def schema_draft_gave_up(params: dict, error: str) -> None:
     fail_if_running(settings, run_store_for(settings), params["draft_id"])
 
 
+async def theme_graph_proposals(params: dict) -> None:
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    taxonomy = theme_graph.load_taxonomy(TaxonomyStore(dsn), params["taxonomy_id"], params["version"])
+    await theme_proposals.run_proposals(BuilderStore(dsn), taxonomy, build_llm_client(settings), settings)
+
+
+def theme_graph_proposals_gave_up(params: dict, error: str) -> None:
+    dsn = require_dsn(restore_settings(params.get("settings") or {}))
+    theme_proposals.finish(BuilderStore(dsn), params["taxonomy_id"], params["version"], theme_proposals.INTERRUPTED)
+
+
+def sweep_theme_graph_proposals(dsn: str) -> int:
+    return theme_proposals.sweep(dsn)
+
+
 async def profile_test(params: dict) -> None:
     settings = restore_settings(params.get("settings") or {})
     await asyncio.to_thread(run_profile_test, params["name"], ProfileSettings.model_validate(params["profile"]),
@@ -508,6 +539,35 @@ async def vote_backtest(params: dict) -> None:
 
 def vote_backtest_gave_up(params: dict, error: str) -> None:
     voting_backtest.fail(require_dsn(restore_settings(params.get("settings") or {})), params["backtest_id"], error)
+
+
+async def vote_comparison(params: dict) -> None:
+    """Kind `vote_comparison`: evaluate the stored request, with two attempts like `vote_backtest`."""
+    dsn = require_dsn(restore_settings(params.get("settings") or {}))
+    try:
+        await asyncio.to_thread(vote_compare.run_job, dsn, params["comparison_id"])
+    except Exception as exc:
+        vote_compare.fail(dsn, params["comparison_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_comparison_gave_up(params: dict, error: str) -> None:
+    vote_compare.fail(require_dsn(restore_settings(params.get("settings") or {})), params["comparison_id"], error)
+
+
+async def vote_analysis(params: dict) -> None:
+    """Kind `vote_analysis`: answer the questions of one ballot item; one attempt, a failure ends the document."""
+    settings = restore_settings(params.get("settings") or {})
+    dsn = require_dsn(settings)
+    try:
+        await vote_analysis_job.run_job(dsn, settings, build_llm_client(settings), params["item_id"])
+    except Exception as exc:
+        voting_analysis.fail(dsn, params["item_id"], f"{type(exc).__name__}: {exc}")
+        raise
+
+
+def vote_analysis_gave_up(params: dict, error: str) -> None:
+    voting_analysis.fail(require_dsn(restore_settings(params.get("settings") or {})), params["item_id"], error)
 
 
 async def vote_gap_fill(params: dict) -> None:

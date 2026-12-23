@@ -12,6 +12,8 @@ export const CompaniesPage = lazy(() => import("./companies/CompaniesPage").then
 export const CompanyPage = lazy(() => import("./companies/CompanyPage").then((x) => ({ default: x.CompanyPage })));
 export { companyTabOf } from "./companies/companyTabs";
 export { CompaniesListPane } from "./companies/CompaniesListPane";
-export const Definitions = lazy(() => import("./definitions/Definitions").then((x) => ({ default: x.Definitions })));
-export { SchemaWorkbench } from "./definitions/SchemaWorkbench";
-export { FrameworkSchemaDraft } from "./definitions/FrameworkSchemaDraft";
+export const PortfolioListPage = lazy(() => import("./portfolios/PortfolioListPage").then((x) => ({ default: x.PortfolioListPage })));
+export const AnalyticsPage = lazy(() => import("./portfolios/AnalyticsPage").then((x) => ({ default: x.AnalyticsPage })));
+export { VIEWS as PORTFOLIO_VIEWS } from "./portfolios/views";
+export const AlertsPage = lazy(() => import("./portfolios/AlertsPage").then((x) => ({ default: x.AlertsPage })));
+export const LoadHoldingsPage = lazy(() => import("./portfolios/LoadHoldingsPage").then((x) => ({ default: x.LoadHoldingsPage })));

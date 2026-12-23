@@ -8,10 +8,11 @@ import httpx
 
 from arp.checks.climate_math import ghg_values_by_year
 from arp.checks.cross_source import Reference
+from arp.checks.field_rules import SchemaRule
 from arp.checks.prior_period import open_restatement_candidates
 from arp.checks.runner import CheckContext, check_record
 from arp.config import Settings
-from arp.db.fields import SchemaRegistry, UnreleasedFieldError
+from arp.db.fields import SchemaRegistry, SchemaVersionConflict, UnreleasedFieldError
 from arp.db.runs import RunStore
 from arp.extraction.aggregator import no_evidence_field
 from arp.extraction.computed import add_computed_rows, latest_past
@@ -19,13 +20,16 @@ from arp.extraction.corrections import apply_corrections
 from arp.extraction.derived import evaluate_derived
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import extract_group
-from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, field_evidence, merge_evidence
+from arp.extraction.field_graph import MAX_END_DRIFT_DAYS, days_apart, extract_one_field, merge_evidence, reading_evidence
 from arp.extraction.model_roles import effective_models
+from arp.extraction.page_evidence import PageChunk, with_images
 from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
 from arp.extraction.run_outputs import write_documents, write_outputs
+from arp.extraction.run_rules import RunRules
+from arp.extraction.second_reading import read_again, rules_to_keep, with_rules
 from arp.extraction.segment_extraction import extract_segments
 from arp.extraction.steps import StepSettings
 from arp.ingestion.esef import esef_fact_sources
@@ -46,7 +50,7 @@ from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
 from arp.platform.llm.base import LLMClient, LLMUsage
 from arp.presets import transition_plan_actions as plan_preset
 from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
-from arp.schemas.common import CompanyRef, DocType, MatchStatus, SourceDocument
+from arp.schemas.common import CompanyRef, DocType, DocumentChunk, MatchStatus, SourceDocument
 from arp.schemas.datapoints import (
     CheckResult,
     DataPointSchema,
@@ -138,9 +142,19 @@ def _published_values(settings: Settings, issuer_key_: str) -> dict[str, tuple[f
     return {x.item_key: (x.canonical_value, x.canonical_unit) for x in facts if x.canonical_value is not None}
 
 
+def _reading_settings(settings: Settings) -> dict:
+    """What a person can change about finding the passages, only where it differs from the app's default: values stored
+    before these settings counted keep their hash."""
+    names = ["pdf_parser", "evidence_max_chunks", "evidence_profile", "rerank_enabled"]
+    if settings.rerank_enabled or settings.evidence_profile == "rerank":
+        names += ["rerank_model", "evidence_rerank_top"]
+    return {n: getattr(settings, n) for n in names if getattr(settings, n) != Settings.model_fields[n].default}
+
+
 def input_settings(settings: Settings) -> dict:
     """The settings that go into a field's input hash."""
     return {
+        **_reading_settings(settings),
         "llm_model": settings.llm_model,
         "llm_verifier_model": settings.llm_verifier_model,
         # only when they differ from the verifier's model, which they follow by default: a resume restates them
@@ -160,6 +174,7 @@ def input_settings(settings: Settings) -> dict:
         **({"tree_context_enabled": True} if settings.context_headers_enabled and settings.tree_context_enabled else {}),
         **({"small_to_big_enabled": True} if settings.small_to_big_enabled else {}),
         **({"evidence_gate_model": settings.evidence_gate_model} if settings.evidence_gate_enabled else {}),
+        **({"evidence_reading": "pages", "evidence_max_pages": settings.evidence_max_pages} if settings.evidence_reading == "pages" else {}),
     }
 
 
@@ -174,6 +189,13 @@ def _moved_from(row: dict) -> str | None:
     """The field R4 moved this stored row from, or None."""
     return next((c.get("original") for c in row.get("corrections", [])
                  if c.get("rule") == "planned_move" and c.get("attribute") == "field_id"), None)
+
+
+def _explain_what_stands(traces: dict | None, read_twice: dict, fields: list[ExtractedField]) -> None:
+    """The walkthrough explains the second reading of a field where that one was kept."""
+    for f in fields if traces is not None else []:
+        if f.second_reading and f.second_reading.used and f.field_id in read_twice:
+            traces["fields"][f.field_id] = read_twice[f.field_id]
 
 
 def _record_skipped(traces: dict | None, field_id: str, reason: str, not_found_reason: str | None = None) -> None:
@@ -267,6 +289,14 @@ async def _gather_all(*awaitables):
     return results
 
 
+def _shared_evidence(rankings: list[list[DocumentChunk]], settings: Settings, source: dict[str, int]) -> list[DocumentChunk]:
+    """The group's evidence: twice what one field gets, counted apart for pages and passages."""
+    pages = [[c for c in r if isinstance(c, PageChunk)] for r in rankings]
+    passages = [[c for c in r if not isinstance(c, PageChunk)] for r in rankings]
+    return [*merge_evidence(pages, settings.evidence_max_pages * 2, source),
+            *merge_evidence(passages, settings.evidence_max_chunks * 2, source)]
+
+
 async def _extract_field_group(
     items: list[tuple[FieldDefinition, str | None, list[ExtractedField]]],
     *,
@@ -281,12 +311,15 @@ async def _extract_field_group(
 ) -> list[LLMUsage]:
     """One extract call for the group over its fields' merged evidence; each field is then verified,
     adjudicated and grounded on its own. A field the group call left out, or a failed group call,
-    falls back to the field's own extract call."""
+    falls back to the field's own extract call. A field with excluded keywords always gets its own call: the merged
+    evidence may hold a passage it must not read."""
+    own = [i for i in items if i[0].exclusion_keywords]
+    items = [i for i in items if not i[0].exclusion_keywords]
     explains = [None if traces is None else {} for _ in items]  # recorded only for the walkthrough trace
-    evidence = await asyncio.gather(*(asyncio.to_thread(field_evidence, f, kept, settings, None, ex)
+    evidence = await asyncio.gather(*(asyncio.to_thread(reading_evidence, f, kept, settings, None, ex)
                                       for (f, _, _), ex in zip(items, explains, strict=True)))
     source: dict[str, int] = {}
-    shared = merge_evidence(evidence, settings.evidence_max_chunks * 2, source)
+    shared = await asyncio.to_thread(with_images, _shared_evidence(evidence, settings, source), kept)
     shared_explain = None
     if traces is not None:  # each passage keeps the scores of the field ranking it was taken from; no near-misses
         first = next((ex for ex in explains if ex and "method" in ex), None)
@@ -304,6 +337,7 @@ async def _extract_field_group(
         record_call_cost(estimate_cost_usd(usage.model or settings.llm_model, usage))
     calls = [extract_field(f, h, slot, (drafts[f.field_id], shared, usage), shared_explain) if f.field_id in drafts
              else extract_field(f, h, slot) for f, h, slot in items]
+    calls += [extract_field(f, h, slot) for f, h, slot in own]
     return [*([usage] if usage else []), *(u for us in await _gather_all(*calls) for u in us)]
 
 
@@ -402,6 +436,7 @@ def _schedule_field_slots(
     run_settings: dict,
     history: RunHistory | None,
     reuse: bool,
+    to_keep: dict[str, list[SchemaRule]],
 ) -> tuple[
     list[list[ExtractedField]],
     dict[str, list[ExtractedField]],
@@ -420,7 +455,9 @@ def _schedule_field_slots(
         if (schema_id == plan_preset.SCHEMA_ID and field.field_id not in plan_preset.OPERATES_FIELDS) or segment_field(field):
             slots.append(plan_slots.setdefault(field.field_id, []))  # list fields: their rows come from one call per company or document
             continue
-        h = input_hashes[field.field_id] = input_hash(field, route_documents(field, kept), planned_periods, run_settings)
+        # the question also names rules other fields hold, which this field's version does not cover
+        rules = {"rules": [r.sentence for r in to_keep[field.field_id]]} if field.field_id in to_keep else {}
+        h = input_hashes[field.field_id] = input_hash(field, route_documents(field, kept), planned_periods, {**run_settings, **rules})
         prior = history.last_rows(company_id, field.field_id) if reuse and h else []
         if prior and history.last_rejected(company_id, field.field_id):
             prior = []  # a human rejected the last answer: ask again rather than reuse it
@@ -538,6 +575,8 @@ async def _extract_company(
         )
     usages: list[LLMUsage] = []
     to_extract, fields = _plan_company_fields(schema, company, all_held=all_held, traces=traces)
+    to_keep = rules_to_keep(schema)
+    to_extract = [with_rules(f, to_keep[f.field_id]) if f.field_id in to_keep else f for f in to_extract]
     key, scheme = issuer_key(company, identifier_map)
     recorded = history.recorded_periods(key) if history else set()
     for d in kept:
@@ -552,7 +591,7 @@ async def _extract_company(
     vision_llm = _role_client("vision", settings.vision_model, settings, verifier_llm)
     limit = field_limit or asyncio.Semaphore(settings.max_concurrent_llm_calls)
 
-    async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
+    async def _read(field: FieldDefinition, h: str | None, **options) -> tuple[list[ExtractedField], list[LLMUsage]]:
         async with limit:
             extracted, _needs_review, field_usages = await extract_one_field(
                 company.name,
@@ -569,12 +608,14 @@ async def _extract_company(
                 schema_version=f"{schema.schema_id}:v{schema.version}",
                 fiscal_year_end=company.fiscal_year_end,
                 planned_periods=planned_periods,
-                facts=facts,
-                grouped=grouped,
-                trace_sink=None if traces is None else traces.setdefault("fields", {}),
-                grouped_explain=grouped_explain,
+                **options,
             )
-        rows = [f.model_copy(update={"input_hash": h}) for f in extracted]
+        return [f.model_copy(update={"input_hash": h}) for f in extracted], field_usages
+
+    async def _extract(field: FieldDefinition, h: str | None, slot: list[ExtractedField], grouped=None, grouped_explain=None) -> list[LLMUsage]:
+        rows, field_usages = await _read(
+            field, h, facts=facts, grouped=grouped, grouped_explain=grouped_explain,
+            trace_sink=None if traces is None else traces.setdefault("fields", {}))
         slot.extend(rows)
         await run_trace.checkpoint_field(field.field_id, [r.model_dump(mode="json") for r in rows])
         return field_usages
@@ -588,6 +629,7 @@ async def _extract_company(
         run_settings=run_settings,
         history=history,
         reuse=reuse,
+        to_keep=to_keep,
     )
     to_run = await _restore_checkpoints(company.company_id, todo)
     size = settings.extraction_group_size
@@ -623,9 +665,25 @@ async def _extract_company(
         covered = {r.period_end for r in slot}
         slot.extend(_reuse_rows([r for r in rows if _moved_from(r) not in asked and r.get("period_end") not in covered], history, company.company_id))
     fields.extend(f for slot in slots for f in slot)
-    if corrections:  # reused rows already carry theirs; the rules leave a corrected row unchanged
-        fields = apply_corrections(schema, fields, documents_by_id=documents_by_id,
-                                   fiscal_year_end=company.fiscal_year_end, input_hashes=input_hashes)
+
+    def _corrected(rows: list[ExtractedField]) -> list[ExtractedField]:
+        if not corrections:
+            return rows
+        return apply_corrections(schema, rows, documents_by_id=documents_by_id, fiscal_year_end=company.fiscal_year_end, input_hashes=input_hashes)
+
+    read_twice: dict = {}  # the walkthrough entries of the second readings
+
+    async def _second_reading(field: FieldDefinition) -> list[ExtractedField]:
+        rows, field_usages = await _read(field, input_hashes[field.field_id], trace_sink=None if traces is None else read_twice)
+        usages.extend(field_usages)
+        return [r for r in _corrected(rows) if r.field_id == field.field_id]
+
+    fields = _corrected(fields)  # reused rows already carry theirs; the rules leave a corrected row unchanged
+    if to_keep:
+        fields = await read_again(
+            CheckContext(company=company, issuer_key=key, schema=schema, documents_by_id=documents_by_id, record_fields=fields),
+            {f.field_id: f for f, _, _ in todo if route_documents(f, kept)}, _second_reading)
+        _explain_what_stands(traces, read_twice, fields)
 
     # In a thread: a sync Postgres read here would stall every other company's LLM calls.
     published = await asyncio.to_thread(_published_values, settings, key)
@@ -691,11 +749,11 @@ async def _extract_company(
 
 def create_extraction_run(
     schema: DataPointSchema, companies: list[CompanyRef], settings: Settings, run_store: RunStore, *, trial: bool = False,
-    extra_params: dict | None = None, already_registered: bool = False,
+    extra_params: dict | None = None, already_registered: bool = False, run_rules: RunRules | None = None,
 ) -> str:
     """Registers the schema, then refuses to start unless it is released
     (every field `released`) or the run is a `trial`. The registered copy
-    is the run's `schema` input (a snapshot); its `step_settings` input is what it runs with."""
+    is the run's `schema` input (a snapshot, with `run_rules` in place of the fields' own rules); its `step_settings` input is what it runs with."""
     registered = schema if already_registered else SchemaRegistry(settings.postgres_dsn).save(schema)
     if not trial:
         bad = [f.field_id for f in registered.fields if f.status != FieldStatus.RELEASED]
@@ -715,6 +773,7 @@ def create_extraction_run(
             "trial": trial,
             **({"batch": True} if settings.llm_batch else {}),
             **(extra_params or {}),
+            **(run_rules.manifest_params() if run_rules else {}),
         },
         len(companies),
         model=settings.llm_model,
@@ -722,9 +781,15 @@ def create_extraction_run(
         companies=companies,
         models=effective_models(settings),
     )
-    run_store.put_input(manifest.run_id, "schema", registered.model_dump(mode="json"))
+    used = run_rules.apply(registered) if run_rules else registered
+    run_store.put_input(manifest.run_id, "schema", used.model_dump(mode="json"))
     # What the run executes with, whoever created it: a resume keeps these settings (arp.orchestration.resume).
     run_store.put_input(manifest.run_id, "step_settings", StepSettings.effective(settings).model_dump(mode="json"))
+    if already_registered and SchemaRegistry(settings.postgres_dsn).changed_since(registered):
+        # A draft is replaced until a run uses it, and this one was between reading it and the run's row; now it no longer can be.
+        message = f"{registered.name} was changed while the run was starting. Start it again."
+        job_manager.finish_run(manifest.run_id, error=message)
+        raise SchemaVersionConflict(message)
     return manifest.run_id
 
 

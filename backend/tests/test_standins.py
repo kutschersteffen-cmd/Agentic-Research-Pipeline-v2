@@ -68,7 +68,7 @@ async def test_every_factory_client_answers_from_the_fixture(on):  # AC-13
                 out, usage = await client.complete_structured(system="s", prompt="p", output_model=X)
                 assert out == X(answer="42")
                 assert (usage.provider, usage.model, usage.input_tokens, usage.output_tokens) == ("stand-in", "stand-in", 0, 0)
-    assert _calls(on)[0] == {"kind": "model", "name": "X", "system": "s", "prompt": "p"}
+    assert _calls(on)[0] == {"kind": "model", "name": "X", "system": "s", "prompt": "p", "images": 0}
 
 
 @pytest.mark.parametrize(

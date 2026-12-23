@@ -5,19 +5,27 @@ from __future__ import annotations
 import asyncio
 import math
 from contextlib import suppress
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from arp.api.auth import Principal, current_user
 from arp.job_runtime.jobs import RunBusy
 from arp.orchestration import plan_spec
 from arp.orchestration.plan_executor import PlanNotRunnable, cancel_plan, claim_plan
-from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan, unknown_schemas
+from arp.orchestration.plan_planner import PlanRejected, draft_plan, replan_plan, revise_plan, unknown_schemas
 from arp.orchestration.plan_planner import check_sources as _check_sources
 from arp.orchestration.plan_planner import current_planner_context as _context
 from arp.orchestration.plan_spec import RetiredPlanFormat
-from arp.orchestration.plan_store import PlanNotFound, PlanNotReplannable, PlanNotTemplatable, PlanStore, TemplateNotFound
+from arp.orchestration.plan_store import (
+    PlanNotFound,
+    PlanNotReplannable,
+    PlanNotRevisable,
+    PlanNotTemplatable,
+    PlanStore,
+    TemplateNotFound,
+)
 from arp.orchestration.plan_worker import enqueue_plan, plan_store
 
 router = APIRouter(prefix="/api/plans", tags=["plans"])
@@ -32,6 +40,10 @@ class DraftRequest(BaseModel):
 class ScriptRequest(BaseModel):
     script: str | None = None
     budget_usd: float | None = None  # null removes the budget; leaving the key out keeps it
+
+
+class ReviseRequest(BaseModel):
+    instruction: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
 class TemplateRequest(BaseModel):
@@ -131,6 +143,23 @@ async def replan(plan_id: str, store: PlanStore = Depends(plan_store),
         raise HTTPException(409, str(exc)) from exc
     except PlanRejected as exc:
         raise HTTPException(422, str(exc).splitlines()) from exc
+    return _get(store, plan_id)
+
+
+@router.post("/{plan_id}/revise")
+async def revise(plan_id: str, req: ReviseRequest, store: PlanStore = Depends(plan_store),
+                 principal: Principal = Depends(current_user)) -> dict:
+    """The planner changes the steps of a draft as the person says in words; it stays a draft to approve."""
+    from arp.api.deps import get_llm_client
+
+    _current(store, plan_id)
+    try:
+        await revise_plan(plan_id, req.instruction, get_llm_client(), store, await asyncio.to_thread(_context),
+                          principal.user_id, check=_check_planned)
+    except PlanNotRevisable as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except PlanRejected as exc:
+        raise HTTPException(422, str(exc)) from exc
     return _get(store, plan_id)
 
 

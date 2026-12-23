@@ -104,7 +104,7 @@ def test_export_csv_and_xlsx_keep_formulas_as_text(client, loaded):  # AC-19, AC
     res = client.get(f"{BASE}/export", params={"format": "csv", "source": "vds"})
     assert res.status_code == 200 and res.headers["content-type"].startswith("text/csv")
     lines = res.text.splitlines()
-    assert len(lines) == 7 and lines[0].startswith("meeting_id,meeting_date,company") and "'=HYPERLINK(1)" in res.text
+    assert len(lines) == 7 and lines[0].startswith("\ufeffMeeting date,Company,ISIN") and "'=HYPERLINK(1)" in res.text
     res = client.get(f"{BASE}/export", params={"format": "xlsx", "source": "vds"})
     book = load_workbook(io.BytesIO(res.content))
     assert book.sheetnames == ["Votes"]
@@ -139,6 +139,7 @@ def test_item_with_two_decisions_counts_once(client, pg):  # AC-24
     body = client.get(f"{BASE}/stats", params={"group_by": "company", "source": "t"}).json()
     assert body["totals"] == {"meetings": 1, "items": 1, "voted": 1, "against_management": 1, "against_pct": 100.0}
     assert client.get(BASE, params={"source": "t"}).json()["items"][0]["vote"] == "against"
+    assert [client.get(BASE, params={"source": "t", "vote": v}).json()["total"] for v in ("against", "for")] == [1, 0]
 
 
 def test_totals_match_the_ask_summary(client, loaded):  # AC-25

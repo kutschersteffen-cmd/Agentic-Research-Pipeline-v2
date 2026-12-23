@@ -10,17 +10,21 @@ export const REGIONS = ["European Union", "United States", "China"] as const;
 type Region = (typeof REGIONS)[number];
 export const REGION_SHORT: Record<string, string> = { "European Union": "EU", "United States": "US", China: "CN" };
 
-/** The company-page tabs; the key is the `?tab=` value (AC-67). Without one the page opens on `overview`. */
+/** A company's ref on the plan screens: `isin_<ISIN>` when it has one, else its registry UUID (as `argus_values` builds refs). */
+export const issuerRef = (uuid: string, isin?: string | null) => (isin ? `isin_${isin}` : uuid);
+
+/** The five company-page tabs; the key is the `?tab=` value (AC-67). Any other value opens Walk / Talk. */
 export const COMPANY_TABS = [
-  ["overview", "Overview"],
   ["walk-talk", "Walk / Talk"],
   ["capex", "Capex & Pathway"],
   ["redlines", "Redlines, Flags & Barriers"],
-  ["actions", "Actions and barriers"],
+  ["actions", "Actions × Tech Barriers"],
   ["coverage", "Coverage & Extraction"],
 ] as const;
 export type CompanyTab = (typeof COMPANY_TABS)[number][0];
-export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "overview");
+export const companyTab = (v: string | null): CompanyTab => (COMPANY_TABS.some(([k]) => k === v) ? (v as CompanyTab) : "walk-talk");
+export const companyHref = (ref: string, tab?: CompanyTab) =>
+  `#/transition/company/${encodeURIComponent(ref)}${tab ? `?tab=${tab}` : ""}`;
 
 /** D20: the label a person reads for an overlay's status. */
 export function statusLabel(status: OverlayStatus, hasBundled = true): string {
@@ -74,7 +78,7 @@ export interface Pathway {
   proposed: (Proposal & { low_carbon_capex_pct?: number }) | null;
 }
 
-interface CompanyRow {
+export interface CompanyRow {
   issuer_ref: string;
   company: string;
   sector: string | null;
@@ -120,11 +124,11 @@ export interface CompanyDetail extends CompanyRow {
   companies: { issuer_ref: string; company: string }[];
 }
 
-export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
-export type DataType = "boolean" | "percentage" | "number" | "currency_amount" | "enum";
+type IndicatorCategory = "target" | "governance" | "strategy" | "tracking";
+type DataType = "boolean" | "percentage" | "number" | "currency_amount" | "enum";
 /** A rule of `arp/schemas/rules.py`; the editor writes `requires` rules, the others are shown as stored. */
-export type IndicatorRule = { kind: "requires"; field: string; equals: string | number | boolean } | ({ kind: "threshold" | "series" } & Record<string, unknown>);
-export interface IndicatorFields {
+type IndicatorRule = { kind: "requires"; field: string; equals: string | number | boolean } | ({ kind: "threshold" | "series" } & Record<string, unknown>);
+interface IndicatorFields {
   category: IndicatorCategory | null;
   classification: "walk" | "talk" | null;
   data_type: DataType;
@@ -188,22 +192,20 @@ export function factCitation(e: FactEvidence | null): Citation | null {
 }
 
 const pid = { project_id: PROJECT };
-const cellPath = (code: string, region: string, project_id: string) => ({ project_id, code, region });
 
 export const workbench = {
   analysis: () => typedApi.GET("/api/transition-projects/{project_id}/analysis", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Analysis),
   company: (ref: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/detail", { params: { path: { ...pid, ref } } }).then((r) => unwrap(r) as unknown as CompanyDetail),
-  // The cell calls take the project of the framework the cell page was opened for (`?fw=`); Climate transition by default.
   matrix: (project_id = PROJECT) => typedApi.GET("/api/transition-projects/{project_id}/barriers/matrix", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Matrix),
-  proposeCell: (code: string, region: string, body: { rating: Rating; confidence?: string | null; evidence?: string | null; rationale?: string | null }, project_id = PROJECT) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}", { params: { path: cellPath(code, region, project_id) }, body: body as never })
+  proposeCell: (code: string, region: string, body: { rating: Rating; confidence?: string | null; evidence?: string | null; rationale?: string | null }) =>
+    typedApi.PUT("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}", { params: { path: { ...pid, code, region } }, body: body as never })
       .then((r) => unwrap(r) as unknown as MatrixCell),
-  ratifyCell: (code: string, region: string, project_id = PROJECT) =>
-    typedApi.POST("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify", { params: { path: cellPath(code, region, project_id) } })
+  ratifyCell: (code: string, region: string) =>
+    typedApi.POST("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/ratify", { params: { path: { ...pid, code, region } } })
       .then((r) => unwrap(r) as unknown as MatrixCell),
-  cellHistory: (code: string, region: string, project_id = PROJECT) =>
-    typedApi.GET("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history", { params: { path: cellPath(code, region, project_id) } })
+  cellHistory: (code: string, region: string) =>
+    typedApi.GET("/api/transition-projects/{project_id}/barriers/cells/{code}/{region}/history", { params: { path: { ...pid, code, region } } })
       .then((r) => unwrap(r) as unknown as HistoryEntry[]),
   pathways: () => typedApi.GET("/api/transition-projects/{project_id}/pathways", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Pathway[]),
   proposePathway: (sector: string, body: { low_carbon_capex_pct?: number | null }) =>
@@ -212,19 +214,6 @@ export const workbench = {
   ratifyPathway: (sector: string) =>
     typedApi.POST("/api/transition-projects/{project_id}/pathways/{sector}/ratify", { params: { path: { ...pid, sector } } })
       .then((r) => unwrap(r) as unknown as Pathway),
-  indicators: () => typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: pid } }).then((r) => unwrap(r) as unknown as Indicator[]),
-  /** The indicators of any project (a framework reads its own project's). */
-  indicatorsOf: (project_id: string) =>
-    typedApi.GET("/api/transition-projects/{project_id}/indicators", { params: { path: { project_id } } }).then((r) => unwrap(r) as unknown as Indicator[]),
-  addIndicator: (body: Partial<IndicatorFields> & { id: string }) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators", { params: { path: pid }, body: body as never })
-      .then((r) => unwrap(r) as unknown as Indicator),
-  proposeIndicator: (id: string, body: Partial<IndicatorFields>) =>
-    typedApi.PUT("/api/transition-projects/{project_id}/indicators/{indicator_id}", { params: { path: { ...pid, indicator_id: id } }, body: body as never })
-      .then((r) => unwrap(r) as unknown as Indicator),
-  ratifyIndicator: (id: string) =>
-    typedApi.POST("/api/transition-projects/{project_id}/indicators/{indicator_id}/ratify", { params: { path: { ...pid, indicator_id: id } } })
-      .then((r) => unwrap(r) as unknown as Indicator),
   evidenceAudit: (ref: string) =>
     typedApi.GET("/api/transition-projects/{project_id}/companies/{ref}/evidence-audit", { params: { path: { ...pid, ref } } })
       .then((r) => unwrap(r) as unknown as EvidenceAudit),

@@ -17,6 +17,15 @@ const outputLabel = (o: OutputItem): string =>
     .filter(Boolean)
     .join(" · ");
 
+/** One label per output. Two that read the same (same name, day, status, author) get their saved time, so they can be told apart. */
+export function outputLabels(items: OutputItem[]): string[] {
+  const labels = items.map(outputLabel);
+  return items.map((o, i) =>
+    o.as_of && o.as_of.length > 10 && labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) // a date alone has no clock
+      ? `${labels[i]} · ${o.as_of.slice(11, 16)}` // the clock of the date the label already shows
+      : labels[i]);
+}
+
 interface Props {
   kind: OutputKind;
   label: string;
@@ -39,12 +48,7 @@ export function InputPicker({ kind, label, value, onChange, filter, autoSelect =
   }, [kind]);
 
   const shown = (items ?? []).filter((o) => !filter || filter(o));
-  // Two outputs that read the same (same name, day, status, author) get their saved time, so they can be told apart.
-  const labels = shown.map(outputLabel);
-  const labelOf = (o: OutputItem, i: number) =>
-    o.as_of && o.as_of.length > 10 && labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) // a date alone has no clock
-      ? `${labels[i]} · ${o.as_of.slice(11, 16)}` // the clock of the date the label already shows
-      : labels[i];
+  const labels = outputLabels(shown);
   useEffect(() => {
     if (!autoSelect || value || !items) return;
     const first = shown.find((o) => USABLE.has(o.status));
@@ -61,7 +65,7 @@ export function InputPicker({ kind, label, value, onChange, filter, autoSelect =
         <option value="">{!items ? "Loading…" : shown.length === 0 ? "Nothing saved yet" : "Select…"}</option>
         {shown.map((o, i) => (
           <option key={o.id} value={o.id}>
-            {labelOf(o, i)}
+            {labels[i]}
           </option>
         ))}
       </select>

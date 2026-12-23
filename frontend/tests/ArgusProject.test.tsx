@@ -168,6 +168,17 @@ describe("the results", () => {
     expect(within(table).getByText("1,200").closest("td")!.getAttribute("data-needs-review")).toBeNull();
   });
 
+  it("shows a value's own unit where it differs from the column's: 11,115 € million is not 11,115 EUR", async () => {
+    const cell = { status: "approved", needs_review: false, schema_version: 1 };
+    mount(world({ results: { ...results, fields: [{ field_id: "esg__f1", name: "CapEx", unit: "EUR" }], rows: [
+      { company_id: "c1", name: "Acme", values: { esg__f1: { ...cell, value: 11115, unit: "€ million" } } },
+      { company_id: "c2", name: "Beta", values: { esg__f1: { ...cell, value: 7, unit: "EUR" } } },
+    ] } }), "results");
+    const table = await screen.findByRole("region", { name: "Results" });
+    expect(within(table).getByText("11,115").closest("td")!.textContent).toBe("11,115 € million");
+    expect(within(table).getByText("7").closest("td")!.textContent).toBe("7");
+  });
+
   it("AC-51: no stored value shows the empty text", async () => {
     mount(world({ results: { ...results, rows: [{ company_id: "c1", name: "Acme", values: {} }] } }), "results");
     expect(await screen.findByText("No values yet. Start an extraction.")).toBeTruthy();
@@ -191,6 +202,17 @@ describe("the settings", () => {
     expect(within(costRow()).queryByText("Deviates")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(w.current.settings.cost_limit_usd).toBeNull());
+  });
+
+  it("whole pages and the pages per field are chosen, saved and marked as deviating (page-reading-fact-vocabulary)", async () => {
+    const w = world();
+    mount(w, "settings");
+    fireEvent.change(await screen.findByLabelText("What the model reads for this project"), { target: { value: "pages" } });
+    fireEvent.change(screen.getByLabelText("Pages per field for this project"), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(w.current.settings).toMatchObject({ reading: "pages", pages_per_field: 8 }));
+    for (const name of [/What the model reads/, /Pages per field/])
+      expect(within(screen.getByRole("row", { name })).getByText("Deviates")).toBeTruthy();
   });
 
   it("AC-49: companies and a document kind are chosen and saved", async () => {

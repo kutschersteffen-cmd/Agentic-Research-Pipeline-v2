@@ -7,7 +7,7 @@ import { ItemDetail } from "./ItemDetail";
 import { SourceBody } from "./SourceColumn";
 import { datesLine, dateText, directionWord, errorDetail, firedIds, frozenLine, ITEM_TABS, inTab, localInput, needsYou, saveText, splitIds, voteKeys, votesApi, type ItemTab, type MeetingDetail, type MeetingItem, type MeetingRow } from "./votes";
 
-/** `#/proxybeacon`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
+/** `#/proxybeacon/ballots`: meetings, their items with the trace behind each recommendation, and the source of the picked fact. */
 export function Ballots({ meetingParam }: { meetingParam: string | null }) {
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
@@ -186,7 +186,7 @@ function MeetingBar({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: b
 const IN_FLIGHT = ["queued", "running"];
 
 /** "Find missing facts": the search of the meeting's other filings, and what the last one gave. */
-function GapSearch({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: boolean }) {
+export function GapSearch({ meeting, canWrite, label = (key) => key, unread = "Not read" }: { meeting: MeetingDetail; canWrite: boolean; label?: (factKey: string) => string; unread?: string }) {
   const qc = useQueryClient();
   const id = meeting.meeting_id;
   const log = useQuery({
@@ -207,8 +207,8 @@ function GapSearch({ meeting, canWrite }: { meeting: MeetingDetail; canWrite: bo
   const going = status != null && IN_FLIGHT.includes(status);
   if (frozen && status == null) return null;
   const results = log.data?.results ?? [];
-  const keys = (s: string) => results.filter((r) => r.status === s).map((r) => (r.director ? `${r.fact_key} (${r.director})` : r.fact_key));
-  const lines = [["found", "Found"], ["not_found", "Not disclosed"], ["error", "Not read"]] as const;
+  const keys = (s: string) => results.filter((r) => r.status === s).map((r) => (r.director ? `${label(r.fact_key)} (${r.director})` : label(r.fact_key)));
+  const lines = [["found", "Found"], ["not_found", "Not disclosed"], ["error", unread]] as const;
   const counts = lines.flatMap(([s, label]) => (keys(s).length ? [`${keys(s).length} ${label.toLowerCase()}`] : []));
   return (
     <div className="pb-bar2" aria-label="Missing facts">

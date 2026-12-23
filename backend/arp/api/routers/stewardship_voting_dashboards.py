@@ -34,7 +34,13 @@ def list_dashboards(settings: Settings = Depends(settings_dep)) -> list[dict]:
 
 @router.post("/export/{fmt}")
 async def export_dashboard(fmt: Literal["xlsx", "pptx", "docx", "pdf"], request: Request) -> Response:
-    """A dashboard, or one widget (a body of one widget), as a file; 413 above 25 MB, 422 above 30 widgets or 1,000 rows."""
+    """A dashboard, or one widget (a body of one widget), as a file."""
+    return await export_file(fmt, request)
+
+
+async def export_file(fmt: Literal["xlsx", "pptx", "docx", "pdf"], request: Request) -> Response:
+    """The file of a posted `ExportBody`; the portfolio workspace exports through it too. 413 above 25 MB, 422 above
+    30 widgets or the rows and columns the format takes."""
     limit = vote_dashboard_files.MAX_BODY_BYTES
     if int(request.headers.get("content-length") or 0) > limit or len(raw := await request.body()) > limit:
         raise HTTPException(413, "The export is too large; leave out widgets or rows.")
@@ -51,15 +57,14 @@ async def export_dashboard(fmt: Literal["xlsx", "pptx", "docx", "pdf"], request:
 
 @router.get("/{dashboard_id}", response_model=Dashboard)
 def get_dashboard(dashboard_id: str, settings: Settings = Depends(settings_dep)) -> dict:
-    doc = vote_dashboards.repo(require_dsn(settings)).get(_id(dashboard_id))
-    if doc is None:
+    if (found := vote_dashboards.read(require_dsn(settings), _id(dashboard_id))) is None:
         raise HTTPException(404, "No such dashboard")
-    return {"id": dashboard_id, **doc}
+    return found
 
 
 @router.put("/{dashboard_id}", response_model=Dashboard)
 def put_dashboard(dashboard_id: str, body: DashboardIn, settings: Settings = Depends(settings_dep)) -> dict:
-    vote_dashboards.repo(require_dsn(settings)).put(_id(dashboard_id), body.model_dump(mode="json"))
+    vote_dashboards.save(require_dsn(settings), _id(dashboard_id), body)
     return {"id": dashboard_id, **body.model_dump(mode="json")}
 
 

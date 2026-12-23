@@ -5,15 +5,14 @@ import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
 const PROXYBEACON_SUBS = [
-  { href: "#/proxybeacon", label: "Ballots & grounding" },
+  { href: "#/proxybeacon", label: "Verify research" },
+  { href: "#/proxybeacon/corrections", label: "Corrections" },
+  { href: "#/proxybeacon/policy", label: "Policies" },
   { href: "#/proxybeacon/analytics", label: "Voting Analytics" },
-  { href: "#/proxybeacon/lab", label: "SEC lab" },
-  { href: "#/proxybeacon/policy", label: "Policy & backtest" },
-  { href: "#/proxybeacon/shadow", label: "Shadow & audit" },
 ] as const;
 
 /** StewardIQ's left navigation panel (Meridian × Argus Flow):
- * locked 44px head with steel square, workspace screens with live status dots & collapsible ProxyDesk sub-tree,
+ * locked 44px head with steel square, workspace screens with live status dots & collapsible Proxy Desk sub-tree,
  * and pinned Done-when footer. */
 export function StewardIQList({ hash, onPick, statusDots }: { hash: string; search?: string; onPick: () => void; statusDots?: Record<string, ScreenDotState> }) {
   const [pbOpen, setPbOpen] = useState(true);
@@ -56,7 +55,7 @@ export function StewardIQList({ hash, onPick, statusDots }: { hash: string; sear
                         <button
                           type="button"
                           className="wb-tree-toggle"
-                          aria-label={pbOpen ? "Collapse ProxyDesk views" : "Expand ProxyDesk views"}
+                          aria-label={pbOpen ? "Collapse Proxy Desk views" : "Expand Proxy Desk views"}
                           aria-expanded={pbOpen}
                           onClick={() => setPbOpen((v) => !v)}
                         >
@@ -65,7 +64,7 @@ export function StewardIQList({ hash, onPick, statusDots }: { hash: string; sear
                       )}
                     </div>
                     {isPbLink && pbOpen && (
-                      <ol className="wb-step-tree" aria-label="ProxyDesk views">
+                      <ol className="wb-step-tree" aria-label="Proxy Desk views">
                         {PROXYBEACON_SUBS.map((sub) => {
                           const subActive = hash === sub.href || (sub.href === "#/proxybeacon" && isProxyBeacon && hash === "#/proxybeacon/");
                           return (

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from arp.portfolio import aggregation, datapoint_mapping
 from arp.portfolio.climate.schemas import FIELD_CARBON_INTENSITY, FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2
 from arp.schemas.common import CompanyRef
@@ -40,6 +42,23 @@ def compute_waci(
     )
 
 
+class IssuerValues(NamedTuple):
+    """The PCAF inputs per company id, as of one date, and the companies with a simulated one among them."""
+
+    evic: dict[str, float]
+    scope1: dict[str, float]
+    scope2: dict[str, float]
+    simulated: set[str]
+
+
+def load_issuer_values(store: PostgresPortfolioStore, securities: dict[str, SecurityRef], as_of: str) -> IssuerValues:
+    company_ids = _company_ids(securities)
+    histories = [store.load_field_observations(company_ids, field_id) for field_id in (FIELD_EVIC, FIELD_SCOPE1, FIELD_SCOPE2)]
+    resolved = [(cid, datapoint_mapping.resolve_observations(obs, as_of)) for history in histories for cid, obs in history.items()]
+    return IssuerValues(*(datapoint_mapping.numeric_values(history, as_of) for history in histories),
+                        simulated={cid for cid, obs in resolved if obs is not None and obs.source == "simulated"})
+
+
 def compute_financed_emissions(
     store: PostgresPortfolioStore,
     holdings: list[Holding],
@@ -47,19 +66,18 @@ def compute_financed_emissions(
     *,
     as_of: str,
     portfolio_filter: list[str] | None = None,
+    issuers: IssuerValues | None = None,
 ) -> dict[str, float | int | str]:
     """Attributed Scope 1+2 financed emissions per the PCAF standard: for
     each holding, `(market_value_eur / issuer EVIC) x issuer Scope1+2`,
     summed across holdings. Any holding whose issuer lacks EVIC or Scope
     1/2 data is excluded from the number and reported separately in
     `uncovered_market_value_eur`/`uncovered_holding_count` rather than
-    silently treated as zero-emissions.
+    silently treated as zero-emissions. `issuers`: values already loaded for `as_of`, for callers
+    that compute many parts of one portfolio.
     """
     portfolio_set = set(portfolio_filter or [])
-    company_ids = _company_ids(securities)
-    evic = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, FIELD_EVIC, as_of)
-    scope1 = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, FIELD_SCOPE1, as_of)
-    scope2 = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, FIELD_SCOPE2, as_of)
+    evic, scope1, scope2, _simulated = issuers or load_issuer_values(store, securities, as_of)
 
     financed_tco2e = 0.0
     covered_mv = 0.0
@@ -105,10 +123,7 @@ def financed_emissions_by_company(
     """`compute_financed_emissions` split per company (key: the security's `company_id`), unrounded: the same
     formula and the same exclusions over the holdings given (already scoped), so the values sum to its
     `financed_emissions_tco2e`. Returns the per-company tCO2e and the uncovered holding count."""
-    company_ids = _company_ids(securities)
-    evic = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, FIELD_EVIC, as_of)
-    scope1 = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, FIELD_SCOPE1, as_of)
-    scope2 = datapoint_mapping.resolve_field_values_for_universe(store, company_ids, FIELD_SCOPE2, as_of)
+    evic, scope1, scope2, _simulated = load_issuer_values(store, securities, as_of)
 
     per_company: dict[str, float] = {}
     uncovered_count = 0

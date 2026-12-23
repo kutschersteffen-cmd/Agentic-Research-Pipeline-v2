@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { api } from "../../../api/client";
-import { useContextSelection, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
+import { useContextSelection, useShowPanel, useShowSource, type PanelSelection } from "../../../lib/contextPanel";
+import { useMe } from "../../../lib/reviewer";
 import { useReportScreenTitle } from "../../../lib/screenTitle";
+import { countryName } from "../../../lib/country";
 import type { S } from "../../../types";
-import { Dossier } from "../../stewardiq/Issuer360Dossier";
-import { CompanyData } from "./CompanyData";
+import { CompanyLedger } from "./CompanyLedger";
 import { CompanyOverview } from "./CompanyOverview";
+import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
+import { ExportFactSheet } from "./ExportFactSheet";
+import { ExtractMissing, type GapId } from "./ExtractMissing";
+import { StartEngagement } from "./StartEngagement";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
-import { useCompanyRatings, useLedgerTab, useStoredFiles } from "./companyQueries";
-import { filingText, pctText, storedText, valueText, webUrl } from "./ledgerFormat";
+import { useLedgerTab, useStoredFiles } from "./companyQueries";
+import { filingText, webUrl } from "./ledgerFormat";
 
 /** What a page asks the context panel's `Source` tab to show. */
 export type OpenSource = (source: { title: string; detail?: string; node: (close: () => void) => ReactNode }) => void;
-
-const money = (m: S["Money"] | null | undefined) => (m ? valueText(m.value, m.unit) : "");
-const stored = (m: S["Money"] | null | undefined) => (m ? storedText(m.value, m.unit) : undefined);
 
 /** The company's latest filing in the panel: the stored file when there is one, else the link the filing came from. */
 function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () => void }) {
@@ -38,23 +39,43 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
-/** `#/companies/<ref>/<tab>` (spec research-workbench, slice 3): the company's name, its key figures and four tabs, each a route. The name
+type Action = "engage" | "extract" | "export";
+const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["export", "Export fact sheet", "File"]];
+
+/** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
 export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: CompanyTab }) {
   const ledger = useLedgerTab(companyRef, "profile");
   const head = ledger.data?.head;
-  const ratings = useCompanyRatings(head);
   useReportScreenTitle(head?.name ?? null);
 
   const [source, setSource] = useState<Parameters<OpenSource>[0] | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+  const [onlyGap, setOnlyGap] = useState<GapId>(); // the one value a link asked to extract
+  const [started, setStarted] = useState<string>(); // the engagement started here, open on the Stewardship tab
   const showSource = useShowSource();
-  const openSource = useCallback<OpenSource>((s) => { setSource(s); showSource(); }, [showSource]);
+  const showPanel = useShowPanel();
+  const me = useMe();
+  const openSource = useCallback<OpenSource>((s) => { setAction(null); setSource(s); showSource(); }, [showSource]);
+  const openAction = (a: Action, gap?: GapId) => { setSource(null); setAction(a); setOnlyGap(gap); showPanel(); };
+  const [companyId, name] = [head?.id, head?.name];
   const selection = useMemo<PanelSelection | null>(() => {
+    if (action && companyId && name) {
+      const done = () => setAction(null);
+      const onStarted = (id: string) => { setStarted(id); done(); window.location.hash = `#/companies/${encodeURIComponent(companyRef)}/stewardship`; };
+      const [, title, pane] = ACTIONS.find(([id]) => id === action)!;
+      const content = {
+        engage: <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} />,
+        extract: <ExtractMissing key={onlyGap} companyId={companyId} only={onlyGap} onCancel={done} />,
+        export: <ExportFactSheet companyId={companyId} name={name} onCancel={done} />,
+      }[action];
+      return { title, detail: name, clearOnEscape: done, panes: [{ id: action, label: pane, content }], tabs: {} };
+    }
     const close = () => setSource(null);
     return source && { title: source.title, detail: source.detail, clearOnEscape: close, tabs: { source: source.node(close) } };
-  }, [source]);
+  }, [action, companyId, companyRef, name, onlyGap, source]);
   useContextSelection(selection);
-  useEffect(() => setSource(null), [tab]);
+  useEffect(() => { setSource(null); setAction(null); }, [tab]);
 
   if (ledger.isError) {
     const missing = ledger.error.message.startsWith("404");
@@ -67,39 +88,32 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   }
   if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
+  const mayAct = !!me && me.role !== "viewer";
+  const onExtract = mayAct ? (gap: GapId) => openAction("extract", gap) : undefined;
   const filing = head.latest_filing;
-  const onSource = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
-  const top = ratings.data?.[0];
+  const onFiling = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
   return (
     <div className="page wb-page">
       <header className="page-bar">
         <h1>{head.name}</h1>
       </header>
-      <div className="page-sub">
-        <p className="page-what">{[head.ticker, head.sector, head.country].filter(Boolean).join(" · ")}</p>
-        <p className="scr-actions"><a href={`#/reports?report=company&company=${encodeURIComponent(head.id)}`}>Export report</a></p>
+      <div className="page-sub co-sub">
+        <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
+        {mayAct && (
+          <div className="scr-actions">
+            {ACTIONS.map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
+          </div>
+        )}
       </div>
-      <KeyFigures figures={[
-        { label: "Revenue", value: money(head.revenue), title: stored(head.revenue), onSource },
-        { label: "Capex", value: money(head.capex), title: stored(head.capex), onSource },
-        { label: "Capex %", value: head.capex_pct != null ? pctText(head.capex_pct) : "", onSource },
-        { label: "R&D %", value: head.rnd_pct != null ? pctText(head.rnd_pct) : "", onSource },
-        { label: "Rating", value: top ? top.letter : "" },
-      ]} />
       <nav className="co-tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
         ))}
       </nav>
-      {tab === "overview" && <CompanyOverview head={head} />}
-      {tab === "data" && <CompanyData head={head} companyRef={companyRef} />}
+      {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} />}
+      {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
-      {tab === "stewardship" && (
-        <>
-          <p><a href="#/proxybeacon">Open in ProxyBeacon</a></p>
-          <Dossier cuuid={head.id} bare />
-        </>
-      )}
+      {tab === "stewardship" && <CompanyStewardship companyId={head.id} opened={started} />}
     </div>
   );
 }

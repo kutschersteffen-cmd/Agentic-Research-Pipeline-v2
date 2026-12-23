@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import { DataHubHead } from "../components/DataHubHead";
 import { announce } from "../lib/announce";
+import { when } from "../lib/runs";
 import { parseIntakeError, rowErrorText, unmatchedEmptyText } from "../lib/holdings";
 import type { RowError, SecurityMasterStatus, UnmatchedSecurity } from "../types";
 
@@ -75,7 +76,7 @@ export function SecurityMaster() {
         )}
         {status?.last_load && (
           <p className="muted">
-            Last load {new Date(status.last_load.at).toLocaleString()}: {status.last_load.status === "ok" ? "loaded" : "rejected"}, {status.last_load.detail}
+            Last load {when(status.last_load.at)}: {status.last_load.status === "ok" ? "loaded" : "rejected"}, {status.last_load.detail}
           </p>
         )}
       </section>

@@ -19,6 +19,7 @@ from typing import Literal
 
 import arp.compute_client as compute_client
 from arp.config import Settings, get_settings
+from arp.core.pdf_text import PAGE_TEXT_VERSION, page_text, pymupdf_page_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.core.zip_guard import check_zip
 from arp.db.doc_identity import CORRECTION_MARKERS, assign_identity, published_at_for
@@ -79,13 +80,14 @@ def parser_version(settings: Settings | None = None) -> str:
     The text reader (`pdf_parser="text"`) has its own key. `settings`: the run's (None: the app's)."""
     settings = settings if settings is not None else get_settings()
     if settings.pdf_parser == "text":
-        return _remote_parser_version() + ("|pdf=text" if _pymupdf_importable() else "|pdf=text-pypdf")
+        reader = "text" if _pymupdf_importable() else "text-pypdf"
+        return _remote_parser_version() + f"|raised={PAGE_TEXT_VERSION}|pdf={reader}"
     hybrid = ""
     if preset := _hybrid_preset(settings):
         hybrid = f"|hybrid={preset}|tf={_effective_tableformer_mode()}|fast={FAST_READER_VERSION}"
         if _parse_service_reads(settings):  # after a failed call the parse ran here: its key says so
             hybrid += f"|compute={settings.compute_parse_url}"
-    return _docling_parser_version() + hybrid + ("|pdf=pypdf" if _plain_pdf else "")
+    return _docling_parser_version() + hybrid + (f"|raised={PAGE_TEXT_VERSION}|pdf=pypdf" if _plain_pdf else "")
 
 
 def other_reader(settings: Settings | None) -> Settings | None:
@@ -375,7 +377,7 @@ def _extract_pdf_text_plain(path: Path) -> tuple[str, list[int], list[TableSpan]
 def _pypdf_pages(path: Path) -> list[str]:
     from pypdf import PdfReader
 
-    return [page.extract_text() or "" for page in PdfReader(path).pages]
+    return [page_text(page) for page in PdfReader(path).pages]
 
 
 def _join_pages(parts: list[str]) -> tuple[str, list[int], list[TableSpan]]:
@@ -395,7 +397,7 @@ def _extract_pdf_text_pages(path: Path) -> tuple[str, list[int], list[TableSpan]
         with pymupdf.open(str(path)) as doc:
             if doc.needs_pass and not doc.authenticate(""):
                 raise ValueError(f"PDF is encrypted with a user password: {path.name}")
-            parts = [page.get_text("text") for page in doc]
+            parts = [pymupdf_page_text(page) for page in doc]
         _parse_facts.text_reader = "pymupdf-text"
     else:
         parts = _pypdf_pages(path)
@@ -752,6 +754,8 @@ class LocalFileDocumentSource(DocumentSource):
     This is the convention used both by manual user uploads and by the
     discovery crawler's downloader, so anything the crawler finds is
     immediately visible to the extraction pipeline with no extra wiring.
+    Reports stored under another id of the company are read too, and keep the
+    id of the folder they are in.
     """
 
     name = "local_files"
@@ -920,9 +924,15 @@ class LocalFileDocumentSource(DocumentSource):
                 append_intake(self.documents_dir, file_path, key, result)
         return accepted
 
+    def _folders(self, company_id: str) -> list[Path]:
+        """Blocking: the company's own folder and the ones its stored reports are in under another id of it."""
+        ids = [company_id, *(self._content_store.folders_of(company_id) if self._content_store else [])]
+        folders = [self.documents_dir / safe_id(i, label="company_id") for i in dict.fromkeys(ids)]
+        return [folder for folder in folders if folder.exists()]
+
     async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
         try:
-            company_dir = self.documents_dir / safe_id(company.company_id, label="company_id")
+            company_dirs = await asyncio.to_thread(self._folders, company.company_id)
         except UnsafeIdentifierError:
             # A malformed company_id (e.g. containing "..") has no local
             # documents by definition -- fail this one company closed
@@ -930,11 +940,9 @@ class LocalFileDocumentSource(DocumentSource):
             # abort the whole batch over one bad universe row.
             logger.warning("Rejected unsafe company_id in local document fetch: %r", company.company_id)
             return []
-        if not company_dir.exists():
-            return []
         wanted = set(doc_types) if doc_types else None
         file_entries: list[tuple[Path, DocType]] = []
-        for doc_type_dir in sorted(company_dir.iterdir()):
+        for doc_type_dir in sorted(d for company_dir in company_dirs for d in company_dir.iterdir()):
             if not doc_type_dir.is_dir():
                 continue
             try:
@@ -948,10 +956,11 @@ class LocalFileDocumentSource(DocumentSource):
                     file_entries.append((file_path, doc_type))
 
         async def _fetch_one(file_path: Path, doc_type: DocType) -> tuple[Path, DocType, SourceDocument] | None:
+            filed_under = file_path.parent.parent.name
             async with self._parse_sem:
                 try:
                     extra = await asyncio.to_thread(
-                        self._parse_and_identify, file_path, company.company_id, doc_type
+                        self._parse_and_identify, file_path, filed_under, doc_type
                     )
                 except Exception as exc:  # noqa: BLE001 - isolate one bad file from the whole fetch
                     logger.warning("Failed to parse %s: %s", file_path, exc)
@@ -964,7 +973,7 @@ class LocalFileDocumentSource(DocumentSource):
             doc = SourceDocument(
                 language=language,
                 decimal=decimal_for(language),
-                company_id=company.company_id,
+                company_id=filed_under,
                 doc_type=doc_type,
                 title=file_path.name,
                 local_path=str(file_path),

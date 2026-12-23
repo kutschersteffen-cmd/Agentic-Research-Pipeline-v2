@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { OUTPUT_FORMATS, suggestionsFor, turnWorkspaceName, type OutputFormatId } from "../lib/askContext";
-import { sendsComposer } from "../lib/agent";
+import { agentHref, sendsComposer } from "../lib/agent";
 import { dayMonth } from "../lib/runs";
 import { queryKeys } from "../lib/queryClient";
 import type { AskChatState, ThinkingLevel } from "../lib/useAskChat";
@@ -27,7 +27,7 @@ export function AskTab({ chat }: { chat: AskChatState }) {
           <button type="button" aria-pressed={view === "chats"} onClick={() => setView("chats")}>
             Chats{threads.data ? <>{" "}<span>{threads.data.length}</span></> : null}
           </button>
-          <a className="ask-full" href="#/agent" title="Open Agent ARP full screen">Full</a>
+          <a className="ask-full" href={chat.threadId ? agentHref({ kind: "chat", id: chat.threadId }) : "#/agent"} title="Open this chat in Agent ARP">Full</a>
         </div>
       </div>
       {view === "chat" ? <ThisChat chat={chat} /> : <Chats chat={chat} threads={threads.data} failed={threads.isError} />}
@@ -99,11 +99,12 @@ function ThisChat({ chat }: { chat: AskChatState }) {
                 {streamText && <div className="ask-stream-preview">{streamText}</div>}
               </>
             ) : (
-              <p className="error-text" role="alert">{error!.text}</p>
+              <p className={error!.stopped ? "muted" : "error-text"} role={error!.stopped ? "status" : "alert"}>{error!.text}</p>
             )}
           </div>
         )}
       </div>
+      {chat.missed && <p className="error-text" role="alert">{chat.missed}</p>}
       <form
         className="ask-composer"
         onSubmit={(e) => {
@@ -159,7 +160,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
         />
         <div className="ask-composer-foot">
           <span>{canAsk ? "Enter sends, Shift Enter for a new line" : "Your role can read answers but not ask questions."}</span>
-          <button type="submit" disabled={!canAsk || asking !== null || !draft.trim()}>Ask</button>
+          {asking !== null ? <button type="button" onClick={() => void chat.stop()}>Stop</button> : <button type="submit" disabled={!canAsk || !draft.trim()}>Ask</button>}
         </div>
       </form>
     </>

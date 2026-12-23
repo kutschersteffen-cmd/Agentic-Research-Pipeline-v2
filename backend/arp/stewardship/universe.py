@@ -31,7 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.schemas.portfolio import DataPointObservation
+from arp.schemas.portfolio import NOT_A_COMPANY, DataPointObservation
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore, portfolio_directories
 
 SOURCES = ("sample", "portfolio")
@@ -89,11 +89,13 @@ def held_isins(store: PostgresPortfolioStore, holdings=None, securities=None, re
 
 def company_by_security(store: PostgresPortfolioStore, securities=None, resolutions=None) -> dict[str, str]:
     """security_id -> company_id: the security's resolution, else (no resolution at all) the company the security
-    itself names, as the showcase import sets it without writing resolutions. `securities`, `resolutions`: when
-    already read."""
+    itself names, as the showcase import sets it without writing resolutions. Cash, funds and futures are no company to
+    talk to. `securities`, `resolutions`: when already read."""
     out = {}
     resolutions = store.list_resolutions() if resolutions is None else resolutions
     for sec in store.list_securities() if securities is None else securities:
+        if sec.asset_class in NOT_A_COMPANY:
+            continue
         r = resolutions.get(sec.security_id)
         if cid := r.company_id if r is not None else sec.company_id:
             out[sec.security_id] = cid

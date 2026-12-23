@@ -183,6 +183,17 @@ def _candidate(run_store, run_id, name):
     return c.theme_id
 
 
+def test_only_a_theme_of_the_scan_can_be_rejected(env):
+    client, _, run_store, _ = env
+    run_id = create_emerging_themes_run(run_store, [CompanyRef(company_id="acme", name="Acme")], "manual")
+    theme_id = _candidate(run_store, run_id, "One")
+    for action in ("reject", "disconfirm"):
+        for path in (f"{run_id}/candidates/other", f"nope/candidates/{theme_id}"):
+            assert client.post(f"/api/emerging-themes/runs/{path}/{action}", json={"reason": "r"}).status_code == 404
+    assert run_store.read_decisions(run_id) == [] == run_store.read_decisions("nope")
+    assert client.post(f"/api/emerging-themes/runs/{run_id}/candidates/{theme_id}/reject", json={"reason": "r"}).status_code == 200
+
+
 def test_promote_opens_one_dossier_per_taxonomy(env):
     client, _, run_store, taxonomies = env
     draft = _SynthesizedActivityDraftList(

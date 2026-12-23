@@ -377,9 +377,22 @@ def test_typed_ids_resolve_and_unresolved_ones_are_reported(pg, client):
     a = _company(pg, "comp_a", "A", isin="DE000000000A")
     _fact(pg, a, 100, kind="extraction", status="approved")
     body = _post(client, "facts", {"company_ids": ["ISIN:DE000000000A", "ISIN:XX0000000000"],
-                                   "field_ids": ["t_capex"], "include_citations": True}).json()
-    assert [r["company_id"] for r in body["rows"]] == [a]
+                                   "field_ids": ["t_capex"], "include_citations": True, "include_names": True}).json()
+    assert [(r["company_id"], r["company_name"]) for r in body["rows"]] == [(a, "A")]
     assert body["provenance"]["unmapped_keys"] == ["ISIN:XX0000000000"] and body["provenance"]["missing_count"] == 1
+    b = _company(pg, "comp_b", "B")
+    body = _post(client, "facts", {"company_ids": [a, b, "ISIN:XX0000000000"], "field_ids": ["t_capex"], "include_names": True}).json()
+    assert body["companies_without_value"] == ["B", "ISIN:XX0000000000"]
+
+
+def test_a_company_whose_rows_the_limit_cut_is_not_without_a_value(pg, client):
+    _seed_fields(pg)
+    ids = [_company(pg, f"comp_{n.lower()}", n) for n in "ABC"]
+    for company in ids[:2]:
+        _fact(pg, company, 100, kind="extraction", status="approved")
+    _fact(pg, ids[2], 100, kind="extraction", status="pending_review")
+    body = _post(client, "facts", {"company_ids": ids, "field_ids": ["t_capex"], "include_names": True, "limit": 1}).json()
+    assert len(body["rows"]) == 1 and body["companies_without_value"] == ["C"]
 
 
 # --- aggregate_holdings (AC-7 to AC-10, AC-39, AC-56, AC-57, AC-68) -------------------------------------------
@@ -466,6 +479,19 @@ def test_group_by_and_holdings_metrics(pg, client, p1):
     assert count["value"] == 3.0
 
 
+def test_top_n_answers_the_largest_named_groups_first(pg, client, p1):
+    """Agent ARP shows the ten largest holdings: by name, largest first, with their total. The unresolved rest is no holding."""
+    body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                "group_by": "company_id", "top_n": 1, "include_names": True}).json()
+    a, _b = p1
+    assert [(g["key"], g["label"], g["value"]) for g in body["groups"]] == [(a, "Company A", 60.0)]
+    assert (body["group_count"], body["top_value"], body["value"], body["unit"]) == (3, 60.0, 100.0, "%")
+    whole = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "portfolio_weight_pct",
+                                                 "group_by": "company_id", "include_names": True}).json()
+    assert (len(whole["groups"]), whole["top_value"]) == (3, None)
+    assert next(g["label"] for g in whole["groups"] if g["key"] == "(unresolved)") is None
+
+
 def test_simulated_values_stay_out_of_waci_by_default(pg, client, engine):
     _company(pg, "comp_a", "A")
     _company(pg, "comp_b", "B")
@@ -525,6 +551,76 @@ def test_open_engagements_count_over_holdings(pg, client, p1):
     _stw(pg, "comp_a", "eng_a")
     body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "open_engagements"}).json()
     assert body["value"] == 1.0
+
+
+def test_each_group_shows_only_its_own_holdings(pg, client, engine, p1, as_user):
+    """The stored data is read once for all holdings; every figure and note of a group is cut to its company."""
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    a, b = p1
+    _seed_fields(pg)
+    _fact(pg, a, 100, source=_source(pg, "msci"))
+    _fact(pg, b, 7, source=_source(pg, "reported"))
+    _stw(pg, "comp_a", "eng_a")
+    for company, scope1 in (("comp_a", 100.0), ("comp_b", 400.0)):  # MV 60 and 30 EUR over an EVIC of 100 EUR
+        for field, value in (("climate_evic_eur_m", 0.0001), ("climate_scope1_tco2e", scope1), ("climate_scope2_tco2e", 0.0)):
+            _datapoint(engine, company, field, value, "internal_api")
+    with transaction(pg) as s:
+        s.get(m.Company, uuid.UUID(a)).is_restricted = True
+    as_user(Principal(user_id="vb", name="B", role="viewer", roles=["holdings_reader"], entitled_sources=["reported"]))
+
+    def groups(metric: str) -> dict:
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": metric, "group_by": "company_id"}).json()
+        return {g["key"]: (g["value"], g["provenance"]) for g in body["groups"]}
+
+    waci, pcaf, engagements, capex = (groups(x) for x in ("waci", "financed_emissions_pcaf", "open_engagements", "t_capex"))
+    assert (waci[a][0], waci[b][0]) == (100.0, 250.0)
+    assert (pcaf[a][0], pcaf[b][0], pcaf["(unresolved)"][0]) == (60.0, 120.0, None)
+    assert (pcaf[a][1]["missing_count"], pcaf["(unresolved)"][1]["missing_count"]) == (0, 1)
+    assert (engagements[a][0], engagements[b][0]) == (1.0, 0.0)
+    assert (capex[a][0], capex[b][0]) == (None, 7.0)
+    assert [capex[k][1]["filtered_unentitled_sources"] for k in (a, b)] == [["msci"], []]
+    assert [capex[k][1]["coverage_by_tier"] for k in (a, b)] == [{}, {"provider": 1}]
+    assert [waci[k][1]["restricted_issuers"] for k in (a, b)] == [[a], []]
+
+
+def test_sectors_are_named_as_the_portfolio_pages_name_them(pg, client, engine, p1):
+    """The older company list decides, then the registry, which keeps "Tech" for companies of several GICS sectors."""
+    from arp.db import models as m
+    from arp.db.session import transaction
+    from arp.schemas.common import CompanyRef
+
+    a, b = p1
+    engine.save_company(CompanyRef(company_id="comp_a", name="A", sector="Communication Services", country="Germany"))
+    with transaction(pg) as s:
+        s.get(m.Company, uuid.UUID(a)).sector = s.get(m.Company, uuid.UUID(b)).sector = "Tech"
+        s.get(m.Company, uuid.UUID(a)).country = "DE"
+
+    def groups(by: str) -> set[str]:
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "group_by": by}).json()
+        return {g["key"] for g in body["groups"]}
+
+    assert {"Communication Services", "Information Technology"} <= groups("sector") and "Tech" not in groups("sector")
+    assert "Germany" in groups("country") and "DE" not in groups("country")
+    for by, stored, shown in (("country", "DE", "Germany"), ("sector", "Tech", "Information Technology")):  # a filter takes both names
+        values = {_post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "filters": {by: v}}).json()["value"]
+                  for v in (stored, shown)}
+        assert len(values) == 1 and None not in values
+    found = _post(client, "resolve-entities", {"query": "Information Technology", "kind": "sector"}).json()
+    assert "Information Technology" in str(found)
+
+
+def test_cash_has_no_country_even_when_the_company_list_names_one(pg, client, engine, p1):
+    from arp.schemas.common import CompanyRef
+    from arp.schemas.portfolio import SecurityRef
+
+    engine.save_company(CompanyRef(company_id="usd", name="US DOLLAR", sector="Financials", country="United States"))
+    engine.save_security(SecurityRef(security_id="SEC_X", name="US DOLLAR", asset_class="cash", currency="USD", company_id="usd"))
+
+    for by, name in (("country", "United States"), ("sector", "Financials")):
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "group_by": by}).json()
+        assert name not in {g["key"] for g in body["groups"]}
 
 
 def test_describe_ontology_and_search_metrics(pg, client):
@@ -628,6 +724,22 @@ def test_pcaf_resolves_issuer_data_per_snapshot(pg, client, engine):
     # MV 50 EUR over EVIC 100 EUR: factor 0.5 per holding, on 100 tCO2e (2025 snapshot) and 300 (2026)
     assert body["value"] == 200.0
     assert body["provenance"]["missing_count"] == 0
+
+
+def test_pcaf_follows_the_trust_floor_and_says_what_is_simulated(pg, client, engine):
+    _company(pg, "comp_a", "A")
+    _company(pg, "comp_b", "B")
+    _portfolio(engine, "p3", [("SEC_A", "comp_a", 50.0), ("SEC_B", "comp_b", 50.0)])
+    for company, source in (("comp_a", "internal_api"), ("comp_b", "simulated")):
+        for field, value in (("climate_evic_eur_m", 0.0001), ("climate_scope1_tco2e", 100.0), ("climate_scope2_tco2e", 0.0)):
+            _datapoint(engine, company, field, value, source)
+    ask = {"portfolio_ids": ["p3"], "metric_id": "financed_emissions_pcaf", "group_by": "company_id"}
+    default = _post(client, "aggregate-holdings", ask).json()
+    assert default["value"] == 50.0 and default["provenance"]["missing_count"] == 1
+    assert sorted(str(g["value"]) for g in default["groups"]) == ["50.0", "None"]
+    opted = _post(client, "aggregate-holdings", {**ask, "trust_floor": "include_simulated"}).json()
+    assert opted["value"] == 100.0 and opted["provenance"]["simulated_count"] == 1
+    assert opted["provenance"]["simulated_note"].startswith("Simulated: 1 of the 2 values")
 
 
 def test_explicit_empty_portfolio_list_is_not_every_portfolio(pg, client, p1):
@@ -860,6 +972,20 @@ def test_a_filter_takes_a_list_of_values(pg, client, weights):
     assert [(g["key"], g["value"]) for g in body["groups"]] == [(weights, pytest.approx(400 / 11))]
     assert _weight(client, filters={"portfolio_id": ["P", "Q"], "company_id": weights})["value"] == pytest.approx(400 / 11)
     assert _weight(client, filters={"portfolio_id": ["P"], "company_id": weights})["value"] == 30.0
+
+
+def test_two_names_of_one_sector_are_one_group(pg, client, weights):
+    from sqlalchemy import select
+
+    from arp.db import models as m
+    from arp.db.session import transaction
+
+    with transaction(pg) as session:
+        for name, sector in {"A": "Tech", "B": "Information Technology"}.items():
+            session.scalars(select(m.Company).where(m.Company.name == name)).one().sector = sector
+    body = _weight(client, portfolio_ids=["P"], group_by="sector")
+    assert {g["key"]: g["value"] for g in body["groups"]} == {"Information Technology": 100.0}
+    assert _weight(client, portfolio_ids=["P"], filters={"sector": "Tech"})["value"] == 100.0
 
 
 @pytest.mark.parametrize("empty", [[], ""])

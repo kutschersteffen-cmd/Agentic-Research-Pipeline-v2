@@ -540,9 +540,19 @@ def evaluate_item(content: dict, item: Item, facts: list[dict], context: Meeting
     if "rules" not in content:
         kind, director = voting.classify(item.description, list(item.categories), item.proponent)
         return Result(kind, director, voting.evaluate(kind, director, facts, content["positions"], context.escalating))
+    kind, director, values = _values_of(content, item, facts, context)
+    return Result(kind, director, _evaluate(content, kind, values))
+
+
+def _values_of(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> tuple[str, str | None, _Values]:
     kind, director = classify(item.description, list(item.categories), item.proponent)
     limit = tenure_limit({p["issue_id"]: p for p in content["positions"]})
-    return Result(kind, director, _evaluate(content, kind, _Values(kind, director, item, facts, context, limit)))
+    return kind, director, _Values(kind, director, item, facts, context, limit)
+
+
+def fact_value(content: dict, item: Item, facts: list[dict], context: MeetingContext, key: str) -> Any:
+    """The value the rules of this version compare for the item, stored or computed; None when it is missing."""
+    return _values_of(content, item, facts, context)[2].get(key).value
 
 
 def missing_facts(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> list[tuple[str, str | None]]:
@@ -550,14 +560,26 @@ def missing_facts(content: dict, item: Item, facts: list[dict], context: Meeting
     search for missing facts looks for. Empty for a version without rules."""
     if "rules" not in content:
         return []
-    kind, director = classify(item.description, list(item.categories), item.proponent)
-    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}))
+    kind, director, values = _values_of(content, item, facts, context)
     keys = _unique(e.missing for e in _rule_entries(content, kind, values))
     return [
         (k, director if voting.CATALOGUE.get(k, {}).get("level") == "director" else None)
         for k in keys
         if k not in ("market", "sector")
     ]
+
+
+def proposal(content: dict, item: Item, facts: list[dict], context: MeetingContext) -> str | None:
+    """The direction the item would get if the missing entries were left out and no position had to be checked: what an analyst
+    can start from. None for a merger, a contested election, a version without rules and an item with no default rule."""
+    if "rules" not in content:
+        return None
+    kind, director = classify(item.description, list(item.categories), item.proponent)
+    if kind == "merger_acquisition" or (kind == "director_election" and context.contested):
+        return None
+    values = _Values(kind, director, item, facts, context, tenure_limit({p["issue_id"]: p for p in content["positions"]}))
+    entries = [e for e in _rule_entries(content, kind, values) if e.outcome != "missing"]
+    return _direction(entries, [], kind)[0] if any(e.level == "default" for e in entries) else None
 
 
 def starter(positions: list[dict] | None = None) -> dict:

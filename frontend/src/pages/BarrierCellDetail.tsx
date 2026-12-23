@@ -106,18 +106,22 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
     }
   }
 
-  const title = `${code} — ${region}`;
-  const back = <p className="page-what"><a href="#/transitionBarrier">Barriers</a></p>;
-  if (error) return <div className="page scr-page ds-page"><ScreenHead reportTitle title={title} />{back}<p className="error-text" role="alert">{error}</p></div>;
-  if (!cell) return <div className="page scr-page ds-page"><ScreenHead reportTitle title={title} />{back}<p className="muted">Loading the cell…</p></div>;
+  const head = (
+    <>
+      <ScreenHead reportTitle title="Transition Barriers" />
+      <p className="page-what"><a href="#/transitionBarrier">Back to Transition Barriers</a> · {code} — {region}</p>
+    </>
+  );
+  if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;
+  if (!cell) return <div className="page scr-page ds-page">{head}<p className="muted" role="status">Loading the cell…</p></div>;
 
   const labels = Object.fromEntries((criterion?.facts ?? []).map((f) => [f.id, f.label]));
   const result = cell.latest_result;
 
   return (
     <div className="page scr-page ds-page">
-      <ScreenHead reportTitle title={`${cell.code} — ${cell.region}`} id={`${cell.sector} / ${cell.category} · ${cell.criterion}`} />
-      {back}
+      {head}
+      <p className="scr-id">{cell.sector} / {cell.category} · {cell.criterion}</p>
 
       <div className="card">
         <h2>Current rating</h2>

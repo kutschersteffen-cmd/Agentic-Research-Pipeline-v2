@@ -1,0 +1,489 @@
+{
+ "note": "Section numbers as the published reasons cite them, the policy issue they belong to, and what we expect, in our own words. A section that is missing here takes the entry of the longest shorter one (1.2.3 -> 1.2).",
+ "sections": {
+  "1.1.1": {
+   "id": "gov.controversy_accountability",
+   "expects": "The board deals with financial problems, conflicts of interest and abuse of minority shareholders."
+  },
+  "1.1.1.a": {
+   "id": "gov.controversy_accountability",
+   "expects": "The board deals with financial problems, conflicts of interest and abuse of minority shareholders."
+  },
+  "1.1.1.b": {
+   "id": "climate.disclosure",
+   "expects": "Where climate risk is material, the company discloses board oversight, its emissions and medium-term reduction targets."
+  },
+  "1.1.1.c": {
+   "id": "board.responsiveness",
+   "expects": "The board responds when shareholders campaign against the election of its members."
+  },
+  "1.1.1.d": {
+   "id": "gov.controversy_accountability",
+   "expects": "The company respects international norms and deals with severe breaches of them."
+  },
+  "1.1.1.e": {
+   "id": "gov.controversy_accountability",
+   "expects": "The company manages and discloses its material sustainability risks and does not lag far behind its peers."
+  },
+  "1.1.1.f": {
+   "id": "stewardship.engagement_escalation",
+   "expects": "The company answers when we ask for a dialogue."
+  },
+  "1.1.1.g": {
+   "id": "capital.one_share_one_vote",
+   "expects": "One share carries one vote. The board answers for unequal voting rights."
+  },
+  "1.1.2": {
+   "id": "board.election_practices",
+   "expects": "The company discloses the qualification and suitability of every candidate."
+  },
+  "1.1.3": {
+   "id": "board.election_practices",
+   "expects": "Every candidate is qualified for the board."
+  },
+  "1.1.4": {
+   "id": "board.election_practices",
+   "expects": "Directors are elected one by one, not as a block, when one candidate is in doubt."
+  },
+  "1.1.5": {
+   "id": "board.election_practices",
+   "expects": "The candidate gives no reason to doubt the discharge for the past year."
+  },
+  "1.1.6": {
+   "id": "board.election_practices",
+   "expects": "Terms of office are not made longer."
+  },
+  "1.1.7": {
+   "id": "board.chair_ceo_separation",
+   "expects": "One person is chair and CEO only with a lead independent director and an independent board."
+  },
+  "1.1.8": {
+   "id": "board.chair_ceo_separation",
+   "expects": "A former executive moves to the supervisory board only after a cooling-off period."
+  },
+  "1.1.9": {
+   "id": "board.overboarding",
+   "expects": "A non-executive holds at most five seats, an executive at most three with the own board. A seat as CEO, chair or audit committee chair counts twice."
+  },
+  "1.1.10": {
+   "id": "board.committee_independence",
+   "expects": "The board has an audit, a remuneration and a nomination committee where national best practice asks for them."
+  },
+  "1.1.11": {
+   "id": "board.independence",
+   "expects": "More than half of the board is independent; at controlled companies and in emerging markets at least a third."
+  },
+  "1.1.11.a": {
+   "id": "board.independence",
+   "expects": "More than half of the board is independent; at controlled companies and in emerging markets at least a third."
+  },
+  "1.1.11.b": {
+   "id": "board.gender_diversity",
+   "expects": "At least 30% women on boards in developed markets, 33% in the United Kingdom, one woman elsewhere, or the national best practice."
+  },
+  "1.1.12": {
+   "id": "board.committee_independence",
+   "expects": "Independent members make up at least half of the audit, remuneration and nomination committees."
+  },
+  "1.1.13": {
+   "id": "board.committee_independence",
+   "expects": "The chair of the audit committee is a financial expert."
+  },
+  "1.1.14": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "Shareholders vote on transactions that change the company."
+  },
+  "1.1.15": {
+   "id": "board.committee_independence",
+   "expects": "Executives do not sit on the audit, remuneration or nomination committee."
+  },
+  "1.1.16": {
+   "id": "board.attendance",
+   "expects": "Directors attend at least 75% of the meetings, and attendance is disclosed per person."
+  },
+  "1.1.17": {
+   "id": "board.independence",
+   "expects": "The company discloses conflicts of interest of the candidate."
+  },
+  "1.1.18": {
+   "id": "board.independence",
+   "expects": "The chairs of the board, the audit and the remuneration committee are independent."
+  },
+  "1.1.19": {
+   "id": "board.responsiveness",
+   "expects": "The board answers to shareholders when say on pay had less than 80% support."
+  },
+  "1.1.20": {
+   "id": "board.chair_ceo_separation",
+   "expects": "A former executive moves to the supervisory board only after a cooling-off period."
+  },
+  "1.1.21": {
+   "id": "board.independence",
+   "expects": "No more than two former executives sit on the supervisory board."
+  },
+  "1.1.22": {
+   "id": "board.committee_independence",
+   "expects": "The committees decide in line with best practice and in the interest of shareholders."
+  },
+  "1.1.23": {
+   "id": "board.independence",
+   "expects": "Large shareholders, governments and founding families are not over-represented on the board."
+  },
+  "1.1.24": {
+   "id": "board.overboarding",
+   "expects": "A non-executive holds at most five seats, an executive at most three with the own board. A seat as CEO, chair or audit committee chair counts twice."
+  },
+  "1.1.25": {
+   "id": "board.attendance",
+   "expects": "Directors attend at least 75% of the meetings, and attendance is disclosed per person."
+  },
+  "1.1.26": {
+   "id": "board.attendance",
+   "expects": "Directors attend at least 75% of the meetings, and attendance is disclosed per person."
+  },
+  "1.2": {
+   "id": "audit.discharge",
+   "expects": "Discharge is a judgement on the past year of the board."
+  },
+  "1.2.5": {
+   "id": "audit.discharge",
+   "expects": "Minority shareholders are treated fairly."
+  },
+  "1.2.6": {
+   "id": "audit.discharge",
+   "expects": "The company manages and discloses its material sustainability risks."
+  },
+  "1.2.8": {
+   "id": "audit.discharge",
+   "expects": "Discharge is put to the vote person by person when one director is in doubt."
+  },
+  "1.2.9": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "Shareholders vote on transactions that change the company."
+  },
+  "1.2.10": {
+   "id": "audit.discharge",
+   "expects": "The members of the board are qualified and without serious conflicts of interest."
+  },
+  "1.2.14": {
+   "id": "audit.discharge",
+   "expects": "The board acts in the best interest of shareholders."
+  },
+  "1.2.15": {
+   "id": "audit.discharge",
+   "expects": "The board and its committees are independent enough."
+  },
+  "1.2.16": {
+   "id": "audit.discharge",
+   "expects": "Attendance at board meetings is disclosed per person."
+  },
+  "1.2.17": {
+   "id": "audit.discharge",
+   "expects": "The board and its committees are independent enough."
+  },
+  "1.2.18": {
+   "id": "audit.discharge",
+   "expects": "The pay of non-executives is disclosed per person."
+  },
+  "1.2.22": {
+   "id": "board.committee_independence",
+   "expects": "The committees decide in line with best practice and in the interest of shareholders."
+  },
+  "1.2.24": {
+   "id": "board.responsiveness",
+   "expects": "The board answers to shareholders when say on pay had less than 80% support."
+  },
+  "2.1.1": {
+   "id": "pay.performance_alignment",
+   "expects": "The pay system follows recognised best practice, and a non-executive does not earn more than an executive."
+  },
+  "2.1.2": {
+   "id": "pay.performance_alignment",
+   "expects": "Pay that was already paid can be recovered (clawback)."
+  },
+  "2.1.3": {
+   "id": "pay.performance_alignment",
+   "expects": "Variable pay can be withheld or reduced (malus)."
+  },
+  "2.1.4": {
+   "id": "pay.disclosure",
+   "expects": "The company explains how it measures performance and how pay follows from it."
+  },
+  "2.1.5": {
+   "id": "pay.quantum",
+   "expects": "Total pay, the annual bonus and the long-term plan are capped."
+  },
+  "2.1.6": {
+   "id": "pay.disclosure",
+   "expects": "Executive and non-executive pay are voted on separately."
+  },
+  "2.2": {
+   "id": "pay.disclosure",
+   "expects": "Shareholders get enough information to judge the pay system."
+  },
+  "2.2.1": {
+   "id": "pay.disclosure",
+   "expects": "Shareholders get enough information to judge the pay system."
+  },
+  "2.2.2": {
+   "id": "pay.disclosure",
+   "expects": "Pay is disclosed by person with its components, targets and results."
+  },
+  "2.2.3": {
+   "id": "pay.esg_metrics",
+   "expects": "Variable pay includes disclosed financial and non-financial measures that fit the sector."
+  },
+  "2.2.4": {
+   "id": "pay.disclosure",
+   "expects": "The company explains how it measures performance and how pay follows from it."
+  },
+  "2.3.1": {
+   "id": "pay.quantum",
+   "expects": "Pay is in line with performance and with comparable companies."
+  },
+  "2.3.2": {
+   "id": "pay.performance_alignment",
+   "expects": "Fixed pay does not outweigh variable pay."
+  },
+  "2.3.3": {
+   "id": "pay.performance_alignment",
+   "expects": "Long-term awards are measured over at least three years and outweigh the annual bonus."
+  },
+  "2.3.3.a": {
+   "id": "pay.performance_alignment",
+   "expects": "Long-term awards are measured over at least three years and outweigh the annual bonus."
+  },
+  "2.3.3.b": {
+   "id": "pay.performance_alignment",
+   "expects": "Long-term awards are measured over at least three years and outweigh the annual bonus."
+  },
+  "2.3.4": {
+   "id": "pay.performance_alignment",
+   "expects": "Share-based pay depends on more than the share price."
+  },
+  "2.3.5": {
+   "id": "pay.equity_plans",
+   "expects": "Share plans dilute shareholders by at most 10%."
+  },
+  "2.3.6": {
+   "id": "pay.performance_alignment",
+   "expects": "Executives hold a meaningful number of the company's shares."
+  },
+  "2.4.1": {
+   "id": "pay.performance_alignment",
+   "expects": "A new pay system ties pay more closely to success."
+  },
+  "2.4.2": {
+   "id": "pay.disclosure",
+   "expects": "Targets are not changed afterwards without an explanation."
+  },
+  "2.4.3": {
+   "id": "pay.severance",
+   "expects": "No excessive special payments such as golden parachutes or sign-on bonuses."
+  },
+  "2.4.4": {
+   "id": "pay.disclosure",
+   "expects": "The remuneration committee does not change pay plans without the shareholders, and it explains its discretion."
+  },
+  "2.4.5": {
+   "id": "pay.quantum",
+   "expects": "Pay is in line with performance and with comparable companies."
+  },
+  "2.4.6": {
+   "id": "pay.non_executive_fees",
+   "expects": "Fees of non-executives are in line with comparable companies."
+  },
+  "2.4.7": {
+   "id": "pay.non_executive_fees",
+   "expects": "Fees of non-executives are disclosed with all components."
+  },
+  "2.4.8": {
+   "id": "pay.non_executive_fees",
+   "expects": "Non-executives receive no variable or additional pay."
+  },
+  "2.4.9": {
+   "id": "pay.non_executive_fees",
+   "expects": "Non-executives receive no variable or additional pay."
+  },
+  "3.1": {
+   "id": "audit.financial_statements",
+   "expects": "The accounts are complete, reliable and published on time."
+  },
+  "3.2.1": {
+   "id": "audit.financial_statements",
+   "expects": "There are no serious doubts about the audit report."
+  },
+  "3.2.2": {
+   "id": "audit.auditor_tenure",
+   "expects": "The audit firm and the lead audit partner are named."
+  },
+  "3.2.3": {
+   "id": "audit.non_audit_fees",
+   "expects": "Advisory services of the auditor are disclosed."
+  },
+  "3.2.4": {
+   "id": "audit.auditor_tenure",
+   "expects": "The auditor is independent of the company."
+  },
+  "3.2.5": {
+   "id": "audit.non_audit_fees",
+   "expects": "Audit and non-audit fees are published separately."
+  },
+  "3.2.6": {
+   "id": "audit.non_audit_fees",
+   "expects": "Non-audit fees stay within reason."
+  },
+  "3.2.7": {
+   "id": "audit.auditor_tenure",
+   "expects": "The lead audit partner changes after five years."
+  },
+  "3.2.8": {
+   "id": "audit.auditor_tenure",
+   "expects": "After ten years the reappointment of the audit firm needs an explanation."
+  },
+  "3.2.9": {
+   "id": "audit.auditor_tenure",
+   "expects": "The audit firm and the lead audit partner are named."
+  },
+  "3.2.10": {
+   "id": "audit.auditor_tenure",
+   "expects": "A change of the auditor is explained."
+  },
+  "4.1": {
+   "id": "audit.financial_statements",
+   "expects": "The accounts are complete, reliable and published on time."
+  },
+  "4.2": {
+   "id": "capital.share_issuance",
+   "expects": "New shares serve the interest of the shareholders."
+  },
+  "4.2.1": {
+   "id": "capital.one_share_one_vote",
+   "expects": "No shares with multiple voting rights."
+  },
+  "4.2.5": {
+   "id": "capital.takeover_defences",
+   "expects": "New shares are not issued to fend off a takeover."
+  },
+  "4.2.7": {
+   "id": "capital.share_issuance",
+   "expects": "Issues without subscription rights stay within 10% of the share capital."
+  },
+  "4.2.8": {
+   "id": "capital.share_issuance",
+   "expects": "Issues with subscription rights stay within 40% of the share capital and three years."
+  },
+  "4.3": {
+   "id": "capital.share_buybacks",
+   "expects": "Buybacks treat all shareholders equally and do not weaken the company."
+  },
+  "4.3.1": {
+   "id": "capital.one_share_one_vote",
+   "expects": "No shares with multiple voting rights."
+  },
+  "4.3.3": {
+   "id": "capital.takeover_defences",
+   "expects": "Buybacks are not used to fend off a takeover."
+  },
+  "4.3.4": {
+   "id": "capital.share_buybacks",
+   "expects": "Buybacks pay a premium of at most 10%."
+  },
+  "4.3.5": {
+   "id": "capital.share_buybacks",
+   "expects": "Buybacks stay within 10% of the share capital."
+  },
+  "4.4": {
+   "id": "capital.share_buybacks",
+   "expects": "Buybacks treat all shareholders equally and do not weaken the company."
+  },
+  "4.4.3": {
+   "id": "capital.takeover_defences",
+   "expects": "Buybacks are not used to fend off a takeover."
+  },
+  "4.4.4": {
+   "id": "capital.share_buybacks",
+   "expects": "Buybacks pay a premium of at most 10%."
+  },
+  "4.4.5": {
+   "id": "capital.share_buybacks",
+   "expects": "Buybacks stay within 10% of the share capital."
+  },
+  "5": {
+   "id": "climate.say_on_climate",
+   "expects": "Climate plans are judged case by case."
+  },
+  "6": {
+   "id": "rights.shareholder_rights",
+   "expects": "Changes to the articles do not weaken shareholder rights and support the long-term value of the company."
+  },
+  "6.1.1": {
+   "id": "rights.shareholder_rights",
+   "expects": "Changes to the articles do not weaken shareholder rights and support the long-term value of the company."
+  },
+  "6.1.2": {
+   "id": "rights.shareholder_rights",
+   "expects": "The company explains what a change of the articles means for shareholders."
+  },
+  "6.1.3": {
+   "id": "rights.shareholder_rights",
+   "expects": "The company explains what a change of the articles means for shareholders."
+  },
+  "6.1.5": {
+   "id": "capital.one_share_one_vote",
+   "expects": "No shares with multiple voting rights."
+  },
+  "6.1.7": {
+   "id": "rights.shareholder_rights",
+   "expects": "Non-executives are elected for at most three years, or as national best practice says."
+  },
+  "6.1.8": {
+   "id": "rights.shareholder_rights",
+   "expects": "Shareholders with 10% can call a special meeting."
+  },
+  "7": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "A transaction makes sense for shareholders in strategy, price and governance."
+  },
+  "7.1": {
+   "id": "capital.takeover_defences",
+   "expects": "Takeover defences are not strengthened."
+  },
+  "7.2": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "A transaction makes sense for shareholders in strategy, price and governance."
+  },
+  "7.2.2": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "Shareholders get enough information about a transaction."
+  },
+  "7.2.4": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "A transaction makes sense for shareholders in strategy, price and governance."
+  },
+  "7.2.6": {
+   "id": "capital.mergers_acquisitions",
+   "expects": "A merger does not reduce the rights of shareholders."
+  },
+  "8": {
+   "id": "capital.related_party_transactions",
+   "expects": "Transactions with related parties are fully disclosed, fair and checked independently."
+  },
+  "9": {
+   "id": "gov.shareholder_proposals",
+   "expects": "Shareholder proposals on governance are judged case by case."
+  },
+  "9.1": {
+   "id": "gov.shareholder_proposals",
+   "expects": "Shareholder proposals on governance are judged case by case."
+  },
+  "9.2": {
+   "id": "social.shareholder_proposals",
+   "expects": "Social and environmental shareholder proposals are judged case by case."
+  },
+  "9.3": {
+   "id": "climate.shareholder_proposals",
+   "expects": "Climate proposals are judged case by case."
+  }
+ }
+}

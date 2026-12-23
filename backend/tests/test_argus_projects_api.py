@@ -221,12 +221,20 @@ def test_runs_and_review_items_filter_by_project(client, run_store):  # AC-20, A
 
 def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: str | None = None, review: dict | None = None):
     """A flow with one kept file started through `POST /flows/{id}/start`; returns the params the run is created with."""
+    response, seen = start_flow(client, settings, tmp_path, monkeypatch, project=project, addon=addon, review=review)
+    assert response.status_code == 200
+    return seen[0]
+
+
+def start_flow(client, settings, tmp_path, monkeypatch, *, project: bool = False, addon: str | None = None,
+               review: dict | None = None, profile: str = "Standard", overrides: dict | None = None):
+    """The answer of `POST /flows/{id}/start` for a flow with one kept file, and the params of each run created."""
     from arp.api.routers import extraction
     from tests.pdf_fixtures import FILLER, make_pdf
 
     seen: list = []
 
-    def create(schema, companies, settings, run_store, *, trial=False, extra_params=None, already_registered=False):
+    def create(schema, companies, settings, run_store, *, trial=False, extra_params=None, already_registered=False, run_rules=None):
         seen.append(extra_params)  # what `_create_run` writes into the manifest params
         run_store.save_manifest(RunManifest(run_id="extraction_one", run_type="extraction", company_count=1, status="running"))
         return "extraction_one"
@@ -247,14 +255,15 @@ def _started(client, settings, tmp_path, monkeypatch, *, project: bool, addon: s
     store = FlowStore(settings.postgres_dsn, settings.runs_dir / "argus_flows")
 
     def mark(f) -> None:
-        f.settings.profile, f.settings.overrides.cost_limit_usd = "Standard", 10
+        f.settings.profile, f.settings.overrides.cost_limit_usd = profile, 10
+        for key, value in (overrides or {}).items():
+            setattr(f.settings.overrides, key, value)
         if project:
             f.project_id, f.project_rev, f.project_review = "esg", 4, review or {"sample_pct": 5, "always_review_fields": []}
             f.project_addon = addon
 
     store.update(fid, mark)
-    assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200
-    return seen[0]
+    return client.post(f"/api/argus/flows/{fid}/start"), seen
 
 
 def test_start_records_the_project_in_the_run_params(client, settings, tmp_path, monkeypatch):  # AC-18

@@ -72,9 +72,8 @@ def test_transition_plan_opens_a_new_flow_with_the_template_preselected(page):  
     choice = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["schema_choice"]
     assert (choice["kind"], choice["schema_id"]) == ("schema", "transition_plan_indicators")
     page.goto(f"{URL}/#/argus/{fid}/3")
-    heading = page.get_by_role("heading", name=re.compile("Transition plan", re.I)).first
-    heading.wait_for()
-    assert "transition plan" in heading.inner_text().lower()
+    # the Schema part names the chosen schema in its line
+    page.locator('details[aria-label="Schema"] > summary').get_by_text(re.compile("Transition plan", re.I)).wait_for()
 
 
 def test_back_after_a_redirect_does_not_create_another_flow(page):
@@ -127,12 +126,17 @@ def test_thematic_universe_hands_over_to_step_1(page):  # AC-65
     _shows_handed_over(page, ["Handover Alpha", "Handover Beta"])
 
 
-@pytest.mark.parametrize("sub", ["holdings", "monitoring"])  # Data Hub's holdings screen, and a Risk Monitoring tab
-def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
-    page.goto(f"{URL}/#/portfolio-monitoring/{sub}")
-    send = page.get_by_role("button", name=re.compile(r"^Extract data\s*→$"))  # ui-trim-workspaces C2
-    send.wait_for()
-    send.click()
+def _send_portfolio(page, target):
+    page.goto(f"{URL}/#/portfolios/all/holdings")
+    page.get_by_role("button", name=re.compile(r"^Send \d+ companies to …$")).click()
+    panel = page.locator("aside.ctx-panel")
+    panel.get_by_role("combobox", name="To", exact=True).select_option(label=target)
+    panel.get_by_role("button", name="Send", exact=True).click()
+    return panel
+
+
+def test_portfolio_companies_hand_over_to_step_1(page):  # AC-65
+    _send_portfolio(page, "Argus extraction")
     page.wait_for_url(STEP_1)
     fid = STEP_1.search(page.url).group(1)
     rows = _ok(page.request.get(f"{API}/api/argus/flows/{fid}"))["companies"]
@@ -143,10 +147,7 @@ def test_portfolio_selection_hands_over_to_step_1(page, sub):  # AC-65
 
 
 def test_transition_plan_hand_over_preselects_the_template(page):
-    page.goto(f"{URL}/#/portfolio-monitoring/holdings")
-    send = page.get_by_role("button", name=re.compile(r"Assess transition plans"))  # ui-trim-workspaces C3
-    send.wait_for()
-    send.click()
+    _send_portfolio(page, "Transition plan assessment")
     page.wait_for_url(STEP_1)
     flow = _ok(page.request.get(f"{API}/api/argus/flows/{STEP_1.search(page.url).group(1)}"))
     assert flow["schema_choice"]["schema_id"] == "transition_plan_indicators" and flow["companies"]
@@ -155,15 +156,12 @@ def test_transition_plan_hand_over_preselects_the_template(page):
 def test_a_failed_hand_over_shows_the_error_and_stays(page):
     page.route(re.compile(r".*/api/argus/flows$"), lambda r: r.fulfill(status=503, body='{"detail": "store down"}')
                if r.request.method == "POST" else r.continue_())
-    page.goto(f"{URL}/#/portfolio-monitoring/holdings")
-    send = page.get_by_role("button", name=re.compile(r"^Extract data\s*→$"))  # ui-trim-workspaces C2
-    send.wait_for()
-    send.click()
+    panel = _send_portfolio(page, "Argus extraction")
     alert = page.get_by_role("alert").filter(has_text="store down")
     alert.wait_for()
     assert alert.count() == 1
-    assert page.evaluate("location.hash") == "#/portfolio-monitoring/holdings"
-    assert send.is_enabled()  # the selection stays and can be sent again
+    assert page.evaluate("location.hash") == "#/portfolios/all/holdings"
+    assert panel.get_by_role("button", name="Send", exact=True).is_enabled()  # the companies stay and can be sent again
 
 
 # AC-69: stored runs of every Argus run type open from Run History with the same counts once the old screens are gone.
@@ -218,7 +216,7 @@ def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):
 ALL_SCREENS = [  # the sidebar and the All screens list (App.tsx TABS), minus the company page that needs a ref
     "home", "stewardiq", "argus", "argus/inspector", "transitionIntel", "rdLab", "dataHub", "search", "securityMaster", "feeds",
     "issues", "smartSearch", "outputs", "theme", "taxonomy", "emergingThemes", "themes", "backgroundAgents", "transitionBarrier",
-    "portfolio-monitoring", "review", "history", "plans", "stewardship", "engagement", "reporting",
+    "portfolios", "review", "history", "plans", "stewardship", "engagement", "reporting",
     "valueChain", "rfp", "library",
 ]
 

@@ -121,6 +121,8 @@ class JobManager:
 
     def finish_run(self, run_id: str, error: str | None = None) -> RunManifest:
         def fn(manifest: RunManifest) -> None:
+            if manifest.status == JobStatus.CANCELLED:  # `mark_cancelled` ended it while this call was in flight
+                return
             manifest.batch_wait = None  # nothing is waited on any more, even after a hard kill
             if error:
                 manifest.status = JobStatus.FAILED
@@ -204,6 +206,15 @@ class JobManager:
         def fn(manifest: RunManifest) -> None:
             manifest.cancel_requested = True
             manifest.params["stop_reason"] = "Cost limit reached"
+
+        return self._update(run_id, fn)
+
+    def mark_cancelled(self, run_id: str) -> RunManifest:
+        """Someone stopped a run whose result is dropped: it ends now, without waiting for the call in flight."""
+
+        def fn(manifest: RunManifest) -> None:
+            manifest.cancel_requested = True
+            manifest.status = JobStatus.CANCELLED
 
         return self._update(run_id, fn)
 

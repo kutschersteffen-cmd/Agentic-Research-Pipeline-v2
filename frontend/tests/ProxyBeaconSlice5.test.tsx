@@ -54,7 +54,7 @@ function mount(sub: string | undefined, as: { user_id: string; name: string; rol
   vi.spyOn(votesApi, "policy").mockResolvedValue({ active_version: 0, active: GUIDELINES, versions: [{ version: 0, note: "", created_by: "system", created_at: null }], activations: [] } as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: ["climate", "social"], issues: [
     { issue_id: "climate.shareholder_proposals", category: "climate", title: "Climate shareholder proposals" }, { issue_id: "social.shareholder_proposals", category: "social", title: "Social shareholder proposals" }] });
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub={sub} search="?meeting=M1" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub={sub} search="?meeting=M1&view=guidelines" /></WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();
@@ -125,7 +125,7 @@ describe("Policy and backtest: client mandates and split voting", () => {
 
 describe("Ballots and grounding: Split", () => {
   it("counts the split items in the key figures and the Split tab, and filters by them", async () => {
-    mount(undefined);
+    mount("ballots");
     const kpis = await screen.findByLabelText("Key figures");
     await waitFor(() => expect(within(kpis).getByText("split across mandates").previousSibling?.textContent).toBe("1"));
     const tab = await screen.findByRole("button", { name: /^Split \d/ });
@@ -139,7 +139,7 @@ describe("Ballots and grounding: Split", () => {
   it("downloads the split CSV of the selected meeting", async () => {
     const exportText = vi.spyOn(votesApi, "exportText").mockResolvedValue("company\r\n");
     URL.createObjectURL = vi.fn(() => "blob:x");
-    mount(undefined);
+    mount("ballots");
     fireEvent.click(await screen.findByText("Test Corp", { selector: ".pb-name" }));
     const button = screen.getByRole("button", { name: "Split decisions (CSV)" }) as HTMLButtonElement;
     await waitFor(() => expect(button.disabled).toBe(false));

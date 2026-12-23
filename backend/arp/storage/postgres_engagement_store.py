@@ -9,6 +9,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy import DateTime, func, inspect, select, text, true
@@ -227,13 +228,14 @@ class PostgresEngagementStore:
         with self._session() as session:
             return self._read(session, company_id)
 
-    def get_or_create(self, company_id: str, name: str, sector: str | None = None) -> EngagementRecord:
+    def get_or_create(self, company_id: str, name: str, sector: str | None = None, *, company_uuid: UUID | None = None) -> EngagementRecord:
+        """`company_uuid`: the registry company this record stands for; it is stored with a new record."""
         with self.lock(company_id):
             existing = self.get(company_id)
             if existing is not None:
                 return existing
             record = EngagementRecord(company_id=company_id, name=name, sector=sector)
-            self._add(_row(StwCompanyModel, record))
+            self._add(_row(StwCompanyModel, record, company_uuid=company_uuid))
             self._log_event(company_id, "record_created", {})
             return self.get(company_id)
 
@@ -301,9 +303,10 @@ class PostgresEngagementStore:
         source: TriggerSource = TriggerSource.MANUAL,
         source_detail: str = "",
         sector: str | None = None,
+        company_uuid: UUID | None = None,
     ) -> tuple[EngagementRecord, EngagementIssue]:
         with self.lock(company_id):
-            self.get_or_create(company_id, name, sector)
+            self.get_or_create(company_id, name, sector, company_uuid=company_uuid)
             issue = EngagementIssue(theme=theme, severity=severity, source=source, source_detail=source_detail, tags=[theme])
             self._add(
                 _row(
@@ -314,6 +317,7 @@ class PostgresEngagementStore:
                     started_at=issue.opened_at,
                     trigger_source=source.value,
                     source=issue.data_source,
+                    company_uuid=company_uuid,
                 )
             )
             record = self._write(company_id, "issue_opened", {"issue_id": issue.issue_id, "theme": theme, "source": source.value})

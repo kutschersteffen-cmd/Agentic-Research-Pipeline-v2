@@ -1,105 +1,8 @@
-/* Definitions page and Schema Workbench (spec schema-workbench, slice 3). Colours come from the --arp-* palette only. */
-.defs-split { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.defs-list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.defs-list h2 { margin: 12px 0 4px; font-size: 13px; font-weight: 400; color: var(--arp-ink3); }
-.defs-list ul { margin: 0; padding: 0; list-style: none; }
-.defs-list a { display: block; padding: 8px 10px; border-radius: 6px; color: var(--arp-ink); text-decoration: none; overflow-wrap: anywhere; }
-.defs-list a:hover { background: var(--arp-hover); }
-.defs-list a[aria-current="page"] { background: var(--arp-sel); }
-.defs-list a small { display: block; }
-.defs-pane { min-width: 0; min-height: 320px; padding: 16px 20px; }
-.defs-bench-head p { margin: 2px 0 0; }
-.defs-bench .step-tabs { margin: 16px 0 12px; }
-.defs-routes { display: flex; flex-wrap: wrap; gap: 8px; }
-.defs-fields { margin: 12px 0; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
-.defs-page .defs-fields button.defs-field { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 12px; width: 100%; height: auto; min-height: 44px; padding: 8px 10px; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: transparent; color: var(--arp-ink); text-align: left; font-weight: 400; }
-.defs-page .defs-fields button.defs-field:hover { background: var(--arp-hover); }
-.defs-page .defs-fields button.defs-field[aria-current="true"] { background: var(--arp-sel); }
-.defs-field code { font-size: 12px; color: var(--arp-ink3); overflow-wrap: anywhere; }
-.defs-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--arp-ink2); }
-.defs-tag-new { color: var(--arp-run); border-color: var(--arp-run); }
-.defs-tag-changed { color: var(--arp-navy); border-color: var(--arp-navy); }
-.defs-changes h3 { margin: 16px 0 4px; font-size: 14px; }
-.defs-changes ul { margin: 0; padding-left: 18px; }
-.defs-field-body { margin-top: 16px; }
-.defs-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.defs-page button.defs-term, .defs-terms span.defs-term { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; height: auto; padding: 2px 10px; border: 1px solid var(--arp-run); border-radius: 999px; background: transparent; color: var(--arp-ink); font-size: 13px; }
-.defs-term small { color: var(--arp-ink3); }
-.defs-page button.defs-term[aria-pressed="false"] { text-decoration: line-through; opacity: 0.6; }
+/* The Benchmarks page (spec provider-benchmark, slice 2: the list, and one benchmark's four steps) and the dialogs that draft a schema from a document. */
 .defs-new { display: grid; gap: 12px; }
-@media (max-width: 900px) {
-  .defs-split { grid-template-columns: minmax(0, 1fr); }
-  .defs-split-open .defs-list { display: none; } /* a chosen schema takes the whole width; `All schemas` goes back */
-}
-.defs-back { display: none; margin-bottom: 8px; min-height: 44px; align-items: center; }
-@media (max-width: 900px) { .defs-back { display: inline-flex; } }
-.defs-page .defs-list .sub-nav { gap: 2px; flex-wrap: wrap; }
-.defs-page .defs-list .sub-nav button { padding-inline: 8px; margin: 0; }
-@media (max-width: 600px) {
-  .defs-page .defs-fields button.defs-field { grid-template-columns: minmax(0, 1fr) auto; }
-  .defs-page .defs-fields button.defs-field > span:first-child { grid-column: 1 / -1; }
-  .defs-pane { padding: 12px; }
-}
-.defs-page .defs-fields button.defs-field[aria-current="true"] code, .defs-page .defs-fields button.defs-field[aria-current="true"] .muted { color: var(--arp-ink); }
-.defs-field-body { max-width: 60ch; }
-.defs-list a[aria-current="page"] small { color: var(--arp-ink); }
+.defs-bench .step-tabs { margin: 16px 0 12px; }
 .defs-bench dd, .defs-bench p { max-width: 60ch; }
-/* Verify: trial companies and the check report (slice 4). */
-.defs-verify { display: grid; gap: 20px; }
-.defs-verify h3 { margin: 0 0 8px; font-size: 14px; }
-.defs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
-.defs-chips .chip { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; }
-.defs-chips small { color: var(--arp-ink3); }
-.defs-page .defs-chips button.defs-chip-x { min-width: 32px; min-height: 32px; height: 32px; padding: 0 6px 6px; border: 0; background: transparent; color: var(--arp-ink2); font-size: 16px; line-height: 1; }
-.defs-page .defs-chips button.defs-chip-x:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-.defs-search { display: grid; gap: 4px; max-width: 320px; margin: 12px 0 4px; font-size: 13px; color: var(--arp-ink3); }
-.defs-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
-.defs-totals div { padding: 8px 10px; border: 1px solid var(--arp-line); border-radius: 6px; }
-.defs-totals dt { font-size: 12px; color: var(--arp-ink3); }
-.defs-totals dd { margin: 0; font-size: 20px; font-variant-numeric: tabular-nums; }
-.defs-report { margin: 0 0 12px; padding: 0; list-style: none; border-top: 1px solid var(--arp-line); }
-.defs-report li { display: grid; gap: 2px 12px; padding: 8px 4px; border-bottom: 1px solid var(--arp-line); }
-.defs-report code { font-size: 12px; color: var(--arp-ink3); overflow-wrap: anywhere; }
-.defs-found { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
-.defs-bar { display: inline-flex; gap: 2px; }
-.defs-bar i { width: 8px; height: 10px; border-radius: 1px; background: var(--arp-line); }
-.defs-bar i[data-on="true"] { background: var(--arp-run); }
-.defs-warn { color: var(--arp-amber); font-size: 13px; }
-.defs-warnings, .defs-differences, .defs-runs { margin: 0 0 12px; padding: 0; list-style: none; }
-.defs-differences li { font-size: 13px; overflow-wrap: anywhere; }
-.defs-runs li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 4px; border-bottom: 1px solid var(--arp-line); }
-@media (max-width: 600px) { .defs-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.defs-field-body h3 { margin: 0 0 4px; font-size: 15px; }
-.defs-field-body h3 code { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--arp-ink3); }
-.defs-field-body .activity-editor { margin: 12px 0 0; padding: 0; border: 0; background: transparent; }
-.defs-field-body .activity-editor::before { content: "Name"; display: block; margin-bottom: 4px; font-size: 12px; color: var(--arp-ink3); }
-.defs-field-body .field-label { font-size: 12px; color: var(--arp-ink3); }
-.defs-field-body dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 12px 0 0; }
-.defs-field-body dt { font-size: 12px; color: var(--arp-ink3); }
-.defs-field-body dd { margin: 0; }
-.defs-preview { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--arp-line); }
-.defs-preview h4 { margin: 0; font-size: 13px; }
-.defs-samples { margin: 0; padding-left: 18px; font-size: 13px; color: var(--arp-ink2); }
-.defs-samples li { overflow-wrap: anywhere; }
-/* Lines variant: hairlines and underlined inputs instead of boxes. */
-.defs-page .defs-fields button.defs-field[aria-current="true"] { background: var(--arp-sel); font-weight: 500; }
-.defs-page .defs-field-body :is(input:not([type=checkbox]), textarea, select) { border: 0; border-bottom: 1px solid var(--arp-ink3); border-radius: 0; background: transparent; padding-inline: 0; box-shadow: none; }
-.defs-page .defs-field-body :is(input, textarea, select):focus-visible { border-bottom-color: var(--arp-ink); outline: none; }
-.defs-field-body textarea { resize: vertical; }
-.defs-field-body .activity-editor > * { margin-top: 0; }
-.defs-field-body .field-label, .defs-field-body .activity-editor::before { margin-top: 14px; }
-.defs-field-body .activity-editor::before { margin-top: 4px; }
-.defs-field-body details { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--arp-line); }
-.defs-field-body dl { gap: 0 16px; }
-.defs-field-body dt, .defs-field-body dd { padding: 8px 0; border-top: 1px solid var(--arp-line); }
-.defs-field-body dl > :nth-child(-n+2) { border-top: 0; }
-.defs-field-body > p:first-of-type { margin-top: 12px; }
-.defs-preview { border-top-width: 1px; }
-.defs-page .defs-field-body .defs-preview button { border: 0; border-bottom: 1px solid var(--arp-ink); border-radius: 0; background: transparent; padding-inline: 0; min-height: 32px; height: auto; }
-
-/* Benchmarks tab (spec provider-benchmark, slice 2): the list, and one benchmark's four steps. */
-.defs-bench-list, .defs-bench { padding: 16px 20px; min-width: 0; }
-.defs-bench-list > .row-actions { justify-content: space-between; }
+.defs-bench-list, .defs-bench { min-width: 0; }
 .defs-bench-back { display: inline-flex; align-items: center; min-height: 44px; }
 .defs-bench .setup-chain { margin: 8px 0 16px; }
 .defs-bench .setup-chain-item { white-space: nowrap; }
@@ -110,16 +13,3 @@
 .defs-bench table input[type="number"] { width: 6.5em; }
 .defs-bench .table-wrap { max-width: 100%; overflow-x: auto; }
 @media (max-width: 600px) { .defs-bench-form .field-label, .defs-bench-new .field-label { flex: 1 1 100%; } }
-
-/* Schema from a document: the Drafts list, the draft's report line and each field's sources. */
-.defs-drafts li > span { display: block; padding: 8px 10px; overflow-wrap: anywhere; }
-.defs-draft-report { margin: 0 0 12px; overflow-wrap: anywhere; }
-.defs-sources { margin-top: 12px; }
-.defs-sources h4 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); }
-.defs-sources ul { margin: 0 0 6px; padding-left: 18px; }
-.defs-sources li { overflow-wrap: anywhere; }
-
-/* A field in the context panel's Field tab (spec research-workbench, slice 9). */
-.defs-panel-field { margin: 0; padding: 16px; }
-.defs-panel-field dt { color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.defs-panel-field dd { margin: 2px 0 16px; color: var(--arp-ink); font-size: 14px; line-height: 1.5; }

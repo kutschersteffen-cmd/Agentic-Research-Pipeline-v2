@@ -112,11 +112,14 @@ class ProfileContent(BaseModel):
     risks: list[RiskLine]
     risk_count: int
     concentration: Concentration
+    description: ValueRow | None = None
+    employees: ValueRow | None = None
 
 
 class ClassificationRow(BaseModel):
     scheme: str
     code: str
+    title: str | None = None  # the code's name, for GICS and NACE
     share_pct: float | None
     basis: str
     source: str
@@ -203,6 +206,7 @@ class SegmentItem(BaseModel):
 
 class SegmentAxis(BaseModel):
     axis: str
+    fy: int | None  # the year of its amounts: the company's own report and the provider can differ
     items: list[SegmentItem]
 
 

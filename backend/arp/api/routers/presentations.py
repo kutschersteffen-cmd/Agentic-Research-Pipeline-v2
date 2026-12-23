@@ -57,6 +57,7 @@ class SourceDataset(BaseModel):
 
 
 class PresentationSources(BaseModel):
+    brief: str = ""  # what the person asked for; empty while the sources are gathered
     run_refs: list[str]
     datasets: list[SourceDataset]
     notes: str
@@ -123,6 +124,6 @@ def get_presentation_sources(report_id: str, store: ReportingStore = Depends(get
     if request is None:
         return PresentationSources(run_refs=[], datasets=[], notes="", images=[], theme="light")
     return PresentationSources(
-        run_refs=[r.ref_id for r in request.run_refs],
+        brief=request.goal, run_refs=[r.ref_id for r in request.run_refs],
         datasets=[SourceDataset(dataset_id=d.dataset_id, name=d.name, rows=len(d.rows)) for d in request.datasets],
         notes=request.qualitative_notes, images=[i.name for i in request.images], theme=request.layout.theme)

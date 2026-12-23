@@ -61,22 +61,24 @@ snapshots; a portfolio without holdings gives `as_of` null and `positions` `[]`.
 
 | Field | Meaning |
 |---|---|
-| `key`, `company_id`, `name`, `sector`, `country`, `region` | `company_id` is the registry UUID or null; `key` is it, else `universe:<universe key>` (a security that has only the universe company), `cash` or `security:<security_id>` |
+| `key`, `company_id`, `name`, `sector`, `country`, `region` | `company_id` is the registry UUID or null; `key` is it, else `universe:<universe key>` (a security that has only the universe company and is not cash-like), `cash` or `security:<security_id>` |
 | `market_value_eur` | Sum over the company's securities |
 | `esg`, `esg_e`, `esg_s`, `esg_g` (0 to 10), `controversy` (0 to 5), `norms_violation`, `controversial_weapons`, `transition_grade` (`A` to `F`) | Fields `esg_score`, `esg_e_score`, `esg_s_score`, `esg_g_score`, `controversy_level`, `norms_violation`, `controversial_weapons`, `transition_grade` |
 | `coal`, `oil_gas`, `tobacco`, `weapons`, `green` | Revenue shares 0 to 1: `coal_revenue_pct`, `oil_revenue_pct` + `gas_revenue_pct` (at most 1; null when both are missing), `tobacco_revenue_pct`, `weapons_revenue_pct`, `green_revenue_pct` |
 | `intensity` | `climate_carbon_intensity`, tCO2e per EUR m revenue |
+| `universe_keys` | the universe ids of the company, by which alerts name it; empty for cash (added with slice 7) |
 | `financed_12`, `financed_3` | tCO2e per EUR m held: (scope 1 + scope 2) / EVIC and scope 3 / EVIC |
+| `simulated` | true when one of its facts comes from the source `simulated`; its company panel then says so |
 
 - Company, sector and country come from the same joins as `portfolio_monitor/monitor.py::_ROLLUP_SQL`, with its sector
-  names; no sector is `Unclassified`, no country `Not linked`; `country` is the English name, an ISO-2
+  names; no sector, or the sector `Unknown`, is `Unclassified`, no country `Not linked`; `country` is the English name, an ISO-2
   code is translated. A security with only a universe company gets name, sector, country and facts from it. Observations are resolved with
   `datapoint_mapping.resolve_observations` as of the snapshot date, for `all` as of the `as_of` it returns. A missing fact is null, never 0. When a company has
   several universe keys, `intensity`, `financed_12` and `financed_3` are the market-value-weighted means over the keys that have
   them (as `_combine`); every other fact is that of the key with the largest market value that has it.
-- Holdings with neither company: a security that `_is_cash` accepts or whose asset class is `fund`, `future`, `option` or
-  `derivative` goes into one position `Cash, funds and derivatives` (`key` `cash`, sector `Cash and other`); every other
-  security (asset class `other` included: an upload stores unknown securities that way) is its own position, `Unclassified`.
+- Holdings without a registry company: a security that `is_cash` accepts or whose asset class is `fund`, `future`, `option` or
+  `derivative` goes into one position `Cash, funds and derivatives` (`key` `cash`, sector `Cash and other`, no facts), also when it
+  has a universe company of its own, as in ETF imports (`US DOLLAR`); every other security with neither company (asset class `other` included: an upload stores unknown securities that way) is its own position, `Unclassified`.
 - `region` comes from the country (name or ISO-2 code) in a new table `arp/core/regions.py`: `Europe ex UK`, `United Kingdom`,
   `North America` (United States, Canada), `Asia-Pacific dev.` (Japan, Australia, Hong Kong, Singapore, New Zealand,
   Israel), `Emerging markets` (every other country), `Not linked` (no country). `Europe ex UK` is Germany, France,
@@ -85,8 +87,9 @@ snapshots; a portfolio without holdings gives `as_of` null and `positions` `[]`.
 - `simulated` is true when any fact returned comes from the source `simulated`; the page then says `ESG and climate values are simulated.`
 
 `GET /summary` (holdings_reader) returns one row per portfolio, largest volume first: `{portfolio_id, name, legal_entity,
-style, as_of, market_value_eur, holdings, esg, waci, financed_emissions_tco2e, financed_per_eur_m, coverage, by_sector,
-by_region, simulated}`; `by_*` are `{<name>: market_value_eur}`.
+style, as_of, market_value_eur, holdings, esg, waci, financed_emissions_tco2e, financed_per_eur_m, coverage, esg_coverage,
+waci_coverage, by_sector, by_region, simulated}`; `by_*` are `{<name>: market_value_eur}`. `esg_coverage` and `waci_coverage` are the
+share of the volume that has the value (null when the volume is 0); the list joins portfolios into a legal entity or a style with them.
 
 Formulas, the same on both sides. `mv` is a position's market value; sums run over the positions of the group:
 
@@ -121,7 +124,8 @@ from 12 to 24 columns; the other formats keep 1,000 and 12. For `pptx` and
 ### Charts and widgets (slice 1, 4)
 
 - `components/charts/`: `charts.tsx` (12 types; rows `{label, values[]}`, series names, colours and a formatter as props),
-  `chartPng.ts`, `Widget.tsx`, `WidgetGrid.tsx`, `EditWidgetPanel.tsx`, `palettes.ts` (8 palettes of `charts.js`).
+  `chartPng.ts`, `palettes.ts` (8 palettes of `charts.js`).
+  `Widget`, `WidgetGrid`, `EditWidgetPanel` and the drawing of the prototype are in `components/charts/widget/`.
   Slice 1 only moves and generalises the first two; a thin adapter `proxybeacon/voteCharts.tsx` keeps `<Chart type rows measure>` for
   the voting screens and their tests. Slice 4 adds the rest.
 - A widget is a `section` named by its title. A chart type that cannot show the figure is disabled with the reason of the
@@ -137,6 +141,7 @@ from 12 to 24 columns; the other formats keep 1,000 and 12. For `pptx` and
 - List: key figures `Portfolios`, `Volume`, `Active`, `Passive`, `Legal entities`; `Search`, `Legal entity`, `Style`, `Group by`
   (`Portfolio`, `Legal entity`, `Active / passive`); one widget, a table at first. Columns: `Portfolio`, `Legal entity`,
   `Style`, `Volume`, `Holdings`, `ESG score`, `WACI`, `Financed emissions`, `Data as of`. A row opens the portfolio's Overview.
+  Chart types with a split show the volume, by sector or region. The buttons `Style` and `Export` come with slice 4.
 - Load holdings: the form of today's Holdings Intake (same upload, override, templates, monthly run and messages) plus
   `Legal entity` and `Style`, saved by the PATCH after a successful upload, ESG file, `What is loaded`, `Monthly run`.
 
@@ -376,4 +381,6 @@ API rows; the voting dashboards (AC-1, AC-2; `voting-dashboards` AC-1 to AC-44, 
 - Slice 8: `design-studio-redesign` UI rows AC-64, AC-66 to AC-74, AC-80 to AC-87, AC-90b, AC-119 to AC-127;
   `frontend-polling` AC-30 to AC-39b; `ui-trim-workspaces` AC-17b, AC-31, AC-32, AC-32c; `agent-panel-code-mode` AC-76c;
   `transition-intel-linear` AC-23; `stewardiq-portfolio-monitor-design` AC-41 to AC-52.
-  `research-workbench` AC-34 stands.
+  `design-studio-linear` AC-7, AC-8 (question boxes of the old Financed emissions and Ask pages); its AC-1 and AC-2 stay and
+  only lose the old routes R3 to R8 and R27 of their route table.
+  `research-workbench` AC-34 and `design-studio-redesign` AC-101 (`Alerts` on `#/transition/rules`) stand.

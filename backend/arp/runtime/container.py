@@ -11,10 +11,10 @@ from arp.platform.agent.catalog import register as register_capabilities
 from arp.platform.hooks import (
     register_exposure_sync,
     register_extraction_runner,
+    register_portfolio_emissions_provider,
     register_preset_provider,
     register_query_terms_provider,
     register_theme_tracker,
-    register_transition_grade_provider,
 )
 from arp.platform.semantic.registry import register_semantic_adapters
 from arp.platform.trace import register_trace_recorder
@@ -56,11 +56,11 @@ def wire() -> None:
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
     register_job_kinds()
     register_trace_recorder(PostgresTraceRecorder())
-    register_transition_grade_provider(transition.live_grades)
     register_preset_provider(transition.published_presets)
     register_theme_tracker(rd_lab.track_after_scan)
     register_exposure_sync(rd_lab.sync_after_finish)
     register_query_terms_provider(rd_lab.tracked_query_groups)
+    register_portfolio_emissions_provider(data_hub.portfolio_summary.portfolio_emissions)
     register_semantic_adapters(
         MetricSource=data_hub.PostgresMetricSource(), EntityResolver=data_hub.PostgresEntityResolver(),
         FactSource=data_hub.PostgresFactSource(), HoldingsSource=data_hub.PortfolioHoldingsSource(),

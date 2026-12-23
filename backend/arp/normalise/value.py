@@ -26,6 +26,14 @@ NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PE
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PRINTED = re.compile(r"\d[\d.,]*\d|\d")
 _RAW_SCALE = re.compile(r"\d[\d,]*(?:\.\d+)?\s*([A-Za-z']+)(?![\w²³])")
+_HEADER_FILLER = re.compile(r"[(),]|\b(?:in|of)\b", re.IGNORECASE)
+_EXCEPTION = re.compile(r"^\W*unless\b[^,]*,|\b(?:except|unless)\b.*", re.IGNORECASE | re.DOTALL)  # "in millions, except per share data"
+_PER = re.compile(r"/|\bper\b", re.IGNORECASE)
+_CURRENCY_NAME = re.compile(r"(?:u\.?s\.?\s+)?dollars?|euros?", re.IGNORECASE)
+_SCALE_BEFORE_CURRENCY = re.compile(r"\b([TkKM])(?=€|(?:EUR|USD|GBP|CHF)\b)")  # "TEUR", "T€", "kEUR", "MEUR"
+_SCALE_AFTER_CURRENCY = re.compile(r"([$€£¥]|\b(?:EUR|USD|GBP|CHF))(?=(?:k|m|mn|mm|bn|mio|mrd)\b)", re.IGNORECASE)  # "$M", "€bn"
+_PREFIX_SCALE = {"T": "thousand ", "k": "thousand ", "K": "thousand ", "M": "million "}
+_PER_UNIT_FIELD = re.compile(r"share|\beps\b|dividend|aktie|\bper\b|price|\barpu\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -59,16 +67,25 @@ def _raw_scale(raw: str | None) -> tuple[float, bool] | None:
     return None
 
 
+def _unglued(text: str) -> str:
+    """"TEUR" -> "thousand EUR", "$M" -> "$ M"; a ratio stays as it is: the "bn" of "FTE/€bn" is no scale of the value."""
+    if _PER.search(_EXCEPTION.sub("", text)):
+        return text
+    text = _SCALE_BEFORE_CURRENCY.sub(lambda m: _PREFIX_SCALE[m[1]], text)
+    return _SCALE_AFTER_CURRENCY.sub(r"\1 ", text)
+
+
 def _split(text: str) -> tuple[float, bool, str | None]:
-    """split_unit, retried without "in"/"of"/brackets/commas (a header like "USD, in thousands");
+    """split_unit, retried without "in"/"of"/brackets/commas and an "except" clause (a header like "USD, in thousands");
     a lone scale word gives no base unit."""
+    text = _unglued(text)
     scale, amb, base = split_unit(text)
     if not is_known(base):
-        cleaned = re.sub(r"[(),]|\b(?:in|of)\b", " ", text).strip()
+        cleaned = _HEADER_FILLER.sub(" ", _EXCEPTION.sub("", text)).strip()
         if hit := lookup_scale(cleaned):
             return hit[0], hit[1], None
         s2, a2, b2 = split_unit(cleaned)
-        if is_known(b2):
+        if is_known(b2) or _CURRENCY_NAME.fullmatch(b2):  # "Dollars in millions": the scale counts, though "Dollars" is no known unit
             return s2, a2, b2
     return scale, amb, base or None
 
@@ -91,16 +108,37 @@ def unit_from_raw(raw: str | None) -> str | None:
     return None
 
 
-def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
-    """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
-    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
+def _stated_scale(unit_text: str | None, raw_text: str | None) -> tuple[float, str | None]:
+    """The scale word's factor and the unit without it ("$ billion" -> 1e9, "$"); raises _CheckFailed when unclear."""
     unit_scale, unit_amb, base = _split(unit_text) if unit_text else (1.0, False, None)
-    raw = _raw_scale(pv.raw_value_text)
+    raw = _raw_scale(raw_text)
     if unit_scale != 1.0 and raw and raw[0] != unit_scale:
         raise _CheckFailed("scale stated twice and differs")
     scale, amb = (unit_scale, unit_amb) if unit_scale != 1.0 else (raw or (1.0, False))
     if amb:
-        raise _CheckFailed(f"ambiguous scale in {unit_text if unit_scale != 1.0 else pv.raw_value_text!r}")
+        raise _CheckFailed(f"ambiguous scale in {unit_text if unit_scale != 1.0 else raw_text!r}")
+    return scale, base
+
+
+def printed_amount(value: float, unit_text: str | None, raw_text: str | None) -> tuple[float, str | None] | None:
+    """The number after its scale word and its unit as printed, an ambiguous "$" included; None when the scale is unclear."""
+    try:
+        scale, base = _stated_scale(unit_text or unit_from_raw(raw_text), raw_text)
+    except _CheckFailed:
+        return None
+    return value * scale, base
+
+
+def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
+    """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
+    unit_text = pv.unit_text or unit_from_raw(pv.raw_value_text)
+    scale, base = _stated_scale(unit_text, pv.raw_value_text)
+    is_money = field.data_type == FieldDataType.CURRENCY_AMOUNT
+    if scale != 1.0 and not is_money and _CURRENCY_NAME.fullmatch(base or ""):
+        raise _CheckFailed(f"{unit_text!r} is the scale of the table's amounts; unclear whether it applies to {field.name}")
+    plain_amount = is_money and not _PER_UNIT_FIELD.search(field.name)
+    if scale != 1.0 and _EXCEPTION.search(unit_text or "") and not plain_amount:
+        raise _CheckFailed(f"{unit_text!r} names an exception; unclear whether the scale applies to {field.name}")
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")

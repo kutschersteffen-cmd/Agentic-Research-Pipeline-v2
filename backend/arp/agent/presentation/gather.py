@@ -66,7 +66,7 @@ class GatherPlan(BaseModel):
 _SYSTEM = f"""You help draft a presentation from ARP's own data. Given a deck brief and the data already gathered for
 it, name the read calls that would add figures the deck needs, or none. You may only use these capabilities, at most
 {MAX_READS} calls in all:
-- aggregate_holdings, args {{"metric_id": "<metric id>", "portfolio_ids": ["<portfolio id or name>", ...] | null, "group_by": null | "sector" | "country" | "company_id" | ...}}
+- aggregate_holdings, args {{"metric_id": "<metric id>", "portfolio_ids": ["<portfolio id or name>", ...] | null, "group_by": null | "sector" | "country" | "company_id" | ..., "top_n": null | <only the largest groups>}}
 - query_facts, args {{"field_ids": ["<field id>", ...], "company_ids": ["<company id>", ...] | null}}
 - query_operations, args {{"target": "issues" | "outputs" | "feeds", "contains": "<text>" | null}}
 Companies, portfolios and metrics may be given by name.
@@ -156,11 +156,25 @@ def _chart_values(source: Any) -> list[dict] | None:
     return rows or None
 
 
+def _names_for_ids(value: Any) -> Any:
+    """A read's rows with the name in place of the id beside it: a slide never shows a company UUID."""
+    found = _rows(value)
+    if found is None:
+        return value
+    rows = []
+    for row in found[0]:
+        hidden = {id_key for id_key, name_key in (("key", "label"), ("company_id", "company_name")) if row.get(name_key)}
+        rows.append({k: v for k, v in row.items() if k not in hidden})
+    return {**found[1], "rows": rows}
+
+
 async def _read(capability_id: str, args: dict, principal: Principal) -> Any:
     try:
+        input_model = sandbox.sandbox_capabilities()[capability_id].input_model
+        if "include_names" in input_model.model_fields:
+            args = {"include_names": True, **args}
         named = await run_in_threadpool(resolve_read_args, capability_id, args, principal)
-        model = sandbox.sandbox_capabilities()[capability_id].input_model.model_validate(named)
-        return await sandbox.call_capability(capability_id, model, principal)
+        return _names_for_ids(await sandbox.call_capability(capability_id, input_model.model_validate(named), principal))
     except ReadArgError as exc:
         return f"(read not run: {exc})"
     except ValidationError as exc:

@@ -46,8 +46,6 @@ export type ArgusDraft = Served<S["ArgusFlow"]>; // as GET /api/argus/flows list
 export type ArgusProfile = Served<S["Profile"]>;
 export type ArgusProfileSettings = ArgusProfile["settings"];
 export type ArgusProfileTemplate = Served<S["ProfileTemplate"]>;
-export type ArgusProfileTest = Served<S["ProfileTest"]>;
-export type ArgusProfileTestView = Served<S["ProfileTestView"]>;
 export type Project = Served<S["Project"]>; // an Argus project (spec argus-projects)
 export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
@@ -105,15 +103,22 @@ export type DeskChatSummary = Served<S["DeskChatListItem"]>;
 export type DeskChat = Served<S["DeskChatOut"]>;
 export type DeskChatCreated = Served<S["DeskChatCreated"]>;
 export type DeskScopeItem = Served<S["DeskScopeItem"]>;
-export type DeskCompanies = Served<S["DeskCompanies"]>;
+export type DeskQuestionScope = Served<S["DeskQuestionScope"]>;
 export type DeskUpload = Served<S["DeskUploadOut"]>;
 export type DeskTurnStarted = Served<S["DeskTurnStarted"]>;
 export type DeskStage = Served<S["DeskStage"]>;
-export interface DeskSource { n: number; kind: string; company_name: string | null; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }
+export interface DeskSource { n: number; kind: string; company_id?: string | null; company_name: string | null; doc_type?: string; filename?: string; run_id?: string; form?: string; filed?: string | null; period_end?: string; source_url?: string | null; text: string; scores?: { fulltext?: number; vector?: number }; used: boolean }
 export interface DeskCitation { source: number; quote: string; grounded: boolean; page: number | null; source_kind?: string | null }
 export interface DeskSentence { n: number; text: string; status: "found" | "calculated" | "to_check"; citations: DeskCitation[]; calculation: string | null }
 interface DeskCalculation { id: string; display: string | null; unit: string; formula: string | null; error: string | null }
-export interface DeskAnswer { sentences: DeskSentence[]; calculations: DeskCalculation[]; check: { found: number; calculated: number; to_check: number } }
+/** A company's row of an answer; `sentences` names its sentences by `n` and is missing while the turn runs. */
+export interface DeskRow {
+  company_id: string | null; company_name: string; upload_id: number | null;
+  status: "reading" | "answered" | "not_found" | "no_report" | "unreadable" | "failed";
+  error: string | null; answer: string | null; to_check: boolean; source: number | null; page: number | null; sentences?: number[];
+}
+/** `companies` is missing on answers from before the Desk answered per company. */
+export interface DeskAnswer { sentences: DeskSentence[]; calculations: DeskCalculation[]; check: { found: number; calculated: number; to_check: number }; companies?: DeskRow[] }
 /** `GET /api/desk/turns/{id}`; the backend types `sources` and `answer` as plain dicts. */
 export type DeskTurn = Omit<Served<S["DeskTurnOut"]>, "sources" | "answer"> & { sources: DeskSource[]; answer: DeskAnswer | null };
 export type AskResponse = Served<S["AskResponse"]>;
@@ -252,7 +257,7 @@ export interface CompanyMatch {
   indirect_exposure?: IndirectExposureResult | null;
   revenue_exposure?: RevenueExposureResult | null;
   flagged_for_review: boolean;
-  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "not_assessed" | null;
+  evidence_status?: "selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed" | null;
   generated_at: string;
 }
 
@@ -304,7 +309,7 @@ export type FieldDataType = "number" | "currency_amount" | "percentage" | "strin
 export type RuleScalar = boolean | string | number;
 interface FieldRuleBase { rule_id: string; when?: RuleScalar | null }
 export type FieldRule =
-  | (FieldRuleBase & { kind: "requires"; field: string; equals: RuleScalar })
+  | (FieldRuleBase & { kind: "requires"; field: string; equals?: RuleScalar | null })
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
   | (FieldRuleBase & { kind: "label"; field: string; not_in: string[] })
@@ -344,6 +349,8 @@ export interface FieldDefinition {
   seed_keywords: string[];
   /** The seed keywords that came from the theme graph (each is also in `seed_keywords`). */
   graph_keywords?: string[];
+  /** A passage with one of these words is never read for the field; absent when there is none. */
+  exclusion_keywords?: string[];
   search_queries?: string[];
   status?: "draft" | "released" | "retired";
   version?: number;
@@ -352,6 +359,8 @@ export interface FieldDefinition {
   document_routing?: S["DocumentRouting"] | null;
   applicability_rules?: S["ApplicabilityRules"] | null;
   check_config?: S["CheckConfig"];
+  /** The keys (`lib/fieldRules.ts`) of the field's rules that already apply while it is extracted. */
+  during_extraction?: string[];
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
@@ -381,17 +390,8 @@ export type SchemaDraft = Omit<Served<S["Draft"]>, "schema"> & { schema: DataPoi
 export type SchemaDraftRow = Served<S["DraftRow"]>;
 export type SchemaDraftKind = "criteria" | "disclosures";
 
-/** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list shows it. */
-export interface SchemaOverviewRow {
-  schema_id: string;
-  name: string;
-  workspace: "Argus" | "R&D Lab" | "Transition";
-  latest_version: number;
-  latest_released_version: number | null;
-  state: "draft" | "released" | "read-only";
-  field_count: number;
-  read_only: boolean;
-}
+/** One row of `GET /api/extraction/schemas/overview`: a schema as the Definitions list and the Schema Workbench show it. */
+export type SchemaOverviewRow = Served<S["SchemaOverviewRow"]>;
 
 /** A company of the proposed trial sample (`GET .../trial-sample`). */
 export interface TrialCompany {
@@ -464,7 +464,7 @@ export interface ExtractedField {
   conflicting_sources: boolean;
   value_state?: "found" | "not_found" | "not_applicable" | "zero";
   /** Why a not-found row was not found; absent on runs from before A3. */
-  not_found_reason?: "no_passage" | "passages_silent" | "held" | "extraction_failed" | null;
+  not_found_reason?: "no_passage" | "all_excluded" | "some_excluded" | "passages_silent" | "held" | "extraction_failed" | null;
   unit?: string | null;
   canonical_value?: string | number | null;
   canonical_unit?: string | null;
@@ -1191,18 +1191,6 @@ export interface UnmatchedSecurity {
   candidates: string[];
 }
 
-export interface DemoSeedSummary {
-  company_count: number;
-  security_count: number;
-  portfolio_count: number;
-  snapshot_dates: string[];
-  holding_rows: number;
-  climate_observations: number;
-  climate_mismatch_companies: string[];
-  news_items: number;
-  unresolved_security_ids: string[];
-}
-
 // --- Data library ---
 
 // From /api/runs/known-companies -- every company_id seen across a run
@@ -1645,16 +1633,6 @@ interface CommitmentDueItem extends TrackedCommitment {
   kind: "commitment_due";
 }
 
-export interface TrackedEngagement {
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  status: string;
-  step: string;
-  milestone: string;
-}
-
 export interface ClientExceptionItem {
   kind: "client_exception";
   stream_id: string;
@@ -1872,22 +1850,6 @@ export interface IntakeResult {
   revision: number;
   rows: number;
   unresolved: string[];
-}
-
-export interface UnifiedTrigger {
-  trigger_id: string;
-  source: "risk_alert" | "stewardship";
-  issuer_id: string;
-  type: string;
-  theme: string;
-  severity: "low" | "medium" | "high";
-  reason: string;
-  status: "open" | "acknowledged" | "resolved";
-  first_seen_month: string;
-  is_new: boolean;
-  rule: string;
-  demo: boolean; // raised by demo votes alone, as the last monthly run said
-  company: string;
 }
 
 // Universe workbench (wire format mirrors backend arp/api/routers/universe_workbench.py)

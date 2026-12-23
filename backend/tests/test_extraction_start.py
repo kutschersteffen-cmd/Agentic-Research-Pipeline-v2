@@ -300,6 +300,21 @@ def test_custom_profile_still_starts_on_its_own_schema(api):  # AC-47
     assert api.store.load_manifest(r.json()["run_id"]).params["schema_id"] == released.schema_id
 
 
+def test_starting_a_run_does_not_hold_the_event_loop(api, monkeypatch):
+    """The first run after a start loads the model client for seconds: on the event loop every other request waits."""
+    seen = []
+
+    def create(*_args):
+        with pytest.raises(RuntimeError):  # no loop runs in a worker thread
+            asyncio.get_running_loop()
+        seen.append(1)
+        raise HTTPException(400, "enough")
+
+    monkeypatch.setattr(extraction, "_create_run", create)
+    _tp_start(api)
+    assert seen == [1]
+
+
 def test_a_preset_is_readable_without_saving_it(api):
     from arp.db.fields import SchemaRegistry
 

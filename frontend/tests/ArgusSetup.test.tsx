@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/api/client";
+import { flowRulesApi } from "../src/lib/argusFlowRules";
+import { savedApi } from "../src/lib/argusSaved";
 import { renderWithQuery } from "./withQuery";
 import { typedApi } from "../src/api/typedClient";
 import { ArgusFlow } from "../src/pages/ArgusFlow";
@@ -25,14 +27,14 @@ const heldCompanies = (data: { id: string; name: string; sector: string | null; 
   vi.spyOn(typedApi, "GET").mockResolvedValue({ data, response: new Response() } as never);
 
 /** Everything Start needs: a schema and a kept document. */
-const READY = { schema_choice: { kind: "schema", schema_id: "s1", version: 1 }, files: [{ company_id: "c1", state: "kept", content_key: "k" }] };
+const READY = { step: 3, schema_choice: { kind: "schema", schema_id: "s1", version: 1 }, files: [{ company_id: "c1", state: "kept", content_key: "k" }] };
 
 function stubSettings() {
   vi.spyOn(api, "listArgusProfiles").mockResolvedValue(PROFILES as never);
   vi.spyOn(api, "getExtractionPipeline").mockResolvedValue({ modes: { max: { evidence_max_chunks: 20, extraction_group_size: 0, confidence_review_threshold: 0.8 } } } as never);
   vi.spyOn(api, "listModelRoles").mockResolvedValue(ROLES);
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("setupTarget", () => {
   const f = { flow_id: "F", run_id: "R" };
@@ -119,8 +121,8 @@ describe("New extraction setup", () => {
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow() as never);
     mount("3");
     await waitFor(() => expect(vi.mocked(api.getExtractionPipeline)).toHaveBeenCalled());
-    const settings = await screen.findByRole("complementary", { name: "Settings" });
-    expect(screen.getByRole("heading", { name: "Schema" })).toBeTruthy(); // schema and settings on one page
+    const settings = await screen.findByRole("group", { name: "Settings" });
+    expect(screen.getByRole("group", { name: "Schema" })).toBeTruthy(); // schema and settings on one page
     const mode = (await within(settings).findByLabelText("Mode")) as HTMLSelectElement;
     await new Promise((r) => setTimeout(r, 0));
     fireEvent.change(mode, { target: { value: "max" } });
@@ -135,7 +137,7 @@ describe("New extraction setup", () => {
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/run/R9"));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/glasbox/R9"));
   });
 
   it("Start still works when the run list holds records with the fewest fields", async () => {
@@ -146,7 +148,7 @@ describe("New extraction setup", () => {
     mount("check");
     fireEvent.click(await screen.findByRole("button", { name: "Start" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(window.location.hash).toBe("#/argus/run/rN"));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/glasbox/rN"));
   });
 
   it("Start waits until the flow has a chosen profile, and says what is missing", async () => {
@@ -169,6 +171,45 @@ describe("New extraction setup", () => {
     expect(screen.getByText(/Something is still missing/)).toBeTruthy();
   });
 
+  it("Check does not start with an older version of the schema, and names the newest", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    vi.spyOn(api, "listSchemas").mockResolvedValue([{ schema_id: "s1", version: 1, name: "Capex" }, { schema_id: "s1", version: 2, name: "Capex" }] as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [] } as never);
+    mount("check");
+    expect(await screen.findByText(/pick version 2, the newest, of Capex on Extraction Profile/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Start" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Continue to check saves the rules typed on the page first, and stays when they are refused", async () => {
+    stubSettings();
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    const f = flow({ ...READY, companies_confirmed: true });
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(f as never);
+    vi.spyOn(api, "listSchemas").mockResolvedValue([{ schema_id: "s1", version: 1, name: "Capex", field_count: 1 }] as never);
+    vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [{ field_id: "a", name: "Total", description: "", data_type: "number", extraction_instructions: "", source_doc_types: [], seed_keywords: [] }] } as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(f as never);
+    const save = vi.spyOn(flowRulesApi, "save").mockRejectedValueOnce(new Error("400: a: Input should be greater than 0")).mockResolvedValue({ ...f, field_rules: { a: { check_config: { max_value: 80 } } } } as never);
+    window.location.hash = "#/argus/F/3";
+    mount("3");
+    fireEvent.change(await screen.findByLabelText("Maximum for Total"), { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to check" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Input should be greater than 0");
+    expect(patch).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("#/argus/F/3");
+    fireEvent.click(screen.getByRole("button", { name: "Continue to check" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/argus/F/check"));
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("Check does not start while the companies were opened again and not confirmed", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow({ ...READY, step: 3, companies_confirmed: false }) as never);
+    mount("check");
+    expect(((await screen.findByRole("button", { name: "Start" })) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("confirm the companies");
+  });
+
   it("Check shows every company with its documents, the schema and the settings, and says who is left out", async () => {
     stubSettings();
     vi.spyOn(api, "getSchema").mockResolvedValue({ schema_id: "s1", version: 1, name: "Capex", release_flag: true, fields: [{}, {}] } as never);
@@ -178,8 +219,64 @@ describe("New extraction setup", () => {
     expect(table.getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))).toEqual([["Acme", "1", "Yes"], ["Beta", "None", "No"]]);
     await screen.findByText("Capex v1");
     expect((await screen.findByText("Quality")).nextElementSibling?.textContent).toBeTruthy(); // the settings of the profile, one per line
-    expect(screen.getByText("Profile").nextElementSibling?.textContent).toBe("Standard");
+    expect(screen.getByText("Settings template").nextElementSibling?.textContent).toBe("Standard");
     expect(screen.getByRole("group", { name: "Start the run" }).textContent).toContain("1 company, 1 document · 1 company has no document and is left out");
+  });
+
+  it("Start says Starting… until the run is there, and Start again when it failed", async () => {
+    stubSettings();
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    let fail: (e: Error) => void = () => undefined;
+    vi.spyOn(api, "startArgusFlow").mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+    mount("check");
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    expect((await screen.findByRole("button", { name: "Starting…" }) as HTMLButtonElement).disabled).toBe(true);
+    fail(new Error("no"));
+    expect(await screen.findByRole("button", { name: "Start" })).toBeTruthy();
+  });
+
+  it("Check has every settings row before the settings are there, so the Start bar does not move", async () => {
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    let arrive: (v: never) => void = () => undefined;
+    vi.spyOn(api, "listArgusProfiles").mockReturnValue(new Promise((resolve) => { arrive = resolve; }));
+    mount("check");
+    const cost = await screen.findByText("Cost limit (USD)");
+    expect(cost.nextSibling?.textContent).toBe("—");
+    const rows = document.querySelectorAll(".flow-check-settings > div").length;
+    arrive(PROFILES as never);
+    await waitFor(() => expect(cost.nextSibling?.textContent).toBe("25"));
+    expect(document.querySelectorAll(".flow-check-settings > div")).toHaveLength(rows);
+  });
+
+  it("Save study and Save profile stand beside Start and ask for a name in the bar", async () => {
+    stubSettings();
+    vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({ data: path.endsWith("extraction-profiles") ? [{ name: "Strict" }] : {}, response: new Response() })) as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow(READY) as never);
+    const study = vi.spyOn(savedApi, "saveStudy").mockResolvedValue(flow({ ...READY, name: "Utilities" }) as never);
+    const profile = vi.spyOn(savedApi, "saveProfile").mockRejectedValueOnce(new Error("503: Database is down")).mockResolvedValue({} as never);
+    mount("check");
+    const bar = within(await screen.findByRole("group", { name: "Start the run" }));
+    expect(bar.getAllByRole("button").map((b) => b.textContent)).toEqual(["Save study", "Save profile", "Start"]);
+
+    fireEvent.click(bar.getByRole("button", { name: "Save study" }));
+    fireEvent.change(bar.getByLabelText("Name of the study"), { target: { value: " Utilities " } });
+    fireEvent.click(bar.getByRole("button", { name: "Save" }));
+    await bar.findByText('Study "Utilities" saved. Load it under Companies.');
+    expect(study).toHaveBeenCalledWith("F", "Utilities");
+
+    fireEvent.click(bar.getByRole("button", { name: "Save profile" }));
+    const name = bar.getByLabelText("Name of the profile");
+    fireEvent.change(name, { target: { value: "Strict" } }); // a taken name asks to replace it
+    expect(bar.getByText("A profile has this name.")).toBeTruthy();
+    fireEvent.click(bar.getByRole("button", { name: "Replace" }));
+    await bar.findByText(/Database is down/); // the form stays open with the reason
+    fireEvent.click(bar.getByRole("button", { name: "Replace" }));
+    await bar.findByText('Profile "Strict" saved. Choose it under Extraction Profile.');
+    expect(profile).toHaveBeenLastCalledWith("F", "Strict", true);
+
+    fireEvent.click(bar.getByRole("button", { name: "Save profile" }));
+    fireEvent.keyDown(bar.getByLabelText("Name of the profile"), { key: "Escape" });
+    expect(bar.getByText("Ready to start")).toBeTruthy();
   });
 
   it("Check of a study that has started offers its progress, not a second start", async () => {
@@ -283,7 +380,7 @@ describe("New extraction setup", () => {
       { id: "id-a", name: "Acme", sector: "Steel", country: "US" }, { id: "id-r", name: "RWE AG", sector: "Utilities", country: "DE" },
       { id: "id-e", name: "E.ON SE", sector: "Utilities", country: "DE" }, { id: "id-s", name: "SAP SE", sector: "Software", country: "DE" }]);
     mount("1");
-    const box = within(await screen.findByRole("group", { name: "Companies in your portfolios" }));
+    const box = within(await screen.findByRole("group", { name: "Single companies" }));
     const acme = (await box.findByRole("checkbox", { name: /Acme/ })) as HTMLInputElement;
     expect([acme.checked, acme.disabled]).toEqual([true, true]);
     expect((box.getByRole("button", { name: "Add 0 companies" }) as HTMLButtonElement).disabled).toBe(true);
@@ -299,6 +396,29 @@ describe("New extraction setup", () => {
     expect(box.getByRole("status").textContent).toBe("No company matches.");
   });
 
+  it("a whole index, portfolio or saved universe is chosen in one list and added together", async () => {
+    vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
+    vi.spyOn(api, "getArgusFlow").mockResolvedValue(flow() as never);
+    vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [{ kind: "universe", id: "runs/_universes/eu.json", name: "EU utilities", version: null, as_of: null, status: "saved", by: null, count: 12, used_by: [] }] } as never);
+    vi.spyOn(typedApi, "GET").mockImplementation((async (path: string) => ({
+      data: path === "/api/argus/company-lists" ? [{ kind: "portfolio", id: "portfolio:p1", name: "Core Equity", companies: 1 }, { kind: "index", id: "portfolio:dax", name: "DAX", companies: 40 }] : [],
+      response: new Response(),
+    })) as never);
+    const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue(flow() as never);
+    mount("1");
+    const select = (await screen.findByLabelText("Index, portfolio or saved universe")) as HTMLSelectElement;
+    await waitFor(() => expect(select.options.length).toBe(4));
+    expect([...select.querySelectorAll("optgroup")].map((g) => [g.label, [...g.querySelectorAll("option")].map((o) => o.textContent)])).toEqual([
+      ["Indices", ["DAX · 40 companies"]], ["Portfolios", ["Core Equity · 1 company"]], ["Saved universes", ["EU utilities · 12 companies"]]]);
+    fireEvent.change(select, { target: { value: "list:portfolio:dax" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add 40 companies" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("F", { list_id: "portfolio:dax" }));
+    await waitFor(() => expect(select.value).toBe("")); // added: ready for the next one
+    fireEvent.change(select, { target: { value: "universe:runs/_universes/eu.json" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add 12 companies" }));
+    await waitFor(() => expect(add).toHaveBeenLastCalledWith("F", { universe_path: "runs/_universes/eu.json" }));
+  });
+
   it("the companies are confirmed first: then the documents open and the list is closed; Change companies opens it again", async () => {
     vi.spyOn(api, "flowAssist").mockResolvedValue({ issues: 0, message: "", actions: [] } as never);
     const rows = [{ company_id: "c1", name: "Acme", problem: null, identifiers: {}, master_identifiers: {}, documents: 0, document_types: [], extracted_before: null }];
@@ -307,7 +427,7 @@ describe("New extraction setup", () => {
     mount("1");
     const bar = within(await screen.findByRole("group", { name: "Confirm the companies" }));
     expect(screen.queryByRole("table", { name: "Files" })).toBeNull();
-    expect(screen.getByText(/Confirm the companies first/)).toBeTruthy();
+    expect(screen.getByText("Confirm the companies first")).toBeTruthy(); // why Continue is closed
     expect((screen.getByRole("button", { name: "Continue to extraction profile" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(bar.getByRole("button", { name: "Confirm 2 companies" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("F", { companies_confirmed: true }));

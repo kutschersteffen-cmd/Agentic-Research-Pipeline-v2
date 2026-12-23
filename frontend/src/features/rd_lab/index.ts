@@ -11,7 +11,7 @@ export const ValueChainExplorer = lazy(() => import("../../pages/value-chain/Val
 export const ThemeGraph = lazy(() => import("../../pages/ThemeGraph").then((x) => ({ default: x.ThemeGraph })));
 export const Drivers = lazy(() => import("../../pages/Drivers").then((x) => ({ default: x.Drivers })));
 export const DriverPage = lazy(() => import("../../pages/DriverPage").then((x) => ({ default: x.DriverPage })));
-export const ThemeLab = lazy(() => import("../../pages/ThemeLab").then((x) => ({ default: x.ThemeLab })));
+export const ThemeLab = lazy(() => import("../../pages/theme-builder/ThemeLab").then((x) => ({ default: x.ThemeLab })));
 export const ThemeNew = lazy(() => import("../../pages/ThemeNew").then((x) => ({ default: x.ThemeNew })));
 export const MatchRun = lazy(() => import("../../pages/MatchCompanies").then((x) => ({ default: x.MatchRun })));
 export const MatchReview = lazy(() => import("../../pages/MatchCompanies").then((x) => ({ default: x.MatchReview })));

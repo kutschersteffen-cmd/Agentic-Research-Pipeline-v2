@@ -1,15 +1,11 @@
-/* Company ledger (spec company-data-model, slice 7): STRATA company-view layout. */
-.ledger { min-width: 0; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-4); }
-.ledger-ids { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-size: var(--text-sm); }
-.ledger-links { display: flex; gap: var(--s-3); white-space: nowrap; font-size: var(--text-sm); }
-.ledger-filing { padding: var(--s-1) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
-.ledger-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin: var(--s-3) 0; padding-bottom: var(--s-3); border-bottom: 1px solid var(--panel-border); }
-.ledger-figures dt { color: var(--muted); font-size: var(--text-sm); }
-.ledger-figures dd { margin: 0; overflow-wrap: anywhere; }
-.ledger-figures .link-button { font-weight: 600; }
-.ledger .step-tabs { flex-wrap: nowrap; margin-bottom: var(--s-3); border-bottom: 1px solid var(--panel-border); }
-.ledger .step-tabs .nav-tab { white-space: nowrap; }
-.ledger-panel { min-width: 0; overflow-wrap: anywhere; }
+/* The company page's Ledger tab (spec company-page): one line per topic (`.wb-fold`), its tables like the page's own (.co-table). */
+.ledger { min-width: 0; overflow-wrap: anywhere; }
+.ledger [hidden] { display: none; }
+.ledger .wb-fold-body { --scroll-h: 380px; container: overview / inline-size; font-size: 14px; }
+.ledger :is(th, td) { overflow-wrap: normal; } /* a narrow table scrolls sideways instead of breaking its words */
+.ledger-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.app-main .wb-page .ledger-all { height: 32px; min-width: 88px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); font-size: 13px; }
+.ledger-missing { margin: 12px 0; font-size: 13px; }
 .ledger-section h3 { margin: var(--s-4) 0 var(--s-2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 /* An indicator is a whole question: it wraps, so Period and Value stay on screen (F4-11). */
 .ledger-transition td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 12rem; }
@@ -18,13 +14,7 @@
 .ledger-exposures :is(th, td) { white-space: nowrap; }
 .ledger-list { margin: 0; padding-left: var(--s-4); }
 .ledger-mark { margin-left: var(--s-1_5); padding: 0 var(--s-1_5); border: 1px solid var(--panel-border); border-radius: var(--r-sm); color: var(--muted); font-size: var(--text-xs); }
-.ledger-panel q { font-style: italic; }
-/* On the company page the ledger has no frame, and its tables read like the page's own (.co-table). */
-.wb-page .ledger { padding: 0; border: 0; background: none; }
 .wb-page .ledger-section h3 { margin: 12px 0 4px; font: 11px var(--font-mono); letter-spacing: 0.06em; }
-.wb-page .ledger-panel { font-size: 14px; }
-.wb-page .ledger-panel p .mono { font-family: inherit; }
-.wb-page .ledger .wb-chips { margin-bottom: 8px; }
 .wb-page :is(.ledger, .transition-check) .table-wrap { margin: 0; }
 .wb-page :is(.ledger, .transition-check) .data-table { font-size: 14px; }
 .wb-page :is(.ledger, .transition-check) .data-table :is(th, td) { padding: 6px 10px 6px 0; }
@@ -37,8 +27,3 @@
 .wb-page .transition-check p { margin: 0 0 4px; font-size: 14px; }
 .wb-page .transition-check .banner { margin: 8px 0; padding: 8px 12px; }
 .wb-page .transition-check .table-wrap { margin-bottom: 12px; }
-@media (max-width: 560px) {
-  .ledger { padding: var(--s-3); }
-  .ledger-figures { grid-template-columns: minmax(0, 1fr); }
-  .ledger-panel .table-wrap { overflow-x: auto; }
-}

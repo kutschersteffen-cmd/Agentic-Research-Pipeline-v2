@@ -62,7 +62,7 @@ function StartButton({ project }: { project: Project }) {
       window.location.hash = `#/argus/${encodeURIComponent(flow.flow_id)}/1`;
     },
   });
-  const why = !project.schema_ref ? <a href={projectHref(project.project_id, "rules")}>Copy a schema first.</a> : project.universe.length === 0 ? "Choose companies first." : null;
+  const why = !project.schema_ref ? <a href={projectHref(project.project_id, "rules")}>Copy a schema first.</a> : project.universe.length === 0 ? <a href={projectHref(project.project_id, "settings")}>Choose companies first.</a> : null;
   const hasAddons = project.addons.length > 0;
   const choose = (addonId?: string) => { setOpen(false); start.mutate(addonId); };
   return (

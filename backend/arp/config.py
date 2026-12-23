@@ -6,6 +6,8 @@ from typing import Literal
 from pydantic import AliasChoices, Field, IPvAnyNetwork, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from arp.core.fixed_model import refuse_latest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -391,6 +393,12 @@ class Settings(BaseSettings):
         default=None, description="Absolute path to the arp-client service-account JSON key."
     )
     evidence_max_chunks: int = Field(default=12, description="Chunks of evidence handed to the extractor per field.")
+    evidence_reading: Literal["passages", "pages"] = Field(
+        default="passages",
+        description="What the extractor, verifier and adjudicator read: the best passages, or the whole pages they stand "
+        "on, each as text and image (arp/extraction/page_evidence.py).",
+    )
+    evidence_max_pages: int = Field(default=6, ge=1, le=20, description="Pages per field when evidence_reading is pages.")
     evidence_profile: Literal["fulltext", "lean", "rerank"] = Field(
         default="lean",
         description="Stages of the evidence service (arp/retrieval/evidence.py): fulltext = section map + Postgres "
@@ -778,6 +786,11 @@ class Settings(BaseSettings):
     @property
     def gemini_available(self) -> bool:
         return self.gemini_use_vertex or bool(self.gemini_api_key) or bool(self.gemini_token_provider)
+
+    @model_validator(mode="after")
+    def _fixed_model_versions(self) -> "Settings":
+        refuse_latest(getattr(self, name) for name in type(self).model_fields if name.endswith("_model"))
+        return self
 
     @model_validator(mode="after")
     def _heartbeat_inside_lease(self) -> "Settings":

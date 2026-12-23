@@ -2,7 +2,7 @@ import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/stewardCockpit.css";
 import { useContext, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
@@ -12,12 +12,14 @@ import { PanelShowContext, useContextSelection, type PanelSelection } from "../.
 import { AskPanelContext } from "../../../lib/useAskChat";
 import { engagementKeys } from "../engagements/api";
 import { dateText, errorDetail } from "../proxybeacon/votes";
+import { votingApi, votingKeys } from "../voting/api";
 
-// All meetings of this year and later, not only the open ones: the votes decided this year and the meetings nobody has touched yet
-// count too. One request carries the For/Against/Abstain counts, so no per-meeting detail is fetched.
-const meetingsSince = (year: number) => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 5000, since: `${year}-01-01` } } }).then((r) => unwrap(r));
+// All meetings from today on, not only the open ones: a meeting nobody has touched yet is an upcoming vote too.
+const meetingsSince = (day: string) => typedApi.GET("/api/stewardship/voting/meetings", { params: { query: { status: "all", limit: 5000, since: day } } }).then((r) => unwrap(r));
+const SHOWN = 15; // rows of the statistics table; Voting Analytics has them all
+const count = (n: number | undefined) => (n === undefined ? "" : n.toLocaleString("en-US"));
 import { openIssues } from "../../../lib/engagements";
-import { inWindow, keyFigures, pipeline, SEGMENTS, statistics, upcomingEngagements, windowOf, type Segment } from "../../../lib/stewardCockpit";
+import { companiesEngaged, inWindow, pipeline, SEGMENTS, statistics, upcomingEngagements, windowOf, type Segment } from "../../../lib/stewardCockpit";
 import type { EngagementRecord } from "../../../types";
 
 /** `#/stewardiq` (spec research-workbench, slice 7): upcoming votes and engagements, statistics, this year's votes and the pipeline.
@@ -32,10 +34,13 @@ export function StewardCockpit() {
   const now = useMemo(() => new Date(), []);
   const win = useMemo(() => windowOf(now), [now]);
   const year = now.getFullYear();
-  const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings", year], queryFn: () => meetingsSince(year) });
+  const meetings = useQuery({ queryKey: ["stewardiq", "cockpit", "meetings", win.from], queryFn: () => meetingsSince(win.from) });
+  // This year's votes come from the figures behind Voting Analytics, so both pages say the same. A Topic has no votes of its own.
+  const place = segment === "Sector" ? "sector" : "country";
+  const voting = useQuery({ queryKey: votingKeys.stats(place, year), queryFn: () => votingApi.stats(place, year), placeholderData: keepPreviousData });
+  const totals = voting.data?.totals;
   const records = useQuery({ queryKey: engagementKeys.records, queryFn: async () => ((await api.listEngagementRecords()) as { records: EngagementRecord[] }).records });
   const issuers = useQuery({ queryKey: ["stewardiq", "issuers"], queryFn: async () => unwrap(await typedApi.GET("/api/stewardship/issuers")).issuers });
-  const thisYear = (meetings.data ?? []).filter((m) => m.meeting_date?.startsWith(String(year)));
 
   const recs = useMemo(() => records.data ?? [], [records.data]);
   const votes = useMemo(
@@ -50,11 +55,9 @@ export function StewardCockpit() {
       return { sector: i?.sector ?? null, country: i?.country ?? null };
     };
   }, [issuers.data]);
-  const stats = statistics(segment, recs, where, thisYear);
-  const total = (count: (m: (typeof thisYear)[number]) => number) => String(thisYear.reduce((n, m) => n + count(m), 0)); // from the meeting rows, like Statistics
-  const figures = keyFigures(recs, thisYear);
+  const stats = statistics(segment, recs, where, voting.isPlaceholderData ? [] : (voting.data?.rows ?? []));
   const steps = pipeline(openIssues(recs).map((r) => r.issue));
-  const failed = meetings.error ?? records.error;
+  const failed = meetings.error ?? records.error ?? voting.error;
 
   const panelSelection = useMemo<PanelSelection | null>(() => {
     if (!picked) return null;
@@ -68,7 +71,7 @@ export function StewardCockpit() {
         clearOnEscape: () => setPicked(null),
         actions: (
           <>
-            <a className="btn-primary" href={`#/proxybeacon?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in ProxyBeacon</a>
+            <a className="btn-primary" href={`#/proxybeacon/ballots?meeting=${encodeURIComponent(m.meeting_id)}`}>Open ballot in Proxy Desk</a>
             <button
               type="button"
               className="secondary"
@@ -138,13 +141,13 @@ export function StewardCockpit() {
   return (
     <section className="page scr scr-page sc-page st-meridian">
       <ArgusScreenHead title="Overview">
-        <a className="st-ghost" href="#/proxybeacon/analytics">Open ProxyDesk</a>
+        <a className="st-ghost" href="#/proxybeacon/analytics">Open Proxy Desk</a>
       </ArgusScreenHead>
       {failed && <p className="error-text" role="alert">{errorDetail(failed)}</p>}
       <KeyFigures figures={[
-        { label: "Companies engaged", value: String(figures.companies) },
-        { label: `Meetings voted ${year}`, value: String(figures.voted) },
-        { label: "Share against", value: figures.againstShare === null ? "" : `${figures.againstShare}%` },
+        { label: "Companies engaged", value: String(companiesEngaged(recs)) },
+        { label: `Meetings ${year}`, value: count(totals?.meetings) },
+        { label: "Share against", value: totals?.items ? `${totals.against_pct.toFixed(1)}%` : "" },
       ]} />
 
       <section aria-labelledby="sc-votes">
@@ -188,15 +191,20 @@ export function StewardCockpit() {
         <table className="data-table">
           <thead><tr><th>{segment}</th><th>Engagements</th><th>Votes against</th></tr></thead>
           <tbody>
-            {stats.map((r) => <tr key={r.group}><td>{r.group}</td><td>{r.engagements}</td><td>{r.against ?? "—"}</td></tr>)}
+            {stats.slice(0, SHOWN).map((r) => <tr key={r.group}><td>{r.group}</td><td>{r.engagements}</td><td>{r.against?.toLocaleString("en-US") ?? "—"}</td></tr>)}
             {stats.length === 0 && <tr><td colSpan={3} className="muted">Nothing to count yet.</td></tr>}
           </tbody>
         </table>
+        {stats.length > SHOWN && <p className="muted">{SHOWN} of {stats.length} shown. <a href="#/proxybeacon/analytics">See all in Voting Analytics</a></p>}
       </section>
 
       <section aria-labelledby="sc-voting">
         <h2 id="sc-voting">Voting</h2>
-        <KeyFigures figures={[{ label: "For", value: total((m) => m.for_items) }, { label: "Against", value: total((m) => m.against_items) }, { label: "Abstain", value: total((m) => m.abstain_items) }]} />
+        <KeyFigures figures={[
+          { label: "Items voted", value: count(totals?.voted) },
+          { label: "With management", value: count(totals && totals.voted - totals.against_management) },
+          { label: "Against management", value: count(totals?.against_management) },
+        ]} />
       </section>
 
       <section aria-labelledby="sc-pipe">

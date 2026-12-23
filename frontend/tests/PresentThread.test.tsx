@@ -1,14 +1,11 @@
 // Present threads on the Agent screen (spec presentation-agent, slice 5): the Present composer mode, a Present
 // thread's stream and stage, and Turn into a deck… from an ask, an exploration and a plan.
-import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
-import { Agent } from "../src/pages/Agent";
-import { PanelHost } from "./PanelHost";
+import { AgentScreen as Screen } from "./AgentScreen";
+import { useNeedsYouCount } from "../src/lib/useInbox";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
-import type { Selection } from "../src/lib/agent";
-import { SlotListPane } from "../src/components/workbench/ListSlot";
 
 type Handler = (body: unknown) => unknown;
 type Call = { key: string; body: unknown };
@@ -30,7 +27,7 @@ function routeFetch(routes: Record<string, Handler>): Call[] {
     calls.push({ key, body });
     const hit = Object.entries(routes).find(([k]) => key === k || (k.endsWith("*") && key.startsWith(k.slice(0, -1))));
     if (!hit) return json({ detail: `unrouted ${key}` }, 404);
-    const out = hit[1](body);
+    const out = await hit[1](body);
     return out instanceof Response ? out : json(out);
   }));
   return calls;
@@ -47,7 +44,7 @@ const STORYLINE = {
   slides: [{ headline: "A and B compared", purpose: "compare", kicker: "" }, { headline: "How it works", purpose: "", kicker: "" }],
 };
 const SOURCES = {
-  run_refs: ["run_1"], datasets: [{ dataset_id: "d1", name: "d1", rows: 2 }], notes: "Source: ask a1\nScope 1 fell 12%",
+  brief: "Slides on Q3 for the committee", run_refs: ["run_1"], datasets: [{ dataset_id: "aggregate_holdings_1", name: "aggregate_holdings_1", rows: 2 }], notes: "Source: ask a1\nScope 1 fell 12%",
   images: ["logo"], theme: "light",
 };
 const DECK_HTML = '<html><head></head><body><section class="slide" data-slide="0">One</section><section class="slide" data-slide="1">Two</section></body></html>';
@@ -64,6 +61,7 @@ const row = (status: string) => ({
 function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handler> {
   return {
     "GET /api/plans": () => [],
+    "GET /api/agent/turn-threads": () => [],
     "GET /api/agent/ask-threads": () => [],
     "GET /api/agent/explorations": () => [],
     "GET /api/agent/inbox": () => [],
@@ -77,19 +75,6 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
     "GET /api/runs": () => ({ runs: [{ run_id: "run_9", run_type: "extraction", status: "completed", updated_at: "2026-11-29T00:00:00Z" }] }),
     ...extra,
   };
-}
-
-/** The Agent screen with its selection held here, as App holds it. */
-function Screen({ initial, canAsk = true }: { initial: Selection; canAsk?: boolean }) {
-  const [selected, setSelected] = useState<Selection>(initial);
-  const [search, setSearch] = useState("");
-  return (
-    <PanelHost>
-      <p data-testid="sel">{selected ? `${selected.kind}:${selected.id}` : "none"}</p>
-      <SlotListPane name="Agent ARP" onPick={() => undefined} />
-      <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} search={search} onSearch={setSearch} />
-    </PanelHost>
-  );
 }
 
 beforeEach(() => {
@@ -109,11 +94,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The stage is the Thread tab of the context panel (PanelHost shows every published tab). */
-const stage = () => screen.getByRole("tabpanel", { name: "thread" });
+const pane = (name: string) => within(screen.getByRole("tabpanel", { name }));
+/** One line of the storyline. */
+const line = (n: number) => screen.findByRole("textbox", { name: `Slide ${n}` });
 /** The composer's form: the Presentation page's report builder has fields of the same names above it. */
-const composer = () => within(screen.getByRole("form", { name: "Composer" }));
-const tab = (name: string) => fireEvent.click(within(stage()).getByRole("tab", { name }));
+const composer = () => within(screen.getByRole("form", { name: "Chat box" }));
 
 describe("Present mode", () => {
   it("sends the brief with its settings and attachments, then opens the new thread (AC-1)", async () => {
@@ -136,7 +121,7 @@ describe("Present mode", () => {
     await screen.findByText("My-logo".toLowerCase());
     fireEvent.change(files, { target: { files: [new File(["x"], "notes.txt")] } });
     expect(await screen.findByText("notes.txt: attach a CSV, XLSX, PNG or JPEG file.")).toBeTruthy();
-    fireEvent.change(composer().getByLabelText("Deck brief"), { target: { value: "Q3 climate update" } });
+    fireEvent.change(composer().getByLabelText("Presentation brief"), { target: { value: "Q3 climate update" } });
     fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
     await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
     const post = calls.find((c) => c.key === "POST /api/agent/presentations")!;
@@ -145,10 +130,10 @@ describe("Present mode", () => {
       run_refs: [{ kind: "run", ref_id: "run_9" }], datasets: [{ dataset_id: "q3", name: "q3", columns: [], rows: [] }],
       images: [{ image_id: "img_1", name: "my-logo", alt: "" }],
     });
-    expect(await screen.findByText("Gathering sources and drafting the storyline…")).toBeTruthy();
+    expect(await screen.findByText("ARP is reading the sources and drafting the storyline.")).toBeTruthy();
   });
 
-  it("clears attachments, and a viewer has no Ask button or deck composer", async () => {
+  it("clears attachments, and a viewer gets the chat box switched off", async () => {
     routeFetch(agentRoutes());
     const { unmount } = render(<Screen initial={null} />);
     fireEvent.click(await screen.findByRole("button", { name: "Presentation" }));
@@ -158,15 +143,20 @@ describe("Present mode", () => {
     expect(screen.queryByText("Run run_9")).toBeNull();
     unmount();
     render(<Screen initial={null} canAsk={false} />);
-    await screen.findByRole("button", { name: "Research" });
-    expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Presentation" })); // the builder page is open to a viewer, without the composer
-    expect(screen.queryByRole("form", { name: "Composer" })).toBeNull();
+    await screen.findByPlaceholderText("You can read this chat. Asking needs the analyst role."); // the box stays where it is, but takes nothing
+    for (const b of composer().getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("list", { name: "Example questions" })).toBeNull();
   });
 });
 
-describe("a Present thread", () => {
-  it("in storyline_ready: rail chip, tokens, storyline, sources, a storyline turn and Approve & Build (AC-2, AC-24b)", async () => {
+describe("a presentation", () => {
+  const fold = (name: string | RegExp) => fireEvent.click(pane("Steps").getByText(name));
+  const send = (name: string, text: string) => {
+    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name }));
+  };
+
+  it("with a storyline: its lines, steps and sources, a change in words, undo and the approval (AC-2, AC-24b)", async () => {
     let status = "storyline_ready";
     const calls = routeFetch(agentRoutes({
       [`GET /api/reports/${R}`]: () => manifest({ status }),
@@ -179,35 +169,108 @@ describe("a Present thread", () => {
       [`POST /api/reports/${R}/storyline/approve`]: () => { status = "completed"; return manifest({ status }); },
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
-    expect(await screen.findByText("1,320 tokens")).toBeTruthy();
-    expect(within(screen.getByRole("complementary", { name: "Agent ARP" }) ?? document.body).getAllByText("storyline ready").length).toBeGreaterThan(0);
-    expect(await within(stage()).findByText("A and B compared")).toBeTruthy();
-    expect(within(stage()).getByText("How it works")).toBeTruthy();
-    expect(within(stage()).getByText("B leads A.")).toBeTruthy();
+    expect(await screen.findByText("Slides on Q3 for the committee")).toBeTruthy(); // the brief
+    const inList = within(screen.getByRole("complementary", { name: "Agent ARP" })).getByRole("link", { name: /Q3 climate update/ });
+    expect(within(inList).getByRole("img", { name: "Waiting for you" })).toBeTruthy();
+    expect(await line(1)).toHaveProperty("value", "A and B compared");
+    expect(await line(2)).toHaveProperty("value", "How it works");
+    expect(screen.getByText("B leads A.")).toBeTruthy();
     expect(screen.getByText("Changed: Slide 2")).toBeTruthy();
     expect(screen.getByText("Not changed: Slide 7 (No slide 7)")).toBeTruthy();
-    tab("Sources");
-    expect(await within(stage()).findByText("d1 (2 rows)")).toBeTruthy();
-    expect(within(stage()).getByText("run_1")).toBeTruthy();
-    expect(within(stage()).getByText(/Source: ask a1/)).toBeTruthy();
-    expect(within(stage()).getByText("logo")).toBeTruthy();
-    tab("Deck");
-    expect(within(stage()).getByText("The deck shows here once you approve the storyline.")).toBeTruthy();
-    tab("Findings");
-    expect(within(stage()).getByText("Findings show here once the deck is built.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "sharpen slide 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(pane("Steps").getByText("Your approval")).toBeTruthy();
+    fold("Record");
+    expect(await pane("Steps").findByText("1,320 tokens")).toBeTruthy();
+    for (const title of ["run_1", "Holdings", "logo", "What ARP read for the slides"]) expect(pane("Sources").getByText(title)).toBeTruthy();
+    expect(pane("Sources").getByText("Table, 2 rows")).toBeTruthy();
+    fireEvent.click(pane("Sources").getByText("What ARP read for the slides"));
+    expect(pane("Sources").getByText(/Source: ask a1/)).toBeTruthy();
+    send("Change storyline", "sharpen slide 2");
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/refine/storyline/${R}/turns`)).toBe(true));
     expect(calls.find((c) => c.key === `POST /api/refine/storyline/${R}/turns`)!.body).toEqual({
       message: "sharpen slide 2", history: [{ message: "m1", reply: "Done" }],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Undo last turn" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo last change" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "Undo last change" }));
     expect(await screen.findByText("Nothing to undo.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Approve & Build" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/reports/${R}/storyline/approve`)).toBe(true));
   });
 
-  it("with a deck: findings open the slide, Ask agent to fix fills the composer, re-render and downloads (AC-22, AC-23, AC-29)", async () => {
+  it("saves a line changed in place, a new and a removed slide, and builds only what is saved", async () => {
+    let stored: { slides: { headline: string }[] } = STORYLINE;
+    let refuse = false;
+    const calls = routeFetch(agentRoutes({
+      [`GET /api/reports/${R}`]: () => manifest(),
+      [`GET /api/reports/${R}/storyline`]: () => stored,
+      [`GET /api/agent/presentations/${R}`]: () => SOURCES,
+      "GET /api/refine/*": () => [],
+      [`PUT /api/reports/${R}/storyline`]: (body) => (refuse ? json({ detail: "Storyline: too long" }, 422) : (stored = body as typeof stored)),
+      [`POST /api/reports/${R}/storyline/approve`]: () => manifest({ status: "rendering" }),
+    }));
+    const puts = () => calls.filter((c) => c.key.startsWith("PUT ")).map((c) => (c.body as typeof stored).slides.map((s) => s.headline));
+    render(<Screen initial={{ kind: "presentation", id: R }} />);
+    fireEvent.focus(await line(1));
+    fireEvent.change(await line(1), { target: { value: "B leads A by 10" } });
+    fireEvent.blur(await line(1));
+    await waitFor(() => expect(puts()).toEqual([["B leads A by 10", "How it works"]]));
+    fireEvent.blur(await line(1)); // nothing new, nothing sent
+    fireEvent.click(screen.getByRole("button", { name: "Add a slide" }));
+    fireEvent.focus(await line(3));
+    fireEvent.change(await line(3), { target: { value: "Next steps" } });
+    fireEvent.blur(await line(3));
+    await waitFor(() => expect(puts().at(-1)).toEqual(["B leads A by 10", "How it works", "Next steps"]));
+    fireEvent.click(screen.getByRole("button", { name: "Remove slide 2" }));
+    await waitFor(() => expect(puts().at(-1)).toEqual(["B leads A by 10", "Next steps"]));
+    expect(puts()).toHaveLength(3);
+    expect(screen.getByText("Build these 2 slides?")).toBeTruthy();
+    refuse = true;
+    fireEvent.focus(await line(2));
+    fireEvent.change(await line(2), { target: { value: "Next" } });
+    fireEvent.blur(await line(2));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
+    expect(await screen.findByText(/Your last change to the storyline was not saved: .*Storyline: too long/)).toBeTruthy();
+    expect(calls.some((c) => c.key.endsWith("/approve"))).toBe(false);
+    refuse = false;
+    fireEvent.focus(await line(2));
+    fireEvent.blur(await line(2));
+    fireEvent.click(screen.getByRole("button", { name: "Approve and build" }));
+    await waitFor(() => expect(calls.some((c) => c.key.endsWith("/approve"))).toBe(true));
+    expect(puts().at(-1)).toEqual(["B leads A by 10", "Next"]);
+  });
+
+  it("gives an emptied line its words back, saves a line when the page goes, and waits while an instruction is on its way", async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const calls = routeFetch(agentRoutes({
+      [`GET /api/reports/${R}`]: () => manifest(),
+      [`GET /api/reports/${R}/storyline`]: () => STORYLINE,
+      [`GET /api/agent/presentations/${R}`]: () => SOURCES,
+      "GET /api/refine/*": () => [],
+      [`PUT /api/reports/${R}/storyline`]: (body) => body,
+      [`POST /api/refine/storyline/${R}/turns`]: () => new Promise<Response>((done) => { answer = done; }),
+    }));
+    const puts = () => calls.filter((c) => c.key.startsWith("PUT ")).map((c) => (c.body as typeof STORYLINE).slides.map((s) => s.headline));
+    const { unmount } = render(<Screen initial={{ kind: "presentation", id: R }} />);
+    const first = await line(1) as HTMLTextAreaElement;
+    const words = first.value;
+    fireEvent.focus(first);
+    fireEvent.change(first, { target: { value: "" } });
+    fireEvent.blur(first);
+    expect(await line(1)).toHaveProperty("value", words);
+    expect(puts()).toEqual([]);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Instruction" }), { target: { value: "make it shorter" } });
+    fireEvent.click(screen.getByRole("button", { name: "Change storyline" }));
+    await waitFor(async () => expect(await line(1)).toHaveProperty("disabled", true));
+    answer(json({ detail: "busy" }, 409));
+    await waitFor(async () => expect(await line(1)).toHaveProperty("disabled", false));
+
+    fireEvent.focus(await line(1));
+    fireEvent.change(await line(1), { target: { value: "Typed, then Back" } });
+    unmount();
+    await waitFor(() => expect(puts()).toEqual([["Typed, then Back", "How it works"]]));
+  });
+
+  it("with slides: a remark opens its slide, Ask ARP to fix it fills the chat box, files and undo (AC-22, AC-23, AC-29)", async () => {
     let edited = true;
     const calls = routeFetch(agentRoutes({
       "GET /api/agent/presentations": () => [row("completed")],
@@ -217,7 +280,7 @@ describe("a Present thread", () => {
       [`GET /api/reports/${R}/findings`]: () => ({ findings: [{ slide: 1, stage: "lint", rule: "exclamation", message: "No exclamation marks" }, { slide: 0, stage: "qa", rule: "x", message: "Tight" }] }),
       [`GET /api/agent/presentations/${R}`]: () => SOURCES,
       [`GET /api/refine/storyline/${R}/turns`]: () => [turn(1)],
-      [`GET /api/refine/deck/${R}/turns`]: () => [turn(2, { changed: [2], check_figures: [2] }), turn(3, { status: "failed", error: "Model down" }), turn(4, { status: "undone" })],
+      [`GET /api/refine/deck/${R}/turns`]: () => [turn(2, { changed: [1], check_figures: [2] }), turn(3, { status: "failed", error: "Model down" }), turn(4, { status: "undone" })],
       [`POST /api/reports/${R}/render`]: () => { edited = false; return manifest({ status: "completed", has_deck: true }); },
       [`GET /api/reports/${R}/download?file=output.pptx`]: () => json({ detail: "Slide 2 needs review" }, 409),
       [`POST /api/reports/${R}/slides/2/approve`]: () => ({}),
@@ -226,31 +289,33 @@ describe("a Present thread", () => {
     }));
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
-    expect(await within(stage()).findByRole("button", { name: "Download PPTX" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Download PowerPoint" })).toBeTruthy();
     expect(screen.getByText("Check figures: Slide 2")).toBeTruthy();
     expect(screen.getByText("Model down")).toBeTruthy();
-    expect(screen.getByText("undone")).toBeTruthy();
-    expect(within(stage()).getByRole("link", { name: "Open in Report Builder" }).getAttribute("href")).toBe(`#/agent?mode=presentation&id=${R}`);
-    tab("Findings");
-    expect(within(stage()).getByRole("heading", { name: "lint" })).toBeTruthy();
-    fireEvent.click(within(stage()).getAllByRole("button", { name: "Slide 2" })[0]);
-    expect(within(stage()).getByRole("tab", { name: "Deck" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(within(stage()).getByRole("button", { name: "Ask agent to fix" }));
+    expect(screen.getByText("You undid this change.")).toBeTruthy();
+    fold("Record");
+    expect((await pane("Steps").findByRole("link", { name: "Open in Report Builder" })).getAttribute("href")).toBe(`#/agent?mode=presentation&id=${R}`);
+    fold("Remarks on the slides (2)");
+    expect(await pane("Steps").findByRole("heading", { name: "Wording" })).toBeTruthy();
+    fireEvent.click(pane("Steps").getByRole("button", { name: "Slide 2" }));
+    expect((await screen.findByRole("button", { name: "Slide 2", current: true }))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ask ARP to fix it" }));
     expect((screen.getByLabelText("Instruction") as HTMLTextAreaElement).value).toBe("Fix slide 2: No exclamation marks");
-    fireEvent.click(within(stage()).getByRole("button", { name: "Download PPTX" }));
-    fireEvent.click(await within(stage()).findByRole("button", { name: "Approve slide 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download PowerPoint" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept slide 2" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/reports/${R}/slides/2/approve`)).toBe(true));
-    fireEvent.click(within(stage()).getByRole("button", { name: "Download PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
     await waitFor(() => expect(calls.some((c) => c.key === `GET /api/reports/${R}/download?file=output.pdf`)).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: "Re-render PPTX & PDF" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Re-render PPTX & PDF" })).toBeNull());
-    fireEvent.click(within(stage()).getByRole("button", { name: "Re-render" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update the files" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Update the files" })).toBeNull());
+    fireEvent.click(pane("Steps").getByRole("button", { name: "Build the files again" }));
     await waitFor(() => expect(calls.filter((c) => c.key === `POST /api/reports/${R}/render`).length).toBe(2));
-    fireEvent.click(screen.getByRole("button", { name: "Undo last turn" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Undo last change" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "Undo last change" }));
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/refine/deck/${R}/undo`)).toBe(true));
   });
 
-  it("shows a failed report's error, and a turn the API refuses", async () => {
+  it("shows a failed report's error, and a closed chat box", async () => {
     routeFetch(agentRoutes({
       "GET /api/agent/presentations": () => json({ detail: "down" }, 500),
       [`GET /api/reports/${R}`]: () => manifest({ status: "failed", error: "Gathering failed" }),
@@ -259,10 +324,10 @@ describe("a Present thread", () => {
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
     expect(await screen.findByText("Gathering failed")).toBeTruthy();
-    const send = screen.getByRole("button", { name: "Send" }) as HTMLButtonElement; // closed, not "Sending…"
-    expect(send.disabled).toBe(true);
-    expect(await screen.findByText(/Present threads could not be loaded/)).toBeTruthy();
-    expect(within(stage()).getByText("The storyline shows here once the sources are gathered.")).toBeTruthy();
+    const button = screen.getByRole("button", { name: "Change storyline" }) as HTMLButtonElement; // closed, not "Changing…"
+    expect(button.disabled).toBe(true);
+    expect(await screen.findByText(/Some chats could not be loaded/)).toBeTruthy();
+    expect(pane("Steps").getByText("No presentation")).toBeTruthy();
   });
 
   it("refuses a storyline turn with the API's detail", async () => {
@@ -274,98 +339,64 @@ describe("a Present thread", () => {
       [`POST /api/refine/storyline/${R}/turns`]: () => json({ detail: "A change is already running on this document." }, 409),
     }));
     render(<Screen initial={{ kind: "presentation", id: R }} />);
-    await within(stage()).findByText("A and B compared");
-    tab("Sources");
-    expect(within(stage()).getByText("The sources show here once they are gathered.")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await line(1);
+    expect(pane("Sources").getByText("No sources yet. They appear with the answer.")).toBeTruthy();
+    send("Change storyline", "x");
     expect(await screen.findByText("A change is already running on this document.")).toBeTruthy();
   });
 });
 
-describe("Turn into a deck…", () => {
+describe("Make a presentation", () => {
   const started = { "POST /api/agent/presentations": () => json({ report_id: R }, 202), [`GET /api/reports/${R}`]: () => manifest({ status: "pending" }), "GET /api/refine/*": () => [] };
-
-  it("on an answered ask sends the ask thread as the source (AC-21b)", async () => {
-    const calls = routeFetch(agentRoutes({
-      ...started,
-      "GET /api/agent/asks?thread_id=a1": () => [{
-        id: "k1", thread_id: "a1", question: "How did scope 1 move?", standalone_question: "How did scope 1 move?", error: null,
-        response: { kind: "text", text: "Scope 1 fell 12%" }, plans: [], explorations: [], created_at: "2026-11-29T00:00:00Z",
-      }],
-    }));
-    render(<Screen initial={{ kind: "ask", id: "a1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn into a deck…" }));
-    await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
-    expect(calls.find((c) => c.key === "POST /api/agent/presentations")!.body).toEqual({ prompt: "How did scope 1 move?", source: { kind: "ask", id: "a1" } });
-  });
-
-  it("on an accepted exploration and on a done plan (AC-21)", async () => {
-    const calls = routeFetch(agentRoutes({
-      ...started,
-      "GET /api/agent/explorations/e1": () => ({
-        id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z",
-        accepted_by: "alice", code: "", result: [], tool_calls: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
-      }),
-      "GET /api/plans/p1": () => ({
-        id: "p1", brief: "Board pack", status: "done", version: 1, script: "", dry_run: [], calls: [], previous_scripts: [],
-        approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
-      }),
-      "GET /api/agent/boards/exploration/e1": () => ({ thread_kind: "exploration", thread_id: "e1", blocks: [] }),
-      "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
-    }));
-    const { unmount } = render(<Screen initial={{ kind: "exploration", id: "e1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn into a deck…" }));
-    await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
-    expect(calls.find((c) => c.key === "POST /api/agent/presentations")!.body).toEqual({ prompt: "Which holdings lack a plan?", source: { kind: "exploration", id: "e1" } });
-    unmount();
-    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Turn into a deck…" }));
-    await waitFor(() => expect(calls.filter((c) => c.key === "POST /api/agent/presentations").length).toBe(2));
-    expect(calls.filter((c) => c.key === "POST /api/agent/presentations")[1].body).toEqual({ prompt: "Board pack", source: { kind: "plan", id: "p1" } });
-  });
-});
-
-describe("Steps tab (declarative-plans slice 2)", () => {
-  const plan = {
-    id: "p1", brief: "Board pack", status: "draft", version: 1, script: '{"steps": [\n{"id": "u", "kind": "universe_build", "args": {}}]}\n',
-    dry_run: [], calls: [], previous_scripts: [], approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z",
-    source_ask: null, source_exploration_id: null,
+  const exploration = {
+    id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z", accepted_by: "alice", code: "x = 1", result: [],
+    tool_calls: [], narrative: null, narrative_unverified: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
   };
-  const routes = () => agentRoutes({
-    "GET /api/plans/p1": () => plan,
-    "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
-    "GET /api/agent/explorations/e1": () => ({
-      id: "e1", question: "Which holdings lack a plan?", status: "done", label: "accepted", accepted_at: "2026-11-29T00:00:00Z",
-      accepted_by: "alice", code: "", result: [], tool_calls: [], created_at: "2026-11-29T00:00:00Z", source_ask: null, miniapp_html: null,
-    }),
-    "GET /api/agent/boards/exploration/e1": () => ({ thread_kind: "exploration", thread_id: "e1", blocks: [] }),
+  const plan = {
+    id: "p1", brief: "Board pack", status: "done", version: 1, script: '{"steps": [\n{"id": "u", "kind": "universe_build", "args": {}}]}\n', dry_run: [], calls: [], previous_scripts: [],
+    approved_by: null, approved_at: null, created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
+  };
+  const routes = () => agentRoutes({ ...started, "GET /api/agent/explorations/e1": () => exploration, "GET /api/plans/p1": () => plan });
+
+  it("fills the chat box from an accepted calculation and from a done plan, and sends where it came from (AC-21)", async () => {
+    const calls = routeFetch(routes());
+    const posts = () => calls.filter((c) => c.key === "POST /api/agent/presentations").map((c) => c.body);
+    for (const [initial, prompt] of [[{ kind: "exploration", id: "e1" }, "Slides on: Which holdings lack a plan?"], [{ kind: "plan", id: "p1" }, "Slides on: Board pack"]] as const) {
+      const { unmount } = render(<Screen initial={initial} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Make a presentation" }));
+      expect((screen.getByLabelText("Presentation brief") as HTMLTextAreaElement).value).toBe(prompt); // to read and change before it is sent
+      expect(posts().at(-1)).not.toMatchObject({ prompt });
+      fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
+      await waitFor(() => expect(screen.getByTestId("sel").textContent).toBe(`presentation:${R}`));
+      expect(posts().at(-1)).toMatchObject({ prompt, source: initial });
+      unmount();
+    }
   });
 
-  it("shows the plan's steps read-only on the Steps tab, one numbered line each (AC-20)", async () => {
+  it("a brief typed by hand names no source", async () => {
+    const calls = routeFetch(routes());
+    render(<Screen search="?mode=presentation" />);
+    fireEvent.change(await screen.findByLabelText("Presentation brief"), { target: { value: "Q3" } });
+    fireEvent.click(composer().getByRole("button", { name: "Draft storyline" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/agent/presentations")).toBe(true));
+    expect(calls.find((c) => c.key === "POST /api/agent/presentations")!.body).not.toHaveProperty("source");
+  });
+
+  it("keeps the stored steps of a plan one click away, read-only and numbered, and the change only after a re-plan (AC-20, AC-21)", async () => {
     routeFetch(routes());
     render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    await waitFor(() => expect(within(stage()).getByRole("tab", { name: "Steps" })).toBeTruthy());
-    tab("Steps");
+    const pane = () => within(screen.getByRole("tabpanel", { name: "Steps" }));
+    fireEvent.click(await pane().findByText("Steps as ARP stores them"));
     const pre = await screen.findByLabelText("Plan steps, read-only");
     expect(pre.textContent).toContain('"kind": "universe_build"');
-    expect(within(stage()).queryByRole("tab", { name: "Script" })).toBeNull();
+    expect(pre.querySelectorAll(".agent-ln")).toHaveLength(2);
+    expect(pane().queryByText("What the new steps changed")).toBeNull();
   });
 
-  it("the Diff tab of a plan without a re-plan says there are no earlier steps (AC-21)", async () => {
-    routeFetch(routes());
-    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    await waitFor(() => expect(within(stage()).getByRole("tab", { name: "Diff" })).toBeTruthy());
-    tab("Diff");
-    expect(await screen.findByText("No re-plan yet, so there are no earlier steps to compare.")).toBeTruthy();
-  });
-
-  it("says an exploration has no steps (AC-20)", async () => {
+  it("shows a calculation's code in the Steps pane", async () => {
     routeFetch(routes());
     render(<Screen initial={{ kind: "exploration", id: "e1" }} />);
-    await screen.findByRole("button", { name: "Turn into a deck…" });
-    tab("Steps");
-    expect(screen.getByText("An exploration has no steps, changes or audit trail: its code and tool calls are in the stream.")).toBeTruthy();
+    expect((await screen.findByLabelText("The code of the calculation")).textContent).toBe("x = 1");
   });
 });
 
@@ -383,23 +414,32 @@ it("Report Builder opens the report named in the address", async () => {
 });
 
 describe("Agent screen polling (spec frontend-polling)", () => {
-  it("re-reads the Needs you count (the slim review summary) once per 3 s beat while a plan runs, through the shared query (AC-22)", async () => {
-    const plan = {
-      id: "p1", brief: "Board pack", status: "running", version: 1, script: "{}", dry_run: [], calls: [], previous_scripts: [],
+  it("re-reads the Inbox count when a running plan moves on, not on every poll (AC-22)", async () => {
+    const call = (status: string) => ({ seq: 1, kind: "extraction", params: {}, status, run_id: "r1", result_ref: null });
+    let plan = {
+      id: "p1", brief: "Board pack", status: "running", version: 1, script: "{}", dry_run: [{ seq: 1, kind: "extraction", params: {}, depends_on: null }], calls: [call("running")], previous_scripts: [],
       approved_by: "alice", approved_at: "2026-11-29T00:00:00Z", created_at: "2026-11-29T00:00:00Z", source_ask: null, source_exploration_id: null,
     };
-    const calls = routeFetch(agentRoutes({
-      "GET /api/plans/p1": () => plan,
-      "GET /api/agent/boards/plan/p1": () => ({ thread_kind: "plan", thread_id: "p1", blocks: [] }),
-    }));
-    const waiting = () => calls.filter((c) => c.key === "GET /api/review/items/summary").length;
-    const timers = vi.spyOn(window, "setInterval");
-    render(<Screen initial={{ kind: "plan", id: "p1" }} />);
-    await waitFor(() => expect(waiting()).toBe(1));
-    // The running plan's 3 s timer: run it three times, as 9 s would.
-    await waitFor(() => expect(timers.mock.calls.some(([, ms]) => ms === 3000)).toBe(true));
-    const beat = timers.mock.calls.find(([, ms]) => ms === 3000)![0] as () => void;
-    for (let i = 0; i < 3; i++) await act(async () => beat());
-    await waitFor(() => expect(waiting()).toBe(4));
+    const calls = routeFetch(agentRoutes({ "GET /api/plans/p1": () => plan }));
+    const count = (key: string) => calls.filter((c) => c.key === key).length;
+    const Badge = () => <span>{useNeedsYouCount()}</span>; // the rail's badge
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<><Badge /><Screen initial={{ kind: "plan", id: "p1" }} /></>);
+      await screen.findByText("Running");
+      await waitFor(() => expect(count("GET /api/review/items/summary")).toBeGreaterThan(0));
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      const before = count("GET /api/review/items/summary");
+      const polls = count("GET /api/plans/p1");
+      await act(() => vi.advanceTimersByTimeAsync(3100));
+      expect(count("GET /api/plans/p1")).toBeGreaterThan(polls);
+      expect(count("GET /api/review/items/summary")).toBe(before);
+      plan = { ...plan, status: "awaiting_review", calls: [call("awaiting_review")] };
+      await act(() => vi.advanceTimersByTimeAsync(3100));
+      expect(await screen.findByText("Your review")).toBeTruthy();
+      expect(count("GET /api/review/items/summary")).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

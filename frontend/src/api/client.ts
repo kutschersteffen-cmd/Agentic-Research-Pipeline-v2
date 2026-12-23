@@ -18,8 +18,6 @@ import type {
   ArgusProfile,
   ArgusProfileSettings,
   ArgusProfileTemplate,
-  ArgusProfileTest,
-  ArgusProfileTestView,
   FlowAssist,
   ItemAssist,
   ItemPassages,
@@ -34,7 +32,6 @@ import type {
   ResearchDossier,
   StewardPolicyId,
   StewardPolicyInfo,
-  UnifiedTrigger,
   HolderStatus,
   IntakeResult,
   RfpDocument,
@@ -48,7 +45,6 @@ import type {
   DeskChat,
   DeskChatCreated,
   DeskChatSummary,
-  DeskCompanies,
   DeskScopeItem,
   DeskStage,
   DeskTurn,
@@ -71,13 +67,10 @@ import type {
   FeedRow,
   SecurityMasterStatus,
   UnmatchedSecurity,
-  Alert,
   AlertRule,
-  AlertStatus,
   CompanyRef,
   DataPointSchema,
   RuleSuggestions,
-  DemoSeedSummary,
   EmergingThemeCandidate,
   EmergingThemesScheduleConfig,
   PortfolioSummary,
@@ -106,7 +99,6 @@ import type {
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { RatingField } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -253,6 +245,8 @@ export const api = {
   approvePlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/approve`, { method: "POST" }),
   runPlan: (id: string) => request<{ plan_id: string; status: string }>(`/api/plans/${encodeURIComponent(id)}/run`, { method: "POST" }),
   replanPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/replan`, { method: "POST" }),
+  /** Changes a draft's steps as the person says in words; it stays a draft. */
+  revisePlan: (id: string, instruction: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/revise`, jsonBody("POST", { instruction })),
   cancelPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   getAgentInbox: () => request<InboxRow[]>("/api/agent/inbox"),
   // Present threads (spec presentation-agent): a house-deck report made from a brief, gathered and planned in the background.
@@ -270,11 +264,13 @@ export const api = {
       onRead?: (read: EarlierRead) => void;
       onDelta?: (text: string) => void;
     },
+    signal?: AbortSignal,
   ): Promise<AgentTurn> => {
     const res = await authFetch(`${API_BASE}/api/agent/turns/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify(body),
+      signal,
     });
     const reader = res.body?.getReader();
     if (!reader) throw new Error("Streaming response body unavailable");
@@ -319,6 +315,9 @@ export const api = {
     return doneTurn;
   },
   getAgentTurn,
+  /** Ends a turn that runs as a job; its late outcome is dropped. */
+  stopAgentTurn: (turnId: string) =>
+    typedApi.POST("/api/agent/turns/{turn_id}/stop", { params: { path: { turn_id: turnId } } }).then((r) => unwrap(r) as AgentTurn),
   /** The person's own turn threads, newest first (the Ask drawer's Chats), and one thread's turns, oldest first. */
   listTurnThreads: () => typedApi.GET("/api/agent/turn-threads").then((r) => unwrap(r) as TurnThread[]),
   getTurnThread: (threadId: string) =>
@@ -340,6 +339,8 @@ export const api = {
   listExplorations: () => request<Exploration[]>("/api/agent/explorations"),
   getExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}`),
   acceptExploration: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/accept`, { method: "POST" }),
+  discardExploration: (id: string) =>
+    typedApi.POST("/api/agent/explorations/{exploration_id}/discard", { params: { path: { exploration_id: id } } }).then((r) => unwrap(r) as Exploration),
   createMiniapp: (id: string) => request<Exploration>(`/api/agent/explorations/${encodeURIComponent(id)}/miniapp`, { method: "POST" }),
   getBoard: (planId: string, kind: BoardKind = "plan") => request<Board>(board(planId, "", kind)),
   addBlock: (planId: string, body: { kind: string; title: string; source: unknown; origin?: string; unverified?: number[]; position?: number }, kind: BoardKind = "plan") =>
@@ -395,16 +396,12 @@ export const api = {
   createDeskChat: () => request<DeskChatCreated>("/api/desk/chats", { method: "POST", body: "{}" }),
   putDeskScope: (id: number, items: Pick<DeskScopeItem, "kind" | "ref">[]) =>
     request<{ scope: DeskScopeItem[] }>(`/api/desk/chats/${id}/scope`, { method: "PUT", body: JSON.stringify({ items }) }),
-  listDeskCompanies: (q: string, limit?: number, registry = false) =>
-    request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}${limit ? `&limit=${limit}` : ""}${registry ? "&registry=true" : ""}`),
   listDeskUploads: (chatId: number | string) => request<DeskUpload[]>(`/api/desk/chats/${chatId}/uploads`),
   uploadDeskFile: (chatId: number, file: File) => {
     const form = new FormData();
     form.append("file", file);
     return request<DeskUpload>(`/api/desk/chats/${chatId}/uploads`, { method: "POST", body: form });
   },
-  saveDeskUpload: (chatId: number | string, uploadId: number, companyId?: string) =>
-    request<DeskUpload>(`/api/desk/chats/${chatId}/uploads/${uploadId}/save`, { method: "POST", body: JSON.stringify(companyId ? { company_id: companyId } : {}) }),
   postDeskTurn: (chatId: number, question: string, mode: "quick" | "thorough") =>
     request<DeskTurnStarted>(`/api/desk/chats/${chatId}/turns`, { method: "POST", body: JSON.stringify({ question, mode }) }),
   getDeskTurn: (id: number) => request<DeskTurn>(`/api/desk/turns/${id}`),
@@ -456,7 +453,7 @@ export const api = {
   listReviewItems: (runId?: string) =>
     request<{ items: ReviewItem[] }>(`/api/review/items${runId ? `?run_id=${encodeURIComponent(runId)}` : ""}`),
   /** The open review items counted by kind, and the runs with an open value: what the Inbox badge needs, no payloads. */
-  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[] }>("/api/review/items/summary"),
+  getReviewItemsSummary: () => request<{ total: number; by_kind: Record<string, number>; value_runs: string[]; values_waiting?: number }>("/api/review/items/summary"),
   listModelRoles: () => request<ModelRole[]>("/api/argus/model-roles"),
   getRunProgress: (runId: string) => request<RunProgress>(`/api/runs/${encodeURIComponent(runId)}/progress`),
   getRunAttempts: (runId: string) => request<Attempt[]>(`/api/runs/${encodeURIComponent(runId)}/attempts`),
@@ -780,7 +777,7 @@ export const api = {
     request<ArgusFlow>("/api/argus/flows/from-desk", { method: "POST", body: JSON.stringify({ chat_id: chatId, fields }) }),
   patchArgusFlow: (flowId: string, body: FlowPatch) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}`, { method: "PATCH", body: JSON.stringify(body) }),
-  // Argus settings profiles (#/argus/settings)
+  // Argus settings profiles (the Settings templates of the Extraction Profile step)
   listArgusProfiles: () => request<{ profiles: ArgusProfile[] }>("/api/argus/profiles").then((r) => r.profiles),
   createArgusProfile: (name: string, settings: ArgusProfileSettings) =>
     request<ArgusProfile>("/api/argus/profiles", { method: "POST", body: JSON.stringify({ name, settings }) }),
@@ -793,8 +790,6 @@ export const api = {
     await authFetch(`${API_BASE}/api/argus/profiles/${encodeURIComponent(name)}`, { method: "DELETE" }); // 204: no body to parse
   },
   listArgusProfileTemplates: () => request<{ templates: ArgusProfileTemplate[] }>("/api/argus/profiles/templates").then((r) => r.templates),
-  startArgusProfileTest: (name: string) => request<ArgusProfileTest>(`/api/argus/profiles/${encodeURIComponent(name)}/test`, { method: "POST" }),
-  getArgusProfileTest: (name: string) => request<ArgusProfileTestView>(`/api/argus/profiles/${encodeURIComponent(name)}/test`),
   updateFlowCompany: (flowId: string, companyId: string, company: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies/${encodeURIComponent(companyId)}`, { method: "PUT", body: JSON.stringify(company) }),
   removeFlowCompany: (flowId: string, companyId: string) =>
@@ -836,7 +831,7 @@ export const api = {
   getRatingsByCompany: (issuerRef: string) => request<CompanyRating[]>(`/api/ratings/by-company/${encodeURIComponent(issuerRef)}`),
   decideFlowFiles: (flowId: string, body: { keys?: string[]; state?: "kept" | "removed"; all_that_pass?: boolean; all?: boolean }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/files`, { method: "POST", body: JSON.stringify(body) }),
-  addFlowCompanies: (flowId: string, body: { universe_path?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
+  addFlowCompanies: (flowId: string, body: { universe_path?: string; list_id?: string; company_ids?: string[]; company?: { name: string; ticker?: string; isin?: string; lei?: string; cik?: string } }) =>
     request<ArgusFlow>(`/api/argus/flows/${encodeURIComponent(flowId)}/companies`, { method: "POST", body: JSON.stringify(body) }),
 
   // Universe from an in-hand company list (e.g. filtered thematic-run matches)
@@ -903,7 +898,6 @@ export const api = {
     request(`/api/taxonomies/${taxonomyId}/versions`, { method: "POST", body: JSON.stringify(body) }),
   ratifyTaxonomy: (taxonomyId: string, body: { version: number }) =>
     request(`/api/taxonomies/${taxonomyId}/ratify`, { method: "POST", body: JSON.stringify(body) }),
-  ratingFields: () => request<RatingField[]>("/api/ratings/fields"),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   getTaxonomySchema: (taxonomyId: string, version: number, released = false) =>
     request<DataPointSchema>(`/api/taxonomies/${taxonomyId}/versions/${version}/schema${released ? "?released=true" : ""}`),
@@ -915,14 +909,15 @@ export const api = {
   /** One schema; without `version`, its latest. */
   getSchema: (schemaId: string, version?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}${version === undefined ? "" : `?version=${version}`}`),
+  /** `baseVersion` is the version `schema` was made from, 0 for a new one: the server refuses when another version is stored. */
   registerSchema: (schema: DataPointSchema, baseVersion?: number) =>
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
   /** Starts drafting a schema from a whole standard (spec schema-from-document); the draft is read at `getSchemaDraft`. */
-  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string; framework_id?: string }) => {
+  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string }) => {
     const form = new FormData();
     form.append("file", f.file);
-    for (const k of ["name", "kind", "focus", "framework_id"] as const) if (f[k]) form.append(k, f[k]!);
+    for (const k of ["name", "kind", "focus"] as const) if (f[k]) form.append(k, f[k]!);
     return request<{ draft_id: string; run_id: string; schema_id: string }>("/api/extraction/schemas/draft-from-document", { method: "POST", body: form });
   },
   listSchemaDrafts: () => request<{ drafts: SchemaDraftRow[] }>("/api/extraction/schema-drafts"),
@@ -930,7 +925,6 @@ export const api = {
   /** Marks a finished draft as saved once its schema is registered. */
   markSchemaDraftSaved: (draftId: string, schemaId: string) =>
     request<{ draft_id: string; status: "saved" }>(`/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/saved`, { method: "POST", body: JSON.stringify({ schema_id: schemaId }) }),
-  schemaDraftDocumentUrl: (draftId: string) => `${API_BASE}/api/extraction/schema-drafts/${encodeURIComponent(draftId)}/document`,
   /** The proposed trial sample of a schema version: up to 10 indexed companies, or with `q` the ones whose name contains it. */
   trialSample: (schemaId: string, version: number, q?: string) =>
     request<{ companies: TrialCompany[] }>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/trial-sample${q ? `?q=${encodeURIComponent(q)}` : ""}`),
@@ -939,16 +933,17 @@ export const api = {
   checkReport: (schemaId: string, version: number) =>
     request<CheckReport>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/check-report`),
   /** How many indexed passages of these companies the search terms hit (spec schema-workbench, slice 6). */
-  previewHits: (keywords: string[], companyIds: string[], docTypes: string[]) =>
-    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes }) }),
+  previewHits: (keywords: string[], companyIds: string[], docTypes: string[], exclude: string[] = []) =>
+    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes, exclude }) }),
   /** The extraction runs of any version of a schema, newest first. */
   schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),
   listPresets: () => request<{ preset_id: string; name: string; field_count: number }[]>("/api/extraction/presets"),
   installPreset: (presetId: string) =>
     request<{ schema_id: string; version: number }>(`/api/extraction/presets/${encodeURIComponent(presetId)}/install`, { method: "POST" }),
-  releaseSchema: (schemaId: string, version: number) =>
-    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/release`, { method: "POST" }),
+  /** Releases the version if the server still holds what the page shows. */
+  releaseSchema: (shown: DataPointSchema) =>
+    request<DataPointSchema>(`/api/extraction/schemas/${encodeURIComponent(shown.schema_id)}/versions/${shown.version ?? 1}/release`, { method: "POST", body: JSON.stringify({ expected: shown }) }),
   compareTaxonomies: (body: unknown) => request("/api/taxonomies/compare", { method: "POST", body: JSON.stringify(body) }),
   mergeTaxonomies: (body: unknown) => request("/api/taxonomies/merge", { method: "POST", body: JSON.stringify(body) }),
   mapStandards: (taxonomyId: string, body: unknown) =>
@@ -980,10 +975,6 @@ export const api = {
     request("/api/revenue-catalogue/suggest-mapping", { method: "POST", body: JSON.stringify(body) }),
 
   // Engagement (stewardship)
-  listTriggers: (status?: UnifiedTrigger["status"]) =>
-    request<{ triggers: UnifiedTrigger[] }>(`/api/stewardship/triggers${status ? `?status=${status}` : ""}`),
-  transitionTrigger: (triggerId: string, body: { status: UnifiedTrigger["status"]; decided_by: string; reason?: string }) =>
-    request<UnifiedTrigger>(`/api/stewardship/triggers/${encodeURIComponent(triggerId)}/transition`, { method: "POST", body: JSON.stringify(body) }),
   getStewardPolicy: (policyId: StewardPolicyId) =>
     request<StewardPolicyInfo>(`/api/stewardship/policies/${policyId}`),
   getStewardPolicyVersion: (policyId: StewardPolicyId, version: number) =>
@@ -1020,8 +1011,6 @@ export const api = {
   listVotingMeetings: (q: { status: "open" | "all"; company_uuid?: string }) =>
     request<MeetingRow[]>(`/api/stewardship/voting/meetings${buildQuery(q)}`),
   getVotingMeeting: (meetingId: string) => request<MeetingDetail>(`/api/stewardship/voting/meetings/${encodeURIComponent(meetingId)}`),
-  openEngagementFromTrigger: (body: { issuer_id: string; rule: string }) =>
-    request<{ issue_id: string }>("/api/stewardship/monitoring/open-engagement", { method: "POST", body: JSON.stringify(body) }),
   listEngagementRecords: () => request<{ records: unknown[] }>("/api/engagement/records"),
   getEngagementRecord: (companyId: string) => request(`/api/engagement/records/${encodeURIComponent(companyId)}`),
   addEngagementContact: (companyId: string, body: unknown) =>
@@ -1079,39 +1068,10 @@ export const api = {
     }),
 
   // Portfolio risk & exposure monitoring
-  seedPortfolioDemo: () => request<DemoSeedSummary>("/api/portfolio/demo/seed", { method: "POST" }),
   listPortfolios: () => request<PortfolioSummary[]>("/api/portfolio/portfolios"),
-  holdingsUniverse: (body: { portfolio_ids: string[]; as_of?: string }) =>
-    request<{ path: string; company_count: number; as_of: string; unresolved: number }>("/api/portfolio/universe", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  listPortfolioCompanies: () => request<CompanyRef[]>("/api/portfolio/companies"),
   askPortfolio: (body: { question: string; portfolio_ids?: string[]; as_of?: string; date_range?: [string, string] }) =>
     request<QAAnswer>("/api/portfolio/ask", { method: "POST", body: JSON.stringify(body) }),
   listMonitoringRules: () => request<AlertRule[]>("/api/portfolio/monitoring/rules"),
-  /** Without `rule_id` a new rule; with the `rule_id` and `created_at` of a stored rule, that rule is replaced. */
-  createMonitoringRule: (rule: Omit<AlertRule, "rule_id" | "created_at"> & Partial<Pick<AlertRule, "rule_id" | "created_at">>) =>
-    request<AlertRule>("/api/portfolio/monitoring/rules", { method: "POST", body: JSON.stringify(rule) }),
-  deleteMonitoringRule: async (ruleId: string) => {
-    await authFetch(`${API_BASE}/api/portfolio/monitoring/rules/${encodeURIComponent(ruleId)}`, { method: "DELETE" }); // 204: no body to parse
-  },
-  clearRuleAlerts: (ruleId: string, status: "resolved" | "false_positive") =>
-    request<{ cleared: number }>(`/api/portfolio/monitoring/rules/${encodeURIComponent(ruleId)}/clear-alerts`, {
-      method: "POST",
-      body: JSON.stringify({ status }),
-    }),
-  listAlerts: (status?: AlertStatus) => request<Alert[]>(`/api/portfolio/monitoring/alerts${buildQuery({ status })}`),
-  transitionAlert: (scopeId: string, alertId: string, body: { status: AlertStatus; reason?: string; owner?: string }) =>
-    request<Alert>(`/api/portfolio/monitoring/alerts/${encodeURIComponent(scopeId)}/${encodeURIComponent(alertId)}/transition`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  evaluateMonitoringNow: () =>
-    request<{ threshold_alerts_raised: number; news_alerts_raised: number }>("/api/portfolio/monitoring/evaluate-now", { method: "POST" }),
-
-  // Climate analytics
-  getClimateSchema: () => request<DataPointSchema>("/api/climate/schema"),
 
   // Presentation & Reporting Tool
   uploadReportTemplate: (file: File) => {

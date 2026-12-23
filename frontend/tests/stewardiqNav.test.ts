@@ -23,7 +23,7 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
     ["#/issuer360", "Issuer 360"],
     ["#/engagements", "Engagements"],
     ["#/stewardship/drafting", "Drafting"],
-    ["#/proxybeacon", "ProxyDesk"],
+    ["#/proxybeacon", "Proxy Desk"],
     ["#/whatif", "What-If Simulator"],
     ["#/stewardship/review", "Review Queue"],
     ["#/stewardship/reporting", "Reporting"],
@@ -37,7 +37,7 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
 test("the StewardIQ sidebar has the four consolidated workbench links", () => {
   const groups = sidebarGroupsFor(steward).map((g) => [g.title, g.links.map(([, l]) => l)]);
   assert.deepEqual(groups, [
-    ["StewardIQ", ["Engagements", "ProxyDesk", "Review Queue", "Reporting"]],
+    ["StewardIQ", ["Engagements", "Proxy Desk", "Review Queue", "Reporting"]],
   ]);
 });
 
@@ -68,7 +68,7 @@ test("old StewardIQ addresses redirect, keeping the rest of the path (AC-6, AC-7
 
 test("the Client overlay addresses land on Policy and backtest, whatever follows (slice 5, AC-75)", () => {
   for (const from of ["#/stewardship/mandates", "#/stewardiq/overlay", "#/stewardship/mandates/nordic", "#/stewardiq/overlay/nordic"])
-    assert.equal(redirectHash(from), "#/proxybeacon/policy", from);
+    assert.equal(redirectHash(from), "#/proxybeacon/policy?view=guidelines", from);
   assert.ok(!steward.screens.some(([h]) => h.includes("mandates")) && !STAGE_IDS.has("mandates"));
 });
 

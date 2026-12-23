@@ -31,7 +31,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
   });
 
   it("marks exactly one link as the current page, none on an unknown route, never the logo", () => {
-    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/definitions/extraction", "Design Studio"]]) {
+    for (const [hash, name] of [["#/home", "Home"], ["#/argus", "Argus View"], ["#/issuer360", "StewardIQ"], ["#/argus/runs", "Argus View"], ["#/emergingThemes", "Theme Lab"], ["#/transition/workbench", "Design Studio"]]) {
       const { unmount } = rail(hash);
       const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
       expect(current.map((a) => a.getAttribute("aria-label")), hash).toEqual([name]);
@@ -86,7 +86,7 @@ describe("the rail (AC-1, AC-2, AC-9)", () => {
 describe("areaOf", () => {
   it("names the research objects and the workspaces, with their old addresses", () => {
     const area = (h: string) => areaOf(h);
-    expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/data"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
+    expect([area("#/home"), area("#/inbox"), area("#/companies/RWE/ledger"), area("#/portfolios"), area("#/agent/ask/a1")]).toEqual(["home", "inbox", "companies", "portfolios", "agent"]);
     expect([area("#/argus/new"), area("#/backgroundAgents"), area("#/theme/R1"), area("#/taxonomy/theme/x"), area("#/proxybeacon"), area("#/stewardship/review"), area("#/transition/plans"), area("#/dataHub")])
       .toEqual(["argus", "argus", "rdLab", "rdLab", "stewardiq", "stewardiq", "transitionIntel", "dataHub"]);
     expect([area("#/review"), area("#/whatif2")]).toEqual([null, null]);
@@ -154,12 +154,12 @@ describe("the pieces later slices use", () => {
       ["Describe", null, "hub-mark hub-mark-done"], ["Activities", "step", "hub-mark hub-mark-now"], ["Check", null, "hub-mark hub-mark-wait"]]);
   });
 
-  it("KeyFigures shows a dash and no Source link for a figure without a value", () => {
-    const onSource = vi.fn();
-    render(<KeyFigures figures={[{ label: "Revenue", value: "1.2 bn", onSource }, { label: "Capex", value: "", onSource }]} />);
-    expect(screen.getAllByRole("link", { name: "Source" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("link", { name: "Source" }));
-    expect(onSource).toHaveBeenCalledTimes(1);
+  it("KeyFigures shows a dash and no button for a figure without a value", () => {
+    const onOpen = vi.fn();
+    render(<KeyFigures figures={[{ label: "Revenue", value: "1.2 bn", onOpen }, { label: "Capex", value: "", onOpen }]} />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "1.2 bn" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(document.querySelector(".key-figures")!.textContent).toContain("Capex—");
   });
 

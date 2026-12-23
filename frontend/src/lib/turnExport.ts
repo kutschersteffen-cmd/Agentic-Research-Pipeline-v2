@@ -18,7 +18,8 @@ const cellStr = (v: unknown): string =>
 const prettyKey = (k: string) => k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function cleanQuestion(question: string): { text: string; format: string | null } {
+/** A question without the output format the panel attached to it. */
+export function cleanQuestion(question: string): { text: string; format: string | null } {
   const m = FORMAT_RE.exec(question);
   return { text: question.replace(FORMAT_RE, "").trim() || question.trim(), format: m ? m[1].trim() : null };
 }
@@ -33,17 +34,38 @@ function extractKpis(result: unknown): { label: string; value: string }[] {
     .map(([k, v]) => ({ label: prettyKey(k), value: cellStr(v) }));
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Rows as a person reads them: a group of a holdings read is its name and value, and an id column goes when the rows have a name. */
+export function plainRows(rows: Row[]): Row[] {
+  if (rows.length === 0) return rows;
+  if (rows.every((r) => "key" in r && "value" in r && "label" in r)) return rows.map((r) => ({ name: r.label ?? r.key, value: r.value }));
+  const keys = Object.keys(rows[0]);
+  if (!keys.some((k) => /name|title|label/.test(k))) return rows;
+  const named = (k: string) => k.endsWith("_id") && keys.includes(k.replace(/^stored_/, "").replace(/_id$/, "_name"));
+  const ids = keys.filter((k) => named(k) || rows.some((r) => typeof r[k] === "string") && rows.every((r) => r[k] == null || (typeof r[k] === "string" && UUID.test(r[k]))));
+  return ids.length === 0 ? rows : rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !ids.includes(k))));
+}
+
+/** A result with every list of rows as `plainRows` reads it: what a file or the clipboard gets. */
+export function plainResult(result: unknown): unknown {
+  if (isRowList(result)) return plainRows(result);
+  if (!isRow(result)) return result;
+  return Object.fromEntries(Object.entries(result).map(([k, v]) => [k, isRowList(v) ? plainRows(v) : v]));
+}
+
 const VOTE_COLUMNS = ["meeting_date", "issuer_name", "description", "vote", "management_recommendation", "against_management"];
 
 /** The first `max` columns of a result table. A stored turn comes back from JSONB with its keys reordered, so a vote
  * row (spec ask-voting-answers AC-40) leads with its columns by name: when, who, what, how we voted. */
 export function tableColumns(rows: Row[], max: number): string[] {
-  const keys = Object.keys(rows[0]).filter((k) => k !== "provenance"); // raw JSON, not a column
+  const keys = Object.keys(rows[0]).filter((k) => k !== "provenance" && k !== "citations"); // raw JSON, not a column
   const lead = VOTE_COLUMNS.every((c) => c in rows[0]) ? VOTE_COLUMNS : [];
   return [...lead, ...keys.filter((k) => !lead.includes(k))].slice(0, max);
 }
 
-function extractTable(result: unknown): { columns: string[]; rows: Row[] } | null {
+function extractTable(raw: unknown): { columns: string[]; rows: Row[] } | null {
+  const result = plainResult(raw);
   if (isRowList(result) && result.length > 0) {
     return { columns: tableColumns(result, MAX_EXPORT_COLS), rows: result };
   }
@@ -230,8 +252,8 @@ async function saveTurnFile(url: string, name: string, turn: AgentTurn): Promise
     reason: turn.reason ?? null,
     narrative: turn.narrative ?? null,
     narrative_unverified: turn.narrative_unverified ?? [],
-    result: turn.result ?? null,
-    earlier_reads: turn.earlier_reads ?? [],
+    result: plainResult(turn.result) ?? null,
+    earlier_reads: (turn.earlier_reads ?? []).map((r) => ({ ...r, result: plainResult(r.result) })),
   });
   saveBlob(blob, name);
 }
@@ -241,3 +263,9 @@ export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
 /** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
 export const downloadTurnFile = (turn: AgentTurn, fmt: TurnFileFormat) =>
   saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn);
+
+/** Download any table through the answer export: `question` is its title, each row a record with the same keys. */
+export async function downloadRows(question: string, rows: Row[], name: string, fmt: TurnFileFormat): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}/api/agent/turns/export/${fmt}`, { question, route: "read", result: rows });
+  saveBlob(blob, `${name}.${fmt}`);
+}

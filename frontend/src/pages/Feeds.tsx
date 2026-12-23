@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { DataHubHead } from "../components/DataHubHead";
 import { announce } from "../lib/announce";
+import { dateText } from "../lib/runs";
 import type { FeedRow } from "../types";
 
 const LABEL: Record<FeedRow["feed"], string> = {
@@ -14,9 +15,9 @@ const LABEL: Record<FeedRow["feed"], string> = {
 // Where each feed is loaded by hand. Feeds only reads; loading stays on those screens.
 const LOAD_HREF: Partial<Record<FeedRow["feed"], string>> = {
   security_master: "#/securityMaster",
-  holdings: "#/portfolio-monitoring/holdings",
-  index: "#/portfolio-monitoring/holdings",
-  esg: "#/portfolio-monitoring/holdings",
+  holdings: "#/portfolios/load",
+  index: "#/portfolios/load",
+  esg: "#/portfolios/load",
 };
 
 /** Data Hub · Feeds: every input feed, its last load and whether it is behind, in one table. */
@@ -73,11 +74,11 @@ export function Feeds() {
                 <td>{LABEL[r.feed]}</td>
                 <td>{r.source_id}</td>
                 <td>{r.channel === "api" ? "API" : r.channel === "file" ? "File" : "—"}</td>
-                <td>{r.as_of ?? "—"}</td>
+                <td className="mono">{r.as_of ?? "—"}</td>
                 <td>
                   {r.last_load ? (
                     <>
-                      {new Date(r.last_load.at).toLocaleDateString()} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
+                      {dateText(r.last_load.at)} · {r.last_load.status === "ok" ? "ok" : <strong>failed</strong>}
                       {r.last_load.detail && <span className="muted"> · {r.last_load.detail}</span>}
                     </>
                   ) : (
@@ -94,7 +95,7 @@ export function Feeds() {
                       {pulling === key(r) ? "Pulling…" : "Pull now"}
                     </button>
                   )}{" "}
-                  {LOAD_HREF[r.feed] && <a href={LOAD_HREF[r.feed]}>Load →</a>}
+                  {LOAD_HREF[r.feed] && <a href={LOAD_HREF[r.feed]}>{"Load\u00a0→"}</a>}
                 </td>
               </tr>
             ))}

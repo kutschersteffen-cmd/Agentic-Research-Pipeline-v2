@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import Integer, cast, delete, func, select, update
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.exc import IntegrityError
 
 from arp.api.auth import Principal, require_role
@@ -26,6 +27,7 @@ from arp.db import models as m
 from arp.db.session import require_dsn, transaction
 from arp.job_runtime.jobs import enqueue, settings_patch
 from arp.research_desk import uploads
+from arp.research_desk.companies import KnownCompany, known_companies, named_companies
 from arp.research_desk.turn import (
     STAGES,
     company_names,
@@ -61,6 +63,8 @@ class DeskChatListItem(BaseModel):
     title: str
     updated_at: datetime
     turns: int
+    question: str | None
+    companies: list[str]
 
 
 class DeskScopeItemIn(BaseModel):
@@ -133,6 +137,30 @@ class DeskCompanies(BaseModel):
     items: list[DeskCompany]
 
 
+class DeskQuestionIn(BaseModel):
+    question: str
+
+
+class DeskNamedCompany(BaseModel):
+    company_id: str
+    name: str
+
+
+class DeskAmbiguousName(BaseModel):
+    term: str
+    companies: list[DeskNamedCompany]
+
+
+class DeskQuestionScope(BaseModel):
+    """The companies a question reads. `named` is false when it names none: `companies` then holds the ones with a
+    report, at most as many as a scope takes, out of `total`."""
+
+    named: bool
+    companies: list[DeskNamedCompany]
+    ambiguous: list[DeskAmbiguousName]
+    total: int
+
+
 class DeskTurnIn(BaseModel):
     question: str
     mode: Literal["quick", "thorough"] = "quick"
@@ -186,12 +214,17 @@ def create_chat(body: DeskChatIn, user: Principal = Depends(_analyst)) -> dict:
 
 
 def recent_chats(user: Principal, limit: int) -> list[dict]:
-    """The user's own chats, newest first, with their turn counts."""
+    """The user's own chats, newest first, with their turn counts, last question and the names in their scope."""
     turns = select(func.count(m.DeskTurn.id)).where(m.DeskTurn.chat_id == m.DeskChat.id).scalar_subquery()
+    question = (select(m.DeskTurn.question).where(m.DeskTurn.chat_id == m.DeskChat.id)
+                .order_by(m.DeskTurn.id.desc()).limit(1).scalar_subquery())
+    scope = (select(func.array_agg(aggregate_order_by(m.DeskScope.label, m.DeskScope.id)))
+             .where(m.DeskScope.chat_id == m.DeskChat.id).scalar_subquery())
     with transaction() as s:
-        rows = s.execute(select(m.DeskChat, turns).where(m.DeskChat.owner_id == user.user_id)
+        rows = s.execute(select(m.DeskChat, turns, question, scope).where(m.DeskChat.owner_id == user.user_id)
                          .order_by(m.DeskChat.updated_at.desc(), m.DeskChat.id.desc()).limit(limit)).all()
-        return [{"id": c.id, "title": c.title, "updated_at": c.updated_at, "turns": n} for c, n in rows]
+        return [{"id": c.id, "title": c.title, "updated_at": c.updated_at, "turns": n, "question": q,
+                 "companies": names or []} for c, n, q, names in rows]
 
 
 @router.get("/chats", response_model=list[DeskChatListItem])
@@ -346,6 +379,21 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), registry: 
             items.append({**c, "name": name})
     items.sort(key=lambda c: c["name"].lower())
     return {"total": len(items), "items": items[:limit]}
+
+
+def _names(companies: list[KnownCompany]) -> list[dict]:
+    return [{"company_id": c.company_id, "name": c.name} for c in companies]
+
+
+@router.post("/question-scope", response_model=DeskQuestionScope)
+def question_scope(body: DeskQuestionIn, user: Principal = Depends(_analyst)) -> dict:
+    """Which companies a question is about; reads only, the caller puts them into a chat's scope."""
+    known = known_companies()
+    found = named_companies(body.question[:MAX_QUESTION_CHARS], known)
+    named = bool(found.companies or found.ambiguous)
+    companies = found.companies if named else [c for c in known if c.reports]
+    return {"named": named, "companies": _names(companies[:MAX_SCOPE]), "total": len(companies),
+            "ambiguous": [{"term": a.term, "companies": _names(a.companies)} for a in found.ambiguous]}
 
 
 @router.post("/chats/{chat_id}/turns", status_code=202, response_model=DeskTurnStarted)

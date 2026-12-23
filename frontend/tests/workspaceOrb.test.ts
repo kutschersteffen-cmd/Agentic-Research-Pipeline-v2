@@ -50,7 +50,7 @@ test("eo_ac56_sends_trimmed", () => {
 
 test("eo_ac57_58_agent_orb", () => {
   // the head holds its title only (Steffen 2026-12-22): neither the agent mark nor the live Orb
-  assert.match(agent, /className="agent-head"\s*title=\{headTitle\}/);
+  assert.match(agent, /<ScreenHead title=\{title\}/);
   assert.doesNotMatch(agent, /<AgentMark /);
   assert.doesNotMatch(agent, /<Orb /);
   assert.doesNotMatch(css, /\.agent-head > \.orb/);

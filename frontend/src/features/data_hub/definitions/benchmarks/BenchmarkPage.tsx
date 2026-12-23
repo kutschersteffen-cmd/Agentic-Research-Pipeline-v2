@@ -10,7 +10,7 @@ import { RunStep } from "./RunStep";
 import { SchemaStep } from "./SchemaStep";
 import { SourceStep } from "./SourceStep";
 
-/** `#/definitions/benchmarks/<id>/<n>`: one benchmark, its four steps. */
+/** `#/transition/benchmarks/<id>/<n>`: one benchmark, its four steps. */
 export function BenchmarkPage({ id, step, search, canEdit }: { id: string; step?: string; search: string; canEdit: boolean }) {
   const client = useQueryClient();
   const bm = useQuery({ queryKey: ["benchmark", id], queryFn: () => getBenchmark(id) });

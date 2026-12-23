@@ -12,12 +12,12 @@ import os
 import re
 from bisect import bisect_left
 from collections import Counter, OrderedDict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import accumulate
 from threading import Lock
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import Stemmer
 from pydantic import BaseModel
@@ -34,6 +34,7 @@ from arp.retrieval.financial_tokens import (
     financial_tokenize,
     normalize_token,
     sanitize_tsquery_phrase,
+    uk_us_variants,
 )
 from arp.retrieval.sections import CHUNKER_VERSION, extract_esrs_refs
 from arp.schemas.common import DocType, DocumentChunk
@@ -52,6 +53,8 @@ BM25_K1, BM25_B = 1.5, 0.75
 TOKEN_CACHE_CHUNKS = 8192  # chunks whose token data a process keeps: a company's fields all read the same candidates
 QUERY_VECTOR_CACHE = 2048  # query texts whose vector a process keeps: the field questions are the same for every company
 QUERY_ONLY_WEIGHT = 0.05  # a word of the query that is no keyword still makes a chunk a candidate, but barely ranks it
+TABLE_HEADING_WEIGHT = 3  # how often a table's heading counts in its score: the heading names the table, its rows rarely do
+CELLS_WITHOUT_WORDS = re.compile(r"(?<=\|)(?:[^|\w]|\d)*(?=\|)")  # figures and rules: they say nothing about what a table holds
 FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, where the vector ranking is the better half
 # words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
 STOPWORDS = frozenset(re.findall(
@@ -70,6 +73,7 @@ class EvidenceRequest(BaseModel):
     queries: list[str] = []  # additional declarative queries fused via RRF
     decompose_long_query: bool = True  # split >14-word multi-clause survey questions into atomic sub-queries
     keywords: list[str] = []
+    exclude: list[str] = []  # a chunk that contains one of these words or phrases is no candidate
     esrs_refs: list[str] = []  # statutory ESRS / EU Taxonomy tags receiving +0.015 additive RRF boost
     synonyms: dict[str, list[str]] = {}  # caller-supplied phrase synonym map (e.g. from topic pack)
     language: str | None = None  # optional document language hint for rerank_model='auto'
@@ -80,6 +84,8 @@ class EvidenceRequest(BaseModel):
     profile: Profile | None = None  # None: settings.evidence_profile
     context_chars: int = CONTEXT_CHARS
     spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
+    tables: int = 0  # of the k places, how many the best tables may take (a field whose value is a number)
+    best_first: bool = False  # the passages in the order of the whole ranking, not those of the ranked sections first
 
 
 class Scores(BaseModel):
@@ -126,6 +132,22 @@ class _Match:
     text: str = ""
 
 
+def _match(row, scores: Scores) -> _Match:
+    return _Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2, scores, text=row.text)
+
+
+class _Table(NamedTuple):
+    """One whole table with its heading, in the shape `_bm25` scores."""
+
+    chunk_id: str
+    section_id: str
+    role: str
+    doc_id: str
+    char_start: int
+    char_end: int
+    text: str
+
+
 def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     if (req.company_id is None) == (req.doc_ids is None):
         raise ValueError("EvidenceRequest needs exactly one of company_id and doc_ids")
@@ -140,22 +162,33 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         order = _vector_and_fuse(dsn, req, found, stages, fallbacks)
         if profile == "rerank" and "fuse" in stages:
             order = _rerank(dsn, req, order, stages, fallbacks, settings)
-    picked, near = _select(_spread(order, req.context_chars // 3) if req.spread else order, ranked, req.k)
+    if req.spread:
+        order = _spread(order, req.context_chars // 3)
+    # a quarter of the places at most: with fewer left, `_select` would drop the best passage
+    tables = _best_tables(dsn, req, order)[:req.k // 4] if req.tables else []
+    picked, near = _select(order, ranked, req.k - len(tables))
+    if req.best_first:
+        ids = {m.chunk_id for m in picked}
+        picked = [m for m in order if m.chunk_id in ids]
+    if req.tables:
+        picked, near = _with_tables(picked, near, tables, req)
+        stages.append("tables")
     passages = _passages(dsn, req.context_chars, picked + near)
     return EvidencePackage(
         profile=profile, section_map=req.section_map, stages=stages, fallbacks=fallbacks,
         passages=passages[: len(picked)], near_misses=passages[len(picked):], candidates=len(found))
 
 
-def first_passages(parser_versions: dict[str, str], n: int, settings: Settings) -> list[Passage]:
+def first_passages(parser_versions: dict[str, str], n: int, settings: Settings, exclude: Sequence[str] = ()) -> list[Passage]:
     """The first `n` chunks of the documents (doc_id -> parser version), in the order given: what a field that must be read
-    gets when nothing matched."""
+    gets when nothing matched. `exclude` leaves chunks out as in `find_evidence`."""
     c, dsn = DocumentChunkModel, require_dsn(settings)
     chunk_ids: list[str] = []
     with transaction(dsn) as session:
         for doc_id, version in parser_versions.items():
             stmt = select(c.chunk_id).where(
-                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version).order_by(c.char_start)
+                c.chunker_version == CHUNKER_VERSION, c.doc_id == doc_id, c.parser_version == version,
+                *without(exclude)).order_by(c.char_start)
             chunk_ids += session.scalars(stmt.limit(n - len(chunk_ids)))
     return _passages(dsn, CONTEXT_CHARS, [_Match(chunk_id, "", "") for chunk_id in chunk_ids])
 
@@ -182,7 +215,35 @@ def _scope(req: EvidenceRequest) -> list[ColumnElement[bool]]:
         where.append(current_parser(c))
     if req.doc_types:
         where.append(c.doc_type.in_(req.doc_types))
-    return where
+    return [*where, *without(req.exclude)]
+
+
+def _phrase_pattern(phrases: Sequence[str]) -> str | None:
+    """One regular expression, for Postgres and Python alike, that finds any of these words or phrases: whole words in UK or
+    US spelling with anything but a word between them (`net zero` finds `net-zero`), without stems. `5` is not found in
+    `3.5`, and an entry with no word in it (`%`) is found as it is. None: nothing to find."""
+    found = []
+    for phrase in phrases:
+        words = ["|".join(dict.fromkeys(r"\W+".join(sanitize_tsquery_phrase(v)) for v in [w, *sorted(uk_us_variants(w))]))
+                 for w in sanitize_tsquery_phrase(phrase)]
+        if words:
+            found.append(r"(?<!\w)(?<!\d[.,])" + r"\W+".join(f"(?:{w})" for w in words)
+                         + (r"\s*%" if phrase.rstrip().endswith("%") else r"(?!\w)(?![.,]\d)"))
+        elif phrase.strip():
+            found.append(re.escape(phrase.strip()))
+    return "|".join(found) or None
+
+
+def without(exclude: Sequence[str]) -> list[ColumnElement[bool]]:
+    """The filter that leaves out every chunk containing one of these words or phrases; empty when there is none."""
+    pattern = _phrase_pattern(exclude)
+    return [DocumentChunkModel.text.op("!~*")(pattern)] if pattern else []
+
+
+def contains_phrase(text: str, phrases: Sequence[str]) -> bool:
+    """Whether one of the phrases stands in the text, matched as `without` matches a stored chunk."""
+    pattern = _phrase_pattern(phrases)
+    return bool(pattern and re.search(pattern, text, re.IGNORECASE))
 
 
 def _words(text: str) -> list[str]:
@@ -287,17 +348,18 @@ def keyword_tsquery(keywords: list[str]) -> str | None:
 
 
 def _term_weights(req: EvidenceRequest) -> dict[str, float]:
-    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle."""
+    """Weighted normalized financial tokens: keywords and matched synonyms at full weight, query words at trickle. Each in
+    its UK and US spelling, as the search fetches both: else a chunk that says `electrolyzer` scores 0 for `electrolyser`."""
     syn_phrases = _matched_synonym_phrases(req)
-    keyword_tokens = {t for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k)}
-    query_tokens = {t for q in (req.query, *req.queries) for t in _fin_content_tokens(q)}
+    keyword_tokens = {v for k in (*req.keywords, *syn_phrases) for t in _fin_content_tokens(k) for v in uk_us_variants(t)}
+    query_tokens = {v for q in (req.query, *req.queries) for t in _fin_content_tokens(q) for v in uk_us_variants(t)}
     query_weight = QUERY_ONLY_WEIGHT if keyword_tokens else 1.0
     all_tokens = sorted(keyword_tokens | query_tokens)
     return {t: 1.0 if t in keyword_tokens else query_weight for t in all_tokens}
 
 
 def _matches(tsquery: str) -> ColumnElement[bool]:
-    return DocumentChunkModel.tsv.op("@@")(func.to_tsquery("simple", tsquery))
+    return DocumentChunkModel.tsv.bool_op("@@")(func.to_tsquery("simple", tsquery))
 
 
 def keywords_match(keywords: list[str]) -> ColumnElement[bool] | None:
@@ -428,8 +490,7 @@ def _bm25(rows: list, weights: dict[str, float], doc_freq: dict[str, int], total
         norm = BM25_K1 * (1 - BM25_B + BM25_B * length / average)
         score = sum(weights[w] * idf[w] * n * (BM25_K1 + 1) / (n + norm) for w, n in hit.of(weights).items() if n)
         if score > 0:
-            found.append(_Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
-                                Scores(fulltext=score), text=row.text))
+            found.append(_match(row, Scores(fulltext=score)))
     return sorted(found, key=lambda m: (-m.scores.fulltext, m.chunk_id))[:MAX_CANDIDATES]
 
 
@@ -649,6 +710,60 @@ def _texts(dsn: str, chunk_ids: list[str]) -> dict[str, str]:
     c = DocumentChunkModel
     with transaction(dsn) as session:
         return {cid: text for cid, text in session.execute(select(c.chunk_id, c.text).where(c.chunk_id.in_(chunk_ids)))}
+
+
+# --- stage `tables`: places for whole tables --------------------------------------------------------------------------
+
+
+def _best_tables(dsn: str, req: EvidenceRequest, order: list[_Match]) -> list[_Match]:
+    """The chunk to show of each of the `req.tables` best tables: the table's best one in `order`, else its first. A table
+    is cut into many chunks, most of them without its heading or any word of the query, so they lose against prose."""
+    c, s = DocumentChunkModel, DocumentSectionModel
+    with transaction(dsn) as session:
+        rows = session.execute(
+            select(c.chunk_id, c.section_id, s.role, c.doc_id, c.char_start, c.char_end, c.text, s.heading)
+            .join(s, s.section_id == c.section_id).where(*_scope(req), s.kind == "table").order_by(c.doc_id, c.char_start)).all()
+    chunks: dict[str, list] = {}
+    for row in rows:
+        chunks.setdefault(_table_key(row), []).append(row)
+    tables = [_Table(key, own[0].section_id, own[0].role, own[0].doc_id, own[0].char_start, own[-1].char_end,
+                     _table_words(own[0].heading, "".join(row.text for row in own)))
+              for key, own in chunks.items()]
+    shown: dict[str, _Match] = {}
+    for m in [*order, *(_match(own[0], Scores()) for own in chunks.values())]:
+        shown.setdefault(_table_key(m), m)
+    return [shown[table.chunk_id] for table in _rank_tables(tables, _term_weights(req))[:req.tables]]
+
+
+def _table_key(of) -> str:
+    return f"{of.doc_id}/{of.section_id}"  # two documents with the same bytes share their sections
+
+
+@lru_cache(maxsize=TOKEN_CACHE_CHUNKS)  # every field of a company scores the same tables: up to 500 a report
+def _table_words(heading: str, text: str) -> str:
+    return f"{heading}\n" * TABLE_HEADING_WEIGHT + CELLS_WITHOUT_WORDS.sub("", text)
+
+
+def _rank_tables(tables: list[_Table], weights: dict[str, float]) -> list[_Match]:
+    """The tables that hold a keyword in full, best BM25 first: matches on a keyword's stem or on a bare query word
+    ("report", "year") put tables of contents first."""
+    counts = {t.chunk_id: _chunk_tokens(t.chunk_id, t.text)[0].counts for t in tables}
+    doc_freq = {w: sum(1 for own in counts.values() if own[w]) for w in weights}
+    keywords = [w for w, weight in weights.items() if weight == 1.0]
+    named = [t for t in tables if any(counts[t.chunk_id][w] for w in keywords)]
+    return _bm25(named, weights, doc_freq, len(tables))
+
+
+def _with_tables(picked: list[_Match], near: list[_Match], tables: list[_Match], req: EvidenceRequest) -> tuple[list[_Match], list[_Match]]:
+    """`picked` with a table after each of its first passages, at most k in all. A table that shows the same text as a
+    passage leaves its place to the first near miss."""
+    mixed = list(picked)
+    for i, table in enumerate(tables):
+        mixed.insert(2 * i + 1, table)
+    mixed = list({m.chunk_id: m for m in mixed + near}.values())
+    if req.spread:
+        mixed = _spread(mixed, req.context_chars // 3)
+    return mixed[:req.k], mixed[req.k:]
 
 
 # --- the answer ---------------------------------------------------------------------------------------------------------

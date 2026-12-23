@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
+import { savedApi } from "../src/lib/argusSaved";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { PortfolioListPane } from "../src/components/workbench/PortfolioListPane";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
@@ -93,7 +94,7 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(t.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 
-    const p = wrap(<PortfolioListPane hash="#/portfolios" search="" onPick={() => {}} />);
+    const p = wrap(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
     expect(p.container.querySelector(".wb-done-when")).toBeNull();
     cleanup();
 
@@ -101,7 +102,7 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
 });
 
 describe("Wave 3 Saved Study to Editable Draft loader", () => {
-  it("formats readable study labels and clones only non-duplicate companies plus study settings", async () => {
+  it("formats readable study labels and counts the companies a loaded study brought", async () => {
     const draft = {
       flow_id: "study-prev",
       companies: [{ company_id: "c1", name: "Acme Corp" }, { company_id: "c3", name: "Gamma SE" }],
@@ -113,37 +114,14 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
     expect(savedStudyLabel(draft)).toContain("transition_plan");
     expect(savedStudyLabel(draft)).toContain("run run-99");
 
-    const sourceFlow = makeFlow({
-      flow_id: "study-prev",
-      companies: [
-        { company_id: "c1", name: "Acme Corp", ticker: "ACME", isin: null, lei: null, cik: null, entity_id: "e1", sector: null, country: null },
-        { company_id: "c3", name: "Gamma SE", ticker: "GAM", isin: "DE0001", lei: null, cik: null, entity_id: "e3", sector: null, country: null },
-      ],
-      reporting_year: 2024,
-      source: "filings_web",
-      schema_choice: { kind: "schema", schema_id: "transition_plan", version: 2, profile: null, pinned: false },
-      settings: { profile: "Max", mode: "max", overrides: {} },
-    });
-    const patchedFlow = makeFlow({ reporting_year: 2024, source: "filings_web" });
+    expect(savedStudyLabel({ ...draft, name: "Utilities 2024" })).toBe("Utilities 2024");
 
-    const client = {
-      getArgusFlow: vi.fn().mockResolvedValue(sourceFlow),
-      addFlowCompanies: vi.fn().mockResolvedValue(patchedFlow),
-      patchArgusFlow: vi.fn().mockResolvedValue(patchedFlow),
-    };
-
-    const res = await cloneStudyIntoFlow("flow-1", [sourceFlow.companies[0]], "study-prev", client);
-    expect(res.addedCompanies).toBe(1);
-    expect(client.addFlowCompanies).toHaveBeenCalledTimes(1);
-    expect(client.addFlowCompanies).toHaveBeenCalledWith("flow-1", {
-      company: { name: "Gamma SE", ticker: "GAM", isin: "DE0001" },
-    });
-    expect(client.patchArgusFlow).toHaveBeenCalledWith("flow-1", expect.objectContaining({
-      reporting_year: 2024,
-      source: "filings_web",
-      schema_choice: sourceFlow.schema_choice,
-      settings: sourceFlow.settings,
-    }));
+    // the server copies the study and adds each company once (backend/tests/test_argus_saved.py)
+    const merged = makeFlow({ companies: draft.companies as never, reporting_year: 2024 });
+    const client = { useStudy: vi.fn().mockResolvedValue(merged) };
+    const res = await cloneStudyIntoFlow("flow-1", [draft.companies[0]] as never, "study-prev", client);
+    expect(client.useStudy).toHaveBeenCalledWith("flow-1", "study-prev");
+    expect(res).toEqual({ flow: merged, addedCompanies: 1 });
   });
 
   it("renders Load saved study as draft in ArgusFlow Step 1 and loads chosen study", async () => {
@@ -157,8 +135,7 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
 
     vi.spyOn(api, "getArgusFlow").mockImplementation(async (id) => (id === "flow-prior" ? prior : current));
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [current as unknown as ArgusDraft, prior as unknown as ArgusDraft] });
-    vi.spyOn(api, "addFlowCompanies").mockResolvedValue(makeFlow({ companies: [...current.companies, ...prior.companies] }));
-    vi.spyOn(api, "patchArgusFlow").mockResolvedValue(makeFlow({ companies: [...current.companies, ...prior.companies], reporting_year: 2024 }));
+    const use = vi.spyOn(savedApi, "useStudy").mockResolvedValue(makeFlow({ companies: [...current.companies, ...prior.companies], reporting_year: 2024 }));
     vi.spyOn(api, "flowAssist").mockResolvedValue({ summary: "", actions: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ options: [] }), { status: 200 }));
 
@@ -170,6 +147,7 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
     await waitFor(() => {
       expect(screen.getByText(/Loaded study settings and 1 company into this draft/i)).toBeTruthy();
     });
+    expect(use).toHaveBeenCalledWith("flow-1", "flow-prior");
   });
 });
 

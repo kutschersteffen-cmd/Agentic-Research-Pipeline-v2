@@ -66,7 +66,8 @@ regions or risk factors. No new report format. No new chart: the bars in "Where 
     a bar of that share. Link `All breakdowns` opens the ledger block. None: `Not stored yet.`
   - `Financials`: one table, a column per stored year (at most five, oldest first), rows `Revenue`, `Growth`,
     `Operating income`, `Operating margin`, `Capex`, `Capex, share of revenue`, `R&D`, `Free cash flow`,
-    `Net debt (minus: net cash)`. A row without any value is left out. Margin and shares use the revenue of
+    `Net debt (minus: net cash)`. A row without any value is left out, but `Growth` stays from two
+    stored revenue years on. Margin and shares use the revenue of
     the same year. Growth needs the previous calendar year in the same unit, else `—`. All have one decimal. No year: `No financials stored yet.`
 - **Side column**, `h2`s in this order:
   - `At a glance`: `Industry`, `Sector`, `Country`, `Employees`, `Ticker`, `ISIN`, `Latest report`.
@@ -75,7 +76,7 @@ regions or risk factors. No new report format. No new chart: the bars in "Where 
     the bundled files have one, else the reference name, so 255030 reads `Broadline Retail`).
   - `Stewardship`: `Last engagement`, `Last AGM`, `Our votes there`, link `Open`. Until slice 2 it shows the last meeting date only.
   - `Transition` (only when the transition tab of the ledger has rows): `Plan rating`, `Stored indicators`, link `Open`.
-  - `Main risks` (only when `GET /api/companies/{ref}/risk-factors` has any): the five largest themes with their count, link `All <n>`.
+  - `Main risks` (only when `GET /api/companies/{ref}/risk-factors` has any): the five largest themes with their count (without `Other`), link `All <n>`.
   - `Held in` (only when a portfolio holds it): portfolio name and weight, largest first. The name comes from
     `GET /api/portfolio/portfolios`, else the holder id. A user who may not read holdings gets no holders, so neither this nor the ledger block is drawn.
 - The sections `Values`, `Ratings`, `Notes` and `Connections` leave Overview; ratings and groups move into the Ledger. `Notes` goes: it has no store and only ever showed a fixed text.
@@ -122,7 +123,7 @@ the extraction panel with that gap ticked.
   (Commitment, Due, Status) and `Our influence (VOICE)`. None: `None yet.`
 - `Shareholder meetings` (`h2`): one row per meeting, newest first, the newest one held open; an upcoming one is closed and shows `upcoming` instead of a vote summary. Open it shows `We voted against management · <n>`
   first and `Other items · <n>` after it (`All items · <n>` when nothing was voted against), columns Item, Resolution,
-  Management, Our vote; a shareholder proposal is marked `shareholder proposal`. Link `Open in ProxyBeacon`.
+  Management, Our vote; a shareholder proposal is marked `shareholder proposal`. Link `Open in Proxy Desk`.
 - One line `Programmes: <name> (<status>), …` for programmes whose status is not `none`.
 - Not on this page any more: the stage gap briefing, the house recommendations for open meetings, sector barriers and the timeline. They stay on
   Issuer 360 (`#/issuerWarRoom/<uuid>`), linked as `Open in Issuer 360`.

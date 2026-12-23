@@ -57,8 +57,8 @@ def _open_step_3(page, tmp_path):
 
     page.goto(f"{URL}/#/argus/{fid}/3")
     pick = page.get_by_role("region", name="What to extract")  # a schema is only chosen here; it is made in the Schema Workbench
-    pick.get_by_role("heading", name="Schema").wait_for()
-    assert pick.get_by_role("link", name="Create a new schema").get_attribute("href") == "#/definitions/extraction"
+    page.get_by_role("heading", name="Schema").wait_for()
+    assert pick.get_by_role("link", name="New schema").get_attribute("href") == "#/transition/workbench/new"
     saved = page.locator("#argus-saved-schema")
     saved.select_option(label=saved.locator("option").filter(has_text=SCHEMA).first.inner_text())
     table = page.get_by_role("table", name="Fields to extract")
@@ -66,7 +66,8 @@ def _open_step_3(page, tmp_path):
     headers = table.locator("thead th").all_inner_texts()
     assert [h.strip().lower() for h in headers] == ["field", "definition and instructions", "search terms", "where to look", "checks"]  # AC-26
     assert table.locator("tbody tr").count() == 4
-    page.get_by_role("complementary", name="Settings").get_by_label("Mode").wait_for()  # the settings stand beside the schema
+    page.get_by_role("heading", name="Settings").click()  # closed until it is asked for
+    page.get_by_label("Mode", exact=True).wait_for()
     page.get_by_role("button", name="Continue to check").click()
     start = page.get_by_role("button", name="Start", exact=True)  # AC-29: Start is on the Check step
     start.wait_for()
@@ -86,11 +87,11 @@ def test_step_3_starts_a_trial(page, tmp_path):
     fid, start = _open_step_3(page, tmp_path)
     start.click()
     # Starting scans earlier runs and launches the run, slower on a cold stack; an error the page shows fails fast.
-    page.wait_for_function("() => location.hash.startsWith('#/argus/run/') || document.querySelector('[role=alert]')", timeout=45_000)
+    page.wait_for_function("() => location.hash.startsWith('#/argus/glasbox/') || document.querySelector('[role=alert]')", timeout=45_000)
     alert = page.locator("[role=alert]")
     assert not alert.count(), f"Start failed on the page: {alert.first.inner_text()}"
     assert _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]
-    assert page.evaluate("location.hash") == f"#/argus/run/{_ok(api.get(f'{API}/api/argus/flows/{fid}'))['run_id']}"  # the run page follows the run
+    assert page.evaluate("location.hash") == f"#/argus/glasbox/{_ok(api.get(f'{API}/api/argus/flows/{fid}'))['run_id']}"  # Progress follows the start
     assert _ok(api.get(f"{API}/api/argus/flows/{fid}"))["step"] in (4, 5)  # 5 once the one-company trial has finished
     assert page.console_errors == []
     run_id = _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]

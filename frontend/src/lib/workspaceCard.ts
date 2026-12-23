@@ -28,8 +28,8 @@ export function stepActivity(step: Step, activity?: Activity | null): { state: S
     return { state: loads.some((l) => l.status === "failed") ? ("failed" as const) : ("idle" as const), at: null };
   };
   if (step.tab === "securityMaster" && step.label === "Load security master") return fromLoads(["security_master"]);
-  if (step.tab === "portfolio-monitoring" && step.sub === "holdings") return fromLoads(["holdings", "index"]);
-  if (step.tab === "portfolio-monitoring" && step.sub === "monitoring") {
+  if (step.tab === "portfolios" && step.sub === "load") return fromLoads(["holdings", "index"]);
+  if (step.tab === "portfolios" && step.sub === "alerts") {
     return activity.lastRun ? { state: "done", at: activity.lastRun.at } : { state: "idle", at: null };
   }
   return null;
@@ -73,7 +73,7 @@ export const alsoWaiting = (w: Waiting): { text: string; href: string }[] =>
   sane(w)
     ? [
         { n: w.decisions, one: "stewardship decision", many: "stewardship decisions", place: "Review Queue", href: "#/stewardship/review" },
-        { n: w.ballots, one: "ballot", many: "ballots", place: "ProxyBeacon", href: "#/proxybeacon" },
+        { n: w.ballots, one: "ballot", many: "ballots", place: "Proxy Desk", href: "#/proxybeacon/ballots" },
       ]
         .filter((p) => p.n > 0)
         .map((p) => ({ text: `${counted(p.n, p.one, p.many)} also ${p.n === 1 ? "waits" : "wait"}, in ${p.place} →`, href: p.href }))

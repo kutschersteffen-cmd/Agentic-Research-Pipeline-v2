@@ -1,0 +1,223 @@
+{
+ "positions": {
+  "P1": [
+   {
+    "key": "00000000-0000-0000-0000-000000000001",
+    "company_id": "00000000-0000-0000-0000-000000000001",
+    "universe_keys": [
+     "alpha"
+    ],
+    "name": "Alpha Power",
+    "sector": "Utilities",
+    "country": "Germany",
+    "region": "Europe ex UK",
+    "market_value_eur": 100000000.0,
+    "esg": 3.0,
+    "esg_e": null,
+    "esg_s": null,
+    "esg_g": null,
+    "controversy": 4.0,
+    "norms_violation": false,
+    "controversial_weapons": null,
+    "transition_grade": "D",
+    "coal": 0.1,
+    "oil_gas": null,
+    "tobacco": null,
+    "weapons": null,
+    "green": null,
+    "intensity": 400.0,
+    "financed_12": 100.0,
+    "financed_3": 300.0,
+    "simulated": false
+   },
+   {
+    "key": "00000000-0000-0000-0000-000000000002",
+    "company_id": "00000000-0000-0000-0000-000000000002",
+    "universe_keys": [
+     "beta"
+    ],
+    "name": "Beta Steel",
+    "sector": "Materials",
+    "country": "France",
+    "region": "Europe ex UK",
+    "market_value_eur": 50000000.0,
+    "esg": 6.0,
+    "esg_e": null,
+    "esg_s": null,
+    "esg_g": null,
+    "controversy": 1.0,
+    "norms_violation": true,
+    "controversial_weapons": null,
+    "transition_grade": "B",
+    "coal": 0.0,
+    "oil_gas": null,
+    "tobacco": null,
+    "weapons": null,
+    "green": null,
+    "intensity": 200.0,
+    "financed_12": 50.0,
+    "financed_3": 50.0,
+    "simulated": false
+   },
+   {
+    "key": "cash",
+    "company_id": null,
+    "universe_keys": [],
+    "name": "Cash, funds and derivatives",
+    "sector": "Cash and other",
+    "country": "Not linked",
+    "region": "Not linked",
+    "market_value_eur": 10000000.0,
+    "esg": null,
+    "esg_e": null,
+    "esg_s": null,
+    "esg_g": null,
+    "controversy": null,
+    "norms_violation": null,
+    "controversial_weapons": null,
+    "transition_grade": null,
+    "coal": null,
+    "oil_gas": null,
+    "tobacco": null,
+    "weapons": null,
+    "green": null,
+    "intensity": null,
+    "financed_12": null,
+    "financed_3": null,
+    "simulated": false
+   }
+  ],
+  "P2": [
+   {
+    "key": "00000000-0000-0000-0000-000000000003",
+    "company_id": "00000000-0000-0000-0000-000000000003",
+    "universe_keys": [
+     "gamma"
+    ],
+    "name": "Gamma Soft",
+    "sector": "Information Technology",
+    "country": "United States",
+    "region": "North America",
+    "market_value_eur": 30000000.0,
+    "esg": 8.0,
+    "esg_e": null,
+    "esg_s": null,
+    "esg_g": null,
+    "controversy": 0.0,
+    "norms_violation": false,
+    "controversial_weapons": null,
+    "transition_grade": "A",
+    "coal": 0.0,
+    "oil_gas": null,
+    "tobacco": null,
+    "weapons": null,
+    "green": null,
+    "intensity": 10.0,
+    "financed_12": null,
+    "financed_3": null,
+    "simulated": false
+   },
+   {
+    "key": "00000000-0000-0000-0000-000000000001",
+    "company_id": "00000000-0000-0000-0000-000000000001",
+    "universe_keys": [
+     "alpha"
+    ],
+    "name": "Alpha Power",
+    "sector": "Utilities",
+    "country": "Germany",
+    "region": "Europe ex UK",
+    "market_value_eur": 20000000.0,
+    "esg": 3.0,
+    "esg_e": null,
+    "esg_s": null,
+    "esg_g": null,
+    "controversy": 4.0,
+    "norms_violation": false,
+    "controversial_weapons": null,
+    "transition_grade": "D",
+    "coal": 0.1,
+    "oil_gas": null,
+    "tobacco": null,
+    "weapons": null,
+    "green": null,
+    "intensity": 400.0,
+    "financed_12": 100.0,
+    "financed_3": 300.0,
+    "simulated": false
+   }
+  ]
+ },
+ "summary": [
+  {
+   "portfolio_id": "P1",
+   "name": "Fund One",
+   "legal_entity": "AM Deutschland GmbH",
+   "style": "passive",
+   "as_of": "2026-09-30",
+   "market_value_eur": 160000000.0,
+   "holdings": 3,
+   "esg": 4.0,
+   "waci": 333.3333333333333,
+   "financed_emissions_tco2e": 12500.0,
+   "financed_per_eur_m": 83.33333333333333,
+   "coverage": 0.9375,
+   "esg_coverage": 0.9375,
+   "waci_coverage": 0.9375,
+   "by_sector": {
+    "Utilities": 100000000.0,
+    "Materials": 50000000.0,
+    "Cash and other": 10000000.0
+   },
+   "by_region": {
+    "Europe ex UK": 150000000.0,
+    "Not linked": 10000000.0
+   },
+   "simulated": false
+  },
+  {
+   "portfolio_id": "P2",
+   "name": "Fund Two",
+   "legal_entity": null,
+   "style": null,
+   "as_of": "2026-09-30",
+   "market_value_eur": 50000000.0,
+   "holdings": 2,
+   "esg": 6.0,
+   "waci": 166.0,
+   "financed_emissions_tco2e": 2000.0,
+   "financed_per_eur_m": 100.0,
+   "coverage": 0.4,
+   "esg_coverage": 1.0,
+   "waci_coverage": 1.0,
+   "by_sector": {
+    "Information Technology": 30000000.0,
+    "Utilities": 20000000.0
+   },
+   "by_region": {
+    "North America": 30000000.0,
+    "Europe ex UK": 20000000.0
+   },
+   "simulated": false
+  },
+  {
+   "portfolio_id": "P0",
+   "name": "Empty Fund",
+   "legal_entity": null,
+   "style": null,
+   "as_of": null,
+   "market_value_eur": 0.0,
+   "holdings": 0,
+   "esg": null,
+   "waci": null,
+   "financed_emissions_tco2e": null,
+   "financed_per_eur_m": null,
+   "coverage": null,
+   "esg_coverage": null,
+   "waci_coverage": null,
+   "by_sector": {},
+   "by_region": {},
+   "simulated": false
+  }
+ ]
+}
