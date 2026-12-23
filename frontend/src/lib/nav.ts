@@ -59,15 +59,15 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
-/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its data tab when an old
- * `?tab=` came along; `.../facts` and the Argus ledger of one company are the data tab; the Argus ledger list is the company list. */
+/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its ledger when an old
+ * `?tab=` came along; `.../facts` and the Argus ledger of one company and `.../data` are the ledger; the Argus ledger list is the company list. */
 function companiesMoved(path: string, query: string): string | null {
   const parts = path.replace(/^#\//, "").split("/");
   const [head, ref, tab, ...rest] = parts;
-  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/data` : null;
+  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/ledger` : null;
   if (head !== "companies" || !ref || rest.length > 0) return null;
-  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/data${query}` : `#/companies/${ref}/overview`;
-  return tab === "facts" ? `#/companies/${ref}/data` : null;
+  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/ledger${query}` : `#/companies/${ref}/overview`;
+  return tab === "facts" ? `#/companies/${ref}/ledger` : tab === "data" ? `#/companies/${ref}/ledger${query}` : null;
 }
 
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
