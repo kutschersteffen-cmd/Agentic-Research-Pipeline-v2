@@ -8401,6 +8401,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/issuers/{company_uuid}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meetings */
+        get: operations["get_meetings_api_stewardship_issuers__company_uuid__meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/issuers/{company_uuid}/warroom": {
         parameters: {
             query?: never;
@@ -21222,6 +21239,41 @@ export interface components {
             /** Walk Talk Gap */
             walk_talk_gap: number;
         };
+        /** IssuerMeeting */
+        IssuerMeeting: {
+            /** Items */
+            items: components["schemas"]["IssuerMeetingItem"][];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
+            /** Source */
+            source: string;
+        };
+        /** IssuerMeetingItem */
+        IssuerMeetingItem: {
+            /** Against Management */
+            against_management: boolean;
+            /** Description */
+            description: string | null;
+            /** Item Number */
+            item_number: string | null;
+            /** Management Recommendation */
+            management_recommendation: string | null;
+            /** Proponent */
+            proponent: string | null;
+            /** Rationale */
+            rationale: string | null;
+            /** Vote */
+            vote: string | null;
+        };
+        /** IssuerMeetings */
+        IssuerMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["IssuerMeeting"][];
+        };
         /** ItemAssistOut */
         ItemAssistOut: {
             /** Definition */
@@ -31263,6 +31315,12 @@ export interface components {
             interaction_class: string;
             /** Max Allowed Influence */
             max_allowed_influence: number;
+            /** Priority */
+            priority?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Stage */
+            stage?: string | null;
             /** Started At */
             started_at: string | null;
             /** Status */
@@ -31276,6 +31334,8 @@ export interface components {
         WarRoomHistoryItem: {
             /** Actor */
             actor: string | null;
+            /** Engagement Id */
+            engagement_id?: string | null;
             /** Id */
             id: string;
             /** Kind */
@@ -47785,6 +47845,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WarRoomIssuerHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_meetings_api_stewardship_issuers__company_uuid__meetings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuerMeetings"];
                 };
             };
             /** @description Validation Error */
