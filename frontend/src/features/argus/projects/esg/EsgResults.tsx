@@ -51,7 +51,7 @@ function Results({ project, page: companyId, search, compares }: PageProps & { c
 
   if (showsTable) return <ArgusProjectResults project={project} search={search} views={views} companyHref={companyHref} />;
   if (matrix.isError) return <p className="error-text" role="alert">The results could not be loaded: {errorDetail(matrix.error)}</p>;
-  if (!matrix.data) return <p className="muted" role="status">Loading…</p>;
+  if (!matrix.data) return <p className="muted loading" role="status">Loading…</p>;
   if (companyId) return <CompanyValues project={project} matrix={matrix.data} companyId={companyId} backHref={`${base}${query}`} />;
 
   const field = matrix.data.fields.find((f) => f.field_id === params.get("field")) ?? firstField(matrix.data);

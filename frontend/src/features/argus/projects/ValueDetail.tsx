@@ -45,7 +45,9 @@ export function useValuePanel(project: Project, matrix: ProjectMatrix | undefine
   const selection = useMemo<PanelSelection | null>(() => {
     const company = matrix?.companies.find((c) => c.company_id === picked?.companyId);
     const field = matrix?.fields.find((f) => f.field_id === picked?.fieldId);
-    if (!matrix || !picked || !company || !field) return null;
+    if (!picked) return null;
+    if (!matrix) return { title: "Value", tabs: {}, panes: [{ id: "value", label: "Value", content: <p className="muted loading" role="status">Loading…</p> }] };
+    if (!company || !field) return null;
     return { title: `${company.name} · ${field.name}`, tabs: {}, panes: [{ id: "value", label: "Value", content: <ValueDetail project={project} matrix={matrix} picked={picked} /> }] };
   }, [project, matrix, picked]);
   useContextSelection(selection);

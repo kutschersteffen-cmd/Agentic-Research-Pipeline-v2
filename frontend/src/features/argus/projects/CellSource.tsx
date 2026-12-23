@@ -8,5 +8,6 @@ export function CellSource({ cell }: { cell: { run_id: string; item_key: string 
   const { run_id: runId, item_key: itemKey } = cell;
   const context = useQuery({ queryKey: ["review", "context", runId, `${runId}/${itemKey}`], queryFn: () => api.getItemContext(runId, itemKey) });
   if (context.isError) return <p className="error-text" role="alert">The source could not be loaded: {context.error.message}.</p>;
+  if (!context.data) return <p className="muted loading" role="status">Loading…</p>;
   return <SourceTab runId={runId} itemKey={itemKey} ctx={context.data} />;
 }

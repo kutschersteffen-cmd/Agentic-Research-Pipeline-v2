@@ -46,7 +46,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
 
   const matrix = useQuery({ ...matrixQuery(project.project_id, addon), enabled: picked !== null });
-  useValuePanel(project, matrix.data, picked);
+  useValuePanel(project, matrix.data, matrix.isError ? null : picked);
 
   if (!project.schema_ref) return <p className="scr-empty">This project has no schema yet. Copy one first.</p>;
   const hasRows = !!data && data.rows.length > 0;
@@ -75,6 +75,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
         <ResultsActions project={project} addon={addon} sector={sector} hasRows={hasRows} hasValues={hasValues} />
       </div>
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
+      {matrix.isError && <p className="error-text" role="alert">The value could not be loaded: {matrix.error.message}.</p>}
       {!data && !results.isError && <p className="muted loading" role="status">Loading…</p>}
       {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Setup."}</p>}
       {data && hasRows && (

@@ -219,6 +219,15 @@ describe("Results, All values and one company", () => {
     expect(await screen.findByRole("region", { name: "Results" })).toBeTruthy();
   });
 
+  it("while the first value loads the panel says so; an error stands above the table", async () => {
+    open("results?view=all", { matrix: null });
+    const table = await screen.findByRole("region", { name: "Results" });
+    fireEvent.click(within(table).getByRole("button", { name: "110" }));
+    expect(within(await panel()).getByRole("status").textContent).toBe("Loading…");
+    expect((await screen.findByRole("alert", undefined, { timeout: 5000 })).textContent).toContain("The value could not be loaded");
+    expect(screen.queryByRole("tabpanel", { name: "Value" })).toBeNull();
+  });
+
   it("AC-53: a company's page lists every field with its newest and prior year; All companies leads back", async () => {
     open("results");
     fireEvent.click(await screen.findByRole("link", { name: "Acme" }));

@@ -92,7 +92,7 @@ export function EsgOverview({ project, summary }: { project: Project; summary: P
   const bars = useMemo(() => (data ? barsOf(project, data, year, by) : []), [project, data, year, by]);
   if (!project.schema_ref) return <div className="aprj-body"><div className="page-sub"><div className="scr-actions"><StartRun project={project} /></div></div></div>;
   if (matrix.isError) return <p className="error-text" role="alert">The values could not be loaded: {errorDetail(matrix.error)}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <p className="muted loading" role="status">Loading…</p>;
   const cells = data.cells.filter((c) => c.year === year);
   const total = tally(cells);
   const decided = total.approved + total.notDisclosed;
