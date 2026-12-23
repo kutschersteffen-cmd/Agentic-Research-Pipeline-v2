@@ -465,11 +465,14 @@ def test_an_undecided_company_of_an_earlier_run_can_still_be_decided(env):
     state = env.approved_theme()
     env.finished_run(state, {"GHS": ("significant", True), "SAP": ("minor", True)})
     env.finished_run(state, {"NEL": ("pure_play", False)}, failed=("SAP",))  # SAP was read again and failed
-    rows = lambda: [(r["company_id"], r["status"]) for r in env.call("GET", f"{at(state)}/run")["rows"]]  # noqa: E731
-    assert rows() == [("NEL", "done"), ("SAP", "unclear"), ("GHS", "unclear")]
+
+    def shown(part: str) -> list[tuple[str, str]]:
+        return [(r["company_id"], r["status"]) for r in env.call("GET", f"{at(state)}/run")[part]]
+
+    assert (shown("rows"), sorted(shown("earlier"))) == ([("NEL", "done"), ("SAP", "failed")], [("GHS", "unclear"), ("SAP", "unclear")])
     for company_id in ("GHS", "SAP"):
         env.call("POST", f"{at(state)}/companies/{company_id}/assignment", {"decision": "belongs"})
-    assert rows() == [("NEL", "done"), ("SAP", "failed"), ("GHS", "belongs")]
+    assert sorted(shown("earlier")) == [("GHS", "belongs"), ("SAP", "belongs")]
     assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["state"] == "in_review"
 
 
@@ -484,7 +487,7 @@ def test_a_run_that_read_no_company_leads_back_to_the_companies(env):
     state = env.approved_theme()
     env.finished_run(state, {"SAP": ("no_documents", False)})
     told = env.call("GET", at(state))
-    assert (told["next_step"], told["next_text"]) == ("companies", "No company was read: choose companies with a report")
+    assert (told["next_step"], told["next_text"]) == ("companies", "No company has a result yet: check the run")
 
 
 # --- step 5 ------------------------------------------------------------------------------------------------------

@@ -27765,8 +27765,12 @@ export interface components {
         };
         /** RunView */
         RunView: {
+            /** Earlier */
+            earlier: components["schemas"]["RunRow"][];
             /** Error */
             error: string | null;
+            /** Has Results */
+            has_results: boolean;
             /** Rows */
             rows: components["schemas"]["RunRow"][];
             /** Run Id */

@@ -93,7 +93,7 @@ def _next_of_approved(run: RunManifest | None, ratings: RatingsSummary, new_fili
     if new_filings:
         return "companies", f"{_count(new_filings, 'new filing', 'new filings')}: check the list again"
     if not has_result:
-        return "companies", "No company was read: choose companies with a report"
+        return "companies", "No company has a result yet: check the run"
     if ratings.state == "in_review":
         return "results", "A second person approves the ratings"
     if ratings.state == "sent_back":

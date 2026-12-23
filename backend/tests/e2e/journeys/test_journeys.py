@@ -178,9 +178,11 @@ def test_themelab(walk, tmp_path):
     note.write_text("Journey test authority note.\n")
     state: dict = {}
 
+    run_table = page.get_by_role("table", name="Run")  # the companies of earlier runs are in another table
+
     def companies() -> list[str]:
-        page.get_by_role("table", name="Run").wait_for()
-        return sorted(page.get_by_role("table", name="Run").locator("tbody tr td:first-child").all_inner_texts())
+        run_table.wait_for()
+        return sorted(run_table.locator("tbody tr td:first-child").all_inner_texts())
 
     def draft() -> dict:
         return api(f"/api/theme-builder/themes/{state['draft']}")
@@ -202,16 +204,16 @@ def test_themelab(walk, tmp_path):
         w.go(f"#/rdLab/companies/{state['a']}")
         assert companies() == ["Journey Alpha AG", "Journey Beta SA"]
         w.go(f"#/rdLab/companies/{state['b']}")
-        page.get_by_text("Journey Gamma plc").wait_for()
+        run_table.get_by_text("Journey Gamma plc").wait_for()
         assert companies() == ["Journey Delta ASA", "Journey Gamma plc"]
 
     @w.step("decide a company; the decision is there after a reload")
     def _():
-        page.get_by_role("button", name="Decide Journey Gamma plc").click()
+        run_table.get_by_role("button", name="Decide Journey Gamma plc").click()
         page.get_by_role("button", name="It belongs").click()
-        page.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
+        run_table.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
         w.reload()
-        page.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
+        run_table.get_by_role("button", name="Undo the decision on Journey Gamma plc").wait_for()
         rows = api(f"/api/theme-builder/themes/{state['b']}/run")["rows"]
         assert {r["name"]: r["status"] for r in rows} == {"Journey Gamma plc": "belongs", "Journey Delta ASA": "unclear"}, rows
 
