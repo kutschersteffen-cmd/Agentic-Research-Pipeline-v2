@@ -2,6 +2,7 @@
 label instead of reading every report again."""
 
 import asyncio
+import uuid
 from importlib.metadata import version as pkg_version
 
 import pytest
@@ -9,8 +10,10 @@ from typer.testing import CliRunner
 
 from arp.argus.documents import reading
 from arp.config import Settings
+from arp.db.models import Document
 from arp.ingestion import local_files
 from arp.ingestion.local_files import LocalFileDocumentSource, earlier_version, parser_version, stored_reading
+from arp.retrieval.index import _load
 from arp.schemas.common import CompanyRef, DocType
 from arp.storage.document_store import DocumentContentStore
 
@@ -105,3 +108,13 @@ def test_cache_prune_keeps_the_readings_still_in_use(world, monkeypatch):
 
 def test_parser_version_itself_is_the_new_one(world):
     assert parser_version(Settings(pdf_parser="docling", pdf_hybrid_routing_enabled=False)) == NOW
+
+
+def test_the_index_is_built_from_the_reading_the_runs_use(world):
+    store, path, _ = world
+    _store(store, path, BEFORE, "read before")
+    _store(store, path, NOW, "read again")
+    row = Document(doc_id="d", company_id=uuid.uuid4(), doc_type="10-K", title="report", local_path=str(path),
+                   content_key=store.content_key_for_file(path))
+    doc = _load(row, store)
+    assert (doc.full_text, doc.parser_version) == ("read before", BEFORE)

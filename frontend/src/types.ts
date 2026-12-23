@@ -1708,3 +1708,20 @@ export type TransitionComparison = Served<S["ComparisonOut"]>;
 export type TransitionAssumption = Served<S["AssumptionOut"]>;
 export type TransitionScenario = Served<S["ScenarioOut"]>;
 
+export type OntologyActionReceipt = {
+  action_id: string;
+  action_kind: string;
+  status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED";
+  target_entity_kind: string;
+  target_entity_id: string;
+  company_id: string | null;
+  rationale: string;
+  payload: Record<string, unknown>;
+  evidence_ids?: string[];
+  skill_id?: string | null;
+  proposed_by: string;
+  proposed_at: string;
+  decided_by?: string | null;
+  decided_at?: string | null;
+  decision_note?: string | null;
+};

@@ -1,3 +1,4 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { valueLabel } from "../lib/fieldValue";
 import { ConfidenceBadge, VerdictBadge } from "./ConfidenceBadge";
 import { CitationList } from "./CitationList";
@@ -82,7 +83,7 @@ export function ReviewItemFields({ item, onOpenSource, reviewKind }: { item: Rec
       )}
       {field?.field_name && (
         <p>
-          {field.field_name}: <strong>{valueLabel(field as ExtractedField)}</strong>
+          {fieldTitle(field.field_name)}: <strong>{valueLabel(field as ExtractedField)}</strong>
           {"period_end" in field && <span className="muted"> · {field.period_end ?? "period unspecified"}</span>}
         </p>
       )}

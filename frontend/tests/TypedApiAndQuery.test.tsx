@@ -101,20 +101,19 @@ describe("typed openapi-fetch client", () => {
 
 describe("TanStack Query integration in App", () => {
   it("refetches the Inbox count when arp:decided fires and hides the badge on error", async () => {
-    let summaryCalls = 0;
-    let failItems = false;
-    const item = (n: number) => ({ item_key: `k${n}`, kind: "sector_code", run_id: "r1", run_type: "extraction", payload: { name: `C${n}` }, state: "pending", escalated: false, high_risk: false, decision: null });
+    let reads = 0;
+    let fail = false;
+    const task = (n: number) => ({ id: `t${n}`, title: `Task ${n}`, why: "", workspace: "Theme Lab", open: 1 });
     const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
-        if (url.includes("/api/review/items/summary")) {
-          summaryCalls += 1;
-          if (failItems) return new Response(JSON.stringify({ detail: "down" }), { status: 500, headers: { "Content-Type": "application/json" } });
-          return ok({ total: 3, by_kind: { sector_code: 3 }, value_runs: [] });
+        if (url.endsWith("/api/inbox")) {
+          reads += 1;
+          if (fail) return new Response(JSON.stringify({ detail: "down" }), { status: 500, headers: { "Content-Type": "application/json" } });
+          return ok({ you: [task(1), task(2), task(3)], waiting: [] });
         }
-        if (url.includes("/api/review/items")) return ok({ items: [item(1), item(2), item(3)] }); // the rail no longer downloads the items
         if (url.includes("/api/me")) return ok({ id: "u1", name: "Ana", role: "analyst" });
         if (url.includes("/api/stewardship/drafts")) return ok({ drafts: [] });
         if (url.includes("/api/runs")) return ok({ runs: [] });
@@ -132,10 +131,10 @@ describe("TanStack Query integration in App", () => {
     );
 
     await waitFor(() => expect(document.querySelector(".wb-count")?.textContent).toBe("3"));
-    const before = summaryCalls;
-    failItems = true;
+    const before = reads;
+    fail = true;
     window.dispatchEvent(new Event("arp:decided"));
-    await waitFor(() => expect(summaryCalls).toBeGreaterThan(before));
+    await waitFor(() => expect(reads).toBeGreaterThan(before));
     await waitFor(() => expect(document.querySelector(".wb-count")).toBeNull());
   });
   it("marks the review items stale on a route change without downloading them", async () => {
@@ -145,6 +144,7 @@ describe("TanStack Query integration in App", () => {
       "fetch",
       vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
         const url = requestUrl(input);
+        if (url.endsWith("/api/inbox")) return ok({ you: [{ id: "t1" }], waiting: [] });
         if (url.includes("/api/review/items/summary")) return ok({ total: 1, by_kind: { sector_code: 1 }, value_runs: [] });
         if (url.includes("/api/review/items")) {
           listCalls += 1;
