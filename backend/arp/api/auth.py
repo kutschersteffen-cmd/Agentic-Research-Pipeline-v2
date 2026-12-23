@@ -102,7 +102,7 @@ def _read_users(path: Path) -> dict[str, Principal]:
         raise NotConfigured(f"Users file {path} still has a token from config/users.example.json; give every user a long random token.")
     if any(i.strip().lower() == "model" for i in ids):  # four-eyes compares ids case- and space-insensitively
         raise NotConfigured(f"Users file {path}: user id 'model' is reserved.")
-    return {u.token.strip(): Principal(**u.model_dump(exclude={"token"})) for u in users}
+    return {u.token.strip(): Principal(**u.model_dump(exclude={"token", "approves_own"})) for u in users}
 
 
 def _dev_trusted(host: str, settings: Settings) -> bool:
@@ -131,7 +131,7 @@ async def current_user(request: Request, settings: Settings = Depends(settings_d
             user = load_users(settings.users_file).get(token) if token else None
         except NotConfigured:
             user = None
-        return user or Principal(user_id=settings.dev_user, name=settings.dev_user, role="approver", roles=list(GRANTS))
+        return user or Principal(user_id=settings.dev_user, name=settings.dev_user, role="approver", roles=list(GRANTS), approves_own=True)
     user = load_users(settings.users_file).get(token) if token else None
     if user is None:
         raise HTTPException(401, "Missing or invalid bearer token", headers={"WWW-Authenticate": "Bearer"})

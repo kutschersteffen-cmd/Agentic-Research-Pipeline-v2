@@ -262,6 +262,17 @@ describe("step 2, Activities", () => {
     await press(/^Undo/);
     expect(await sent(`POST ${T}/boxes/au`)).toMatchObject({ decision: "reopen" });
   });
+  it("the dev sign-in approves its own theme", async () => {
+    setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
+    answers[`GET ${T}`] = checking({ boxes_open: 0 });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByText(/Submit the theme and approve it/)).toBeTruthy();
+    cleanup();
+    answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "dev", submission: "s1" });
+    open("#/rdLab/activities/t1/1");
+    expect(await screen.findByRole("button", { name: /^Approve/ })).toBeTruthy();
+    expect(screen.queryByText(/another approver|second person/i)).toBeNull();
+  });
   it("submits; the submitter can only take it back, another approver approves or sends back", async () => {
     answers[`GET ${T}`] = checking({ boxes_open: 0 });
     answers[`POST ${T}/submit`] = () => (answers[`GET ${T}`] = checking({ boxes_open: 0, status: "in_review", submitted_by: "ana", submission: "s1" }));
@@ -475,6 +486,17 @@ describe("step 5, Results", () => {
     await press("Source for Delta");
     expect(await screen.findByText("Searched for: electrolyser, 水電解.")).toBeTruthy();
     expect(screen.queryByText(/Confidence 0/)).toBeNull();
+  });
+  it("the dev sign-in approves its own ratings: no second person, nothing says to wait for one", async () => {
+    setMe({ user_id: "dev", display_name: "dev", role: "approver", approves_own: true } as never);
+    answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "dev", submission: "s1" } });
+    answers[`POST ${T}/ratings-approve`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "approved" } }));
+    open("#/rdLab/results/t1/1");
+    expect(await button("Take back")).toBeTruthy();
+    expect(screen.queryByText(/another approver|second person/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send back" })).toBeNull();
+    await press("Approve ratings");
+    expect(await sent(`POST ${T}/ratings-approve`)).toEqual({ submission: "s1" });
   });
   it("needs a second person, then exports and sends to the project Themes", async () => {
     answers[`POST ${T}/ratings-submit`] = () => (answers[`GET ${T}`] = finished({ ratings: { rated: 2, state: "in_review", submitted_by: "ana" } }));
