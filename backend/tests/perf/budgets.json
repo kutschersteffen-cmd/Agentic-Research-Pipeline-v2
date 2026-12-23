@@ -152,7 +152,7 @@
   },
   "GET /api/data-hub/master/twice": {
     "flat": true,
-    "max_sql": 15
+    "max_sql": 16
   },
   "GET /api/data-hub/master/unmatched": {
     "flat": true,

@@ -10,13 +10,13 @@ from uuid import UUID
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from arp.core.auth import Principal
 from arp.core.errors import ClientInputError
 from arp.db.change_journal import recording
 from arp.db.company_merge import merged_into
-from arp.db.models import Company, DataChange
+from arp.db.models import Company, CompanyFact, DataChange
 from arp.db.postgres_models import StwEngagementModel, VoteMeetingModel
 from arp.db.session import transaction
 from arp.domains.data_hub.changes import merge_companies
@@ -68,7 +68,8 @@ def list_twice(session: Session) -> ListedTwice:
     ids = [i for group in groups for i in group]
     companies = {c.id: c for c in session.scalars(select(Company).where(Company.id.in_(ids)))}
     identifiers, held_in = identifiers_of(session, ids), _held_in(session)
-    votes, engagements = _count(session, VoteMeetingModel, ids), _count(session, StwEngagementModel, ids)
+    votes, engagements = _count(session, VoteMeetingModel.company_uuid, ids), _count(session, StwEngagementModel.company_uuid, ids)
+    values = _count(session, CompanyFact.company_id, ids)
 
     def group_of(members: list[UUID]) -> TwinGroup:
         apart = names_apart([companies[i] for i in members])
@@ -80,7 +81,7 @@ def list_twice(session: Session) -> ListedTwice:
             )
             for i in members
         ]
-        entries.sort(key=_amount_of_data, reverse=True)
+        entries.sort(key=lambda e: _amount_of_data(e, values.get(e.company_id, 0)), reverse=True)
         return TwinGroup(name=entries[0].name, advice=advice([companies[i] for i in members]), entries=entries)
 
     return ListedTwice(groups=[group_of(members) for members in groups])
@@ -170,9 +171,9 @@ def _held_in(session: Session) -> dict[UUID, list[Holder]]:
     return {i: [Holder(name=name, value_eur=value) for name, value in held.items()] for i, held in values.items()}
 
 
-def _count(session: Session, model: type[VoteMeetingModel] | type[StwEngagementModel], ids: list[UUID]) -> dict[UUID, int]:
-    return dict(session.execute(select(model.company_uuid, func.count()).where(model.company_uuid.in_(ids)).group_by(model.company_uuid)).all())  # type: ignore[arg-type]
+def _count(session: Session, company: InstrumentedAttribute, ids: list[UUID]) -> dict[UUID, int]:
+    return dict(session.execute(select(company, func.count()).where(company.in_(ids)).group_by(company)).all())  # type: ignore[arg-type]
 
 
-def _amount_of_data(entry: TwinEntry) -> tuple[float, int, int]:
-    return sum(h.value_eur or 0 for h in entry.held_in), entry.votes + entry.engagements, len(entry.identifiers)
+def _amount_of_data(entry: TwinEntry, values: int) -> tuple[float, int, int]:
+    return sum(h.value_eur or 0 for h in entry.held_in), entry.votes + entry.engagements + values, len(entry.identifiers)
