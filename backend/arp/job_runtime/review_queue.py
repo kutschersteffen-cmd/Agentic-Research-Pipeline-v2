@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from copy import deepcopy
 from typing import TYPE_CHECKING
+from weakref import WeakKeyDictionary
 
 from arp.core.review_state import (  # noqa: F401
     FINAL_STATES,
@@ -17,7 +19,7 @@ from arp.core.review_state import (  # noqa: F401
     same_value,
 )
 from arp.db.runs import RunStore
-from arp.schemas.common import CompanyRef, now_iso
+from arp.schemas.common import CompanyRef, RunManifest, now_iso
 from arp.schemas.review import ReviewDecision
 
 if TYPE_CHECKING:  # runtime import would cycle: api.auth -> api.deps -> research.pipeline -> here
@@ -179,6 +181,23 @@ def states_from_rows(run_type: str, decisions: list[dict], cosigns: list[dict]) 
     return {k: item_state(v, cosigned_at=signed[k], cosign_required=cosign_required) for k, v in rows.items()}
 
 
+_states: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, dict[str, ItemState]]]] = WeakKeyDictionary()  # store -> run id -> (stamp, states); about 3 kB a decision
+
+
+def states_of_runs(run_store: RunStore, runs: list[RunManifest]) -> dict[str, dict[str, ItemState]]:
+    """`item_states` of many runs; a run's decisions are read again only when one was added. Shared by all readers: never change them.
+    The stamp is read before the rows, so a row added in between is at most kept under the older stamp and read again next time."""
+    stamps = run_store.decision_stamps([m.run_id for m in runs])
+    kept = _states.get(run_store, {})
+    out = {m.run_id: kept[m.run_id][1] for m in runs if m.run_id in kept and kept[m.run_id][0] == stamps[m.run_id]}
+    changed = [m for m in runs if m.run_id not in out]
+    rows = run_store.read_decision_rows([m.run_id for m in changed])
+    out |= {m.run_id: states_from_rows(m.run_type, *rows[m.run_id]) for m in changed}
+    if changed:  # requests run in threads: swap in a new dict, never change one that another thread reads
+        _states[run_store] = _states.get(run_store, {}) | {m.run_id: (stamps[m.run_id], out[m.run_id]) for m in changed}
+    return out
+
+
 def effective_decisions(run_store: RunStore, run_id: str) -> dict[str, dict]:
     """The effective row of every item in a final state; a `correct` row also carries
     `edited_value` so existing readers keep working."""
@@ -196,8 +215,8 @@ def append_decision(run_store: RunStore, run_id: str, d: ReviewDecision) -> None
 
 
 def public_decision(row: dict, principal: Principal | None) -> dict:
-    """What clients may see of a decision row: never `user_id`, never `reviewer`."""
-    return {k: row.get(k) for k in PUBLIC_KEYS} | {"mine": principal is not None and row.get("user_id") == principal.user_id}
+    """What clients may see of a decision row: never `user_id`, never `reviewer`. A copy: the row may be a shared one."""
+    return {k: deepcopy(row.get(k)) for k in PUBLIC_KEYS} | {"mine": principal is not None and row.get("user_id") == principal.user_id}
 
 
 def blind_for(s: ItemState, principal: Principal, *, high_risk: bool) -> bool:
