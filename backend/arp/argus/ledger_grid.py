@@ -177,7 +177,8 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
         status = "calculated"
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key,
-                    hidden_scale=not _is_corrected(c) and hides_scale(unit, c.field.get("raw_value_text")))
+                    # a correction is in the unit the value had, so only a new unit settles the scale
+                    hidden_scale=unit == c.field.get("unit") and hides_scale(unit, c.field.get("raw_value_text")))
 
 
 def busiest_year(years: Iterable[int]) -> int | None:

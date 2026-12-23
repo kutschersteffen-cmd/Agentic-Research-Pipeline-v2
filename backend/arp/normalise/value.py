@@ -142,17 +142,24 @@ def base_unit(unit_text: str) -> tuple[str, float] | None:
     return info.canonical, scale * info.factor
 
 
+def _scales_in(text: str) -> set[float]:
+    """The factors of all scale words, wherever they stand: "1.2 EUR billion", "€bn 1.2"."""
+    return {hit[0] for word in re.findall(r"[^\W\d]+", _unglued(text)) if (hit := lookup_scale(word))}
+
+
 def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
-    """The raw text states a scale the unit does not: "€1.2 billion" stored as 1.2 with the unit "€"."""
-    raw = _raw_scale(raw_text)
-    if raw is None or raw[0] == 1.0 or not unit_text:
+    """The raw text states a scale and the unit another one or none: "€1.2 billion" stored as 1.2 with the unit "€"."""
+    stated = _scales_in(raw_text or "")
+    if not stated or not unit_text:
         return False
     scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
     info = lookup_unit(base) if base else None
-    if info is None and not (base and is_ratio(base)):  # "year": 2030 in "by 2030, 5 million tonnes"
+    if info is None and unit_text.casefold() not in raw_text.casefold():  # "year" for 2030 in "by 2030, 5 million tonnes"
         return False
-    is_percent = info is not None and info.dimension == "percent"  # "12% of €5 billion" is 12
-    return scale == 1.0 and numerator_scale(base) == 1.0 and not is_percent
+    if info is not None and info.dimension == "percent":  # "12% of €5 billion" is 12
+        return False
+    of_unit = _scales_in(unit_text) | {scale, info.factor if info else 1.0}  # "1.2 million tonnes" stored as 1.2 "Mt" fits
+    return not stated & of_unit
 
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):

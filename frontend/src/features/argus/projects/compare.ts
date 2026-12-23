@@ -98,12 +98,12 @@ function mostUsed(units: (string | null)[]): string | null {
   return [...uses].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** The unit a sector compares in: of the settled values that compare with the field's unit (without one: with most others), the unit
+/** The unit a sector compares in: of the values that compare with the field's unit (without one: with most others), the unit
  * of the middle one, so the median never reads "0 EUR bn". */
 function unitOf(matrix: ProjectMatrix, field: Field, cells: NumberCell[]): string | null {
   const base = field.unit ? baseOf(matrix, field.unit).base : mostUsed(cells.map((c) => baseOf(matrix, c.unit).base));
   const amount = (c: NumberCell) => c.value * baseOf(matrix, c.unit).factor;
-  const comparable = cells.filter((c) => !c.hidden_scale && baseOf(matrix, c.unit).base === base).sort((a, b) => amount(a) - amount(b));
+  const comparable = cells.filter((c) => baseOf(matrix, c.unit).base === base).sort((a, b) => amount(a) - amount(b));
   return comparable.length ? comparable[comparable.length >> 1].unit : field.unit;
 }
 
@@ -111,7 +111,7 @@ function sectorGroup(matrix: ProjectMatrix, sector: string | null, companies: Co
   const at = cellLookup(matrix);
   const cells = companies.map((c) => at(c.company_id, field.field_id, year));
   const settled = cells.filter(counts);
-  const unit = unitOf(matrix, field, settled);
+  const unit = unitOf(matrix, field, settled.filter((c) => !c.hidden_scale));
   const values = settled.flatMap((c) => numberIn(matrix, c, unit) ?? []);
   const mid = values.length >= MEDIAN_NEEDS ? median(values) : null;
   const percent = baseOf(matrix, unit).base === "%";

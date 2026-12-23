@@ -222,7 +222,9 @@ def test_units_that_mean_the_same_have_one_base(unit, base):
     ("€", "€1.2 billion", True), ("tonnes", "2 million", True), ("€", "€5 m", True),  # "m" can be million or thousand
     ("€ billion", "€1.2 billion", False), ("EUR", "EUR 1,234", False), ("million USD/MW", "1.2 million USD/MW", False),
     ("%", "12% of €5 billion", False), ("EUR", None, False), (None, "1.2 billion", False),
-    ("USD/MW", "1.2 million USD/MW", True), ("points", "by 2030, 5 million tonnes", False),
+    ("USD/MW", "1.2 million USD/MW", True),
+    ("EUR", "1.2 EUR billion", True), ("€", "€bn 1.2", True), ("€ million", "€1.2 billion", True), ("HKD", "HKD 1.2 billion", True),
+    ("€ million", "€1,200 million (2023: €1.1 billion)", False), ("Mt", "1.2 million tonnes", False), ("in € millions", "1,234", False), ("points", "by 2030, 5 million tonnes", False),
 ])
 def test_a_scale_only_the_raw_text_states_is_hidden(unit, raw, hidden):
     assert hides_scale(unit, raw) is hidden
