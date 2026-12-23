@@ -21,7 +21,7 @@ from arp.domains.data_hub.states.held import KIND_OF_FEED, HeldSecurity, Snapsho
 from arp.domains.data_hub.states.matching import text_key
 from arp.domains.data_hub.states.picture import Picture
 from arp.domains.data_hub.states.released_values import store_dataset
-from arp.domains.data_hub.states.store import Load, state_name
+from arp.domains.data_hub.states.store import Load, name_in_text
 from arp.holdings import security_master
 from arp.holdings.intake import KnownCompany, ingest
 from arp.holdings.validate import Validated
@@ -46,7 +46,7 @@ def write_state(session: Session, picture: Picture, by: Principal, today: date) 
     store = ReleaseStore(session.connection())  # type: ignore[arg-type]  # a connection works as the DSN: same transaction
     master = next((load for load in picture.loads if load.feed == "security_master"), None)
     payload = {"master": _numbers(session, master, picture.in_use, today)} if master else {}
-    with recording(session, RELEASE, f"Released the {state_name(picture.loads)}", by, payload) as change:
+    with recording(session, RELEASE, f"Released the {name_in_text(picture.loads)}", by, payload) as change:
         if master:
             _write_master(session, store, master, today)
         snapshots = [*picture.after, *(s for s in picture.loaded if s not in picture.after)]

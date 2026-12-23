@@ -174,7 +174,7 @@ def test_a_state_can_wait_for_its_day(hub):
 def test_a_scheduled_state_that_lost_a_match_fails(hub):
     rows = [(SIEMENS, "Siemens", 60), (isin(5), "Private", 40)]
     hub.load(holdings_file(P1=rows, P2=rows))
-    with transaction(hub.dsn) as s, recording(s, "match", "Matched Private", ANALYST) as change:
+    with transaction(hub.dsn) as s, recording(s, "match", "Matched Private", ANALYST, {"security_id": isin(5), "company_ids": [hub.sap]}) as change:
         match(s, isin(5), hub.sap, "Ann")
         change_id = change.change_id
     state_id, before = hub.new_id(), hub.in_use()

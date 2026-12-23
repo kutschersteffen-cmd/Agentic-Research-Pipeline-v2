@@ -1361,7 +1361,7 @@ export interface paths {
         put?: never;
         /**
          * Create Dataset
-         * @description Freezes the project's settled values of one year as its next dataset version.
+         * @description Freezes the project's settled values of one year as its next dataset version and hands it to the Data Hub's new state.
          */
         post: operations["create_dataset_api_argus_projects__project_id__datasets_post"];
         delete?: never;
@@ -2799,7 +2799,7 @@ export interface paths {
         };
         /**
          * List Released Values
-         * @description The values in use of one company, or of the companies a portfolio holds.
+         * @description The values in use of one company, or of the companies a portfolio holds; the latter needs the grant for holdings.
          */
         get: operations["list_released_values_api_data_hub_datasets_values_get"];
         put?: never;
