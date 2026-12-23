@@ -25,7 +25,7 @@ describe("Design Studio sidebar", () => {
   });
 
   it("every Design Studio route shows it (AC-3)", () => {
-    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/reference", "#/transition/workbench/sch_a", "#/transition/benchmarks", "#/transition/evidence", "#/argus/new/transition_plan"])
+    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/reference", "#/transition/workbench/sch_a", "#/transition/benchmarks", "#/transition/evidence", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
   });
 
@@ -45,7 +45,7 @@ describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
     expect(studio.purpose).toBe("Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.");
     expect(studio.screens).toEqual([
-      ["#/transition/reference", "Reference Library"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
+      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
@@ -56,7 +56,7 @@ describe("Design Studio workspace entry", () => {
   it("runs the monitoring and the climate process (AC-7)", () => {
     expect(studio.processes.map((p) => p.id)).toEqual(["monitor", "climate"]);
     const [monitor, climate] = studio.processes;
-    expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "StewardIQ · Engagements"]);
+    expect(monitor.steps.map((s) => s.label)).toEqual(["Load holdings", "Alerts", "StewardIQ · Engagements"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
   });
 });
@@ -64,7 +64,7 @@ describe("Design Studio workspace entry", () => {
 describe("Removed Design Studio screens", () => {
   it.each([
     ["frameworks", "/transition/reference"], ["frameworks/fw_1", "/transition/reference"], ["scorecard", "/transition/reference"],
-    ["rules", "/portfolio-monitoring/monitoring"], ["assessments", "/transition/plans"],
+    ["rules", "/portfolios/alerts"], ["assessments", "/transition/plans"],
   ])("the old address %s opens %s", (old, now) => {
     const Where = () => <output>{useLocation().pathname}</output>;
     render(

@@ -30,11 +30,12 @@ const drag = (from: Element, ...points: [x: number, y: number][]) => {
 };
 
 describe("WidgetGrid", () => {
-  it("moves a widget with the arrow keys and says where it is", () => {
+  it("moves a widget with the arrow keys, says where it is and keeps the focus on the grip", () => {
     const onChange = open();
     fireEvent.keyDown(grip("Two"), { key: "ArrowLeft" });
     expect(order(onChange)).toBe("bac");
     expect(screen.getByText("Two is now widget 1 of 3.")).toBeTruthy();
+    expect(document.activeElement).toBe(grip("Two"));
     fireEvent.keyDown(grip("Two"), { key: "ArrowDown" });
     expect(order(onChange)).toBe("acb");
   });

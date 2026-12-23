@@ -1030,7 +1030,6 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 /* On a phone the bar's two actions share one row instead of two full-width ones. */
 
 
-.answer-text { white-space: pre-wrap; background: var(--well); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); font-size: var(--text-base); }
 
 .view-toggle { display: flex; gap: 0; margin: var(--s-2) 0; }
 .view-toggle button {
@@ -1072,12 +1071,6 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 .chart-value-label { fill: var(--text); font-size: var(--text-xs); }
 .chart-axis-line { stroke: var(--panel-border); stroke-width: 1; }
 
-.selection-pane { margin-bottom: 20px; }
-.selection-pane-links { gap: var(--s-4); align-items: baseline; }
-.selection-pane-links > .link-button { padding: 0; }
-.pane-grid { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s-6); }
-@media (max-width: 760px) { .pane-grid { grid-template-columns: 1fr; } }
-.selection-summary { color: var(--muted); font-size: var(--text-sm); margin: 0 0 var(--s-3); }
 
 /* --- Decision Studio ---------------------------------------------------- */
 
@@ -1154,10 +1147,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .warning-banner { border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); font-weight: 500; }
 .field-label.checkbox-label { display: flex; flex-direction: row; align-items: center; gap: var(--s-2); }
 .field-label.checkbox-label > input { display: inline-block; margin: 0; width: auto; }
-.metric-tile { display: flex; flex-direction: column; gap: var(--s-0_5); padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); }
-.metric-tile-label { font-size: var(--text-xs); color: var(--muted); }
-.metric-tile-value { font-family: var(--font-display); font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
-.metric-tile-source { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); color: var(--muted); }
 
 .decision-card { border: 1px solid var(--panel-border); border-radius: var(--r-md); padding: var(--s-3) var(--s-3); margin: var(--s-3) 0; }
 .decision-card.decided { background: var(--well); }
@@ -2114,36 +2103,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-viewer-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--arp-line); border-radius: 4px; background: white; }
 .ti-source > button { align-self: flex-start; }
 
-/* StewardIQ Portfolio Monitor (#/portfolioMonitor) */
-.pm-filters { flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; }
-.pm-filters label { display: flex; flex-direction: column; gap: var(--s-0_5); font-size: var(--text-sm); color: var(--muted); }
-.pm-filters .pm-check { flex-direction: row; align-items: center; gap: var(--s-1); }
-.pm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-2); margin: var(--s-4) 0; }
-.pm-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s-3); }
-.pm-chart h3 { margin: 0; font-size: var(--text-md); }
-.pm-chart-sub { margin: var(--s-0_5) 0 var(--s-2); font-size: var(--text-xs); }
-.pm-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
-.pm-bar-head { display: flex; justify-content: space-between; gap: var(--s-2); font-size: var(--text-sm); }
-.pm-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pm-bar-value { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); }
-.pm-bar-track { height: 6px; background: var(--well); border-radius: 3px; overflow: hidden; margin-top: 2px; }
-.pm-bar-fill { height: 100%; background: var(--run); }
-.pm-cli { display: flex; gap: var(--s-2); align-items: center; margin-top: var(--s-3); min-width: 0; }
-.pm-cli code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: var(--text-xs); padding: var(--s-1) var(--s-2); background: var(--well); border-radius: var(--r-md); }
-.pm-search { max-width: 20rem; margin-bottom: var(--s-2); }
-/* The issuer table: a fixed box that scrolls inside, one fixed row height (--pm-row-h, set by the page), rows
-   drawn only where in view (lib/useWindowedRows). A cut issuer name ends in "…" and has its full name in title. */
-.pm-ledger { height: 540px; max-height: 70vh; overflow: auto; }
-.pm-ledger .data-table { margin-top: 0; border-collapse: separate; border-spacing: 0; }
-.pm-ledger :is(th, td) { box-sizing: border-box; height: var(--pm-row-h); padding-block: 0; vertical-align: middle; white-space: nowrap; }
-.pm-ledger th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
-.pm-ledger td { font-variant-numeric: tabular-nums; }
-.pm-ledger td a { display: block; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; }
-.pm-ledger .pm-spacer td { height: 0; padding: 0; border: 0; }
-.pm-status { display: inline-flex; gap: var(--s-1); }
-.pm-ledger th .link-button { font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
-.pm-ask form { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.pm-ask input { flex: 1; min-width: 12rem; }
 
 /* Selection Workbench (StewardIQ slice 6) */
 

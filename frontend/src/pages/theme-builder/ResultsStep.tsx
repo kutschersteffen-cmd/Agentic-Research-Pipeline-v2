@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { downloadCsv } from "../../lib/portfolioAnalytics";
+import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Field, Loading, Note, Pill, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
@@ -173,7 +173,7 @@ function Export({ theme }: { theme: ThemeState }) {
   const [audience, setAudience] = useState<"public" | "internal">("public");
   const save = useMutation({
     mutationFn: () => exportRatings(refOf(theme), audience),
-    onSuccess: (file) => downloadCsv(file.csv, `${theme.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${theme.version}-${audience}.csv`),
+    onSuccess: (file) => saveBlob(new Blob([file.csv], { type: "text/csv;charset=utf-8" }), `${theme.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${theme.version}-${audience}.csv`),
   });
   return (
     <>
