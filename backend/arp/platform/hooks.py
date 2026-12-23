@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, NamedTuple
 
 CreateExtractionFn = Callable[..., str]
 ExecuteExtractionFn = Callable[..., Awaitable[str]]
@@ -99,3 +99,30 @@ def register_exposure_sync(fn: ExposureSync) -> None:
 def get_exposure_sync() -> ExposureSync | None:
     """The registered sync, or None before `wire()` (no exposures are stored then)."""
     return _exposure_sync
+
+
+class PortfolioEmissions(NamedTuple):
+    """The financed emissions (Scope 1 + 2) of one portfolio at one snapshot, and what they were computed from."""
+
+    as_of: str
+    tco2e: float
+    per_eur_m: dict[str, float]  # position -> tCO2e per EUR m held
+    simulated: bool
+
+
+PortfolioEmissionsProvider = Callable[[str, "str | None"], dict[str, PortfolioEmissions]]
+
+_portfolio_emissions_provider: PortfolioEmissionsProvider | None = None
+
+
+def register_portfolio_emissions_provider(fn: PortfolioEmissionsProvider) -> None:
+    """Register `fn(dsn, as_of) -> {portfolio_id: PortfolioEmissions}`: the Portfolios figure, for the alert rules."""
+    global _portfolio_emissions_provider
+    _portfolio_emissions_provider = fn
+
+
+def get_portfolio_emissions_provider() -> PortfolioEmissionsProvider:
+    """The registered provider. Raises before `wire()`: an alert rule must not pass over a limit in silence."""
+    if _portfolio_emissions_provider is None:
+        raise RuntimeError("Portfolio emissions provider not registered; call arp.runtime.container.wire() at startup.")
+    return _portfolio_emissions_provider
