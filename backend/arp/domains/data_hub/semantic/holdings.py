@@ -87,7 +87,7 @@ class PortfolioHoldingsSource:
     def holdings(self, portfolio_ids: list[str], as_of: str | None) -> list[HoldingRow]:
         """Each portfolio's latest snapshot on or before `as_of` (latest overall when None)."""
         holdings = self._snapshots(portfolio_ids, as_of)
-        securities, _companies = portfolio_directories(self.store)
+        securities, companies = portfolio_directories(self.store)
         universe = {s.company_id for s in securities.values() if s.company_id}
         uuids = self._company_uuids(universe)
         with transaction(self.dsn) as s:
@@ -101,12 +101,16 @@ class PortfolioHoldingsSource:
             sec = securities.get(h.security_id)
             cid = linked.get(h.security_id) or (uuids.get(sec.company_id) if sec and sec.company_id else None)
             company = info.get(cid) if cid else None
+            # the older company list first, as the portfolio pages and the monitor read them: the registry calls Alphabet "Tech"
+            listed = companies.get(sec.company_id) if sec and sec.company_id else None
+            sector = (listed and listed.sector) or (company and company.sector)
             rows.append(HoldingRow(
                 portfolio_id=h.portfolio_id, security_id=h.security_id, as_of_date=h.as_of_date,
                 market_value_eur=h.market_value_eur or 0.0, company_uuid=cid,
                 dimensions={
                     "portfolio_id": h.portfolio_id, "company_id": cid,
-                    "sector": sector_name(company.sector) if company and company.sector else None, "country": company.country if company else None,
+                    "sector": sector_name(sector) if sector else None,
+                    "country": (listed and listed.country) or (company and company.country) or None,
                     "currency": sec.currency if sec else h.currency, "asset_class": sec.asset_class if sec else None,
                 },
             ))

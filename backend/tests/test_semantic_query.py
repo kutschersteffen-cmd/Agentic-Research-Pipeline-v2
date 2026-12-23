@@ -585,6 +585,28 @@ def test_each_group_shows_only_its_own_holdings(pg, client, engine, p1, as_user)
     assert [waci[k][1]["restricted_issuers"] for k in (a, b)] == [[a], []]
 
 
+def test_sectors_are_named_as_the_portfolio_pages_name_them(pg, client, engine, p1):
+    """The older company list decides, then the registry, which keeps "Tech" for companies of several GICS sectors."""
+    from arp.db import models as m
+    from arp.db.session import transaction
+    from arp.schemas.common import CompanyRef
+
+    a, b = p1
+    engine.save_company(CompanyRef(company_id="comp_a", name="A", sector="Communication Services", country="Germany"))
+    with transaction(pg) as s:
+        s.get(m.Company, uuid.UUID(a)).sector = s.get(m.Company, uuid.UUID(b)).sector = "Tech"
+        s.get(m.Company, uuid.UUID(a)).country = "DE"
+
+    def groups(by: str) -> set[str]:
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "group_by": by}).json()
+        return {g["key"] for g in body["groups"]}
+
+    assert {"Communication Services", "Information Technology"} <= groups("sector") and "Tech" not in groups("sector")
+    assert "Germany" in groups("country") and "DE" not in groups("country")
+    found = _post(client, "resolve-entities", {"query": "Information Technology", "kind": "sector"}).json()
+    assert "Information Technology" in str(found)
+
+
 def test_describe_ontology_and_search_metrics(pg, client):
     _seed_fields(pg)
     full = _post(client, "describe-ontology", {}).json()
