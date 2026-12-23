@@ -207,6 +207,8 @@ def test_a_second_person_releases_ac33_36_37_39_40(client, pg):
     refused = client.post(path(other, "beta", "/release"), json={"content_sha256": sha})
     assert refused.status_code == 403
     assert refused.json()["detail"] == "Four-eyes rule: releasing a case study needs an approver who is not an author"
+    as_(client, APPROVER.model_copy(update={"approves_own": True}))  # the dev sign-in without a token
+    assert client.post(path(other, "beta", "/release"), json={"content_sha256": sha}).status_code == 200
 
 
 def test_a_gap_blocks_the_release_ac40_42(client, pg):

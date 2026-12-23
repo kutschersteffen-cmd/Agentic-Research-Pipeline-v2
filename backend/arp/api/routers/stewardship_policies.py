@@ -84,7 +84,7 @@ def activate_policy_version(
     if policy_id == "voting_guidelines" and ROLE_RANK[principal.role] < ROLE_RANK["approver"]:
         raise HTTPException(403, "Requires role 'approver' for activate voting guidelines")
     try:
-        return store.activate(policy_id, body.version, principal.user_id)
+        return store.activate(policy_id, body.version, principal.user_id, principal.approves_own)
     except (ValueError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
 

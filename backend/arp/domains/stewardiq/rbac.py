@@ -30,11 +30,11 @@ def normalize_actor_id(raw: str | None) -> str:
     return actor
 
 
-def check_approval(*, authors: Iterable[str], approver_id: str, approver_role: str, action: str) -> str:
-    """Return the approver's normalized id, or raise ApprovalRefused."""
+def check_approval(*, authors: Iterable[str], approver_id: str, approver_role: str, action: str, approves_own: bool = False) -> str:
+    """Return the approver's normalized id, or raise ApprovalRefused. `approves_own`: the dev sign-in, where one person works alone."""
     approver = normalize_actor_id(approver_id)
     if ROLE_RANK.get(approver_role, -1) < ROLE_RANK["approver"]:
         raise ApprovalRefused(MSG_ROLE.format(action=action))
-    if approver in {(a or "").strip().lower() for a in authors}:
+    if not approves_own and approver in {(a or "").strip().lower() for a in authors}:
         raise ApprovalRefused(MSG_SAME.format(action=action))
     return approver

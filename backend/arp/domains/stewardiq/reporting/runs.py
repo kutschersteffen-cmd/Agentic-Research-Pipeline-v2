@@ -116,14 +116,14 @@ def save_draft(
         return _run(_get(s, run_id), full=True)
 
 
-def ratify(dsn: str, run_id: str, *, approver_id: str, approver_role: str, blocklist: dict) -> dict[str, Any]:
+def ratify(dsn: str, run_id: str, *, approver_id: str, approver_role: str, blocklist: dict, approves_own: bool = False) -> dict[str, Any]:
     """404, 409, four-eyes (ApprovalRefused), then the E8 gate on today's blocklist (spec D10)."""
     with transaction(dsn) as s:
         row = _get(s, run_id)
         if row.status == "ratified":
             raise RunConflict(f"Report run {run_id} is already ratified")
         approver = check_approval(
-            authors=[row.generated_by], approver_id=approver_id, approver_role=approver_role, action=ACTION
+            authors=[row.generated_by], approver_id=approver_id, approver_role=approver_role, action=ACTION, approves_own=approves_own
         )
         status, flags = e8(row.markdown or "", blocklist)
         if status == "flagged":
