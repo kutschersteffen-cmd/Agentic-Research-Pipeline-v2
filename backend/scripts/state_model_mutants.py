@@ -68,20 +68,6 @@ BUGS: list[dict] = [
 MUTANT_FILES = Path(__file__).resolve().parent.parent / "tests" / "state_models" / "mutants"
 
 
-def load_mutant_files() -> list[dict]:
-    """The bugs of `tests/state_models/mutants/<model>.py` (its literal MUTANTS list, read without importing it),
-    each for the test file `tests/state_models/test_<model>.py`."""
-    found: list[dict] = []
-    for path in sorted(MUTANT_FILES.glob("*.py")):
-        for node in ast.parse(path.read_text()).body:
-            if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "MUTANTS":
-                found += [{**bug, "test": f"tests/state_models/test_{path.stem}.py"} for bug in ast.literal_eval(node.value)]
-    return found
-
-
-BUGS += load_mutant_files()
-
-
 def constant(test_file: str, name: str, default=None):
     """A module-level constant of the test file (KNOWN_BROKEN, COVERS, SYNC), read without importing it."""
     for node in ast.parse((BACKEND / test_file).read_text()).body:
@@ -89,6 +75,23 @@ def constant(test_file: str, name: str, default=None):
         if getattr(target, "id", None) == name:
             return ast.literal_eval(node.value)
     return default
+
+
+def load_mutant_files() -> list[dict]:
+    """The bugs of `tests/state_models/mutants/<model>.py` (its literal MUTANTS list), each for the test file
+    `tests/state_models/test_<model>.py`. A file without that list stops the script: its bugs would otherwise
+    go missing without a sound."""
+    found: list[dict] = []
+    for path in sorted(MUTANT_FILES.glob("*.py")):
+        relative = str(path.relative_to(BACKEND))
+        bugs = constant(relative, "MUTANTS")
+        if bugs is None:
+            sys.exit(f"{relative}: no literal MUTANTS list")
+        found += [{**bug, "test": f"tests/state_models/test_{path.stem}.py"} for bug in bugs]
+    return found
+
+
+BUGS += load_mutant_files()
 
 
 def known_broken(test_file: str) -> dict[str, str]:
@@ -101,18 +104,19 @@ def models_with_sync() -> list[str]:
 
 
 def stale() -> int:
-    found = False
+    found = unknown = False
     for model in models_with_sync():
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)
         if run.returncode:
             print(f"{Path(model).stem}: SYNC {sync} is not in this clone's history (fetch with full depth)")
-            return 2
+            unknown = True
+            continue
         changed = sorted(set(run.stdout.split()))
         found |= bool(changed)
         print(f"{Path(model).stem}: " + (f"stale ({', '.join(changed)})" if changed else "in sync"))
-    return 1 if found else 0
+    return 2 if unknown else 1 if found else 0
 
 
 def check_finds() -> bool:
