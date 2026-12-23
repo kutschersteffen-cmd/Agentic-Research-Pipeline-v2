@@ -73,7 +73,7 @@ def set_objective(
             objective_id = contact_log.add_objective(store, company_id, engagement_id, body)
         except contact_log.EngagementClosed as e:
             raise HTTPException(409, str(e)) from None
-    CaseStudies(store.dsn, store).keep_version(engagement_id, "Goal set")
+    CaseStudies(store.dsn, store).after_change(engagement_id, "Goal set")
     return SetObjective(engagement_id=engagement_id, objective_id=objective_id)
 
 

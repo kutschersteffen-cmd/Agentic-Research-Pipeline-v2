@@ -205,7 +205,7 @@ class Desk:
             if (engagement.row.status in OPEN_ENGAGEMENT) == closed:
                 raise DeskError(409, "This engagement is open." if closed else "This engagement is closed.")
             yield engagement
-        CaseStudies(self.store.dsn, self.store).keep_version(engagement_id, engagement.last_title)
+        CaseStudies(self.store.dsn, self.store).after_change(engagement_id, engagement.last_title)
 
     @contextmanager
     def company(self, company_uuid: uuid.UUID) -> Iterator[LockedCompany]:
@@ -240,7 +240,7 @@ class Desk:
                 _add_goal(engagement, body.goal, body.until, body.measured_by)
                 engagement.log("started", "Goal set", body.goal, f"Until {body.until}")
             engagement_id = engagement.row.engagement_id
-        CaseStudies(self.store.dsn, self.store).keep_version(engagement_id, engagement.last_title)
+        CaseStudies(self.store.dsn, self.store).after_change(engagement_id, engagement.last_title)
         return engagement_id
 
     def set_goal(self, engagement_id: str, body: GoalIn) -> None:
