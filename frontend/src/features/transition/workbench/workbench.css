@@ -56,7 +56,7 @@
 .swb-words { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .swb-word { max-width: 100%; padding: 1px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; font-size: 13px; line-height: 21px; overflow-wrap: anywhere; }
 .swb-words button.link-button { height: auto; min-height: 0; margin: 0; padding: 0 4px; font-size: 13px; font-weight: 400; line-height: 21px; }
-.swb-word button.link-button { padding: 0 0 0 6px; color: var(--arp-ink2); }
+.swb-word button.link-button { width: 24px; height: 24px; margin: -2px -6px -2px 0; padding: 0; line-height: 24px; color: var(--arp-ink2); } /* 24 px to hit, in a line of 21 */
 
 .swb-form { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .swb-inputs { display: contents; }
