@@ -5,7 +5,7 @@ import { FigureTable, type FileColumn } from "./FigureTable";
 /** The first column of a table of alerts. */
 export const ABOUT = "Company or portfolio";
 export const ALERT_COLUMNS: FileColumn<AlertRow>[] = [
-  { label: "Portfolio", fileLabel: "Portfolio", wrap: true, text: (r) => r.portfolio, value: (r) => r.portfolio },
+  { label: "Portfolio", fileLabel: "Portfolio", clip: true, text: (r) => r.portfolio, value: (r) => r.portfolio },
   { label: "Rule", fileLabel: "Rule", text: (r) => r.rule, value: (r) => r.rule },
   { label: "Observed", fileLabel: "Observed", figure: true, text: (r) => r.observed, value: (r) => r.observed },
   { label: "Threshold", fileLabel: "Threshold", figure: true, text: (r) => r.threshold, value: (r) => r.threshold },

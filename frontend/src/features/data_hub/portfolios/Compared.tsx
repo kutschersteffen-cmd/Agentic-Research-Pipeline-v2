@@ -26,14 +26,13 @@ export function ComparedFigures({ sides }: { sides: Side[] }) {
     const [x, y] = [of(a), of(b)];
     return difference ? formatDifference(x, y, difference) : formatRelative(x, y);
   };
+  const volumes = `The volumes differ: ${formatVolume(a.market_value_eur)} and ${formatVolume(b.market_value_eur)}. Compare emissions per EUR m invested, not the totals.`;
   return (
     <>
       <SideBySide figures={FIGURES.map((figure) => ({ label: figure.label, unit: figure.unit, values: [a, b].map((side) => figure.format(figure.of(side))), distance: distance(figure) }))} />
-      <p className="muted">{`Third line: ${sides[0].name} compared with ${sides[1].name}.`}</p>
+      <p className="muted pf-legend" title={`${sides[0].name} compared with ${sides[1].name}`}>{`Third line: ${sides[0].name} compared with ${sides[1].name}.`}</p>
       {volumesDiffer(a, b) && (
-        <p className="muted">
-          {`The volumes differ: ${formatVolume(a.market_value_eur)} and ${formatVolume(b.market_value_eur)}. Compare emissions per EUR m invested, not the totals.`}
-        </p>
+        <p className="muted pf-legend" title={volumes}>{volumes}</p>
       )}
     </>
   );
@@ -45,7 +44,7 @@ export function SideBySide({ figures }: { figures: { label: string; unit?: strin
     <dl className="key-figures pf-compared">
       {figures.map(({ label, unit, values, distance }) => (
         <div key={label}>
-          <dt>{label}{unit && <small> {unit}</small>}</dt>
+          <dt title={label}>{label}{unit && <small> {unit}</small>}</dt>
           {values.map((value, i) => <dd key={i}><SideMark color={SIDE_COLORS[i]} />{value}</dd>)}
           {distance !== undefined && <dd className="pf-distance">{distance}</dd>}
         </div>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** The table side of a widget: one row per thing, its name first, figures right-aligned. A row with an `href` or `onOpen` opens. */
-export type Column<Row> = { label: string; text: (row: Row) => string; figure?: boolean; /** Long text runs over several lines. */ wrap?: boolean; /** The palette colour that marks the head. */ mark?: number; /** Draws the cell, where it is more than its text. */ cell?: (row: Row) => ReactNode };
+export type Column<Row> = { label: string; text: (row: Row) => string; figure?: boolean; /** Long text is cut with "…" and stands in full in the tooltip. */ clip?: boolean; /** The palette colour that marks the head. */ mark?: number; /** Draws the cell, where it is more than its text. */ cell?: (row: Row) => ReactNode };
 /** A column that also goes into a file, where a number stands alone and the head names its unit. */
 export type FileColumn<Row> = Column<Row> & { fileLabel: string; value: (row: Row) => string | number | null };
 type Named = { key: string; label: string };
@@ -30,8 +30,8 @@ export function FigureTable<Row extends Named>({ name, rows, columns, hrefOf, on
         <tbody>
           {rows.map((row) => (
             <tr key={row.key} onClick={open && (() => open(row))}>
-              <td>{label(row)}</td>
-              {columns.map((c) => <td key={c.label} className={c.figure ? "r" : c.wrap ? "pf-wrap" : undefined}>{(c.cell ?? c.text)(row)}</td>)}
+              <td title={row.label}>{label(row)}</td>
+              {columns.map((c) => <td key={c.label} className={c.figure ? "r" : c.clip ? "pf-clip" : undefined} title={c.clip ? c.text(row) : undefined}>{(c.cell ?? c.text)(row)}</td>)}
             </tr>
           ))}
         </tbody>

@@ -38,7 +38,7 @@ export const storedThreshold = (ruleType: string, typed: number) => (inPercent(r
 /** The rule looks at each company, whichever portfolio holds it. */
 export const isPerCompany = (ruleType: string) => ruleType === "field_threshold";
 
-const plain = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 4 });
+const plain = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: Math.abs(value) < 100_000 ? 4 : 0 });
 
 export function conditionOf(rule: AlertRule, fields: { field_id: string; name: string; unit?: string | null }[]): string {
   const kind = RULE_KINDS.find((k) => sameFigure(rule, k));

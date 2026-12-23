@@ -17,19 +17,21 @@ const amount = (eur: number) => (eur < 1_000_000 ? `EUR ${formatCount(eur)}` : f
 export function answerOf(spec: Spec, result: Result, asked: S["PortfolioPositions"], portfolios: NamedPortfolio[], fields: DataPointSchema["fields"]) {
   const ids = spec.portfolio_filter;
   const every = ids.length === 0;
-  const who = every ? "All portfolios" : ids.map((id) => portfolios.find((p) => p.portfolio_id === id)?.name ?? id).join(" and ");
+  const portfolioOf = (id: string) => portfolios.find((p) => p.portfolio_id === id)?.name ?? id;
+  const who = every ? "All portfolios" : ids.map(portfolioOf).join(" and ");
   const [hold, have] = every || ids.length > 1 ? ["hold", "have"] : ["holds", "has"];
   const companyOf = (id: string) => asked.positions.find((p) => p.company_id === id)?.name ?? id;
+  const labelOf = result.group_by === "portfolio_id" ? portfolioOf : result.group_by === "company_id" ? companyOf : (value: string) => value;
   const filters = Object.entries(spec.security_filter).map(([kind, value]) => (kind === "company_id" ? companyOf(value) : value));
   const where = filters.length ? ` in ${filters.join(", ")}` : "";
   const name = dimensionLabel(result.group_by);
   const size = (row: Row) => row.weighted_avg_value ?? row.market_value_eur ?? row.holding_count ?? 0;
-  const rows = result.rows.map((row): Row => ({ ...row, key: row.group_value, label: row.group_value })).sort((a, b) => size(b) - size(a));
-  const holdings: Column<Row> = { label: "Holdings", figure: true, text: (r) => formatCount(r.holding_count) };
+  const rows = result.rows.map((row): Row => ({ ...row, key: row.group_value, label: labelOf(row.group_value) })).sort((a, b) => size(b) - size(a));
+  const lines: Column<Row> = { label: "Positions", figure: true, text: (r) => formatCount(r.holding_count) };
 
   if (result.metric === "count") {
     const count = rows.reduce((sum, row) => sum + (row.holding_count ?? 0), 0);
-    return { sentence: `${who} ${have} ${formatCount(count)} holdings${where}.`, name, rows, columns: [holdings] };
+    return { sentence: `${who} ${have} ${formatCount(count)} positions${where}. One company can have several.`, name, rows, columns: [lines] };
   }
   if (result.metric === "weighted_avg_datapoint") {
     const field = fields.find((f) => f.field_id === spec.data_point_field_id);

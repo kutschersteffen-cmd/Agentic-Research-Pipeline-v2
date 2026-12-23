@@ -293,6 +293,14 @@ describe("Ask ARP", () => {
     expect(panel().queryByText(/portfolios=/)).toBeNull();
   });
 
+  it("names the portfolios of the answer, and calls lines of holdings positions", async () => {
+    const byPortfolio = { group_by: "portfolio_id", metric: "count", rows: [{ group_value: "P1", holding_count: 3 }, { group_value: "P2", holding_count: 5 }] };
+    answer = answered({ spec: { portfolio_filter: [], security_filter: {}, metric: "count" }, result: byPortfolio });
+    await ask();
+    expect(await panel().findByText("All portfolios have 8 positions. One company can have several.")).toBeTruthy();
+    expect(tableOf()).toEqual([["Portfolio", "Positions"], ["Fund Two", "5"], ["Fund One", "3"]]);
+  });
+
   it("gives no weight for another portfolio that the question names", async () => {
     answer = answered({ spec: { portfolio_filter: ["P2"], security_filter: {} } });
     await ask();
