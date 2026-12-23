@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { findingText } from "../src/lib/findings.ts";
 import { unmatchedEmptyText } from "../src/lib/holdings.ts";
 import { WORKSPACES } from "../src/lib/processes.ts";
-import { explorerParams } from "../src/lib/valueChain.ts";
 import { processState, stepActivity, stepState, stepStatusLine, type Activity } from "../src/lib/workspaceCard.ts";
 
 const step = (process: string, label: string) =>
@@ -68,11 +67,4 @@ test("12e: findingText", () => {  // AC-151, AC-152
   assert.equal(findingText({ stage: "data", rule: "x", message: "m" }), "Data: m");
   assert.equal(findingText({ stage: "qa", rule: "x", message: "m" }), "Visual check: m");
   assert.equal(findingText({ stage: "new", rule: "x", message: "m" }), "Check: m");
-});
-
-test("12f: a view name without a node is the explorer's start", () => {
-  for (const view of ["tree", "footprint", "exposure", "shock"]) assert.deepEqual(explorerParams([view]), []);
-  assert.deepEqual(explorerParams(["DEU_C29", "tree"]), ["DEU_C29", "tree"]);
-  assert.deepEqual(explorerParams(["DEU_C29"]), ["DEU_C29"]);
-  assert.deepEqual(explorerParams([]), []);
 });

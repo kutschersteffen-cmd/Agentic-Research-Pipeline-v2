@@ -87,7 +87,7 @@ function Screen({ initial, canAsk = true }: { initial: Selection; canAsk?: boole
     <PanelHost>
       <p data-testid="sel">{selected ? `${selected.kind}:${selected.id}` : "none"}</p>
       <SlotListPane name="Agent ARP" onPick={() => undefined} />
-      <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} search={search} onSearch={setSearch} />
+      <Agent selected={selected} onSelect={setSelected} canAsk={canAsk} focusToken={0} search={search} onSearch={setSearch} />
     </PanelHost>
   );
 }

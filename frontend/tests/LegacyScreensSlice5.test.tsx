@@ -37,7 +37,7 @@ function Screen({ initial, show = () => undefined }: { initial: Selection; show?
       <PanelHost>
         <SlotListPane name="Agent ARP" onPick={() => undefined} />
         <button onClick={() => setSelected(null)}>Leave the thread</button>{/* the router's part of "New thread" */}
-        <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />
+        <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} />
       </PanelHost>
     </PanelShowContext.Provider>
   );

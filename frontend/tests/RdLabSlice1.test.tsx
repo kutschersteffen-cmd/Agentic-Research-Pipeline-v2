@@ -16,10 +16,8 @@ afterEach(() => {
 describe("R&D Lab row and hubs", () => {
   it("AC-3: the row, More and labels of the rdLab workspace", () => {
     const w = WORKSPACES.find((x) => x.id === "rdLab")!;
-    // Spec rd-lab-stepper: the three steps in order, Research Desk, and Value Chain under More; Themes and the universe page are unlisted.
-    expect(w.row).toEqual(["#/emergingThemes", "#/taxonomy", "#/theme", "#/argus/desk"]);
-    expect(w.more).toEqual(["#/valueChain"]);
-    expect(w.screens.find(([h]) => h === "#/emergingThemes")![1]).toBe("1 · Theme Radar");
+    expect(w.row).toEqual(["#/emergingThemes", "#/argus/desk"]);
+    expect(w.screens.find(([h]) => h === "#/emergingThemes")![1]).toBe("Theme Radar");
     expect(rowLinks(w)[0]).toEqual(["#/rdLab", "Overview"]);
     expect(w.name).toBe("Theme Lab");
     expect(w.short).toBeUndefined();

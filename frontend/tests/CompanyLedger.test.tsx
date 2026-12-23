@@ -240,7 +240,7 @@ describe("company ledger", () => {
     const nace = (await screen.findByText("20.11")).closest("tr")!;
     expect(nace.textContent).toContain("mapped");
     expect(screen.getByText("151010").closest("tr")!.querySelector(".ledger-mark")).toBeNull();
-    expect(screen.getByRole("link", { name: "theme_1" }).getAttribute("href")).toBe("#/theme/theme_1");
+    expect(screen.getByRole("link", { name: "theme_1" }).getAttribute("href")).toBe("#/rdLab/run/theme_1");
   });
 
   it("AC-51/53: Theme exposures sits above Theme runs, with share, evidence, activity and run links", async () => {
@@ -254,8 +254,8 @@ describe("company ledger", () => {
       ["tax_e v1", "Stack service", "uncertain", "20–45 %", "modelled", "1 source", "theme_9"],
       ["tax_e v1", "Stack resale", "include", "—", "—", "—", "theme_9"],
     ]);
-    expect(within(rows[0]).getByRole("link", { name: "Stack manufacturing" }).getAttribute("href")).toBe("#/taxonomy/graph/tax_e/1/n_a1");
-    expect(within(rows[0]).getByRole("link", { name: "theme_9" }).getAttribute("href")).toBe("#/theme/theme_9");
+    expect(within(rows[0]).getByRole("link", { name: "Stack manufacturing" }).getAttribute("href")).toBe("#/rdLab/activities/tax_e/1");
+    expect(within(rows[0]).getByRole("link", { name: "theme_9" }).getAttribute("href")).toBe("#/rdLab/run/theme_9");
   });
 
   it("AC-54: no Theme exposures section without exposures", async () => {

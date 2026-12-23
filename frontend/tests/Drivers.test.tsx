@@ -158,7 +158,7 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     const links = (await screen.findByRole("heading", { name: "Links" })).parentElement!;
     expect(screen.getAllByText("The levy applies from 2026.", { exact: false })).toHaveLength(3); // the source, then the evidence of each link
-    expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/taxonomy/graph/T/1/m1");
+    expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/rdLab/activities/T/1");
     expect(rowsOf(within(links).getByRole("table")).map((r) => [r[0], ...r.slice(1, 4), r[5]?.replace(/ApproveReject/, "")])).toEqual([
       ["Steel input T v1", "negative", "cost", "strong", "approved"],
       ["Scrap trade T v1", "positive", "cost", "strong", "proposed"],
@@ -280,10 +280,10 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
 });
 
 describe("the sidebar (AC-30)", () => {
-  it("lists Drivers under More after Value Chain Explorer, and #/drivers belongs to Theme Lab", () => {
+  it("lists Drivers under More, and #/drivers belongs to Theme Lab", () => {
     const rdLab = WORKSPACES.find((w) => w.id === "rdLab")!;
     const more = sidebarGroups(rdLab).find((g) => g.title === "More")!;
-    expect(more.links.map(([, label]) => label)).toEqual(["Research Desk", "Value Chain Explorer", "Drivers"]);
+    expect(more.links.map(([, label]) => label)).toEqual(["Research Desk", "Drivers"]);
     expect(workspaceOfRoute("#/drivers")).toBe("rdLab");
     expect(workspaceOfRoute("#/drivers/drv_cbam")).toBe("rdLab");
   });

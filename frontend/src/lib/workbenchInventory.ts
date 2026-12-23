@@ -21,7 +21,7 @@ export const ruleRows = (alerts: AlertRule[], screens: ScreenRule[], metricNames
 ];
 
 export const taxonomyRows = (rows: Taxonomy[]): InventoryRow[] =>
-  rows.map((t) => ({ key: t.taxonomy_id ?? t.name, name: t.name, detail: `${t.theme?.activities?.length ?? 0} ${t.theme?.activities?.length === 1 ? "activity" : "activities"}`, status: `v${t.version} · ${t.status}`, href: t.taxonomy_id ? `#/taxonomy/theme/${encodeURIComponent(t.taxonomy_id)}` : "#/taxonomy" }));
+  rows.map((t) => ({ key: t.taxonomy_id ?? t.name, name: t.name, detail: `${t.theme?.activities?.length ?? 0} ${t.theme?.activities?.length === 1 ? "activity" : "activities"}`, status: `v${t.version} · ${t.status}`, href: t.taxonomy_id ? `#/rdLab/theme/${encodeURIComponent(t.taxonomy_id)}` : "#/rdLab" }));
 
 const FEED_LABEL: Record<FeedRow["feed"], string> = { security_master: "Security master", holdings: "Portfolio holdings", index: "Index constituents", esg: "ESG data", news: "News" };
 

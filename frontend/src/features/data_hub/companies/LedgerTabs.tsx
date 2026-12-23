@@ -89,12 +89,12 @@ function ThemeExposures({ rows }: { rows: S["ExposureRow"][] }) {
         {rows.map((r) => (
           <tr key={`${r.run_id}:${r.node_id}`}>
             <td>{r.taxonomy_id} v{r.taxonomy_version}</td>
-            <td><a href={graphUrl(r.taxonomy_id, r.taxonomy_version, r.node_id)}>{r.node_name}</a></td>
+            <td><a href={graphUrl(r.taxonomy_id, r.taxonomy_version)}>{r.node_name}</a></td>
             <td>{r.verdict}</td>
             <td className="mono">{exposureShareText(r)}</td>
             <td>{r.basis ?? "—"}</td>
             <td>{sourceCountText(r.evidence_count)}</td>
-            <td><a className="mono" href={`#/theme/${encodeURIComponent(r.run_id)}`}>{r.run_id}</a></td>
+            <td><a className="mono" href={`#/rdLab/run/${encodeURIComponent(r.run_id)}`}>{r.run_id}</a></td>
           </tr>
         ))}
       </Table>
@@ -147,7 +147,7 @@ function Activities({ c }: { c: S["ActivitiesContent"] }) {
       {c.themes.length > 0 && (
         <Section title="Theme runs">
           <ul className="ledger-list">
-            {c.themes.map((t) => <li key={t.run_id}><a href={`#/theme/${encodeURIComponent(t.run_id)}`}>{t.run_id}</a> <span className="muted mono">{day(t.created_at)}</span></li>)}
+            {c.themes.map((t) => <li key={t.run_id}><a href={`#/rdLab/run/${encodeURIComponent(t.run_id)}`}>{t.run_id}</a> <span className="muted mono">{day(t.created_at)}</span></li>)}
           </ul>
         </Section>
       )}

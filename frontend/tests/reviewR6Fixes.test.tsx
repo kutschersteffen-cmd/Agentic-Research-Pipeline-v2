@@ -19,7 +19,7 @@ describe("21 Dec review, slice R6", () => {
     vi.spyOn(api, "listOutputs").mockResolvedValue({ outputs: [output("run", "run_1", "A run"), output("taxonomy", "tax_1", "A theme")] } as never);
     render(<Outputs />);
     expect((await screen.findByRole("link", { name: "A run" })).getAttribute("href")).toBe("#/argus/runs?run=run_1");
-    expect(screen.getByRole("link", { name: "A theme" }).getAttribute("href")).toBe("#/taxonomy/theme/tax_1");
+    expect(screen.getByRole("link", { name: "A theme" }).getAttribute("href")).toBe("#/rdLab/theme/tax_1");
   });
 
   it("the new-rule form does not offer Metric, which the engine gives no value (S6-05)", () => {

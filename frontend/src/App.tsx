@@ -19,7 +19,6 @@ import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
 import { DesignStudioList } from "./components/workbench/DesignStudioList";
 import { StewardIQList } from "./components/workbench/StewardIQList";
-import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
 import { ArgusMeridianShell } from "./components/argus_workbench/ArgusMeridianShell";
 import { PaneGrip } from "./components/workbench/PaneGrip";
@@ -54,21 +53,10 @@ import {
 } from "./features/stewardiq";
 import { PortfolioPage, PortfolioRiskMonitoringTool, Portfolios, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
-  AuthorityTaxonomyRun,
-  DesignStrategy,
   EmergingThemesDetector,
-  TaxonomyLibrary,
-  TaxonomyStepper,
-  ThemeBuilder,
-  ThemeGraph,
-  ThemeDossiers,
-  ValueChainExplorer,
   Drivers,
   DriverPage,
-  MatchReview,
-  MatchRun,
   ThemeLab,
-  ThemeNew,
 } from "./features/rd_lab";
 import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
@@ -86,11 +74,7 @@ const TABS = [
   { id: "issues", label: "Issues" },
   { id: "smartSearch", label: "Smart Search" },
   { id: "outputs", label: "Outputs" },
-  { id: "theme", label: "Theme Builder" },
-  { id: "taxonomy", label: "Taxonomies" },
   { id: "emergingThemes", label: "Theme Radar" },
-  { id: "themes", label: "Theme dossiers" },
-  { id: "designStrategy", label: "Build a thematic universe" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Barriers" },
   { id: "portfolios", label: "Portfolios" },
@@ -101,7 +85,6 @@ const TABS = [
   { id: "reports", label: "Standard reports" },
   { id: "stewardship", label: "Steward Workflow" },
   { id: "engagements", label: "Engagements" },
-  { id: "valueChain", label: "Value Chain Explorer" },
   { id: "drivers", label: "Drivers" },
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
@@ -116,7 +99,7 @@ type TabId = (typeof TABS)[number]["id"];
 
 // The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
 const PALETTE_ITEMS: PaletteItem[] = [
-  ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
+  ...TABS.map((t) => ({ label: t.label, href: `#/${t.id}` })),
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
@@ -147,7 +130,6 @@ function App() {
   const [route, setRoute] = useState(() => parsePath(initialPath));
   const active = route.tab;
   const queryClient = useQueryClient();
-  const [pendingTaxonomyId, setPendingTaxonomyId] = useState<string | null>(null);
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
@@ -159,7 +141,6 @@ function App() {
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
       routerNavigate(shownPath.current, { replace: true });
-      setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
     shownPath.current = location.pathname;
@@ -245,11 +226,8 @@ function App() {
   const { closeForRoute } = panel;
   useLayoutEffect(() => closeForRoute(), [location.pathname, closeForRoute]);
   const showList = !!list && !picked && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
-  // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
+  // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer.
   const [agentFocus, setAgentFocus] = useState(0);
-  const [agentAsk, setAgentAsk] = useState<{ id: number; question: string } | null>(null);
-  // The palette's ask and a workspace's Ask ARP box send a new ask thread on the Agent screen.
-  const askAgent = (question: string) => { setAgentAsk({ id: Date.now(), question }); navigate("agent"); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -266,19 +244,10 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [canAsk, routerNavigate]);
-  function go(id: TabId) {
-    navigate(id);
-  }
-
   // A hand-over opens step 1 of a new Argus flow with the companies listed; the Transition Plan one also picks that template.
   // One hand-over at a time: a double click on "Argus →" must not start two flows.
   const sendToArgus = useRef(singleFlight((to: "argus" | "transitionPlan", path: string, schema?: SchemaRef) =>
     openNewFlow({ universePath: path, schema, preset: to === "transitionPlan" ? "transition_plan" : null }))).current;
-
-  function sendToTheme(taxonomyId: string) {
-    setPendingTaxonomyId(taxonomyId);
-    navigate("rdLab", "match");
-  }
 
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem("arp.sidebarCompact") === "1"; } catch { return false; }
@@ -318,7 +287,7 @@ function App() {
     try { localStorage.setItem("arp.listW", String(clamped)); } catch { /* storage blocked */ }
   };
   // Argus and Theme Lab's own page keep their left pane's state: they render it into the shell's left column (`LeftPane`).
-  const pageOwnsLeftPane = active === "argus" || active === "backgroundAgents" || (active === "rdLab" && !["new", "match"].includes(route.params[0]));
+  const pageOwnsLeftPane = active === "argus" || active === "backgroundAgents" || active === "rdLab";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
   const listShown = !!list && (phone || (!leftHidden && !autoHideLeft)); // a phone always has the pane to show: the hide switch is for wide screens
   const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
@@ -331,7 +300,6 @@ function App() {
         : list.name
           ? <SlotListPane name={list.name} onPick={() => setPicked(true)} />
           : <PortfolioListPane hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />)}
-      {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
       {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
@@ -425,11 +393,6 @@ function App() {
           </ArgusMeridianShell>
         )}
         {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab />}
-        {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
-        {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
-        {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}
-        {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "review" && <MatchReview key={route.params[1]} runId={route.params[1]} />}
-        {active === "rdLab" && route.params[0] === "match" && route.params[1] && route.params[2] === "results" && <ThemeBuilder key={route.params[1]} initialRunId={route.params[1]} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={null} onPendingTaxonomyTaken={() => undefined} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
         {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
@@ -439,26 +402,19 @@ function App() {
         {active === "issues" && <Issues />}
         {active === "smartSearch" && <SmartSearch />}
         {active === "outputs" && <Outputs />}
-        {active === "taxonomy" && route.params[0] === "authority" && <AuthorityTaxonomyRun key={route.params[1] ?? "new"} runId={route.params[1]} />}
-        {active === "taxonomy" && route.params[0] === "graph" && Number.isInteger(Number(route.params[2])) && <ThemeGraph key={`${route.params[1]}/${route.params[2]}`} taxonomyId={route.params[1]} version={Number(route.params[2])} nodeId={route.params[3]} />}
-        {active === "taxonomy" && route.params[0] === "theme" && route.params[1] && <TaxonomyStepper key={route.params[1]} taxonomyId={route.params[1]} step={route.params[2]} onUseInTheme={sendToTheme} />}
-        {active === "taxonomy" && !["authority", "graph"].includes(route.params[0]) && !(route.params[0] === "theme" && route.params[1]) && <TaxonomyLibrary catalog={route.params[0] === "catalog"} tab={route.params[0]} />}
-        {active === "emergingThemes" && <EmergingThemesDetector onNavigate={(tab) => (tab === "theme" ? navigate("rdLab", "match") : go(tab))} radarId={route.params[0] ?? null} />}
-        {active === "designStrategy" && <DesignStrategy />}
-        {active === "themes" && <ThemeDossiers params={route.params} onFindCompanies={sendToTheme} onAsk={canAsk ? askAgent : undefined} />}
+        {active === "emergingThemes" && <EmergingThemesDetector radarId={route.params[0] ?? null} />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && (route.params[0] ? <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} /> : <Portfolios group={new URLSearchParams(location.search).get("group")} />)}
         {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
-          <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus} pendingAsk={agentAsk}
-            onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
+          <Agent selected={agentSelection(route.params)} canAsk={canAsk} focusToken={agentFocus}
+            search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
         {active === "reports" && <StandardReports />}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
-        {active === "valueChain" && <ValueChainExplorer key={route.params.join("/")} params={route.params} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}

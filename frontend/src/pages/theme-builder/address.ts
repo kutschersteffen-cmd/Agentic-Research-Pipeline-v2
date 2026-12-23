@@ -7,15 +7,19 @@ export type ThemeRef = { taxonomyId: string; version: number };
 export type GraphStart = "choose" | "new" | "extend" | "version";
 
 export type StepAddress = { screen: Step; theme: ThemeRef | null; from?: GraphStart; signal?: string };
-export type Address = { screen: "start" } | StepAddress;
+/** A theme without its version, or a run: the page finds the version and goes there. */
+export type LookupAddress = { screen: "find"; theme: string } | { screen: "find"; run: string };
+export type Address = { screen: "start" } | LookupAddress | StepAddress;
 
 const isStep = (s: string | undefined): s is Step => STEPS.some(([id]) => id === s);
 
 /** `/rdLab` is Themes & Radar, `/rdLab/<step>/<theme>/<version>` a step of a theme; the ways into a new graph are `/rdLab/graph`,
  * `/rdLab/graph/new`, `/rdLab/graph/extend/<theme>/<version>` and `/rdLab/graph/version/<theme>/<version>`. `signal` is the radar
- * signal a new theme starts from. Any other address (links from before the five steps) is Themes & Radar. */
+ * signal a new theme starts from. `/rdLab/theme/<theme>` and `/rdLab/run/<run>` lead to the theme's step. Any other address is Themes & Radar. */
 export function parseAddress(pathname: string, search: string): Address {
   const [, , step, ...rest] = pathname.split("/").map(decodeURIComponent);
+  if (step === "theme" && rest[0]) return { screen: "find", theme: rest[0] };
+  if (step === "run" && rest[0]) return { screen: "find", run: rest[0] };
   if (!isStep(step)) return { screen: "start" };
   const signal = new URLSearchParams(search).get("signal") ?? undefined;
   const from = step === "graph" && (rest[0] === "new" || rest[0] === "extend" || rest[0] === "version") ? rest[0] : undefined;

@@ -36,7 +36,7 @@ function Screen({ search = "", initial = null }: { search?: string; initial?: Se
     <PanelHost>
       <SlotListPane name="Agent ARP" onPick={() => undefined} />
       <main id="main">
-        <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => undefined} search={query} onSearch={setQuery} />
+        <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} search={query} onSearch={setQuery} />
       </main>
     </PanelHost>
   );

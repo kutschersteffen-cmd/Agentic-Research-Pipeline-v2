@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { Agent } from "../src/pages/Agent";
-import { AuthorityTaxonomyRun } from "../src/pages/AuthorityTaxonomyRun";
 import type { Selection } from "../src/lib/agent";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -25,7 +24,7 @@ const plan = (status: string, calls: unknown[]) => ({
 
 function Screen() {
   const [selected, setSelected] = useState<Selection>({ kind: "plan", id: "p1" });
-  return <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} pendingAsk={null} onPendingAskTaken={() => {}} />;
+  return <Agent selected={selected} onSelect={setSelected} canAsk focusToken={0} />;
 }
 
 beforeEach(() => {
@@ -70,28 +69,5 @@ describe("Agent (AC-20b, AC-20c, AC-27, AC-28)", () => {
     const [running, done] = [...container.querySelectorAll<HTMLElement>("li.agent-call")];
     expect(running.dataset.box).toBe("agent");
     expect(done.dataset.box).toBeUndefined();
-  });
-});
-
-describe("Authority run head (AC-19, AC-29)", () => {
-  it("names the start form, a loaded run by its theme, and a missing run", async () => {
-    routeFetch({});
-    const start = render(<AuthorityTaxonomyRun />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Build from authority sources");
-    expect(barTitle()).toBe("Build from authority sources");
-    start.unmount();
-
-    routeFetch({}); // every route answers 404
-    const missing = render(<AuthorityTaxonomyRun runId="gone" />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Run not found");
-    expect(barTitle()).toBe("Run not found");
-    expect(screen.queryByText("Taxonomies")).toBeNull();
-    missing.unmount();
-
-    const run = { run_id: "hyd", theme_name: "Hydrogen", stage: "awaiting_sources", error: null, notes: [], candidates: [], selection: null, draft: null };
-    routeFetch({ "/api/authority-taxonomy/runs/hyd": run });
-    render(<AuthorityTaxonomyRun runId="hyd" />);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Hydrogen");
-    expect(barTitle()).toBe("Hydrogen");
   });
 });

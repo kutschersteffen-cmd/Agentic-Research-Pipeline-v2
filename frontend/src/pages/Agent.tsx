@@ -62,7 +62,7 @@ async function focusSoon(selector: string, frames = 30) {
 /** Agent ARP, the Agent page (spec research-workbench, slice 8): the head, a segment of modes, the conversation and its composer.
  * Its threads are the list pane, and the selected thread's plan, board and audit are the Thread tab of the context panel. The
  * Presentation and RFP answers modes replace the conversation with the report builder and the RFP questions. */
-export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPendingAskTaken, search = "", onSearch = () => undefined }: {
+export function Agent({ selected, onSelect, canAsk, focusToken, search = "", onSearch = () => undefined }: {
   selected: Selection;
   onSelect: (s: Selection) => void;
   /** The address's query (`?mode=rfp&project=7`): the page's mode and what it opens. */
@@ -72,9 +72,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
   canAsk: boolean;
   /** Changes on every Ctrl/⌘J: the composer takes focus in `Ask` mode. */
   focusToken: number;
-  /** A question typed in the search-or-ask box, sent once as a new ask thread. */
-  pendingAsk: { id: number; question: string } | null;
-  onPendingAskTaken: () => void;
 }) {
   const planId = selected?.kind === "plan" ? selected.id : null;
   const askId = selected?.kind === "ask" ? selected.id : null;
@@ -368,16 +365,6 @@ export function Agent({ selected, onSelect, canAsk, focusToken, pendingAsk, onPe
       select({ kind: mode === "Explore" ? "exploration" : "plan", id: created.id });
     });
   }
-
-  const sentPending = useRef<number | null>(null);
-  useEffect(() => {
-    if (!pendingAsk || sentPending.current === pendingAsk.id) return;
-    sentPending.current = pendingAsk.id;
-    onPendingAskTaken();
-    setMode("Ask");
-    void ask(pendingAsk.question, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- send each pending question once, by its id
-  }, [pendingAsk]);
 
   /** A new Present thread; the rail is re-read first, so it shows the new row when the thread opens. */
   async function startPresentation(body: PresentationIn): Promise<string> {
