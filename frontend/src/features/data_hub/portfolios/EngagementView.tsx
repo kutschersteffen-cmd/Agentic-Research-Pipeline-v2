@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import type { S } from "../../../types";
@@ -19,11 +20,13 @@ const GAPS: Column<Gap>[] = [
 ];
 
 /** How much of the portfolio is engaged, its alerts, and what its companies lack in each engagement programme. */
-export function EngagementView({ portfolios, alerts, onOpen }: {
+export function EngagementView({ portfolios, alerts, onOpen, note }: {
   /** One, or the two that are compared. */
   portfolios: Portfolio[];
   alerts: ReturnType<typeof useAlerts>;
   onOpen: (alert: string) => void;
+  /** Shown under the figures once they are there. */
+  note: ReactNode;
 }) {
   const reads = useQueries({ queries: portfolios.map((p) => engagementQuery(p.portfolio_id)) });
   if (alerts.loading || reads.some((r) => r.isPending)) return <p className="muted" role="status">Loading the engagement figures…</p>;
@@ -50,6 +53,7 @@ export function EngagementView({ portfolios, alerts, onOpen }: {
         <AlertTable rows={eitherOf(own)} onOpen={onOpen} />
       </section>
       {portfolios.map((p, i) => <ProgrammeGaps key={p.portfolio_id} title={compared ? `Programme gaps of ${p.name}` : "Programme gaps"} gaps={reads[i].data!.programme_gaps} />)}
+      {note}
     </>
   );
 }

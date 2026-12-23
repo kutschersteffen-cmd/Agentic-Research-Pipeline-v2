@@ -110,3 +110,5 @@
 .wg-edit .pf-figures :is(th, td) { padding: 6px; }
 .wg-edit .pf-figures th { font-family: var(--font-sans); letter-spacing: normal; text-transform: none; }
 .wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }
+/* As high as the widget with its line, so what stands below does not move when the line comes. */
+.pf-line-to-come { min-height: 254px; }

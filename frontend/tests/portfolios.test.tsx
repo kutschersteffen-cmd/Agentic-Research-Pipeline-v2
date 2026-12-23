@@ -3,16 +3,27 @@ import { describe, expect, it } from "vitest";
 import { redirectHash } from "../src/lib/nav";
 import { areaOf, listOf } from "../src/lib/workbench";
 
-describe("the old addresses (AC-34)", () => {
-  it("sends bare Portfolio analytics and unknown sub-paths to #/portfolios, while keeping every named Portfolio Monitoring sub-tab routable", () => {
-    expect(["#/portfolio-monitoring", "#/portfolio-monitoring/exposure"].map(redirectHash)).toEqual(["#/portfolios", "#/portfolios"]);
-    expect(redirectHash("#/portfolio-monitoring/holdings")).toBe("#/portfolios/load");
-    expect(redirectHash("#/portfolio-monitoring/monitoring")).toBe("#/portfolios/alerts");
-    expect(["#/portfolio-monitoring/analytics", "#/portfolio-monitoring/emissions", "#/portfolio-monitoring/profiles", "#/portfolio-monitoring/ask"].map(redirectHash))
-      .toEqual([null, null, null, null]);
+describe("the old addresses (AC-75)", () => {
+  it.each([
+    ["#/portfolio-monitoring", "#/portfolios"],
+    ["#/portfolio-monitoring/exposure", "#/portfolios"],
+    ["#/portfolio-monitoring/holdings", "#/portfolios/load"],
+    ["#/portfolio-monitoring/monitoring", "#/portfolios/alerts"],
+    ["#/portfolio-monitoring/analytics", "#/portfolios/all/overview"],
+    ["#/portfolio-monitoring/ask", "#/portfolios/all/overview"],
+    ["#/portfolio-monitoring/emissions", "#/portfolios/all/emissions"],
+    ["#/portfolio-monitoring/profiles", "#/companies"],
+    ["#/portfolios/p1/climate", "#/portfolios/p1/emissions"],
+    ["#/portfolios?group=g1", "#/portfolios"],
+    ["#/portfolioMonitor", "#/issuer360"],
+  ])("%s goes to %s", (from, to) => expect(redirectHash(from)).toBe(to));
+
+  it("leaves the pages of the workspace alone", () => {
+    for (const hash of ["#/portfolios", "#/portfolios/load", "#/portfolios/alerts", "#/portfolios/p1/overview", "#/portfolios/p1/esg?compare=p2"]) expect(redirectHash(hash), hash).toBeNull();
   });
-  it("counts Portfolios as an area with its own Left Panel, and the old tool stays in it", () => {
-    expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/climate"), areaOf("#/portfolio-monitoring/holdings")]).toEqual(["portfolios", "portfolios", "portfolios"]);
+
+  it("counts Portfolios as an area with its own Left Panel", () => {
+    expect([areaOf("#/portfolios"), areaOf("#/portfolios/p1/esg"), areaOf("#/portfolios/load")]).toEqual(["portfolios", "portfolios", "portfolios"]);
     expect(listOf("portfolios")).toEqual({ root: "#/portfolios", workspace: null });
   });
 });

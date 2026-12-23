@@ -1,5 +1,5 @@
 // Design Studio in the new design, slice 1 (spec design-studio-linear): the tab title follows the screen's h1 (AC-10, AC-11, AC-12),
-// and the three kinds of element that keep a frame carry `data-box` (AC-5, AC-6, AC-6b, AC-7, AC-8). The frames themselves are CSS
+// and the three kinds of element that keep a frame carry `data-box` (AC-5, AC-6, AC-6b, AC-7). The frames themselves are CSS
 // (screenLinear.css); the holdout rows read their computed style in the real browser.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -9,8 +9,6 @@ import { AppEntry } from "../src/App";
 import { ScreenHead } from "../src/components/ScreenHead";
 import { ScreenTitleContext } from "../src/lib/screenTitle";
 import { createQueryClient } from "../src/lib/queryClient";
-import { PortfolioPaneContext, type PaneState } from "../src/context/paneContext";
-import { AskThePortfolio } from "../src/pages/portfolio-monitoring/AskThePortfolio";
 import { RatifyStep } from "../src/pages/transition/frameworks/RatifyStep";
 import { ResearchPane } from "../src/pages/transition/ResearchPane";
 
@@ -78,16 +76,5 @@ describe("the frames that stay", () => {
     fail(new Error("Draft failed."));
     await waitFor(() => expect(pane().hasAttribute("data-box")).toBe(false));
     expect(screen.getByRole("alert").textContent).toContain("Draft failed.");
-  });
-
-  it("the portfolio question and its Ask button sit in one chat box (AC-8)", () => {
-    const pane = { selectionLabel: "All", selectedPortfolioIds: [], effectiveAsOf: "", effectiveDateRange: null } as unknown as PaneState;
-    render(<PortfolioPaneContext.Provider value={pane}><AskThePortfolio /></PortfolioPaneContext.Provider>);
-    const box = document.querySelector("[data-box]")!;
-    expect(box.getAttribute("data-box")).toBe("chat");
-    expect(box.contains(screen.getByLabelText("Question"))).toBe(true);
-    expect(box.contains(screen.getByRole("button", { name: "Ask" }))).toBe(true);
-    expect(box.querySelector("h2, h3")).toBeNull();
-    expect(document.querySelectorAll("[data-box]")).toHaveLength(1);
   });
 });

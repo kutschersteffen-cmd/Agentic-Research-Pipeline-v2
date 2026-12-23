@@ -107,15 +107,22 @@ function agentModeMoved(path: string): string | null {
   return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
 }
 
-// Holdings Intake is `#/portfolios/load`, the alerts are `#/portfolios/alerts`; bare #/portfolio-monitoring redirects to #/portfolios, while every other named Portfolio Risk
-// Monitoring sub-tab stays reachable.
-const PORTFOLIO_MONITORING_STAYS = new Set(["analytics", "emissions", "profiles", "ask"]);
+const PORTFOLIO_MONITORING: Record<string, string> = {
+  holdings: "#/portfolios/load",
+  monitoring: "#/portfolios/alerts",
+  analytics: "#/portfolios/all/overview",
+  ask: "#/portfolios/all/overview",
+  emissions: "#/portfolios/all/emissions",
+  profiles: "#/companies",
+};
 
-function portfolioMonitoringMoved(path: string): string | null {
-  const [, root, sub] = path.split("/");
-  if (root === "portfolio-monitoring" && sub === "holdings") return "#/portfolios/load";
-  if (root === "portfolio-monitoring" && sub === "monitoring") return "#/portfolios/alerts";
-  return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
+/** The old pages of the Portfolios area (spec portfolios-workspace, "Redirects"). `#/portfolios` once filtered by a saved group. */
+function portfoliosMoved(path: string, query: string): string | null {
+  const [, root, first, second] = path.split("/");
+  if (root === "portfolio-monitoring") return PORTFOLIO_MONITORING[first] ?? "#/portfolios";
+  if (root !== "portfolios") return null;
+  if (second === "climate") return `#/portfolios/${first}/emissions${query}`;
+  return !first && query ? "#/portfolios" : null;
 }
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
@@ -131,7 +138,7 @@ export function redirectHash(full: string): string | null {
   if (company) return company;
   const themeLab = themeLabMoved(hash);
   if (themeLab) return themeLab;
-  const portfolios = portfolioMonitoringMoved(hash);
+  const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
   const review = reviewMoved(hash);
   if (review) return review;

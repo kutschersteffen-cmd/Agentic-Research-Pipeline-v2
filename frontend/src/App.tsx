@@ -9,7 +9,6 @@ import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
 import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
-import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
 import { KeyShortcuts } from "./components/KeyShortcuts";
 import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
@@ -53,7 +52,7 @@ import {
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
-import { PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
+import { TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
   AuthorityTaxonomyRun,
   DesignStrategy,
@@ -71,7 +70,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -95,7 +94,6 @@ const TABS = [
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
   { id: "portfolios", label: "Portfolios" },
-  { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan Assessments" },
   { id: "inbox", label: "Inbox" },
   { id: "agent", label: "Agent ARP" },
@@ -115,11 +113,12 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
+// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and the views of Portfolios.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  ...PORTFOLIO_VIEWS.map((v) => ({ label: v.label, hint: "Portfolios", href: `#/portfolios/all/${v.id}` })),
+  { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
   { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
@@ -472,7 +471,6 @@ function App() {
         {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
         {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
         {active === "portfolios" && route.params[0] && !["load", "alerts"].includes(route.params[0]) && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
-        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}

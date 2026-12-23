@@ -32,7 +32,7 @@ describe("Design Studio sidebar", () => {
   });
 
   it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
-    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolio-monitoring", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
+    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
     expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
   });
@@ -53,7 +53,7 @@ describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
     expect(studio.purpose).toBe("Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.");
     expect(studio.screens).toEqual([
-      ["#/transition/frameworks", "Frameworks"], ["#/portfolio-monitoring", "Portfolio analytics"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/frameworks", "Frameworks"], ["#/portfolios", "Portfolios"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
@@ -72,7 +72,7 @@ describe("Design Studio workspace entry", () => {
         { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
       ],
     });
-    expect(monitor.steps.map((s) => s.label)).toEqual(["Holdings Intake", "Alerts", "StewardIQ · Engagements"]);
+    expect(monitor.steps.map((s) => s.label)).toEqual(["Load holdings", "Alerts", "StewardIQ · Engagements"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
   });
 });

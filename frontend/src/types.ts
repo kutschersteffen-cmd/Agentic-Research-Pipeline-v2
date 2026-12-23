@@ -1180,18 +1180,6 @@ export interface UnmatchedSecurity {
   candidates: string[];
 }
 
-export interface DemoSeedSummary {
-  company_count: number;
-  security_count: number;
-  portfolio_count: number;
-  snapshot_dates: string[];
-  holding_rows: number;
-  climate_observations: number;
-  climate_mismatch_companies: string[];
-  news_items: number;
-  unresolved_security_ids: string[];
-}
-
 // --- Data library ---
 
 // From /api/runs/known-companies -- every company_id seen across a run
@@ -1634,16 +1622,6 @@ interface CommitmentDueItem extends TrackedCommitment {
   kind: "commitment_due";
 }
 
-export interface TrackedEngagement {
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  status: string;
-  step: string;
-  milestone: string;
-}
-
 export interface ClientExceptionItem {
   kind: "client_exception";
   stream_id: string;
@@ -1861,22 +1839,6 @@ export interface IntakeResult {
   revision: number;
   rows: number;
   unresolved: string[];
-}
-
-export interface UnifiedTrigger {
-  trigger_id: string;
-  source: "risk_alert" | "stewardship";
-  issuer_id: string;
-  type: string;
-  theme: string;
-  severity: "low" | "medium" | "high";
-  reason: string;
-  status: "open" | "acknowledged" | "resolved";
-  first_seen_month: string;
-  is_new: boolean;
-  rule: string;
-  demo: boolean; // raised by demo votes alone, as the last monthly run said
-  company: string;
 }
 
 // Universe workbench (wire format mirrors backend arp/api/routers/universe_workbench.py)

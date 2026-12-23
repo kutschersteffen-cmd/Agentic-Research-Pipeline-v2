@@ -134,24 +134,6 @@ def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
 
 # --- defect 12: smaller items ---
 
-def test_seed_confirmation_stays_once_the_portfolios_are_listed(page):  # AC-150, 12d
-    state = {"seeded": False}
-    names = ["Core Equity Europe", "Sustainable Leaders Fund", "Multi Asset Balanced", "Corporate Bond Income"]
-    portfolios = [{"portfolio_id": n.lower().replace(" ", "_"), "name": n, "tags": []} for n in names]
-
-    def seed(route):
-        state["seeded"] = True
-        route.fulfill(json={"company_count": 30, "portfolio_count": 4, "holding_rows": 480})
-
-    page.route("**/api/portfolio/portfolios", lambda route: route.fulfill(json=portfolios if state["seeded"] else []))
-    page.route("**/api/portfolio/demo/seed", seed)
-    page.goto(f"{URL}/#/portfolio-monitoring/analytics")
-    page.get_by_role("button", name="Seed demo dataset").click()
-    pane = page.locator("section.selection-pane")
-    pane.get_by_text("Sustainable Leaders Fund").wait_for()
-    assert "Seeded 30 companies, 4 portfolios, 480 holding rows." in pane.inner_text()
-
-
 def test_deck_findings_are_worded_for_people_and_proposed_edits_are_not_listed(page):  # AC-153, 12e
     deck = manifest("rpt_house0000000", "completed", "House deck", output_format="house_deck")
     findings = [

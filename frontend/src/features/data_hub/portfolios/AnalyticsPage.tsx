@@ -34,18 +34,10 @@ import { SendPanel, type SendUniverse } from "./SendPanel";
 import { StylePanel } from "./StylePanel";
 import { useAlerts } from "./useAlerts";
 import { ownContentOf } from "./viewWidgets";
+import { VIEWS } from "./views";
 import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
 import type { OpenRow, PortfolioWidget, Side } from "./widgets";
 
-const VIEWS = [
-  { id: "overview", label: "Overview" },
-  { id: "holdings", label: "Holdings" },
-  { id: "allocation", label: "Sectors & regions" },
-  { id: "esg", label: "ESG" },
-  { id: "emissions", label: "Financed emissions" },
-  { id: "exclusions", label: "Exclusions" },
-  { id: "engagement", label: "Engagement & alerts" },
-] as const;
 type View = (typeof VIEWS)[number]["id"];
 
 /** What the right panel shows. `widget` is the id of a widget, on the Holdings view `h`. */
@@ -128,6 +120,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
   const alert = panel?.kind === "alert" ? alerts.rows.find((row) => row.key === panel.key) : undefined;
 
   const noAccess = lacksHoldingsAccess(query.error);
+  const simulatedNote = simulated(portfolio, compared) && <p className="wg-note">ESG and climate values are simulated.</p>;
   return (
     <div className={compared && second.isPlaceholderData ? "page wb-page pf-page pf-stale" : "page wb-page pf-page"} aria-busy={second.isFetching && second.isPlaceholderData} style={paletteStyle(style.palette)}>
       <header><div className="page-bar"><h1>Portfolio Analytics</h1></div></header>
@@ -183,9 +176,9 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
               <WidgetBoard {...board} widgets={widgets.exclusions} onChange={(next) => setWidgets("exclusions", next)} />
             </ExclusionsView>
           )}
-          {view === "engagement" && <EngagementView portfolios={[portfolio, ...(compared ? [compared] : [])]} alerts={alerts} onOpen={(key) => setPanel({ kind: "alert", key })} />}
+          {view === "engagement" && <EngagementView portfolios={[portfolio, ...(compared ? [compared] : [])]} alerts={alerts} onOpen={(key) => setPanel({ kind: "alert", key })} note={simulatedNote} />}
           {scope3 && <p className="wg-note">Financed emissions include Scope 3, except over time.</p>}
-          {simulated(portfolio, compared) && <p className="wg-note">ESG and climate values are simulated.</p>}
+          {view !== "engagement" && simulatedNote}
         </>
       )}
       {panel?.kind === "style" && <StylePanel style={style} onChange={setStyle} onClose={close} />}

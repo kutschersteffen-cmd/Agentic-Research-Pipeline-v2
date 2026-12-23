@@ -123,7 +123,8 @@ from 12 to 24 columns; the other formats keep 1,000 and 12. For `pptx` and
 ### Charts and widgets (slice 1, 4)
 
 - `components/charts/`: `charts.tsx` (12 types; rows `{label, values[]}`, series names, colours and a formatter as props),
-  `chartPng.ts`, `Widget.tsx`, `WidgetGrid.tsx`, `EditWidgetPanel.tsx`, `palettes.ts` (8 palettes of `charts.js`).
+  `chartPng.ts`, `palettes.ts` (8 palettes of `charts.js`).
+  `Widget`, `WidgetGrid`, `EditWidgetPanel` and the drawing of the prototype are in `components/charts/widget/`.
   Slice 1 only moves and generalises the first two; a thin adapter `proxybeacon/voteCharts.tsx` keeps `<Chart type rows measure>` for
   the voting screens and their tests. Slice 4 adds the rest.
 - A widget is a `section` named by its title. A chart type that cannot show the figure is disabled with the reason of the
@@ -379,4 +380,6 @@ API rows; the voting dashboards (AC-1, AC-2; `voting-dashboards` AC-1 to AC-44, 
 - Slice 8: `design-studio-redesign` UI rows AC-64, AC-66 to AC-74, AC-80 to AC-87, AC-90b, AC-119 to AC-127;
   `frontend-polling` AC-30 to AC-39b; `ui-trim-workspaces` AC-17b, AC-31, AC-32, AC-32c; `agent-panel-code-mode` AC-76c;
   `transition-intel-linear` AC-23; `stewardiq-portfolio-monitor-design` AC-41 to AC-52.
-  `research-workbench` AC-34 stands.
+  `design-studio-linear` AC-7, AC-8 (question boxes of the old Financed emissions and Ask pages); its AC-1 and AC-2 stay and
+  only lose the old routes R3 to R8 and R27 of their route table.
+  `research-workbench` AC-34 and `design-studio-redesign` AC-101 (`Alerts` on `#/transition/rules`) stand.
