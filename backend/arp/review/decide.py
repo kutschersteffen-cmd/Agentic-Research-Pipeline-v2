@@ -13,6 +13,7 @@ from arp.checks.numeric import NUMERIC_TYPES, candidates, parse_number
 from arp.config import Settings
 from arp.core.auth import ROLE_RANK
 from arp.core.computed_inputs import INPUT_CHANGED, changed_inputs
+from arp.core.review_state import REOPEN
 from arp.core.whole_numbers import spaced_thousands
 from arp.db.runs import RunStore
 from arp.discovery.review import apply_decision
@@ -21,8 +22,8 @@ from arp.job_runtime.history import PriorValue, RunHistory
 from arp.job_runtime.review_queue import FINAL_STATES, agrees, append_decision, effective_decisions, same_value
 from arp.review.context import _state, _text, build_context, write_snapshot
 from arp.review.items import get_item
-from arp.review.quality import record_confirmed_correction
-from arp.schemas.common import Citation, SourceDocument
+from arp.review.quality import drop_confirmed_correction, record_confirmed_correction
+from arp.schemas.common import Citation, SourceDocument, now_iso
 from arp.schemas.issuer import lei_is_valid, normalise_lei
 from arp.schemas.review import (
     BulkAcceptRequest,
@@ -72,6 +73,10 @@ def _is_date(v) -> bool:
 ENTERED_FACT = "you entered a fact this result uses"
 STALE_RESULT = "the cell's rating changed since this result; derive again"
 FINAL_ITEM = "this item is final; derive the cell again"
+CHANGED = "this item changed since you loaded it; reload"
+NO_TEXT = "source text unavailable"
+NOT_IN_SOURCE = "correction citation is not in the source text"
+NOT_IN_QUOTE = "corrected number not in the cited text"
 
 
 class DecisionError(Exception):
@@ -117,7 +122,7 @@ def ground_correction(
         raise DecisionError(422, "correction citation must cite one of this item's documents")
     text = _text(content_store, doc)
     if text is None:
-        raise DecisionError(422, "source text unavailable")
+        raise DecisionError(422, NO_TEXT)
     source = SourceDocument(
         doc_id=doc["doc_id"], company_id=doc.get("company_id") or "", doc_type=doc.get("doc_type") or citation.doc_type,
         title=doc.get("title") or "", full_text=text.full_text, page_breaks=text.page_breaks, table_spans=text.table_spans,
@@ -125,11 +130,11 @@ def ground_correction(
     )
     [grounded] = ground_citations([citation], {source.doc_id: source}, fuzzy_threshold)
     if not grounded.grounded:
-        raise DecisionError(422, "correction citation is not in the source text")
+        raise DecisionError(422, NOT_IN_SOURCE)
     if data_type in NUMERIC_TYPES:
         want = parse_number(str(corrected_value["value"]))
         if want is None or not any(math.isclose(abs(want), abs(n), rel_tol=1e-9) for n in candidates(grounded.span_text, spaced_thousands(text.full_text))):
-            raise DecisionError(422, "corrected number not in the cited text")
+            raise DecisionError(422, NOT_IN_QUOTE)
     return grounded
 
 
@@ -308,7 +313,7 @@ def _decide_locked(
     step = _step(s, req, principal, rating_change=barrier and item.payload["kind"] == "changed")
     bundle = build_context(run_store, run_id, item_key, principal, settings=settings, content_store=content_store)
     if req.context_etag is not None and bundle["etag"] != req.context_etag:
-        raise DecisionError(409, "this item changed since you loaded it; reload")
+        raise DecisionError(409, CHANGED)
     field = bundle["field_definition"] or {}
     current = (bundle["value"] or {}).get("value")
     citation = _ground_correction_if_needed(
@@ -426,3 +431,33 @@ def bulk_accept(
             if out["second_reasons"]:
                 second.append(it.item_key)
     return {"accepted": len(keys), "second_review": second}
+
+
+NOT_REOPENED = {"barrier_cell", "quarantined_document", "discovered_document", "no_documents"}  # their final decision was used at once
+NOT_YOURS = "Only the person who decided this can open it again"
+
+
+def can_reopen(kind: str, state: str) -> bool:
+    return not (kind in NOT_REOPENED and state in FINAL_STATES)
+
+
+def reopen(run_store: RunStore, run_id: str, item_key: str, principal: Principal, *, settings: Settings, at: str | None = None) -> None:
+    """Take back the item's last live decision, which only the person who made it may do. Appends a row; none is changed.
+    `at`: the time of the decision meant, so that a second click does not take back the one before it.
+    DecisionError 409 without a message of its own when the decision was used further (the caller names the workspace)."""
+    with run_store.lock(run_id):
+        item = get_item(run_store, run_id, item_key, principal)
+        if item is None:
+            raise DecisionError(404, "Review item not found")
+        if at is not None and at != item.decided_at:
+            raise DecisionError(409, CHANGED)
+        if not item.reviewers or item.reviewers[-1] != principal.user_id:
+            raise DecisionError(403, NOT_YOURS)
+        if not can_reopen(item.kind.value, item.state):
+            raise DecisionError(409, "")
+        run_store.append_decision_row(run_id, {
+            "item_key": item_key, "decision": "escalate", "step": REOPEN, "reviewer": principal.name,
+            "user_id": principal.user_id, "role": principal.role, "decided_at": now_iso(),
+        })
+        if item.state == "second_done":
+            drop_confirmed_correction(run_id, item_key, settings)
