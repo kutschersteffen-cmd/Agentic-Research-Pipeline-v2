@@ -12,7 +12,7 @@ type Activity = { name: string; belongs: boolean };
 
 const UPLOAD = ["theme-source-upload"];
 
-const activitiesOf = (t: ThemeState): Activity[] => [...t.activities.map((name) => ({ name, belongs: true })), ...t.not_in_theme.map((name) => ({ name, belongs: false }))];
+export const activitiesOf = (t: ThemeState): Activity[] => [...t.activities.map((name) => ({ name, belongs: true })), ...t.not_in_theme.map((name) => ({ name, belongs: false }))];
 
 /** The form a graph is built from: name, description, sources and what belongs to the theme. `theme` is a draft whose graph is built again. */
 export function DescribeTheme({ theme, signal }: { theme: ThemeState | null; signal: { radar_id: string; label: string } | null }) {
@@ -106,7 +106,7 @@ function hostOf(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
 }
 
-function SourceTable({ label, rows, action }: { label: string; rows: Source[]; action?: (s: Source) => React.ReactNode }) {
+export function SourceTable({ label, rows, action }: { label: string; rows: Source[]; action?: (s: Source) => React.ReactNode }) {
   return (
     <div className="tb-table-wrap">
       <table className="tb-table" aria-label={label}>
@@ -125,7 +125,7 @@ function SourceTable({ label, rows, action }: { label: string; rows: Source[]; a
   );
 }
 
-function Activities({ rows, onRemove }: { rows: Activity[]; onRemove?: (a: Activity) => void }) {
+export function Activities({ rows, onRemove }: { rows: Activity[]; onRemove?: (a: Activity) => void }) {
   return (
     <div className="tb-table-wrap">
       <table className="tb-table" aria-label="What belongs to the theme">

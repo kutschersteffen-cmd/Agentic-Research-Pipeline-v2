@@ -1,35 +1,71 @@
-import { useMemo } from "react";
-import type { GraphEdge, GraphNode } from "../../lib/themeGraphView";
-import { COLUMNS, layout } from "./graphLayout";
+import { useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { typedApi, unwrap } from "../../api/typedClient";
+import { TraceColumns, TraceList } from "../../components/ThemeGraphCanvas";
+import { NodeSearch } from "../../components/ThemeGraphSearch";
+import { columnsOf, countsLine, type Direction, type GraphEdge, type GraphNode } from "../../lib/themeGraphView";
+import { useNarrow } from "../../lib/useNarrow";
+import type { ThemeRef } from "./address";
+import { edgeWords, wholeColumns } from "./graphLayout";
+import { Failure } from "./parts";
 
-const COLUMN = 100 / COLUMNS.length; // per cent of the width
-const GAP = 1.2;
-const ROW = 80; // px
-const TOP = 36;
-const BOX = 64;
+type View = "whole" | Direction;
+const VIEWS: [View, string][] = [["whole", "Whole graph"], ["up", "Upstream"], ["both", "Both"], ["down", "Downstream"]];
 
-/** A theme graph in four columns, from materials to uses. With `onPick` the boxes are buttons. */
-export function GraphDrawing({ nodes, edges, picked, onPick }: { nodes: GraphNode[]; edges: GraphEdge[]; picked?: string; onPick?: (node: GraphNode) => void }) {
-  const { boxes, lines, rows } = useMemo(() => layout(nodes, edges), [nodes, edges]);
-  const left = (column: number) => column * COLUMN + GAP;
-  const middle = (row: number) => TOP + row * ROW + BOX / 2;
+/** The theme graph with the cards of the graph page: whole, from materials to uses, or what is upstream and downstream of the chosen box. */
+export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRef; nodes: GraphNode[]; edges: GraphEdge[]; picked?: string; onPick: (node: GraphNode) => void }) {
+  const [view, setView] = useState<View>("whole");
+  const [depth, setDepth] = useState(2);
+  const [showProposed, setShowProposed] = useState(true);
+  const narrow = useNarrow();
+  // The chosen box stays the focus when its panel is closed; before any choice it is the theme's first activity.
+  const [chosen, setChosen] = useState(picked);
+  if (picked && picked !== chosen) setChosen(picked);
+  const live = nodes.filter((n) => n.kind !== "Theme" && n.status !== "rejected" && (showProposed || n.status === "approved"));
+  const focus = live.find((n) => n.node_id === chosen) ?? live.find((n) => n.kind === "BusinessActivity") ?? live[0];
+  const direction = view === "whole" ? null : view;
+  const trace = useQuery({
+    queryKey: ["theme-graph-trace", of.taxonomyId, of.version, focus?.node_id, direction, depth, showProposed],
+    enabled: focus !== undefined && direction !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async () => unwrap(await typedApi.GET("/api/theme-graph/{taxonomy_id}/{version}/trace", {
+      params: { path: { taxonomy_id: of.taxonomyId, version: of.version }, query: { node: focus!.node_id, direction: direction!, depth, include_proposed: showProposed } },
+    })),
+    retry: false,
+  });
+  const liveEdges = useMemo(() => edges.filter((e) => e.status === "approved" || (showProposed && e.status === "proposed")), [edges, showProposed]);
+  const columns = useMemo(
+    () => direction === null ? wholeColumns(live, liveEdges) : trace.data ? columnsOf(trace.data, direction, depth).filter((c) => c.step === 0 || c.nodes.length > 0) : [],
+    [direction, trace.data, depth, nodes, liveEdges, showProposed], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const pick = (id: string) => { const node = nodes.find((n) => n.node_id === id); if (node) onPick(node); };
+  const focusId = view === "whole" ? picked ?? "" : focus?.node_id ?? "";
   return (
     <div className="tb-graph" role="group" aria-label="Theme graph">
-      <div className="tb-graph-canvas" style={{ height: TOP + rows * ROW }}>
-        <svg aria-hidden="true">
-          {lines.map(({ from, to }) => (
-            <line key={`${from.node.node_id} ${to.node.node_id}`} x1={`${left(from.column) + COLUMN - 4 * GAP}%`} y1={middle(from.row)} x2={`${left(to.column)}%`} y2={middle(to.row)} />
-          ))}
-        </svg>
-        {COLUMNS.map((title, i) => <div key={title} className="tb-graph-column" style={{ left: `${left(i)}%` }}>{title}</div>)}
-        {boxes.map(({ node, column, row }) => {
-          const place = { left: `${left(column)}%`, top: TOP + row * ROW, width: `${COLUMN - 4 * GAP}%`, height: BOX };
-          const open = node.status === "proposed";
-          const text = <><strong>{node.name}</strong><span>{open ? "To check" : "Approved"}</span></>;
-          return onPick
-            ? <button key={node.node_id} type="button" className="tb-box" data-open={open} aria-pressed={picked === node.node_id} title={node.name} style={place} onClick={() => onPick(node)}>{text}</button>
-            : <div key={node.node_id} className="tb-box" data-open={open} title={node.name} style={place}>{text}</div>;
-        })}
+      <div className="tb-graph-head">
+        <NodeSearch nodes={live} onPick={pick} />
+        <div className="tb-seg" role="group" aria-label="What the graph shows">
+          {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
+        </div>
+        <label className="tb-graph-depth">Depth
+          <select value={depth} disabled={view === "whole"} onChange={(e) => setDepth(Number(e.target.value))}>{[1, 2, 3].map((d) => <option key={d} value={d}>{d}</option>)}</select>
+        </label>
+      </div>
+      <Failure of={direction !== null && trace.error} />
+      <div className="tb-graph-scroll">
+        {narrow
+          ? <TraceList columns={columns} focusId={focusId} onPick={pick} />
+          : <TraceColumns columns={columns} edges={direction === null ? liveEdges : trace.data?.edges ?? []} focusId={focusId} onPick={pick} words={edgeWords} />}
+        {direction !== null && trace.data?.nodes.length === 1 && <p className="muted">The graph has nothing {direction === "up" ? "upstream of" : direction === "down" ? "downstream of" : "before or after"} {trace.data.nodes[0].name}.</p>}
+      </div>
+      <div className="tb-graph-foot">
+        <span>{countsLine(nodes, edges, showProposed)}</span>
+        {nodes.some((n) => n.status === "proposed") && (
+          <div className="tb-seg" role="group" aria-label="Status">
+            <button type="button" aria-pressed={showProposed} onClick={() => setShowProposed(true)}>Approved + proposed</button>
+            <button type="button" aria-pressed={!showProposed} onClick={() => setShowProposed(false)}>Approved only</button>
+          </div>
+        )}
       </div>
     </div>
   );

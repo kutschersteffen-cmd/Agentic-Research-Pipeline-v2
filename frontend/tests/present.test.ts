@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { presentChip, threadRows } from "../src/lib/agent.ts";
 import {
-  attachKind, findingGroups, findingSlide, fixPrompt, imageName, presentTurnKind, tokensLine,
+  attachKind, findingGroups, findingSlide, fixPrompt, imageName, presentTurnCopy, presentTurnKind, tokensLine,
 } from "../src/lib/present.ts";
 import type { Finding, PresentationRow } from "../src/types.ts";
 
@@ -50,4 +50,10 @@ test("attachments", () => {
   assert.equal(imageName("My Logo (v2).PNG"), "my-logo-v2-");
   assert.equal(imageName("__.png"), "image");
   assert.equal(imageName(`${"a".repeat(40)}.png`).length, 32);
+});
+
+test("the chat box says what ARP is doing while a presentation takes no instruction", () => {
+  const copy = (status: string, has_deck = false) => presentTurnCopy({ status, has_deck } as Parameters<typeof presentTurnCopy>[0]);
+  assert.deepEqual([copy("planning"), copy("storyline_ready"), copy("rendering"), copy("completed", true), copy("failed"), presentTurnCopy(null)],
+    ["drafting", "storyline", "building", "deck", "failed", "unknown"]);
 });
