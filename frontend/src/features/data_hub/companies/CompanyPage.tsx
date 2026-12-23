@@ -13,7 +13,7 @@ import { CompanyTransition } from "./CompanyTransition";
 import { ExportFactSheet } from "./ExportFactSheet";
 import { ExportStewardship } from "./ExportStewardship";
 import { ExtractMissing, type GapId } from "./ExtractMissing";
-import { LogContact, type ContactDrafts } from "./LogContact";
+import { LogContact } from "./LogContact";
 import { StartEngagement } from "./StartEngagement";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
@@ -55,7 +55,6 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
 
   const [source, setSource] = useState<Parameters<OpenSource>[0] | null>(null);
   const [action, setAction] = useState<Action | null>(null);
-  const [drafts] = useState<ContactDrafts>(() => new Map());
   const [onlyGap, setOnlyGap] = useState<GapId>(); // the one value a link asked to extract
   const showSource = useShowSource();
   const showPanel = useShowPanel();
@@ -70,7 +69,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       const [, title, pane] = ACTIONS.find(([id]) => id === action)!;
       const content = {
         engage: <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} />,
-        log: <LogContact companyRef={companyRef} companyId={companyId} drafts={drafts} onClose={done} />,
+        log: <LogContact companyRef={companyRef} companyId={companyId} onClose={done} />,
         extract: <ExtractMissing key={onlyGap} companyId={companyId} only={onlyGap} onCancel={done} />,
         factSheet: <ExportFactSheet companyId={companyId} name={name} onCancel={done} />,
         export: <ExportStewardship companyId={companyId} name={name} onCancel={done} />,
@@ -82,7 +81,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
     const { title, detail, pane, node } = source;
     const content = node(close);
     return { title, detail, clearOnEscape: close, ...(pane ? { panes: [{ id: pane, label: pane, content }], tabs: {} } : { tabs: { source: content } }) };
-  }, [action, companyId, companyRef, drafts, name, onlyGap, source]);
+  }, [action, companyId, companyRef, name, onlyGap, source]);
   useContextSelection(selection);
   useEffect(() => { setSource(null); setAction(null); }, [tab]);
 
@@ -122,7 +121,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} />}
       {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
-      {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} drafts={drafts} openSource={openSource} />}
+      {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} openSource={openSource} />}
     </div>
   );
 }

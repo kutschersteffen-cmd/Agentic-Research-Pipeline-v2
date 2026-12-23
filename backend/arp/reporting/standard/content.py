@@ -107,6 +107,7 @@ def said(*parts: Part) -> Sentence:
 class Table:
     columns: tuple[str, ...]
     rows: tuple[tuple[Cell, ...], ...]
+    widths: tuple[float, ...] = ()  # of the columns in Word, in inches (a page holds 6); without them all are equal
 
 
 @dataclass(frozen=True)

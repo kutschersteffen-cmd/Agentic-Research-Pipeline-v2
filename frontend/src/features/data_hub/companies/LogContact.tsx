@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
@@ -11,15 +12,15 @@ type Point = S["PointIn"];
 const KINDS: Kind[] = ["call", "meeting", "email", "letter", "shareholder_meeting"];
 const NO_POINT: Point = { question: "", answer: "" };
 
-type Props = { companyRef: string; companyId: string; kind?: Kind; date?: string; drafts: ContactDrafts; onClose: () => void };
+type Props = { companyRef: string; companyId: string; kind?: Kind; date?: string; onClose: () => void };
 
 const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => ({
   engagement, kind, date, title: "", with: "", summary: "", notes: "",
   answered: false, sentText: "", promise: "", promiseDue: "", nextStep: "", nextStepDue: "", place: "", minutes: "", ourSide: "",
 });
-/** What was typed and not saved yet, per company and start kind. The company page holds it, because the panel drops the form
- * whenever it shows something else. */
-export type ContactDrafts = Map<string, { form: ReturnType<typeof emptyForm>; points: Point[] }>;
+/** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
+ * panel shows something else or a contact's page is opened. */
+const drafts = new Map<string, { form: ReturnType<typeof emptyForm>; points: Point[] }>();
 
 const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
@@ -39,11 +40,11 @@ function Points({ points, onChange }: { points: Point[]; onChange: (points: Poin
   );
 }
 
-function ContactForm({ companyRef, companyId, engagements, drafts, onClose, ...start }: Props & { engagements: Engagement[] }) {
-  const draftKey = `${companyId}:${start.kind ?? ""}`;
+function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: Props & { engagements: Engagement[] }) {
+  const draftKey = `${useMe()?.name}:${companyId}:${start.kind ?? ""}`;
   const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(engagements[0].engagement_id, start.kind, start.date));
   const [points, setPoints] = useState(drafts.get(draftKey)?.points ?? [NO_POINT]);
-  useEffect(() => { drafts.set(draftKey, { form, points }); }, [drafts, draftKey, form, points]);
+  useEffect(() => { drafts.set(draftKey, { form, points }); }, [draftKey, form, points]);
   const close = () => { drafts.delete(draftKey); onClose(); };
   const changed = useStewardshipChanged(companyId);
   const sentLabel = SENT_TEXT[form.kind]; // a letter, an e-mail or a shareholder meeting: we sent or read out a text, and may have no answer

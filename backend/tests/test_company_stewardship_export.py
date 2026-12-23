@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from datetime import date
 
 import pymupdf
 import pytest
@@ -11,6 +12,8 @@ from docx import Document
 from openpyxl import load_workbook
 from pptx import Presentation
 
+from arp.reporting.standard import docx
+from arp.reporting.standard.content import Label, ReportContent, Section, Table
 from tests.test_company_stewardship import STW, _insert, company  # noqa: F401
 from tests.test_stewardiq_war_room import _company, _engagement, client, db, needs_pg  # noqa: F401
 
@@ -92,10 +95,13 @@ def test_a_viewer_gets_no_file(client, filled, monkeypatch):  # noqa: F811  # AC
 
 
 def test_a_name_outside_latin_1_still_downloads():
-    from datetime import date
-
     from arp.api.routers.standard_reports import released_file
-    from arp.reporting.standard.content import ReportContent
 
     header = released_file(ReportContent("x", "y", date.today(), ()), "docx", 'Škoda "A"').headers["content-disposition"]
     assert header == "attachment; filename=\"_koda _A_.docx\"; filename*=UTF-8''%C5%A0koda%20%22A%22.docx"
+
+
+def test_word_gives_the_resolutions_more_room_than_the_dates():
+    votes = Table(("Meeting", "Resolution"), ((Label("30 Apr 2026"), Label("Approve the report")),), widths=(1, 3))
+    table = Document(io.BytesIO(docx.render(ReportContent("x", "y", date.today(), (Section("Our votes", table=votes),))))).tables[0]
+    assert [round(cell.width.inches, 2) for cell in table.rows[1].cells] == [1, 3]

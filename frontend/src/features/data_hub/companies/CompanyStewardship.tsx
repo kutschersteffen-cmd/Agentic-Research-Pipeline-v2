@@ -5,7 +5,7 @@ import { useHolders, useStewardshipPage } from "./companyQueries";
 import { dateText, lastMeeting, meetingSentence, type Meeting } from "./companyStewardship";
 import { Interactions } from "./Interactions";
 import { weightText } from "./ledgerFormat";
-import { LogContact, type ContactDrafts } from "./LogContact";
+import { LogContact } from "./LogContact";
 import { SetObjective } from "./SetObjective";
 import { ShareholderMeetings } from "./ShareholderMeetings";
 import { StewardshipObjectives } from "./StewardshipObjectives";
@@ -72,10 +72,10 @@ function Holding({ holders }: { holders: Holder[] }) {
   );
 }
 
-type Props = { companyRef: string; companyId: string; mayAct: boolean; drafts: ContactDrafts; openSource: OpenSource };
+type Props = { companyRef: string; companyId: string; mayAct: boolean; openSource: OpenSource };
 
 /** The Stewardship tab (spec company-stewardship-page): goals, contacts and votes of one company. */
-export function CompanyStewardship({ companyRef, companyId, mayAct, drafts, openSource }: Props) {
+export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }: Props) {
   const { page, meetings } = useStewardshipPage(companyId);
   const holding = useHolders(companyRef);
   const error = page.error ?? meetings.error;
@@ -91,7 +91,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, drafts, open
   });
   const onLogMeeting = () => openSource({
     title: "Log questions and statement", pane: "Contact",
-    node: (close) => <LogContact companyRef={companyRef} companyId={companyId} kind="shareholder_meeting" date={lastMeeting(meetings.data)?.meeting_date?.slice(0, 10)} drafts={drafts} onClose={close} />,
+    node: (close) => <LogContact companyRef={companyRef} companyId={companyId} kind="shareholder_meeting" date={lastMeeting(meetings.data)?.meeting_date?.slice(0, 10)} onClose={close} />,
   });
   return (
     <div className="cs-page">

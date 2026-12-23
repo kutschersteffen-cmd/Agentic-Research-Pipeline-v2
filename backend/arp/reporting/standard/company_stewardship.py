@@ -72,7 +72,7 @@ def _votes(meetings: list[IssuerMeeting]) -> Section:
         for m in meetings if m.source == OWN_VOTES for i in m.items if i.vote)
     if not rows:
         return Section("Our votes", (said("None yet."),))
-    return Section("Our votes", table=Table(("Meeting", "Item", "Resolution", "Management", "Our vote", "Our reason"), rows))
+    return Section("Our votes", table=Table(("Meeting", "Item", "Resolution", "Management", "Our vote", "Our reason"), rows, widths=(0.85, 0.45, 2.0, 0.95, 0.65, 1.1)))
 
 
 def _subtitle(text: str, simulated: bool) -> str:
