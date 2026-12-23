@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { components } from "../api/schema.gen";
 import { typedApi, unwrap } from "../api/typedClient";
+import { fieldTitle } from "./fieldNames";
 import { queryKeys } from "./queryClient";
 import { dateText, dayMonth } from "./runs";
 
@@ -18,15 +19,31 @@ export type PartButton = S["Button"];
 export type DoneRow = S["DoneRow"];
 export type Decision = S["DecisionIn"];
 
+/** The stored field names in a text, as a person reads them: `Acme, A_ambition_3, 2025` as `Acme, Net zero target, 2025`. */
+const readable = (text: string): string => text.split(", ").map(fieldTitle).join(", ");
+/** The title of a part. Only values are named after a field; a report can be named after its file. */
+const partTitle = (task: string, title: string): string => (/^(values|items:restatement_candidate):/.test(task) ? readable(title) : title);
+
+const readTask = (d: TaskDetail): TaskDetail => {
+  const field = d.columns.indexOf("Field");
+  return field < 0 ? d : { ...d, parts: d.parts.map((p) => ({ ...p, cells: p.cells.map((c, i) => (i === field ? readable(c) : c)) })) };
+};
+
 /** Read again every 30 s while a page shows it; a route change and a decision refresh it too (App). */
 export const inboxQuery = queryOptions({
   queryKey: [...queryKeys.inbox, "tasks"], queryFn: async () => unwrap(await typedApi.GET("/api/inbox")), staleTime: Infinity, refetchInterval: 30_000,
 });
-export const doneQuery = queryOptions({ queryKey: [...queryKeys.inbox, "done"], queryFn: async () => unwrap(await typedApi.GET("/api/inbox/done")) });
+export const doneQuery = queryOptions({ queryKey: [...queryKeys.inbox, "done"], queryFn: async () => {
+  const done = unwrap(await typedApi.GET("/api/inbox/done"));
+  return { ...done, rows: done.rows.map((r) => ({ ...r, title: partTitle(r.task, r.title) })) };
+} });
 export const taskQuery = (id: string) =>
-  queryOptions({ queryKey: [...queryKeys.inbox, "task", id], queryFn: async () => unwrap(await typedApi.GET("/api/inbox/task", { params: { query: { id } } })) });
+  queryOptions({ queryKey: [...queryKeys.inbox, "task", id], queryFn: async () => readTask(unwrap(await typedApi.GET("/api/inbox/task", { params: { query: { id } } })) as TaskDetail) });
 export const partQuery = (task: string, key: string) =>
-  queryOptions({ queryKey: [...queryKeys.inbox, "part", task, key], queryFn: async () => unwrap(await typedApi.GET("/api/inbox/part", { params: { query: { task, key } } })) });
+  queryOptions({ queryKey: [...queryKeys.inbox, "part", task, key], queryFn: async () => {
+    const part = unwrap(await typedApi.GET("/api/inbox/part", { params: { query: { task, key } } }));
+    return { ...part, title: partTitle(task, part.title) };
+  } });
 
 export const sendDecision = async (body: Decision) => unwrap(await typedApi.POST("/api/inbox/decisions", { body }));
 export const reopenPart = async (task: string, key: string, at: string) => unwrap(await typedApi.POST("/api/inbox/reopen", { body: { task, key, at } }));

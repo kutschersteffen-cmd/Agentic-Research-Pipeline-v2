@@ -281,8 +281,10 @@ def _part_href(group: str, item: ReviewItem) -> str:
     return _href(group, item.run_id)
 
 
-def _bundle(ctx: Context, item: ReviewItem) -> dict:
-    return build_context(ctx.run_store, item.run_id, item.item_key, ctx.principal, settings=ctx.settings, content_store=ctx.content_store)
+def _bundle(ctx: Context, item: ReviewItem, *, published: bool = True) -> dict:
+    return build_context(
+        ctx.run_store, item.run_id, item.item_key, ctx.principal, settings=ctx.settings, content_store=ctx.content_store, published=published,
+    )
 
 
 def _other_decision(item: ReviewItem) -> dict | None:
@@ -298,7 +300,7 @@ def _to_confirm(item: ReviewItem) -> dict | None:
 
 
 def _value_part(ctx: Context, item: ReviewItem, names: _Names) -> Part:
-    bundle, p = _bundle(ctx, item), item.payload
+    bundle, p = _bundle(ctx, item, published=False), item.payload
     value, field = bundle["value"] or {}, bundle["field_definition"] or {}
     unit, period = value.get("unit"), p.get("period_end") or value.get("period_end")
     facts = [PartFact(label="Company", value=names.company(p))]
