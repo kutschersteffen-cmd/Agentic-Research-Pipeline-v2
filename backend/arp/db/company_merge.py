@@ -26,7 +26,7 @@ TEXT_ID_COLUMNS = (
     ("ontology_action_logs", "company_id"),
 )
 ENGAGEMENT_LISTS = "engagement_lists"
-JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS)  # app_documents namespaces whose payload names companies by UUID
+JSON_NAMESPACES = ("theme_tracking", ENGAGEMENT_LISTS, "engagement_expectations")  # app_documents namespaces whose payload names companies by UUID
 
 
 def merged_into(session: Session, company_id: UUID) -> UUID | None:
@@ -48,6 +48,8 @@ def not_merged_away():
 def refuse_unless_mergeable(session: Session, keep: UUID, drop: UUID) -> None:
     if keep == drop:
         raise ValueError("cannot merge a company into itself")
+    # Both rows stay locked until the merge is written, so a second merge of either company waits and then sees it.
+    session.execute(select(Company.id).where(Company.id.in_([keep, drop])).order_by(Company.id).with_for_update())
     for company_id in (keep, drop):
         if session.get(Company, company_id) is None:
             raise ValueError(f"unknown company {company_id}")

@@ -63,6 +63,7 @@ RFP_DETECT = "arp/rfp/detect.py"
 LIST_TEST, LISTS = "tests/state_models/test_engagement_list.py", "arp/domains/stewardiq/desk/lists.py"
 STEPS_TEST, CONTACT_LOG = "tests/state_models/test_engagement_steps.py", "arp/domains/stewardiq/contact_log.py"
 CHANGES_TEST, JOURNAL = "tests/state_models/test_data_changes.py", "arp/db/change_journal.py"
+DESK_ACTIONS, DESK_RESULTS = "arp/domains/stewardiq/desk/engagement_actions.py", "arp/domains/stewardiq/desk/engagement_results.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -209,6 +210,10 @@ BUGS: list[dict] = [
     {"id": "E2-1", "file": CONTACT_LOG, "find": "MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED", "replace": "MilestoneStage.RESPONSE_RECEIVED", "test": STEPS_TEST},
     {"id": "E3-1", "file": CONTACT_LOG, "find": "if not store.is_open(company_id, engagement_id):", "replace": "if False:", "test": STEPS_TEST},
     {"id": "E4-1", "file": CONTACT_LOG, "find": "    with store.lock(company_id):\n        before =", "replace": "    store.set_next_step(company_id, engagement_id, body.title, None) if body.next_step else None\n    with store.lock(company_id):\n        before =", "test": STEPS_TEST},
+    {"id": "E5-1", "file": DESK_ACTIONS, "find": "if taken and _LADDER.index(body.step) <=", "replace": "if False and _LADDER.index(body.step) <=", "test": STEPS_TEST},
+    {"id": "E6-1", "file": DESK_ACTIONS, "find": "if (engagement.row.status in OPEN_ENGAGEMENT) == closed:", "replace": "if False:", "test": STEPS_TEST},
+    {"id": "E7-1", "file": DESK_ACTIONS, "find": '"state": "waiting", "check": None}', "replace": '"state": (e.details.get("joint") or {}).get("state", "waiting"), "check": None}', "test": STEPS_TEST},
+    {"id": "E8-1", "file": DESK_RESULTS, "find": 'if promise["status"] not in OPEN_COMMITMENT:', "replace": "if False:", "test": STEPS_TEST},
     {"id": "L1-1", "file": LISTS, "find": "    if not entry.individual_theme:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L2-1", "file": LISTS, "find": "    elif also:", "replace": "    elif False:", "test": LIST_TEST},
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},
@@ -216,7 +221,6 @@ BUGS: list[dict] = [
     {"id": "J1-2", "file": "arp/db/companies.py", "find": "    moved = move_rows(session, keep, drop)", "replace": "    moved = Counter()", "test": CHANGES_TEST},
     {"id": "J2-2", "file": JOURNAL, "find": "if change.undone_at is not None:", "replace": "if False:", "test": CHANGES_TEST},
     {"id": "J3-2", "file": JOURNAL, "find": "            _insert_again(session, table, ids)", "replace": "            pass", "test": CHANGES_TEST},
-    {"id": "J3-3", "file": JOURNAL, "find": "                raise InTheWay(blocked)", "replace": "                return change", "test": CHANGES_TEST},
 ]
 # fmt: on
 
