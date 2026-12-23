@@ -8538,6 +8538,33 @@
     "title": "NewTargetPath",
     "type": "object"
    },
+   "ReportSendBackIn": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "ReportSendBackIn",
+    "type": "object"
+   },
+   "SeenReport": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "SeenReport",
+    "type": "object"
+   },
    "EditExpectation": {
     "properties": {
      "manual": {
@@ -45991,6 +46018,532 @@
     "title": "QuestionTheme",
     "type": "object"
    },
+   "OpenPoint": {
+    "properties": {
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section",
+     "question"
+    ],
+    "title": "OpenPoint",
+    "type": "object"
+   },
+   "ReportCase": {
+    "description": "A case study as the report shows it, in the version its `naming` allows.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "released": {
+      "title": "Released",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_id",
+     "version",
+     "company",
+     "released",
+     "content"
+    ],
+    "title": "ReportCase",
+    "type": "object"
+   },
+   "ReportFigures": {
+    "description": "Engagements with an answered contact in the year, as everywhere on the desk.",
+    "properties": {
+     "by_pillar": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "By Pillar",
+      "type": "object"
+     },
+     "engagements": {
+      "title": "Engagements",
+      "type": "integer"
+     },
+     "entities": {
+      "title": "Entities",
+      "type": "integer"
+     },
+     "escalated": {
+      "title": "Escalated",
+      "type": "integer"
+     },
+     "goals_reached": {
+      "title": "Goals Reached",
+      "type": "integer"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Steps",
+      "type": "object"
+     },
+     "with_goal_and_contacts": {
+      "$ref": "#/components/schemas/Share"
+     }
+    },
+    "required": [
+     "entities",
+     "engagements",
+     "by_pillar",
+     "with_goal_and_contacts",
+     "steps",
+     "escalated",
+     "goals_reached"
+    ],
+    "title": "ReportFigures",
+    "type": "object"
+   },
+   "Share": {
+    "properties": {
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "of": {
+      "title": "Of",
+      "type": "integer"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pct"
+     }
+    },
+    "required": [
+     "n",
+     "of",
+     "pct"
+    ],
+    "title": "Share",
+    "type": "object"
+   },
+   "ChangedReport": {
+    "description": "What is left out stays as it is.",
+    "properties": {
+     "case_studies": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/PickedCase"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Studies"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "sections": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SectionText"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "ChangedReport",
+    "type": "object"
+   },
+   "DeskReport": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "audience": {
+      "title": "Audience",
+      "type": "string"
+     },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "case_studies": {
+      "items": {
+       "$ref": "#/components/schemas/ReportCase"
+      },
+      "title": "Case Studies",
+      "type": "array"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "figures": {
+      "$ref": "#/components/schemas/ReportFigures"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "client",
+       "uk_code",
+       "icswg",
+       "annual"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "open_points": {
+      "items": {
+       "$ref": "#/components/schemas/OpenPoint"
+      },
+      "title": "Open Points",
+      "type": "array"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/DeskReportSection"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "sent_back": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Back"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "kind",
+     "year",
+     "title",
+     "audience",
+     "due",
+     "state",
+     "open_points",
+     "sections",
+     "figures",
+     "case_studies",
+     "authors",
+     "sent_back",
+     "approved_by",
+     "approved_at"
+    ],
+    "title": "DeskReport",
+    "type": "object"
+   },
+   "DeskReportSection": {
+    "properties": {
+     "from_record": {
+      "title": "From Record",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "title",
+     "text",
+     "from_record"
+    ],
+    "title": "DeskReportSection",
+    "type": "object"
+   },
+   "NewReport": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "kind": {
+      "enum": [
+       "client",
+       "uk_code",
+       "icswg",
+       "annual"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "year": {
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "year"
+    ],
+    "title": "NewReport",
+    "type": "object"
+   },
+   "PickedCase": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id"
+    ],
+    "title": "PickedCase",
+    "type": "object"
+   },
+   "ReportLine": {
+    "properties": {
+     "audience": {
+      "title": "Audience",
+      "type": "string"
+     },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "client",
+       "uk_code",
+       "icswg",
+       "annual"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "open_points": {
+      "title": "Open Points",
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "year",
+     "title",
+     "audience",
+     "due",
+     "state",
+     "open_points",
+     "authors"
+    ],
+    "title": "ReportLine",
+    "type": "object"
+   },
+   "SectionText": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 20000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "text"
+    ],
+    "title": "SectionText",
+    "type": "object"
+   },
    "CompanyHit": {
     "properties": {
      "company_uuid": {
@@ -46341,6 +46894,7 @@
     "type": "object"
    },
    "WaitingLine": {
+    "description": "A report stands under its title and belongs to no engagement.",
     "properties": {
      "action": {
       "title": "Action",
@@ -46373,18 +46927,37 @@
       "title": "Due"
      },
      "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
        "next_step",
        "promise",
        "no_reply",
-       "joint_check"
+       "joint_check",
+       "report"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "report_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Id"
      },
      "text": {
       "title": "Text",
@@ -88963,6 +89536,448 @@
      }
     },
     "summary": "Read Notes",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports": {
+   "get": {
+    "operationId": "list_reports_api_engagement_desk_reports_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReportLine"
+         },
+         "title": "Response List Reports Api Engagement Desk Reports Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Reports",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "create_report_api_engagement_desk_reports_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}": {
+   "delete": {
+    "operationId": "delete_report_api_engagement_desk_reports__report_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Report",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "get": {
+    "operationId": "get_report_api_engagement_desk_reports__report_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "change_report_api_engagement_desk_reports__report_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangedReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/approve": {
+   "post": {
+    "operationId": "approve_report_api_engagement_desk_reports__report_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/file": {
+   "get": {
+    "operationId": "get_report_file_api_engagement_desk_reports__report_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf",
+        "xlsx"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/new-version": {
+   "post": {
+    "operationId": "new_report_version_api_engagement_desk_reports__report_id__new_version_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "New Report Version",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/review": {
+   "post": {
+    "operationId": "send_report_for_reading_api_engagement_desk_reports__report_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Report For Reading",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/send-back": {
+   "post": {
+    "operationId": "send_report_back_api_engagement_desk_reports__report_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportSendBackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Report Back",
     "tags": [
      "engagement"
     ]
