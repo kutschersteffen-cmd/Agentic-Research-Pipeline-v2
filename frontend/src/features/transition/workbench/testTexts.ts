@@ -30,10 +30,17 @@ export function outcomeState(o: Outcome, state: Answers["state"]): [text: string
   return [o.read_twice ? "Kept, read twice" : "Kept", "done"];
 }
 
-/** `4.2 EUR, page 88`; a reading that found nothing says so. */
+/** `4.2 bn` for 4,200,000,000. Only a number that this does not round: two values a rule compares must not read the same. */
+function shortNumber(n: number): string {
+  const [size, name] = Math.abs(n) >= 1e9 ? [1e9, " bn"] : Math.abs(n) >= 1e6 ? [1e6, " m"] : [1, ""];
+  const exact = Number.isInteger((n / size) * 1000);
+  return (exact ? n / size : n).toLocaleString("en-US", { maximumFractionDigits: 20 }) + (exact ? name : "");
+}
+
+/** `4.2 bn EUR, page 88`; a reading that found nothing says so. */
 export function readingText({ value, unit, page }: { value?: S["TrialAnswer"]["value"]; unit?: string | null; page?: number | null }): string {
   if (value === null || value === undefined) return "Nothing found";
-  const text = valueLabel({ value, unit: unit ?? null, value_state: value === 0 ? "zero" : "found" });
+  const text = unit && typeof value === "number" ? `${shortNumber(value)} ${unit}` : valueLabel({ value, unit: unit ?? null, value_state: "found" });
   return page ? `${text}, page ${page}` : text;
 }
 

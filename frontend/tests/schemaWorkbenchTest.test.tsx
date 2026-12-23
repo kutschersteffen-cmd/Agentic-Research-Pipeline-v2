@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import type { Answers } from "../src/features/transition/workbench/testTexts";
+import { readingText, type Answers } from "../src/features/transition/workbench/testTexts";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
 import type { DataPointSchema, FieldDefinition, SchemaRun, TrialCompany } from "../src/types";
 
@@ -197,8 +197,13 @@ describe("Schema Workbench: test", () => {
     cleanup();
     answers = done();
     await open("/test", /5 of 6 found/);
-    for (const name of ["Run again", "Other companies", "Change the field", "Release"]) expect(button(name)).toBeNull();
+    for (const name of ["Run again", "Test other companies", "Change the field", "Release"]) expect(button(name)).toBeNull();
     expect(button("Rules in this test")).toBeTruthy();
+  });
+
+  it("shortens a large amount only when that hides nothing", () => {
+    const text = (value: number, unit: string | null = "EUR") => readingText({ value, unit, page: null });
+    expect([text(4_200_000_000), text(4_200_000_001), text(12_500_000), text(-1500), text(0), text(2030, null)]).toEqual(["4.2 bn EUR", "4,200,000,001 EUR", "12.5 m EUR", "-1,500 EUR", "0 EUR", "2030"]);
   });
 
   it("says that a test failed and why a new one did not start", async () => {

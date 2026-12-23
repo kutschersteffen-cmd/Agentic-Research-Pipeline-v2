@@ -65,13 +65,9 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
     <TestResults schema={schema} answers={answers} mayEdit={mayEdit}>
       {answers.state === "running"
         ? <button type="button" className="secondary" onClick={() => setShowsEarly(false)}>Progress</button>
-        : mayEdit && (
-          <>
-            <button type="button" className="secondary" disabled={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}>Run again</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => setPicking(true)}>Other companies</button>
-          </>
-        )}
+        : mayEdit && <button type="button" className="secondary" disabled={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}>Run again</button>}
       {mayEdit && !schema.release_flag && <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(schema.schema_id)}/release`)}>Release</button>}
+      {mayEdit && answers.state !== "running" && <button type="button" className="link-button" disabled={busy} onClick={() => setPicking(true)}>Test other companies</button>}
       {problem}
     </TestResults>
   );
