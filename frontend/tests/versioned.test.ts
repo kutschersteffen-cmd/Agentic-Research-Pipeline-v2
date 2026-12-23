@@ -1,9 +1,10 @@
-import { expect, it } from "vitest";
-import { versioned } from "../src/lib/argusStart";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { versioned } from "../src/lib/argusStart.ts";
 
-it("names a schema's version once", () => {
-  expect(versioned("Capex", 2)).toBe("Capex v2");
-  expect(versioned("Electrification value chain v1", 1)).toBe("Electrification value chain v1");
-  expect(versioned("Electrification value chain v1", 2)).toBe("Electrification value chain v1 v2");
-  expect(versioned("Capex", undefined)).toBe("Capex");
+test("names a schema's version once", () => {
+  assert.equal(versioned("Capex", 2), "Capex v2");
+  assert.equal(versioned("Electrification value chain v1", 1), "Electrification value chain v1");
+  assert.equal(versioned("Electrification value chain v1", 2), "Electrification value chain v1 v2");
+  assert.equal(versioned("Capex", undefined), "Capex");
 });
