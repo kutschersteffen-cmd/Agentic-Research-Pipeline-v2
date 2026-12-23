@@ -24,8 +24,8 @@ const RETIRED: [string, string][] = [
   ["portfolioMonitor", "#/issuer360"],
   ["triage", "#/stewardship/review"],
   // The Client overlay page is gone: its voting rules live under Policy and backtest (spec stewardiq-stewardos, slice 5).
-  ["stewardiq/overlay", "#/proxybeacon/policy"],
-  ["stewardship/mandates", "#/proxybeacon/policy"],
+  ["stewardiq/overlay", "#/proxybeacon/policy?view=guidelines"],
+  ["stewardship/mandates", "#/proxybeacon/policy?view=guidelines"],
 ];
 
 // Moved screens: the rest of the path comes along, so `#/plans/<id>` opens `#/agent/<id>`.

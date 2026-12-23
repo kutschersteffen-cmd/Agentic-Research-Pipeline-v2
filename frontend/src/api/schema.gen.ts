@@ -9527,7 +9527,7 @@ export interface paths {
         put?: never;
         /**
          * Post Policy
-         * @description Save an own policy and compare it with the active version.
+         * @description Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile.
          */
         post: operations["post_policy_api_stewardship_voting_policies_post"];
         delete?: never;
@@ -16704,6 +16704,8 @@ export interface components {
             decision?: ("open" | "belongs" | "left_out") | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks") | null;
             /** Rated At */
             rated_at: string;
             /**
@@ -23975,6 +23977,11 @@ export interface components {
         };
         /** PresentationSources */
         PresentationSources: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
             /** Datasets */
             datasets: components["schemas"]["SourceDataset"][];
             /** Images */
@@ -27511,6 +27518,8 @@ export interface components {
             error?: string | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks") | null;
             /** Rating */
             rating?: string | null;
             /**

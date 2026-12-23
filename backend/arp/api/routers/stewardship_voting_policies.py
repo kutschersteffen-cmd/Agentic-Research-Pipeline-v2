@@ -156,8 +156,16 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
 
 @router.post("/policies", status_code=201, response_model=SavedVersion)
 def post_policy(body: OwnPolicyIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
-    """Save an own policy and compare it with the active version."""
-    return {"version": _save(settings, principal, body.name, body.from_version, body.limits, body.content)}
+    """Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile."""
+    store = PolicyStore(require_dsn(settings))
+
+    def save(s) -> int:
+        voting_policies.lock_saving(s)
+        if refusal := voting_policies.outdated(store.named(POLICY), body.name, body.from_version, store.names(POLICY)):
+            raise HTTPException(409, refusal)
+        return _save(settings, principal, body.name, body.from_version, body.limits, body.content)
+
+    return {"version": _run(settings, save)}
 
 
 def _save(settings: Settings, principal: Principal, name: str, source: int, limits: dict, content: dict | None = None) -> int:
@@ -210,7 +218,7 @@ def post_draft(item_id: str, settings: Settings = Depends(settings_dep), princip
     correction, cases = _run(settings, read)
 
     def draft(s) -> dict:
-        voting_policies.lock_draft(s)
+        voting_policies.lock_saving(s)
         return vote_reviews.use(dsn, item_id, "in_draft", lambda: _add_to_draft(correction, cases, settings, principal))
 
     return _run(settings, draft)

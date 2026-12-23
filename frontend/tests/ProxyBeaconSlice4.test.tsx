@@ -77,7 +77,7 @@ describe("ProxyBeacon key figures and tabs", () => {
 
   it("Policy and backtest words the version line, groups the positions and checks a live value", async () => {
     vi.spyOn(votesApi, "ruleCheck").mockResolvedValue({ issue_id: "board.attendance", parameter: "min_attendance_pct", limit: 75, fires: true });
-    mount(<ProxyBeacon sub="policy" search="" />);
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />);
     expect(await screen.findByText(/Version 0 · active · bundled draft\. 3 positions, 2 checked automatically\. Illustrative draft/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "60" } });
     expect(await screen.findByText("min_attendance_pct 75 → Fires: against")).toBeTruthy();
@@ -89,7 +89,7 @@ describe("ProxyBeacon key figures and tabs", () => {
 
   it("activation needs an approver other than the saver", async () => {
     const versions = [{ version: 0, note: "", created_by: "system", created_at: null }, { version: 1, note: "", created_by: "analyst1", created_at: "2025-05-01T00:00:00Z" }];
-    mount(<ProxyBeacon sub="policy" search="" />, ME, check(), policy({ versions }));
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, ME, check(), policy({ versions }));
     expect(await screen.findByText("Version 1 · saved by analyst1 · not active")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Activate" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Needs an approver other than analyst1")).toBeTruthy();
@@ -212,7 +212,7 @@ describe("Policy and backtest actions", () => {
   it("edits a parameter, previews the change and saves a version", async () => {
     const preview = vi.spyOn(votesApi, "preview").mockResolvedValue({ changed: [{ item_id: "M1-4", company_name: "Test Corp", item_number: "4", description: "Ratify", from: "for", to: "against", issue_ids: ["board.attendance"] }], unchanged: 6 });
     const save = vi.spyOn(votesApi, "saveVersion").mockResolvedValue({ version: 1 });
-    mount(<ProxyBeacon sub="policy" search="" />);
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />);
     const row = (await positionRow("board.attendance"));
     fireEvent.click(row);
     fireEvent.change(within(panelOf()).getByLabelText("min_attendance_pct"), { target: { value: "65" } });
@@ -227,7 +227,7 @@ describe("Policy and backtest actions", () => {
 
   it("types checkbox and text parameters by the active version, and a viewer cannot edit", async () => {
     const g: Guidelines = { positions: [{ issue_id: "board.overboarding", action: "against", vote_target: "t", parameters: { flag: true, note: "x", list: [1] }, rationale: "r" }] };
-    mount(<ProxyBeacon sub="policy" search="" />, ME, check(), policy({ active: g }));
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, ME, check(), policy({ active: g }));
     const row = await positionRow("board.overboarding");
     fireEvent.click(row);
     const panel = panelOf();
@@ -236,7 +236,7 @@ describe("Policy and backtest actions", () => {
     expect((within(panel).getByLabelText("note") as HTMLInputElement).readOnly).toBe(true);
     expect((within(panel).getByLabelText("list") as HTMLInputElement).value).toBe("[1]");
     cleanup();
-    mount(<ProxyBeacon sub="policy" search="" />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
     await positionRow("board.overboarding").catch(() => null);
     await screen.findByText(/^Version 0 · active/);
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
@@ -244,17 +244,17 @@ describe("Policy and backtest actions", () => {
 
   it("an approver other than the saver activates a version, and an activated version drops the draft sentence", async () => {
     const activate = vi.spyOn(votesApi, "activate").mockResolvedValue({} as never);
-    mount(<ProxyBeacon sub="policy" search="" />, { user_id: "approver2", name: "approver2", role: "approver" }, check(), policy({ versions: two }));
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, { user_id: "approver2", name: "approver2", role: "approver" }, check(), policy({ versions: two }));
     fireEvent.click(await screen.findByRole("button", { name: "Activate" }));
     await waitFor(() => expect(activate).toHaveBeenCalledWith(1));
     cleanup();
-    mount(<ProxyBeacon sub="policy" search="" />, ME, check(), policy({ active_version: 1, versions: two, activations: [{ version: 1, approved_by: "approver2", approved_at: "2025-05-02T00:00:00Z" }] }));
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, ME, check(), policy({ active_version: 1, versions: two, activations: [{ version: 1, approved_by: "approver2", approved_at: "2025-05-02T00:00:00Z" }] }));
     expect(await screen.findByText("Version 1 · active · activated by approver2. 3 positions, 2 checked automatically.")).toBeTruthy();
   });
 
   it("shows a skipped live check and a refused one", async () => {
     vi.spyOn(votesApi, "ruleCheck").mockResolvedValueOnce({ issue_id: "board.attendance", parameter: "min_attendance_pct", limit: null, fires: null }).mockRejectedValueOnce(new Error("422: No numeric check"));
-    mount(<ProxyBeacon sub="policy" search="" />);
+    mount(<ProxyBeacon sub="policy" search="?view=guidelines" />);
     await screen.findByText(/^Version 0 · active/);
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "1" } });
     expect(await screen.findByText("min_attendance_pct not set → Skipped")).toBeTruthy();

@@ -11517,6 +11517,21 @@
       "title": "Name",
       "type": "string"
      },
+     "not_read": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_search_word",
+         "no_matching_chunks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Read"
+     },
      "rated_at": {
       "title": "Rated At",
       "type": "string"
@@ -32949,6 +32964,11 @@
    },
    "PresentationSources": {
     "properties": {
+     "brief": {
+      "default": "",
+      "title": "Brief",
+      "type": "string"
+     },
      "datasets": {
       "items": {
        "$ref": "#/components/schemas/SourceDataset"
@@ -42968,6 +42988,21 @@
      "name": {
       "title": "Name",
       "type": "string"
+     },
+     "not_read": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_search_word",
+         "no_matching_chunks"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Read"
      },
      "rating": {
       "anyOf": [
@@ -84035,7 +84070,7 @@
     ]
    },
    "post": {
-    "description": "Save an own policy and compare it with the active version.",
+    "description": "Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile.",
     "operationId": "post_policy_api_stewardship_voting_policies_post",
     "requestBody": {
      "content": {

@@ -4,7 +4,7 @@ import { saveBlob } from "../../api/client";
 import { stepHref } from "./address";
 import { Failure, Field, Loading, Note, Pill, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RatingEvidence } from "./RatingEvidence";
-import { act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
+import { NOT_READ, act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
 
 const QUESTION = "Is the result right?";
 const TIERS = ["High", "Medium", "Low", "None"] as const;
@@ -42,8 +42,14 @@ function introOf(theme: ThemeState, complete: boolean, mine: boolean) {
   return "Each company has a rating for how much it does in this theme. Open the source to check it, correct it if it is wrong, then submit the ratings.";
 }
 
+/** The reason to show in place of the rating; a correction by a person is a rating again. */
+const notRead = (r: CompanyRating) => (r.not_read && !r.correction ? NOT_READ[r.not_read] : null);
+
 function counts(rows: CompanyRating[]) {
-  const parts = TIERS.flatMap((t) => { const n = rows.filter((r) => r.rating === t).length; return n ? [`${n} ${t}`] : []; });
+  const read = rows.filter((r) => !notRead(r));
+  const parts = TIERS.flatMap((t) => { const n = read.filter((r) => r.rating === t).length; return n ? [`${n} ${t}`] : []; });
+  const without = rows.length - read.length;
+  if (without > 0) parts.push(`${without} without a search word or a matching passage, not read by the model`);
   return `${count(rows.length, "company", "companies")}: ${parts.join(", ")}.`;
 }
 
@@ -84,7 +90,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
     </>}>
       <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
-      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. Approvers find the theme under Themes &amp; Radar.</Note>}
+      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
       {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
@@ -103,8 +109,8 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
             {listed.map((r) => (
               <tr key={r.company_id} aria-selected={row === r}>
                 <td><strong>{r.name}</strong></td>
-                <td>{r.rating} {r.correction && <Pill tone="warn">Corrected</Pill>}</td>
-                <td className="tb-number">{r.confidence.toFixed(2)}</td>
+                <td>{notRead(r) ?? r.rating} {r.correction && <Pill tone="warn">Corrected</Pill>}</td>
+                <td className="tb-number">{notRead(r) ? "–" : r.confidence.toFixed(2)}</td>
                 <td>
                   <div className="tb-actions">
                     <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
@@ -142,10 +148,10 @@ const UNDONE = "Correction undone";
 function SourcePanel({ row, onCorrect, onClose }: { row: CompanyRating; onCorrect?: () => void; onClose: () => void }) {
   return (
     <SidePanel title={row.name} onClose={onClose}>
-      <h3>Rating: {row.rating}</h3>
-      <p>Confidence {row.confidence.toFixed(2)}. Activity: {row.activity}.</p>
+      <h3>{notRead(row) ?? `Rating: ${row.rating}`}</h3>
+      <p>{!notRead(row) && `Confidence ${row.confidence.toFixed(2)}. `}Activity: {row.activity}.</p>
       {row.correction && <p>Corrected by {row.correction.by}: from {row.correction.before} to {row.rating}. Reason: “{row.correction.reason}”</p>}
-      <RatingEvidence rating={row} reason="Why ARP rated it so" />
+      <RatingEvidence rating={row} reason={notRead(row) ? "What ARP did" : "Why ARP rated it so"} />
       {onCorrect && <div className="tb-actions"><button type="button" className="secondary" onClick={onCorrect}>Correct rating</button></div>}
     </SidePanel>
   );

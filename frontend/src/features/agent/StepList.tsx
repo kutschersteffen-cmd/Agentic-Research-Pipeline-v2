@@ -68,6 +68,7 @@ export function SourceList({ sources, picked, onPick, onOpen }: { sources: Sourc
           </button>
         ))}
       </div>
+      {s.text && <p className="ag-notes">{s.text.trim()}</p>}
       {s.quote && <blockquote className="ag-paper"><mark>{s.quote.replace(/\s*\|\s*/g, " ").trim()}</mark></blockquote>}
       {(s.rawUrl || (s.rows ?? []).length > 0) && (
         <button type="button" className="secondary ag-btn" onClick={() => onOpen(s)}>{s.rawUrl ? "Open the document" : "Open the source"}</button>
