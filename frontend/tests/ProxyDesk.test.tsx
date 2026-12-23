@@ -306,14 +306,17 @@ describe("Verify research", () => {
     expect((await screen.findByText(/The filing could not be loaded/)).textContent).toContain("broken");
   });
 
-  it("leaves out the pictures a filing has no copy of", async () => {
+  it("marks a picture the filing has no copy of with a small box", async () => {
     mount({ search: OPEN });
     const frame = (await screen.findByTitle("Original filing")) as HTMLIFrameElement;
     const doc = frame.contentDocument!;
     doc.body.innerHTML = "<img id='gone' alt='[MISSING IMAGE: ic_check.jpg]'><img id='kept' src='data:image/png;base64,AAAA'>";
     fireEvent.load(frame);
-    expect(doc.defaultView!.getComputedStyle(doc.getElementById("gone")!).display).toBe("none");
-    expect(doc.defaultView!.getComputedStyle(doc.getElementById("kept")!).display).not.toBe("none");
+    const gone = doc.getElementById("gone")!;
+    expect(doc.defaultView!.getComputedStyle(gone).display).toBe("inline-block");
+    expect([gone.style.width, gone.style.height, gone.title]).toEqual(["0.8em", "0.8em", "[MISSING IMAGE: ic_check.jpg]"]);
+    expect(doc.getElementById("kept")!.style.width).toBe("");
+    expect(await screen.findByText(/Pictures are not stored/)).toBeTruthy();
   });
 
   it("opens the filing at the quote, turns its pages and enlarges it", async () => { // AC-32
