@@ -1,3 +1,4 @@
+import { formulaInputs, formulaSentence } from "./formulaSentence.ts";
 import type { FieldDefinition, FieldRule, RuleScalar, RuleSuggestion, RuleSuggestions } from "../types";
 
 // Mirrors backend/arp/checks/rules.py (rule_sentence, rule_inputs); both are tested on
@@ -7,6 +8,7 @@ import type { FieldDefinition, FieldRule, RuleScalar, RuleSuggestion, RuleSugges
 const show = (v: RuleScalar) => (typeof v === "boolean" ? (v ? "YES" : "NO") : String(v));
 
 export function ruleSentence(rule: FieldRule, fieldId: string, fields: FieldDefinition[]): string {
+  if (rule.kind === "formula") return formulaSentence(rule, fields);
   const n = (id: string) => fields.find((f) => f.field_id === id)?.name ?? id; // unknown ids fall back to the id
   let body: string;
   if (rule.kind === "requires") {
@@ -34,8 +36,9 @@ export function ruleSentence(rule: FieldRule, fieldId: string, fields: FieldDefi
   return `When ${n(fieldId)} is ${show(rule.when)}: ${body}`;
 }
 
-/** Field ids the rule reads, in the order it names them. */
+/** Field ids the rule reads, in the order it names them; a formula may name the field that holds it. */
 export function ruleInputs(rule: FieldRule): string[] {
+  if (rule.kind === "formula") return formulaInputs(rule);
   const ids = rule.kind === "threshold" ? rule.conditions.map((c) => c.field) : rule.kind === "computed" ? rule.inputs : [rule.field];
   return [...new Set(ids)];
 }

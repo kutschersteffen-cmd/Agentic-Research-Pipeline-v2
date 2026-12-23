@@ -24,12 +24,18 @@ export function answerState(a: Answer, state: Answers["state"]): [text: string, 
   return a.state === "found" ? ["Found", "done"] : ["Not found", "ready"];
 }
 
+/** Only a formula rule has a reason. */
+const uncheckedText = (reason: Outcome["reason"]) => (!reason ? "No answer" : reason === "does_not_apply" ? "Does not apply" : "Not checked");
+
 export function outcomeState(o: Outcome, state: Answers["state"]): [text: string, tone: Tone] {
   if (o.outcome === "pending") return pending(state);
-  if (o.outcome === "no_answer") return ["No answer", undefined];
+  if (o.outcome === "no_answer") return [uncheckedText(o.reason), undefined];
   if (o.outcome === "broken") return ["Broken", "failed"];
   return [o.read_twice ? "Kept, read twice" : "Kept", "done"];
 }
+
+/** What a broken rule does to the value when it only leaves a note. */
+export const NOTE_ONLY = "The value is kept with a note. It does not go to Review.";
 
 /** `4.2 bn` for 4,200,000,000. Only a number that this does not round: two values a rule compares must not read the same. */
 function shortNumber(n: number): string {

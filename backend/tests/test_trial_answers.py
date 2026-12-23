@@ -59,6 +59,34 @@ def test_a_rule_is_broken_by_any_period_and_kept_by_any_checked_one():  # AC-73b
     assert not rule.outcomes[0].read_twice and rule.outcomes[2].values == []
 
 
+def _formula_schema(**rule) -> DataPointSchema:
+    test = {"left": {"field": "b"}, "op": "<=", "right": {"calc": "*", "args": [{"value": 3}, {"field": "t"}]}}
+    rule = {"rule_id": "r1", "kind": "formula", "test": test, **rule}
+    return DataPointSchema(schema_id="sch_a", name="Alpha", version=1, fields=[_field("t", "Taxonomy-aligned capex"), _field("b", "Green capex", rules=[rule])])
+
+
+def _amount(field_id: str, value, period="2024-12-31", **kw) -> dict:
+    return _row(field_id, value, period, grounded=True, canonical_value=value, canonical_unit="EUR", **kw)
+
+
+def test_a_formula_says_why_it_was_not_checked():  # spec rule-formulas, AC-42, AC-43b, AC-43c
+    two_years = [_amount("b", 6, "2023-12-31"), _amount("b", 6), _amount("t", 1, basis="x"), _amount("t", 2, basis="y")]
+    companies = [
+        _company("c1", [_amount("b", 6), _amount("t", 1.9)]), _company("c2", [_amount("b", 6)]), _company("c3", [_amount("t", 1)]),
+        _company("c4", two_years), _company("c5", [_amount("b", 3), _amount("t", 1.9), _amount("b", 3, "2023-12-31")])]
+    (rule,) = _answers(*companies, schema=_formula_schema()).rules
+    assert [(o.outcome, o.reason) for o in rule.outcomes] == [
+        ("broken", None), ("no_answer", "missing"), ("no_answer", "missing"), ("no_answer", "several_values"), ("kept", None)]
+    assert [o.detail for o in rule.outcomes[:4]] == [
+        "Found Green capex = 6 EUR (p. 3), Taxonomy-aligned capex = 1.9 EUR (p. 3).", "Not found: Taxonomy-aligned capex.",
+        "Not found: Green capex.", "Several values for Taxonomy-aligned capex."]
+    assert [(v.name, v.value, v.unit, v.page) for v in rule.outcomes[0].values] == [("Green capex", 6, "EUR", 3), ("Taxonomy-aligned capex", 1.9, "EUR", 3)]
+    steel = _company("c1", [_amount("b", 6), _amount("t", 1.9)])
+    steel.company.isic_code = "2410"
+    ((outcome,),) = [r.outcomes for r in _answers(steel, schema=_formula_schema(sectors=["351"])).rules]
+    assert (outcome.outcome, outcome.reason, outcome.detail) == ("no_answer", "does_not_apply", "Other sector.")
+
+
 @pytest.mark.parametrize("used", [True, False])
 def test_both_readings_are_shown_in_their_order(used):  # AC-74
     kept, other = (5, 12) if used else (12, 5)

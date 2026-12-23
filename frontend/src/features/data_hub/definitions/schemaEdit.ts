@@ -1,3 +1,4 @@
+import { renameFormula } from "../../../lib/formulaSentence.ts";
 import type { DataPointSchema, FieldDefinition, FieldRule, SchemaDraftKind } from "../../../types";
 
 /** The transition rule book's mirror in the register: shown, never edited here. */
@@ -65,6 +66,7 @@ export function taxonomyOfSchemaId(schemaId: string): { taxonomy_id: string; ver
 }
 
 function renameRule(rule: FieldRule, rename: (id: string) => string): FieldRule {
+  if (rule.kind === "formula") return renameFormula(rule, rename);
   if (rule.kind === "threshold") return { ...rule, conditions: rule.conditions.map((c) => ({ ...c, field: rename(c.field) })) };
   if (rule.kind === "computed") return { ...rule, inputs: rule.inputs.map(rename) };
   return { ...rule, field: rename(rule.field) };

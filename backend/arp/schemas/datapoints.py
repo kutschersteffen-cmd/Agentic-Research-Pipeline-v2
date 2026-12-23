@@ -5,9 +5,19 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_serializer, model_validator
 
+from arp.core.rule_formula import FormulaField, Reason
 from arp.schemas.common import Citation, DocType, ProvenanceInfo, new_id, now_iso
 from arp.schemas.review import ReasonCode
-from arp.schemas.rules import ComputedFrom, ComputedRule, FieldRule, LabelRule, SeriesRule, ThresholdRule, rule_inputs
+from arp.schemas.rules import (
+    ComputedFrom,
+    ComputedRule,
+    FieldRule,
+    FormulaRule,
+    LabelRule,
+    SeriesRule,
+    ThresholdRule,
+    rule_inputs,
+)
 
 
 class FieldDataType(StrEnum):
@@ -58,6 +68,14 @@ class CheckResult(BaseModel):
     severity: Severity = Severity.INFO
     detail: str = ""
     threshold_ref: str | None = None
+    reason: Reason | None = Field(default=None, description="Formula rules only: why the rule could not be checked.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler):
+        out = handler(self)
+        if self.reason is None:
+            out.pop("reason", None)
+        return out
 
 
 def is_blocking(r: CheckResult) -> bool:
@@ -239,6 +257,13 @@ class FieldDefinition(BaseModel):
             out.pop("during_extraction", None)
         return out
 
+    def for_formulas(self) -> FormulaField:
+        kinds = {FieldDataType.BOOLEAN: "yes_no", FieldDataType.DATE: "date", FieldDataType.STRING: "text", FieldDataType.ENUM: "text"}
+        return FormulaField(
+            id=self.field_id, name=self.name, kind="made" if self.computed_from or self.derived_rule else kinds.get(self.data_type, "number"),
+            unit=self.unit, percent=self.data_type == FieldDataType.PERCENTAGE,
+            choices=tuple(self.allowed_values or ()) if self.data_type == FieldDataType.ENUM else ())
+
     def rule_keys(self) -> list[str]:
         """The key of each rule this field holds, unique within the field: the checks a person can set, then the typed rules."""
         c = self.check_config
@@ -321,19 +346,6 @@ class DataPointSchema(BaseModel):
                     raise ValueError(f"{f.field_id}: derived_rule input {i} is itself derived")
         return self
 
-    @model_validator(mode="after")
-    def _computed_valid(self) -> DataPointSchema:
-        by_id = {f.field_id: f for f in self.fields}
-        computed = {f.field_id for f in self.fields if f.computed_from}
-        numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
-        for f in self.fields:
-            if f.computed_from:
-                self._computed_problem(f, by_id, computed, numeric)
-            for i in self.references(f):
-                if i in computed:
-                    raise ValueError(f"{f.field_id}: names computed field {i}")
-        return self
-
     @staticmethod
     def references(f: FieldDefinition) -> list[str]:
         c = f.check_config
@@ -365,19 +377,45 @@ class DataPointSchema(BaseModel):
             if src.derived_rule:
                 raise ValueError(f"{f.field_id}: computed_from input {i} is a derived field")
 
+    def formula_fields(self) -> list[FormulaField]:
+        return [f.for_formulas() for f in self.fields]
+
+    def release_problem(self) -> str | None:
+        """Why a formula rule keeps this version from being released: its examples come first."""
+        fields = self.formula_fields()
+        return next((bad for f in self.fields for r in f.rules if isinstance(r, FormulaRule) and (bad := r.release_problem(fields))), None)
+
     @model_validator(mode="after")
     def _rules_valid(self) -> DataPointSchema:
         by_id = {f.field_id: f for f in self.fields}
         numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
+        formula_fields = self.formula_fields()
         seen: set[str] = set()
         for f in self.fields:
             for r in f.rules:
-                bad = self._rule_problem(r, f, by_id, numeric)
+                bad = None
+                if isinstance(r, FormulaRule) and not f.derived_rule:
+                    r.check(formula_fields)
+                else:
+                    bad = self._rule_problem(r, f, by_id, numeric)
                 if r.rule_id in seen:
                     bad = "rule_id repeats"
                 seen.add(r.rule_id)
                 if bad:
                     raise ValueError(f"rule {r.rule_id}: {bad}")
+        return self
+
+    @model_validator(mode="after")
+    def _computed_valid(self) -> DataPointSchema:
+        by_id = {f.field_id: f for f in self.fields}
+        computed = {f.field_id for f in self.fields if f.computed_from}
+        numeric = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
+        for f in self.fields:
+            if f.computed_from:
+                self._computed_problem(f, by_id, computed, numeric)
+            for i in self.references(f):
+                if i in computed:
+                    raise ValueError(f"{f.field_id}: names computed field {i}")
         return self
 
     @staticmethod

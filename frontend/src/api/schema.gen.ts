@@ -4119,6 +4119,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/rules/formula/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Formula
+         * @description The formula as a tree, a sentence and its results on the examples, or the one mistake to show.
+         */
+        post: operations["check_formula_api_extraction_rules_formula_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/runs": {
         parameters: {
             query?: never;
@@ -14434,7 +14454,7 @@ export interface components {
              * Rules
              * @default []
              */
-            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"] | components["schemas"]["FormulaRule"])[];
         };
         /** AssistIn */
         AssistIn: {
@@ -19991,6 +20011,18 @@ export interface components {
             /** Section */
             section?: string | null;
         };
+        /** ExampleResult */
+        ExampleResult: {
+            /** Detail */
+            detail: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "kept" | "broken" | "not_checked" | "does_not_apply";
+            /** Reason */
+            reason: ("missing" | "several_values" | "units_differ" | "no_result") | null;
+        };
         /** ExclusionRule */
         ExclusionRule: {
             /** Criterion */
@@ -20625,7 +20657,7 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /** Rules */
-            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[] | null;
+            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"] | components["schemas"]["FormulaRule"])[] | null;
         };
         /**
          * FieldDataType
@@ -20715,7 +20747,7 @@ export interface components {
              * Rules
              * @description Typed conditions on this field's extracted value.
              */
-            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"] | components["schemas"]["FormulaRule"])[];
             /**
              * Search Queries
              * @description Declarative multi-query strings fused via RRF during evidence retrieval.
@@ -21051,6 +21083,155 @@ export interface components {
         ForkDraftRequest: {
             /** Expected Version */
             expected_version: number;
+        };
+        /** FormulaCheck */
+        FormulaCheck: {
+            /**
+             * Examples
+             * @default []
+             */
+            examples: components["schemas"]["TriedExample"][];
+            /**
+             * Field Id
+             * @description The field the rule is checked at; null while none is chosen.
+             */
+            field_id?: string | null;
+            /**
+             * Formula
+             * @default
+             */
+            formula: string;
+            /** Only If */
+            only_if?: string | null;
+            /** @description A stored rule, in place of the formula, condition, sectors and examples. */
+            rule?: components["schemas"]["FormulaRule"] | null;
+            schema: components["schemas"]["DataPointSchema"];
+            /**
+             * Sectors
+             * @default []
+             */
+            sectors: string[];
+        };
+        /** FormulaChecked */
+        FormulaChecked: {
+            error?: components["schemas"]["FormulaProblem"] | null;
+            /** Formula */
+            formula?: string | null;
+            /** Only If */
+            only_if?: {
+                [key: string]: unknown;
+            } | null;
+            /** Only If Text */
+            only_if_text?: string | null;
+            /**
+             * Reads
+             * @default []
+             */
+            reads: components["schemas"]["FormulaReads"][];
+            /**
+             * Results
+             * @default []
+             */
+            results: components["schemas"]["ExampleResult"][];
+            /** Sentence */
+            sentence?: string | null;
+            /** Test */
+            test?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** FormulaExample */
+        FormulaExample: {
+            /**
+             * Expect
+             * @enum {string}
+             */
+            expect: "kept" | "broken" | "not_checked";
+            /**
+             * Values
+             * @description By `Read.key`; in the units of the fields.
+             */
+            values: {
+                [key: string]: boolean | number | string | number[];
+            };
+        };
+        /** FormulaProblem */
+        FormulaProblem: {
+            /** End */
+            end: number;
+            /** Message */
+            message: string;
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "formula" | "only_if";
+            /** Start */
+            start: number;
+            /**
+             * Unknown
+             * @description The name no single field has.
+             */
+            unknown: string | null;
+        };
+        /** FormulaReads */
+        FormulaReads: {
+            /** Field Id */
+            field_id: string | null;
+            /**
+             * Key
+             * @description Names the value in an example.
+             */
+            key: string;
+            /** List */
+            list: boolean;
+            /** Question */
+            question?: string | null;
+            /** Years Back */
+            years_back: number;
+        };
+        /**
+         * FormulaRule
+         * @description A formula an analyst wrote as one line (`arp.core.rule_formula`), checked once per found row of the field that holds it.
+         */
+        FormulaRule: {
+            /** Examples */
+            examples?: components["schemas"]["FormulaExample"][];
+            /**
+             * If Broken
+             * @default review
+             * @enum {string}
+             */
+            if_broken: "review" | "note";
+            /**
+             * If Missing
+             * @default not_checked
+             * @enum {string}
+             */
+            if_missing: "not_checked" | "review";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "formula";
+            /**
+             * Only If
+             * @description The rule applies only when this is true.
+             */
+            only_if?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Sectors
+             * @description ISIC Rev.4 code prefixes; empty = every sector.
+             */
+            sectors?: string[];
+            /** Test */
+            test: {
+                [key: string]: unknown;
+            };
         };
         /** FoundCompany */
         FoundCompany: {
@@ -21552,6 +21733,136 @@ export interface components {
             selection_status: ("proposed" | "confirmed") | null;
             /** Weight Pct */
             weight_pct: number | null;
+        };
+        /**
+         * HelperField
+         * @description A new field a suggested rule needs, without formula rules.
+         */
+        HelperField: {
+            /**
+             * Allowed Values
+             * @description Required if data_type == enum.
+             */
+            allowed_values?: string[] | null;
+            applicability_rules?: components["schemas"]["ApplicabilityRules"] | null;
+            /**
+             * Auto Accept Min
+             * @default 0.9
+             */
+            auto_accept_min: number;
+            check_config?: components["schemas"]["CheckConfig"];
+            /** @description Made from other fields of the schema by a formula, with no model call. */
+            computed_from?: components["schemas"]["ComputedFrom"] | null;
+            data_type: components["schemas"]["FieldDataType"];
+            /** @description Boolean fields only: computed from other fields by rule, with no model call. */
+            derived_rule?: components["schemas"]["DerivedRule"] | null;
+            /**
+             * Description
+             * @description Plain-language definition of exactly what this data point means.
+             */
+            description: string;
+            document_routing?: components["schemas"]["DocumentRouting"] | null;
+            /**
+             * During Extraction
+             * @description The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.
+             */
+            during_extraction?: string[];
+            /**
+             * Effective From
+             * @description ISO date the definition took effect.
+             */
+            effective_from?: string | null;
+            /**
+             * Esrs Refs
+             * @description Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.
+             */
+            esrs_refs?: string[];
+            /**
+             * Exclusion Keywords
+             * @description A passage that contains one of these words or phrases is never read for this field.
+             */
+            exclusion_keywords?: string[];
+            /**
+             * Extraction Instructions
+             * @description Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.
+             */
+            extraction_instructions: string;
+            /** Field Id */
+            field_id?: string;
+            /**
+             * Graph Keywords
+             * @description The seed keywords that came from the theme graph (each is also in seed_keywords).
+             */
+            graph_keywords?: string[];
+            /**
+             * High Risk
+             * @default false
+             */
+            high_risk: boolean;
+            /**
+             * Indicator Kind
+             * @description Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.
+             */
+            indicator_kind?: ("walk" | "talk") | null;
+            /** Name */
+            name: string;
+            /**
+             * Planned Field Id
+             * @description On an actual-figure field: the field_id of its planned sibling.
+             */
+            planned_field_id?: string | null;
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+            /**
+             * Rules
+             * @description Typed conditions on this field's extracted value.
+             */
+            rules?: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            /**
+             * Search Queries
+             * @description Declarative multi-query strings fused via RRF during evidence retrieval.
+             */
+            search_queries?: string[];
+            /**
+             * Seed Keywords
+             * @description Seed keywords driving evidence-chunk retrieval for this field.
+             */
+            seed_keywords?: string[];
+            /**
+             * Source Doc Types
+             * @description Preferred document types to search; empty = search all available.
+             */
+            source_doc_types?: components["schemas"]["DocType"][];
+            /**
+             * Source Field Id
+             * @description The id this field had in the schema first copied (bundled or not); empty outside a project copy.
+             */
+            source_field_id?: string | null;
+            /**
+             * Source Refs
+             * @description Where the field comes from in a source document (at most 5); empty for most fields.
+             */
+            source_refs?: components["schemas"]["SourceRef"][];
+            /** @default draft */
+            status: components["schemas"]["FieldStatus"];
+            /**
+             * Unit
+             * @description Canonical unit every value of this field is converted to, e.g. 'tCO2e', 'USD millions', '%'.
+             */
+            unit?: string | null;
+            /**
+             * Version
+             * @default 1
+             */
+            version: number;
+            /**
+             * Xbrl Tags
+             * @description XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.
+             */
+            xbrl_tags?: string[];
         };
         /** HistoryPoint */
         HistoryPoint: {
@@ -27985,6 +28296,11 @@ export interface components {
         RuleOutcome: {
             /** Company Id */
             company_id: string;
+            /**
+             * Detail
+             * @description Formula rules only: the values that break it, or what kept it from being checked.
+             */
+            detail?: string | null;
             first?: components["schemas"]["Reading"] | null;
             /**
              * Outcome
@@ -27996,6 +28312,11 @@ export interface components {
              * @default false
              */
             read_twice: boolean;
+            /**
+             * Reason
+             * @description Formula rules only: why there is no answer.
+             */
+            reason?: ("missing" | "several_values" | "units_differ" | "no_result") | "does_not_apply" | null;
             second?: components["schemas"]["Reading"] | null;
             /**
              * Values
@@ -28020,7 +28341,7 @@ export interface components {
              * Helper Fields
              * @description Fields the rules need that the schema lacks.
              */
-            helper_fields?: components["schemas"]["FieldDefinition"][];
+            helper_fields?: components["schemas"]["HelperField"][];
             /** Rules */
             rules?: components["schemas"]["RuleSuggestion"][];
         };
@@ -28176,7 +28497,7 @@ export interface components {
              * Rules
              * @default []
              */
-            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"])[];
+            rules: (components["schemas"]["RequiresRule"] | components["schemas"]["ThresholdRule"] | components["schemas"]["SeriesRule"] | components["schemas"]["LabelRule"] | components["schemas"]["ComputedRule"] | components["schemas"]["FormulaRule"])[];
         };
         /** RunIn */
         RunIn: {
@@ -31608,6 +31929,17 @@ export interface components {
             outcomes: components["schemas"]["RuleOutcome"][];
             /** Sentence */
             sentence: string;
+        };
+        /** TriedExample */
+        TriedExample: {
+            /**
+             * Values
+             * @description By the `key` of `reads`; others are ignored.
+             * @default {}
+             */
+            values: {
+                [key: string]: boolean | number | string | number[];
+            };
         };
         /** TriggerCounts */
         TriggerCounts: {
@@ -41607,6 +41939,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewHits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_formula_api_extraction_rules_formula_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormulaCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaChecked"];
                 };
             };
             /** @description Validation Error */
