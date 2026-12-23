@@ -37,6 +37,7 @@ break: it is not a proof.
 | `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
 | `test_project_readiness.py` | a run with `require_ready`: values of not-ready fields never auto-accepted, any mix of lists, routes and values | R1 |
 | `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile | F1, F2 |
+| `test_data_changes.py` | company merges, their undo in any order and edits by hand in between | J1..J3 |
 
 ## Run
 
@@ -53,7 +54,8 @@ any new transition, then set `SYNC` to that commit. The nightly run warns about 
 Copy the smallest file (`test_review_item.py`). Give the machine its steps as `@rule` methods and each rule as an
 `@invariant` or an assert right after a step, with a message that starts with the rule id (`"B2: ..."`). Add one
 test function that runs the machine, `COVERS` (the production files it checks) and `SYNC` (the commit you read
-them at), and at least one planted bug per rule to `BUGS` in the script; add the file to the script's `stale()`.
+them at), and at least one planted bug per rule in a new `mutants/<model>.py` (a `MUTANTS` list, one dict per line;
+the script finds it and the model's `SYNC` line by itself).
 
 ## Read a failure
 

@@ -15,16 +15,21 @@ export const EXCLUDED_LABEL: Partial<Record<string, string>> = {
   all_excluded: "not read: excluded keywords", some_excluded: "not found: some passages excluded",
 };
 
+/** A number with its thousands separated and every digit it has; a year (a whole number from 1900 to 2100 without a unit) stays as it is. */
+const grouped = (v: string, unit: string | null | undefined): string =>
+  (!unit || /year/i.test(unit)) && /^(19\d\d|20\d\d|2100)$/.test(v) ? v : v.replace(/^-?\d+(?=\.|$)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
+
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
 export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">): string {
+  const text = isNumeric(f.value) ? grouped(valueText(f.value), f.unit) : valueText(f.value);
   // Only a number takes the unit: the extractor may leave "%" on a yes/no answer or "USD million" on a category.
   const withUnit = (v: string) => (f.unit && isNumeric(f.value) ? `${v} ${f.unit}` : v);
   switch (f.value_state) {
     case "not_found": return EXCLUDED_LABEL[f.not_found_reason ?? ""] ?? "not disclosed";
     case "not_applicable": return "not applicable";
     case "zero": return f.unit ? `0 ${f.unit}` : "0";
-    case "found": return withUnit(valueText(f.value));
-    default: return f.value == null ? "not disclosed" : valueText(f.value);
+    case "found": return withUnit(text);
+    default: return f.value == null ? "not disclosed" : text;
   }
 }
 
