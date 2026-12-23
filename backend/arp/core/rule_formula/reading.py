@@ -130,7 +130,7 @@ class _Parser:
 
     def whole(self) -> _Node:
         node = self.either()
-        if self.token.kind != "end":
+        if self.token.kind != "end" or self.token.value:  # an "end" with a value is a name or text without its closing sign
             raise self.misplaced()
         return node
 

@@ -7,7 +7,7 @@ import { useStableCallback } from "../../../lib/useStableCallback";
 import type { DataPointSchema, FieldDefinition } from "../../../types";
 import { FormulaExamples } from "./FormulaExamples";
 import { FormulaText } from "./FormulaText";
-import { withField, withReady, type FormulaInput, type Problem } from "./formulaForm";
+import { listName, withField, withReady, type FormulaInput, type Problem } from "./formulaForm";
 import { draftFormula } from "./queries";
 import { READY_RULES } from "./readyRules";
 import { AppliesChoice, FieldPicker } from "./RuleInputs";
@@ -49,8 +49,9 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
   });
   const [say, setSay] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
-  const draft = useMutation({
-    mutationFn: () => draftFormula(schema, say),
+  const draft = useMutation({ mutationFn: () => draftFormula(schema, say) });
+  // `onSuccess` stands here and not above: an answer that comes after the form was left must not change the next one.
+  const write = () => draft.mutate(undefined, {
     onSuccess: (d) => offer((now) => ({ ...now, formula: d.formula, only_if: d.only_if ?? "", sectors: (d.sectors ?? []).join(", "), holder: "" })),
   });
 
@@ -82,7 +83,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
       <div className="swb-form-flow">
         <label><span className="swb-label">Say it in your own words</span>
           <input value={say} placeholder="Total emissions are Scope 1, 2 and 3 added up" onChange={(e) => setSay(e.target.value)}
-            onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (!draft.isPending) draft.mutate(); }} /></label>
+            onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (!draft.isPending) write(); }} /></label>
         <label><span className="swb-label">Or start from a ready-made rule</span>
           <select value="" onChange={(e) => { const ready = READY_RULES[Number(e.target.value)]; offer((now) => withReady(now, ready, fields)); }}>
             <option value="" disabled>Choose a rule</option>
@@ -90,7 +91,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
           </select></label>
       </div>
       <div className="toolbar">
-        <button type="button" className="secondary" disabled={draft.isPending} aria-busy={draft.isPending} onClick={() => draft.mutate()}>Write the formula</button>
+        <button type="button" className="secondary" disabled={draft.isPending} aria-busy={draft.isPending} onClick={write}>Write the formula</button>
         <span className="swb-line" role="status">
           {draft.isPending && <span data-tone="working">ARP writes the formula…</span>}
           {draft.isError && <span className="error-text">{apiMessage(draft.error)}</span>}
@@ -117,9 +118,9 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
         <span className="swb-label">The rule reads</span>
         <p>{checked?.sentence ? `${checked.sentence}.` : <span className="muted">Shown as soon as the formula is complete.</span>}</p>
       </div>
-      {rule.readable && <FormulaExamples checked={rule.readable} results={checked?.results ?? []} examples={input.examples} fields={fields} onChange={(examples) => set({ examples })} />}
+      {rule.readable && <FormulaExamples checked={rule.readable} results={checked?.results ?? []} right={rule.right} examples={input.examples} fields={fields} onChange={(examples) => set({ examples })} />}
       <div className="swb-form-flow">
-        <FieldPicker label="Checked at field" value={rule.holder} from={rule.offered.map((f) => ({ id: f.field_id, name: f.name }))} onChange={(holder) => set({ holder })} />
+        <FieldPicker label="Checked at field" value={rule.holder} from={rule.offered.map((f) => ({ id: f.field_id, name: listName(f, fields) }))} onChange={(holder) => set({ holder })} />
         <label><span className="swb-label">Only for sectors</span>
           <input value={input.sectors} placeholder="ISIC codes such as 351, 352. Empty means all." onChange={(e) => set({ sectors: e.target.value })} /></label>
       </div>

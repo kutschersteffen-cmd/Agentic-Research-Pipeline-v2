@@ -22,11 +22,13 @@ function ValueInput({ options, label, value, wrong, onChange }: { options: Retur
 }
 
 /** `Try it`: one row per value the rule reads, one column per example, and what ARP says about each. */
-export function FormulaExamples({ checked, results, examples, fields, onChange }: {
+export function FormulaExamples({ checked, results, right, examples, fields, onChange }: {
   /** The formula whose values are listed. */
   checked: Checked;
   /** Empty while the formula has a mistake. */
   results: Checked["results"];
+  /** Nothing in the rule keeps it from being saved. */
+  right: boolean;
   examples: Example[]; fields: FieldDefinition[]; onChange: (examples: Example[]) => void;
 }) {
   const set = (n: number, patch: Partial<Example>) => onChange(examples.map((e, i) => (i === n ? { ...e, ...patch } : e)));
@@ -90,7 +92,7 @@ export function FormulaExamples({ checked, results, examples, fields, onChange }
         <button type="button" className="secondary" onClick={add}>Add example</button>
         {examples.length > 0 && <button type="button" className="secondary" onClick={() => onChange(examples.slice(0, -1))}>Remove the last one</button>}
       </div>
-      {results.length === examples.length && (wrong || !hasPair(expects)) && <p className="muted">You can save now. The release waits for one example that is kept and one that is broken.</p>}
+      {right && (wrong || !hasPair(expects)) && <p className="muted">You can save now. The release waits for one example that is kept and one that is broken.</p>}
     </div>
   );
 }
