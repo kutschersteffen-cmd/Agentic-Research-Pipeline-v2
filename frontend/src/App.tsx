@@ -43,7 +43,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, DeskChat, DeskStart, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -433,7 +433,7 @@ function App() {
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
-            {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
+            {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}

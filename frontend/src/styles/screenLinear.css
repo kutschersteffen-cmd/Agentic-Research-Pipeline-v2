@@ -62,7 +62,6 @@
    A paper or node box keeps the look of its own rule. Whichever screen shows more frames than that is a bug. */
 [data-box] { box-shadow: none; }
 [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); padding: 14px 16px; }
-.orb-chat[data-box] { padding: 0; }
 .ds-page .proposed { border: 0; background: none; }
 .ds-page .pm-kpis { gap: 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
 .ds-page .metric-tile { border: 0; border-radius: 0; padding: 14px 20px; }
