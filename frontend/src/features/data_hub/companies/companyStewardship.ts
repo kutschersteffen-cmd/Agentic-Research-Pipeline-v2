@@ -40,7 +40,7 @@ export const meetingName = (m: Meeting): string => (isAgm(m) ? "Annual general m
 const VOTE_WORDS: Record<string, string> = { for: "for", against: "against", abstain: "abstained", withhold: "withheld", split: "split" };
 
 /** `11 of 22 against management`, or without such a vote `8 for, 1 abstained`. */
-export function voteSummary({ items }: Meeting): string {
+export function voteSummary({ items }: Pick<Meeting, "items">): string {
   const against = items.filter((i) => i.against_management).length;
   if (against) return `${against} of ${items.length} against management`;
   const count = (word: string) => items.filter((i) => (VOTE_WORDS[i.vote?.toLowerCase() ?? ""] ?? "other") === word).length;
@@ -55,9 +55,9 @@ export const sourceNote = (m: Meeting): string => (m.source === "vds" ? "" : ", 
 export const meetingSentence = (m: Meeting): string =>
   `${meetingName(m)}${sourceNote(m)}, ${m.items.length} ${m.items.length === 1 ? "item" : "items"}. ${sourceNote(m) ? "Votes" : "Our votes"}: ${voteSummary(m)}.`;
 
-/** Why one would engage now: `11 of 22 votes against management at the AGM on 20 May 2026.`; empty when the last meeting has no such vote. */
+/** Why one would engage now: `11 of 22 votes against management at the AGM on 20 May 2026.`; empty when we cast no such vote at the last meeting we voted at. */
 export function againstReason(meetings: Meeting[]): string {
-  const last = lastMeeting(meetings);
+  const last = lastMeeting(meetings.filter((m) => !sourceNote(m)));
   const against = last?.items.filter((i) => i.against_management).length;
   if (!last || !against) return "";
   return `${against} of ${last.items.length} votes against management at the ${isAgm(last) ? "AGM" : "shareholder meeting"} on ${dateText(last.meeting_date)}.`;

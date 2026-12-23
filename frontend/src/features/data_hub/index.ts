@@ -10,6 +10,7 @@ export const DataLibrary = lazy(() => import("../../pages/DataLibrary").then((x)
 export const Company = lazy(() => import("../../pages/Company").then((x) => ({ default: x.Company })));
 export const CompaniesPage = lazy(() => import("./companies/CompaniesPage").then((x) => ({ default: x.CompaniesPage })));
 export const CompanyPage = lazy(() => import("./companies/CompanyPage").then((x) => ({ default: x.CompanyPage })));
+export const ContactPage = lazy(() => import("./companies/ContactPage").then((x) => ({ default: x.ContactPage })));
 export { companyTabOf } from "./companies/companyTabs";
 export { CompaniesListPane } from "./companies/CompaniesListPane";
 export const PortfolioListPage = lazy(() => import("./portfolios/PortfolioListPage").then((x) => ({ default: x.PortfolioListPage })));
