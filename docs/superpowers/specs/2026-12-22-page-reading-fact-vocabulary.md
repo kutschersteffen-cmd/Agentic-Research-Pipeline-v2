@@ -101,13 +101,15 @@ Setting `evidence_reading: "passages" | "pages"` (default `passages`) and `evide
 With `pages`, for every field that reaches a model, except the list fields of the transition plan preset:
 
 - **Which pages.** The search runs as today but asks for four passages per page wanted (`4 × evidence_max_pages`, at
-  most 50). Pages are taken in the order of their best passage until `evidence_max_pages` are found. A passage across
-  a page break counts for the page it starts on. In the prompt the pages stand by document and page number.
+  most 50), and never for fewer than `evidence_max_chunks`. The passages count in the order of the whole ranking, also
+  those from outside the ranked sections. Pages are taken in the order of their best passage until
+  `evidence_max_pages` are found. A passage across a page break counts for the page it starts on. In the prompt the
+  pages stand by document and page number.
 - **What a page is.** One evidence block with the page's whole text, passage id `page:<doc_id>:<page>`, and the page
   as PNG (`render_page`, full scale). The block header names its image: `image=<n>`, counted from 1.
 - **Without an image.** When the PDF is not on disk or the page does not render, the block has text only.
 - **Documents without pages** (HTML, text) keep today's passages: those among the first `evidence_max_chunks` of the
-  ranking. Pages and passages can stand in one prompt.
+  ranking. Pages and passages can stand in one prompt. A company with only such documents is read as with `passages`.
 - **Who sees the images:** extractor, group call, blind reader, verifier and adjudicator, all the same blocks and
   images. A group call sends at most `2 × evidence_max_pages` pages.
 - The evidence gate does not run on pages. The page image check (`vision_fallback_enabled`) works as today.
@@ -115,6 +117,8 @@ With `pages`, for every field that reaches a model, except the list fields of th
   the app's settings, as it does for every other setting.
 - A quote is checked as today against the pages shown from its document, and the citation gets the page where it was
   found. A value whose quote is on none of them is `not_grounded` and goes to review as today.
+- The stored trace of a model call lists, for a page, the ranked passages that stand on it.
+- Batch mode with a Claude model splits a flush into batches of at most 240 MB (the API takes 256 MB).
 - `input_settings` contains the two values only when `evidence_reading` is `pages`, so existing input hashes stay.
 
 **Measurement.** Before the PR of this slice merges, the working thread runs slice 1's command with `passages` and

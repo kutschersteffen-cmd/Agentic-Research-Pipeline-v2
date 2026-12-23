@@ -14,7 +14,7 @@ from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
-from arp.extraction.page_evidence import passages_wanted, ranked_pages, with_images
+from arp.extraction.page_evidence import PageChunk, passages_wanted, ranked_pages, with_images
 from arp.extraction.verifier_agent import DisagreementType, VerifierOutput, blind_verify, verify_extraction
 from arp.extraction.vision_check import chart_candidate_pages, check_on_page, read_chart_pages
 from arp.ingestion.outline import pages_of
@@ -136,7 +136,7 @@ def _route_after_tagged(state: FieldState) -> str:
 
 def field_evidence(
     field: FieldDefinition, documents: list[SourceDocument], settings: Settings | None, on_unranked_fallback=None,
-    explain: dict | None = None,
+    explain: dict | None = None, best_first: bool = False,
 ) -> list[DocumentChunk]:
     """The ranked evidence one field's extraction sees: the documents are indexed once (arp/retrieval/index.py), then
     `find_evidence` ranks their stored chunks. Blocking (database and model calls); `golden-set retrieval` replays it,
@@ -151,7 +151,8 @@ def field_evidence(
         doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
         keywords=with_german(field.seed_keywords),
-        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile), settings)
+        field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
+        best_first=best_first), settings)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings)
@@ -168,12 +169,16 @@ def reading_evidence(
     explain: dict | None = None,
 ) -> list[DocumentChunk]:
     """What a run ranks for one field, best first: `field_evidence`'s passages, or the pages they stand on when
-    `evidence_reading` is "pages". Blocking."""
+    `evidence_reading` is "pages" and a document has pages. Blocking."""
     settings = settings or get_settings()
-    if settings.evidence_reading != "pages":
+    if settings.evidence_reading != "pages" or not any(d.page_breaks for d in documents):
         return field_evidence(field, documents, settings, on_unranked_fallback, explain)
     wide = settings.model_copy(update={"evidence_max_chunks": passages_wanted(settings)})
-    return ranked_pages(field_evidence(field, documents, wide, on_unranked_fallback, explain), documents, settings)
+    passages = field_evidence(field, documents, wide, on_unranked_fallback, explain, best_first=True)
+    evidence = ranked_pages(passages, documents, settings)
+    if explain is not None:  # a page shows the scores of its best passage
+        explain["scores"] |= {c.chunk_id: explain["scores"][c.passage_ids[0]] for c in evidence if isinstance(c, PageChunk)}
+    return evidence
 
 
 def document_evidence(
@@ -235,7 +240,7 @@ async def _gather_evidence(state: FieldState) -> dict:
     evidence = await asyncio.to_thread(  # keep the CPU-bound ranking off the event loop
         reading_evidence, state["field"], state["documents"], state["settings"], lambda: unranked.append(True), explain
     )
-    if (state["settings"] or get_settings()).evidence_reading == "pages":
+    if any(isinstance(c, PageChunk) for c in evidence):
         evidence = await asyncio.to_thread(with_images, evidence, state["documents"])
         return {"evidence": evidence, "evidence_unranked": bool(unranked), "explain": explain,
                 "gate": gate.skip(evidence, "pages") if gate else None}

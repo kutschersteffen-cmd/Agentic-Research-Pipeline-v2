@@ -81,6 +81,7 @@ class EvidenceRequest(BaseModel):
     profile: Profile | None = None  # None: settings.evidence_profile
     context_chars: int = CONTEXT_CHARS
     spread: bool = False  # skip a chunk whose context window mostly repeats a better one's, so the k passages cover k places
+    best_first: bool = False  # the passages in the order of the whole ranking, not those of the ranked sections first
 
 
 class Scores(BaseModel):
@@ -142,6 +143,9 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
         if profile == "rerank" and "fuse" in stages:
             order = _rerank(dsn, req, order, stages, fallbacks, settings)
     picked, near = _select(_spread(order, req.context_chars // 3) if req.spread else order, ranked, req.k)
+    if req.best_first:
+        ids = {m.chunk_id for m in picked}
+        picked = [m for m in order if m.chunk_id in ids]
     passages = _passages(dsn, req.context_chars, picked + near)
     return EvidencePackage(
         profile=profile, section_map=req.section_map, stages=stages, fallbacks=fallbacks,

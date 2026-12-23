@@ -9,12 +9,13 @@ from arp.config import Settings
 from arp.extraction import field_graph, page_evidence, pipeline
 from arp.extraction.evidence_gate import gate_run
 from arp.extraction.extractor_agent import ExtractionDraft, FieldDraft, GroupDraft, PeriodValue
-from arp.extraction.field_graph import extract_one_field, reading_evidence
+from arp.extraction.field_graph import extract_one_field, field_evidence, reading_evidence
 from arp.extraction.page_evidence import PageChunk, ranked_pages
 from arp.extraction.pipeline import _extract_company, input_settings
 from arp.extraction.plan_extraction import plan_evidence
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.registry import DocumentSourceRegistry
+from arp.retrieval import evidence
 from arp.schemas.common import Citation, CompanyRef, DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.schemas.review import ReasonCode
@@ -240,13 +241,66 @@ def test_pages_are_taken_in_the_order_of_their_best_passage():
 
 
 def test_the_search_is_asked_for_four_passages_per_page(pdf_doc, monkeypatch):
-    from arp.extraction import field_graph
-
     asked = []
-    monkeypatch.setattr(field_graph, "field_evidence", lambda f, d, s, *a: asked.append(s.evidence_max_chunks) or [])
+    monkeypatch.setattr(field_graph, "field_evidence", lambda f, d, s, *a, **_: asked.append(s.evidence_max_chunks) or [])
     for pages in (1, 6, 20):
-        reading_evidence(_field(), [pdf_doc], _pages(evidence_max_pages=pages))
+        reading_evidence(_field(), [pdf_doc], _pages(evidence_max_pages=pages, evidence_max_chunks=1))
     assert asked == [4, 24, 50]
+
+
+def test_the_search_is_never_asked_for_fewer_passages_than_without_pages(pdf_doc, monkeypatch):
+    asked = []
+    monkeypatch.setattr(field_graph, "field_evidence", lambda f, d, s, *a, **_: asked.append(s.evidence_max_chunks) or [])
+    for pages, passages in ((1, 12), (3, 20), (6, 30), (20, 60)):
+        reading_evidence(_field(), [pdf_doc], _pages(evidence_max_pages=pages, evidence_max_chunks=passages))
+    assert asked == [12, 20, 30, 60]
+
+
+@pytest.mark.parametrize("profile", ["fulltext", "lean", "rerank"])
+def test_the_page_of_the_best_passage_comes_first_also_from_outside_the_ranked_sections(pdf_doc, monkeypatch, profile):
+    pdf_doc.full_text = pdf_doc.full_text.replace("Chapter ", "# Chapter ")  # one section per page
+    pdf_doc.page_breaks = [pdf_doc.full_text.index(f"# Chapter {i + 1} ") for i in range(8)]
+    asked = []
+    find = evidence.find_evidence
+
+    def confirmed_elsewhere(_dsn, _req, found):  # confirmed values name the sections of the two worst matches
+        return {m.section_id for m in found[-2:]}
+
+    monkeypatch.setattr(evidence, "_ranked_sections", confirmed_elsewhere)
+    monkeypatch.setattr(field_graph, "find_evidence", lambda req, s: asked.append(find(req, s)) or asked[-1])
+    monkeypatch.setattr(evidence.rerank, "rerank", _rerank_steam_first)
+    settings = _pages(evidence_max_pages=1, evidence_profile=profile)
+    plain = field_evidence(_field(), [pdf_doc], settings)
+    [page] = reading_evidence(_field(), [pdf_doc], settings)
+    assert plain[0].page != 5 and page.page == 5  # passages keep today's order, ranked sections first
+    assert [p.page for p in asked[0].passages] == [c.page for c in plain]
+
+
+def _rerank_steam_first(query, chunks, top_n, scores_out, **_):
+    scores_out.update({c.chunk_id: float("Total steam" in c.text) for c in chunks})
+
+
+def test_a_company_without_paged_documents_reads_what_it_reads_today(pdf_doc):  # AC-15
+    web = pdf_doc.model_copy(update={"page_breaks": [], "local_path": None})
+    settings = _pages(evidence_max_pages=1, evidence_max_chunks=5)
+    assert reading_evidence(_field(), [web], settings) == field_evidence(_field(), [web], settings) != []
+
+
+async def test_the_gate_still_runs_when_no_document_has_pages(fake_llm, pdf_doc):
+    web = pdf_doc.model_copy(update={"page_breaks": [], "local_path": None})
+    llm = fake_llm({"ExtractionDraft": [_draft()], "VerifierOutput": [_AGREE]})
+    gate_llm = fake_llm({})
+    with gate_run(_pages(), llm=gate_llm, enabled=True):
+        await _extract(llm, [web], _pages())
+    assert gate_llm.calls == ["GateAnswer"]
+
+
+def test_a_page_stands_for_its_ranked_passages_in_the_trace(pdf_doc):
+    explain = {}
+    pages = reading_evidence(_field(), [pdf_doc], _pages(), None, explain)
+    ranked = field_evidence(_field(), [pdf_doc], _pages(evidence_max_chunks=12), best_first=True)
+    assert [p.index_ids for p in pages] == [[c.chunk_id for c in ranked if c.page == p.page] for p in pages]
+    assert all(p.index_ids and explain["scores"][p.chunk_id] == explain["scores"][p.index_ids[0]] for p in pages)
 
 
 @pytest.mark.parametrize("pages", [0, 21])
