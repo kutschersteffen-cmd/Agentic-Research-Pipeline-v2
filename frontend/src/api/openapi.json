@@ -1,6 +1,50 @@
 {
  "components": {
   "schemas": {
+   "AcceptPoints": {
+    "properties": {
+     "limit_pct": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit Pct"
+     },
+     "point_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Point Ids",
+      "type": "array"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "valid": {
+      "default": "state",
+      "enum": [
+       "state",
+       "standing"
+      ],
+      "title": "Valid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "point_ids",
+     "reason"
+    ],
+    "title": "AcceptPoints",
+    "type": "object"
+   },
    "AcceptResponse": {
     "properties": {
      "taxonomy_id": {
@@ -12,6 +56,120 @@
      "taxonomy_id"
     ],
     "title": "AcceptResponse",
+    "type": "object"
+   },
+   "AcceptedPoint": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "effect": {
+      "enum": [
+       "stops",
+       "decide"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/PointFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "missing_holdings",
+       "unmatched",
+       "sum_off",
+       "listed_twice",
+       "no_esg",
+       "esg_jump"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "limit_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Limit Pct"
+     },
+     "point_id": {
+      "title": "Point Id",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "valid": {
+      "enum": [
+       "state",
+       "standing"
+      ],
+      "title": "Valid",
+      "type": "string"
+     },
+     "weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight Pct"
+     }
+    },
+    "required": [
+     "point_id",
+     "kind",
+     "title",
+     "detail",
+     "feed",
+     "effect",
+     "weight_pct",
+     "facts",
+     "reason",
+     "by",
+     "at",
+     "valid",
+     "limit_pct"
+    ],
+    "title": "AcceptedPoint",
     "type": "object"
    },
    "AcceptedYear": {
@@ -5663,6 +5821,24 @@
     "title": "BatchStartRequest",
     "type": "object"
    },
+   "BeforeNow": {
+    "properties": {
+     "before": {
+      "title": "Before",
+      "type": "integer"
+     },
+     "now": {
+      "title": "Now",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "before",
+     "now"
+    ],
+    "title": "BeforeNow",
+    "type": "object"
+   },
    "BenchExtraction": {
     "properties": {
      "accuracy": {
@@ -6294,6 +6470,66 @@
     "title": "Body_add_fact_api_transition_barrier_cells__code___region__facts_post",
     "type": "object"
    },
+   "Body_check_file_api_data_hub_loads_check_post": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "columns": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "JSON: {\"<header>\": \"<field>\" or null}",
+      "title": "Columns"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     }
+    },
+    "required": [
+     "file",
+     "feed"
+    ],
+    "title": "Body_check_file_api_data_hub_loads_check_post",
+    "type": "object"
+   },
    "Body_check_list_file_api_engagement_desk_lists__year__check_post": {
     "properties": {
      "file": {
@@ -6399,6 +6635,81 @@
      "files"
     ],
     "title": "Body_import_library_api_rfp_library_import_post",
+    "type": "object"
+   },
+   "Body_load_file_api_data_hub_loads_post": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "columns": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "JSON: {\"<header>\": \"<field>\" or null}",
+      "title": "Columns"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     },
+     "keep_held": {
+      "default": true,
+      "title": "Keep Held",
+      "type": "boolean"
+     },
+     "remember": {
+      "default": false,
+      "title": "Remember",
+      "type": "boolean"
+     },
+     "replace": {
+      "default": false,
+      "title": "Replace",
+      "type": "boolean"
+     },
+     "source_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Id"
+     }
+    },
+    "required": [
+     "file",
+     "feed"
+    ],
+    "title": "Body_load_file_api_data_hub_loads_post",
     "type": "object"
    },
    "Body_post_provider_file_api_stewardship_voting_provider_file_post": {
@@ -9294,6 +9605,79 @@
      "value"
     ],
     "title": "ChangedLimit",
+    "type": "object"
+   },
+   "ChangedPosition": {
+    "properties": {
+     "before_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before Pct"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "new",
+       "sold",
+       "changed"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "now_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now Pct"
+     },
+     "portfolio": {
+      "title": "Portfolio",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company",
+     "portfolio",
+     "before_pct",
+     "now_pct",
+     "kind"
+    ],
+    "title": "ChangedPosition",
+    "type": "object"
+   },
+   "ChangedPositions": {
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ChangedPosition"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total",
+     "rows"
+    ],
+    "title": "ChangedPositions",
     "type": "object"
    },
    "ChartRow": {
@@ -14226,6 +14610,19 @@
      "widgets"
     ],
     "title": "DashboardItem",
+    "type": "object"
+   },
+   "DataHubState": {
+    "properties": {
+     "state_name": {
+      "title": "State Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state_name"
+    ],
+    "title": "DataHubState",
     "type": "object"
    },
    "DataPointObservation": {
@@ -20609,6 +21006,60 @@
     "title": "EscalationStage",
     "type": "string"
    },
+   "EsgJump": {
+    "properties": {
+     "before": {
+      "title": "Before",
+      "type": "number"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "keep": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Keep"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "now": {
+      "title": "Now",
+      "type": "number"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "name",
+     "field_id",
+     "field",
+     "unit",
+     "before",
+     "now"
+    ],
+    "title": "EsgJump",
+    "type": "object"
+   },
    "EuTaxonomyActivity": {
     "properties": {
      "actId": {
@@ -21098,6 +21549,37 @@
      "rules"
     ],
     "title": "ExclusionRuleSetIn",
+    "type": "object"
+   },
+   "ExpectedData": {
+    "properties": {
+     "as_of": {
+      "title": "As Of",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "feed",
+     "title",
+     "as_of"
+    ],
+    "title": "ExpectedData",
     "type": "object"
    },
    "Exploration": {
@@ -25989,6 +26471,72 @@
     "title": "HTTPValidationError",
     "type": "object"
    },
+   "HandedOverDataset": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/DatasetCounts"
+     },
+     "created_at": {
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "data_hub": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DataHubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "schema_ref": {
+      "$ref": "#/components/schemas/SchemaRef"
+     },
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/DatasetValue"
+      },
+      "title": "Values",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "created_at",
+     "created_by",
+     "year",
+     "schema_ref",
+     "addon_id",
+     "counts",
+     "values"
+    ],
+    "title": "HandedOverDataset",
+    "type": "object"
+   },
    "HandoffRequest": {
     "properties": {
      "company_ids": {
@@ -27015,6 +27563,744 @@
      "columns"
     ],
     "title": "HoldingsViewIn",
+    "type": "object"
+   },
+   "HubFeed": {
+    "properties": {
+     "can_pull": {
+      "title": "Can Pull",
+      "type": "boolean"
+     },
+     "channel": {
+      "enum": [
+       "file",
+       "api",
+       "argus"
+      ],
+      "title": "Channel",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "in_use_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "In Use As Of"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needed_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needed As Of"
+     },
+     "new_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New As Of"
+     },
+     "status": {
+      "enum": [
+       "failed",
+       "behind",
+       "new",
+       "waiting",
+       "current",
+       "empty"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "status_text": {
+      "title": "Status Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "feed",
+     "name",
+     "detail",
+     "in_use_as_of",
+     "new_as_of",
+     "needed_as_of",
+     "status",
+     "status_text",
+     "channel",
+     "can_pull"
+    ],
+    "title": "HubFeed",
+    "type": "object"
+   },
+   "HubLoad": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File Name"
+     },
+     "load_id": {
+      "title": "Load Id",
+      "type": "string"
+     },
+     "loaded_at": {
+      "title": "Loaded At",
+      "type": "string"
+     },
+     "loaded_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Loaded By"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "state_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State Id"
+     },
+     "status": {
+      "enum": [
+       "new",
+       "waiting",
+       "in_use",
+       "earlier",
+       "undone",
+       "replaced",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "load_id",
+     "state_id",
+     "feed",
+     "source_id",
+     "name",
+     "as_of",
+     "file_name",
+     "rows",
+     "status",
+     "loaded_by",
+     "loaded_at"
+    ],
+    "title": "HubLoad",
+    "type": "object"
+   },
+   "HubLoadDetail": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "file_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "File Name"
+     },
+     "jumps": {
+      "items": {
+       "$ref": "#/components/schemas/EsgJump"
+      },
+      "title": "Jumps",
+      "type": "array"
+     },
+     "load_id": {
+      "title": "Load Id",
+      "type": "string"
+     },
+     "loaded_at": {
+      "title": "Loaded At",
+      "type": "string"
+     },
+     "loaded_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Loaded By"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/LoadPart"
+      },
+      "title": "Parts",
+      "type": "array"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "state_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State Id"
+     },
+     "status": {
+      "enum": [
+       "new",
+       "waiting",
+       "in_use",
+       "earlier",
+       "undone",
+       "replaced",
+       "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "load_id",
+     "state_id",
+     "feed",
+     "source_id",
+     "name",
+     "as_of",
+     "file_name",
+     "rows",
+     "status",
+     "loaded_by",
+     "loaded_at",
+     "parts",
+     "jumps"
+    ],
+    "title": "HubLoadDetail",
+    "type": "object"
+   },
+   "HubLoads": {
+    "properties": {
+     "loads": {
+      "items": {
+       "$ref": "#/components/schemas/HubLoad"
+      },
+      "title": "Loads",
+      "type": "array"
+     }
+    },
+    "required": [
+     "loads"
+    ],
+    "title": "HubLoads",
+    "type": "object"
+   },
+   "HubOverview": {
+    "properties": {
+     "accepted": {
+      "items": {
+       "$ref": "#/components/schemas/AcceptedPoint"
+      },
+      "title": "Accepted",
+      "type": "array"
+     },
+     "coming_up": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectedData"
+      },
+      "title": "Coming Up",
+      "type": "array"
+     },
+     "feeds": {
+      "items": {
+       "$ref": "#/components/schemas/HubFeed"
+      },
+      "title": "Feeds",
+      "type": "array"
+     },
+     "in_use": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "new": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/HubPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "steps": {
+      "$ref": "#/components/schemas/HubSteps"
+     },
+     "waiting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/HubState"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "in_use",
+     "new",
+     "waiting",
+     "steps",
+     "feeds",
+     "points",
+     "accepted",
+     "coming_up"
+    ],
+    "title": "HubOverview",
+    "type": "object"
+   },
+   "HubPoint": {
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "effect": {
+      "enum": [
+       "stops",
+       "decide"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/PointFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "feed": {
+      "enum": [
+       "holdings",
+       "index",
+       "security_master",
+       "esg",
+       "news",
+       "dataset"
+      ],
+      "title": "Feed",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "missing_holdings",
+       "unmatched",
+       "sum_off",
+       "listed_twice",
+       "no_esg",
+       "esg_jump"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "point_id": {
+      "title": "Point Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "weight_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight Pct"
+     }
+    },
+    "required": [
+     "point_id",
+     "kind",
+     "title",
+     "detail",
+     "feed",
+     "effect",
+     "weight_pct",
+     "facts"
+    ],
+    "title": "HubPoint",
+    "type": "object"
+   },
+   "HubState": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/StateCounts"
+     },
+     "effective_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective On"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "going_back": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReturnNote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "loads": {
+      "items": {
+       "$ref": "#/components/schemas/HubLoad"
+      },
+      "title": "Loads",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "prepared_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prepared By"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
+     "returned": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReturnNote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sent_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent At"
+     },
+     "sent_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Note"
+     },
+     "state_id": {
+      "title": "State Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "collecting",
+       "waiting",
+       "scheduled",
+       "applying",
+       "failed",
+       "in_use",
+       "earlier"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state_id",
+     "name",
+     "as_of",
+     "status",
+     "prepared_by",
+     "sent_at",
+     "sent_note",
+     "effective_on",
+     "released_by",
+     "released_at",
+     "returned",
+     "going_back",
+     "error",
+     "counts",
+     "loads"
+    ],
+    "title": "HubState",
+    "type": "object"
+   },
+   "HubStates": {
+    "properties": {
+     "states": {
+      "items": {
+       "$ref": "#/components/schemas/HubState"
+      },
+      "title": "States",
+      "type": "array"
+     }
+    },
+    "required": [
+     "states"
+    ],
+    "title": "HubStates",
+    "type": "object"
+   },
+   "HubStep": {
+    "properties": {
+     "status": {
+      "enum": [
+       "done",
+       "now",
+       "later"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "text"
+    ],
+    "title": "HubStep",
+    "type": "object"
+   },
+   "HubSteps": {
+    "properties": {
+     "check": {
+      "$ref": "#/components/schemas/HubStep"
+     },
+     "load": {
+      "$ref": "#/components/schemas/HubStep"
+     },
+     "match": {
+      "$ref": "#/components/schemas/HubStep"
+     },
+     "release": {
+      "$ref": "#/components/schemas/HubStep"
+     }
+    },
+    "required": [
+     "load",
+     "match",
+     "check",
+     "release"
+    ],
+    "title": "HubSteps",
     "type": "object"
    },
    "Identifier": {
@@ -28127,6 +29413,29 @@
     "title": "JobStatus",
     "type": "string"
    },
+   "JumpDecision": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "keep": {
+      "title": "Keep",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_id",
+     "field_id",
+     "keep"
+    ],
+    "title": "JumpDecision",
+    "type": "object"
+   },
    "KindCount": {
     "properties": {
      "against": {
@@ -28451,6 +29760,29 @@
      "not_in"
     ],
     "title": "LabelRule",
+    "type": "object"
+   },
+   "LargestHolding": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "value_eur": {
+      "title": "Value Eur",
+      "type": "number"
+     },
+     "weight_pct": {
+      "title": "Weight Pct",
+      "type": "number"
+     }
+    },
+    "required": [
+     "company",
+     "weight_pct",
+     "value_eur"
+    ],
+    "title": "LargestHolding",
     "type": "object"
    },
    "LastPolicyNumbers": {
@@ -29716,6 +31048,128 @@
     "title": "ListedCompany",
     "type": "object"
    },
+   "LoadCheck": {
+    "properties": {
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/SheetColumn"
+      },
+      "title": "Columns",
+      "type": "array"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/LoadError"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "jumps": {
+      "items": {
+       "$ref": "#/components/schemas/EsgJump"
+      },
+      "title": "Jumps",
+      "type": "array"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "integer"
+     },
+     "master": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MasterCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "needs_columns": {
+      "title": "Needs Columns",
+      "type": "boolean"
+     },
+     "parts": {
+      "items": {
+       "$ref": "#/components/schemas/LoadPart"
+      },
+      "title": "Parts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "needs_columns",
+     "columns",
+     "errors",
+     "parts",
+     "master",
+     "jumps",
+     "left_out"
+    ],
+    "title": "LoadCheck",
+    "type": "object"
+   },
+   "LoadError": {
+    "properties": {
+     "column": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Column"
+     },
+     "fix": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fix"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "row": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "row",
+     "column",
+     "value",
+     "message",
+     "fix"
+    ],
+    "title": "LoadError",
+    "type": "object"
+   },
    "LoadItem": {
     "properties": {
      "company_uuid": {
@@ -29834,6 +31288,90 @@
      "payload_uri"
     ],
     "title": "LoadOut",
+    "type": "object"
+   },
+   "LoadPart": {
+    "description": "One portfolio, index or source of a file.",
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/WeightChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "same_slot": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SameSlot"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source_id": {
+      "title": "Source Id",
+      "type": "string"
+     },
+     "sum_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sum Pct"
+     },
+     "unmatched": {
+      "title": "Unmatched",
+      "type": "integer"
+     },
+     "value_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Before"
+     },
+     "value_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Eur"
+     }
+    },
+    "required": [
+     "source_id",
+     "name",
+     "rows",
+     "value_eur",
+     "value_before",
+     "sum_pct",
+     "unmatched",
+     "same_slot",
+     "changes"
+    ],
+    "title": "LoadPart",
     "type": "object"
    },
    "LoadableMeeting": {
@@ -30145,6 +31683,91 @@
      "data_type"
     ],
     "title": "MappingRow",
+    "type": "object"
+   },
+   "MasterChange": {
+    "properties": {
+     "held_in": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Held In",
+      "type": "array"
+     },
+     "issuer_id": {
+      "title": "Issuer Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "new",
+       "changed",
+       "gone"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issuer_id",
+     "name",
+     "kind",
+     "held_in"
+    ],
+    "title": "MasterChange",
+    "type": "object"
+   },
+   "MasterCheck": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "conflicts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Conflicts",
+      "type": "array"
+     },
+     "gone": {
+      "title": "Gone",
+      "type": "integer"
+     },
+     "gone_held": {
+      "title": "Gone Held",
+      "type": "integer"
+     },
+     "new": {
+      "title": "New",
+      "type": "integer"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/MasterChange"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "companies",
+     "new",
+     "changed",
+     "gone",
+     "gone_held",
+     "rows",
+     "conflicts"
+    ],
+    "title": "MasterCheck",
     "type": "object"
    },
    "MatchVerdict": {
@@ -34393,6 +36016,24 @@
     "title": "PlanCompany",
     "type": "object"
    },
+   "PointFact": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "PointFact",
+    "type": "object"
+   },
    "PointIn": {
     "properties": {
      "answer": {
@@ -34663,6 +36304,84 @@
      "upstream_share"
     ],
     "title": "PortfolioActivity",
+    "type": "object"
+   },
+   "PortfolioChange": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "as_of_before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of Before"
+     },
+     "change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change Pct"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "value_before": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value Before"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "as_of_before",
+     "as_of",
+     "value_before",
+     "value",
+     "change_pct"
+    ],
+    "title": "PortfolioChange",
     "type": "object"
    },
    "PortfolioChartSpec": {
@@ -35897,6 +37616,29 @@
      "width"
     ],
     "title": "PortfolioWidget",
+    "type": "object"
+   },
+   "PositionCounts": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "integer"
+     },
+     "new": {
+      "title": "New",
+      "type": "integer"
+     },
+     "sold": {
+      "title": "Sold",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "new",
+     "sold",
+     "changed"
+    ],
+    "title": "PositionCounts",
     "type": "object"
    },
    "PreFilterCascadeRequest": {
@@ -41371,6 +43113,99 @@
     "title": "ReasonOnly",
     "type": "object"
    },
+   "ReceivedDataset": {
+    "properties": {
+     "addon_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addon Id"
+     },
+     "approved": {
+      "title": "Approved",
+      "type": "integer"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "in_use": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "In Use"
+     },
+     "newest": {
+      "title": "Newest",
+      "type": "integer"
+     },
+     "not_disclosed": {
+      "title": "Not Disclosed",
+      "type": "integer"
+     },
+     "open": {
+      "title": "Open",
+      "type": "integer"
+     },
+     "project": {
+      "title": "Project",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "unknown_companies": {
+      "title": "Unknown Companies",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "project",
+     "addon_id",
+     "year",
+     "in_use",
+     "newest",
+     "approved",
+     "not_disclosed",
+     "open",
+     "companies",
+     "unknown_companies"
+    ],
+    "title": "ReceivedDataset",
+    "type": "object"
+   },
+   "ReceivedDatasets": {
+    "properties": {
+     "datasets": {
+      "items": {
+       "$ref": "#/components/schemas/ReceivedDataset"
+      },
+      "title": "Datasets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "datasets"
+    ],
+    "title": "ReceivedDatasets",
+    "type": "object"
+   },
    "RecipeIn": {
     "properties": {
      "home": {
@@ -43055,6 +44890,29 @@
     "title": "RelationsContent",
     "type": "object"
    },
+   "ReleaseCheck": {
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "ok": {
+      "title": "Ok",
+      "type": "boolean"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "ok",
+     "detail"
+    ],
+    "title": "ReleaseCheck",
+    "type": "object"
+   },
    "ReleaseRequest": {
     "properties": {
      "expected": {
@@ -43072,6 +44930,142 @@
     "title": "ReleaseRequest",
     "type": "object"
    },
+   "ReleasedValue": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "field": {
+      "title": "Field",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "item_key": {
+      "title": "Item Key",
+      "type": "string"
+     },
+     "page": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Page"
+     },
+     "project": {
+      "title": "Project",
+      "type": "string"
+     },
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
+     "run_id": {
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "project",
+     "version",
+     "company_id",
+     "company",
+     "field_id",
+     "field",
+     "value",
+     "unit",
+     "year",
+     "status",
+     "page",
+     "quote",
+     "run_id",
+     "item_key"
+    ],
+    "title": "ReleasedValue",
+    "type": "object"
+   },
+   "ReleasedValues": {
+    "properties": {
+     "values": {
+      "items": {
+       "$ref": "#/components/schemas/ReleasedValue"
+      },
+      "title": "Values",
+      "type": "array"
+     }
+    },
+    "required": [
+     "values"
+    ],
+    "title": "ReleasedValues",
+    "type": "object"
+   },
    "ReopenIn": {
     "properties": {
      "reason": {
@@ -43083,6 +45077,19 @@
      "reason"
     ],
     "title": "ReopenIn",
+    "type": "object"
+   },
+   "ReopenPoint": {
+    "properties": {
+     "point_id": {
+      "title": "Point Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "point_id"
+    ],
+    "title": "ReopenPoint",
     "type": "object"
    },
    "Repeat": {
@@ -44263,6 +46270,29 @@
      "values"
     ],
     "title": "ResultRow",
+    "type": "object"
+   },
+   "ReturnNote": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "reason"
+    ],
+    "title": "ReturnNote",
     "type": "object"
    },
    "RevenueExposureResult": {
@@ -47842,6 +49872,37 @@
     "title": "RunWalkthroughOut",
     "type": "object"
    },
+   "SameSlot": {
+    "description": "The load that already holds the slot.",
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "rows"
+    ],
+    "title": "SameSlot",
+    "type": "object"
+   },
    "SavePolicyRequest": {
     "properties": {
      "content": {
@@ -49760,6 +51821,34 @@
     "title": "SendBackIn",
     "type": "object"
    },
+   "SendState": {
+    "properties": {
+     "effective_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective On"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "title": "SendState",
+    "type": "object"
+   },
    "SentRequest": {
     "properties": {},
     "title": "SentRequest",
@@ -50153,6 +52242,41 @@
      "fact_ids"
     ],
     "title": "ShareOut",
+    "type": "object"
+   },
+   "SheetColumn": {
+    "properties": {
+     "example": {
+      "title": "Example",
+      "type": "string"
+     },
+     "field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field"
+     },
+     "header": {
+      "title": "Header",
+      "type": "string"
+     },
+     "known": {
+      "title": "Known",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "header",
+     "example",
+     "field",
+     "known"
+    ],
+    "title": "SheetColumn",
     "type": "object"
    },
    "ShockIndicators": {
@@ -51323,6 +53447,156 @@
      "run_id"
     ],
     "title": "StartedRun",
+    "type": "object"
+   },
+   "StateComparison": {
+    "properties": {
+     "accepted": {
+      "items": {
+       "$ref": "#/components/schemas/AcceptedPoint"
+      },
+      "title": "Accepted",
+      "type": "array"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/ReleaseCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+     },
+     "companies": {
+      "$ref": "#/components/schemas/BeforeNow"
+     },
+     "esg_companies": {
+      "$ref": "#/components/schemas/BeforeNow"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/PortfolioChange"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "position_counts": {
+      "$ref": "#/components/schemas/PositionCounts"
+     },
+     "positions": {
+      "$ref": "#/components/schemas/BeforeNow"
+     },
+     "undecided": {
+      "items": {
+       "$ref": "#/components/schemas/HubPoint"
+      },
+      "title": "Undecided",
+      "type": "array"
+     }
+    },
+    "required": [
+     "positions",
+     "companies",
+     "esg_companies",
+     "accepted",
+     "undecided",
+     "portfolios",
+     "position_counts",
+     "checks"
+    ],
+    "title": "StateComparison",
+    "type": "object"
+   },
+   "StateCounts": {
+    "properties": {
+     "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+     },
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "esg_companies": {
+      "title": "Esg Companies",
+      "type": "integer"
+     },
+     "portfolios": {
+      "title": "Portfolios",
+      "type": "integer"
+     },
+     "positions": {
+      "title": "Positions",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "portfolios",
+     "positions",
+     "companies",
+     "esg_companies",
+     "accepted"
+    ],
+    "title": "StateCounts",
+    "type": "object"
+   },
+   "StatePortfolio": {
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "largest": {
+      "items": {
+       "$ref": "#/components/schemas/LargestHolding"
+      },
+      "title": "Largest",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+     },
+     "positions": {
+      "title": "Positions",
+      "type": "integer"
+     },
+     "value_eur": {
+      "title": "Value Eur",
+      "type": "number"
+     }
+    },
+    "required": [
+     "portfolio_id",
+     "name",
+     "as_of",
+     "value_eur",
+     "positions",
+     "largest"
+    ],
+    "title": "StatePortfolio",
+    "type": "object"
+   },
+   "StateReason": {
+    "properties": {
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "StateReason",
     "type": "object"
    },
    "Stats": {
@@ -52798,6 +55072,24 @@
      "source_field_ids"
     ],
     "title": "TakeChanges",
+    "type": "object"
+   },
+   "TakeDataset": {
+    "properties": {
+     "project_id": {
+      "title": "Project Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "project_id",
+     "version"
+    ],
+    "title": "TakeDataset",
     "type": "object"
    },
    "TalkingPointsRequest": {
@@ -61383,6 +63675,43 @@
     "title": "WarRoomWatchdogCounts",
     "type": "object"
    },
+   "WeightChange": {
+    "properties": {
+     "before_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before Pct"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "now_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now Pct"
+     }
+    },
+    "required": [
+     "name",
+     "before_pct",
+     "now_pct"
+    ],
+    "title": "WeightChange",
+    "type": "object"
+   },
    "WeightedNode": {
     "properties": {
      "node_id": {
@@ -66509,7 +68838,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Dataset"
+         "$ref": "#/components/schemas/HandedOverDataset"
         }
        }
       },
@@ -70563,6 +72892,1426 @@
     "summary": "Get Company List",
     "tags": [
      "companies"
+    ]
+   }
+  },
+  "/api/data-hub/datasets": {
+   "get": {
+    "description": "Per project, add-on and year: the version in use and the newest one handed over.",
+    "operationId": "list_received_datasets_api_data_hub_datasets_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReceivedDatasets"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Received Datasets",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/datasets/values": {
+   "get": {
+    "description": "The values in use of one company, or of the companies a portfolio holds.",
+    "operationId": "list_released_values_api_data_hub_datasets_values_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleasedValues"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Released Values",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/feeds/datasets/take": {
+   "post": {
+    "description": "Takes in a dataset version an Argus project handed over earlier.",
+    "operationId": "take_dataset_api_data_hub_feeds_datasets_take_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TakeDataset"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take Dataset",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/feeds/esg/pull": {
+   "post": {
+    "description": "Fetches a month's ESG file (last month) into the new state.",
+    "operationId": "pull_esg_data_api_data_hub_feeds_esg_pull_post",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "month",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     },
+     {
+      "in": "query",
+      "name": "provider",
+      "required": false,
+      "schema": {
+       "default": "default",
+       "title": "Provider",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "replace",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Replace",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Pull Esg Data",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads": {
+   "get": {
+    "description": "Newest first; `before` is the `loaded_at` of the last row seen.",
+    "operationId": "list_loads_api_data_hub_loads_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "feed",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "holdings",
+          "index",
+          "security_master",
+          "esg",
+          "news",
+          "dataset"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Feed"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 10000,
+       "minimum": 0,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "before",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Before"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Loads",
+    "tags": [
+     "data-hub"
+    ]
+   },
+   "post": {
+    "description": "Puts the file into the new state, one load per portfolio or index it holds. A Security Master file needs an approver.",
+    "operationId": "load_file_api_data_hub_loads_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_load_file_api_data_hub_loads_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoads"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Load File",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/check": {
+   "post": {
+    "description": "What the file holds and what is wrong with it; nothing is stored.",
+    "operationId": "check_file_api_data_hub_loads_check_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_check_file_api_data_hub_loads_check_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check File",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}": {
+   "get": {
+    "operationId": "get_load_api_data_hub_loads__load_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoadDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}.csv": {
+   "get": {
+    "operationId": "export_load_api_data_hub_loads__load_id__csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}/jumps": {
+   "post": {
+    "description": "Keeps a value that changed a lot, or leaves it out.",
+    "operationId": "decide_jump_api_data_hub_loads__load_id__jumps_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JumpDecision"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoadDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decide Jump",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/loads/{load_id}/undo": {
+   "post": {
+    "description": "Takes a load out of the new state.",
+    "operationId": "undo_load_api_data_hub_loads__load_id__undo_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "load_id",
+      "required": true,
+      "schema": {
+       "title": "Load Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubLoad"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Undo Load",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/accept": {
+   "post": {
+    "operationId": "accept_points_api_data_hub_points_accept_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptPoints"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Accept Points",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/points/reopen": {
+   "post": {
+    "operationId": "reopen_point_api_data_hub_points_reopen_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReopenPoint"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reopen Point",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/state": {
+   "get": {
+    "description": "The state in use, the new one, the one that waits, and what is open.",
+    "operationId": "get_overview_api_data_hub_state_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubOverview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Overview",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states": {
+   "get": {
+    "description": "The released states, newest first.",
+    "operationId": "list_states_api_data_hub_states_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubStates"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List States",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}": {
+   "get": {
+    "operationId": "get_state_api_data_hub_states__state_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/compare": {
+   "get": {
+    "description": "The state against the one in use, or a released one against the one before it.",
+    "operationId": "compare_state_api_data_hub_states__state_id__compare_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StateComparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Compare State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back": {
+   "post": {
+    "description": "Asks an approver to put the state before this one in use again.",
+    "operationId": "ask_to_go_back_api_data_hub_states__state_id__go_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateReason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask To Go Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back/approve": {
+   "post": {
+    "operationId": "approve_going_back_api_data_hub_states__state_id__go_back_approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Going Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back/refuse": {
+   "post": {
+    "operationId": "refuse_going_back_api_data_hub_states__state_id__go_back_refuse_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateReason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Refuse Going Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/go-back/withdraw": {
+   "post": {
+    "operationId": "withdraw_going_back_api_data_hub_states__state_id__go_back_withdraw_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Withdraw Going Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/positions": {
+   "get": {
+    "description": "Positions that are new, sold, or changed by more than 0.1 points.",
+    "operationId": "list_positions_api_data_hub_states__state_id__positions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "sold",
+          "changed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "offset",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 10000000,
+       "minimum": 0,
+       "title": "Offset",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "maximum": 10000,
+       "minimum": 0,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChangedPositions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Positions",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/positions.csv": {
+   "get": {
+    "operationId": "export_positions_api_data_hub_states__state_id__positions_csv_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "portfolio",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Portfolio"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "new",
+          "sold",
+          "changed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Q",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Positions",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/preview/{portfolio}": {
+   "get": {
+    "description": "A portfolio as it will look once the state is released.",
+    "operationId": "preview_portfolio_api_data_hub_states__state_id__preview__portfolio__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "portfolio",
+      "required": true,
+      "schema": {
+       "title": "Portfolio",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StatePortfolio"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Portfolio",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/release": {
+   "post": {
+    "description": "Answers `applying`, or `scheduled` for a later date: the worker writes the data.",
+    "operationId": "release_state_api_data_hub_states__state_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/retry": {
+   "post": {
+    "operationId": "retry_release_api_data_hub_states__state_id__retry_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Retry Release",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/send": {
+   "post": {
+    "operationId": "send_state_api_data_hub_states__state_id__send_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendState"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send State",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/send-back": {
+   "post": {
+    "operationId": "send_state_back_api_data_hub_states__state_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateReason"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send State Back",
+    "tags": [
+     "data-hub"
+    ]
+   }
+  },
+  "/api/data-hub/states/{state_id}/take-back": {
+   "post": {
+    "operationId": "take_state_back_api_data_hub_states__state_id__take_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "state_id",
+      "required": true,
+      "schema": {
+       "title": "State Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HubState"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take State Back",
+    "tags": [
+     "data-hub"
     ]
    }
   },

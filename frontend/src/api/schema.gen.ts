@@ -2690,6 +2690,531 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data-hub/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Received Datasets
+         * @description Per project, add-on and year: the version in use and the newest one handed over.
+         */
+        get: operations["list_received_datasets_api_data_hub_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/datasets/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Released Values
+         * @description The values in use of one company, or of the companies a portfolio holds.
+         */
+        get: operations["list_released_values_api_data_hub_datasets_values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/feeds/datasets/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Dataset
+         * @description Takes in a dataset version an Argus project handed over earlier.
+         */
+        post: operations["take_dataset_api_data_hub_feeds_datasets_take_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/feeds/esg/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pull Esg Data
+         * @description Fetches a month's ESG file (last month) into the new state.
+         */
+        post: operations["pull_esg_data_api_data_hub_feeds_esg_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Loads
+         * @description Newest first; `before` is the `loaded_at` of the last row seen.
+         */
+        get: operations["list_loads_api_data_hub_loads_get"];
+        put?: never;
+        /**
+         * Load File
+         * @description Puts the file into the new state, one load per portfolio or index it holds. A Security Master file needs an approver.
+         */
+        post: operations["load_file_api_data_hub_loads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check File
+         * @description What the file holds and what is wrong with it; nothing is stored.
+         */
+        post: operations["check_file_api_data_hub_loads_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Load */
+        get: operations["get_load_api_data_hub_loads__load_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Load */
+        get: operations["export_load_api_data_hub_loads__load_id__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}/jumps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Jump
+         * @description Keeps a value that changed a lot, or leaves it out.
+         */
+        post: operations["decide_jump_api_data_hub_loads__load_id__jumps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/loads/{load_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo Load
+         * @description Takes a load out of the new state.
+         */
+        post: operations["undo_load_api_data_hub_loads__load_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Points */
+        post: operations["accept_points_api_data_hub_points_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/points/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Point */
+        post: operations["reopen_point_api_data_hub_points_reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description The state in use, the new one, the one that waits, and what is open.
+         */
+        get: operations["get_overview_api_data_hub_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List States
+         * @description The released states, newest first.
+         */
+        get: operations["list_states_api_data_hub_states_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get State */
+        get: operations["get_state_api_data_hub_states__state_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare State
+         * @description The state against the one in use, or a released one against the one before it.
+         */
+        get: operations["compare_state_api_data_hub_states__state_id__compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask To Go Back
+         * @description Asks an approver to put the state before this one in use again.
+         */
+        post: operations["ask_to_go_back_api_data_hub_states__state_id__go_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Going Back */
+        post: operations["approve_going_back_api_data_hub_states__state_id__go_back_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuse Going Back */
+        post: operations["refuse_going_back_api_data_hub_states__state_id__go_back_refuse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/go-back/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Going Back */
+        post: operations["withdraw_going_back_api_data_hub_states__state_id__go_back_withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Positions
+         * @description Positions that are new, sold, or changed by more than 0.1 points.
+         */
+        get: operations["list_positions_api_data_hub_states__state_id__positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/positions.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Positions */
+        get: operations["export_positions_api_data_hub_states__state_id__positions_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/preview/{portfolio}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Portfolio
+         * @description A portfolio as it will look once the state is released.
+         */
+        get: operations["preview_portfolio_api_data_hub_states__state_id__preview__portfolio__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release State
+         * @description Answers `applying`, or `scheduled` for a later date: the worker writes the data.
+         */
+        post: operations["release_state_api_data_hub_states__state_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Release */
+        post: operations["retry_release_api_data_hub_states__state_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send State */
+        post: operations["send_state_api_data_hub_states__state_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send State Back */
+        post: operations["send_state_back_api_data_hub_states__state_id__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data-hub/states/{state_id}/take-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take State Back */
+        post: operations["take_state_back_api_data_hub_states__state_id__take_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/design-studio/analytics": {
         parameters: {
             query?: never;
@@ -13348,10 +13873,66 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptPoints */
+        AcceptPoints: {
+            /** Limit Pct */
+            limit_pct?: number | null;
+            /** Point Ids */
+            point_ids: string[];
+            /** Reason */
+            reason: string;
+            /**
+             * Valid
+             * @default state
+             * @enum {string}
+             */
+            valid: "state" | "standing";
+        };
         /** AcceptResponse */
         AcceptResponse: {
             /** Taxonomy Id */
             taxonomy_id: string;
+        };
+        /** AcceptedPoint */
+        AcceptedPoint: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "stops" | "decide";
+            /** Facts */
+            facts: components["schemas"]["PointFact"][];
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "missing_holdings" | "unmatched" | "sum_off" | "listed_twice" | "no_esg" | "esg_jump";
+            /** Limit Pct */
+            limit_pct: number | null;
+            /** Point Id */
+            point_id: string;
+            /** Reason */
+            reason: string;
+            /** Title */
+            title: string;
+            /**
+             * Valid
+             * @enum {string}
+             */
+            valid: "state" | "standing";
+            /** Weight Pct */
+            weight_pct: number | null;
         };
         /** AcceptedYear */
         AcceptedYear: {
@@ -15450,6 +16031,13 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** BeforeNow */
+        BeforeNow: {
+            /** Before */
+            before: number;
+            /** Now */
+            now: number;
+        };
         /** BenchExtraction */
         BenchExtraction: {
             /** Accuracy */
@@ -15672,6 +16260,28 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** Body_check_file_api_data_hub_loads_check_post */
+        Body_check_file_api_data_hub_loads_check_post: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Columns
+             * @description JSON: {"<header>": "<field>" or null}
+             */
+            columns?: string | null;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg";
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Source Id */
+            source_id?: string | null;
+        };
         /** Body_check_list_file_api_engagement_desk_lists__year__check_post */
         Body_check_list_file_api_engagement_desk_lists__year__check_post: {
             /**
@@ -15721,6 +16331,43 @@ export interface components {
         Body_import_library_api_rfp_library_import_post: {
             /** Files */
             files: string[];
+        };
+        /** Body_load_file_api_data_hub_loads_post */
+        Body_load_file_api_data_hub_loads_post: {
+            /** As Of */
+            as_of?: string | null;
+            /**
+             * Columns
+             * @description JSON: {"<header>": "<field>" or null}
+             */
+            columns?: string | null;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg";
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Keep Held
+             * @default true
+             */
+            keep_held: boolean;
+            /**
+             * Remember
+             * @default false
+             */
+            remember: boolean;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+            /** Source Id */
+            source_id?: string | null;
         };
         /** Body_post_provider_file_api_stewardship_voting_provider_file_post */
         Body_post_provider_file_api_stewardship_voting_provider_file_post: {
@@ -16765,6 +17412,29 @@ export interface components {
             parameter: string;
             /** Value */
             value: boolean | number | string | null;
+        };
+        /** ChangedPosition */
+        ChangedPosition: {
+            /** Before Pct */
+            before_pct: number | null;
+            /** Company */
+            company: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "sold" | "changed";
+            /** Now Pct */
+            now_pct: number | null;
+            /** Portfolio */
+            portfolio: string;
+        };
+        /** ChangedPositions */
+        ChangedPositions: {
+            /** Rows */
+            rows: components["schemas"]["ChangedPosition"][];
+            /** Total */
+            total: number;
         };
         /** ChartRow */
         ChartRow: {
@@ -18418,6 +19088,11 @@ export interface components {
             title: string;
             /** Widgets */
             widgets: number;
+        };
+        /** DataHubState */
+        DataHubState: {
+            /** State Name */
+            state_name: string;
         };
         /**
          * DataPointObservation
@@ -20519,6 +21194,25 @@ export interface components {
          * @enum {string}
          */
         EscalationStage: "private_engagement" | "written_escalation_to_board" | "escalation_to_chair" | "vote_against_management" | "file_or_cofile_resolution" | "public_statement";
+        /** EsgJump */
+        EsgJump: {
+            /** Before */
+            before: number;
+            /** Company Id */
+            company_id: string;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Keep */
+            keep?: boolean | null;
+            /** Name */
+            name: string;
+            /** Now */
+            now: number;
+            /** Unit */
+            unit: string;
+        };
         /** EuTaxonomyActivity */
         EuTaxonomyActivity: {
             /** Actid */
@@ -20691,6 +21385,18 @@ export interface components {
             redistribute: "all" | "sector";
             /** Rules */
             rules: components["schemas"]["ExclusionRule"][];
+        };
+        /** ExpectedData */
+        ExpectedData: {
+            /** As Of */
+            as_of: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** Title */
+            title: string;
         };
         /** Exploration */
         Exploration: {
@@ -22372,6 +23078,24 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandedOverDataset */
+        HandedOverDataset: {
+            /** Addon Id */
+            addon_id: string | null;
+            counts: components["schemas"]["DatasetCounts"];
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            data_hub?: components["schemas"]["DataHubState"] | null;
+            schema_ref: components["schemas"]["SchemaRef"];
+            /** Values */
+            values: components["schemas"]["DatasetValue"][];
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
         /** HandoffRequest */
         HandoffRequest: {
             /** Company Ids */
@@ -22770,6 +23494,217 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** HubFeed */
+        HubFeed: {
+            /** Can Pull */
+            can_pull: boolean;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "file" | "api" | "argus";
+            /** Detail */
+            detail: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** In Use As Of */
+            in_use_as_of: string | null;
+            /** Name */
+            name: string;
+            /** Needed As Of */
+            needed_as_of: string | null;
+            /** New As Of */
+            new_as_of: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "failed" | "behind" | "new" | "waiting" | "current" | "empty";
+            /** Status Text */
+            status_text: string;
+        };
+        /** HubLoad */
+        HubLoad: {
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** File Name */
+            file_name: string | null;
+            /** Load Id */
+            load_id: string;
+            /** Loaded At */
+            loaded_at: string;
+            /** Loaded By */
+            loaded_by: string | null;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Source Id */
+            source_id: string;
+            /** State Id */
+            state_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "waiting" | "in_use" | "earlier" | "undone" | "replaced" | "rejected";
+        };
+        /** HubLoadDetail */
+        HubLoadDetail: {
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /** File Name */
+            file_name: string | null;
+            /** Jumps */
+            jumps: components["schemas"]["EsgJump"][];
+            /** Load Id */
+            load_id: string;
+            /** Loaded At */
+            loaded_at: string;
+            /** Loaded By */
+            loaded_by: string | null;
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: components["schemas"]["LoadPart"][];
+            /** Rows */
+            rows: number;
+            /** Source Id */
+            source_id: string;
+            /** State Id */
+            state_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "waiting" | "in_use" | "earlier" | "undone" | "replaced" | "rejected";
+        };
+        /** HubLoads */
+        HubLoads: {
+            /** Loads */
+            loads: components["schemas"]["HubLoad"][];
+        };
+        /** HubOverview */
+        HubOverview: {
+            /** Accepted */
+            accepted: components["schemas"]["AcceptedPoint"][];
+            /** Coming Up */
+            coming_up: components["schemas"]["ExpectedData"][];
+            /** Feeds */
+            feeds: components["schemas"]["HubFeed"][];
+            in_use: components["schemas"]["HubState"] | null;
+            new: components["schemas"]["HubState"] | null;
+            /** Points */
+            points: components["schemas"]["HubPoint"][];
+            steps: components["schemas"]["HubSteps"];
+            waiting: components["schemas"]["HubState"] | null;
+        };
+        /** HubPoint */
+        HubPoint: {
+            /** Detail */
+            detail: string;
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "stops" | "decide";
+            /** Facts */
+            facts: components["schemas"]["PointFact"][];
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "holdings" | "index" | "security_master" | "esg" | "news" | "dataset";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "missing_holdings" | "unmatched" | "sum_off" | "listed_twice" | "no_esg" | "esg_jump";
+            /** Point Id */
+            point_id: string;
+            /** Title */
+            title: string;
+            /** Weight Pct */
+            weight_pct: number | null;
+        };
+        /** HubState */
+        HubState: {
+            /** As Of */
+            as_of: string | null;
+            counts: components["schemas"]["StateCounts"];
+            /** Effective On */
+            effective_on: string | null;
+            /** Error */
+            error: string | null;
+            going_back: components["schemas"]["ReturnNote"] | null;
+            /** Loads */
+            loads: components["schemas"]["HubLoad"][];
+            /** Name */
+            name: string;
+            /** Prepared By */
+            prepared_by: string | null;
+            /** Released At */
+            released_at: string | null;
+            /** Released By */
+            released_by: string | null;
+            returned: components["schemas"]["ReturnNote"] | null;
+            /** Sent At */
+            sent_at: string | null;
+            /** Sent Note */
+            sent_note: string | null;
+            /** State Id */
+            state_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "collecting" | "waiting" | "scheduled" | "applying" | "failed" | "in_use" | "earlier";
+        };
+        /** HubStates */
+        HubStates: {
+            /** States */
+            states: components["schemas"]["HubState"][];
+        };
+        /** HubStep */
+        HubStep: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "now" | "later";
+            /** Text */
+            text: string;
+        };
+        /** HubSteps */
+        HubSteps: {
+            check: components["schemas"]["HubStep"];
+            load: components["schemas"]["HubStep"];
+            match: components["schemas"]["HubStep"];
+            release: components["schemas"]["HubStep"];
+        };
         /** Identifier */
         Identifier: {
             /** Scheme */
@@ -23116,6 +24051,15 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "completed" | "partially_completed" | "failed" | "cancelled";
+        /** JumpDecision */
+        JumpDecision: {
+            /** Company Id */
+            company_id: string;
+            /** Field Id */
+            field_id: string;
+            /** Keep */
+            keep: boolean;
+        };
         /** KindCount */
         KindCount: {
             /** Against */
@@ -23224,6 +24168,15 @@ export interface components {
              * @description Applies only when the checked field has this value; empty = whenever found.
              */
             when?: boolean | string | number | null;
+        };
+        /** LargestHolding */
+        LargestHolding: {
+            /** Company */
+            company: string;
+            /** Value Eur */
+            value_eur: number;
+            /** Weight Pct */
+            weight_pct: number;
         };
         /** LastPolicyNumbers */
         LastPolicyNumbers: {
@@ -23694,6 +24647,35 @@ export interface components {
             /** Why */
             why: string;
         };
+        /** LoadCheck */
+        LoadCheck: {
+            /** Columns */
+            columns: components["schemas"]["SheetColumn"][];
+            /** Errors */
+            errors: components["schemas"]["LoadError"][];
+            /** Jumps */
+            jumps: components["schemas"]["EsgJump"][];
+            /** Left Out */
+            left_out: number;
+            master: components["schemas"]["MasterCheck"] | null;
+            /** Needs Columns */
+            needs_columns: boolean;
+            /** Parts */
+            parts: components["schemas"]["LoadPart"][];
+        };
+        /** LoadError */
+        LoadError: {
+            /** Column */
+            column: string | null;
+            /** Fix */
+            fix: string | null;
+            /** Message */
+            message: string;
+            /** Row */
+            row: number | null;
+            /** Value */
+            value: string | null;
+        };
         /** LoadItem */
         LoadItem: {
             /** Company Uuid */
@@ -23730,6 +24712,29 @@ export interface components {
             payload_uri: string | null;
             /** Source Name */
             source_name: string;
+        };
+        /**
+         * LoadPart
+         * @description One portfolio, index or source of a file.
+         */
+        LoadPart: {
+            /** Changes */
+            changes: components["schemas"]["WeightChange"][];
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            same_slot: components["schemas"]["SameSlot"] | null;
+            /** Source Id */
+            source_id: string;
+            /** Sum Pct */
+            sum_pct: number | null;
+            /** Unmatched */
+            unmatched: number;
+            /** Value Before */
+            value_before: number | null;
+            /** Value Eur */
+            value_eur: number | null;
         };
         /** LoadableMeeting */
         LoadableMeeting: {
@@ -23849,6 +24854,37 @@ export interface components {
              * @default 1
              */
             tolerance_pct: number;
+        };
+        /** MasterChange */
+        MasterChange: {
+            /** Held In */
+            held_in: string[];
+            /** Issuer Id */
+            issuer_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "new" | "changed" | "gone";
+            /** Name */
+            name: string;
+        };
+        /** MasterCheck */
+        MasterCheck: {
+            /** Changed */
+            changed: number;
+            /** Companies */
+            companies: number;
+            /** Conflicts */
+            conflicts: string[];
+            /** Gone */
+            gone: number;
+            /** Gone Held */
+            gone_held: number;
+            /** New */
+            new: number;
+            /** Rows */
+            rows: components["schemas"]["MasterChange"][];
         };
         /**
          * MatchVerdict
@@ -25291,6 +26327,13 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PointFact */
+        PointFact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /** PointIn */
         PointIn: {
             /** Answer */
@@ -25389,6 +26432,23 @@ export interface components {
             taxonomy_id: string;
             /** Upstream Share */
             upstream_share: number | null;
+        };
+        /** PortfolioChange */
+        PortfolioChange: {
+            /** As Of */
+            as_of: string | null;
+            /** As Of Before */
+            as_of_before: string | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number | null;
+            /** Value Before */
+            value_before: number | null;
         };
         /** PortfolioChartSpec */
         PortfolioChartSpec: {
@@ -25790,6 +26850,15 @@ export interface components {
              * @enum {integer}
              */
             width: 2 | 3 | 6;
+        };
+        /** PositionCounts */
+        PositionCounts: {
+            /** Changed */
+            changed: number;
+            /** New */
+            new: number;
+            /** Sold */
+            sold: number;
         };
         /** PreFilterCascadeRequest */
         PreFilterCascadeRequest: {
@@ -27688,6 +28757,36 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ReceivedDataset */
+        ReceivedDataset: {
+            /** Addon Id */
+            addon_id: string | null;
+            /** Approved */
+            approved: number;
+            /** Companies */
+            companies: number;
+            /** In Use */
+            in_use: number | null;
+            /** Newest */
+            newest: number;
+            /** Not Disclosed */
+            not_disclosed: number;
+            /** Open */
+            open: number;
+            /** Project */
+            project: string;
+            /** Project Id */
+            project_id: string;
+            /** Unknown Companies */
+            unknown_companies: number;
+            /** Year */
+            year: number;
+        };
+        /** ReceivedDatasets */
+        ReceivedDatasets: {
+            /** Datasets */
+            datasets: components["schemas"]["ReceivedDataset"][];
+        };
         /** RecipeIn */
         RecipeIn: {
             home: components["schemas"]["RecipeNode"];
@@ -28367,15 +29466,67 @@ export interface components {
             /** Out */
             out: components["schemas"]["RelationRow"][];
         };
+        /** ReleaseCheck */
+        ReleaseCheck: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Text */
+            text: string;
+        };
         /** ReleaseRequest */
         ReleaseRequest: {
             /** @description The version as the page shows it; 409 when other content is stored. */
             expected?: components["schemas"]["DataPointSchema"] | null;
         };
+        /** ReleasedValue */
+        ReleasedValue: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Field */
+            field: string;
+            /** Field Id */
+            field_id: string;
+            /** Item Key */
+            item_key: string;
+            /** Page */
+            page: number | null;
+            /** Project */
+            project: string;
+            /** Project Id */
+            project_id: string;
+            /** Quote */
+            quote: string | null;
+            /** Run Id */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | boolean | null;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
+        /** ReleasedValues */
+        ReleasedValues: {
+            /** Values */
+            values: components["schemas"]["ReleasedValue"][];
+        };
         /** ReopenIn */
         ReopenIn: {
             /** Reason */
             reason: string;
+        };
+        /** ReopenPoint */
+        ReopenPoint: {
+            /** Point Id */
+            point_id: string;
         };
         /** Repeat */
         Repeat: {
@@ -28830,6 +29981,15 @@ export interface components {
             values: {
                 [key: string]: components["schemas"]["ResultCell"];
             };
+        };
+        /** ReturnNote */
+        ReturnNote: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * RevenueExposureResult
@@ -29999,6 +31159,18 @@ export interface components {
             /** Values */
             values: number;
         };
+        /**
+         * SameSlot
+         * @description The load that already holds the slot.
+         */
+        SameSlot: {
+            /** At */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Rows */
+            rows: number;
+        };
         /** SavePolicyRequest */
         SavePolicyRequest: {
             /** Content */
@@ -30702,6 +31874,13 @@ export interface components {
             /** Submission */
             submission: string;
         };
+        /** SendState */
+        SendState: {
+            /** Effective On */
+            effective_on?: string | null;
+            /** Note */
+            note?: string | null;
+        };
         /** SentRequest */
         SentRequest: Record<string, never>;
         /**
@@ -30856,6 +32035,17 @@ export interface components {
             source: "disclosed" | "computed from amounts";
             /** Value */
             value: number;
+        };
+        /** SheetColumn */
+        SheetColumn: {
+            /** Example */
+            example: string;
+            /** Field */
+            field: string | null;
+            /** Header */
+            header: string;
+            /** Known */
+            known: boolean;
         };
         /** ShockIndicators */
         ShockIndicators: {
@@ -31332,6 +32522,54 @@ export interface components {
             /** Run Id */
             run_id: string;
         };
+        /** StateComparison */
+        StateComparison: {
+            /** Accepted */
+            accepted: components["schemas"]["AcceptedPoint"][];
+            /** Checks */
+            checks: components["schemas"]["ReleaseCheck"][];
+            companies: components["schemas"]["BeforeNow"];
+            esg_companies: components["schemas"]["BeforeNow"];
+            /** Portfolios */
+            portfolios: components["schemas"]["PortfolioChange"][];
+            position_counts: components["schemas"]["PositionCounts"];
+            positions: components["schemas"]["BeforeNow"];
+            /** Undecided */
+            undecided: components["schemas"]["HubPoint"][];
+        };
+        /** StateCounts */
+        StateCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Companies */
+            companies: number;
+            /** Esg Companies */
+            esg_companies: number;
+            /** Portfolios */
+            portfolios: number;
+            /** Positions */
+            positions: number;
+        };
+        /** StatePortfolio */
+        StatePortfolio: {
+            /** As Of */
+            as_of: string | null;
+            /** Largest */
+            largest: components["schemas"]["LargestHolding"][];
+            /** Name */
+            name: string;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Positions */
+            positions: number;
+            /** Value Eur */
+            value_eur: number;
+        };
+        /** StateReason */
+        StateReason: {
+            /** Reason */
+            reason: string;
+        };
         /** Stats */
         Stats: {
             /** Rows */
@@ -31783,6 +33021,13 @@ export interface components {
         TakeChanges: {
             /** Source Field Ids */
             source_field_ids: string[];
+            /** Version */
+            version: number;
+        };
+        /** TakeDataset */
+        TakeDataset: {
+            /** Project Id */
+            project_id: string;
             /** Version */
             version: number;
         };
@@ -34739,6 +35984,15 @@ export interface components {
             open: number;
             /** Total */
             total: number;
+        };
+        /** WeightChange */
+        WeightChange: {
+            /** Before Pct */
+            before_pct: number | null;
+            /** Name */
+            name: string;
+            /** Now Pct */
+            now_pct: number | null;
         };
         /** WeightedNode */
         WeightedNode: {
@@ -37827,7 +39081,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Dataset"];
+                    "application/json": components["schemas"]["HandedOverDataset"];
                 };
             };
             /** @description Validation Error */
@@ -40317,6 +41571,914 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["arp__db__company_ledger_models__CompanyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_received_datasets_api_data_hub_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedDatasets"];
+                };
+            };
+        };
+    };
+    list_released_values_api_data_hub_datasets_values_get: {
+        parameters: {
+            query?: {
+                company?: string | null;
+                portfolio?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleasedValues"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_dataset_api_data_hub_feeds_datasets_take_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeDataset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_esg_data_api_data_hub_feeds_esg_pull_post: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                provider?: string;
+                replace?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_loads_api_data_hub_loads_get: {
+        parameters: {
+            query?: {
+                feed?: ("holdings" | "index" | "security_master" | "esg" | "news" | "dataset") | null;
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_file_api_data_hub_loads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_load_file_api_data_hub_loads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoads"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_file_api_data_hub_loads_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_check_file_api_data_hub_loads_check_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_load_api_data_hub_loads__load_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_load_api_data_hub_loads__load_id__csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_jump_api_data_hub_loads__load_id__jumps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JumpDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoadDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_load_api_data_hub_loads__load_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                load_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubLoad"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_points_api_data_hub_points_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPoints"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_point_api_data_hub_points_reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenPoint"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_data_hub_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubOverview"];
+                };
+            };
+        };
+    };
+    list_states_api_data_hub_states_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubStates"];
+                };
+            };
+        };
+    };
+    get_state_api_data_hub_states__state_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_state_api_data_hub_states__state_id__compare_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StateComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_to_go_back_api_data_hub_states__state_id__go_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_going_back_api_data_hub_states__state_id__go_back_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refuse_going_back_api_data_hub_states__state_id__go_back_refuse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_going_back_api_data_hub_states__state_id__go_back_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_positions_api_data_hub_states__state_id__positions_get: {
+        parameters: {
+            query?: {
+                portfolio?: string | null;
+                kind?: ("new" | "sold" | "changed") | null;
+                q?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangedPositions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_positions_api_data_hub_states__state_id__positions_csv_get: {
+        parameters: {
+            query?: {
+                portfolio?: string | null;
+                kind?: ("new" | "sold" | "changed") | null;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_portfolio_api_data_hub_states__state_id__preview__portfolio__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+                portfolio: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatePortfolio"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_state_api_data_hub_states__state_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_release_api_data_hub_states__state_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_state_api_data_hub_states__state_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendState"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_state_back_api_data_hub_states__state_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StateReason"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_state_back_api_data_hub_states__state_id__take_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                state_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubState"];
                 };
             };
             /** @description Validation Error */

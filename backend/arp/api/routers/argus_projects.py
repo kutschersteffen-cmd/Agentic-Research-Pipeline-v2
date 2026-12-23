@@ -53,6 +53,14 @@ class ProjectList(BaseModel):
     projects: list[project_results.ProjectSummary]
 
 
+class DataHubState(BaseModel):
+    state_name: str
+
+
+class HandedOverDataset(datasets.Dataset):
+    data_hub: DataHubState | None = None  # the new data state that took it in; None when the Data Hub refused it
+
+
 class CopySchema(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -280,9 +288,10 @@ async def get_matrix(
 async def create_dataset(
     project_id: str, body: datasets.DatasetRequest, settings: Settings = Depends(settings_dep), run_store: RunStore = Depends(get_run_store),
     flows: FlowStore = Depends(get_flow_store), principal: Principal = Depends(require_role("analyst")),
-) -> datasets.Dataset:
+) -> HandedOverDataset:
     """Freezes the project's settled values of one year as its next dataset version."""
-    return await asyncio.to_thread(lambda: datasets.create_dataset(store.get_project(project_id), body, principal.name, settings, run_store, flows))
+    dataset = await asyncio.to_thread(lambda: datasets.create_dataset(store.get_project(project_id), body, principal.name, settings, run_store, flows))
+    return HandedOverDataset(**dataset.model_dump())
 
 
 @router.get("/{project_id}/datasets", dependencies=[Depends(current_user)])

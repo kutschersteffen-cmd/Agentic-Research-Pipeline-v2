@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import Connection, delete, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,7 @@ from arp.db.models import AppDocument
 
 
 @contextmanager
-def _tx(dsn: str) -> Iterator[Session]:
+def _tx(dsn: str | Connection) -> Iterator[Session]:
     with Session(get_engine(dsn)) as session, session.begin():
         yield session
 
@@ -35,7 +35,7 @@ def _require_non_empty(value: str, name: str) -> str:
 class JsonDocumentRepo:
     """Namespace-scoped CRUD repository over `app_documents`."""
 
-    def __init__(self, dsn: str, namespace: str) -> None:
+    def __init__(self, dsn: str | Connection, namespace: str) -> None:
         self.dsn = dsn
         self.namespace = _require_non_empty(namespace, "namespace")
 
