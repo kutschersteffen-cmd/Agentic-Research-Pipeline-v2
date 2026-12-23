@@ -12,6 +12,8 @@ def _rules_reason(rules: ApplicabilityRules | None, company: CompanyRef) -> str 
     if rules is None:
         return None
     codes = [c.strip() for c in (company.isic_code, *company.activity_codes) if c and c.strip()]
+    if rules.unknown_sector == "exclude" and not codes:
+        return "no sector code"
     if rules.sector_codes and codes and not any(c.startswith(p.strip()) for c in codes for p in rules.sector_codes):
         return f"isic {', '.join(codes)} not in sector_codes {rules.sector_codes}"
     if rules.countries and company.country and not _norm([company.country]) & _norm(rules.countries):
@@ -25,10 +27,6 @@ def not_applicable_reason(
     field: FieldDefinition, company: CompanyRef, default: ApplicabilityRules | None = None
 ) -> str | None:
     """Why the field does not apply to the company: the schema's default rules first, then the field's own."""
-    if default is not None and default.unknown_sector == "exclude" and not (
-        (company.isic_code or "").strip() or any(c.strip() for c in company.activity_codes)
-    ):
-        return "no sector code"
     return _rules_reason(default, company) or _rules_reason(field.applicability_rules, company)
 
 
