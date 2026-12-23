@@ -87,3 +87,11 @@ def test_an_id_that_is_no_indexed_company_has_no_hits(api):  # AC-133
     c, e1, _ = api
     body = c.post(URL, json={"keywords": ["PEM stack"], "company_ids": [e1, "nope"]}).json()
     assert body["companies_without_hits"] == ["nope"]
+
+
+def test_excluded_words_leave_passages_out_and_are_counted(api):
+    c, e1, u1 = api
+    body = c.post(URL, json={"keywords": ["PEM stack"], "company_ids": [e1, u1], "exclude": ["here", "report"]}).json()
+    assert (body["chunks"], body["excluded"]) == (1, 2)
+    assert [s["page"] for s in body["samples"]] == [9]
+    assert c.post(URL, json={"keywords": ["PEM stack"], "company_ids": [e1]}).json()["excluded"] == 0

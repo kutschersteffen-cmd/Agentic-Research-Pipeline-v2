@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import Integer, cast, delete, func, select, update
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.exc import IntegrityError
 
 from arp.api.auth import Principal, require_role
@@ -62,6 +63,8 @@ class DeskChatListItem(BaseModel):
     title: str
     updated_at: datetime
     turns: int
+    question: str | None
+    companies: list[str]
 
 
 class DeskScopeItemIn(BaseModel):
@@ -211,12 +214,17 @@ def create_chat(body: DeskChatIn, user: Principal = Depends(_analyst)) -> dict:
 
 
 def recent_chats(user: Principal, limit: int) -> list[dict]:
-    """The user's own chats, newest first, with their turn counts."""
+    """The user's own chats, newest first, with their turn counts, last question and the names in their scope."""
     turns = select(func.count(m.DeskTurn.id)).where(m.DeskTurn.chat_id == m.DeskChat.id).scalar_subquery()
+    question = (select(m.DeskTurn.question).where(m.DeskTurn.chat_id == m.DeskChat.id)
+                .order_by(m.DeskTurn.id.desc()).limit(1).scalar_subquery())
+    scope = (select(func.array_agg(aggregate_order_by(m.DeskScope.label, m.DeskScope.id)))
+             .where(m.DeskScope.chat_id == m.DeskChat.id).scalar_subquery())
     with transaction() as s:
-        rows = s.execute(select(m.DeskChat, turns).where(m.DeskChat.owner_id == user.user_id)
+        rows = s.execute(select(m.DeskChat, turns, question, scope).where(m.DeskChat.owner_id == user.user_id)
                          .order_by(m.DeskChat.updated_at.desc(), m.DeskChat.id.desc()).limit(limit)).all()
-        return [{"id": c.id, "title": c.title, "updated_at": c.updated_at, "turns": n} for c, n in rows]
+        return [{"id": c.id, "title": c.title, "updated_at": c.updated_at, "turns": n, "question": q,
+                 "companies": names or []} for c, n, q, names in rows]
 
 
 @router.get("/chats", response_model=list[DeskChatListItem])

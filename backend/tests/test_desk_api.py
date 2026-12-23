@@ -127,6 +127,14 @@ def test_ac85_chat_list_holds_20(env):
     assert len(env.client.get("/api/desk/chats").json()) == 20
 
 
+def test_the_chat_list_names_the_last_question_and_its_companies(env):
+    env.client.post("/api/desk/chats", json={})
+    cid = env.chat()
+    env.wait(env.ask(cid, "first"))
+    env.wait(env.ask(cid, "second"))
+    assert [(c["question"], c["companies"]) for c in env.client.get("/api/desk/chats").json()] == [("second", ["beta"]), (None, [])]
+
+
 def test_round_robin_passages_interleaves_dedups_and_caps():
     from types import SimpleNamespace
 
@@ -235,6 +243,22 @@ def test_slice3_reviewed_values_latest_decision_wins(env):  # AC-51, AC-52, AC-5
     [sentence] = out["answer"]["sentences"]
     assert sentence["status"] == "found"
     assert (sentence["citations"][0]["source_kind"], sentence["citations"][0]["grounded"]) == ("review_value", True)
+
+
+def test_saved_values_read_as_words_and_empty_ones_are_left_out(env):
+    from arp.db.runs import RunStore
+
+    _review("r1", "beta", "coal_exit", True, ("approve", None))
+    _review("r1", "beta", "coal_new", None, ("approve", None))
+    _review("r1", "beta", "coal_capex", 12, ("approve", None))
+    RunStore(get_settings().postgres_dsn, get_settings().runs_dir).put_input(
+        "r1", "schema", {"fields": [
+            {"field_id": "coal_exit", "name": "A_1", "data_type": "boolean", "description": "Is a coal exit planned?"},
+            {"field_id": "coal_capex", "name": "Coal capex", "data_type": "currency_amount", "description": "Spent on coal."}]})
+    out = env.wait(env.ask(env.chat(), "coal"))
+    assert {s["text"] for s in _saved(out)} == {
+        "beta · Is a coal exit planned? · 2025-12-31 · Yes · reviewed value, run r1",
+        "beta · Coal capex · 2025-12-31 · 12 EUR m · reviewed value, run r1"}
 
 
 def test_a_staged_review_correction_reaches_the_desk_with_its_value_and_unit(env):  # B2-B02

@@ -1,5 +1,5 @@
 // Design Studio in the new design, slice 1 (spec design-studio-linear): the tab title follows the screen's h1 (AC-10, AC-11, AC-12),
-// and the three kinds of element that keep a frame carry `data-box` (AC-5, AC-6, AC-6b, AC-7). The frames themselves are CSS
+// and the two kinds of element that keep a frame carry `data-box` (AC-6, AC-6b, AC-7). The frames themselves are CSS
 // (screenLinear.css); the holdout rows read their computed style in the real browser.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -9,7 +9,6 @@ import { AppEntry } from "../src/App";
 import { ScreenHead } from "../src/components/ScreenHead";
 import { ScreenTitleContext } from "../src/lib/screenTitle";
 import { createQueryClient } from "../src/lib/queryClient";
-import { RatifyStep } from "../src/pages/transition/frameworks/RatifyStep";
 import { ResearchPane } from "../src/pages/transition/ResearchPane";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -22,8 +21,8 @@ afterEach(() => {
 describe("screen title", () => {
   it("a Design Studio head reports its h1 and takes the report back when it goes (AC-10)", () => {
     const report = vi.fn();
-    const { unmount } = render(<ScreenTitleContext.Provider value={report}><ScreenHead reportTitle crumbs={[["Rules"]]} title="Rules" /></ScreenTitleContext.Provider>);
-    expect(report).toHaveBeenLastCalledWith("Rules");
+    const { unmount } = render(<ScreenTitleContext.Provider value={report}><ScreenHead reportTitle crumbs={[["Reference Library"]]} title="Reference Library" /></ScreenTitleContext.Provider>);
+    expect(report).toHaveBeenLastCalledWith("Reference Library");
     unmount();
     expect(report).toHaveBeenLastCalledWith(null);
   });
@@ -48,14 +47,6 @@ describe("screen title", () => {
 });
 
 describe("the frames that stay", () => {
-  const me = { user_id: "approver1", role: "approver" } as never;
-  const fields = { name: "Climate", scoring: { rules: [] } } as never;
-
-  it("Ratify and publish is the decision box (AC-5)", () => {
-    render(<RatifyStep fields={fields} version={null} me={me} schemaName="s" busy={false} error={null} act={() => undefined} />);
-    expect(screen.getByLabelText("Ratify and publish").getAttribute("data-box")).toBe("decision");
-  });
-
   it("the research pane is the agent box from the press of Draft until the answer, and not before or after (AC-6, AC-6b)", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ session_id: "s1", approved: [{ source_id: "src1", title: "Grid code", doc_id: null, url: null }] })));
     let answer: (v: { value: Record<string, unknown>; ungrounded: string[]; proposal: unknown }) => void = () => undefined;

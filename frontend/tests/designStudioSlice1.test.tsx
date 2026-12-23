@@ -1,20 +1,15 @@
-// Design Studio redesign, slice 1 (spec design-studio-redesign): AC-1, AC-2, AC-5, AC-6, AC-7, AC-8.
-import { afterEach, describe, expect, it, vi } from "vitest";
+// Design Studio redesign, slice 1 (spec design-studio-redesign): AC-1, AC-2, AC-5, AC-6, AC-7.
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
-import { createQueryClient } from "../src/lib/queryClient";
 import { WORKSPACES } from "../src/lib/processes";
 import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar";
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 const studio = WORKSPACES.find((w) => w.id === "transitionIntel")!;
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanup);
 
 describe("Design Studio sidebar", () => {
   it("shows the consolidated Design Studio workbench links", () => {
@@ -22,17 +17,15 @@ describe("Design Studio sidebar", () => {
     expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
-      "#/transition/frameworks → Frameworks",
       "#/transition/workbench → Schema Workbench (new)",
       "#/definitions/extraction → Schemas & Indicators",
       "#/transitionBarrier → Transition Barriers",
       "#/transition/plans → Plan Assessments",
-      "#/transition/scorecard → Rules & Scoring",
     ]);
   });
 
   it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
-    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/frameworks", "#/transition/frameworks/new", "#/transition/rules", "#/argus/new/transition_plan"])
+    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/reference", "#/transition/evidence", "#/argus/new/transition_plan"])
       expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
     expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
   });
@@ -51,42 +44,38 @@ describe("Design Studio sidebar", () => {
 
 describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
-    expect(studio.purpose).toBe("Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.");
+    expect(studio.purpose).toBe("Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.");
     expect(studio.screens).toEqual([
-      ["#/transition/frameworks", "Frameworks"], ["#/portfolios", "Portfolios"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scoring"], ["#/transition/rules", "Rules"], ["#/argus/new/transition_plan", "Transition Plans"],
+      ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
-    expect(studio.row).toEqual(studio.screens.slice(0, 10).map(([href]) => href));
+    expect(studio.row).toEqual(studio.screens.slice(0, 8).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);
   });
 
-  it("starts with the Implement a theme process and relabels two steps (AC-7)", () => {
-    expect(studio.processes.map((p) => p.id)).toEqual(["framework", "monitor", "climate"]);
-    const [framework, monitor, climate] = studio.processes;
-    expect(framework).toEqual({
-      id: "framework", title: "Implement a theme", cadence: "When a theme is ready in Theme Lab", outcome: "A ratified framework that ARP can assess companies with.",
-      steps: [
-        { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
-        { tab: "transition", sub: "schemas", label: "Extraction Schemas", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
-        { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
-      ],
-    });
+  it("runs the monitoring and the climate process (AC-7)", () => {
+    expect(studio.processes.map((p) => p.id)).toEqual(["monitor", "climate"]);
+    const [monitor, climate] = studio.processes;
     expect(monitor.steps.map((s) => s.label)).toEqual(["Load holdings", "Alerts", "StewardIQ · Engagements"]);
     expect(climate.steps[0].label).toBe("Portfolio analytics");
   });
 });
 
-describe("Design Studio placeholders", () => {
-  // AC-8 asked for placeholder pages until their slice landed; with slice 5 none is left, so each page is the real one.
-  it("no Design Studio page says it comes with the next update any more (AC-8)", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x").pathname;
-      return json(path.endsWith("/screen-rules") ? { rules: [] } : path.endsWith("/api/me") ? {} : []);
-    }));
-    render(<QueryClientProvider client={createQueryClient()}><TransitionWorkbench params={["rules"]} /></QueryClientProvider>);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rules");
-    expect(await screen.findByText("No rules of this kind yet.")).toBeTruthy();
-    expect(screen.queryByText("This page comes with the next Design Studio update.")).toBeNull();
+describe("Removed Design Studio screens", () => {
+  it.each([
+    ["frameworks", "/transition/reference"], ["frameworks/fw_1", "/transition/reference"], ["scorecard", "/transition/reference"],
+    ["rules", "/portfolios/alerts"], ["assessments", "/transition/plans"],
+  ])("the old address %s opens %s", (old, now) => {
+    const Where = () => <output>{useLocation().pathname}</output>;
+    render(
+      <MemoryRouter initialEntries={[`/transition/${old}`]}>
+        <Routes>
+          <Route path={`/transition/${old}`} element={<TransitionWorkbench params={old.split("/")} />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status").textContent).toBe(now);
   });
 });

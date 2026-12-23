@@ -1,6 +1,6 @@
 """Design Studio, Portfolio analytics (spec design-studio-redesign, slice 3): any catalog metric over the holdings of the
 picked portfolios, grouped, plus a monthly series and saved views. Reads go through `aggregate_holdings`, so the grant
-`holdings_reader` and the trust floor are the semantic layer's. Same prefix as the framework routes (slice 2)."""
+`holdings_reader` and the trust floor are the semantic layer's."""
 
 from __future__ import annotations
 
@@ -14,14 +14,11 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from arp.api.auth import current_user
 from arp.api.deps import get_portfolio_store, settings_dep
-from arp.api.routers.design_studio import screen_rules_dep
 from arp.api.routers.semantic import _run, list_metrics
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.session import require_dsn
-from arp.domains.transition import screen_rules
-from arp.domains.transition.screen_rule_store import ScreenRuleStore
 from arp.platform.semantic import query_engine as qe
 from arp.platform.semantic import registry
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
@@ -40,8 +37,6 @@ class AnalyticsRequest(BaseModel):
     metric_ids: list[str] = MetricIds
     group_by: GroupBy
     as_of: date | None = None
-    rule_ids: list[str] = []
-    match: Literal["any", "all"] = "any"
 
 
 class AnalyticsMetric(BaseModel):
@@ -56,7 +51,6 @@ class AnalyticsRow(BaseModel):
     key: str
     label: str
     values: dict[str, float | None]
-    matched_rule_ids: list[str] = []
 
 
 class AnalyticsResponse(BaseModel):
@@ -64,7 +58,6 @@ class AnalyticsResponse(BaseModel):
     group_by: GroupBy
     metrics: list[AnalyticsMetric]
     rows: list[AnalyticsRow]
-    rows_before_filter: int
 
 
 class SeriesRequest(BaseModel):
@@ -146,29 +139,13 @@ def _sort_key(first: str):
     return key
 
 
-def _ratified_rules(req: AnalyticsRequest, store: ScreenRuleStore) -> list[dict]:
-    """The screen rules named by `rule_ids`, in that order; 422 unless rows are per company and every rule is ratified."""
-    if not req.rule_ids:
-        return []
-    if req.group_by != "company_id":
-        raise HTTPException(422, "Rules filter company rows only.")
-    known = {r["rule_id"]: r for r in store.list_all()}
-    for rule_id in req.rule_ids:
-        if known.get(rule_id, {}).get("status") != "ratified":
-            raise HTTPException(422, f"Only ratified screen rules can be used: {rule_id}.")
-    return [known[i] for i in dict.fromkeys(req.rule_ids)]
-
-
 @router.post("/analytics", response_model=AnalyticsResponse)
 def analytics(
     req: AnalyticsRequest, user: Principal = Depends(current_user), store: PostgresPortfolioStore = Depends(get_portfolio_store),
-    rule_store: ScreenRuleStore = Depends(screen_rules_dep),
 ) -> AnalyticsResponse:
-    rules = _ratified_rules(req, rule_store)
     as_of = req.as_of.isoformat() if req.as_of else None
     shown = list(dict.fromkeys(req.metric_ids))
-    needed = dict.fromkeys([*shown, *(r["metric_id"] for r in rules)])  # the rules' metrics are computed, not shown
-    results = {m: _aggregate(user, m, req.portfolio_ids, req.group_by, as_of) for m in needed}
+    results = {m: _aggregate(user, m, req.portfolio_ids, req.group_by, as_of) for m in shown}
     catalog = {m.field_id: m for m in list_metrics(include_retired=True)}
     keys = {g.key for m in shown for g in results[m].groups or []}
     labels = _labels(req.group_by, keys, store)
@@ -177,15 +154,11 @@ def analytics(
         found = {g.key: g.value for g in res.groups or []}
         for key in keys:
             values[key][metric_id] = found.get(key)
-    rows = [AnalyticsRow(key=k, label=labels[k], values={m: v[m] for m in shown}, matched_rule_ids=screen_rules.matched(rules, v))
-            for k, v in values.items()]
+    rows = [AnalyticsRow(key=k, label=labels[k], values=v) for k, v in values.items()]
     rows.sort(key=_sort_key(req.metric_ids[0]))
-    before = len(rows)
-    if rules:  # a rule judges a company: the unresolved row is no company
-        rows = [r for r in rows if r.key != _UNRESOLVED and screen_rules.keeps(r.matched_rule_ids, len(rules), req.match)]
     metrics = [AnalyticsMetric(metric_id=m, name=catalog[m].name, unit=catalog[m].unit, aggregation=results[m].aggregation,
                                covered_weight_pct=results[m].provenance.covered_weight_pct) for m in shown]
-    return AnalyticsResponse(as_of=as_of, group_by=req.group_by, metrics=metrics, rows=rows, rows_before_filter=before)
+    return AnalyticsResponse(as_of=as_of, group_by=req.group_by, metrics=metrics, rows=rows)
 
 
 def _month_ends(end: date, months: int) -> list[str]:

@@ -48,7 +48,7 @@ export function Issuer360({ params }: { params: string[] }) {
   return (
     <section className="page scr scr-page i360 st-meridian">
       <ArgusScreenHead title="Issuer 360">
-        <a className="st-ghost" href={analyticsHref}>ProxyDesk Company Analysis</a>
+        <a className="st-ghost" href={analyticsHref}>Proxy Desk Company Analysis</a>
       </ArgusScreenHead>
       <div className="stat-tile-grid">
         {tiles.map(([label, value, amber]) => (

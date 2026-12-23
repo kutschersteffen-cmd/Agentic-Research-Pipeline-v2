@@ -1,122 +1,29 @@
-"""Handoffs out of an assessment (spec Screen 6, D14, D15, D17, D24): live ratified grades for the StewardIQ
-worklist, a cohort into a StewardIQ programme, and composed schemas published as Argus presets.
+"""Composed schemas published as Argus presets (spec Screen 7, D17, D24).
 
-StewardIQ and Argus are reached only through their `public.py`. Where they read back (the worklist's grades, the
-preset list), they call a provider that `arp/runtime/container.py::wire()` registers in `arp.platform.hooks`.
+Argus is reached only through its `public.py`. Where it reads back (the preset list), it calls a provider that
+`arp/runtime/container.py::wire()` registers in `arp.platform.hooks`.
 """
 
 from __future__ import annotations
 
 import logging
-import uuid
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 
 from arp.config import get_settings
-from arp.db.postgres_models import AssessmentHandoffModel, CustomArgusPresetModel
+from arp.db.postgres_models import CustomArgusPresetModel
 from arp.domains.argus import public as argus
-from arp.domains.stewardiq import public as stewardiq
 from arp.domains.transition.overlays import indicators
 from arp.domains.transition.projects import get_project
-from arp.domains.transition.store import Conflict, Invalid, NotFound, now, tx
+from arp.domains.transition.store import Conflict, Invalid, tx
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 from arp.transition_barrier.register_mirror import RULEBOOK_SCHEMA_ID
 
 log = logging.getLogger(__name__)
-GRADES, PROGRAMME = "stewardship_grades", "stewardship_programme"
 COMPOSE_PRESETS = ("transition_plan_indicators", "sch_transition_capex", "sch_transition_plan_actions",
                    "sch_transition_delivery_kpis")
-
-
-def _record(project_id: str, assessment_id: str, kind: str, payload: dict) -> dict:
-    handoff_id = f"hof_{uuid.uuid4().hex[:12]}"
-    with tx() as session:
-        session.add(AssessmentHandoffModel(handoff_id=handoff_id, project_id=project_id, assessment_id=assessment_id,
-                                           kind=kind, payload=payload))
-    return get_handoff(project_id, handoff_id)
-
-
-def get_handoff(project_id: str, handoff_id: str) -> dict:
-    get_project(project_id)
-    with tx() as session:
-        row = session.get(AssessmentHandoffModel, handoff_id)
-        if row is None or row.project_id != project_id:
-            raise NotFound(f"unknown handoff {handoff_id}")
-        return {"handoff_id": row.handoff_id, "project_id": row.project_id, "assessment_id": row.assessment_id,
-                "kind": row.kind, "created_at": row.created_at.isoformat(), **row.payload}
-
-
-# --- live grades (D14, D26) --------------------------------------------------------------------------------
-
-
-def record_grades(project_id: str, assessment_id: str, grades: dict, by: str) -> dict:
-    """One grades handoff row: `grades` maps an issuer to its `grade`, `letter_rating`, `scorecard_id` and `scorecard_version`."""
-    return _record(project_id, assessment_id, GRADES, {"grades": grades, "by": by, "at": now()})
-
-
-def _grade_rows(project_id: str | None) -> list[AssessmentHandoffModel]:
-    with tx() as session:
-        query = select(AssessmentHandoffModel).where(AssessmentHandoffModel.kind == GRADES)
-        if project_id is not None:
-            query = query.where(AssessmentHandoffModel.project_id == project_id)
-        rows = list(session.scalars(query.order_by(AssessmentHandoffModel.created_at)))
-        session.expunge_all()
-        return rows
-
-
-def live_grades() -> dict[str, str]:
-    """issuer_id -> StewardIQ grade (`A`–`F`); across projects the most recent handoff wins (D26). The worklist's
-    grade provider. Empty when no database is configured."""
-    if not get_settings().postgres_dsn:
-        return {}
-    out: dict[str, str] = {}
-    for row in _grade_rows(None):
-        out.update({iid: g["grade"] for iid, g in row.payload["grades"].items()})
-    return out
-
-
-# --- programme handoff (D15) -------------------------------------------------------------------------------
-
-
-def _programme(programmes, body: dict, by: str) -> str:
-    if body.get("programme_id"):
-        return body["programme_id"]
-    name = (body.get("programme_name") or "").strip()
-    if not name:
-        raise Invalid("give programme_id or programme_name")
-    existing = next((p for p in programmes.programmes() if p["name"].lower() == name.lower()), None)
-    if existing is not None:
-        return existing["programme_id"]
-    try:
-        return programmes.create(name, by)["programme_id"]
-    except ValueError as exc:
-        raise Invalid(str(exc)) from None
-
-
-def framework_programme(project_id: str, assessment: dict, body: dict, by: str) -> dict:
-    """The programme handoff of a saved framework run (spec one-verdict-engine): the issuers become `proposed` members and
-    the run's own asks are recorded."""
-    issuer_ids = list(dict.fromkeys(body.get("issuer_refs") or []))
-    if not issuer_ids:
-        raise Invalid("issuer_refs must name at least one company")
-    by_ref = {c["issuer_ref"]: c for c in assessment["companies"]}
-    if missing := next((i for i in issuer_ids if i not in by_ref), None):
-        raise NotFound(f"{missing} is not in assessment {assessment['assessment_id']}.")
-    programmes = stewardiq.ProgrammeLog(get_settings().postgres_dsn)
-    names = {i["issuer_id"]: i["name"] for i in stewardiq.load_sample()["issuers"]}
-    pid = _programme(programmes, body, by)
-    try:
-        programmes.change(pid, names, issuer_ids, [], [], None, by)
-    except KeyError:
-        raise NotFound(f"unknown programme {pid}") from None
-    except ValueError as exc:
-        raise Invalid(str(exc)) from None
-    members = [{"issuer_id": iid, "company": names.get(iid, iid), "asks": by_ref[iid]["asks"]} for iid in issuer_ids]
-    payload = {"programme_id": pid, "issuer_ids": issuer_ids, "members": members,
-               "asks": {m["issuer_id"]: m["asks"] for m in members}, "by": by, "at": now()}
-    return _record(project_id, assessment["assessment_id"], PROGRAMME, payload)
 
 
 # --- Argus presets (Screen 7, D17, D24) --------------------------------------------------------------------

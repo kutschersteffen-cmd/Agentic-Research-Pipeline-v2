@@ -1,69 +1,110 @@
-// @vitest-environment jsdom
-import { useState } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { WidgetGrid, moved } from "../src/components/charts/widget/WidgetGrid";
+import { WidgetGrid, type GridItem } from "../src/components/charts/widget/WidgetGrid";
 
-const WIDGETS = [{ id: "a", title: "First", width: 6 }, { id: "b", title: "Second", width: 3 }, { id: "c", title: "Third", width: 3 }] as const;
-const onOrder = vi.fn();
+/** Three widgets: One and Two side by side (300 px each), Three below them. The grid is 600 px wide. */
+const BOXES: Record<string, [left: number, top: number, width: number]> = { a: [0, 100, 300], b: [300, 100, 300], c: [0, 300, 600] };
+const items: GridItem[] = [
+  { id: "a", title: "One", width: 3, widths: [2, 3, 4, 6] }, { id: "b", title: "Two", width: 3, widths: [2, 3, 4, 6] }, { id: "c", title: "Three", width: 6, widths: [6] },
+];
 
-function Grid() {
-  const [items, setItems] = useState([...WIDGETS]);
-  return (
-    <WidgetGrid items={items} onOrder={(ids) => { onOrder(ids); setItems(ids.map((id) => WIDGETS.find((w) => w.id === id)!)); }}>
-      {(item, grip) => <section aria-label={item.title}>{grip}</section>}
-    </WidgetGrid>
-  );
+beforeEach(() => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const [left, top, width] = BOXES[this.getAttribute("data-cell") ?? ""] ?? [0, 0, 600];
+    return { left, top, width, height: 180, right: left + width, bottom: top + 180, x: left, y: top, toJSON: () => ({}) };
+  });
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
+
+function open(list = items) {
+  const onChange = vi.fn();
+  render(<WidgetGrid items={list} onChange={onChange}>{(id, grip) => <h2>{grip}{id}</h2>}</WidgetGrid>);
+  return onChange;
 }
-const order = () => screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
 const grip = (title: string) => screen.getByRole("button", { name: `Move ${title}` });
+const order = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.lastCall?.[0].map((p: { id: string }) => p.id).join("");
+const drag = (from: Element, ...points: [x: number, y: number][]) => {
+  fireEvent.pointerDown(from, { button: 0, clientX: 10, clientY: 110 });
+  for (const [clientX, clientY] of points) fireEvent.pointerMove(window, { clientX, clientY });
+};
 
-/** jsdom has no layout: the pointer is always over this widget, at this side of it. */
-function pointAt(title: string, side: "left" | "right") {
-  const cell = screen.getByRole("region", { name: title }).parentElement!;
-  cell.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100, bottom: 100, right: 100 }) as DOMRect;
-  document.elementFromPoint = () => cell;
-  return { clientX: side === "left" ? 10 : 90, clientY: 50, pointerId: 1 };
-}
-Element.prototype.setPointerCapture = () => {};
-Element.prototype.scrollIntoView = () => {};
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+describe("WidgetGrid", () => {
+  it("moves a widget with the arrow keys and says where it is", () => {
+    const onChange = open();
+    fireEvent.keyDown(grip("Two"), { key: "ArrowLeft" });
+    expect(order(onChange)).toBe("bac");
+    expect(screen.getByText("Two is now widget 1 of 3.")).toBeTruthy();
+    fireEvent.keyDown(grip("Two"), { key: "ArrowDown" });
+    expect(order(onChange)).toBe("acb");
+  });
 
-it("puts a widget before or after another", () => {
-  expect(moved(["a", "b", "c"], "c", "a", false)).toEqual(["c", "a", "b"]);
-  expect(moved(["a", "b", "c"], "a", "b", true)).toEqual(["b", "a", "c"]);
-});
+  it("does nothing at the ends and for other keys", () => {
+    const onChange = open();
+    fireEvent.keyDown(grip("One"), { key: "ArrowLeft" });
+    fireEvent.keyDown(grip("Three"), { key: "ArrowRight" });
+    fireEvent.keyDown(grip("Two"), { key: "a" });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 
-it("moves with the arrow keys, stops at the ends and keeps the focus on the grip", async () => {
-  render(<Grid />);
-  grip("Third").focus();
-  fireEvent.keyDown(grip("Third"), { key: "ArrowLeft" });
-  fireEvent.keyDown(grip("Third"), { key: "ArrowUp" });
-  expect(order()).toEqual(["Third", "First", "Second"]);
-  fireEvent.keyDown(grip("Third"), { key: "ArrowLeft" });
-  expect(onOrder).toHaveBeenCalledTimes(2);
-  await vi.waitFor(() => expect(document.activeElement).toBe(grip("Third")));
-});
+  it("drops a widget where the line shows", () => {
+    const onChange = open();
+    drag(grip("One"), [500, 150]);
+    expect(document.querySelector("[data-cell=b]")!.hasAttribute("data-drop")).toBe(false); // after Two is before Three
+    expect(document.querySelector("[data-cell=c]")!.getAttribute("data-drop")).toBe("before");
+    fireEvent.pointerUp(window);
+    expect(order(onChange)).toBe("bac");
+    drag(grip("One"), [300, 460]);
+    expect(document.querySelector("[data-cell=c]")!.getAttribute("data-drop")).toBe("after");
+    fireEvent.pointerUp(window);
+    expect(order(onChange)).toBe("bca");
+  });
 
-it("moves with the pointer to the side it is dropped on", () => {
-  render(<Grid />);
-  const at = pointAt("Second", "left");
-  fireEvent.pointerDown(grip("Third"), at);
-  fireEvent.pointerMove(grip("Third"), at);
-  fireEvent.pointerUp(grip("Third"), at);
-  expect(order()).toEqual(["First", "Third", "Second"]);
-});
+  it("drops the move on Escape, and a click on the grip is no move", () => {
+    const onChange = open();
+    drag(grip("One"), [500, 150]);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.pointerUp(window);
+    drag(grip("One"), [12, 111]);
+    fireEvent.pointerUp(window);
+    fireEvent.pointerDown(grip("One"), { button: 2 });
+    fireEvent.pointerMove(window, { clientX: 500, clientY: 150 });
+    expect(document.querySelector("[data-state]")).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 
-it("leaves the order alone after Escape, and when dropped beside the grid", () => {
-  render(<Grid />);
-  const at = pointAt("Second", "right");
-  fireEvent.pointerDown(grip("First"), at);
-  fireEvent.pointerMove(grip("First"), at);
-  fireEvent.keyDown(document.body, { key: "Escape" });
-  fireEvent.pointerUp(grip("First"), at);
-  document.elementFromPoint = () => document.body;
-  fireEvent.pointerDown(grip("First"), at);
-  fireEvent.pointerMove(grip("First"), at);
-  fireEvent.pointerUp(grip("First"), at);
-  expect(onOrder).not.toHaveBeenCalled();
+  it("scrolls the page while a widget is held at the edge of the screen", () => {
+    vi.useFakeTimers();
+    open();
+    drag(grip("One"), [300, window.innerHeight - 5]);
+    vi.advanceTimersByTime(40);
+    expect(document.documentElement.scrollTop).toBeGreaterThan(0);
+    fireEvent.pointerMove(window, { clientX: 300, clientY: 5 });
+    vi.advanceTimersByTime(60);
+    expect(document.documentElement.scrollTop).toBeLessThanOrEqual(0);
+    fireEvent.pointerCancel(window);
+  });
+
+  it("changes the width in steps at the corner", () => {
+    const onChange = open();
+    const corner = document.querySelector("[data-cell=a] .wg-corner")!;
+    drag(corner, [410, 200]);
+    expect(screen.getByText("Two thirds")).toBeTruthy();
+    fireEvent.pointerUp(window);
+    expect(onChange).toHaveBeenLastCalledWith([{ id: "a", width: 4 }, { id: "b", width: 3 }, { id: "c", width: 6 }]);
+    onChange.mockClear();
+    drag(corner, [410, 200], [300, 200]);
+    fireEvent.pointerUp(window);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-cell=c] .wg-corner")).toBeNull(); // one width only
+  });
+
+  it("stops following the pointer when it goes away", () => {
+    const onChange = vi.fn();
+    const { unmount } = render(<WidgetGrid items={items} onChange={onChange}>{(id, g) => <h2>{g}{id}</h2>}</WidgetGrid>);
+    drag(grip("One"), [500, 150]);
+    unmount();
+    fireEvent.pointerUp(window);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

@@ -120,7 +120,7 @@ filter are OR-ed, different filters AND-ed. The same filters select the same ite
 - `GET /votes/export?format=csv|xlsx` → all matching items with the columns above; `categories` joined with `;`, `meeting_date` as
   `YYYY-MM-DD`, booleans `true`/`false`, null empty. Text cells pass `arp.core.csv_safe.csv_text` in both formats (XLSX
   also strips control characters that openpyxl refuses). The header row is the item field names above, in that order.
-  XLSX has one sheet `Votes`. More than 100,000 matches: 422
+  XLSX has one sheet `Votes`. More than 250,000 matches: 422
   `Too many rows to export; narrow the filters.`
 
 ### Screen: `#/proxybeacon/analytics?view=overview|company|benchmark|categories`

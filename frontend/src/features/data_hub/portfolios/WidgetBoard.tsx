@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import { EditWidgetPanel } from "../../../components/charts/widget/EditWidgetPanel";
+import { moved } from "../../../components/charts/widget/grid";
 import { Widget } from "../../../components/charts/widget/Widget";
-import { WidgetGrid, moved } from "../../../components/charts/widget/WidgetGrid";
+import { WidgetGrid } from "../../../components/charts/widget/WidgetGrid";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { FigureTable, inFile } from "./FigureTable";
 import type { Group } from "./figures";
@@ -32,18 +33,20 @@ export type WidgetBoardProps = {
 /** What the page hands to the board of every view. */
 export type SharedBoard = Omit<WidgetBoardProps, "widgets" | "onChange" | "free" | "drawn">;
 
+const WIDTHS: PortfolioWidget["width"][] = [2, 3, 6];
+
 /** The widgets of a view over the holdings of a portfolio, or of two side by side: moved by their grip, changed in the right panel. */
 export function WidgetBoard({ widgets, onChange, sides, values, editing, onEdit, onExport, onOpen, free = false, drawn, own }: WidgetBoardProps) {
   const edit = (id: string, change: Partial<PortfolioWidget>) => onChange(widgets.map((w) => {
     if (w.id !== id) return w;
     return own?.(w) ? { ...w, ...change } : changed(w, change, OUR_TITLES, sides.length); // its own content fits every choice it offers
   }));
-  const order = (ids: string[]) => onChange(ids.map((id) => widgets.find((w) => w.id === id)!));
   const edited = widgets.find((w) => w.id === editing);
   return (
     <>
-      <WidgetGrid items={widgets.map((w) => ({ ...w, title: titleOf(w) }))} onOrder={order}>
-        {({ id }, grip) => {
+      <WidgetGrid items={widgets.map((w) => ({ id: w.id, title: titleOf(w), width: w.width, widths: WIDTHS }))}
+        onChange={(placed) => onChange(placed.map(({ id, width }) => ({ ...widgets.find((w) => w.id === id)!, width: width as PortfolioWidget["width"] })))}>
+        {(id, grip) => {
           const widget = widgets.find((w) => w.id === id)!;
           return drawn?.(widget, grip) ?? (
             <PortfolioFigure
@@ -63,7 +66,7 @@ export function WidgetBoard({ widgets, onChange, sides, values, editing, onEdit,
       </WidgetGrid>
       {edited && (
         <SidePanel title="Edit widget" tab="Widget" onClose={() => onEdit(null)}>
-          <EditPanel widget={edited} widgets={widgets} content={own?.(edited) ?? contentOf(sides, edited)} free={free} onEdit={onEdit} onEdited={(change) => edit(edited.id, change)} onChange={onChange} onOrder={order} />
+          <EditPanel widget={edited} widgets={widgets} content={own?.(edited) ?? contentOf(sides, edited)} free={free} onEdit={onEdit} onEdited={(change) => edit(edited.id, change)} onChange={onChange} />
         </SidePanel>
       )}
     </>
@@ -107,7 +110,7 @@ function PortfolioFigure({ widget, grip, sides, own, values, editing, onShow, on
 
 const option = (group: Group) => ({ id: group, label: GROUPS[group].label });
 
-function EditPanel({ widget, widgets, content, free, onEdit, onEdited, onChange, onOrder }: {
+function EditPanel({ widget, widgets, content, free, onEdit, onEdited, onChange }: {
   widget: PortfolioWidget;
   widgets: PortfolioWidget[];
   content: Content;
@@ -115,11 +118,9 @@ function EditPanel({ widget, widgets, content, free, onEdit, onEdited, onChange,
   onEdit: (id: string | null) => void;
   onEdited: (change: Partial<PortfolioWidget>) => void;
   onChange: (widgets: PortfolioWidget[]) => void;
-  onOrder: (ids: string[]) => void;
 }) {
   const { id, group, split_by, ...settings } = widget;
-  const ids = widgets.map((w) => w.id);
-  const at = ids.indexOf(id);
+  const at = widgets.findIndex((w) => w.id === id);
   const duplicate = () => {
     const copy = copyOf(widget);
     onChange(widgets.toSpliced(at + 1, 0, copy));
@@ -140,8 +141,8 @@ function EditPanel({ widget, widgets, content, free, onEdit, onEdited, onChange,
       splits={content.offer.splits ? GROUPS[group].splits.map(option) : []}
       actions={
         <div className="wg-actions">
-          <button type="button" className="wg-button" disabled={at === 0} onClick={() => onOrder(moved(ids, id, ids[at - 1], false))}>Move forward</button>
-          <button type="button" className="wg-button" disabled={at === ids.length - 1} onClick={() => onOrder(moved(ids, id, ids[at + 1], true))}>Move back</button>
+          <button type="button" className="wg-button" disabled={at === 0} onClick={() => onChange(moved(widgets, id, at - 1))}>Move forward</button>
+          <button type="button" className="wg-button" disabled={at === widgets.length - 1} onClick={() => onChange(moved(widgets, id, at + 1))}>Move back</button>
           {free && <button type="button" className="wg-button" onClick={duplicate}>Duplicate</button>}
           {free && <button type="button" className="wg-button" onClick={remove}>Remove</button>}
         </div>

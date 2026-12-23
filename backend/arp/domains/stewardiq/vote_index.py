@@ -28,16 +28,19 @@ from arp.domains.stewardiq import vote_labels
 from arp.domains.stewardiq.vote_labels import Labels
 
 T = TypeVar("T")
-_TABLES = (VoteMeetingModel, VoteItemModel, VoteDecisionModel, VoteMeetingFundModel, VoteFundModel, Company, StwCompanyModel)
+_TABLES = (VoteMeetingModel, VoteItemModel, VoteDecisionModel, VoteMeetingFundModel, VoteFundModel)
 _RULES = hashlib.sha256(
     repr((sorted(vote_labels.GUIDELINES.items()), vote_labels.SECTIONS)).encode() + Path(vote_labels.__file__).read_bytes()
 ).hexdigest()
 
 
 def stamp(session: Session) -> str:
-    """Changes with every stored row: `xmin` is the transaction that wrote a row, so an update moves the sum too."""
+    """Changes with every row of the votes and of the companies they name: `xmin` is the transaction that wrote a row, so an
+    update moves the sum too."""
     xmin = cast(cast(literal_column("xmin"), Text), BigInteger)
     parts = [select(literal_column(str(n)).label("n"), func.count(), func.sum(xmin)).select_from(t) for n, t in enumerate(_TABLES)]
+    parts += [select(literal_column("-1"), func.count(), func.sum(xmin)).select_from(Company).where(Company.id.in_(select(VoteMeetingModel.company_uuid)))]
+    parts += [select(literal_column("-2"), func.count(), func.sum(xmin)).select_from(StwCompanyModel).where(StwCompanyModel.company_id.in_(select(VoteMeetingModel.company_id)))]
     rows = sorted(tuple(r) for r in session.execute(union_all(*parts)))
     return hashlib.sha256(f"{rows}{_RULES}".encode()).hexdigest()[:32]
 

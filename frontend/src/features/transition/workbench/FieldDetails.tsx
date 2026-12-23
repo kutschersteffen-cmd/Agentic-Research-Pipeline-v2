@@ -20,6 +20,7 @@ export function FieldDetails({ field }: { field: FieldDefinition }) {
       <Entry label="What it asks" wide>{field.description || "—"}</Entry>
       <Entry label="Extraction instructions" wide>{field.extraction_instructions || "—"}</Entry>
       <Entry label="Seed keywords"><Keywords words={field.seed_keywords} /></Entry>
+      <Entry label="Excluded keywords"><Keywords words={field.exclusion_keywords ?? []} /></Entry>
       <Entry label="Section headings"><Keywords words={field.document_routing?.sections ?? []} /></Entry>
       <Entry label="Document type">{docTypesText(docTypesOf(field))}</Entry>
       <Entry label="Technical id"><code>{field.field_id}</code></Entry>

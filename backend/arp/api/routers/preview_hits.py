@@ -16,6 +16,7 @@ class PreviewHitsRequest(BaseModel):
     keywords: list[str] = Field(min_length=1, max_length=40)
     company_ids: list[str] = Field(min_length=1, max_length=25, description="Registry company ids (`companies.id`).")
     doc_types: list[str] = []
+    exclude: list[str] = Field(default=[], max_length=40, description="Passages containing one of these are left out.")
 
 
 class HitSample(BaseModel):
@@ -27,6 +28,7 @@ class HitSample(BaseModel):
 
 class PreviewHits(BaseModel):
     chunks: int
+    excluded: int
     companies_with_hits: int
     companies_without_hits: list[str]
     samples: list[HitSample]
@@ -35,4 +37,4 @@ class PreviewHits(BaseModel):
 @router.post("/preview-hits")
 def post_preview_hits(req: PreviewHitsRequest, settings: Settings = Depends(settings_dep)) -> PreviewHits:
     """How many indexed passages of these companies the search terms hit, with a few samples."""
-    return PreviewHits(**preview_hits(settings.postgres_dsn, req.keywords, req.company_ids, req.doc_types))
+    return PreviewHits(**preview_hits(settings.postgres_dsn, req.keywords, req.company_ids, req.doc_types, req.exclude))

@@ -1,28 +1,20 @@
-import { useState, type ReactNode } from "react";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { screenMeta, type ScreenDotState } from "../../lib/workbenchGuidance";
 
-/** Renders a workspace's Left Panel screen groups with `.wb-proc-step` dots, mono subtitles, and optional nested child under one screen. */
-export function WorkspaceScreenLinks({
+/** Renders a workspace's Left Panel screen groups with `.wb-proc-step` dots and mono subtitles. */
+function WorkspaceScreenLinks({
   workspace,
   hash,
   statusDots,
-  underHref,
-  underToggleLabel,
-  underContent,
 }: {
   workspace: WorkspaceId;
   hash: string;
   statusDots?: Record<string, ScreenDotState>;
-  underHref?: string;
-  underToggleLabel?: { collapse: string; expand: string };
-  underContent?: ReactNode;
 }) {
   const w = WORKSPACES.find((x) => x.id === workspace)!;
   const groups = sidebarGroupsFor(w);
   const here = currentHref(hash, groups.flatMap((g) => g.links.map(([href]) => href)));
-  const [open, setOpen] = useState(true);
 
   return (
     <>
@@ -34,7 +26,6 @@ export function WorkspaceScreenLinks({
               const active = here === href;
               const meta = screenMeta(href);
               const dotState = statusDots?.[href] ?? (active ? "active" : "idle");
-              const hasUnder = !!underContent && underHref === href;
               return (
                 <li key={href}>
                   <div className="wb-list-row">
@@ -45,19 +36,7 @@ export function WorkspaceScreenLinks({
                         {meta && <span className="wb-proc-meta">{meta}</span>}
                       </div>
                     </div>
-                    {hasUnder && underToggleLabel && (
-                      <button
-                        type="button"
-                        className="wb-tree-toggle"
-                        aria-label={open ? underToggleLabel.collapse : underToggleLabel.expand}
-                        aria-expanded={open}
-                        onClick={() => setOpen((v) => !v)}
-                      >
-                        {open ? "▾" : "▸"}
-                      </button>
-                    )}
                   </div>
-                  {hasUnder && open && underContent}
                 </li>
               );
             })}

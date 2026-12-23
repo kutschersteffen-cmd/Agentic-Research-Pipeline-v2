@@ -1,5 +1,5 @@
-import { Box, Label, Legend, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
-import { cut, textWidth, twoLines } from "./text";
+import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, present, seriesColor, tipOf, type Drawing } from "./marks";
+import { cut, isCut, textWidth, twoLines } from "./text";
 
 /** Charts with one field per row and series: heat map and small multiples. */
 
@@ -7,17 +7,24 @@ export function Heatmap({ figure, width }: Drawing) {
   const { series, format, title, compared, overTime, additive } = figure;
   const rows = overTime ? figure.rows : figure.rows.slice(0, 15);
   const rowHeight = 36;
-  const left = labelWidth(width);
+  const left = labelWidth(width, rows.map((r) => r.label));
   const column = (width - left) / series.length;
   const max = Math.max(...rows.flatMap((r) => present(r.values)), 1e-9);
-  const top = series.some((s) => twoLines(s.name, column - 6).length > 1) ? 44 : 28;
+  /** Names that fit no narrow column stand upright. */
+  const upright = series.some((s) => isCut(s.name, column - 6));
+  const top = upright ? Math.max(...series.map((s) => textWidth(s.name))) + 12 : series.some((s) => twoLines(s.name, column - 6).length > 1) ? 44 : 28;
   const color = (j: number) => `var(--d${compared && series.length === 2 ? series[j].color : 0})`;
   const narrow = rows.some((r) => present(r.values).some((v) => textWidth(format(v)) >= column - 4));
   /** Without the unit in every field when one is too narrow for it. */
   const written = (v: number) => (narrow ? format(v).replace(/[^\d.,−-]/g, "") : format(v));
   return (
     <Svg title={title} width={width} height={top + rows.length * rowHeight}>
-      {series.map((s, j) => <Label key={j} x={left + column * (j + 0.5)} y={top / 2 - 4} text={s.name} max={column - 6} anchor="middle" />)}
+      {series.map((s, j) => {
+        const x = left + column * (j + 0.5);
+        return upright
+          ? <text key={j} transform={`translate(${x + 5} ${top - 6}) rotate(-90)`}>{s.name}</text>
+          : <Label key={j} x={x} y={top / 2 - 4} text={s.name} max={column - 6} anchor="middle" />;
+      })}
       {rows.map((row, i) => {
         const y = top + i * rowHeight;
         return (
@@ -46,7 +53,7 @@ const BASE = 111;
 
 /** One small column chart per row, all on the same scale. */
 export function SmallMultiples({ figure, width, values }: Drawing) {
-  const { series, format, title, compared, overTime } = figure;
+  const { series, format, title, overTime } = figure;
   const perLine = width > 700 ? 4 : width > 420 ? 3 : 2;
   const cell = (width - (perLine - 1) * 20) / perLine;
   const height = overTime ? 134 : 116;
@@ -54,11 +61,11 @@ export function SmallMultiples({ figure, width, values }: Drawing) {
   const max = largest(figure);
   const step = Math.min(cell / series.length, 56);
   const last = series.length - 1;
-  const color = (j: number) => (overTime ? "var(--c0)" : compared ? seriesColor(figure, j) : partColor(j));
+  const color = (j: number) => (overTime ? "var(--c0)" : seriesColor(figure, j));
   const valueShown = (j: number, text: string) => values && (overTime ? j === last : step > textWidth(text) + 4);
   return (
     <>
-      {!overTime && (compared ? <SeriesLegend figure={figure} /> : <Legend names={series.map((s) => s.name)} color={partColor} />)}
+      {!overTime && <SeriesLegend figure={figure} />}
       <Svg title={title} width={width} height={Math.ceil(rows.length / perLine) * (height + 16)}>
         {rows.map((row, i) => {
           const x = (i % perLine) * (cell + 20);

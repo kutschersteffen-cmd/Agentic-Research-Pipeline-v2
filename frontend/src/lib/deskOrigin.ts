@@ -1,6 +1,6 @@
 import type { ArgusFlow, DeskScopeItem } from "../types";
 
-export const MAX_SCOPE = 50; // the server's scope limit
+const MAX_SCOPE = 50; // the server's scope limit
 
 /** The Research Desk scope an extraction hands over (`#/argus/desk?flow=<id>`): the companies that have a kept,
  *  non-duplicate file, or every company when none has; and the sentence the banner shows. */

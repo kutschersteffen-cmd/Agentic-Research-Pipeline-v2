@@ -27,6 +27,8 @@ export type FigureRow = {
   values: (number | null)[];
   /** One dot per series, for the scatter chart. */
   dots?: (Dot | null)[];
+  /** The index of a palette colour where the row is a part of a whole; without it parts take the colours in order. */
+  color?: number;
   /** Makes the row, bar or box a button. */
   onOpen?: () => void;
 };
@@ -38,8 +40,8 @@ export type Figure = {
   rows: FigureRow[];
   /** The labels have an order of their own (grades, months), so parts of a whole are not sorted by size. */
   ordered?: boolean;
-  /** `color` is the index of a palette colour. */
-  series: { name: string; color: number }[];
+  /** `color` is the index of a palette colour; `format` is for series that each have their own scale. */
+  series: { name: string; color: number; format?: (value: number) => string }[];
   format: (value: number) => string;
   /** The values add up to a whole, so a zero is nothing to draw and small parts become `Other`. */
   additive?: boolean;
@@ -51,11 +53,23 @@ export type Figure = {
   limit?: number;
   /** The series are things laid side by side (two portfolios), not a second grouping of the rows. */
   compared?: boolean;
+  /** The series are different measures of the rows (meetings, a share): always drawn side by side, each on its own scale. */
+  ownScales?: boolean;
   /** The rows are points in time. */
   overTime?: boolean;
   scatter?: ScatterText;
 };
-type ScatterText = { across: string; note: string; empty: string; formatY: (v: number) => string; tip: (dot: Dot) => string };
+type ScatterText = {
+  across: string;
+  note: string;
+  empty: string;
+  formatY: (v: number) => string;
+  /** What stands at a whole number of the horizontal axis; the number itself unless given. */
+  formatX?: (v: number) => string;
+  /** The end of the vertical axis; the next full hundred unless given. */
+  top?: number;
+  tip: (dot: Dot) => string;
+};
 
 /** What a widget could show with any of its measures; it decides which chart types can be chosen. */
 export type Offer = {
