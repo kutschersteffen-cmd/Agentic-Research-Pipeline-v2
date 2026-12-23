@@ -87,6 +87,12 @@ test("AC-56: only no-evidence rows left uncertain finishes Review", () => {
   assert.equal(states({ results: rows })[3], "done");
 });
 
+test("a company whose reports hold no search word counts as no evidence and waits for nobody", () => {
+  const rows = [row("A", "uncertain", false, "no_search_word"), row("B", "include")];
+  assert.equal(chipCount(rows, "no_evidence"), 1);
+  assert.equal(chipCount(rows, "needs"), 0);
+});
+
 test("a not-assessed pair still waits for a person, and a company with a result is no 'no evidence' company", () => {
   assert.equal(chipCount([row("A", "uncertain", false, "not_assessed")], "needs"), 1);
   const mixed = [row("A", "uncertain", false, "no_matching_chunks"), row("A", "include")];
