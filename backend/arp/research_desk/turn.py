@@ -9,6 +9,7 @@ import hashlib
 import logging
 import re
 import time
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from functools import partial
@@ -17,6 +18,7 @@ from pathlib import Path
 from sqlalchemy import func, select, text, update
 
 from arp.config import Settings, get_settings
+from arp.core.review_state import live_rows
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
 from arp.db import models as m
 from arp.db.company_view import risk_factors
@@ -111,19 +113,21 @@ def review_values(allowed: dict[str, set[str] | None] | None) -> list[dict]:
     q = q.where(cid.is_not(None)) if allowed is None else q.where(func.upper(cid).in_(list(allowed)))
     with transaction() as s:
         items = s.execute(q).all()
-        latest = {i: (d, r, v) for i, d, r, v in s.execute(  # ordered by id: the last decision of an item wins
-            select(m.ReviewDecision.review_item_id, m.ReviewDecision.decision, m.ReviewDecision.row,
-                   m.ReviewDecision.edited_value)
-            .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id))}
+        rows: dict[int, list[dict]] = defaultdict(list)
+        for i, row in s.execute(select(m.ReviewDecision.review_item_id, m.ReviewDecision.row)
+                                .where(m.ReviewDecision.review_item_id.in_([i.id for i in items])).order_by(m.ReviewDecision.id)):
+            rows[i].append(row)
+    latest = {i: live[-1] for i, of_item in rows.items() if (live := live_rows(of_item))}
     out = []
     for item_id, run_id, item_key, p in items:
         runs = None if allowed is None else allowed[p["company_id"].upper()]
-        decision, decided, edited = latest.get(item_id, (None, {}, None))
+        decided = latest.get(item_id, {})
+        decision = decided.get("decision")
         if (runs is not None and run_id not in runs) or decision not in APPROVED:
             continue
         field = p.get("field") or {}
         # a staged-review correction sits in the decision row's `corrected_value`, an edit in `edited_value`
-        edit = decided.get("corrected_value") or edited
+        edit = decided.get("corrected_value") or decided.get("edited_value")
         value = field.get("value") if decision == "approve" else edit.get("value") if isinstance(edit, dict) else edit
         unit = (edit.get("unit") if isinstance(edit, dict) else None) or field.get("unit")
         out.append({"company_id": p["company_id"], "run_id": run_id, "item_key": item_key, "field_id": p.get("field_id"),

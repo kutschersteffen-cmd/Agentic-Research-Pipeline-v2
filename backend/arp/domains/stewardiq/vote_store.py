@@ -356,21 +356,35 @@ def _save(s: Session, row: dict) -> None:
 
 
 def act(s: Session, rec_id: str, action: str, actor: str, role: str, approves_own: bool = False, **args) -> dict:
-    """One of `override`, `reject_override`, `approve` on a recommendation; the refusal rules are in vote_workflow."""
+    """One of `override`, `reject_override`, `withdraw`, `reopen`, `approve` on a recommendation; the refusal rules are in vote_workflow."""
     _lock(s)
     model = s.get(VoteRecommendationModel, rec_id)
     if model is None:
         raise NotFound(f"Unknown recommendation {rec_id}")
+    if "seen" in args and utc(model.updated_at) != utc(args["seen"]):  # the state the person decided on
+        raise wf.VoteRefused(409, "")
     before, now = _row(model), datetime.now(UTC)
     if action == "override":
         after = wf.request_override(before, args["direction"], args["reason"], actor, now)
     elif action == "reject_override":
         after = wf.reject_override(before, actor, role, now, approves_own)
+    elif action == "withdraw":
+        after = wf.withdraw_override(before, actor, now)
+    elif action == "reopen":
+        if frozen_at(s, model.meeting_id):
+            raise wf.VoteRefused(409, "")
+        after = wf.reopen_override(before, _last_event(s, rec_id), actor, now)
     else:
         after = wf.approve(before, actor, role, now, approves_own)
     _save(s, after)
     _write_event(s, rec_id, action, actor, role, now, before, after)
     return after
+
+
+def _last_event(s: Session, rec_id: str) -> dict | None:
+    event = s.scalar(select(VoteRecommendationEventModel).where(VoteRecommendationEventModel.rec_id == rec_id)
+                     .order_by(VoteRecommendationEventModel.event_id.desc()).limit(1))  # fmt: skip
+    return _row(event) if event else None
 
 
 def verify_audit(s: Session) -> dict:

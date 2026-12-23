@@ -8,17 +8,18 @@ from __future__ import annotations
 import logging
 import math
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, select, true, tuple_, update
+from sqlalchemy import case, delete, func, or_, select, true, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from arp.core.computed_inputs import changed_inputs
+from arp.core.review_state import live_rows
 from arp.db.field_ensure import ensure_extracted_field
 from arp.db.models import (
     CompanyFact,
@@ -294,9 +295,8 @@ def rejected_before(session: Session, fact: CompanyFact, value) -> bool:
         ReviewItem.payload["accepted"]["fact_id"].astext == str(fact.id),
         ReviewItem.state.in_((ItemState.SECOND_DONE, ItemState.FINAL)),
     )):
-        last = session.scalar(select(ReviewDecision.decision).where(ReviewDecision.review_item_id == item.id)
-                              .order_by(ReviewDecision.id.desc()).limit(1))
-        if last == DecisionKind.REJECT and _same(item.payload.get("new_value"), value):
+        rows = live_rows(list(session.scalars(select(ReviewDecision.row).where(ReviewDecision.review_item_id == item.id).order_by(ReviewDecision.id))))
+        if rows and rows[-1].get("decision") == DecisionKind.REJECT and _same(item.payload.get("new_value"), value):
             return True
     return False
 
@@ -535,13 +535,13 @@ def _reject(session: Session, obs: FieldObservation, at: datetime | None = None)
             session.flush()
 
 
-def _retire_computed(session: Session, item: ReviewItem, effective: dict) -> None:
-    """A final reject or edit of a value, unit or period that a computed row of the run was made from: the computed row's
-    fact stops being current (no other version takes its place), as a rejected pending fact does."""
+def _computed_from(session: Session, item: ReviewItem, effective: dict) -> list[FieldObservation]:
+    """The observations of the run's computed rows made from this item's value, unit or period, where `effective` changes it."""
     field = (item.payload or {}).get("field") or {}
     field_id = field.get("field_id") or item.payload.get("field_id")
     if item.company_id is None or not field_id:
-        return
+        return []
+    out: list[FieldObservation] = []
     results = session.scalars(select(RunResult.result).where(
         RunResult.run_id == item.run_id, RunResult.company_id == item.company_id,
         RunResult.result.contains({"fields": [{"computed_used": [{"field_id": field_id}]}]}),
@@ -552,15 +552,54 @@ def _retire_computed(session: Session, item: ReviewItem, effective: dict) -> Non
             if not used or not changed_inputs(lambda _field, _period: item.item_key, used, {item.item_key: effective}):
                 continue
             period_end = date.fromisoformat(f["period_end"]) if f.get("period_end") else None
-            for obs in session.scalars(select(FieldObservation).where(
+            out += session.scalars(select(FieldObservation).where(
                 FieldObservation.run_id == item.run_id, FieldObservation.company_id == item.company_id,
                 FieldObservation.field_id == f["field_id"], FieldObservation.period_end.is_not_distinct_from(period_end),
-            )):
-                with session.begin_nested():
-                    current = _current(session, obs)
-                    if current is not None and current.observation_id == obs.id:
-                        current.valid_to = _at(session, None, current)
-                        session.flush()
+            ))
+    return out
+
+
+def _retire_computed(session: Session, item: ReviewItem, effective: dict) -> None:
+    """A final reject or edit of a value, unit or period that a computed row of the run was made from: the computed row's
+    fact stops being current (no other version takes its place), as a rejected pending fact does."""
+    for obs in _computed_from(session, item, effective):
+        with session.begin_nested():
+            current = _current(session, obs)
+            if current is not None and current.observation_id == obs.id:
+                current.valid_to = _at(session, None, current)
+                session.flush()
+
+
+_CLOCK_SLACK = timedelta(seconds=1)  # `decided_at` is the server's clock, `valid_to` the database's
+
+
+def _undo_decision(session: Session, item: ReviewItem, decision_id: int, effective: dict, decided_at: str, at: datetime | None) -> None:
+    """Puts the facts back to where they were before a final decision (`effective`, stored as `decision_id`; `decided_at` is when it
+    became final): the versions it wrote are closed, and those it replaced or closed are current again, as new versions. A key whose fact
+    came from elsewhere since keeps it."""
+    written = session.scalars(select(CompanyFact).where(CompanyFact.decision_id == decision_id, CompanyFact.valid_to.is_(None)).with_for_update()).all()
+    observations = {*session.scalars(select(ReviewItemObservation.observation_id).where(ReviewItemObservation.review_item_id == item.id)),
+                    *(o.id for o in _computed_from(session, item, effective))}  # fmt: skip
+    since = datetime.fromisoformat(decided_at) - _CLOCK_SLACK
+    closed = session.scalars(select(CompanyFact).where(or_(
+        CompanyFact.superseded_by.in_([f.id for f in written]),
+        CompanyFact.observation_id.in_(observations) & CompanyFact.superseded_by.is_(None) & (CompanyFact.valid_to >= since),
+    )).order_by(CompanyFact.valid_to.desc(), CompanyFact.id.desc())).all()
+    for fact in written:
+        fact.valid_to = _at(session, at, fact)
+    session.flush()
+    for fact in closed:  # newest first: an older version of a key that is current again stays closed
+        taken = session.scalar(select(CompanyFact.id).where(
+            CompanyFact.company_id == fact.company_id, CompanyFact.field_id == fact.field_id, CompanyFact.basis == fact.basis,
+            CompanyFact.period_end.is_not_distinct_from(fact.period_end), CompanyFact.valid_to.is_(None),
+        ))
+        if taken is None:
+            session.add(CompanyFact(
+                company_id=fact.company_id, field_id=fact.field_id, period_end=fact.period_end, basis=fact.basis, value=fact.value,
+                canonical_value=fact.canonical_value, canonical_unit=fact.canonical_unit, status=fact.status, observation_id=fact.observation_id,
+                decision_id=fact.decision_id, conflicting_sources=fact.conflicting_sources, valid_from=_at(session, at, fact),
+            ))
+            session.flush()
 
 
 def applies_facts(run_params: dict | None) -> bool:
@@ -671,7 +710,7 @@ def apply_review(
     needs one), the facts behind it take it (`apply_decision` decides which).
     Until then they stay as they are. `*_upto` (row ids) replay the item as it stood then, `at`
     dates the fact change (default: now)."""
-    from arp.core.review_state import FINAL_STATES, cosign_rule, item_state
+    from arp.core.review_state import FINAL_STATES, REOPEN, cosign_rule, item_state
 
     item = session.scalar(select(ReviewItem).where(ReviewItem.run_id == run_id, ReviewItem.item_key == item_key))
     if item is None:
@@ -690,6 +729,11 @@ def apply_review(
     run_type = session.scalar(select(Run.run_type).where(Run.run_id == run_id))
     state = item_state([r for _, r in rows], cosigned_at=signed, cosign_required=cosign_rule(run_type))
     item.state = ItemState(state.state)
+    if rows and rows[-1][1].get("step") == REOPEN:
+        undone = item_state([r for _, r in rows[:-1]], cosigned_at=signed, cosign_required=cosign_rule(run_type))
+        if undone.state in FINAL_STATES and undone.effective is not state.effective:
+            _undo_decision(session, item, next(i for i, r in rows if r is undone.effective), undone.effective, undone.rows[-1]["decided_at"], at)
+        return  # the facts are those of the state before, also where that is final
     if state.state not in FINAL_STATES:
         return
     eff = state.effective

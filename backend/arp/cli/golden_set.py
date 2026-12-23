@@ -4,6 +4,7 @@ import asyncio
 import json
 import statistics
 from enum import StrEnum
+from itertools import chain
 from pathlib import Path
 
 import typer
@@ -24,6 +25,7 @@ from arp.golden_set.role_runner import run_role_golden_set
 from arp.golden_set.runner import load_cases as load_golden_set_cases
 from arp.golden_set.runner import run_golden_set
 from arp.golden_set.tagged import DEFAULT_SCHEMA, run_tagged, worse_than
+from arp.job_runtime.review_queue import live_decisions
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
 from arp.presets.registry import PRESETS
 from arp.review.items import list_open_items
@@ -502,7 +504,7 @@ def golden_set_fact_sample(
 
 def _decisions(run_store, run_id: str) -> list[ReviewDecision]:
     decisions, legacy = [], 0
-    for r in run_store.read_decisions(run_id):
+    for r in chain.from_iterable(live_decisions(run_store, run_id).values()):
         try:
             decisions.append(ReviewDecision.model_validate(r))
         except ValidationError:  # a pre-step row (e.g. decision "edit", no user_id): no final-state info to export
