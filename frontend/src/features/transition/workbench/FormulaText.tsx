@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import type { FieldDefinition } from "../../../types";
-import { inFormula, kindOf, matching, piecesOf, readable, type Problem } from "./formulaForm";
+import { inFormula, kindOf, listName, matching, piecesOf, readable, type Problem } from "./formulaForm";
 
 /** The start of a field name before the caret: `[gre`. */
 const OPEN = /\[([^[\]\n]*)$/;
@@ -57,7 +57,7 @@ export function FormulaText({ label, area: given, placeholder, rows, value, prob
           {list.map((f, i) => (
             <li key={f.field_id} id={`${id}-${i}`} role="option" aria-selected={i === at} ref={i === at ? (el) => el?.scrollIntoView?.({ block: "nearest" }) : undefined}
               onMouseDown={(e) => e.preventDefault() /* the text area keeps the focus */} onClick={() => take(f)}>
-              <span>{f.name}</span><span className="muted">{kindOf(f)}</span>
+              <span>{listName(f, fields)}</span><span className="muted">{kindOf(f)}</span>
             </li>
           ))}
         </ul>
@@ -67,7 +67,7 @@ export function FormulaText({ label, area: given, placeholder, rows, value, prob
         {problem?.unknown && (
           <select aria-label="Replace with a field" value="" disabled={!current} onChange={(e) => onField(fields.find((f) => f.field_id === e.target.value)!)}>
             <option value="" disabled>Replace with …</option>
-            {readable(fields).map((f) => <option key={f.field_id} value={f.field_id}>{inFormula(f, fields) === `[${f.name}]` ? f.name : `${f.name} · ${f.field_id}`}</option>)}
+            {readable(fields).map((f) => <option key={f.field_id} value={f.field_id}>{listName(f, fields)}</option>)}
           </select>
         )}
       </div>

@@ -40,6 +40,10 @@ export const readable = (fields: FieldDefinition[]) => fields.filter((f) => !isM
 export const inFormula = (field: FieldDefinition, fields: FieldDefinition[]) =>
   `[${named(field.name, fields).length > 1 || /[[\]]/.test(field.name) ? field.field_id : field.name}]`;
 
+/** A field in a list: with its id where the formula needs the id. */
+export const listName = (field: FieldDefinition, fields: FieldDefinition[]) =>
+  inFormula(field, fields) === `[${field.name}]` ? field.name : `${field.name} · ${field.field_id}`;
+
 /** What a list of fields says beside a name. */
 export function kindOf(field: FieldDefinition): string {
   if (field.data_type === "boolean") return "Yes or no";
@@ -165,7 +169,8 @@ export function ruleOf(input: FormulaInput, checked: Checked, fields: FieldDefin
 /** `Scope 1`, `Scope 1 2 years earlier`, `Segment revenue, all rows`, `“Is it firm?”`: one value a rule reads. */
 export function readName(read: Checked["reads"][number], fields: FieldDefinition[]): string {
   if (read.question) return `“${read.question}”`;
-  const name = fields.find((f) => f.field_id === read.field_id)?.name ?? read.key;
+  const field = fields.find((f) => f.field_id === read.field_id);
+  const name = field ? listName(field, fields) : read.key;
   if (read.list) return `${name}, all rows`;
   if (!read.years_back) return name;
   return `${name} ${read.years_back === 1 ? "a year" : countOf(read.years_back, "year")} earlier`;

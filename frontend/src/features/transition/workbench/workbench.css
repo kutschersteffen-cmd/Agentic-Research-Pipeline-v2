@@ -150,11 +150,11 @@
 .swb .swb-inputs .toolbar { margin: 0; }
 .swb .swb-inputs [role="group"] > .toolbar { margin: 8px 0; }
 .swb-form .toolbar > .swb-line { align-self: center; }
-.swb-formula { display: grid; }
+.swb-formula { display: grid; isolation: isolate; } /* the coloured copy stays below the bar with the buttons */
 .swb-form label.swb-label { margin-bottom: 4px; }
 .swb-reads .muted { font-weight: 400; }
 .swb-form .swb-formula > * { grid-area: 1 / 1; box-sizing: border-box; min-height: 0; margin: 0; padding: 5px 10px; border-width: 1px; border-style: solid; font: 13px/21px var(--font-mono); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.swb-form .swb-formula > textarea { height: 100%; overflow: hidden; resize: none; color: transparent; caret-color: var(--arp-ink); }
+.swb-form .swb-formula > textarea { height: 100%; max-height: none; overflow: hidden; resize: none; color: transparent; caret-color: var(--arp-ink); }
 .swb-formula > textarea::placeholder { color: var(--arp-ink3); }
 .swb-formula > pre { z-index: 1; overflow: visible; border-color: transparent; background: none; color: var(--arp-ink); pointer-events: none; }
 .swb-form .swb-formula > textarea[rows="3"] + pre { min-height: 75px; }
