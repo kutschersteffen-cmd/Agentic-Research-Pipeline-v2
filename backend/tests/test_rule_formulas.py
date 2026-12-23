@@ -175,6 +175,11 @@ def test_a_project_copy_renames_trees_and_example_keys():  # AC-30c
     ({"test": {"left": {"field": "b"}, "op": "<=", "right": {"field": "nope"}}}, "No field “nope” in this schema."),
     ({"examples": [{"values": {"g": 1}, "expect": "kept"}]}, "Example 1 has a value the rule does not read: g."),
     ({"colour": "red"}, "colour"),
+    ({"test": {}}, "does not fit here"),
+    ({"only_if": {}}, "does not fit here"),
+    ({"test": {"call": "falls", "field": "b", "years": 10**30}}, "does not fit here"),
+    ({"sectors": [" "]}, "sectors"),
+    ({"examples": [{"values": {"b": float("nan")}, "expect": "kept"}]}, "finite"),
 ])
 def test_a_wrong_rule_is_not_accepted(rule, message):
     with pytest.raises(ValidationError, match=message):

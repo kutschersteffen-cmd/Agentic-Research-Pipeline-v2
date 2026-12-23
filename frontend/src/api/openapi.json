@@ -22957,6 +22957,7 @@
      "sectors": {
       "default": [],
       "items": {
+       "pattern": "\\S",
        "type": "string"
       },
       "title": "Sectors",
@@ -23248,6 +23249,7 @@
      "sectors": {
       "description": "ISIC Rev.4 code prefixes; empty = every sector.",
       "items": {
+       "pattern": "\\S",
        "type": "string"
       },
       "title": "Sectors",

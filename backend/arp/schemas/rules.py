@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, model_serializer, model_validator
 
 from arp.core.rule_formula import (
     Facts,
@@ -141,13 +141,15 @@ class ComputedFrom(BaseModel):
         return self
 
 
+SectorPrefix = Annotated[str, Field(pattern=r"\S")]  # a blank one would match every company
+ExampleValue = bool | FiniteFloat | str | list[FiniteFloat]
 OUTCOME_NAMES = {"kept": "Kept", "broken": "Broken", "not_checked": "Not checked", "does_not_apply": "Does not apply"}
 
 
 class FormulaExample(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    values: dict[str, bool | float | str | list[float]] = Field(description="By `Read.key`; in the units of the fields.")
+    values: dict[str, ExampleValue] = Field(description="By `Read.key`; in the units of the fields.")
     expect: Literal["kept", "broken", "not_checked"]
 
 
@@ -160,14 +162,14 @@ class FormulaRule(BaseModel):
     kind: Literal["formula"]
     test: Tree
     only_if: Tree | None = Field(default=None, description="The rule applies only when this is true.")
-    sectors: list[str] = Field(default_factory=list, description="ISIC Rev.4 code prefixes; empty = every sector.")
+    sectors: list[SectorPrefix] = Field(default_factory=list, description="ISIC Rev.4 code prefixes; empty = every sector.")
     if_missing: Literal["not_checked", "review"] = "not_checked"
     if_broken: Literal["review", "note"] = "review"
     examples: list[FormulaExample] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _shape(self) -> FormulaRule:
-        for tree in filter(None, (self.test, self.only_if)):
+        for tree in self.trees():
             check_stored(tree)
         keys = {r.key for r in self.reads()}
         for n, example in enumerate(self.examples, 1):
@@ -184,13 +186,16 @@ class FormulaRule(BaseModel):
                 out.pop(key, None)
         return out
 
+    def trees(self) -> list[Tree]:
+        return [self.test] if self.only_if is None else [self.test, self.only_if]
+
     def reads(self) -> list[Read]:
         """What the rule reads, the condition first."""
         return reads(self.only_if, self.test)
 
     def check(self, fields: list[FormulaField]) -> None:
         """Raises the `FormulaError` the formula or its condition would get as text."""
-        for tree in filter(None, (self.test, self.only_if)):
+        for tree in self.trees():
             check_tree(tree, fields)
 
     def sentence(self, fields: list[FormulaField]) -> str:
