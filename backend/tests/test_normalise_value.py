@@ -52,6 +52,9 @@ def test_ambiguous_scale_is_check_failed():
     ("(Dollars in millions)", "391,035", 391_035e6),
     ("in millions, except per share data", "$ 391,035", 391_035e6),
     ("In thousands of euros unless otherwise stated", "391,035", 391_035e3),
+    ("Unless otherwise stated, in thousands of euros", "391,035", 391_035e3),
+    ("U.S. dollars in millions", "391,035", 391_035e6),
+    ("€bn, except per share data", "391,035", 391_035e9),
     ("€bn", "391,035", 391_035e9),
     ("TEUR", "391,035", 391_035e3),
     ("T€", "391,035", 391_035e3),
@@ -71,11 +74,26 @@ def test_a_glued_m_is_as_ambiguous_as_one_on_its_own(unit_text):
     assert (tv.canonical_value, tv.reasons) == (None, [ReasonCode.CHECK_FAILED])
 
 
-def test_a_share_figure_under_a_header_with_an_exception_goes_to_review():
-    pv = PeriodValue(value=6.11, raw_value_text="$ 6.11", unit_text="in millions, except per share data", period_text="FY2025")
-    field = _field(FieldDataType.CURRENCY_AMOUNT).model_copy(update={"name": "Diluted earnings per share"})
-    tv = typed_value(field, pv, fiscal_year_end="12-31")
+@pytest.mark.parametrize(("name", "data_type", "unit", "value", "unit_text"), [
+    ("Diluted earnings per share", FieldDataType.CURRENCY_AMOUNT, "USD", 6.11, "in millions, except per share data"),
+    ("Ergebnis je Aktie", FieldDataType.CURRENCY_AMOUNT, "EUR", 6.11, "in millions, except per share data"),
+    ("Number of employees", FieldDataType.NUMBER, "1", 164_000.0, "in millions, except employee data"),
+    ("Number of stores", FieldDataType.NUMBER, "1", 2_300.0, "Dollars in millions, except store count"),
+    ("Net leverage ratio", FieldDataType.NUMBER, None, 2.1, "in millions, except ratios"),
+    ("Operating margin", FieldDataType.PERCENTAGE, None, 12.5, "in millions, except percentages"),
+])
+def test_a_figure_that_a_header_may_except_goes_to_review(name, data_type, unit, value, unit_text):
+    field = _field(data_type).model_copy(update={"name": name, "unit": unit})
+    tv = typed_value(field, PeriodValue(value=value, raw_value_text=f"{value:g}", unit_text=unit_text, period_text="FY2025"), fiscal_year_end="12-31")
     assert (tv.canonical_value, tv.reasons) == (None, [ReasonCode.CHECK_FAILED])
+
+
+@pytest.mark.parametrize("unit", ["1", None])
+@pytest.mark.parametrize(("value", "unit_text"), [(0.4, "incidents (per million)"), (800.0, "Precipitation (mm)"), (3.2, "FTE/€bn")])
+def test_a_scale_word_in_an_unknown_unit_is_not_applied(value, unit_text, unit):
+    field = _field().model_copy(update={"unit": unit})
+    tv = typed_value(field, PeriodValue(value=value, raw_value_text=f"{value:g}", unit_text=unit_text, period_text="FY2025"), fiscal_year_end="12-31")
+    assert tv.canonical_value in (value, None)
 
 
 @pytest.mark.parametrize("unit_text", ["distance (m)", "MW", "Mt", "$/MWh", "m²"])
