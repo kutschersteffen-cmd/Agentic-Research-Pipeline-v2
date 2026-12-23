@@ -351,6 +351,15 @@ describe("step 4, Companies", () => {
     expect(await screen.findByText(/^There is already: .+\. If it is too old/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Upload report for Company b" })).toBeNull();
   });
+  it("tells a viewer what a run will do with each company, without an upload", async () => {
+    setMe({ user_id: "vi", display_name: "Vi", role: "viewer" } as never);
+    answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
+    answers[`GET ${T}/companies`] = list({ rows: [row("a", "read", { new_filing: true }), row("c", "missing")] });
+    open("#/rdLab/companies/t1/1");
+    expect(await screen.findByText("New filing, will be read again")).toBeTruthy();
+    expect(screen.getByText("Left out")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Upload report/ })).toBeNull();
+  });
   it("lets a person decide the unclear companies before the results", async () => {
     answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });
     answers[`GET ${T}/run`] = run("finished", [{}, { status: "unclear", rating: "Low", confidence: 0.5 }, { status: "no_report", rating: null }, { status: "left_out" }]);
