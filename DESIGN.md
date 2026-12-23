@@ -83,7 +83,7 @@ typography:
     letterSpacing: -0.03em
   section-title:
     fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
-    fontSize: 17px
+    fontSize: 16px
     fontWeight: 600
     lineHeight: 1.3
   body:
@@ -299,7 +299,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 ### Actions
 - **Primary button** (`--arp-btn` with `--arp-onBtn`): pale blue with navy text in Marine, navy with white text in Schneeweiß.
 - **Ghost button** (`--arp-ghost`, `--arp-ghostEdge`, ink text).
-- **Teal** (`--arp-teal` = `--accent`): links, done steps, the primary buttons of older screens.
+- **Teal** (`--arp-teal` = `--accent`): links and done steps, on every screen. Never a button fill.
 - **Focus** (`--arp-navy`): a 2px solid outline with 2px offset on every link and button on `:focus-visible`.
 
 ### Signal and status
@@ -334,9 +334,10 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 - **Landing headline** (Geist 600, clamp(40px → 64px), 1.02, −0.03em).
 - **Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page (see The Page Bar Rule).
 - **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px.
-- **Tables:** cells Geist 14px with tabular numbers, column heads Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`. Argus states the whole scale once in `styles/argusType.css`.
+- **Tables:** cells Geist 14px with tabular numbers, column heads Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`, stated once for every table in `styles/type.css`. Argus states the rest of its scale in `styles/argusType.css`.
 - **Body** (Geist 400, 15px, 1.45, `--track-body`): all running text and controls; keep help text to about 70ch.
 - **Sidebar** rows Geist 14px; group titles Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`.
+- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (Theme Lab's steps); a count stands at the right end, amber.
 - **Label** (mono 500, 13px): counts, run IDs, step labels, chips, table meta. 13px is the floor for text people must read; the sidebar's 11px group titles and 12px run line are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
@@ -412,7 +413,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ## Components
 
 ### Buttons
-- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 36px high, 16px side padding, 6px corners, weight 500; hover brightens slightly. Older screens keep the teal (`--accent`) primary with `--on-accent` text and 4px corners.
+- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 36px high, 16px side padding, 6px corners, weight 500; hover brightens slightly. No screen has a second primary colour.
 - **Ghost:** `--arp-ghost` fill, `--arp-ghostEdge` border, ink text; hover `--arp-hover`.
 - **Focus:** a 2px `--arp-navy` outline, 2px offset.
 - **In tables:** per-row actions are compact outlined buttons, never a column of solid primaries.
