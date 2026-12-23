@@ -34,7 +34,7 @@ These are not boxes:
 - `chat`: a conversation with an agent.
 - `paper`: a quoted page of a source document, set on `--paper`.
 - `node`: a node of a flow or graph diagram.
-- `card`: what belongs together or stands side by side (a summary, a form, a set of choices, a drop area). Added on 2026-12-23, when the owner allowed cards again where they make sense; `DESIGN.md`, the Card Rule. It replaces "never a card" and "the five kinds" in §3.
+- `card`: what belongs together or stands side by side (a fact, a document, a form, a set of choices, a drop area). Added on 2026-12-23, when the owner allowed cards again where they make sense; `DESIGN.md`, the Card Rule. It replaces "never a card" and "the five kinds" in §3.
 
 An allowed box keeps its 1 px edge and its radius but takes no shadow.
 

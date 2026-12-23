@@ -370,7 +370,7 @@ Depth comes from the ground and rail steps and from 1px hairlines. Nothing on th
 ### Named Rules
 **The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A frame marks one of the six `data-box` kinds and nothing else.
 
-**The Card Rule.** Use a card where the frame tells the reader something: these parts belong together, or these are alternatives to compare or choose from. Not around a whole page section, a table or a list row, not inside another card, and not to decorate a lone figure. If the page reads the same without the frame, leave it out.
+**The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out.
 
 Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.
 
@@ -434,8 +434,8 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ### Sections and boxes
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
-- **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), never tiles.
-- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of six kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding) `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a summary, a form, a set of choices, a drop area). Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
+- **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), not one tile per number.
+- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of six kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
@@ -463,7 +463,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Don't** use amber for anything that doesn't wait on a person: not branding, not "running", not hover.
 - **Don't** use the run colour on the Orb or its mark except while an agent works.
 - **Don't** animate a drawing while its status is unchanged.
-- **Don't** put a shadow or a filled band on the page, or a card around a section, a table or a list row (the Card Rule).
+- **Don't** put a shadow or a filled band on the page, or a large card around a section, a table or other cards (the Card Rule).
 - **Don't** load fonts or images from another host.
 - **Don't** use emoji as icons or status markers; draw icons in the shared stroke family. (The ✎ on "Proposed" is a text glyph, not an icon.)
 - **Don't** hard-code colours or fonts in components (third-party editors included); follow the live theme.
