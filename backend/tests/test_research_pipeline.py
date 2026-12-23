@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 
 import pytest
 
@@ -621,6 +622,33 @@ async def test_match_company_without_any_document_is_not_a_confident_exclude(tmp
     assert match.confidence == 0.0
     assert match.flagged_for_review is True
     assert llm.calls == []
+
+
+_SEC = "https://www.sec.gov/Archives/edgar/data/1/2/report.htm"
+_OLD, _RECENT = (date.today() - timedelta(days=700)).isoformat(), (date.today() - timedelta(days=300)).isoformat()
+
+
+@pytest.mark.parametrize(("doc", "read"), [
+    ({"title": "20-F", "source_url": _SEC, "published_at": f"{_OLD}T06:00:00.000Z"}, False),  # left the SEC: its last report is history
+    ({"title": "20-F", "source_url": _SEC, "published_at": f"{_RECENT}T06:00:00.000Z"}, True),
+    ({"title": f"Acme 20-F (period {_OLD})", "source_url": _SEC}, False),  # from the store, when the SEC gives no answer
+    ({"title": f"Acme 20-F (period {_RECENT})", "source_url": _SEC}, True),
+    ({"title": "Report", "published_at": f"{_OLD}T06:00:00.000Z"}, True),  # attached by a person: their choice
+])
+async def test_match_company_leaves_out_a_stale_sec_filing(tmp_path, monkeypatch, fake_llm, doc, read):
+    from arp.research import pipeline
+
+    doc = SourceDocument(company_id="c1", doc_type=DocType.ANNUAL_REPORT_10K, full_text="We make electric vehicles.", **doc)
+    seen = []
+
+    async def match(*_args, documents, **_kwargs):
+        seen.extend(documents)
+        return None, []
+
+    monkeypatch.setattr(pipeline, "match_company_activity", match)
+    await _match_company(CompanyRef(company_id="c1", name="Acme"), _theme()[0],
+                         registry=DocumentSourceRegistry([_FixedDocSource([doc])]), llm=fake_llm({}), settings=_settings(tmp_path))
+    assert seen == ([doc] if read else [])
 
 
 async def test_evidence_selection_runs_off_the_event_loop(tmp_path, fake_llm, monkeypatch):

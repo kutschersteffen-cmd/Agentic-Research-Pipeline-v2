@@ -30907,6 +30907,42 @@
     "title": "OpenIssueRequest",
     "type": "object"
    },
+   "OtherVotes": {
+    "properties": {
+     "earlier": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Earlier",
+      "type": "object"
+     },
+     "own": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own"
+     },
+     "providers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "object"
+     }
+    },
+    "required": [
+     "own",
+     "earlier",
+     "providers"
+    ],
+    "title": "OtherVotes",
+    "type": "object"
+   },
    "OutcomeCounts": {
     "properties": {
      "arp_only": {
@@ -53901,6 +53937,13 @@
       "title": "Fact Checks",
       "type": "object"
      },
+     "others": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/OtherVotes"
+      },
+      "title": "Others",
+      "type": "object"
+     },
      "ratings": {
       "additionalProperties": {
        "$ref": "#/components/schemas/VoteRating"
@@ -53911,7 +53954,8 @@
     },
     "required": [
      "ratings",
-     "fact_checks"
+     "fact_checks",
+     "others"
     ],
     "title": "VoteReviews",
     "type": "object"
