@@ -139,12 +139,13 @@ def _build(session: Session, stamp: str) -> ScreenData:
     return ScreenData(cube, f'"{hashlib.sha256(cube).hexdigest()[:32]}"', _repeats(rows, labels))
 
 
-def _stored(dsn: str, session: Session, stamp: str) -> ScreenData:
+def _stored(dsn: str, stamp: str) -> ScreenData:
     repo, made_of = JsonDocumentRepo(dsn, "vote_screen"), f"{stamp}/{_CODE}"
     found = repo.get("latest")
     if found and found["made_of"] == made_of:
         return ScreenData(found["cube"].encode(), found["etag"], found["repeats"])
-    data = _build(session, stamp)
+    with transaction(dsn) as session:
+        data = _build(session, stamp)
     repo.put("latest", {
         "made_of": made_of, "cube": data.cube.decode(), "etag": data.etag, "repeats": json.loads(json.dumps(data.repeats, default=date.isoformat)),
     })  # fmt: skip
@@ -155,6 +156,8 @@ _kept: vote_index.Kept[ScreenData] = vote_index.Kept()
 
 
 def screen_data(dsn: str) -> ScreenData:
-    """Kept in memory, else read from Postgres, else made of the stored votes and stored."""
+    """Kept in memory, else read from Postgres, else made of the stored votes and stored. Takes one connection at a time, and
+    none while it waits for another request that makes the file; else a crowd of waiting requests would use up the pool."""
     with transaction(dsn) as session:
-        return _kept.get(session, lambda stamp: _stored(dsn, session, stamp))
+        stamp = vote_index.stamp(session)
+    return _kept.get(stamp, lambda: _stored(dsn, stamp))

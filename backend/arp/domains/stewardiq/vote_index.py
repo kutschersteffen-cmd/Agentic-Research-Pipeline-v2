@@ -68,11 +68,10 @@ class Kept(Generic[T]):
         self._lock = Lock()
         self._kept: tuple[str, T] | None = None
 
-    def get(self, session: Session, make: Callable[[str], T]) -> T:
-        now = stamp(session)
+    def get(self, stamp: str, make: Callable[[], T]) -> T:
         with self._lock:  # the first request after a load computes, the others wait for it
-            if self._kept is None or self._kept[0] != now:
-                self._kept = (now, make(now))
+            if self._kept is None or self._kept[0] != stamp:
+                self._kept = (stamp, make())
             return self._kept[1]
 
 
@@ -81,7 +80,7 @@ _labels: Kept[dict[str, Labels]] = Kept()
 
 def labels(session: Session) -> dict[str, Labels]:
     """The labels of every item, by item id."""
-    return _labels.get(session, lambda _stamp: _read_labels(session))
+    return _labels.get(stamp(session), lambda: _read_labels(session))
 
 
 def matching_items(

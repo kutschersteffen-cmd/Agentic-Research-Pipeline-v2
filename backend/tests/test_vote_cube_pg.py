@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import update
 
 from arp.api.routers.stewardship_voting_stats import Cube
+from arp.db.engine import get_engine
 from arp.db.models import Company
 from arp.db.postgres_models import VoteDecisionModel, VoteItemModel, VoteMeetingModel
 from arp.db.session import transaction
@@ -162,6 +165,23 @@ def test_a_stored_file_of_other_votes_or_older_code_is_made_again(client, own, m
     build = vote_cube._build
     monkeypatch.setattr(vote_cube, "_build", lambda *a: made.append(1) or build(*a))
     assert len(_cube(client)["meetings"]) == (4 if changed == "votes" else 3) and made == [1]
+
+
+def test_requests_that_wait_for_the_file_hold_no_connection(own, monkeypatch):  # noqa: F811
+    """Else a crowd right after a load would use up the pool, and the one that makes the file could not store it."""
+    _restart(monkeypatch)
+    in_use = []
+    build = vote_cube._build
+
+    def slow(*args):
+        time.sleep(0.5)  # the others have their stamp by now and wait
+        in_use.append(get_engine(own).pool.checkedout())  # before the first query of `build`
+        return build(*args)
+
+    monkeypatch.setattr(vote_cube, "_build", slow)
+    with ThreadPoolExecutor(5) as pool:
+        found = list(pool.map(vote_cube.screen_data, [own] * 5))
+    assert in_use == [0] and len({f.etag for f in found}) == 1
 
 
 def test_a_layout_keeps_page_kind_and_size(client):  # AC-72, AC-76, AC-100  # noqa: F811
