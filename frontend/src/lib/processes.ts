@@ -52,7 +52,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "stewardiq",
     name: "StewardIQ",
-    purpose: "Engage companies, vote, and track what they commit to.",
+    purpose: "Engage companies, vote, and track what they promise.",
     runTypes: [],
     screens: [
       ["#/issuer360", "Issuer 360"],
@@ -104,7 +104,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "argus",
     name: "Argus View",
-    purpose: "Extract cited data points from disclosures and score them.",
+    purpose: "Extract cited data points from reports and score them.",
     // xbrl_fetch counts for the Argus card but is not in REVIEWABLE: it has nothing to review.
     runTypes: [...EXTRACTION_RUNS, "xbrl_fetch"],
     screens: [
@@ -135,7 +135,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "transitionIntel",
     name: "Design Studio",
-    purpose: "Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.",
+    purpose: "Look up standards and build the schemas ARP reads with.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
     screens: [
       ["#/transition/reference", "Reference Library"],
@@ -182,7 +182,7 @@ export const WORKSPACES: Workspace[] = [
     id: "rdLab",
     name: "Theme Lab",
     rowLabel: "Overview",
-    purpose: "Research themes and find the companies exposed to them.",
+    purpose: "Research themes and find the companies behind them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
     screens: [
       ["#/emergingThemes", "Theme Radar"],
@@ -209,7 +209,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "dataHub",
     name: "Data Hub",
-    purpose: "Input feeds, stored data and the security master.",
+    purpose: "Load feeds, keep the data and the list of companies.",
     runTypes: [],
     screens: [
       ["#/feeds", "Feeds"],

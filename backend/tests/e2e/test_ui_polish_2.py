@@ -84,13 +84,12 @@ def test_ac4c_kbd_normal(page):
 
 def test_ac5_heading_weights(page):
     _open(page, "/#/home")
-    # research-workbench slice 2: the page title is Geist 14.5 px in the 44 px page bar, weight 600; the workspace name on a link is 16 px, weight 500.
+    # research-workbench slice 2: the page title is Geist 14.5 px in the 44 px page bar, weight 600; the workspace name on a link is 14 px, weight 600 (home-inbox-tasks).
     h1 = page.locator(".home h1")
     assert _style(h1, "fontSize") == "14.5px" and _style(h1, "fontWeight") == "600"
     name = page.locator(".ws-link-name").first
     name.wait_for()
-    assert float(_style(name, "fontSize")[:-2]) >= 16
-    assert _style(name, "fontWeight") == "500"
+    assert _style(name, "fontSize") == "14px" and _style(name, "fontWeight") == "600"
 
 
 def test_ac6_dark_hairline(page):
@@ -128,7 +127,7 @@ def test_ac9b_phone_rail_opaque(page):
 
 @pytest.mark.parametrize("scheme", ["dark"])  # the light case went with the light theme (expressive-ui-orb)
 def test_ac9c_badge_solid(page, scheme):
-    page.route("**/api/review/items/summary", _long_badge)
+    page.route("**/api/inbox", _long_badge)
     _open(page, "/#/stewardiq", scheme=scheme)
     badge = page.locator("nav.wb-rail .wb-count").first
     bg = _style(badge, "backgroundColor")  # the count is a small solid chip on the rail

@@ -9,6 +9,7 @@ import pytest
 
 from arp.extraction.run_outputs import _fields
 from arp.review.analytics import monthly_totals
+from arp.schemas.common import RunManifest
 from tests.test_review_decide import (  # noqa: F401  (env is a fixture)
     ALICE,
     APPROVE,
@@ -220,6 +221,14 @@ def test_a_new_value_against_an_accepted_one_keeps_or_takes(env):  # noqa: F811
     assert (_facts(part)["Value now"], [b["label"] for b in part["buttons"]]) == ("1,000", ["Take the new value", "Keep the old value"])
     assert _post(ALICE, "reject", key="conflict:1").json()["label"] == "Kept"
     assert "1,234" in _get(ALICE, "/task", id=TASK)["parts"][0]["cells"][2]
+
+
+def test_a_found_report_names_its_year(env):  # noqa: F811
+    env[0].save_manifest(RunManifest(run_id="disc1", run_type="discovery"))
+    env[0].append_review_item("disc1", {"item_key": "discovered:a:1", "company_id": "a", "name": "Acme", "url": "https://example.com/a.pdf", "doc_type": "annual",
+                                       "reporting_year": 2025, "page_count": 1200, "reason_codes": ["company_not_found"]})
+    facts = _facts(_part(ALICE, "items:discovered_document:disc1", "discovered:a:1"))
+    assert (facts["Year"], facts["Pages"]) == ("2025", "1,200")
 
 
 def test_a_report_held_back_waits_for_an_approver(env):  # noqa: F811
