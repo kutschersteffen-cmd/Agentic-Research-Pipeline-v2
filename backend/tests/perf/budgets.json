@@ -713,6 +713,26 @@
     "flat": true,
     "max_sql": 7
   },
+  "POST /api/design-studio/analytics": {
+    "body": {
+      "metric_ids": [
+        "financed_emissions_pcaf",
+        "waci",
+        "portfolio_weight_pct"
+      ],
+      "group_by": "company_id"
+    },
+    "flat": true,
+    "max_sql": 83
+  },
+  "POST /api/semantic/query/aggregate-holdings": {
+    "body": {
+      "metric_id": "open_engagements",
+      "group_by": "company_id"
+    },
+    "flat": true,
+    "max_sql": 22
+  },
   "POST /api/semantic/query/facts": {
     "body": {
       "field_ids": [
