@@ -28,15 +28,7 @@ export function ComparedFigures({ sides }: { sides: Side[] }) {
   };
   return (
     <>
-      <dl className="key-figures pf-compared">
-        {FIGURES.map((figure) => (
-          <div key={figure.label}>
-            <dt>{figure.label}{figure.unit && <small> {figure.unit}</small>}</dt>
-            {[a, b].map((side, i) => <dd key={i}><SideMark color={SIDE_COLORS[i]} />{figure.format(figure.of(side))}</dd>)}
-            <dd className="pf-distance">{distance(figure)}</dd>
-          </div>
-        ))}
-      </dl>
+      <SideBySide figures={FIGURES.map((figure) => ({ label: figure.label, unit: figure.unit, values: [a, b].map((side) => figure.format(figure.of(side))), distance: distance(figure) }))} />
       <p className="muted">{`Third line: ${sides[0].name} compared with ${sides[1].name}.`}</p>
       {volumesDiffer(a, b) && (
         <p className="muted">
@@ -44,6 +36,21 @@ export function ComparedFigures({ sides }: { sides: Side[] }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Key figures with one value per portfolio, below each other. */
+export function SideBySide({ figures }: { figures: { label: string; unit?: string; values: string[]; distance?: string }[] }) {
+  return (
+    <dl className="key-figures pf-compared">
+      {figures.map(({ label, unit, values, distance }) => (
+        <div key={label}>
+          <dt>{label}{unit && <small> {unit}</small>}</dt>
+          {values.map((value, i) => <dd key={i}><SideMark color={SIDE_COLORS[i]} />{value}</dd>)}
+          {distance !== undefined && <dd className="pf-distance">{distance}</dd>}
+        </div>
+      ))}
+    </dl>
   );
 }
 

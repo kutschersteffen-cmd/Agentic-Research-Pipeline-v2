@@ -53,7 +53,7 @@ export function useRuleSelection(row: Row | null, me: Me | null, canWrite: boole
             </dl>
             {screen && <p>Author {screen.author}</p>}
             {screen?.ratified_by && <p>Ratified by {screen.ratified_by}</p>}
-            {kind === "alert" && <a href="#/portfolio-monitoring/monitoring">Edit in Alerts</a>}
+            {kind === "alert" && <a href="#/portfolios/alerts">Edit in Alerts</a>}
             {error && <p className="error-text" role="alert">{error}</p>}
             <button type="button" className="secondary" onClick={onClose}>Close rule</button>
           </div>

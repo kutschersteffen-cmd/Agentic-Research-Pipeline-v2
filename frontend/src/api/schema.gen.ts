@@ -23806,6 +23806,11 @@ export interface components {
             tobacco?: number | null;
             /** Transition Grade */
             transition_grade?: string | null;
+            /**
+             * Universe Keys
+             * @default []
+             */
+            universe_keys: string[];
             /** Weapons */
             weapons?: number | null;
         };

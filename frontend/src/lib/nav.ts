@@ -107,13 +107,14 @@ function agentModeMoved(path: string): string | null {
   return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
 }
 
-// Holdings Intake is `#/portfolios/load`; bare #/portfolio-monitoring redirects to #/portfolios, while every other named Portfolio Risk
+// Holdings Intake is `#/portfolios/load`, the alerts are `#/portfolios/alerts`; bare #/portfolio-monitoring redirects to #/portfolios, while every other named Portfolio Risk
 // Monitoring sub-tab stays reachable.
-const PORTFOLIO_MONITORING_STAYS = new Set(["monitoring", "analytics", "emissions", "profiles", "ask"]);
+const PORTFOLIO_MONITORING_STAYS = new Set(["analytics", "emissions", "profiles", "ask"]);
 
 function portfolioMonitoringMoved(path: string): string | null {
   const [, root, sub] = path.split("/");
   if (root === "portfolio-monitoring" && sub === "holdings") return "#/portfolios/load";
+  if (root === "portfolio-monitoring" && sub === "monitoring") return "#/portfolios/alerts";
   return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
 }
 

@@ -131,7 +131,7 @@ describe("the left pane", () => {
   it("has exactly three links; Portfolio Analytics opens the largest portfolio (AC-24)", async () => {
     show(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
     await vi.waitFor(() => expect(links()).toEqual([
-      ["Portfolios", "#/portfolios", "page"], ["Portfolio Analytics", "#/portfolios/P1/overview", null], ["Alerts & Rules", "#/portfolio-monitoring/monitoring", null],
+      ["Portfolios", "#/portfolios", "page"], ["Portfolio Analytics", "#/portfolios/P1/overview", null], ["Alerts & Rules", "#/portfolios/alerts", null],
     ]));
     expect(screen.getByText("3 portfolios")).toBeTruthy();
   });
@@ -151,7 +151,7 @@ describe("the left pane", () => {
     const { unmount } = show(<PortfolioListPane hash="#/portfolios/P1/holdings" onPick={() => {}} />);
     expect(links().map((l) => l[2])).toEqual([null, "true", null]);
     unmount();
-    show(<PortfolioListPane hash="#/portfolio-monitoring/monitoring" onPick={() => {}} />);
+    show(<PortfolioListPane hash="#/portfolios/alerts" onPick={() => {}} />);
     expect(links().map((l) => l[2])).toEqual([null, null, "page"]);
   });
 });

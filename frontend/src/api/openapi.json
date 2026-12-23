@@ -33344,6 +33344,14 @@
       ],
       "title": "Transition Grade"
      },
+     "universe_keys": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Universe Keys",
+      "type": "array"
+     },
      "weapons": {
       "anyOf": [
        {

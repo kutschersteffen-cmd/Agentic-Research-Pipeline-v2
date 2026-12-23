@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { lastPortfolio } from "../../features/data_hub/portfolios/lastPortfolio";
 import { portfoliosQuery, summaryQuery } from "../../features/data_hub/portfolios/queries";
 
-const ALERTS = "#/portfolio-monitoring/monitoring";
+const ALERTS = "#/portfolios/alerts";
 /** The pages of the list and of Load holdings; every other address of the area shows one portfolio's figures, or the alerts. */
 const LIST_PAGES = ["#/portfolios", "#/portfolios/load"];
 

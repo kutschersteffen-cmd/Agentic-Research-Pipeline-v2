@@ -18,7 +18,7 @@ export function AnalyticsHead({ shown, portfolio, compared, onPanel }: {
   portfolio: Portfolio | undefined;
   /** The second portfolio, once it is loaded. */
   compared: Portfolio | undefined;
-  onPanel: (kind: "style" | "export" | "details") => void;
+  onPanel: (kind: "ask" | "style" | "export" | "details") => void;
 }) {
   const names = useQuery(portfoliosQuery).data ?? [];
   const { portfolioId, compare } = shown;
@@ -38,6 +38,7 @@ export function AnalyticsHead({ shown, portfolio, compared, onPanel }: {
         </label>
         {compare && <button type="button" onClick={() => go({ portfolioId: compare, compare: portfolioId })}>Swap</button>}
         <span className="pf-end wg-actions">
+          <button type="button" className="wg-button" disabled={!portfolio?.positions.length} onClick={() => onPanel("ask")}>Ask ARP</button>
           <button type="button" className="wg-button" onClick={() => onPanel("style")}>Style</button>
           <button type="button" className="wg-button" disabled={!portfolio?.positions.length} onClick={() => onPanel("export")}>Export</button>
         </span>

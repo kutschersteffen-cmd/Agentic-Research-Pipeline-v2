@@ -34,7 +34,8 @@
 .pf-templates { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
 
 /* Portfolio Analytics */
-.pf-filters .pf-wide { flex: 1 1 190px; max-width: 280px; }
+.pf-filters .pf-wide { flex: 1 1 150px; max-width: 280px; }
+@media (max-width: 720px) { .pf-filters .pf-wide { flex-basis: 190px; } }
 .page.pf-page .pf-end { margin-left: auto; }
 .pf-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; color: var(--arp-ink2); font-size: 13px; }
 .pf-palettes { display: grid; gap: 6px; }
@@ -88,3 +89,24 @@
 .pf-rules form { display: grid; gap: 8px; padding: 12px; border-radius: 6px; background: var(--arp-band); }
 .pf-rules form button { justify-self: start; }
 .pf-contains { margin: 0; padding-left: 18px; font-size: 13px; }
+
+/* Alerts & Rules */
+.pf-message { flex: 1 1 240px; align-self: center; font-size: 13px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.pf-below { margin-top: 24px; }
+.pf-below h2:focus { outline: none; }
+.wb-page .pf-figures .pf-wrap { white-space: normal; }
+.pf-actions { white-space: nowrap; }
+.pf-actions button + button { margin-left: 14px; }
+.pf-status { white-space: nowrap; }
+.pf-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--arp-ink3); }
+.pf-status[data-status="open"]::before { background: var(--arp-amberDot); }
+.pf-status[data-status="escalated"]::before { background: var(--arp-red); }
+.pf-status[data-status="resolved"]::before { background: var(--arp-green); }
+.pf-question { padding: 8px 12px; border-radius: 6px; background: var(--arp-band); }
+.wg-edit .wg-field textarea { margin: 0; padding: 8px 10px; font: 400 14px/1.4 var(--font-sans); resize: vertical; }
+/* A table in the right panel: names wrap, so that every column is in sight. */
+.wg-edit .pf-figures { font-size: 13px; }
+.wg-edit .pf-figures :is(th, td) { padding: 6px; }
+.wg-edit .pf-figures th { font-family: var(--font-sans); letter-spacing: normal; text-transform: none; }
+.wg-edit .pf-figures :is(th, td:first-child) { min-width: 0; white-space: normal; }

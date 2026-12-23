@@ -168,7 +168,7 @@ describe("Rules page", () => {
     renderAt("/transition/rules");
     expect(screen.queryByRole("button", { name: "New screen rule" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "WACI watch" }));
-    expect(within(await screen.findByRole("complementary", { name: "Context" })).getByRole("link", { name: "Edit in Alerts" }).getAttribute("href")).toBe("#/portfolio-monitoring/monitoring");
+    expect(within(await screen.findByRole("complementary", { name: "Context" })).getByRole("link", { name: "Edit in Alerts" }).getAttribute("href")).toBe("#/portfolios/alerts");
     expect(screen.getByText("Alert rule")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });

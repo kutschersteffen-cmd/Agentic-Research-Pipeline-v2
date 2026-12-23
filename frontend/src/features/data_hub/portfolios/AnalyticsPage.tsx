@@ -5,8 +5,10 @@ import { paletteStyle } from "../../../components/charts/palettes";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { PanelHideContext } from "../../../lib/contextPanel";
 import type { S } from "../../../types";
+import { AlertPanel } from "./AlertPanel";
 import { AllocationView } from "./AllocationView";
 import { ALL, AnalyticsHead, addressOf, type Shown } from "./AnalyticsHead";
+import { AskPanel } from "./AskPanel";
 import { useChartStyle } from "./chartStyle";
 import { ColumnsPanel } from "./ColumnsPanel";
 import { CompanyPanel } from "./CompanyPanel";
@@ -15,6 +17,7 @@ import { DashboardBar } from "./DashboardBar";
 import { useOpenDashboard, useViewWidgets, type ViewWidgets } from "./dashboards";
 import { DetailsPanel } from "./DetailsPanel";
 import { EmissionsView, joinedHistories } from "./EmissionsView";
+import { EngagementView } from "./EngagementView";
 import { activeRules, fromSet, useExclusions, withRule } from "./exclusions";
 import { ExclusionsView } from "./ExclusionsView";
 import { ExportPanel, type ExportChoice } from "./ExportPanel";
@@ -24,11 +27,12 @@ import { ALL_HOLDINGS, type Holdings } from "./holdings";
 import { HoldingsView, holdingsInExport, holdingsShown, sendable } from "./HoldingsView";
 import { rememberPortfolio } from "./lastPortfolio";
 import { LoadingFigures } from "./LoadingFigures";
-import { NO_HOLDINGS_ACCESS, emissionsHistoryQuery, lacksHoldingsAccess, portfoliosQuery, positionsQuery } from "./queries";
+import { NO_HOLDINGS_ACCESS, emissionsHistoryQuery, engagementQuery, lacksHoldingsAccess, portfoliosQuery, positionsQuery } from "./queries";
 import { RuleSetPanel } from "./RuleSetPanel";
 import { SaveDashboardPanel } from "./SaveDashboardPanel";
 import { SendPanel, type SendUniverse } from "./SendPanel";
 import { StylePanel } from "./StylePanel";
+import { useAlerts } from "./useAlerts";
 import { ownContentOf } from "./viewWidgets";
 import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
 import type { OpenRow, PortfolioWidget, Side } from "./widgets";
@@ -40,15 +44,16 @@ const VIEWS = [
   { id: "esg", label: "ESG" },
   { id: "emissions", label: "Financed emissions" },
   { id: "exclusions", label: "Exclusions" },
+  { id: "engagement", label: "Engagement & alerts" },
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
 
 /** What the right panel shows. `widget` is the id of a widget, on the Holdings view `h`. */
 type Panel =
-  | { kind: "style" | "save" | "details" | "columns" | "send" | "rules" }
+  | { kind: "style" | "save" | "details" | "columns" | "send" | "rules" | "ask" }
   | { kind: "edit"; widget: string }
   | { kind: "export"; widget?: string }
-  | { kind: "company"; key: string };
+  | { kind: "company" | "alert"; key: string };
 
 /** `#/portfolios/<id>/<view>?compare=<id>` (spec portfolios-workspace): the figures of one portfolio, or of `all` together, alone or
  * beside a second one. The open dashboard and what is changed on it stay until the browser tab is reloaded, the filters while the
@@ -116,6 +121,12 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
     onOpen: openRow,
   };
 
+  // The alerts and the engagement figures take a second or two, so they are read before a person opens their view.
+  const ready = portfolio !== undefined;
+  const alerts = useAlerts(ready);
+  useQueries({ queries: [portfolioId, ...(compare === null ? [] : [compare])].map((id) => ({ ...engagementQuery(id), enabled: ready })) });
+  const alert = panel?.kind === "alert" ? alerts.rows.find((row) => row.key === panel.key) : undefined;
+
   const noAccess = lacksHoldingsAccess(query.error);
   return (
     <div className={compared && second.isPlaceholderData ? "page wb-page pf-page pf-stale" : "page wb-page pf-page"} aria-busy={second.isFetching && second.isPlaceholderData} style={paletteStyle(style.palette)}>
@@ -172,6 +183,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
               <WidgetBoard {...board} widgets={widgets.exclusions} onChange={(next) => setWidgets("exclusions", next)} />
             </ExclusionsView>
           )}
+          {view === "engagement" && <EngagementView portfolios={[portfolio, ...(compared ? [compared] : [])]} alerts={alerts} onOpen={(key) => setPanel({ kind: "alert", key })} />}
           {scope3 && <p className="wg-note">Financed emissions include Scope 3, except over time.</p>}
           {simulated(portfolio, compared) && <p className="wg-note">ESG and climate values are simulated.</p>}
         </>
@@ -180,6 +192,8 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
       {panel?.kind === "save" && <SaveDashboardPanel dashboard={dashboard} onOpen={setDashboard} onClose={close} />}
       {panel?.kind === "details" && portfolio && <DetailsPanel key={portfolioId} portfolio={portfolio} onClose={close} />}
       {panel?.kind === "company" && portfolio && <CompanyPanel companyKey={panel.key} sides={sides} simulated={simulated(portfolio, compared)} onExclude={() => exclude(panel.key)} onClose={close} />}
+      {alert && <AlertPanel key={alert.key} row={alert} condition={alerts.conditionOf(alert.alert.rule_id)} onClose={close} />}
+      {panel?.kind === "ask" && portfolio && <AskPanel key={portfolioId} portfolio={portfolio} onClose={close} />}
       {panel?.kind === "rules" && portfolio && (
         <RuleSetPanel
           inUse={exclusions}
@@ -195,7 +209,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
       {panel?.kind === "export" && portfolio && (
         <ExportPanel
           key={panel.widget}
-          choices={exportChoices(sides, view === "overview" ? dashboard.name : VIEWS.find((v) => v.id === view)!.label, view, { ...widgets, overview: dashboard.widgets }, holdings, own, panel.widget)}
+          choices={exportChoices(sides, view === "overview" ? dashboard.name : VIEWS.find((v) => v.id === view)!.label, view, { ...widgets, overview: dashboard.widgets, holdings: [], engagement: [] }, holdings, own, panel.widget)}
           palette={style.palette}
           onClose={close}
         />
@@ -212,11 +226,11 @@ const simulated = (...portfolios: (S["PortfolioPositions"] | undefined)[]) => po
 const universeName = (portfolio: string, { sector, region, country }: Holdings) => [portfolio, sector, region, country].filter(Boolean).join(", ");
 
 /** What can be exported: the widget whose `Export` was pressed, the open view, or every view. */
-function exportChoices(sides: Side[], shownAs: string, view: View, boards: ViewWidgets & { overview: PortfolioWidget[] }, holdings: Holdings, ownContent: OwnContent, pressed?: string): ExportChoice[] {
+function exportChoices(sides: Side[], shownAs: string, view: View, boards: ViewWidgets & Record<"overview" | "holdings" | "engagement", PortfolioWidget[]>, holdings: Holdings, ownContent: OwnContent, pressed?: string): ExportChoice[] {
   const name = sides.map((side) => side.name).join(" and ");
   const exported = (w: PortfolioWidget) => (isDifference(w, sides) ? differenceInExport(sides) : inExport(w, sides, ownContent));
   const widgetsOf = (v: View) => (v === "holdings" ? [holdingsInExport(sides, holdings)] : boards[v].map(exported).filter((w) => w.rows.length > 0));
-  const own = view === "holdings" ? undefined : boards[view].find((w) => w.id === pressed);
+  const own = boards[view].find((w) => w.id === pressed);
   const one = own ? exported(own) : pressed === "h" ? holdingsInExport(sides, holdings) : null;
   return [
     ...(one ? [{ label: `${one.title}, this widget`, title: one.title, widgets: () => [one] }] : []),
