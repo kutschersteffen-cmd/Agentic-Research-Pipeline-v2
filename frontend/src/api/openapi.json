@@ -40863,6 +40863,21 @@
     "title": "ReviewRules",
     "type": "object"
    },
+   "ReviseRequest": {
+    "properties": {
+     "instruction": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Instruction",
+      "type": "string"
+     }
+    },
+    "required": [
+     "instruction"
+    ],
+    "title": "ReviseRequest",
+    "type": "object"
+   },
    "RfpAnswerIn": {
     "properties": {
      "answer": {
@@ -71430,6 +71445,61 @@
      }
     },
     "summary": "Replan",
+    "tags": [
+     "plans"
+    ]
+   }
+  },
+  "/api/plans/{plan_id}/revise": {
+   "post": {
+    "description": "The planner changes the steps of a draft as the person says in words; it stays a draft to approve.",
+    "operationId": "revise_api_plans__plan_id__revise_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "plan_id",
+      "required": true,
+      "schema": {
+       "title": "Plan Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviseRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Revise Api Plans  Plan Id  Revise Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Revise",
     "tags": [
      "plans"
     ]

@@ -19,7 +19,7 @@ import { NoSteps, SourceList, StepList } from "../features/agent/StepList";
 import { useConversationScroll } from "../features/agent/useConversationScroll";
 import { ReportBuilder, RfpAnswers } from "../features/stewardiq";
 import {
-  addressMode, COMPOSER_COPY, modeOfSearch, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, rfpId, sameThread, threadTitle, type Mode, type Selection,
+  addressMode, COMPOSER_COPY, modeOfSearch, PLAN_CHANGE_COPY, PRESENT_TURN_COPY, REFINE_COPY, REFINE_PLACEHOLDER, refineControls, refineDoc, rfpId, sameThread, threadTitle, type Mode, type Selection,
 } from "../lib/agent";
 import { askErrorText } from "../lib/askError";
 import { PANEL_DOCKED, PanelHideContext, PanelShowContext, PanelShownContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
@@ -82,6 +82,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [seed, setSeed] = useState<Seed | null>(null);
   const [draft, setDraft] = useState<PresentDraft>(EMPTY_DRAFT);
   const [drafting, setDrafting] = useState<{ brief: string; mode: Mode; address: string } | null>(null); // a plan or presentation being drafted
+  const [changing, setChanging] = useState<string | null>(null); // the draft plan whose steps the person is changing
   const making = drafting?.address === address ? drafting : null; // it shows only where it was started
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -164,10 +165,11 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   }, [chat.focusTick, focusToken, phone]);
 
   // ---- What the chat box sends
-  const fixed = refine.doc !== null || presentId !== null; // it talks to one document
-  const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY : COMPOSER_COPY[mode];
+  const changed = planId !== null && changing === planId && plan.data?.status === "draft" ? planId : null;
+  const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
+  const copy = refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY : changed !== null ? PLAN_CHANGE_COPY : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
-  const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : making !== null;
+  const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
   const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null);
   const canSend = canAsk && !closed && !sending && !asking && !(mode === "Ask" && !fixed && chat.asking !== null);
 
@@ -214,6 +216,13 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     if (!canSend || !text) return;
     if (!phone) input.current?.focus(); // the button is disabled while ARP works and would drop the focus
     setOpened(null);
+    if (changed !== null) {
+      chat.setDraft("");
+      const done = await act(() => api.revisePlan(changed, text));
+      if (done) setChanging((id) => (id === changed ? null : id));
+      else if (place.current === address) chat.setDraft(text);
+      return;
+    }
     if (fixed) {
       chat.setDraft("");
       if (!(await (refine.doc ? refine.send(text) : present.send(text)))) chat.setDraft(text);
@@ -235,6 +244,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
 
   /** Fills the chat box for the person to read and send. Over the page the panel covers the box, so it closes. */
   function prefill(text: string, next: Mode = "Ask", from: Seed | null = null) {
+    setChanging(null);
     setMode(next);
     setSeed(from);
     chat.setDraft(text);
@@ -268,7 +278,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : document ? <ReportBuilder openId={query.get("id") ?? undefined} onOpen={(id) => onSearch(id === null ? "?mode=presentation" : `?mode=presentation&id=${encodeURIComponent(id)}`)} onSelection={setPageSel} />
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
     : presentId !== null ? <PresentStream p={present} canEdit={canAsk} />
-    : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead" role="status">Loading the plan…</p>)
+    : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null}
+        onChanging={(on) => { setChanging(on ? shownPlan.id : null); input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead" role="status">Loading the plan…</p>)
     : explorationId !== null ? (shownExploration ? (
       <article className="ag-turn">
         <Question text={shownExploration.question} />
@@ -320,7 +331,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const steps = refineId !== null ? (refineId ? <RefineStage refine={refine} canEdit={refineCtl.undo} idPrefix="agent-stage" /> : <p className="ag-lead">Pick a document to see it here.</p>)
     : presentId !== null ? <PresentStage p={present} canEdit={canAsk} idPrefix="agent-stage" onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
     : document ? <p className="ag-lead">{document === "rfp" ? "Pick a question to see its answer here." : "Pick a presentation to see its slides here."}</p>
-    : shownPlan ? <><StepList steps={planSteps(shownPlan)} /><PlanRecord plan={shownPlan} /></>
+    : shownPlan ? <><StepList steps={planSteps(shownPlan, changed !== null)} /><PlanRecord plan={shownPlan} /></>
     : making !== null ? <StepList steps={[{ mark: "run", text: making.mode === "Plan" ? "Draft the plan" : "Draft the storyline" }]} />
     : isChat && chat.asking !== null ? <StepList steps={live} />
     : isChat && chat.error ? <StepList steps={[chat.error.stopped ? { mark: "idle", text: "Stopped by you" } : { mark: "flag", text: "No answer", detail: "Nothing was saved" }]} />
@@ -371,7 +382,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
         {scroll.jump && <button type="button" className="secondary ag-btn ag-jump" onClick={scroll.toLatest}>Jump to latest</button>}
         {boxError && <p className="error-text ag-box-error" role="alert">{boxError}</p>}
         <Composer copy={copy} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
-          maxLength={fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
+          maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
           onStop={asking ? () => void chat.stop() : undefined}
           options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
       </div>

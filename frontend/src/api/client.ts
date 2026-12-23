@@ -253,6 +253,8 @@ export const api = {
   approvePlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/approve`, { method: "POST" }),
   runPlan: (id: string) => request<{ plan_id: string; status: string }>(`/api/plans/${encodeURIComponent(id)}/run`, { method: "POST" }),
   replanPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/replan`, { method: "POST" }),
+  /** Changes a draft's steps as the person says in words; it stays a draft. */
+  revisePlan: (id: string, instruction: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/revise`, jsonBody("POST", { instruction })),
   cancelPlan: (id: string) => request<Plan>(`/api/plans/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   getAgentInbox: () => request<InboxRow[]>("/api/agent/inbox"),
   // Present threads (spec presentation-agent): a house-deck report made from a brief, gathered and planned in the background.
