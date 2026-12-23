@@ -263,7 +263,7 @@
   },
   "GET /api/inbox/part": {
     "flat": true,
-    "max_sql": 82,
+    "max_sql": 21,
     "query": {
       "key": "k050",
       "task": "values:perf-run-01"
