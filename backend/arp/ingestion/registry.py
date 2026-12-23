@@ -131,6 +131,20 @@ class KeptDocuments:
         return getattr(self.inner, name)
 
 
+class DocumentsOfKinds:
+    """A document registry that hands out only documents of `kinds`; everything but `fetch_all` is the wrapped registry's."""
+
+    def __init__(self, inner, kinds: list[DocType]) -> None:
+        self.inner, self.kinds = inner, kinds
+
+    async def fetch_all(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
+        wanted = self.kinds if doc_types is None else [t for t in doc_types if t in self.kinds]
+        return await self.inner.fetch_all(company, wanted) if wanted else []
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
 LOCAL_SOURCE = "local_files"  # LocalFileDocumentSource.name: where step 2's kept files live
 _IMAGE = re.compile(r"<!--\s*image\s*-->")  # Docling's markdown for a picture: no text the run could read
 KEPT_NAMES = "kept_names.json"  # in a run's folder: content key -> file name of the kept files
@@ -147,6 +161,11 @@ def read_kept_names(run_dir: Path) -> dict[str, str]:
 
 
 def for_run(registry, run_store, run_id: str):
-    """The registry a run reads through: limited to its kept documents when it was started from Argus."""
+    """The registry a run reads through: limited to its kept documents when it was started from an Argus extraction, to the
+    project's document kinds when it was started from an Argus project."""
     only = read_only_documents(run_store, run_id)
-    return registry if only is None else KeptDocuments(registry, only, read_kept_names(run_store.run_dir(run_id)))
+    if only is not None:
+        return KeptDocuments(registry, only, read_kept_names(run_store.run_dir(run_id)))
+    manifest = run_store.load_manifest(run_id)
+    kinds = manifest.params.get("document_kinds") if manifest else None
+    return DocumentsOfKinds(registry, [DocType(k) for k in kinds]) if kinds else registry

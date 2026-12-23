@@ -190,12 +190,16 @@ class JsonDocumentRepo:
             )
             return list(rows)
 
-    def list_items(self, **where: str) -> list[tuple[str, dict[str, Any]]]:
-        """Every document by key; `where` keeps those whose payload has these texts at the top level."""
+    def list_items(self, *omit: str, **where: str) -> list[tuple[str, dict[str, Any]]]:
+        """Every document by key; `where` keeps those whose payload has these texts at the top level. The top-level keys
+        `omit` names are left out of the payloads (and not read), for a list of large documents."""
+        payload = AppDocument.payload
+        for key in omit:
+            payload = payload.op("-", return_type=AppDocument.payload.type)(key)
         with _tx(self.dsn) as session:
             rows = session.execute(
-                select(AppDocument.doc_key, AppDocument.payload)
+                select(AppDocument.doc_key, payload)
                 .where(AppDocument.namespace == self.namespace, *(AppDocument.payload[key].astext == value for key, value in where.items()))
                 .order_by(AppDocument.doc_key)
             )
-            return [(doc_key, dict(payload)) for doc_key, payload in rows]
+            return [(doc_key, dict(body)) for doc_key, body in rows]
