@@ -1,0 +1,164 @@
+/* The Argus project Themes (spec argus-project-screens, slice 5): hairlines only; amber only where a person has to act. */
+
+.ath-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 12px 0;
+  border-block: 1px solid var(--arp-amber);
+}
+
+.ath-new + .ath-new {
+  border-top: 0;
+}
+
+.ag-pd-main .aprj :is(td, a, span)[data-need] {
+  color: var(--arp-amber);
+}
+
+.ath-new h2 {
+  margin: 0;
+  font: 600 14px/1.4 var(--font-sans);
+  color: var(--arp-ink);
+}
+
+.ath-new p {
+  margin: 2px 0 0;
+}
+
+.ath-new-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 13px;
+}
+
+.ag-pd-main .ath-new-actions button {
+  margin: 0;
+}
+
+.ath-ok {
+  color: var(--arp-ink3);
+}
+
+.ath-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.ath-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.ath-bars {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ath-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(80px, 1fr) 84px 150px;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 26px;
+  font-size: 13px;
+}
+
+.ath-bars[data-kind="years"] li {
+  grid-template-columns: 44px minmax(80px, 460px) 84px;
+}
+
+.ath-bar {
+  display: block;
+  height: 12px;
+  background: var(--arp-hover);
+}
+
+.ath-bar i {
+  display: block;
+  height: 100%;
+  background: var(--arp-ink3);
+}
+
+.ath-trend {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 20px;
+  vertical-align: middle;
+}
+
+.ath-trend i {
+  width: 12px;
+  min-height: 1px;
+  background: var(--arp-ink3);
+}
+
+.ath-trend i:last-child {
+  background: var(--arp-ink);
+}
+
+.ath-trend i[data-none] {
+  background: var(--arp-line);
+}
+
+.ag-pd-main .aprj .plain-table .ath-num {
+  text-align: right;
+}
+
+.ath-changes td {
+  vertical-align: top;
+}
+
+.ath-quote {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--arp-ink);
+}
+
+@media (max-width: 1200px) {
+  .ag-pd-main .aprj table.plain-table.ath-table :is(th, th[scope="row"], td) {
+    padding-inline: 6px;
+    white-space: normal;
+  }
+
+  .ath-table .ath-trend-col {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .ag-pd-main .aprj table.plain-table.ath-table :is(th, th[scope="row"], td) {
+    padding-inline: 0 10px;
+    white-space: normal;
+  }
+
+  .ath-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 0;
+  }
+
+  .ath-bars li .ath-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .ath-bars[data-kind="years"] li {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+
+  .ath-bars[data-kind="years"] li .ath-bar {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}

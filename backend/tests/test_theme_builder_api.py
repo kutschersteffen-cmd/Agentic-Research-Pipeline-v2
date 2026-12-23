@@ -26,6 +26,7 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus import public as argus
 from arp.domains.argus.projects.store import get_project
+from arp.domains.argus.projects.themes import take_theme
 from arp.domains.rd_lab.theme_builder import proposals
 from arp.domains.rd_lab.theme_builder.proposals import ActivityWords, ProposedBox, ProposedBoxes
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
@@ -348,14 +349,14 @@ def test_a_newer_version_takes_the_place_of_the_older_one_in_the_project(env):
     state = env.approved_theme()
     schema = SchemaRegistry(env.dsn).latest_released(schema_id_for(state["taxonomy_id"], 1))
     refs = {}
-    for name in ("main", "v1", "v2"):
+    for name, theme_id in (("main", "tax_main:1"), ("grid_v1", "tax_grid:1"), ("grid_v2", "tax_grid:2")):
         copy = SchemaRegistry(env.dsn).save(schema.model_copy(update={"schema_id": f"sch_other_{name}"}))
         SchemaRegistry(env.dsn).release(copy.schema_id, copy.version)
         refs[name] = SchemaRef(schema_id=copy.schema_id, version=copy.version)
-        theme = argus.ProjectSource(kind="theme", id=f"tax_{name}:1", label=name)
-        argus.add_to_project("themes", theme, refs[name], "ben", replaces=[refs["v1"].schema_id] if name == "v2" else [])
+        argus.add_to_project("themes", argus.ProjectSource(kind="theme", id=theme_id, label=name, schema_ref=refs[name]), "ben")
+        take_theme("themes", theme_id, "ben")
     project = get_project("themes")
-    assert (project.source_schema_ref, [a.source_schema_ref for a in project.addons]) == (refs["main"], [refs["v2"]])
+    assert (project.source_schema_ref, [a.source_schema_ref for a in project.addons]) == (refs["main"], [refs["grid_v2"]])
 
 
 def test_an_approved_activity_box_becomes_an_activity_of_the_next_version_too(env):
@@ -618,15 +619,19 @@ def test_ratings_go_through_correction_four_eyes_export_and_the_project(env):
     with transaction(env.dsn) as session:
         ids = {str(ensure_universe_company(session, c)) for c in ("NEL", "GHS")}
     state = env.call("POST", f"{at(state)}/send")
-    project = get_project("themes")
-    assert (state["ratings"]["sent_count"], state["next_text"], set(project.universe)) == (2, "Done", ids) and all(UUID(i) for i in ids)
+    waiting = get_project("themes")  # argus-project-screens AC-66: it waits until a person takes it
+    assert (state["ratings"]["sent_count"], state["next_text"], waiting.universe, waiting.schema_ref) == (2, "Done", [], None)
+    [source] = waiting.setup.sources  # argus-project-screens AC-29
+    assert (source.kind, source.id, waiting.setup.themes_taken) == ("theme", f"{state['taxonomy_id']}:1", [])
+    project = take_theme("themes", source.id, "ben")
+    assert set(project.universe) == ids and all(UUID(i) for i in ids)
     assert project.source_schema_ref.schema_id == schema_id_for(state["taxonomy_id"], 1)
-    [source] = project.setup.sources  # argus-project-screens AC-29
-    assert (source.kind, source.id, project.setup.themes_taken) == ("theme", f"{state['taxonomy_id']}:1", [f"{state['taxonomy_id']}:1"])
     assert set(source.company_ids) == ids == {r.company_id for r in source.ratings} and all(r.rated_at for r in source.ratings)
     env.call("POST", f"{at(state)}/send")  # a second time adds nothing
     again = get_project("themes")
-    assert (again.universe, again.addons) == (project.universe, [])
+    assert (again.universe, again.addons, again.setup.themes_taken) == (project.universe, [], [source.id])
+    env.finished_run(state, {"NEL": ("minor", False)})  # argus-project-screens AC-100: a new run in Theme Lab changes nothing here
+    assert {r.rating for r in get_project("themes").setup.sources[0].ratings} == {r.rating for r in source.ratings}
 
 
 def test_submitted_ratings_do_not_change_until_they_are_taken_back(env):

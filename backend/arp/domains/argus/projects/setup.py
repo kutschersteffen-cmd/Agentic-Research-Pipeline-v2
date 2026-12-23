@@ -14,7 +14,6 @@ from sqlalchemy.orm import Session
 from arp.argus.companies import parse_rows
 from arp.db.companies import normalise_identifier
 from arp.db.company_merge import not_merged_away
-from arp.db.fields import SchemaRegistry
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
@@ -22,7 +21,8 @@ from arp.domains.argus.companies import company_lists
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.documents import companies_with_document
 from arp.domains.argus.projects.model import OWN_LIST, Project, ProjectSetup, SetupPatch, Source
-from arp.domains.argus.projects.sources import THEMES, source_companies
+from arp.domains.argus.projects.schema_copy import project_fields
+from arp.domains.argus.projects.sources import THEMES, counts, source_companies
 from arp.domains.argus.projects.store import Invalid
 
 
@@ -92,9 +92,7 @@ def checked_sources(session: Session, project: Project, sources: list[Source]) -
 
 
 def _check_field(project: Project, field_id: str) -> None:
-    registry = SchemaRegistry()
-    refs = [ref for ref in (project.schema_ref, *(a.schema_ref for a in project.addons)) if ref]
-    if not any(f.field_id == field_id for ref in refs for f in registry.get(ref.schema_id, ref.version).fields):
+    if field_id not in {f.field_id for _, f in project_fields(project)}:
         raise Invalid("Unknown field.")
 
 
@@ -119,6 +117,9 @@ def save_setup(project_id: str, patch: SetupPatch, by: str) -> Project:
 
     def change(stored: ProjectSetup) -> ProjectSetup:
         new = stored.model_copy(update=given)
+        if project_id == THEMES:  # a theme that was taken, dropped or sent again since the check stays as it is stored now
+            now = {s.id: s for s in stored.sources if s.kind == "theme"}
+            new.sources = [now[s.id] if s.kind == "theme" else s for s in new.sources if s.kind != "theme" or s.id in now]
         kept = {s.id for s in new.sources if s.kind == "theme"}
         return new.model_copy(update={"themes_taken": [t for t in new.themes_taken if t in kept]})
 
@@ -131,27 +132,12 @@ def preview(project_id: str, sources: list[Source]) -> SetupPreview:
     with transaction() as session:
         checked = checked_sources(session, project, sources)
         per_source = [source_companies(session, s) for s in checked]
-    companies = {i for ids in per_source for i in ids}
+    counted = [ids for s, ids in zip(checked, per_source, strict=True) if counts(project_id, project.setup, s)]
+    companies = {i for ids in counted for i in ids}
     have = companies_with_document(list(companies), project.document_kinds)
     return SetupPreview(
-        companies=len(companies), duplicates=sum(map(len, per_source)) - len(companies), without_report=len(companies - have),
+        companies=len(companies), duplicates=sum(map(len, counted)) - len(companies), without_report=len(companies - have),
         sources=[SourceCount(label=s.label, companies=len(ids)) for s, ids in zip(checked, per_source, strict=True)])
-
-
-# --- the hand-over from Theme Lab ------------------------------------------------------------------------------------
-
-
-def add_theme(project_id: str, theme: Source, by: str) -> Project:
-    """Stores a theme Theme Lab sent and takes it at once: it replaces the same version and every earlier one."""
-    taxonomy = f"{theme.id.rsplit(':', 1)[0]}:"
-
-    def change(stored: ProjectSetup) -> ProjectSetup:
-        replaced = {s.id for s in stored.sources if s.kind == "theme" and s.id.startswith(taxonomy)}
-        return stored.model_copy(update={
-            "sources": [*(s for s in stored.sources if s.kind != "theme" or s.id not in replaced), theme],
-            "themes_taken": [*(t for t in stored.themes_taken if t not in replaced), theme.id]})
-
-    return store.update_project(project_id, by, setup=change)
 
 
 # --- a list of companies from a file ---------------------------------------------------------------------------------
