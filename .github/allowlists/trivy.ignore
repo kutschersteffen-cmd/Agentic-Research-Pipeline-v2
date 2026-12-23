@@ -1,2 +1,2 @@
 # Accepted findings of the image scans, one per line as `<CVE id> exp:<YYYY-MM-DD>`, under a comment with the reason.
-# None at the moment: docling 2.159.1 allows Pillow 13 and transformers 5.25+, which held the last ones.
+# None at the moment: docling 2.144.0 allows Pillow 13 and transformers 5.25+, which held the last ones.

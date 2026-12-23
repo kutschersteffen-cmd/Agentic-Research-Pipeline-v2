@@ -633,7 +633,7 @@ def test_default_off_keeps_main_parser_version(monkeypatch):
     get_settings.cache_clear()
     assert get_settings().pdf_hybrid_routing_enabled is False
     assert parser_version() == _remote_parser_version() == (
-        "logic=3|docling=2.159.1|docling-core=2.110.0|trafilatura=2.3.1|openpyxl=3.1.5"
+        "logic=3|docling=2.144.0|docling-core=2.105.0|trafilatura=2.3.1|openpyxl=3.1.5"
     )
 
 
