@@ -82,7 +82,7 @@ def _field_spec(field: FieldDefinition) -> str:
         f"Data type: {field.data_type.value}"
         + (f" ({field.unit})" if field.unit else "")
         + (f"\nAllowed values: {field.allowed_values}" if field.allowed_values else "")
-        + f"\nExtraction instructions: {field.extraction_instructions}\n\n"
+        + f"\nExtraction instructions: {field.model_instructions}\n\n"
         + (f"{BOOLEAN_RULE}\n\n" if field.data_type == FieldDataType.BOOLEAN else "")
     )
 

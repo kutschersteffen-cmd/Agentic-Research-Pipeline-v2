@@ -1,53 +1,45 @@
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { DataPointSchema, SchemaOverviewRow } from "../../../types";
 import { RULEBOOK_SCHEMA_ID } from "../../data_hub/definitions/schemaEdit";
-import { schemaPath, WORKSPACE_NAMES } from "./tables";
+import { WORKSPACE_NAMES } from "./tables";
 
 /** `v2 · draft · 3 fields`, for a released or read-only schema also where it is used. */
-function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined): string {
+function headLine(schema: DataPointSchema, row: SchemaOverviewRow | undefined, holds: string): string {
   const state = schema.schema_id === RULEBOOK_SCHEMA_ID ? "read-only" : schema.release_flag ? "released" : "draft";
-  const count = schema.fields.length;
-  const line = `v${schema.version} · ${state} · ${count} ${count === 1 ? "field" : "fields"}`;
+  const line = `v${schema.version} · ${state} · ${holds}`;
   return state !== "draft" && row ? `${line} · used in ${WORKSPACE_NAMES[row.workspace]}` : line;
 }
 
-/** Name, state and buttons of the chosen schema, and one line about it: `message`, else its description. */
-export function SchemaHead({ latest, row, message, mayEdit, busy, work, onEdit, onAddField }: {
+/** The next steps of a schema: test it, and release a draft. `quiet` where another button is the main one. */
+export function NextSteps({ latest, quiet }: { latest: DataPointSchema; quiet?: boolean }) {
+  const navigate = useNavigate();
+  const toOldPage = () => void navigate(`/definitions/extraction/${encodeURIComponent(latest.schema_id)}`); // until their screens are here
+  return (
+    <>
+      <button type="button" className="secondary" onClick={toOldPage}>Test</button>
+      {!latest.release_flag && <button type="button" className={quiet ? "secondary" : undefined} onClick={toOldPage}>Release</button>}
+    </>
+  );
+}
+
+/** Name, state and buttons (`children`) of the chosen schema, and one line about it: `message`, else `hint`. */
+export function SchemaHead({ latest, row, holds, hint, message, children }: {
   latest: DataPointSchema;
   row: SchemaOverviewRow | undefined;
-  message: string | null;
-  mayEdit: boolean;
-  busy: boolean;
-  /** While a next version is open in the browser: whether it can be saved, and its two ends. */
-  work: { savable: boolean; onSave: () => void; onCancel: () => void } | null;
-  onEdit: () => void;
-  onAddField: () => void;
+  /** What the list below holds: `3 fields`, `4 rules on 7 fields`. */
+  holds: string;
+  hint: string;
+  message: ReactNode;
+  children: ReactNode;
 }) {
-  const navigate = useNavigate();
-  const id = encodeURIComponent(latest.schema_id);
-  const toOldPage = () => void navigate(`/definitions/extraction/${id}`); // rules, test and release until their screens are here
-  const addField = <button type="button" className="secondary" disabled={busy} onClick={onAddField}>Add field</button>;
   return (
     <>
       <h2>{latest.name}</h2>
-      <p className="swb-line">{headLine(latest, row)}</p>
-      {work ? (
-        <div className="toolbar">
-          {addField}
-          <button type="button" disabled={busy || !work.savable} onClick={work.onSave}>Save draft</button>
-          <button type="button" className="secondary" disabled={busy} onClick={work.onCancel}>Cancel</button>
-        </div>
-      ) : (
-        <div className="toolbar">
-          {mayEdit && (latest.release_flag ? <button type="button" className="secondary" onClick={onEdit}>Edit</button> : addField)}
-          <button type="button" className="secondary" onClick={toOldPage}>Rules</button>
-          {mayEdit && <button type="button" className="secondary" onClick={toOldPage}>Test</button>}
-          {mayEdit && !latest.release_flag && <button type="button" onClick={toOldPage}>Release</button>}
-          <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/versions`)}>Versions and use</button>
-        </div>
-      )}
+      <p className="swb-line">{headLine(latest, row, holds)}</p>
+      <div className="toolbar">{children}</div>
       <div className="swb-note">
-        <p className="muted" data-covered={!!message || undefined} aria-hidden={!!message}>{latest.description}</p>
+        <p className="muted" data-covered={!!message || undefined} aria-hidden={!!message}>{hint}</p>
         <p role="status">{message}</p>
       </div>
     </>

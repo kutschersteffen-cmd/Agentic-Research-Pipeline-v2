@@ -139,17 +139,6 @@ def _created(row: ProjectBarrierCriterionModel) -> tuple[str, str]:
     return (row.history[0]["at"] if row.history else "", row.code)
 
 
-def project_criteria(project_ids: list[str]) -> dict[str, list[dict]]:
-    """Per project, its own criteria (live or proposed, never the bundled ones) in creation order, as `barrier_matrix` lists them."""
-    out: dict[str, list[dict]] = {pid: [] for pid in project_ids}
-    with tx() as session:
-        rows = session.scalars(select(ProjectBarrierCriterionModel).where(ProjectBarrierCriterionModel.project_id.in_(project_ids)))
-        for row in sorted(rows, key=_created):
-            live, proposed = _view(row, None)
-            out[row.project_id].append({**(live or row.proposed["value"]), "status": _status(row), "proposed": proposed})
-    return out
-
-
 def _known_criterion(session, project_id: str, code: str) -> bool:
     return session.get(ProjectBarrierCriterionModel, (project_id, code)) is not None
 
@@ -198,13 +187,6 @@ def cell_history(project_id: str, code: str, region: str) -> list[dict]:
         if row is None and score is None:
             raise NotFound(f"unknown cell {code} / {region}")
         return _history(row, _cell_value(score) if score is not None else None)
-
-
-def ratified_criterion_codes(project_id: str) -> set[str]:
-    """The project's criteria that have a ratified version. One with a pending change is in it: the change is not live yet."""
-    with tx() as session:
-        return set(session.scalars(select(ProjectBarrierCriterionModel.code).where(
-            ProjectBarrierCriterionModel.project_id == project_id, ProjectBarrierCriterionModel.live.is_not(None))))
 
 
 def propose_criterion(project_id: str, value: dict, by: str) -> dict:

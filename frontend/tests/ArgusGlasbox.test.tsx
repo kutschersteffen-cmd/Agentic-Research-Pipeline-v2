@@ -102,4 +102,33 @@ describe("ArgusGlasbox", () => {
     fireEvent.click(within(matrix).getByRole("button", { name: /^Running/ }));
     expect(within(matrix).getByText("RWE AG")).toBeTruthy();
   });
+
+  it("stops a running run, and says so until the run has ended", async () => {
+    const run = { run_id: "run-1", run_type: "extraction", status: "running", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" };
+    const list = vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [run] } as never);
+    vi.spyOn(api, "getRunProgress").mockResolvedValue({ companies: SAMPLE_COMPANIES } as never);
+    const cancel = vi.spyOn(api, "cancelRun").mockRejectedValueOnce(new Error("no connection")).mockResolvedValue({} as never);
+    wrap(<ArgusGlasbox runId="run-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop run" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("could not be stopped: no connection");
+    list.mockResolvedValue({ runs: [{ ...run, cancel_requested: true }] } as never);
+    fireEvent.click(screen.getByRole("button", { name: "Stop run" }));
+    await waitFor(() => expect(cancel).toHaveBeenCalledTimes(2));
+    expect((await screen.findByRole("button", { name: "Stopping…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says Restarting… until the worker has taken the run, then offers Stop run", async () => {
+    const run = { run_id: "run-1", run_type: "extraction", status: "cancelled", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" };
+    const list = vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [run] } as never);
+    vi.spyOn(api, "getRunProgress").mockResolvedValue({ companies: [] } as never);
+    vi.spyOn(api, "resumeRun").mockResolvedValue({} as never);
+    wrap(<ArgusGlasbox runId="run-1" />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Restart run" }))[0]);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByRole("button", { name: "Restarting…" }).length).toBeGreaterThan(0);
+    list.mockResolvedValue({ runs: [{ ...run, status: "running", updated_at: "2026-12-16T10:06:00Z" }] } as never);
+    expect(await screen.findByRole("button", { name: "Stop run" }, { timeout: 3000 })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restarting…" })).toBeNull();
+  });
 });

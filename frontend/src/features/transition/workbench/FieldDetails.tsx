@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { FieldDefinition } from "../../../types";
 import { docTypesOf, docTypesText, TYPE_NAMES } from "./fieldForm";
 
-function Entry({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+/** One line of a details list: what it is, and its content. */
+export function Entry({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return <div className={wide ? "swb-wide" : undefined}><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
@@ -20,6 +21,7 @@ export function FieldDetails({ field }: { field: FieldDefinition }) {
       <Entry label="What it asks" wide>{field.description || "—"}</Entry>
       <Entry label="Extraction instructions" wide>{field.extraction_instructions || "—"}</Entry>
       <Entry label="Seed keywords"><Keywords words={field.seed_keywords} /></Entry>
+      <Entry label="Excluded keywords"><Keywords words={field.exclusion_keywords ?? []} /></Entry>
       <Entry label="Section headings"><Keywords words={field.document_routing?.sections ?? []} /></Entry>
       <Entry label="Document type">{docTypesText(docTypesOf(field))}</Entry>
       <Entry label="Technical id"><code>{field.field_id}</code></Entry>

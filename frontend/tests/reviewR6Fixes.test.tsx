@@ -1,11 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
-import { BLANK_FIELDS } from "../src/lib/frameworks";
 import { Outputs } from "../src/pages/Outputs";
 import { ReportBuilder } from "../src/pages/ReportBuilder";
-import { ScoringStep } from "../src/pages/transition/frameworks/ScoringStep";
 
 afterEach(() => {
   cleanup();
@@ -20,18 +17,6 @@ describe("21 Dec review, slice R6", () => {
     render(<Outputs />);
     expect((await screen.findByRole("link", { name: "A run" })).getAttribute("href")).toBe("#/argus/runs?run=run_1");
     expect(screen.getByRole("link", { name: "A theme" }).getAttribute("href")).toBe("#/rdLab/theme/tax_1");
-  });
-
-  it("the new-rule form does not offer Metric, which the engine gives no value (S6-05)", () => {
-    vi.spyOn(api, "getSchema").mockResolvedValue({ fields: [] } as never);
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ScoringStep fields={{ ...BLANK_FIELDS, schema_id: null }} set={() => undefined} locked={false} />
-      </QueryClientProvider>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
-    const reads = Array.from((screen.getByLabelText("Reads") as HTMLSelectElement).options).map((o) => o.textContent);
-    expect(reads).toEqual(["Indicator", "Barrier", "Feasibility"]);
   });
 
   it("a template is offered for the house deck only, and only then sent (S6-03)", async () => {

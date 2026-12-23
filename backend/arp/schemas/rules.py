@@ -21,7 +21,15 @@ class Condition(BaseModel):
 class RequiresRule(_RuleBase):
     kind: Literal["requires"]
     field: str
-    equals: Scalar
+    equals: Scalar | None = Field(default=None, description="The value the field must have; empty = any found answer will do.")
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler):
+        # an unset key stays out of the dump, as in the other rules
+        out = handler(self)
+        if self.equals is None:
+            out.pop("equals", None)
+        return out
 
 
 class ThresholdRule(_RuleBase):

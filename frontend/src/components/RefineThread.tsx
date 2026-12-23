@@ -126,17 +126,18 @@ export function useRefine(doc: RefineDocRef | null) {
     }
   }, running ? RUNNING_MS : IDLE_MS, doc !== null);
 
-  /** Posts an instruction; true once the API took it (202). */
-  async function send(message: string): Promise<boolean> {
-    if (!doc || !turns) return false;
+  /** Posts an instruction; null once the API took it (202), else why not. */
+  async function send(message: string): Promise<string | null> {
+    if (!doc || !turns) return "The document is still loading.";
     const asked = key;
     setPosting(true);
     setError(null);
     const r = await api.refineWrite(`/api/refine/${doc.kind}/${encodeURIComponent(doc.docId)}/turns`, { message, history: refineHistory(turns) });
-    if (r.status === 202) await reload(); // shows the new turn as `Working…`
-    else if (shown.current === asked) setError(refineErrorText(r.status, r.body));
+    const refused = r.status === 202 ? null : refineErrorText(r.status, r.body);
+    if (refused === null) await reload(); // shows the new turn as `Working…`
+    else if (shown.current === asked) setError(refused);
     setPosting(false);
-    return r.status === 202;
+    return refused;
   }
 
   async function undo() {

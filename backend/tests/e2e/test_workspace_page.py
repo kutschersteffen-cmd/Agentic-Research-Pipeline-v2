@@ -11,7 +11,7 @@ pytestmark = [
 
 WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
 # Design Studio and Data Hub have their own overview (research-workbench slice 9): what they hold, one table per kind.
-INVENTORY = {"transitionIntel": ["Schemas", "Frameworks", "Rules", "Taxonomies"], "dataHub": ["Security master", "Feeds", "Data issues", "Exports"]}
+INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"], "dataHub": ["Security master", "Feeds", "Data issues", "Exports"]}
 BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY]
 
 

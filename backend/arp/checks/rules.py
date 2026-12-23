@@ -41,7 +41,11 @@ _EXPRESSIONS = {
 def rule_sentence(rule: FieldRule, field_id: str, schema: DataPointSchema) -> str:
     names = {f.field_id: f.name for f in schema.fields}
     n = lambda fid: names.get(fid, fid)  # noqa: E731 - unknown ids fall back to the id
-    if isinstance(rule, RequiresRule):
+    if isinstance(rule, RequiresRule) and rule.equals is None:
+        if rule.when is None:
+            return f"{n(field_id)} needs {n(rule.field)}"
+        body = f"needs {n(rule.field)}."
+    elif isinstance(rule, RequiresRule):
         body = f"needs {n(rule.field)} to be {format_value(rule.equals)}."
     elif isinstance(rule, ThresholdRule):
         body = "needs " + " and ".join(f"{n(c.field)} {c.op} {format_value(c.value)}" for c in rule.conditions) + "."
@@ -102,7 +106,7 @@ def _matches(r: ExtractedField, target) -> bool:
     return _num(r) == target if _is_num(target) else _same(_shown(r), target)
 
 
-def _pick(fid: str, row: ExtractedField, ctx: CheckContext, *, exact: bool = False) -> ExtractedField | None:
+def pick(fid: str, row: ExtractedField, ctx: CheckContext, *, exact: bool = False) -> ExtractedField | None:
     """The other field's row for this checked row (spec "Periods", order 1-4), or None. `exact`: only the row with the
     checked row's own period end counts."""
     rows = [r for r in ctx.record_fields if r.field_id == fid]
@@ -182,7 +186,7 @@ def _eval_computed(
     rule: ComputedRule, row: ExtractedField, ctx: CheckContext, names: dict[str, str], field_id: str
 ) -> tuple[bool | None, str]:
     """(passed, found part); passed is None when `skip_missing` and an input is missing."""
-    picked = {i: _pick(i, row, ctx, exact=rule.skip_missing) for i in rule.inputs}
+    picked = {i: pick(i, row, ctx, exact=rule.skip_missing) for i in rule.inputs}
     found, missing = _found_part(rule.inputs, picked, names, numeric=True)
     if _num(row) is None:
         missing.append(names[field_id])
@@ -217,7 +221,7 @@ def _eval(rule: FieldRule, row: ExtractedField, ctx: CheckContext, names: dict[s
     if isinstance(rule, ComputedRule):
         return _eval_computed(rule, row, ctx, names, field_id)
     ids = rule_inputs(rule)
-    picked = {i: _pick(i, row, ctx) for i in ids}
+    picked = {i: pick(i, row, ctx) for i in ids}
     numeric = isinstance(rule, ThresholdRule) or (isinstance(rule, RequiresRule) and _is_num(rule.equals))
     found, missing = _found_part(ids, picked, names, numeric=numeric)
     if missing:
@@ -225,7 +229,7 @@ def _eval(rule: FieldRule, row: ExtractedField, ctx: CheckContext, names: dict[s
     if isinstance(rule, ThresholdRule):
         ok = all(_OPS[c.op](_num(picked[c.field]), c.value) for c in rule.conditions)
     elif isinstance(rule, RequiresRule):
-        ok = _matches(picked[rule.field], rule.equals)
+        ok = rule.equals is None or _matches(picked[rule.field], rule.equals)
     else:  # LabelRule
         v = _shown(picked[rule.field])
         ok = not (isinstance(v, str) and v in rule.not_in)
@@ -241,7 +245,7 @@ def evaluate_rules(spec: FieldDefinition, row: ExtractedField, ctx: CheckContext
         if _found(row) and (rule.when is None or _matches(row, rule.when)):
             ok, part = _eval(rule, row, ctx, names, spec.field_id)
             outcome = CheckOutcome.NOT_APPLICABLE if ok is None else CheckOutcome.PASS if ok else CheckOutcome.FAIL
-            detail = f"{rule_sentence(rule, spec.field_id, ctx.schema)} Failed. {part}" if ok is False else ""
+            detail = f"{rule_sentence(rule, spec.field_id, ctx.schema).removesuffix('.')}. Failed. {part}" if ok is False else ""
         out.append(CheckResult(
             check_id=f"rule.{rule.rule_id}", layer=3, outcome=outcome, severity=Severity.WARN, detail=detail,
             threshold_ref=f"{spec.field_id}:v{spec.version}:rules.{rule.rule_id}",

@@ -46,7 +46,6 @@ import type {
   DeskChat,
   DeskChatCreated,
   DeskChatSummary,
-  DeskCompanies,
   DeskScopeItem,
   DeskStage,
   DeskTurn,
@@ -102,7 +101,6 @@ import type {
 import type { AgentAsk, AskThread, ExtractionRecord, Exploration, InboxRow, ItemContext, ItemDecisionBody, ItemSource, ItemState, PageBox, ReviewItem, SimilarDecision, WaitingCounts, Walkthrough } from "../types";
 import type { CheckReport, DocType, DocumentPassages, PreviewHits, Readiness, SchemaDraft, SchemaDraftKind, SchemaDraftRow, SchemaOverviewRow, SchemaRun, TrialCompany } from "../types";
 import { formatValidationErrors } from "../lib/apiError";
-import type { RatingField } from "../lib/ratingBoard";
 import type { Finding, QuantitativeDataset, ReportManifest, ReportPlan, ReportRequest, Storyline, TemplateStyleProfile } from "../types";
 import type {
   BarrierCriterionDetail,
@@ -399,16 +397,12 @@ export const api = {
   createDeskChat: () => request<DeskChatCreated>("/api/desk/chats", { method: "POST", body: "{}" }),
   putDeskScope: (id: number, items: Pick<DeskScopeItem, "kind" | "ref">[]) =>
     request<{ scope: DeskScopeItem[] }>(`/api/desk/chats/${id}/scope`, { method: "PUT", body: JSON.stringify({ items }) }),
-  listDeskCompanies: (q: string, limit?: number, registry = false) =>
-    request<DeskCompanies>(`/api/desk/companies?q=${encodeURIComponent(q)}${limit ? `&limit=${limit}` : ""}${registry ? "&registry=true" : ""}`),
   listDeskUploads: (chatId: number | string) => request<DeskUpload[]>(`/api/desk/chats/${chatId}/uploads`),
   uploadDeskFile: (chatId: number, file: File) => {
     const form = new FormData();
     form.append("file", file);
     return request<DeskUpload>(`/api/desk/chats/${chatId}/uploads`, { method: "POST", body: form });
   },
-  saveDeskUpload: (chatId: number | string, uploadId: number, companyId?: string) =>
-    request<DeskUpload>(`/api/desk/chats/${chatId}/uploads/${uploadId}/save`, { method: "POST", body: JSON.stringify(companyId ? { company_id: companyId } : {}) }),
   postDeskTurn: (chatId: number, question: string, mode: "quick" | "thorough") =>
     request<DeskTurnStarted>(`/api/desk/chats/${chatId}/turns`, { method: "POST", body: JSON.stringify({ question, mode }) }),
   getDeskTurn: (id: number) => request<DeskTurn>(`/api/desk/turns/${id}`),
@@ -841,7 +835,6 @@ export const api = {
   listTaxonomies: () => request<{ taxonomies: unknown[] }>("/api/taxonomies"),
   createDossier: (name: string, taxonomyId: string | null) =>
     request<Dossier>("/api/dossiers", jsonBody("POST", { name, taxonomy_id: taxonomyId })),
-  ratingFields: () => request<RatingField[]>("/api/ratings/fields"),
   listTaxonomyVersions: (taxonomyId: string) => request<{ versions: Taxonomy[] }>(`/api/taxonomies/${taxonomyId}/versions`),
   /** `graphTerms`: the schema's search terms also get the words of the approved theme graph; it saves a new version when they add any. */
   generateTaxonomySchema: (taxonomyId: string, version: number, graphTerms = false) =>
@@ -856,10 +849,10 @@ export const api = {
     request<DataPointSchema>(`/api/extraction/schemas${baseVersion === undefined ? "" : `?base_version=${baseVersion}`}`, { method: "POST", body: JSON.stringify(schema) }),
   schemasOverview: () => request<SchemaOverviewRow[]>("/api/extraction/schemas/overview"),
   /** Starts drafting a schema from a whole standard (spec schema-from-document); the draft is read at `getSchemaDraft`. */
-  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string; framework_id?: string }) => {
+  startSchemaDraft: (f: { file: File; name: string; kind: SchemaDraftKind; focus?: string }) => {
     const form = new FormData();
     form.append("file", f.file);
-    for (const k of ["name", "kind", "focus", "framework_id"] as const) if (f[k]) form.append(k, f[k]!);
+    for (const k of ["name", "kind", "focus"] as const) if (f[k]) form.append(k, f[k]!);
     return request<{ draft_id: string; run_id: string; schema_id: string }>("/api/extraction/schemas/draft-from-document", { method: "POST", body: form });
   },
   listSchemaDrafts: () => request<{ drafts: SchemaDraftRow[] }>("/api/extraction/schema-drafts"),
@@ -876,8 +869,8 @@ export const api = {
   checkReport: (schemaId: string, version: number) =>
     request<CheckReport>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/versions/${version}/check-report`),
   /** How many indexed passages of these companies the search terms hit (spec schema-workbench, slice 6). */
-  previewHits: (keywords: string[], companyIds: string[], docTypes: string[]) =>
-    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes }) }),
+  previewHits: (keywords: string[], companyIds: string[], docTypes: string[], exclude: string[] = []) =>
+    request<PreviewHits>("/api/extraction/preview-hits", { method: "POST", body: JSON.stringify({ keywords, company_ids: companyIds, doc_types: docTypes, exclude }) }),
   /** The extraction runs of any version of a schema, newest first. */
   schemaRuns: (schemaId: string) => request<SchemaRun[]>(`/api/extraction/schemas/${encodeURIComponent(schemaId)}/runs`),
   getPreset: (presetId: string) => request<DataPointSchema>(`/api/extraction/presets/${encodeURIComponent(presetId)}`),

@@ -1,16 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { ruleInputs, ruleSentence, sameRule } from "../src/lib/ruleSentence.ts";
 import type { FieldDefinition, FieldRule } from "../src/types.ts";
-
-// Walk up from this file to the repo root: mutation testing runs the tests from a sandbox copy of frontend/.
-const fixture = (rel: string): URL => {
-  for (let dir = new URL(".", import.meta.url); dir.pathname !== "/"; dir = new URL("..", dir)) {
-    if (existsSync(new URL(rel, dir))) return new URL(rel, dir);
-  }
-  throw new Error(`fixture not found: ${rel}`);
-};
+import { fixture } from "./fixture.ts";
 
 // Names of the spec's fixture schema F; the renderer reads only field_id and name.
 const names: Record<string, string> = {
@@ -31,6 +24,12 @@ test("every fixture rule renders its expected sentence", () => {
 test("an unknown field id falls back to the id, and non-whole numbers keep their decimals", () => {
   const rule: FieldRule = { rule_id: "R", kind: "threshold", when: null, conditions: [{ field: "gone", op: "<", value: 0.5 }] };
   assert.equal(ruleSentence(rule, "pct", fields), "Needs gone < 0.5.");
+});
+
+test("a needed field without a value means any answer", () => {
+  const rule: FieldRule = { rule_id: "R", kind: "requires", field: "total" };
+  assert.equal(ruleSentence(rule, "green", fields), "Green capex needs Total capex");
+  assert.equal(ruleSentence({ ...rule, when: 0, equals: null }, "green", fields), "When Green capex is 0: needs Total capex.");
 });
 
 test("rules read their inputs in naming order without repeats", () => {

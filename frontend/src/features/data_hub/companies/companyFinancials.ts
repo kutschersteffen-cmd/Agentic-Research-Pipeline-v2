@@ -6,7 +6,7 @@ import { currencyOf, inBillions, pctText, storedText, valueText } from "./ledger
 type Row = S["ValueRow"];
 type Series = Record<string, (Row | null)[]>;
 export type Financials = { years: number[]; series: Series; cagr: number | null };
-export type Cell = { text: string; title?: string; factId?: number };
+export type Cell = { text: string; title?: string; factId?: number; marks?: string[] };
 export type FinancialLine = { label: string; cells: Cell[] };
 export type Figure = Cell & { label: string; note?: string };
 
@@ -23,7 +23,7 @@ export function financialsOf(trends: Partial<S["TrendsContent"]> | undefined, fi
 const amount = (row: Row | null | undefined): number | null => (typeof row?.value === "number" ? row.value : null);
 
 /** `part` as a percentage of `whole`; null when one is missing, the units differ or the whole is not positive. */
-function shareOf(part: Row | null | undefined, whole: Row | null | undefined): number | null {
+export function shareOf(part: Row | null | undefined, whole: Row | null | undefined): number | null {
   const [p, w] = [amount(part), amount(whole)];
   return p != null && w != null && w > 0 && part!.unit === whole!.unit ? (p / w) * 100 : null;
 }
@@ -45,7 +45,7 @@ export function commonCurrency({ series }: Financials): string {
 
 function amountCells(rows: (Row | null)[], currency: string): Cell[] {
   const billions = rows.some((r) => r && inBillions([r.value], r.unit));
-  return rows.map((r) => (r ? { text: valueText(r.value, r.unit, billions).replace(` ${currency} `, " "), title: storedText(r.value, r.unit), factId: r.fact_id } : EMPTY));
+  return rows.map((r) => (r ? { text: valueText(r.value, r.unit, billions).replace(` ${currency} `, " "), title: storedText(r.value, r.unit), factId: r.fact_id, marks: r.marks } : EMPTY));
 }
 
 /** The Financials table: one line per figure that has a value in some year; the amounts leave out the currency they share. */
@@ -62,7 +62,7 @@ export function financialLines(f: Financials): FinancialLine[] {
 }
 
 /** The newest value of a figure: its row and the place of its year. */
-function newest(f: Financials, key: string): { row: Row; at: number } | null {
+export function newest(f: Financials, key: string): { row: Row; at: number } | null {
   const at = (f.series[key] ?? []).findLastIndex((r) => amount(r) != null);
   return at < 0 ? null : { row: f.series[key][at]!, at };
 }

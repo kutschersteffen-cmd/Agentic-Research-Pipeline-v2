@@ -44,6 +44,7 @@ def _copy_field(f: FieldDefinition, new: Callable[[str], str]) -> FieldDefinitio
     return f.model_copy(deep=True, update={
         "field_id": new(f.field_id), "version": 1, "status": FieldStatus.DRAFT, "effective_from": None, "check_config": check,
         "derived_rule": derived, "rules": [_rename_rule(r, new) for r in f.rules], "computed_from": computed,
+        "during_extraction": [f"le_of:{new(k.removeprefix('le_of:'))}" if k.startswith("le_of:") else k for k in f.during_extraction],
         "source_field_id": f.source_field_id or f.field_id,  # a copy of a copy keeps the id of the first schema
         "planned_field_id": new(f.planned_field_id) if f.planned_field_id else None})
 

@@ -10,6 +10,7 @@ import { GLYPH, STAGE_LABEL, STAGES, isActive, pickRun, type CompanyProgress, ty
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import { useResume } from "../lib/useResume";
+import { useStopRun } from "../lib/useStopRun";
 import { useStableCallback } from "../lib/useStableCallback";
 import "../styles/argusGlasbox.css";
 
@@ -133,6 +134,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
   const currentRunId = activeRun?.run_id ?? runId ?? null;
   const running = isActive(activeRun ?? undefined);
+  const { stopping, error: stopError, stop } = useStopRun(activeRun);
 
   const progressQuery = useQuery({
     queryKey: currentRunId ? queryKeys.runProgress(currentRunId) : ["runProgress", "none"],
@@ -181,7 +183,12 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
   const onRestart = useStableCallback(() => {
     if (!currentRunId) return;
     void resume(currentRunId, async () => {
-      await runsQuery.refetch();
+      // The run keeps its old state until the worker takes it, so the button says "Restarting…" until then (20 s at most).
+      for (let i = 0; i < 20; i++) {
+        const run = (await runsQuery.refetch()).data?.find((r) => r.run_id === currentRunId);
+        if (!run || isActive(run) || run.updated_at !== activeRun?.updated_at) break;
+        await new Promise((done) => setTimeout(done, 1000));
+      }
       await progressQuery.refetch();
     });
   });
@@ -369,6 +376,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
 
         <div className="gb-actions">
+          {running && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping…" : "Stop run"}</button>}
           {currentRunId && (hasFailure || activeRun?.status === "cancelled") && (
             <button type="button" className="btn-primary" disabled={busyId === currentRunId} onClick={onRestart}>
               {busyId === currentRunId ? "Restarting…" : "Restart run"}
@@ -378,6 +386,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
       </div>
 
+      {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {resumeError && <p className="error-text" role="alert">{resumeError.message}</p>}
       {runsQuery.isError && <p className="error-text" role="alert">Runs could not be loaded: {runsQuery.error.message}.</p>}
       {progressQuery.isError && <p className="error-text" role="alert">Could not load run progress.</p>}

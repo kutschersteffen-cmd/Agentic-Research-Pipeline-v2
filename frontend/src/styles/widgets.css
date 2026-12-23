@@ -3,22 +3,22 @@
 .wg-editing { outline: 2px solid var(--arp-navy); outline-offset: 8px; border-radius: var(--r-xs); }
 .wg-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
 .wg-head > div { flex: 1 1 130px; min-width: 0; }
-.wg .wg-head h2 { margin: 0; color: var(--arp-ink); font: 600 17px/1.3 var(--font-sans); letter-spacing: normal; }
+:root:root .wg .wg-head h2 { margin: 0; text-transform: none; color: var(--arp-ink); font: 600 17px/1.3 var(--font-sans); letter-spacing: normal; }
 .wg-head p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
 .wg-note { margin: 8px 0; color: var(--arp-ink2); font-size: 14px; }
 
-/* The app's `button` is a filled one with a top margin; these are quiet. */
-.wg-button, .wg-switch button, .wg-types button { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.2 var(--font-sans); }
-.wg-button { height: 30px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); }
+/* The app's `button` is a filled one with a top margin, on some screens under two classes; `:root:root` outranks them all. */
+:root:root :is(.wg-button, .wg-switch button, .wg-types button) { margin: 0; background: var(--arp-ground); color: var(--arp-ink); font: 400 14px/1.2 var(--font-sans); }
+:root:root .wg-button { min-height: 0; height: 30px; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); }
 .wg-switch { display: inline-flex; flex: none; justify-self: start; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); overflow: hidden; }
-.wg-switch button { height: 28px; padding: 0 10px; border-radius: 0; color: var(--arp-ink2); }
-.wg-switch button + button { border-left: 1px solid var(--arp-ghostEdge); }
-.wg-switch button:focus-visible { outline-offset: -2px; }
-:is(.wg-button, .wg-switch button, .wg-types button):hover:not(:disabled) { background: var(--arp-hover); }
-:is(.wg-button, .wg-switch button, .wg-types button)[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
-.wg-switch button[aria-pressed="true"] { font-weight: 500; }
+:root:root .wg-switch button { min-height: 0; border: 0; height: 28px; padding: 0 10px; border-radius: 0; color: var(--arp-ink2); }
+:root:root .wg-switch button + button { border-left: 1px solid var(--arp-ghostEdge); }
+:root:root .wg-switch button:focus-visible { outline-offset: -2px; }
+:root:root :is(.wg-button, .wg-switch button, .wg-types button):hover:not(:disabled) { background: var(--arp-hover); }
+:root:root :is(.wg-button, .wg-switch button, .wg-types button)[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
+:root:root .wg-switch button[aria-pressed="true"] { font-weight: 500; }
 
-.wg-chart svg { display: block; max-width: 100%; overflow: visible; }
+.wg-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
 .wg-chart text { fill: var(--arp-ink2); font: 400 14px/1 Geist, system-ui, sans-serif; pointer-events: none; }
 .wg-chart .wg-value { fill: var(--arp-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
 .wg-chart .wg-on-color { fill: #fff; font-weight: 500; }
@@ -36,10 +36,39 @@
 
 .wg-edit { display: grid; gap: 12px; }
 .wg-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.wg-types button { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); color: var(--arp-ink2); font-size: 12.5px; }
+:root:root .wg-types button { min-height: 0; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px 6px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); color: var(--arp-ink2); font-size: 12.5px; }
 .wg-types svg { width: 34px; height: 24px; }
-.wg-types button[aria-pressed="true"] { border-color: var(--arp-ink); }
-.wg-types button:disabled { opacity: 0.4; cursor: default; }
+:root:root .wg-types button[aria-pressed="true"] { border-color: var(--arp-ink); }
+:root:root .wg-types button:disabled { opacity: 0.4; cursor: default; }
 .wg-field { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
 .wg-edit .wg-field :is(select, input) { height: 32px; margin: 0; padding: 0 10px; font-size: 14px; }
-.wg-done { justify-self: start; height: 36px; margin: 0; padding: 0 14px; border-radius: var(--r-lg); background: var(--arp-btn); color: var(--arp-onBtn); }
+:root:root .wg-done { justify-self: start; height: 36px; margin: 0; padding: 0 14px; border-radius: var(--r-lg); background: var(--arp-btn); color: var(--arp-onBtn); }
+
+/* The grid (WidgetGrid.tsx): six columns, one below 820 px of its own width. */
+.wg-grid-place { container-type: inline-size; }
+.wg-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 32px; }
+.wg-cell { position: relative; min-width: 0; grid-column: span 3; }
+.wg-cell > .wg { height: 100%; }
+.wg-cell[data-width="2"] { grid-column: span 2; }
+.wg-cell[data-width="4"] { grid-column: span 4; }
+.wg-cell[data-width="6"] { grid-column: span 6; }
+.wg-cell[data-state="move"] { opacity: 0.4; }
+.wg-cell[data-state="resize"] { outline: 2px solid var(--arp-navy); outline-offset: 8px; border-radius: var(--r-xs); }
+.wg-cell[data-drop]::before { content: ""; position: absolute; top: 0; bottom: 0; left: -17px; width: 3px; border-radius: 2px; background: var(--arp-navy); }
+.wg-cell[data-drop="after"]::before { left: auto; right: -17px; }
+.wg-grid[data-active] { user-select: none; }
+.wg-grid[data-active="move"] { cursor: grabbing; }
+:root:root .wg .wg-grip { min-height: 0; border: 0; flex: none; display: grid; place-items: center; width: 24px; height: 28px; margin: 0 0 0 -7px; padding: 0; border-radius: var(--r-xs); background: transparent; color: var(--arp-ink3); cursor: grab; touch-action: none; }
+:root:root .wg .wg-grip:hover { background: var(--arp-hover); color: var(--arp-ink); }
+.wg-grid[data-active="move"] .wg-grip { cursor: grabbing; }
+.wg-corner { position: absolute; right: -10px; bottom: -14px; width: 24px; height: 24px; cursor: ew-resize; touch-action: none; }
+.wg-corner::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 9px; height: 9px; border-right: 2px solid var(--arp-ghostEdge); border-bottom: 2px solid var(--arp-ghostEdge); }
+.wg-corner:hover::after { border-color: var(--arp-ink2); }
+.wg-width { position: absolute; right: 12px; bottom: -4px; padding: 3px 8px; border-radius: var(--r-xs); background: var(--arp-ink); color: var(--arp-ground); font-size: 13px; }
+.wg-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container (max-width: 820px) {
+  .wg-grid .wg-cell { grid-column: 1 / -1; }
+  .wg-corner { display: none; }
+  .wg-cell[data-drop]::before, .wg-cell[data-drop="after"]::before { top: -17px; bottom: auto; left: 0; right: 0; width: auto; height: 3px; }
+  .wg-cell[data-drop="after"]::before { top: auto; bottom: -17px; }
+}

@@ -42,11 +42,14 @@ def test_empty_answer_is_all_removed():
 
 
 def test_compare_two_thousand_words_under_half_a_second():
-    # timed in a fresh interpreter: coverage tracing in the test process slows pure-Python difflib 3-4x
+    # timed in a fresh interpreter: coverage tracing in the test process slows pure-Python difflib 3-4x;
+    # processor time, best of three: a busy runner must not fail a limit that is about the code, not the machine
     code = (
         "import time; from arp.rfp.compare import compare\n"
         "a, b = ' '.join(f'w{i}' for i in range(2000)), ' '.join(f'w{i}' for i in range(0, 2000, 2))\n"
-        "start = time.perf_counter(); compare(a, b); print(time.perf_counter() - start)"
+        "def once():\n"
+        "    start = time.process_time(); compare(a, b); return time.process_time() - start\n"
+        "print(min(once() for _ in range(3)))"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
                          cwd=Path(__file__).parents[1])

@@ -58,15 +58,25 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
-/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its ledger when an old
- * `?tab=` came along; `.../facts` and the Argus ledger of one company and `.../data` are the ledger; the Argus ledger list is the company list. */
+/** The ledger block (spec company-page, slice 3) that shows what an old ledger tab did. */
+const BLOCK_OF_TAB: Record<string, string> = {
+  profile: "risks", activities: "themes", trends: "financials", finances: "financials", segments: "segments",
+  relations: "relations", transition: "transition", stewardship: "stewardship", holdings: "portfolios", sources: "documents",
+};
+
+/** The company address as it is now (spec company-page): `#/companies/<ref>` opens the overview; `.../facts`, `.../data`, the Argus ledger
+ * of one company and any address with an old `?tab=` are the ledger, a known tab as `?open=<block>`; the Argus ledger list is the company list. */
 function companiesMoved(path: string, query: string): string | null {
-  const parts = path.replace(/^#\//, "").split("/");
-  const [head, ref, tab, ...rest] = parts;
-  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/ledger` : null;
-  if (head !== "companies" || !ref || rest.length > 0) return null;
-  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/ledger${query}` : `#/companies/${ref}/overview`;
-  return tab === "facts" ? `#/companies/${ref}/ledger` : tab === "data" ? `#/companies/${ref}/ledger${query}` : null;
+  const [head, first, second, ...rest] = path.replace(/^#\//, "").split("/");
+  if (head === "argus" && first === "ledger" && !second) return "#/companies";
+  if (rest.length > 0) return null;
+  const [ref, tab] = head === "argus" && first === "ledger" ? [second, "data"] : head === "companies" ? [first, second] : [];
+  if (!ref) return null;
+  const oldTab = new URLSearchParams(query).get("tab");
+  if (!tab && oldTab == null) return `#/companies/${ref}/overview`;
+  if (tab && tab !== "data" && tab !== "facts" && (tab !== "ledger" || oldTab == null)) return null;
+  const block = BLOCK_OF_TAB[oldTab ?? ""];
+  return `#/companies/${ref}/ledger${block ? `?open=${block}` : ""}`;
 }
 
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is

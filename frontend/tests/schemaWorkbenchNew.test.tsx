@@ -29,7 +29,7 @@ const SOURCE: DataPointSchema = {
 };
 const draft = (over: Partial<SchemaDraft> = {}): SchemaDraft => ({
   draft_id: "sdr_1", run_id: "r", name: "My plan", schema_id: "sch_my_plan", status: "running", message: null, progress: null, document: null, text: "How green?",
-  kind: "description", focus: null, framework_id: null, report: null, schema: null, ...over,
+  kind: "description", focus: null, report: null, schema: null, ...over,
 } as SchemaDraft);
 
 let rows: SchemaOverviewRow[];
@@ -265,14 +265,14 @@ describe("A draft ARP writes", () => {
   });
 
   it("goes back to the page the draft was started from (AC-47)", async () => {
-    current = draft({ status: "done", schema: { ...SOURCE, schema_id: "sch_my_plan" }, framework_id: "fw_1" });
-    open(`/new?draft=sdr_1&return=${encodeURIComponent("/transition/frameworks/fw_1")}`);
+    current = draft({ status: "done", schema: { ...SOURCE, schema_id: "sch_my_plan" } });
+    open(`/new?draft=sdr_1&return=${encodeURIComponent("/definitions/benchmarks")}`);
     fireEvent.click(await screen.findByRole("button", { name: "Open the draft" }));
-    await waitFor(() => expect(path()).toBe("/transition/frameworks/fw_1?schema=sch_my_plan&draft=sdr_1"));
+    await waitFor(() => expect(path()).toBe("/definitions/benchmarks?schema=sch_my_plan&draft=sdr_1"));
   });
 
-  it("is stopped, says so, and hands its name, text and framework to the next try (AC-41)", async () => {
-    current = draft({ framework_id: "fw_1" });
+  it("is stopped, says so, and hands its name and text to the next try (AC-41)", async () => {
+    current = draft();
     open("/new?draft=sdr_1&return=%2Fx");
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
     expect(await screen.findByText("Stopped.")).toBeTruthy();
@@ -281,7 +281,7 @@ describe("A draft ARP writes", () => {
     await waitFor(() => expect(path()).toBe("/new?return=%2Fx"));
     expect([input("Schema name").value, input("What do you want to know from the reports?").value]).toEqual(["My plan", "How green?"]);
     click("Create draft");
-    await waitFor(() => expect(sent.at(-1)?.body).toEqual({ name: "My plan", text: "How green?", framework_id: "fw_1" }));
+    await waitFor(() => expect(sent.at(-1)?.body).toEqual({ name: "My plan", text: "How green?" }));
   });
 
   it("starts from a document and names it when it fails (AC-45)", async () => {
@@ -295,7 +295,7 @@ describe("A draft ARP writes", () => {
     type("Focus (optional)", " Only capex ");
     click("Create draft");
     await waitFor(() => expect(path()).toBe("/new?draft=sdr_1"));
-    expect(api.startSchemaDraft).toHaveBeenCalledWith({ file, name: "My plan", kind: "criteria", focus: "Only capex", framework_id: undefined });
+    expect(api.startSchemaDraft).toHaveBeenCalledWith({ file, name: "My plan", kind: "criteria", focus: "Only capex" });
     cleanup();
     current = { ...current, status: "failed", message: "No text could be read from this file." };
     open("/new?draft=sdr_1");

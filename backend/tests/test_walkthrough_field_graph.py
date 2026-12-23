@@ -105,6 +105,23 @@ async def test_ac_a3_no_passage_reason(fake_llm):
     assert [r.not_found_reason for r in rows] == ["no_passage"]
 
 
+async def test_a_field_whose_passages_all_hold_an_excluded_keyword_says_so(fake_llm):
+    rows, _, _ = await _run(fake_llm({}), _field(exclusion_keywords=["emissions"]))
+    assert [r.not_found_reason for r in rows] == ["all_excluded"]
+    assert rows[0].review_reasons == ["excluded_not_read"]
+    rows, _, _ = await _run(fake_llm({}), _field(seed_keywords=["zzzunmatched"], exclusion_keywords=["emissions"]))
+    assert rows[0].value is None
+
+
+async def test_a_quote_with_an_excluded_keyword_goes_to_a_person(fake_llm, monkeypatch):
+    # the passage around a match may hold the word even though the matched chunk does not
+    monkeypatch.setattr("arp.extraction.field_graph.field_evidence", lambda *_a, **_k: chunk_document(_DOC))
+    rows, needs_review, _ = await _run(_agreeing_llm(fake_llm), _field(exclusion_keywords=["Tonnes"]))
+    assert needs_review and "cites_excluded_keyword" in rows[0].review_reasons
+    rows, _, _ = await _run(_agreeing_llm(fake_llm), _field(exclusion_keywords=["tonne"]))
+    assert "cites_excluded_keyword" not in rows[0].review_reasons
+
+
 async def test_ac_a3b_passages_silent_reason(fake_llm):
     llm = fake_llm({
         "ExtractionDraft": [ExtractionDraft(values=[], confidence=0.9)],
