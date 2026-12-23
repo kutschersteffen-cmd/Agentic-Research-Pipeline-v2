@@ -91,7 +91,7 @@ export function ProjectOverview({ project, summary, search, parts: { Notice, Ove
     <div className="aprj-body">
       <div className="page-sub"><p className="page-what">{project.universe.length} {project.universe.length === 1 ? "company" : "companies"}</p><div className="scr-actions"><StartRun project={project} /></div></div>
       <dl className="aprj-figures" aria-label="Key figures">
-        <Figure label="Needs you" value={String(open)} href={projectHref(project.project_id, "review")} need={open > 0} />
+        <Figure label="Needs you" value={open.toLocaleString("en-US")} href={projectHref(project.project_id, "review")} need={open > 0} />
         <Figure label="Companies with values" value={`${summary.covered} of ${summary.companies}`} href={projectHref(project.project_id, "results")} />
         <Figure label="Runs" value={String(summary.runs)} href={projectHref(project.project_id, "runs")} />
       </dl>

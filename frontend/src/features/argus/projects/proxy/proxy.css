@@ -128,8 +128,7 @@
 }
 
 .pxu-passage blockquote {
-  padding: 0 0 0 10px;
-  border-left: 2px solid var(--arp-line);
+  padding: 0;
   color: var(--arp-ink);
   line-height: 1.5;
   overflow-wrap: anywhere;

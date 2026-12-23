@@ -15,9 +15,9 @@ export const EXCLUDED_LABEL: Partial<Record<string, string>> = {
   all_excluded: "not read: excluded keywords", some_excluded: "not found: some passages excluded",
 };
 
-/** A number with its thousands separated and every digit it has; a year (a whole number from 1900 to 2100 without a unit) stays as it is. */
+/** A number with its thousands separated and every digit it has; a year (a whole number from 1900 to 2100 without a unit) and an identifier with leading zeros stay as they are. */
 const grouped = (v: string, unit: string | null | undefined): string =>
-  (!unit || /year/i.test(unit)) && /^(19\d\d|20\d\d|2100)$/.test(v) ? v : v.replace(/^-?\d+(?=\.|$)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
+  (!unit || /year/i.test(unit)) && /^(19\d\d|20\d\d|2100)$/.test(v) ? v : v.replace(/^-?(?!0\d)\d+(?=\.|$)/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ","));
 
 /** What a field's value reads as: the state wins over the raw value; legacy fields have no state. */
 export function valueLabel(f: Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">): string {

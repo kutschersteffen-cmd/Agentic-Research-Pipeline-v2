@@ -18,22 +18,18 @@
 #main .tb-matrix-box .tb-matrix thead th:first-child { z-index: 2; }
 .tb-matrix td > a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 
-.ti-matrix th:nth-child(1) { width: 19%; }
 .ti-matrix td:first-child { white-space: normal; }
-.ti-matrix th:nth-child(6) { width: 24%; }
-.ti-cell { display: flex; flex-direction: column; gap: 4px; margin: -4px -6px; padding: 4px 6px; border-radius: var(--r-sm); text-decoration: none; }
+.ti-matrix th:nth-child(1) { width: 26%; }
+.ti-matrix th:nth-child(2) { width: 24%; }
+.ti-cell { display: flex; align-items: center; gap: 10px; min-height: 28px; color: inherit; font-variant-numeric: tabular-nums; margin: -4px -6px; padding: 4px 6px; border-radius: var(--r-sm); text-decoration: none; }
 .ti-cell:hover { background: var(--arp-hover); }
 .ti-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* two bars, each from 0 to 100 %: walk and talk are two answers, not two parts of one whole */
-.ti-walktalk { display: grid; gap: 2px; width: 9rem; max-width: 100%; }
+.ti-walktalk { display: grid; flex: none; gap: 2px; width: 6rem; }
 .ti-walktalk > span { height: 4px; }
 .ti-walktalk { background: repeating-linear-gradient(var(--arp-line) 0 4px, transparent 4px 6px); } /* the track of each bar: 100 % is its full width */
 .ti-walk { background: var(--high); }
 .ti-talk { background: var(--muted); }
-.ti-rail { display: flex; flex-wrap: wrap; gap: 2px; }
-.ti-rail-seg { padding: 0 4px; border: 1px solid var(--arp-line); color: var(--arp-ink3); font: 11px/1.5 var(--font-mono); white-space: nowrap; }
-.ti-rail-seg.part { border-color: var(--field-border); color: var(--arp-ink); }
-.ti-rail-seg.full { border-color: var(--arp-ink); background: var(--arp-sel); color: var(--arp-ink); }
 
 .ti-indicators { table-layout: fixed; min-width: 640px; }
 .ti-indicators th:nth-child(2) { width: 90px; }
