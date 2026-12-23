@@ -31,6 +31,7 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
     "asset_class": ("asset class", "instrument type"),
     "portfolio": ("portfolio id", "portfolio name", "fund"),
     "index": ("index id", "index name"),
+    "nace_rev": ("nace revision",),
     "company_id": ("issuer id",),
     "issuer_id": ("company id",),
     "issuer_name": ("issuer", "company name", "company", "name"),
