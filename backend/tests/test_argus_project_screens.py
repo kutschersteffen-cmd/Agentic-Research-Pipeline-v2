@@ -1,0 +1,36 @@
+"""Argus project screens, slice 2 (spec argus-project-screens): what the Runs, Review and Calibration pages read."""
+
+# ruff: noqa: F811 - the fixtures are imported
+from __future__ import annotations
+
+from datetime import timedelta
+
+from tests.test_argus_project_setup import ESG, NOW, _decide, _field, _run
+from tests.test_argus_projects_api import _company, _copy, _source, client, run_store, settings  # noqa: F401 - fixtures
+
+
+def test_the_companies_of_a_run_say_who_failed_and_what_is_open(client, run_store):  # AC-40
+    a, b = _company("Alpha"), _company("Beta")
+    _run(run_store, "r1", [a, b], {a: [_field("f1", 1, route="review"), _field("f2", 2, route="review"), _field("f3", 3)]}, status="partially_completed")
+    _decide(run_store, "r1", a, "f1")
+    rows = client.get(f"{ESG}/runs/r1/companies").json()["companies"]
+    assert {r["company_id"]: (r["status"], r["fields"], r["open"]) for r in rows} == {a: ("completed", 3, 1), b: ("failed", 0, 0)}
+    _run(run_store, "r2", [a], {}, status="running")
+    assert client.get(f"{ESG}/runs/r2/companies").json()["companies"][0]["status"] == "running"
+    assert client.get("/api/argus/projects/themes/runs/r1/companies").status_code == 404
+    assert client.get(f"{ESG}/runs/nope/companies").status_code == 404
+
+
+def test_the_reviewed_values_are_counted_by_decision_and_run(client, settings, run_store):  # AC-41, AC-43
+    assert client.get(f"{ESG}/calibration/status").json() == {"reviewed": 0, "needed": 20, "runs": []}
+    a, b = _company("Alpha"), _company("Beta")
+    _copy(client, _source(settings))
+    _run(run_store, "new", [a], {a: [_field("f1", 1)]}, started=NOW + timedelta(days=1))
+    _run(run_store, "old", [a, b], {a: [_field("f1", 1, route="review"), _field("f2", 2, route="review")], b: [_field("f1", 3, route="review")]})
+    _run(run_store, "going", [a], {}, status="running")
+    _decide(run_store, "old", a, "f1")
+    _decide(run_store, "old", a, "f2", decision="correct", corrected_value={"value": 5})
+    _decide(run_store, "old", b, "f1", decision="reject")
+    status = client.get(f"{ESG}/calibration/status").json()
+    assert (status["reviewed"], [(r["run_id"], r["values"], r["review"], r["share_pct"]) for r in status["runs"]]) == (3, [("old", 3, 3, 100.0), ("new", 1, 0, 0.0)])
+    assert client.get(f"{ESG}/decisions").json() == {"approved": 1, "overridden": 1, "rejected": 1}

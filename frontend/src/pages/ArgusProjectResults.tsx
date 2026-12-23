@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { cellText } from "../lib/argusLedger";
 import { projectApi, projectHref, projectResultsQuery } from "../lib/argusProjects";
+import { useListSearch } from "../lib/useListSearch";
 import type { Project, ProjectResults } from "../types";
 
 type ResultCell = ProjectResults["rows"][number]["values"][string];
@@ -34,8 +36,10 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
   const exportCsv = useMutation({ mutationFn: () => projectApi.downloadCsv(project.project_id, addon, sector) });
   const [picked, setPicked] = useState<Picked | null>(null);
   const switchTo = (id: string | undefined) => { setPicked(null); go({ addon: id }); };
+  const canEdit = useCanEdit();
   const showPanel = useShowPanel();
   const data = results.data;
+  const { shown, search: companySearch } = useListSearch(data?.rows ?? [], (r) => r.name, "Search companies");
   const hasValues = !!data?.rows.some((r) => Object.keys(r.values).length > 0);
 
   const selection = useMemo<PanelSelection | null>(() => picked ? {
@@ -79,16 +83,21 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
           </label>
         )}
         {data?.year != null && <p className="muted aprj-year">Year <span className="mono">{data.year}</span></p>}
-        {hasRows && <a className="btn-ghost aprj-export" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
-        {hasRows && <button type="button" className="btn-ghost aprj-export" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
+        <div className="scr-actions">
+          {hasValues && canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
+          {hasRows && <a className="btn-ghost" href={`#/reports?report=project-results&project=${encodeURIComponent(project.project_id)}${addon ? `&addon=${encodeURIComponent(addon)}` : ""}${sector ? `&sector=${encodeURIComponent(sector)}` : ""}`}>Export report</a>}
+          {hasRows && <button type="button" className="btn-ghost" disabled={exportCsv.isPending} onClick={() => exportCsv.mutate()}>Export CSV</button>}
+        </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
       {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
       {!data && !results.isError && <p className="muted" role="status">Loading…</p>}
-      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Settings."}</p>}
+      {data && !hasRows && <p className="scr-empty">{sector ? "No company of this project has this sector." : "This project has no companies yet. Choose them in Setup."}</p>}
       {data && hasRows && (
         <>
-          {!hasValues && <p className="scr-empty">No values yet. Start an extraction.</p>}
+          {!hasValues && <p className="scr-empty">No values yet. They appear after the first run.</p>}
+          <div>
+          {companySearch}
           <div className="wb-scroll aprj-results" role="region" aria-label="Results" tabIndex={0}>
             <table className="plain-table">
               <thead>
@@ -98,7 +107,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                 </tr>
               </thead>
               <tbody>
-                {data.rows.map((r) => (
+                {shown.map((r) => (
                   <tr key={r.company_id}>
                     <th scope="row">{r.name}</th>
                     {data.fields.map((f) => {
@@ -119,6 +128,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </>
       )}

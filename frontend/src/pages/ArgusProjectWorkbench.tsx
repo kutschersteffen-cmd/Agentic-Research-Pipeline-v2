@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
-import { RulesList } from "../components/RulesList";
 import { errorDetail } from "../lib/barrier";
 import { cellText } from "../lib/argusLedger";
 import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings } from "../lib/appSettings";
 import { CHECK_KEYS, SETTING_ROWS, latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery, rulesChange, settingText, type DryCell, type DryRow, type DryRun, type DryRunStart, type DryRunVariantBody, type ProposalChange } from "../lib/argusProjects";
-import { useMe } from "../lib/reviewer";
+import { useCanEdit } from "../features/argus/projects/useCanEdit";
+import { useListSearch } from "../lib/useListSearch";
 import type { ArgusProfileOverrides, DataPointSchema, Project, Proposal } from "../types";
-import { FieldsTable } from "./ArgusProjectRules";
+import { AlwaysReviewed, PickChips, SchemaChecks } from "./ArgusProjectRules";
 import { SettingControl } from "./ArgusProjectSettings";
 
 const MIN = 3;
@@ -52,8 +52,10 @@ function DryValue({ cell, matches }: { cell: DryCell; matches: boolean | null })
 }
 
 function DryRunRows({ rows, onlyDiffs }: { rows: DryRow[]; onlyDiffs: boolean }) {
-  const shown = onlyDiffs ? rows.filter((r) => r.differs) : rows;
+  const { shown, search } = useListSearch(onlyDiffs ? rows.filter((r) => r.differs) : rows, (r) => `${r.company} ${r.field}`, "Search the dry run");
   return (
+    <>
+    {search}
     <div className="wb-scroll aprj-dry" role="region" aria-label="Dry run result" tabIndex={0}>
       <table className="plain-table">
         <thead>
@@ -76,6 +78,7 @@ function DryRunRows({ rows, onlyDiffs }: { rows: DryRow[]; onlyDiffs: boolean })
       </table>
       {shown.length === 0 && <p className="scr-empty">{onlyDiffs ? "The candidate changes nothing on these companies." : "The dry run found no values."}</p>}
     </div>
+    </>
   );
 }
 
@@ -131,16 +134,17 @@ function ProposalCandidate({ proposal, nameOf, projectId }: { proposal: Proposal
 export function ArgusProjectWorkbench({ project, search = "" }: { project: Project; search?: string }) {
   const queryClient = useQueryClient();
   const id = project.project_id;
-  const canEdit = (useMe()?.role ?? "viewer") !== "viewer";
+  const canEdit = useCanEdit();
   const profiles = useQuery({ queryKey: ["argus", "profiles"], queryFn: () => api.listArgusProfiles(), staleTime: 60_000 });
   const profile = profiles.data?.find((p) => p.default) ?? profiles.data?.[0];
   const appSettings = useAppSettings(profile && effectiveSettings(profile.settings, project.settings));
-  const fields = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields ?? [];
+  const results = useQuery(projectResultsQuery(id)).data;
+  const fields = results?.fields ?? [];
+  const companies = (results?.rows ?? []).map((r) => ({ id: r.company_id, name: r.name }));
   const proposalId = new URLSearchParams(search).get("proposal");
   const calibration = useQuery({ ...latestCalibrationQuery(id), enabled: !!proposalId });
   const proposal = calibration.data?.proposals.find((p) => p.proposal_id === proposalId) ?? null;
   const nameOf = (fieldId: string) => fields.find((f) => f.field_id === fieldId)?.name ?? fieldId;
-  const names = useQueries({ queries: project.universe.map((c) => ({ queryKey: ["company", c], queryFn: () => api.getCompany(c), staleTime: Infinity })) });
 
   const [saved] = useState(() => readSaved(id));
   const [chosen, setChosen] = useState<string[]>(saved?.chosen ?? []);
@@ -222,16 +226,11 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
 
   return (
     <div className="aprj-body">
-      {!project.schema_ref && <p className="scr-empty"><a href={projectHref(project.project_id, "rules")}>This project has no schema yet. Copy one first.</a></p>}
+      {!project.schema_ref && <p className="scr-empty"><a href={projectHref(project.project_id, "setup")}>This project has no schema yet. Copy one first.</a></p>}
       <section aria-labelledby="aprj-wb-companies">
         <h2 id="aprj-wb-companies" className="aprj-sub">Companies for the dry run</h2>
-        {project.universe.length === 0 && <p className="muted">No companies yet. Choose them in <a href={projectHref(id, "settings")}>Settings</a>.</p>}
-        <div className="wb-chips" role="group" aria-label="Companies for the dry run">
-          {project.universe.map((c, i) => (
-            <button key={c} type="button" className="wb-chip-button" aria-pressed={chosen.includes(c)} disabled={!canEdit || working}
-              onClick={() => toggle(c)}>{names[i]?.data?.name ?? c}</button>
-          ))}
-        </div>
+        {project.universe.length === 0 && <p className="muted">No companies yet. Choose them in <a href={projectHref(id, "setup")}>Setup</a>.</p>}
+        {companies.length > 0 && <PickChips label="Companies for the dry run" items={companies} picked={chosen} disabled={!canEdit || working} onToggle={toggle} />}
         <p className="muted" role="status">{countOk ? `${chosen.length} chosen.` : `Choose ${MIN} to ${MAX} companies.`}</p>
       </section>
 
@@ -275,27 +274,20 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
             <h2 id="aprj-wb-rules" className="aprj-sub">Field rules</h2>
             <p className="muted">Change checks, thresholds or rules for the candidate only. The project keeps its own until you adopt.</p>
             {rulesChanged && <p role="status">Candidate changes rules for {Object.keys(rules).length} {Object.keys(rules).length === 1 ? "field" : "fields"}: {Object.keys(rules).map((fid) => draft.fields.find((f) => f.field_id === fid)?.name ?? fid).join(", ")}.</p>}
-            <FieldsTable schema={draft} disabled={!canEdit || working}
-              onField={(fid, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === fid ? next(f) : f)) })} />
-            <RulesList schema={draft} disabled={!canEdit || working} onChange={setDraft} />
+            <SchemaChecks schema={draft} disabled={!canEdit || working} onChange={setDraft} />
           </section>
         )}
 
         <section aria-labelledby="aprj-wb-review">
           <h2 id="aprj-wb-review" className="aprj-sub">Review rules</h2>
-          <label className="field-label aprj-search">
+          <label className="field-label aprj-pct">
             Sample of automatically accepted values (percent)
             <input type="number" min={0} max={100} step={1} value={samplePct} disabled={!canEdit || working} aria-invalid={pctBad || undefined}
               placeholder={`Current: ${project.review.sample_pct}`} onChange={(e) => setSamplePct(e.target.value)} />
           </label>
           {pctBad && <p className="error-text" role="alert">The sample is a percent from 0 to 100.</p>}
           <p className="muted aprj-gap">Fields that are always reviewed</p>
-          <div className="wb-chips" role="group" aria-label="Fields that are always reviewed">
-            {fields.map((f) => (
-              <button key={f.field_id} type="button" className="wb-chip-button" aria-pressed={always.includes(f.field_id)} disabled={!canEdit || working}
-                onClick={() => setAlways(always.includes(f.field_id) ? always.filter((x) => x !== f.field_id) : [...always, f.field_id])}>{f.name}</button>
-            ))}
-          </div>
+          <AlwaysReviewed fields={fields} picked={always} disabled={!canEdit || working} onChange={setAlways} />
         </section>
         </>
       )}
@@ -319,7 +311,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
           <div className="row-actions aprj-save">
             <button type="button" className="primary-button" disabled={!canEdit || adopt.isPending || adopted || stale} onClick={() => adopt.mutate()}>Adopt candidate</button>
             {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
-            {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "settings")}>See Settings</a>.</span>}
+            {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "setup")}>See Setup</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}
           </div>
         </section>

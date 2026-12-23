@@ -1,17 +1,50 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery } from "../lib/argusProjects";
-import { useMe } from "../lib/reviewer";
-import type { Calibration, Project } from "../types";
+import { when } from "../lib/runs";
+import type { Calibration, CalibrationStatus, Project } from "../types";
 
 const POLL_MS = 3000;
+
+/** Below the number of reviewed values an analysis needs: how many there are. */
+function NotEnough({ project, status }: { project: Project; status: CalibrationStatus }) {
+  return (
+    <section aria-labelledby="aprj-cal-few">
+      <h2 id="aprj-cal-few" className="aprj-sub">Not enough decisions yet</h2>
+      <p>{status.reviewed} of {status.needed} reviewed values</p>
+      <span className="aprj-bar" aria-hidden="true"><i data-kind="approved" style={{ width: `${Math.min(100, (100 * status.reviewed) / status.needed)}%` }} /></span>
+      <p><a href={projectHref(project.project_id, "review")}>Open Review</a></p>
+    </section>
+  );
+}
+
+/** The share of each run's values that went to a person, oldest run first. */
+function ReviewShares({ runs }: { runs: CalibrationStatus["runs"] }) {
+  return (
+    <section aria-labelledby="aprj-cal-shares">
+      <h2 id="aprj-cal-shares" className="aprj-sub">Values sent to review per run</h2>
+      <div className="wb-scroll" role="group" aria-label="Share per run, newest last" tabIndex={0}>
+        <dl className="aprj-bars">
+          {runs.map((r) => (
+            <div key={r.run_id}>
+              <dt className="mono">{when(r.created_at)}</dt>
+              <dd><span className="aprj-bar" aria-hidden="true"><i data-kind="none" style={{ width: `${r.share_pct}%` }} /></span><span className="mono" title={`${r.review} of ${r.values} values`}>{r.share_pct} %</span></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
 
 /** `#/argus/projects/<id>/calibration`: what the project's reviewed values suggest changing in its rules. The page only proposes; the workbench tries a proposal and a person adopts it. */
 export function ArgusProjectCalibration({ project }: { project: Project }) {
   const queryClient = useQueryClient();
   const id = project.project_id;
-  const canEdit = (useMe()?.role ?? "viewer") !== "viewer";
+  const canEdit = useCanEdit();
+  const stats = useQuery({ queryKey: projectKeys.calibrationStatus(id), queryFn: () => projectApi.calibrationStatus(id), staleTime: 0 });
   const latest = useQuery(latestCalibrationQuery(id));
   const names = useQuery({ ...projectResultsQuery(id), enabled: !!project.schema_ref }).data?.fields;
   const [cid, setCid] = useState<string | null>(null);
@@ -34,21 +67,25 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const fieldName = (fieldId: string) => names?.find((f) => f.field_id === fieldId)?.name ?? fieldId;
   const busy = start.isPending || status === "running";
 
-  if (!project.schema_ref) return <div className="aprj-body"><p className="scr-empty"><a href={projectHref(project.project_id, "rules")}>This project has no schema yet. Copy one first.</a></p></div>;
+  if (!project.schema_ref) return <div className="aprj-body"><p className="scr-empty"><a href={projectHref(project.project_id, "setup")}>This project has no schema yet. Copy one first.</a></p></div>;
+  const enough = !!stats.data && stats.data.reviewed >= stats.data.needed;
   return (
     <div className="aprj-body">
-      <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>
-      <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || busy} onClick={() => start.mutate()}>Run analysis</button>
-        {!canEdit && <span className="muted">Only analysts can run the analysis.</span>}
-        {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
-      </div>
+      {stats.isError && <p className="error-text" role="alert">The reviewed values could not be counted: {stats.error.message}.</p>}
+      {stats.data && !enough && latest.isSuccess && !shown && <NotEnough project={project} status={stats.data} />}
+      {(enough || shown) && <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>}
+      {enough && canEdit && (
+        <div className="row-actions aprj-save">
+          <button type="button" className="primary-button" disabled={busy} onClick={() => start.mutate()}>Run analysis</button>
+          {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
+        </div>
+      )}
       {status === "running" && <p className="muted" role="status">The analysis is reading the project's reviewed runs.</p>}
       {status === "failed" && <p className="error-text" role="alert">The analysis failed. Run it again.</p>}
       {running.isError && <p className="error-text" role="alert">The analysis could not be read: {running.error.message}.</p>}
       {latest.isError && <p className="error-text" role="alert">The last analysis could not be loaded: {latest.error.message}.</p>}
 
-      {latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
+      {enough && latest.isSuccess && !shown && status !== "running" && <p className="scr-empty">No analysis yet.</p>}
       {shown && (
         <section aria-labelledby="aprj-cal-proposals">
           <h2 id="aprj-cal-proposals" className="aprj-sub">Proposals</h2>
@@ -68,7 +105,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
                         {p.evidence.map((line, n) => <span key={n} className="aprj-prop-evidence mono">{line}</span>)}
                       </th>
                       <td>
-                        <button type="button" className="btn-ghost" onClick={() => { window.location.hash = `${projectHref(id, "workbench")}?proposal=${encodeURIComponent(p.proposal_id)}`; }}>Try in workbench</button>
+                        {canEdit && <button type="button" className="btn-ghost" onClick={() => { window.location.hash = `${projectHref(id, "workbench")}?proposal=${encodeURIComponent(p.proposal_id)}`; }}>Try in workbench</button>}
                       </td>
                     </tr>
                   ))}
@@ -78,6 +115,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
           )}
         </section>
       )}
+      {!!stats.data?.runs.length && <ReviewShares runs={stats.data.runs} />}
     </div>
   );
 }

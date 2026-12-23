@@ -1,10 +1,9 @@
 import "../../styles/argusProjectRules.css";
 import { useEffect, useState, type RefObject } from "react";
-import { FieldsTable, ReviewSection } from "../../pages/ArgusProjectRules";
+import { SchemaChecks, ReviewSection } from "../../pages/ArgusProjectRules";
 import { flowRulesApi, withRules } from "../../lib/argusFlowRules";
 import { projectHref, rulesChange } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, DataPointSchema, ReviewRules } from "../../types";
-import { RulesList } from "../RulesList";
 
 /** Saves the rules typed and not saved yet; null while there are none. */
 export type UnsavedRules = RefObject<(() => Promise<Flow>) | null>;
@@ -36,14 +35,13 @@ export function FlowRules({ flow, schema, busy, act, onDirty, unsaved }: {
   return (
     <div className="aprj argus-flow-rules">
       {flow.project_id
-        ? <p className="muted">This extraction uses the rules of its project. <a href={projectHref(flow.project_id, "rules")}>Change them in the project</a></p>
+        ? <p className="muted">This extraction uses the rules of its project. <a href={projectHref(flow.project_id, "setup")}>Change them in the project</a></p>
         : flow.run_id ? <p className="muted">This extraction has started. These are the rules it uses; make a new extraction to use others.</p>
         : <p className="muted">A value that breaks a check or a rule goes to review. Changes here apply to this extraction only; the schema stays as it is.</p>}
-      <section aria-label="Checks per field">
+      <section aria-label="Checks">
         <h3 className="aprj-sub">Checks per field</h3>
-        <FieldsTable schema={draft} disabled={fixed} onField={(id, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === id ? next(f) : f)) })} />
+        <SchemaChecks schema={draft} disabled={fixed} onChange={setDraft} />
       </section>
-      <RulesList schema={draft} disabled={fixed} onChange={setDraft} />
       <ReviewSection fields={draft.fields} review={draftReview} disabled={fixed} onChange={setDraftReview} />
       {!readOnly && (
         <div className="row-actions aprj-save">

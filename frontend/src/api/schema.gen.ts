@@ -1135,6 +1135,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/calibration/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calibration Status
+         * @description Whether enough values are reviewed for an analysis, and what share of each run's values went to a person.
+         */
+        get: operations["get_calibration_status_api_argus_projects__project_id__calibration_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calibration/{calibration_id}": {
         parameters: {
             query?: never;
@@ -1199,6 +1219,23 @@ export interface paths {
         };
         /** Get Dataset Csv */
         get: operations["get_dataset_csv_api_argus_projects__project_id__datasets__version__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Decision Counts */
+        get: operations["get_decision_counts_api_argus_projects__project_id__decisions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1374,6 +1411,23 @@ export interface paths {
         put?: never;
         /** Start Project Run */
         post: operations["start_project_run_api_argus_projects__project_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/runs/{run_id}/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run Companies */
+        get: operations["get_run_companies_api_argus_projects__project_id__runs__run_id__companies_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15748,6 +15802,21 @@ export interface components {
              */
             status: "running";
         };
+        /** CalibrationStatus */
+        CalibrationStatus: {
+            /**
+             * Needed
+             * @default 20
+             */
+            needed: number;
+            /** Reviewed */
+            reviewed: number;
+            /**
+             * Runs
+             * @description Finished runs with values, oldest first.
+             */
+            runs: components["schemas"]["RunReviewShare"][];
+        };
         /** CallChunk */
         CallChunk: {
             /** Chunk Id */
@@ -18029,6 +18098,15 @@ export interface components {
             reason: string;
             /** Source */
             source: string;
+        };
+        /** DecisionCounts */
+        DecisionCounts: {
+            /** Approved */
+            approved: number;
+            /** Overridden */
+            overridden: number;
+            /** Rejected */
+            rejected: number;
         };
         /**
          * DecisionKind
@@ -28048,6 +28126,11 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** RunCompanies */
+        RunCompanies: {
+            /** Companies */
+            companies: components["schemas"]["RunCompanyResult"][];
+        };
         /** RunCompanyProgress */
         RunCompanyProgress: {
             /** Company Id */
@@ -28060,6 +28143,33 @@ export interface components {
             stages: {
                 [key: string]: components["schemas"]["RunStageProgress"];
             };
+        };
+        /** RunCompanyResult */
+        RunCompanyResult: {
+            /**
+             * Company Id
+             * @description The registry id: what `POST .../runs` takes as `company_ids`.
+             */
+            company_id: string;
+            /** Fields */
+            fields: number;
+            /** Name */
+            name: string;
+            /**
+             * Open
+             * @description Values that wait for a person.
+             */
+            open: number;
+            /**
+             * Ref Id
+             * @description The id the run's progress and calls name the company by.
+             */
+            ref_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "completed" | "failed";
         };
         /** RunDetail */
         RunDetail: {
@@ -28231,6 +28341,22 @@ export interface components {
             kind: "run";
             /** Ref Id */
             ref_id: string;
+        };
+        /** RunReviewShare */
+        RunReviewShare: {
+            /** Created At */
+            created_at: string;
+            /**
+             * Review
+             * @description Values the run sent to a person.
+             */
+            review: number;
+            /** Run Id */
+            run_id: string;
+            /** Share Pct */
+            share_pct: number;
+            /** Values */
+            values: number;
         };
         /** RunReviewSuggestions */
         RunReviewSuggestions: {
@@ -35783,6 +35909,37 @@ export interface operations {
             };
         };
     };
+    get_calibration_status_api_argus_projects__project_id__calibration_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_calibration_api_argus_projects__project_id__calibration__calibration_id__get: {
         parameters: {
             query?: never;
@@ -35931,6 +36088,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_decision_counts_api_argus_projects__project_id__decisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionCounts"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -36236,6 +36424,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StartedRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_companies_api_argus_projects__project_id__runs__run_id__companies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunCompanies"];
                 };
             };
             /** @description Validation Error */

@@ -1,140 +1,52 @@
 import "../styles/argusProjects.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import "../styles/argusProjectRules.css";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { useRunSelection } from "../components/argus/RunPanel";
+import { Handover } from "../features/argus/projects/Handover";
+import { ProjectOverview } from "../features/argus/projects/ProjectOverview";
+import { ProjectRuns } from "../features/argus/projects/ProjectRuns";
+import { ProjectSetup } from "../features/argus/projects/ProjectSetup";
+import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
-import { useShowPanel } from "../lib/contextPanel";
-import { activatable } from "../lib/activatable";
-import { PROJECT_IDS, PROJECT_TABS, isProjectRun, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
-import type { Project, ProjectSummary } from "../types";
-import { when } from "../lib/runs";
-import { runPercent } from "../lib/runTrace";
-import { runListQuery } from "../lib/sharedQueries";
+import { PHONE_TABS, PROJECT_IDS, PROJECT_TABS, projectApi, projectHref, projectKeys, projectQuery, projectsQuery } from "../lib/argusProjects";
+import { useMe } from "../lib/reviewer";
+import { useNarrow } from "../lib/useNarrow";
+import type { Project } from "../types";
 import { ArgusReview } from "./ArgusReview";
 import { ArgusProjectCalibration } from "./ArgusProjectCalibration";
 import { ArgusProjectResults } from "./ArgusProjectResults";
-import { ArgusProjectRules } from "./ArgusProjectRules";
-import { ArgusProjectSettings } from "./ArgusProjectSettings";
 import { ArgusProjectWorkbench } from "./ArgusProjectWorkbench";
-import { RunHistory } from "./RunHistory";
 
-/** The head of a project's pages: its name, then the links between its pages. */
-function ProjectHead({ project, tab }: { project: Pick<Project, "project_id" | "name">; tab: string }) {
+/** Pages that moved: their old addresses still open. */
+const MOVED: Record<string, string> = { settings: "setup", rules: "setup" };
+
+/** The head of a project's pages: its name, then the links between its pages. Review says how many values wait for a person. */
+function ProjectHead({ project, tab, open, phone }: { project: Project; tab: string; open: number; phone: boolean }) {
   return (
     <>
       <ScreenHead title={project.name} />
       <nav className="aprj-tabs" aria-label={`${project.name} pages`}>
-        {PROJECT_TABS.map(([t, text]) => (
-          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined}>{text}</a>
+        {PROJECT_TABS.filter(([t]) => !phone || PHONE_TABS.includes(t)).map(([t, text]) => (
+          <a key={t} href={projectHref(project.project_id, t)} aria-current={t === tab ? "page" : undefined}>{text}{t === "review" && open > 0 && <span className="aprj-open"> {open}</span>}</a>
         ))}
       </nav>
     </>
   );
 }
 
-/** Start extraction: the project's own flow, filled with its companies, schema and settings, opened at step 1. With add-ons the button is a menu over the schemas. */
-function StartButton({ project }: { project: Project }) {
-  const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const items = () => Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
-  useEffect(() => {
-    if (!open) return;
-    items()[0]?.focus();
-    const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setOpen(false); wrap.current?.querySelector<HTMLElement>("button")?.focus(); return; }
-      const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-      if (!step) return;
-      e.preventDefault();
-      const list = items();
-      list[(list.indexOf(document.activeElement as HTMLElement) + step + list.length) % list.length]?.focus();
-    };
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [open]);
-  const start = useMutation({
-    mutationFn: (addonId?: string) => projectApi.startFlow(project.project_id, addonId),
-    onSuccess: (flow) => {
-      void queryClient.invalidateQueries({ queryKey: ["argus", "flows"] });
-      window.location.hash = `#/argus/${encodeURIComponent(flow.flow_id)}/1`;
-    },
-  });
-  const why = !project.schema_ref ? <a href={projectHref(project.project_id, "rules")}>Copy a schema first.</a> : project.universe.length === 0 ? <a href={projectHref(project.project_id, "settings")}>Choose companies first.</a> : null;
-  const hasAddons = project.addons.length > 0;
-  const choose = (addonId?: string) => { setOpen(false); start.mutate(addonId); };
-  return (
-    <div className="aprj-start">
-      <div className="aprj-menu" ref={wrap}>
-        <button type="button" className="primary-button" disabled={!!why || start.isPending} aria-haspopup={hasAddons ? "menu" : undefined} aria-expanded={hasAddons ? open : undefined}
-          onClick={() => (hasAddons ? setOpen((v) => !v) : choose())}>Start extraction</button>
-        {open && (
-          <div className="aprj-menu-list" role="menu" aria-label="Start extraction with">
-            <button type="button" role="menuitem" className="aprj-menu-item" onClick={() => choose()}>Main schema</button>
-            {project.addons.map((a) => <button key={a.addon_id} type="button" role="menuitem" className="aprj-menu-item" onClick={() => choose(a.addon_id)}>{a.label}</button>)}
-          </div>
-        )}
-      </div>
-      {why && <span className="muted">{why}</span>}
-      {start.isError && <span className="error-text" role="alert">{start.error.message}</span>}
-    </div>
-  );
-}
-
-function Figure({ label, value, href }: { label: string; value: string; href?: string }) {
-  return (
-    <div className="aprj-figure">
-      <dt>{href ? <a href={href}>{label}</a> : label}</dt>
-      <dd className="mono">{value}</dd>
-    </div>
-  );
-}
-
-/** The project's runs, newest first; the dry runs of its workbench are not among them. */
-function useProjectRuns(id: string) {
-  const list = useQuery(runListQuery);
-  const runs = useMemo(() => (list.data ?? []).filter((r) => isProjectRun(r, id)).sort((a, b) => b.created_at.localeCompare(a.created_at)), [list.data, id]);
-  return { list, runs };
-}
-
-function Overview({ project, summary }: { project: Project; summary: ProjectSummary | undefined }) {
-  const { runs } = useProjectRuns(project.project_id);
-  const newest = runs.slice(0, 5);
-  const [chosenId, setChosen] = useState<string | null>(null);
-  const chosen = newest.find((r) => r.run_id === chosenId) ?? null;
-  useRunSelection(chosen);
-  const showPanel = useShowPanel();
-  return (
-    <div className="aprj-body">
-      <dl className="aprj-figures" aria-label="Key figures">
-        <Figure label="Runs" value={String(summary?.runs ?? runs.length)} />
-        <Figure label="Needs you" value={String(summary?.open_review ?? 0)} href={projectHref(project.project_id, "review")} />
-        <Figure label="Coverage" value={`${summary?.covered ?? 0} of ${summary?.companies ?? project.universe.length}`} href={projectHref(project.project_id, "results")} />
-      </dl>
-      <StartButton project={project} />
-      <h2 className="aprj-sub">Newest runs</h2>
-      <div className="wb-scroll" role="region" aria-label="Newest runs" tabIndex={0}>
-        <table className="plain-table">
-          <thead>
-            <tr><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Started</th></tr>
-          </thead>
-          <tbody>
-            {newest.map((r) => (
-              <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { setChosen(r.run_id); showPanel(); })}>
-                <td className="mono">{r.run_id}</td>
-                <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
-                <td className="mono">{r.completed_count + r.failed_count}/{r.company_count} · {runPercent(r)}%</td>
-                <td className="mono">{when(r.created_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {newest.length === 0 && <p className="scr-empty">No runs yet. Start an extraction.</p>}
-      </div>
-    </div>
-  );
+function ProjectPage({ project, tab, page, search }: { project: Project; tab: string; page: string | undefined; search: string }) {
+  const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === project.project_id);
+  switch (tab) {
+    case "": return <ProjectOverview project={project} summary={summary} />;
+    case "setup": return <ProjectSetup project={project} page={page} />;
+    case "workbench": return <ArgusProjectWorkbench project={project} search={search} />;
+    case "runs": return <ProjectRuns project={project} search={search} />;
+    case "review": return <ArgusReview runId={null} itemKey={null} project={project} />;
+    case "results": return page === "handover" ? <Handover project={project} /> : <ArgusProjectResults project={project} search={search} />;
+    case "calibration": return <ArgusProjectCalibration project={project} />;
+    default: return <p className="scr-empty">There is no such page. <a href={projectHref(project.project_id)}>Back to the overview</a>.</p>;
+  }
 }
 
 /** `#/argus/projects/new`: a project needs a name; its companies, settings and schema follow on its own pages. */
@@ -165,17 +77,22 @@ function NewProject() {
   );
 }
 
-/** `#/argus/projects[/<id>[/results|settings|rules|runs|review|workbench|calibration]]`: one Argus project. */
+/** `#/argus/projects[/<id>[/setup|workbench|runs|review|results|calibration]]`: one Argus project. */
 export function ArgusProject({ params, search }: { params: string[]; search: string }) {
-  const [id, tab = ""] = params;
+  const [id, tab = "", page] = params;
   const isNew = id === "new";
+  const moved = MOVED[tab];
   useEffect(() => {
     if (!id) window.location.replace(projectHref(PROJECT_IDS[0]));
-  }, [id]);
+    else if (moved) window.location.replace(projectHref(id, moved));
+  }, [id, moved]);
   const project = useQuery({ ...projectQuery(id ?? ""), enabled: !!id && !isNew });
-  const summary = useQuery(projectsQuery).data?.find((p) => p.project_id === id);
+  const open = useQuery(projectsQuery).data?.find((p) => p.project_id === id)?.open_review ?? 0;
+  const phone = useNarrow("(max-width: 599px)");
+  const signedIn = !!useMe();
+  const canEdit = useCanEdit();
 
-  if (!id) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
+  if (!id || moved) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
   if (isNew) return <NewProject />;
   if (project.error?.message.startsWith("404")) {
     return <section className="scr"><ScreenHead title="Projects" /><p className="scr-empty">This project does not exist. <a href={projectHref(PROJECT_IDS[0])}>Open the first project</a>.</p></section>;
@@ -185,19 +102,13 @@ export function ArgusProject({ params, search }: { params: string[]; search: str
   }
   const p = project.data;
   if (!p) return <><header className="page-bar" /><p className="muted" role="status">Loading…</p></>;
-
   return (
     <section className="scr aprj" aria-label={p.name}>
-      <ProjectHead project={p} tab={tab} />
-      {tab === "" && <Overview project={p} summary={summary} />}
-      {tab === "results" && <ArgusProjectResults project={p} search={search} />}
-      {tab === "settings" && <ArgusProjectSettings project={p} />}
-      {tab === "rules" && <ArgusProjectRules project={p} />}
-      {tab === "runs" && <RunHistory search={search} project={p} />}
-      {tab === "review" && <ArgusReview runId={null} itemKey={null} project={p} />}
-      {tab === "workbench" && <ArgusProjectWorkbench project={p} search={search} />}
-      {tab === "calibration" && <ArgusProjectCalibration project={p} />}
-      {!PROJECT_TABS.some(([t]) => t === tab) && <p className="scr-empty">There is no such page. <a href={projectHref(p.project_id)}>Back to the overview</a>.</p>}
+      <ProjectHead project={p} tab={tab} open={open} phone={phone} />
+      {signedIn && !canEdit && <p className="muted aprj-viewer">You can view this project.</p>}
+      {phone && !PHONE_TABS.includes(tab)
+        ? <p className="scr-empty">Open this page on a larger screen.</p>
+        : <ProjectPage key={p.project_id} project={p} tab={tab} page={page} search={search} />}
     </section>
   );
 }

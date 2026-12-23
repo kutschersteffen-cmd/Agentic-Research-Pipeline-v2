@@ -1,8 +1,11 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import { MODES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES } from "./argusProfiles";
-import type { ArgusFlow, ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, DataPointSchema, DryRunRequest, FieldRule, Project, ProjectPatch, ProjectReadiness, ProjectResults, ProjectSummary, ReviewRules, RunManifest, S, SchemaRef } from "../types";
+import type {
+  ArgusProfileOverrides, ArgusProfileSettings, Calibration, CalibrationStarted, CalibrationStatus, DataPointSchema, DatasetInfo, DecisionCounts, DryRunRequest, FieldRule, Project, ProjectMatrix,
+  ProjectPatch, ProjectReadiness, ProjectResults, ProjectSetupPatch, ProjectSource, ProjectSummary, ResolvedCompanies, ReviewRules, RunCompanyResult, RunManifest, RunPlan, RunStart, S, SchemaComparison, SchemaRef, SetupPreview,
+} from "../types";
 
 // Argus projects (spec argus-projects, slice 3): teams run the standard Argus process with their own companies, settings and schema.
 
@@ -67,8 +70,27 @@ export const projectApi = {
     typedApi.GET("/api/argus/projects/{project_id}/calibration/{calibration_id}", { params: { path: { project_id: id, calibration_id: cid } } }).then((r) => unwrap(r) as Calibration),
   /** The newest finished analysis, or `null` when there is none. */
   latestCalibration: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/latest", at(id)).then((r) => (r.response.status === 404 ? null : (unwrap(r) as Calibration))),
-  startFlow: (id: string, addonId?: string) =>
-    typedApi.POST("/api/argus/projects/{project_id}/flows", { ...at(id), ...(addonId ? { body: { addon_id: addonId } } : {}) }).then((r) => unwrap(r) as ArgusFlow),
+  calibrationStatus: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/calibration/status", at(id)).then((r) => unwrap(r) as CalibrationStatus),
+  saveSetup: (id: string, body: Partial<ProjectSetupPatch>) => typedApi.PUT("/api/argus/projects/{project_id}/setup", { ...at(id), body: body as ProjectSetupPatch }).then((r) => unwrap(r) as Project),
+  previewSetup: (id: string, sources: ProjectSource[]) => typedApi.POST("/api/argus/projects/{project_id}/setup/preview", { ...at(id), body: { sources } }).then((r) => unwrap(r) as SetupPreview),
+  /** The companies a CSV or text file names; nothing is stored. */
+  resolveFile: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return typedApi.POST("/api/argus/projects/{project_id}/setup/resolve", { ...at(id), body: { file: "" }, bodySerializer: () => form }).then((r) => unwrap(r) as ResolvedCompanies);
+  },
+  runPlan: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/run-plan", { params: { path: { project_id: id }, query: { addon } } }).then((r) => unwrap(r) as RunPlan),
+  startRun: (id: string, body: RunStart) => typedApi.POST("/api/argus/projects/{project_id}/runs", { ...at(id), body }).then((r) => unwrap(r).run_id),
+  runCompanies: (id: string, runId: string) =>
+    typedApi.GET("/api/argus/projects/{project_id}/runs/{run_id}/companies", { params: { path: { project_id: id, run_id: runId } } }).then((r) => unwrap(r).companies as RunCompanyResult[]),
+  decisions: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/decisions", at(id)).then((r) => unwrap(r) as DecisionCounts),
+  compareSchema: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/schema/compare", at(id)).then((r) => unwrap(r) as SchemaComparison),
+  takeSchema: (id: string, version: number, fields: string[]) =>
+    typedApi.POST("/api/argus/projects/{project_id}/schema/take", { ...at(id), body: { version, source_field_ids: fields } }).then((r) => unwrap(r) as Project),
+  matrix: (id: string, addon?: string) => typedApi.GET("/api/argus/projects/{project_id}/matrix", { params: { path: { project_id: id }, query: { years: 5, addon } } }).then((r) => unwrap(r) as ProjectMatrix),
+  datasets: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/datasets", at(id)).then((r) => unwrap(r).datasets as DatasetInfo[]),
+  createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r) as DatasetInfo),
+  downloadDataset: (id: string, version: number) => downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/datasets/${version}.csv`, `${id}-dataset-${version}.csv`),
 };
 
 export const projectKeys = {
@@ -78,6 +100,13 @@ export const projectKeys = {
   results: (id: string, addon?: string, sector?: string) => ["argus", "projects", id, "results", ...(addon ? [addon] : []), ...(sector ? [`sector:${sector}`] : [])] as const,
   dryRun: (id: string, wid: string) => ["argus", "projects", id, "workbench", wid] as const,
   calibration: (id: string) => ["argus", "projects", id, "calibration"] as const,
+  calibrationStatus: (id: string) => ["argus", "projects", id, "calibration-status"] as const,
+  runPlan: (id: string, addon?: string) => ["argus", "projects", id, "run-plan", addon ?? ""] as const,
+  runCompanies: (id: string, runId: string) => ["argus", "projects", id, "run-companies", runId] as const,
+  decisions: (id: string) => ["argus", "projects", id, "decisions"] as const,
+  compare: (id: string) => ["argus", "projects", id, "compare"] as const,
+  matrix: (id: string, addon?: string) => ["argus", "projects", id, "matrix", addon ?? ""] as const,
+  datasets: (id: string) => ["argus", "projects", id, "datasets"] as const,
 };
 
 export const projectsQuery = queryOptions({ queryKey: projectKeys.all, queryFn: projectApi.list, staleTime: 30_000 });
@@ -85,10 +114,26 @@ export const projectQuery = (id: string) => queryOptions({ queryKey: projectKeys
 export const latestCalibrationQuery = (id: string) => queryOptions({ queryKey: projectKeys.calibration(id), queryFn: () => projectApi.latestCalibration(id), staleTime: 0 });
 export const projectResultsQuery = (id: string, addon?: string, sector?: string) => queryOptions({ queryKey: projectKeys.results(id, addon, sector), queryFn: () => projectApi.results(id, addon, sector), staleTime: 0 });
 
+export const runPlanQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.runPlan(id, addon), queryFn: () => projectApi.runPlan(id, addon), staleTime: 0 });
+/** The project's values of its newest five years. */
+export const matrixQuery = (id: string, addon?: string) => queryOptions({ queryKey: projectKeys.matrix(id, addon), queryFn: () => projectApi.matrix(id, addon), staleTime: 0 });
+
 export const projectHref = (id: string, tab = "") => `#/argus/projects/${id}${tab ? `/${tab}` : ""}`;
 
 /** The tabs of a project's head, in order. */
-export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["results", "Results"], ["settings", "Settings"], ["rules", "Rules"], ["runs", "Runs"], ["review", "Review"], ["workbench", "Workbench"], ["calibration", "Calibration"]];
+export const PROJECT_TABS: [tab: string, label: string][] = [["", "Overview"], ["setup", "Setup"], ["workbench", "Workbench"], ["runs", "Runs"], ["review", "Review"], ["results", "Results"], ["calibration", "Calibration"]];
+/** The tabs of a phone; the others need the width of a desk. */
+export const PHONE_TABS = ["", "runs", "review", "results"];
+
+/** What a run still lacks, in the words of its place on the Setup page. */
+export const missingCompanies = (p: Project) => p.universe.length === 0;
+export const missingSchema = (p: Project) => p.schema_ref === null;
+
+/** A project a request answered with takes the place of the stored one everywhere. */
+export function putProject(queryClient: QueryClient, next: Project) {
+  queryClient.setQueryData(projectKeys.one(next.project_id), next);
+  void queryClient.invalidateQueries({ queryKey: projectKeys.all });
+}
 
 /** A run started from the project; a dry run of its workbench is not one of them. */
 export const isProjectRun = (r: Pick<RunManifest, "params">, id: string): boolean => r.params?.project_id === id && !r.params?.workbench_id;
