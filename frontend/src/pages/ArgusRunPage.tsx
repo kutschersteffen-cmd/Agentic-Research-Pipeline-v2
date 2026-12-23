@@ -10,7 +10,7 @@ import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/c
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useStopRun } from "../lib/useStopRun";
 import { reasonSentence } from "../lib/routeReasons";
-import { EXCLUDED_LABEL, fxSource, valueLabel } from "../lib/fieldValue";
+import { EXCLUDED_LABEL, failedChecks, fxSource, ruleNotes, valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { runListQuery } from "../lib/sharedQueries";
@@ -50,7 +50,7 @@ function storedLines(f: ExtractedField): [string, string][] {
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
     ["Route", f.route], ["Review reasons", f.review_reasons?.map(reasonSentence).join(" ")],
-    ["Checks failed", f.checks?.filter((c) => c.outcome === "fail").map((c) => `${c.check_id}: ${c.detail}`).join("; ")],
+    ["Checks failed", failedChecks(f).map((c) => `${c.check_id}: ${c.detail}`).join("; ")],
     ["Verifier notes", f.verifier_notes], ["Field id", f.field_id],
   ];
   return lines.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => [k, String(v)]);
@@ -74,6 +74,7 @@ function ValueDetails({ field, company, onClose }: { field: ExtractedField; comp
       <dl className="run-value-facts">
         {storedLines(field).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
+      {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
       {source ? <SourcePanel source={source} onClose={onClose} inPanel /> : <p className="muted">No source document is cited for this value.</p>}
     </div>
   );

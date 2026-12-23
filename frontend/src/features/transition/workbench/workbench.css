@@ -66,6 +66,7 @@
 .swb-form textarea { display: block; padding: 6px 10px; line-height: 21px; resize: vertical; }
 .swb-form-row { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.25fr) minmax(0, 0.8fr); gap: 10px; }
 .swb-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.swb-form-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 20px; }
 .swb-keywords { display: grid; align-content: start; gap: 12px; }
 .swb-keywords > p { margin: -6px 0 0; }
 .swb-form [data-missing] :is(input, select, textarea) { border-color: var(--arp-red); }
@@ -138,8 +139,44 @@
 .swb-suggested :is(th, td):nth-child(n+2) { width: 120px; text-align: right; }
 .swb-suggested .link-button { margin-left: 12px; font-size: 13px; }
 .swb-note .link-button { height: auto; min-height: 0; margin: 0; padding: 0; font-size: 14px; line-height: 20px; }
+.swb-line .link-button { height: auto; min-height: 0; margin: 0; padding: 0; font-size: 13px; line-height: 20px; }
 .swb-rule dd, .swb-reads p { margin: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
 .swb-reads p, .swb-rule > :first-child dd { font-weight: 500; }
+/* A rule as a formula. The coloured copy and the text area lie on each other, so both have the same letters, lines and edges. */
+.swb-form details { font-size: 13px; line-height: 20px; }
+.swb-form summary { color: var(--arp-ink2); cursor: pointer; }
+.swb-form h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.swb-form [role="group"] > .muted { margin: 0; font-size: 13px; line-height: 20px; }
+.swb .swb-inputs .toolbar { margin: 0; }
+.swb .swb-inputs [role="group"] > .toolbar { margin: 8px 0; }
+.swb-form .toolbar > .swb-line { align-self: center; }
+.swb-formula { display: grid; isolation: isolate; } /* the coloured copy stays below the bar with the buttons */
+.swb-form label.swb-label { margin-bottom: 4px; }
+.swb-reads .muted { font-weight: 400; }
+.swb-form .swb-formula > * { grid-area: 1 / 1; box-sizing: border-box; min-height: 0; margin: 0; padding: 5px 10px; border-width: 1px; border-style: solid; font: 13px/21px var(--font-mono); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.swb-form .swb-formula > textarea { height: 100%; max-height: none; overflow: hidden; resize: none; color: transparent; caret-color: var(--arp-ink); }
+.swb-formula > textarea::placeholder { color: var(--arp-ink3); }
+.swb-formula > pre { z-index: 1; overflow: visible; border-color: transparent; background: none; color: var(--arp-ink); pointer-events: none; }
+.swb-form .swb-formula > textarea[rows="3"] + pre { min-height: 75px; }
+.swb-formula [data-kind="field"] { color: var(--arp-teal); }
+.swb-formula [data-kind="text"] { color: var(--arp-ink2); }
+.swb-formula [data-wrong] { text-decoration: underline wavy var(--arp-red); text-underline-offset: 4px; }
+@media (forced-colors: active) { .swb-formula > pre { display: none; } }
+.swb-pick { margin: 4px 0 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; list-style: none; --scroll-h: 198px; }
+.swb-pick li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; font-size: 13px; line-height: 20px; cursor: pointer; }
+.swb-pick li:hover { background: var(--arp-hover); }
+.swb-pick li[aria-selected="true"] { background: var(--arp-sel); }
+.swb-mistake { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; line-height: 20px; }
+.swb-mistake > * { margin-top: 6px; }
+.swb-form .swb-mistake select { width: auto; margin-top: 6px; }
+.swb-functions { margin: 6px 0 0; padding: 0; list-style: none; }
+.swb-functions .link-button { height: auto; min-height: 24px; margin: 0; padding: 0; font: 13px/20px var(--font-mono); }
+.swb-tries { margin-top: 6px; overflow-x: auto; }
+.swb-tries table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px; }
+.swb-tries :is(th, td) { min-width: 104px; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--arp-line); font-weight: 400; text-align: left; vertical-align: middle; }
+.swb-tries :is(th:first-child) { min-width: 130px; }
+.swb-tries thead th { color: var(--arp-ink2); }
+.swb-tries td .muted { display: block; }
 .swb .step-tabs { flex-wrap: wrap; gap: 0 16px; margin: 0; border-bottom: 1px solid var(--arp-line); }
 .swb .step-tabs [role="tab"][role="tab"] { min-height: 28px; height: 28px; margin: 0 0 -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; font-size: 13px; }
 .swb .step-tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--arp-teal); }

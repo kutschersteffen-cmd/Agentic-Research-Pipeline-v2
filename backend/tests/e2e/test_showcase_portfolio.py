@@ -156,13 +156,6 @@ def test_deck_findings_are_worded_for_people_and_proposed_edits_are_not_listed(p
     assert "qa/invalid_edit" not in body and "[headline]" not in body
 
 
-def test_value_chain_view_name_without_a_node_is_the_explorer_start(page):  # 12f
-    for view in ("exposure", "shock", "tree", "footprint"):
-        page.goto(f"{URL}/#/valueChain/{view}")
-        page.get_by_role("heading", name="Value Chain Explorer", level=1).wait_for()
-        assert page.get_by_role("heading", name=view, exact=True).count() == 0
-
-
 # --- UI review on PR #419: live regions and keyboard focus ---
 
 def focused(page):

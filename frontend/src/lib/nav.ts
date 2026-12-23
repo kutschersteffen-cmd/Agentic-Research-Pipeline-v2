@@ -33,13 +33,12 @@ const MOVED: [string, string][] = [
   ["plans", "agent"],
   ["stewardiq/war-room", "issuer360"],
   ["issuerWarRoom", "issuer360"],
-  ["taxonomy/open", "taxonomy/theme"], // the library row no longer expands (spec rd-lab-stepper)
 ];
 
 const OLD_REVIEW = "#/review";
 
 /** `#/review[/<run type>/<run>]` (the Needs you screen, spec research-workbench slice 2): extraction and transition-plan runs go to
- * their Argus Review, theme runs to Theme Builder, everything else to the Inbox. */
+ * their Argus Review, theme runs to their theme in Theme Lab, everything else to the Inbox. */
 function reviewMoved(path: string): string | null {
   if (path !== OLD_REVIEW && !path.startsWith(`${OLD_REVIEW}/`)) return null;
   const [type, run] = path.slice(OLD_REVIEW.length).split("/").filter(Boolean);
@@ -99,13 +98,20 @@ function argusMoved(path: string, query: string): string | null {
   return `#/argus/inspector/${rest.join("/")}${query}`;
 }
 
-/** Spec research-workbench, slice 6: Define theme, Theme Builder and its runs moved under Theme Lab. Only the exact addresses move, so
- * `#/taxonomy/theme/<id>`, `#/taxonomy/graph/…` and `#/taxonomy/authority` keep working. */
+/** The pages Theme Lab had before its five steps. A link to a theme or to a run opens that theme (`#/rdLab/theme/<id>`, `#/rdLab/run/<run>`
+ * find its version); a page that is gone opens Themes & Radar. */
 function themeLabMoved(hash: string): string | null {
-  if (hash === "#/taxonomy" || hash === "#/taxonomy/new" || hash === "#/taxonomy/draft") return "#/rdLab/new"; // New theme starts in one place (spec workbench-shell 3.5)
-  if (hash === "#/theme") return "#/rdLab/match";
-  const run = /^#\/theme\/([^/]+)$/.exec(hash);
-  return run ? `#/rdLab/match/${run[1]}/review` : null;
+  const [head, second, third, fourth] = hash.replace(/^#\//, "").split("/");
+  if (["themes", "valueChain", "designStrategy"].includes(head)) return "#/rdLab";
+  if (head === "theme" || (head === "rdLab" && second === "match")) {
+    const run = head === "theme" ? second : third;
+    return run ? `#/rdLab/run/${run}` : "#/rdLab/companies";
+  }
+  if (head === "rdLab" && second === "new") return "#/rdLab/graph";
+  if (head !== "taxonomy") return null;
+  if (!second || ["new", "draft", "authority"].includes(second)) return "#/rdLab/graph";
+  if (second === "graph" && third && fourth) return `#/rdLab/activities/${third}/${fourth}`;
+  return (second === "theme" || second === "open") && third ? `#/rdLab/theme/${third}` : "#/rdLab";
 }
 
 /** `#/reporting[/<id>]` and `#/rfp[/<id>]` are modes of Agent ARP (spec research-workbench, slice 8); only the id is kept: a deeper path or a

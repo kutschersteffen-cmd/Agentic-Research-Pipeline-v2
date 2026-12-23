@@ -385,11 +385,11 @@ def test_an_approved_value_stays_until_a_person_decides_the_newer_one(client, se
     assert cell() == (12, "approved")
 
 
-def test_the_matrix_shows_the_newest_years(client, settings, run_store):  # AC-19, AC-87
+def test_the_matrix_shows_the_years_back_from_the_default_year_and_the_later_ones(client, settings, run_store):  # AC-19, AC-87
     b, a = _ready(client, settings, ("Beta", "Alpha"))
     _run(run_store, "extraction_1", [a, b], {a: [_field("f1", 1), *(_field(f, 2, year=y) for y in (2024, 2023) for f in ("f1", "f2"))],
                                              b: [_field("f1", 3, year=2024)]})
-    table = client.get(f"{ESG}/matrix", params={"years": 2}).json()
+    table = client.get(f"{ESG}/matrix", params={"years": 1}).json()
     assert (table["years"], table["default_year"]) == ([2025, 2024], 2024)
     assert [c["company_id"] for c in table["companies"]] == [b, a] and "sector" in table["companies"][0]
     assert [f["source_field_id"] for f in table["fields"]] == ["f1", "f2"] and {c["year"] for c in table["cells"]} == {2025, 2024}

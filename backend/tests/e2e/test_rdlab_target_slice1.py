@@ -12,11 +12,10 @@ pytestmark = [
 
 RD_LAB_SUGGESTIONS = ["Which companies have the highest theme exposure?", "Which emerging themes have new evidence?"]
 PANEL_PAGES = [  # the Ask tab asks about the workspace on these pages (spec context-panel: the per-page Ask ARP panels are gone)
-    ("/#/taxonomy/library", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
-    ("/#/valueChain", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
-    ("/#/designStrategy", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
+    ("/#/rdLab/graph", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
+    ("/#/rdLab/results", "Ask about Theme Lab", RD_LAB_SUGGESTIONS),
 ]
-HEAD_PAGES = ["/#/emergingThemes", "/#/taxonomy/library", "/#/designStrategy", "/#/valueChain"]
+HEAD_PAGES = ["/#/emergingThemes", "/#/rdLab", "/#/rdLab/graph", "/#/rdLab/companies"]
 SIDEBAR = "Theme Lab"  # the workspace row became the sidebar (spec app-layout-linear), and the sidebar the list pane (spec research-workbench)
 
 
@@ -34,13 +33,11 @@ def test_current_screen_marks(page):  # noqa: F811  AC-4, AC-5, AC-6
     _open(page, "/#/rdLab")
     assert page.locator(".wb-list a[aria-current=page]").all_inner_texts() == ["Themes & Radar"]
     assert page.locator("main h1").first.inner_text() == "Themes & Radar"
-    _open(page, "/#/themes")
-    expect(page.locator("main h1").first).to_have_text("Theme dossiers")  # a hash-only goto does not reload: wait for the new page
-    assert page.get_by_role("complementary", name=SIDEBAR).locator("a[aria-current=page]").all_inner_texts() == []  # unlisted, but the Theme Lab Left Panel stays
-    assert page.get_by_role("complementary", name=SIDEBAR).get_by_role("link", name="Themes & Radar").count() == 1
-    for path in ("/#/themes", "/#/emergingThemes"):
-        _open(page, path)
-        assert page.get_by_role("navigation", name="Themes", exact=True).count() == 0
+    _open(page, "/#/emergingThemes")
+    expect(page.locator("main h1").first).to_have_text("Theme Radar")  # a hash-only goto does not reload: wait for the new page
+    assert page.get_by_role("navigation", name=SIDEBAR).locator("a[aria-current=page]").all_inner_texts() == []  # unlisted, but the Theme Lab Left Panel stays
+    assert page.get_by_role("navigation", name=SIDEBAR).get_by_role("link", name="Themes & Radar").count() == 1
+    assert page.get_by_role("navigation", name="Themes", exact=True).count() == 0
 
 
 def _open_panel(page):  # noqa: F811
@@ -60,22 +57,6 @@ def test_ask_panel(page, path, label, suggestions):  # noqa: F811  AC-9 to AC-12
     assert panel.get_by_label("Question").bounding_box()["y"] + 38 <= 900  # the question box is on the first screen
 
 
-def test_taxonomy_panel_on_every_sub_tab(page):  # noqa: F811  AC-82
-    _open(page, "/#/taxonomy/library")
-    for name in ["Library", "Compare & merge", "Universe builder", "ETF holdings overlap"]:
-        page.get_by_role("button", name=name).click()
-        panel = _open_panel(page)
-        assert panel.count() == 1 and panel.get_by_label("Question").count() == 1, name
-        page.keyboard.press("Control+Alt+b")  # with the list pane the page is narrower: the panel lying over it would cover the next button
-        expect(panel).to_have_count(0)
-
-
-@pytest.mark.parametrize("path", ["/#/taxonomy/authority/new", "/#/valueChain/portfolio"])
-def test_no_panel_on_sub_views(page, path):  # noqa: F811  AC-13
-    _open(page, path)
-    assert page.locator("main aside").count() == 0  # no panel inside the page: the Ask tab lives in the context panel
-
-
 def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     _open(page, "/#/rdLab")  # the panel stays open across pages
     assert page.get_by_role("complementary", name="Context").count() == 0
@@ -89,7 +70,7 @@ def test_overview_and_argus_keep_their_panels(page):  # noqa: F811  AC-8, AC-16
     expect(panel.locator("li button")).to_have_text(["Which extraction runs failed or need review?", "Which flagged values lack source citations?"], timeout=20_000)  # once /api/me has answered
 
 
-@pytest.mark.parametrize("path", ["/#/rdLab", "/#/taxonomy/library", "/#/valueChain", "/#/designStrategy", "/#/emergingThemes"])
+@pytest.mark.parametrize("path", ["/#/rdLab", "/#/rdLab/graph", "/#/rdLab/companies", "/#/emergingThemes"])
 def test_phone_fits(page, path):  # noqa: F811  AC-15, AC-67
     _open(page, path, 390, 900)
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

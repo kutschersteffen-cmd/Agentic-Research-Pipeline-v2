@@ -5,14 +5,16 @@ import { randomId } from "../../../lib/randomId";
 import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition, RuleSuggestion, SchemaOverviewRow } from "../../../types";
 import { Entry } from "./FieldDetails";
-import { AppliesChoice, RuleInputs } from "./RuleInputs";
+import { FormulaForm } from "./FormulaForm";
+import { RuleFrame } from "./RuleFrame";
+import { AppliesChoice, KindTabs, RuleInputs } from "./RuleInputs";
 import { checkForm, formOfRule, formToChange, newRuleForm, onlyAfter, previewOf, withApplies, withoutRule, withRule, withSuggestion, type RuleForm } from "./ruleForm";
 import { Suggestions, useSuggestions } from "./RuleSuggestions";
 import { NextSteps, SchemaHead } from "./SchemaHead";
 import { choosable, countOf } from "./tables";
 import { NOTE_ONLY } from "./testTexts";
 import { useArrival } from "./useArrival";
-import { useLeaveQuestion } from "./useLeaveQuestion";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 
@@ -72,11 +74,18 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   };
   const checked = checkForm(form, fields, old);
   const reads = fixed ?? previewOf(form, fields, old);
+  /** Stores a new or changed rule and shows it, or goes back to the release that waits for it. */
+  const keep = async (next: { fields: FieldDefinition[]; id: string }) => {
+    if (!(await save(next.fields, SAVED))) return;
+    setChosenId(next.id);
+    if (arrival.forRelease && old && ruleIdOf(old) === arrival.ruleId) void navigate(`${schemaPath(latest.schema_id)}/release`);
+  };
   const submit = async () => {
     if (fixed) return void save(withApplies(fields, fixed, form.during), SAVED);
-    if (!checked.ok) return;
-    const next = withRule(fields, form, old, randomId());
-    if (await save(next.fields, SAVED)) setChosenId(next.id);
+    if (checked.ok) await keep(withRule(fields, form, old, randomId()));
+  };
+  const frame = {
+    submit: side === "new" ? "Add rule" : "Save", busy, error, onCancel: () => leaveForm(() => show("read")), onDelete: side === "edit" ? () => show("delete", form) : undefined,
   };
 
   const suggested = useSuggestions(latest);
@@ -158,25 +167,22 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
         {(side === "new" || side === "edit") && (
           <>
             <h2>{side === "new" ? "New rule" : "Edit rule"}</h2>
-            <form className="swb-form" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-              <fieldset className="swb-inputs" disabled={busy}>
-                {!fixed && <RuleInputs form={form} fields={fields} pickKind={side === "new"} onForm={setForm} />}
+            {side === "new" && <KindTabs form={form} busy={busy} onForm={setForm} />}
+            {form.kind === "formula" ? (
+              <FormulaForm {...frame} schema={latest} old={old} form={form} onForm={setForm} onRule={(next) => void keep(next)} />
+            ) : (
+              <RuleFrame {...frame} ready={!!fixed || checked.ok} onSubmit={() => void submit()}>
+                {!fixed && <RuleInputs form={form} fields={fields} onForm={setForm} />}
                 <AppliesChoice during={form.during} onlyAfter={onlyAfter(form, fields, fixed)} onChange={(during) => setForm({ ...form, during })} />
-              </fieldset>
-              {checked.problem && !fixed ? <p className="error-text" role="alert">{checked.problem}</p> : (
-                <div className="swb-reads">
-                  <span className="swb-label">The rule reads</span>
-                  <p>{reads?.sentence ?? "—"}</p>
-                </div>
-              )}
-              {fixed && <p className="muted">{FIXED}</p>}
-              {error && <p className="error-text" role="alert">{error}</p>}
-              <div className="toolbar">
-                <button type="submit" disabled={busy || (!fixed && !checked.ok)} aria-busy={busy}>{side === "new" ? "Add rule" : "Save"}</button>
-                <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("read"))}>Cancel</button>
-                {side === "edit" && <button type="button" className="link-button swb-delete" disabled={busy} onClick={() => show("delete", form)}>Delete rule</button>}
-              </div>
-            </form>
+                {checked.problem && !fixed ? <p className="error-text" role="alert">{checked.problem}</p> : (
+                  <div className="swb-reads">
+                    <span className="swb-label">The rule reads</span>
+                    <p>{reads?.sentence ?? "—"}</p>
+                  </div>
+                )}
+                {fixed && <p className="muted">{FIXED}</p>}
+              </RuleFrame>
+            )}
           </>
         )}
       </section>

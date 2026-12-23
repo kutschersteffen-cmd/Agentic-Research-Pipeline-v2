@@ -260,8 +260,7 @@
 /* The run page: a company's facts by object, below the grid. */
 .object-facts { margin-top: 32px; }
 .object-facts h2 { margin: 0 0 4px; font: 500 20px/1.2 var(--font-display); }
-.object-block { margin-top: 24px; }
-.object-block h3 { margin: 0 0 8px; font-size: 14px; }
+.object-block h3 { font-size: 14px; }
 .object-block td button.secondary { height: 24px; margin: 0 0 0 8px; padding: 0 8px; font-size: 12px; }
 .object-block td:nth-child(3) { min-width: 8ch; }
 

@@ -64,11 +64,3 @@ test("a tail needs two scans with mentions and ends at its dot", () => {
   const last = two.dots[0].tail!.split(" ").pop()!.split(",").map(Number);
   assert.deepEqual([Math.round(last[0]), Math.round(last[1])], [Math.round(two.dots[0].x), Math.round(two.dots[0].y)]);
 });
-
-test("the Overview picks the newest finished theme run", async () => {
-  const { latestThemeRun } = await import("../src/lib/radar.ts");
-  const r = (run_id: string, over: object = {}) => ({ run_id, run_type: "theme", status: "completed", created_at: `2026-11-0${run_id}T00:00:00Z`, params: {}, ...over });
-  assert.equal(latestThemeRun([r("1"), r("3", { status: "running" }), r("2"), r("4", { params: { trial: true } }), r("5", { run_type: "extraction" })])!.run_id, "2");
-  assert.equal(latestThemeRun(null), null);
-});
-

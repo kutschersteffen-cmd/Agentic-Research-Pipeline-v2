@@ -176,18 +176,6 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(document.title).toContain("Argus View"));
   });
 
-  it("R&D Lab pages carry no pinned Ask ARP window and no Ask about input: the panel's Ask tab replaces it (context-panel AC-11)", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
-    for (const path of ["/taxonomy", "/designStrategy", "/valueChain", "/valueChain/some-node"]) {
-      renderEntry([path]);
-      await screen.findByRole("heading", { level: 1 });
-      expect(document.querySelector("aside.ask-panel")).toBeNull();
-      expect(screen.queryByLabelText(/^Ask about/)).toBeNull();
-      cleanup();
-    }
-    vi.restoreAllMocks();
-  });
-
   it("blocks navigation when canLeave() returns false without scrolling to top", async () => {
     const guard = vi.fn(() => false);
     setLeaveGuard(guard);
@@ -271,39 +259,5 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     );
     expect(screen.getByText("recovered")).toBeTruthy();
     errSpy.mockRestore();
-  });
-});
-
-describe("Taxonomy routes (theme-catalog slice 6)", () => {
-  const taxonomy = { taxonomy_id: "tax_wind", name: "Offshore wind", derivation_method: "manual", version: 1, status: "draft", ratified_by: null, source_notes: "From theme catalog tc_2", theme: { name: "Offshore wind", description: "", activities: [] } };
-
-  beforeEach(() => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [taxonomy] } as never);
-    const fallback = vi.mocked(fetch).getMockImplementation()!;
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const url = requestUrl(input);
-      if (url.includes("/api/theme-catalog/gaps")) return new Response(JSON.stringify({ uncovered: [], covered: 163, total: 163 }), { status: 200, headers: { "Content-Type": "application/json" } });
-      if (url.includes("/api/theme-catalog")) return new Response(JSON.stringify({ candidates: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
-      return fallback(input, init);
-    });
-  });
-
-  it("#/taxonomy/catalog opens the Theme catalog tab", async () => {
-    renderEntry(["/taxonomy/catalog"]);
-    expect(await screen.findByText("163 of 163 sectors covered")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Theme catalog" }).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("#/taxonomy/open/<id> lands on the theme stepper of that taxonomy", async () => {
-    vi.spyOn(api, "listTaxonomyVersions").mockResolvedValue({ versions: [taxonomy] } as never);
-    renderEntry(["/taxonomy/open/tax_wind"]);
-    expect((await screen.findByRole("heading", { level: 1, name: "Offshore wind" })).textContent).toBe("Offshore wind");
-    expect(screen.queryByRole("tablist", { name: "Steps" })).toBeNull(); // slice 6: the steps are the list pane's dot stepper
-  });
-
-  it("#/taxonomy/new is New theme (spec workbench-shell AC-24)", async () => {
-    renderEntry(["/taxonomy/new"]);
-    expect(await screen.findByRole("heading", { level: 1, name: "New theme" })).toBeTruthy();
-    expect(screen.queryByText("1. Method & theme")).toBeNull();
   });
 });

@@ -9,11 +9,13 @@ interface Props {
   onChange: (next: DataPointSchema) => void;
   /** Read only: the rules show, but cannot be added, edited or dropped. */
   disabled?: boolean;
+  /** Without the buttons that change a rule: for a person who may only view. */
+  viewOnly?: boolean;
 }
 interface Item { fieldId: string; rule: FieldRule }
 
 /** The typed rules of a schema: by checked field in schema order, then the order they arrived or were added in. */
-export function RulesList({ schema, onChange, disabled }: Props) {
+export function RulesList({ schema, onChange, disabled, viewOnly }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   // Arrival order by rule_id: the first render's rules, then each id as it first shows up.
   const arrived = useRef<string[]>([]);
@@ -55,8 +57,8 @@ export function RulesList({ schema, onChange, disabled }: Props) {
                   <span className="rules-kind">{x.rule.kind}</span>
                   <span className="rules-actions">
                     <span className="rules-accepted">Accepted</span>
-                    {x.rule.kind !== "formula" && <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.rule.rule_id)}>Edit</button>}
-                    <button type="button" className="secondary" disabled={disabled} onClick={() => change(x.fieldId, (r) => r.filter((y) => y !== x.rule))}>Drop</button>
+                    {!viewOnly && x.rule.kind !== "formula" && <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.rule.rule_id)}>Edit</button>}
+                    {!viewOnly && <button type="button" className="secondary" disabled={disabled} onClick={() => change(x.fieldId, (r) => r.filter((y) => y !== x.rule))}>Drop</button>}
                   </span>
                 </div>
                 <p className="rules-sentence">{ruleSentence(x.rule, x.fieldId, schema.fields)}</p>
@@ -74,9 +76,11 @@ export function RulesList({ schema, onChange, disabled }: Props) {
           </li>
         )}
       </ul>
-      <div className="toolbar">
-        <button type="button" className="secondary" onClick={() => setEditing("new")} disabled={disabled || editing === "new" || !schema.fields.length}>+ Add a rule</button>
-      </div>
+      {!viewOnly && (
+        <div className="toolbar">
+          <button type="button" className="secondary" onClick={() => setEditing("new")} disabled={disabled || editing === "new" || !schema.fields.length}>+ Add a rule</button>
+        </div>
+      )}
     </div>
   );
 }

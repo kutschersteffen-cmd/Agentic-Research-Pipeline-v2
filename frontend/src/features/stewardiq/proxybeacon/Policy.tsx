@@ -178,7 +178,7 @@ function PolicyPane({ policy, position, base, title, canEdit, onChange, preview,
                 <span>Version {v.version} · {v.version === 0 ? "bundled draft" : `saved by ${v.created_by}`} · {isActive ? "active" : "not active"}</span>
                 {!isActive && (
                   <>
-                    <button type="button" className="secondary" disabled={!mayActivateFor(v.created_by) || activating} onClick={() => onActivate(v.version)}>Activate</button>
+                    <button type="button" className="secondary" disabled={!mayActivateFor(v.created_by) || activating} aria-busy={activating} onClick={() => onActivate(v.version)}>Activate</button>
                     {!mayActivateFor(v.created_by) && <span className="muted">Needs an approver other than {v.created_by}</span>}
                   </>
                 )}

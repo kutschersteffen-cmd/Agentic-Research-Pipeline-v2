@@ -4,6 +4,7 @@ import { LeftPane } from "../../components/workbench/WorkbenchShell";
 import { ActivitiesStep } from "./ActivitiesStep";
 import { parseAddress } from "./address";
 import { CompaniesStep } from "./CompaniesStep";
+import { FindTheme } from "./FindTheme";
 import { GraphStep } from "./GraphStep";
 import { Failure, Loading } from "./parts";
 import { OverviewPage } from "./OverviewPage";
@@ -19,7 +20,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
   const here = useLocation();
   const { pathname, search } = shown ?? here;
   const address = parseAddress(pathname, search);
-  const ref = address.screen === "start" ? null : address.theme;
+  const ref = address.screen === "start" || address.screen === "find" ? null : address.theme;
   const state = useThemeState(ref, pathname);
   const theme = (ref && state.data) ?? null;
   const key = ref ? `${ref.taxonomyId}/${ref.version}` : "new"; // another theme starts with nothing picked or typed
@@ -27,6 +28,7 @@ export function ThemeLab({ shown }: { shown?: { pathname: string; search: string
     <>
       <LeftPane><ThemeLabNav address={address} theme={theme} /></LeftPane>
       {address.screen === "start" ? <ThemesRadar />
+        : address.screen === "find" ? <FindTheme address={address} />
         : ref && !theme ? (state.isError ? <Failure of={state.error} /> : <Loading />)
         : address.screen === "overview" ? <OverviewPage key={key} theme={theme} />
         : address.screen === "graph" ? <GraphStep key={key} address={address} theme={theme} />

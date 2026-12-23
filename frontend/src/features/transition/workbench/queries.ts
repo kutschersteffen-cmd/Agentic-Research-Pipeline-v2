@@ -4,7 +4,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import { isNotFound } from "../../../lib/apiError";
 import { referenceLibraryApi } from "../../../lib/referenceLibrary";
 import { schemaDraftsQuery } from "../../data_hub/definitions/useSchemaDraft";
-import type { DataPointSchema, S, SchemaDraft, Served } from "../../../types";
+import type { DataPointSchema, FormulaRule, S, SchemaDraft, Served } from "../../../types";
 
 // What the Schema Workbench reads and writes on the server.
 
@@ -66,6 +66,20 @@ export const answersQuery = (schemaId: string, version: number) =>
 
 export const stopTest = async (schemaId: string, version: number) =>
   unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop", ofVersion(schemaId, version)));
+
+export type FormulaText = Pick<S["FormulaCheck"], "formula" | "only_if" | "sectors" | "examples">;
+/** What the server says about a formula rule: one being typed (`text`) or a stored one (`rule`). */
+export const formulaQuery = (schema: DataPointSchema, body: { text: FormulaText } | { rule: FormulaRule }) =>
+  queryOptions({
+    queryKey: ["rule-formula", schema.fields, body], staleTime: Infinity, gcTime: 60_000,
+    queryFn: async () => {
+      const sent = { schema, ...("text" in body ? body.text : { rule: body.rule }) } as S["FormulaCheck"]; // read from this API, whose request type asks for its defaults too
+      return unwrap(await typedApi.POST("/api/extraction/rules/formula/check", { body: sent }));
+    },
+  });
+
+export const draftFormula = async (schema: DataPointSchema, text: string) =>
+  unwrap(await typedApi.POST("/api/extraction/rules/formula/draft", { body: { schema, text } as S["FormulaDraftRequest"] }));
 
 const DAY = 86_400_000;
 

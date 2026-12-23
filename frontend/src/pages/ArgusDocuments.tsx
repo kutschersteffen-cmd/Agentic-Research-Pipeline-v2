@@ -173,7 +173,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               ))}
             </select>
           </label>
-          <button type="button" className="secondary" disabled={busy} onClick={() => manyFiles.current?.click()}>Choose files</button>
+          <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => manyFiles.current?.click()}>Choose files</button>
           <input
             ref={manyFiles}
             className="visually-hidden"

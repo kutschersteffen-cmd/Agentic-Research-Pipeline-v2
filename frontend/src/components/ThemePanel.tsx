@@ -6,7 +6,6 @@ import { CandidateStatusBadge } from "./ConfidenceBadge";
 import { ContextBriefBody } from "./ContextBrief";
 import { DecisionBar } from "./DecisionBar";
 import { MentionCitationList } from "./MentionCitationList";
-import { dossierHref, dossierOfCandidate } from "../lib/dossiers";
 import { useWatched } from "../lib/watchedThemes";
 import { SignalChart } from "./workbench/SignalChart";
 import { errorDetail } from "../lib/themeLayers";
@@ -19,28 +18,22 @@ type Decision = "promote" | "reject" | "disconfirm";
  * the news and filings that mention it, and either its candidate with the decision actions or the signals it has so far. */
 export function ThemePanel({
   theme,
-  universePath,
   onDecided,
-  onNavigate,
 }: {
   theme: RadarTheme;
-  universePath: string | null;
   /** Called after a decision went through, so the radar loads again. */
   onDecided: () => void;
-  onNavigate?: (tab: "taxonomy" | "theme") => void;
 }) {
   const ref = theme.candidate;
   const qc = useQueryClient();
   const key = ["emerging-themes", "candidates", ref?.run_id] as const;
   const loaded = useQuery({ queryKey: key, queryFn: () => api.getEmergingThemesCandidates(ref!.run_id), enabled: ref !== null });
   const candidate = loaded.data?.candidates.find((c) => c.theme_id === ref?.theme_id);
-  const dossiers = useQuery({ queryKey: ["dossiers"], queryFn: () => api.listDossiers().then((r) => r.items), enabled: candidate !== undefined });
 
   const [reason, setReason] = useState("");
   const [taxonomyId, setTaxonomyId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gated, setGated] = useState<string | null>(null);
   const { watched, toggle } = useWatched();
 
   async function decide(c: EmergingThemeCandidate, kind: Decision) {
@@ -62,25 +55,6 @@ export function ThemePanel({
     }
   }
 
-  async function runCompanyExposure(c: EmergingThemeCandidate) {
-    if (!c.promoted_to_taxonomy_id) return;
-    if (!universePath) return setError('Choose the company universe under "Run a scan now" first.');
-    setBusy(true);
-    setError(null);
-    try {
-      const started = await api.startThemeRun({ taxonomy_id: c.promoted_to_taxonomy_id, universe_path: universePath });
-      window.location.hash = `#/rdLab/match/${encodeURIComponent(started.run_id)}`;
-    } catch (err) {
-      const message = (err as Error).message;
-      // A promoted taxonomy is a draft: it runs once ratified and its schema released in the Library.
-      if (message.startsWith("409")) setGated(message.replace(/^409: /, ""));
-      else setError(message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const dossier = candidate && ref ? dossierOfCandidate(dossiers.data ?? [], ref.run_id, candidate.theme_id) : undefined;
   const open = candidate && (candidate.status === "candidate" || candidate.status === "under_review");
   const disabled = busy || !reason.trim();
 
@@ -106,7 +80,6 @@ export function ThemePanel({
         {candidate ? (
           <>
             <h3>Candidate <CandidateStatusBadge status={candidate.status} /></h3>
-            {dossier && <p><a href={dossierHref(dossier.dossier_id)}>Open dossier</a></p>}
             <p>{candidate.description}</p>
             <p>
               <strong>Discovery signal:</strong> novelty {Math.round(candidate.novelty * 100)}%, breadth {Math.round(candidate.breadth * 100)}% of the
@@ -149,7 +122,7 @@ export function ThemePanel({
               <>
                 <p>
                   <strong>Company exposure</strong>{" "}
-                  <span className="muted">(role + Risk/Action strength/Evidence-quality — Revenue/Capex/Demand/Enablement are resolved separately once promoted, via "Run company exposure" below):</span>
+                  <span className="muted">(role + Risk/Action strength/Evidence-quality — Revenue/Capex/Demand/Enablement are found by a run in Theme Lab once the theme is approved):</span>
                 </p>
                 <ul>
                   {candidate.company_exposure.map((x) => (
@@ -183,16 +156,7 @@ export function ThemePanel({
               <p className="status-text">
                 Promoted &rarr; taxonomy {candidate.promoted_to_taxonomy_id} v{candidate.promoted_to_taxonomy_version}
                 {candidate.decision_reason && <> — "{candidate.decision_reason}"</>}.{" "}
-                {onNavigate && <button className="link-button" onClick={() => onNavigate("taxonomy")}>View in Taxonomies</button>}{" "}
-                <button onClick={() => runCompanyExposure(candidate)} disabled={busy} aria-busy={busy} title="Runs the full Revenue/Capex/Demand/Enablement exposure pipeline (Tool 1) against this taxonomy.">
-                  Run company exposure
-                </button>
-                {gated && (
-                  <span className="muted" role="status">
-                    {gated}{" "}
-                    <button className="secondary" onClick={() => onNavigate?.("taxonomy")}>Open Taxonomies</button>
-                  </span>
-                )}
+                <a href={`#/rdLab/theme/${encodeURIComponent(candidate.promoted_to_taxonomy_id ?? "")}`}>Open the theme</a>
               </p>
             )}
             {candidate.status === "rejected" && candidate.decision_reason && <p className="muted">Rejected — "{candidate.decision_reason}"</p>}

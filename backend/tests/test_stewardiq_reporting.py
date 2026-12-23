@@ -238,8 +238,9 @@ def test_ac13_ac15_ac57_default_narrative(api):
     md = d["markdown"]
     assert md.startswith("# FIR VOICE Stewardship Outcome Brief\n\nRecords: 5 · Held pending validation: 1")
     assert d["toggles"] == {"engagement": True, "voting": True, "evidence_triad": True, "anonymise": False}
-    heads = ["## Engagement objectives", "## Proxy voting (SEC Form N-PX)", "## Evidence triad"]
+    heads = ["## Engagement objectives", "## Proxy voting\nLinked resolutions: ", "## Evidence triad"]
     assert [md.index(h) for h in heads] == sorted(md.index(h) for h in heads)
+    assert "N-PX" not in md and "Accessions" not in md  # our own votes are no SEC filing
     assert "escalation" not in md.lower() and "benchmark" not in md.lower()
     assert d["e8_status"] == "clean" and d["e8_flags"] == []
 

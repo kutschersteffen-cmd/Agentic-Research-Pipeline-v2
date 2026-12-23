@@ -104,6 +104,26 @@ it("an approval that needs a second reviewer stays open and says so; a refused o
   expect((await again.findByRole("alert")).textContent).toContain("The value has changed.");
 });
 
+it("more than ten facts get a search over objects and features; a short list has none", async () => {
+  mount();
+  expect((await facts()).queryByRole("searchbox")).toBeNull();
+  cleanup();
+  rows = [record([
+    ...Array.from({ length: 10 }, (_, i) => fact("capex", `project:Plant ${i}`, "")),
+    fact("scope1", "emissions:Group", "", { route: "review" }),
+  ])];
+  mount();
+  const shown = await facts();
+  const names = () => shown.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  expect(names()).toHaveLength(11);
+  fireEvent.change(shown.getByRole("searchbox"), { target: { value: "invest plant 7" } });
+  expect(names()).toEqual(["Plant 7 Project"]);
+  expect(shown.getByText("1 of 11")).toBeTruthy();
+  fireEvent.click(shown.getByRole("button", { name: "Needs review" }));
+  expect(shown.queryByRole("heading", { level: 3 })).toBeNull();
+  expect(shown.queryByText("No fact needs review.")).toBeNull(); // one does, the search hides it
+});
+
 it("a page opens the source of that very fact, not of the field's first one", async () => {
   mount();
   const shown = await facts();

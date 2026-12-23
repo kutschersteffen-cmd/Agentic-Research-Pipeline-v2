@@ -33,21 +33,12 @@ test("Argus starts with the company step of a new flow and tracks xbrl_fetch run
 test("R&D Lab keeps its screens and processes", () => {
   const rdLab = WORKSPACES.find((w) => w.id === "rdLab")!;
   const kept: [string, string][] = [
-    ["#/emergingThemes", "1 · Theme Radar"],
-    ["#/taxonomy", "2 · Define theme"],
-    ["#/theme", "3 · Theme Builder"],
+    ["#/emergingThemes", "Theme Radar"],
     ["#/argus/desk", "Research Desk"],
   ];
   for (const pair of kept) assert.ok(rdLab.screens.some(([h, l]) => h === pair[0] && l === pair[1]), pair[0]);
   const ids = rdLab.processes.map((p) => p.id);
   assert.deepEqual(ids, ["thematic"]); // "Research a theme" is now the Overview's Themes in progress (spec rd-lab-stepper)
-});
-
-test("R&D Lab lists the Value Chain Explorer right after Research Desk", () => {
-  const screens = WORKSPACES.find((w) => w.id === "rdLab")!.screens;
-  const at = screens.findIndex(([h]) => h === "#/valueChain");
-  assert.deepEqual(screens[at], ["#/valueChain", "Value Chain Explorer"]);
-  assert.deepEqual(screens[at - 1], ["#/argus/desk", "Research Desk"]);
 });
 
 test("StewardIQ links RFP Answers, which no other page links", () => {

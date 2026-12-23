@@ -19,7 +19,7 @@ import { countOf } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useArrival } from "./useArrival";
 import { useKeepFocus } from "./useKeepFocus";
-import { useLeaveQuestion } from "./useLeaveQuestion";
+import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
 

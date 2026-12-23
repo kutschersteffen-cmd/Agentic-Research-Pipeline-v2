@@ -100,14 +100,3 @@
 .ag-pd-main .aprj-rules :is(th, td):not(:first-child) {
   padding-inline: 8px;
 }
-
-/* Add-on schemas: each add-on is a hairline-separated block under the main schema's rules. */
-.aprj-addon {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--arp-line);
-}
-
-.aprj-addon .aprj-sub {
-  margin-top: 0;
-}
