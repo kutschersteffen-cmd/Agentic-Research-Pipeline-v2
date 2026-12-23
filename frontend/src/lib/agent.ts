@@ -94,19 +94,20 @@ export const sameThread = (a: Selection, b: Selection): boolean =>
 
 export const MODE_LABEL: Record<Mode, string> = { Ask: "Answer", Plan: "Research plan", Present: "Presentation" };
 
-/** `?mode=` of `#/agent`: a mode of the chat box, or the RFP answers page. An old `explore` link asks: ARP writes code itself when a
+/** `?mode=` of `#/agent`: a mode of the chat box, or a document page (RFP answers, Standard reports). An old `explore` link asks: ARP writes code itself when a
  * question needs it. */
-const MODE_PARAM: Record<string, Mode | "rfp"> = { ask: "Ask", research: "Plan", explore: "Ask", presentation: "Present", rfp: "rfp" };
+export type DocumentPage = "rfp" | "reports";
+const MODE_PARAM: Record<string, Mode | DocumentPage> = { ask: "Ask", research: "Plan", explore: "Ask", presentation: "Present", rfp: "rfp", reports: "reports" };
 
 /** The query's mode of an `#/agent` address (`?mode=research&id=…`), null when it has none or an unknown one. */
-export const modeOfSearch = (search: string): Mode | "rfp" | null => MODE_PARAM[new URLSearchParams(search).get("mode") ?? ""] ?? null;
+export const modeOfSearch = (search: string): Mode | DocumentPage | null => MODE_PARAM[new URLSearchParams(search).get("mode") ?? ""] ?? null;
 
 /** The mode an address puts the chat box in: a plan thread plans, a presentation presents, any other thread asks; without a thread
  * the query's, else `Ask`. */
 export function addressMode(selected: Selection, search: string): Mode {
   if (selected) return selected.kind === "plan" ? "Plan" : selected.kind === "presentation" ? "Present" : "Ask";
   const param = modeOfSearch(search);
-  return param && param !== "rfp" ? param : "Ask";
+  return param && param !== "rfp" && param !== "reports" ? param : "Ask";
 }
 
 /** The chat box per mode: its label, placeholder, submit button (and its text while sending) and the one line of help. */
@@ -266,9 +267,19 @@ export const refineControls = (canAsk: boolean): { composer: boolean; undo: bool
 /** The composer on a Refine thread: no mode buttons, one label, button and help line. */
 export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "Refining…",
   help: "Enter sends, Shift+Enter adds a line.", placeholder: "" };
-/** The composer on a Present thread: the instruction goes to the storyline while it waits for review, then to the deck. */
-export const PRESENT_TURN_COPY = { label: "Instruction", submit: "Send", sending: "Sending…",
-  help: "Enter sends, Shift+Enter adds a line.", placeholder: "Make slide 2 a line chart" };
+/** The composer on a presentation: the instruction goes to the storyline while it waits for approval, then to the slides. */
+export const PRESENT_TURN_COPY = {
+  storyline: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "Slides wait for your approval.", placeholder: "Describe a change, for example: put the risks first" },
+  // Nothing can be changed while ARP works, or when there is nothing to change.
+  unknown: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "", placeholder: "" }, // not loaded yet, or not found
+  drafting: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "ARP is drafting the storyline.", placeholder: "" },
+  building: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "ARP is building the slides. You can change them after that.", placeholder: "" },
+  failed: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "There are no slides to change.", placeholder: "" },
+  deck: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "Changes this presentation. You can undo the last change.", placeholder: "Describe a change, for example: make slide 3 a bar chart" },
+};
+/** The composer on an RFP: the instruction is about the open question unless it names others. */
+export const RFP_TURN_COPY = { label: "Instruction", submit: "Change answer", sending: "Changing…", help: "Every change needs a new approval. You can undo it.",
+  placeholder: "Describe a change to the answer, for example: make it shorter" };
 /** The composer while a draft plan's steps are changed: the person says what should be different. */
 export const PLAN_CHANGE_COPY = { label: "Change to the plan", submit: "Change plan", sending: "Changing…",
   help: "ARP updates the steps. Nothing runs yet.", placeholder: "Describe the change, for example: also include BASF" };

@@ -43,7 +43,7 @@ export function FlowRules({ flow, schema, busy, act, onDirty, unsaved }: {
         <h3 className="aprj-sub">Checks per field</h3>
         <FieldsTable schema={draft} disabled={fixed} onField={(id, next) => setDraft({ ...draft, fields: draft.fields.map((f) => (f.field_id === id ? next(f) : f)) })} />
       </section>
-      <RulesList schema={draft} waiting={[]} busy={false} disabled={fixed} onChange={(c) => setDraft(c.schema)} />
+      <RulesList schema={draft} disabled={fixed} onChange={setDraft} />
       <ReviewSection fields={draft.fields} review={draftReview} disabled={fixed} onChange={setDraftReview} />
       {!readOnly && (
         <div className="row-actions aprj-save">

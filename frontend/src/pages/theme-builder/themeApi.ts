@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "./address";
@@ -10,6 +11,12 @@ export type CompanyScope = Schemas["CompanyScope"];
 export type ThemeCompanies = Schemas["ThemeCompanies"];
 export type RunView = Schemas["RunView"];
 export type CompanyRating = Schemas["CompanyRating"];
+
+/** Why no model read a company's report. Its rating is None because the search found nothing, not because a model judged it. */
+export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = {
+  no_search_word: "No search word in the report",
+  no_matching_chunks: "No matching passage in the report",
+};
 
 const POLL_MS = 3000;
 const WAIT_MS = 15_000; // for the decision of another person
@@ -26,9 +33,12 @@ const readRestAgain = (qc: QueryClient, seenBy: "state" | "run") =>
 export const useThemes = () =>
   useQuery({ queryKey: ["theme-builder", "themes"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes")) });
 
-/** The theme of the address, read again every few seconds while the server works on it. */
-export const useThemeState = (t: ThemeRef | null) =>
-  useQuery({
+/** The theme of the address. It is read again on every `page` and when the window is in front again, since another person may have
+ * gone on with it; and every few seconds while the server works on it. */
+export function useThemeState(t: ThemeRef | null, page: string) {
+  const qc = useQueryClient();
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ["theme-builder", "state"] }, { cancelRefetch: false }); }, [qc, page]);
+  return useQuery({
     queryKey: ["theme-builder", "state", t?.taxonomyId, t?.version],
     enabled: t !== null,
     queryFn: async ({ client, queryKey }) => {
@@ -36,9 +46,10 @@ export const useThemeState = (t: ThemeRef | null) =>
       if (inRun(client.getQueryData<ThemeState>(queryKey)) && !inRun(now)) void readRestAgain(client, "state");
       return now;
     },
-    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
     refetchInterval: ({ state: { data } }) => (data?.build.state === "running" || inRun(data) ? POLL_MS : data?.status === "in_review" || data?.ratings.state === "in_review" ? WAIT_MS : false),
   });
+}
 
 export const useSchema = (t: ThemeRef) =>
   useQuery({
@@ -77,7 +88,7 @@ export const useCompanySources = () =>
 /** Runs `action`, then reads everything of the Theme Builder again before `done`. */
 export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void) {
   const qc = useQueryClient();
-  const readAgain = () => Promise.all([qc.invalidateQueries({ queryKey: ["theme-builder"] }), qc.invalidateQueries({ queryKey: ["theme-graph"] })]);
+  const readAgain = () => Promise.all(["theme-builder", "theme-graph", "theme-graph-trace"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   return useMutation({
     mutationFn: action,
     onSuccess: async (result, v) => {

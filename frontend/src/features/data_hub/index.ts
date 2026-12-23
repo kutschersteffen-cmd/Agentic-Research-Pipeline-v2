@@ -17,5 +17,3 @@ export const AnalyticsPage = lazy(() => import("./portfolios/AnalyticsPage").the
 export { VIEWS as PORTFOLIO_VIEWS } from "./portfolios/views";
 export const AlertsPage = lazy(() => import("./portfolios/AlertsPage").then((x) => ({ default: x.AlertsPage })));
 export const LoadHoldingsPage = lazy(() => import("./portfolios/LoadHoldingsPage").then((x) => ({ default: x.LoadHoldingsPage })));
-export const Definitions = lazy(() => import("./definitions/Definitions").then((x) => ({ default: x.Definitions })));
-export { SchemaWorkbench } from "./definitions/SchemaWorkbench";

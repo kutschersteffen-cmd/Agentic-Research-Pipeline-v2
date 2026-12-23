@@ -97,7 +97,11 @@ afterEach(() => {
 
 function NavButton({ to, label }: { to: string; label: string }) {
   const nav = useNavigate();
-  return <button onClick={() => nav(to)}>{label}</button>;
+  return <button className="nav" onClick={() => nav(to)}>{label}</button>;
+}
+function Address() {
+  const l = useLocation();
+  return <output aria-label="address">{l.pathname + l.search}</output>;
 }
 
 describe("App routing with HashRouter / MemoryRouter", () => {
@@ -181,6 +185,32 @@ describe("App routing with HashRouter / MemoryRouter", () => {
     await waitFor(() => expect(guard).toHaveBeenCalledTimes(1));
     expect(document.title).toContain("Start");
     expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("asks before a move inside the query too, and keeps the open screen mounted until the person agrees", async () => {
+    const guard = vi.fn(() => false);
+    renderEntry(["/proxybeacon/policy?view=backtest"], <><NavButton to="/proxybeacon/policy" label="All" /><NavButton to="/home" label="Home" /><Address /></>);
+    const open = await screen.findByText("Loading policies…").catch(() => screen.findByRole("alert"));
+    setLeaveGuard(guard);
+    for (const label of ["All", "Home"]) {
+      fireEvent.click(screen.getByText(label, { selector: "button.nav" }));
+      expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon/policy?view=backtest");
+      expect(open.isConnected).toBe(true);
+    }
+    expect(guard).toHaveBeenCalledTimes(2);
+    guard.mockReturnValue(true);
+    fireEvent.click(screen.getByText("All", { selector: "button.nav" }));
+    expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon/policy");
+  });
+
+  it("leaves a move inside the query of another screen to that screen", async () => {
+    const guard = vi.fn(() => false);
+    renderEntry(["/transition/workbench/new"], <><NavButton to="/transition/workbench/new?draft=d1" label="Draft" /><Address /></>);
+    await waitFor(() => expect(document.title).toContain("Schema Workbench"));
+    setLeaveGuard(guard);
+    fireEvent.click(screen.getByText("Draft", { selector: "button.nav" }));
+    await waitFor(() => expect(screen.getByLabelText("address").textContent).toBe("/transition/workbench/new?draft=d1"));
+    expect(guard).not.toHaveBeenCalled();
   });
 
   it("puts a refused address back with its query", async () => {

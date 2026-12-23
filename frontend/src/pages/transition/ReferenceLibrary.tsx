@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { PanelHost, PanelPortal } from "../../components/PanelHost";
 import { ScreenHead } from "../../components/ScreenHead";
 import { PanelHideContext, PANEL_DOCKED, useContextSelection, useShowPanel, type PanelSelection } from "../../lib/contextPanel";
+import { schemaHref } from "../../lib/schemaAddress";
 import { useNarrow } from "../../lib/useNarrow";
 import {
   referenceLibraryApi,
@@ -109,7 +110,7 @@ function ActivityInspector({ activity }: { activity: EuTaxonomyActivity }) {
       </div>
       <div className="rl-actions">
         {add.data
-          ? <a href={`#/definitions/extraction/${encodeURIComponent(add.data.schema_id ?? "")}`}>Open the schema</a>
+          ? <a href={schemaHref(add.data.schema_id ?? "")}>Open the schema</a>
           : <button type="button" disabled={add.isPending} onClick={() => add.mutate()}>{add.isPending ? "Creating…" : "Create schema"}</button>}
         <span className="muted" role="status">
           {add.data ? "Saved as a draft in the Schema Workbench." : "Turns the criteria below into questions Argus can answer from company reports."}

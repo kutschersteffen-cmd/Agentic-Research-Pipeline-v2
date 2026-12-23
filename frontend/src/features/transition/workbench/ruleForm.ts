@@ -41,11 +41,14 @@ export function formOfRule(rule: SchemaRule, fields: FieldDefinition[]): RuleFor
   return typed?.kind === "requires" && typed.equals == null && typed.when == null ? form("needs", { other: typed.field }) : null;
 }
 
+/** The form `Edit rule` starts with. A rule without a form only has its `during`. */
+export const formToChange = (rule: SchemaRule, fields: FieldDefinition[]): RuleForm => formOfRule(rule, fields) ?? { ...newRuleForm("compare"), during: rule.during };
+
 const typedRule = (field: FieldDefinition, key: string) => field.rules?.find((r) => key === `rule:${r.rule_id}`);
 
 // --- which fields can be chosen ----------------------------------------------------------------------------------
 
-const isMade = (f: FieldDefinition) => !!f.computed_from || !!f.derived_rule;
+export const isMade = (f: FieldDefinition) => !!f.computed_from || !!f.derived_rule;
 const sameUnit = (a: FieldDefinition, b: FieldDefinition) => a.data_type === b.data_type && (!unitOf(a) || !unitOf(b) || unitOf(a) === unitOf(b));
 
 /** One field in a picker; `note` is its unit, or why it cannot be chosen. */
@@ -84,9 +87,9 @@ function unitProblem(used: FieldDefinition[]): string | null {
 /** An empty input is no limit; text that is no number is NaN. */
 const limit = (text: string) => (text.trim() ? Number(text) : null);
 
-function isFilled({ kind, field, other, parts, tolerance, min, max }: RuleForm): boolean {
+function isFilled({ kind, field, other, parts, min, max }: RuleForm): boolean {
   if (!field) return false;
-  if (kind === "sum") return parts.length > 0 && !!tolerance.trim() && Number(tolerance) >= 0 && Number(tolerance) <= 100;
+  if (kind === "sum") return parts.length > 0;
   if (kind === "range") return (limit(min) ?? limit(max)) !== null && ![limit(min), limit(max)].some(Number.isNaN);
   return !!other;
 }
@@ -113,6 +116,8 @@ export function checkForm(form: RuleForm, fields: FieldDefinition[], old: Schema
   const wrongUnit = unitProblem(used);
   if (wrongUnit) return { ok: false, problem: wrongUnit };
   if (!isFilled(form)) return { ok: false, problem: null };
+  if (form.kind === "sum" && form.parts.length < 2) return { ok: false, problem: "Choose at least two parts." };
+  if (form.kind === "sum" && !(form.tolerance.trim() && Number(form.tolerance) >= 0 && Number(form.tolerance) <= 100)) return { ok: false, problem: "The allowed difference is a number from 0 to 100." };
   const [low, high] = [limit(form.min), limit(form.max)];
   if (form.kind === "range" && low !== null && high !== null && low > high) return { ok: false, problem: "The lowest value is larger than the highest value." };
   if (isDouble(form, fields, old)) return { ok: false, problem: `${byId(placeOf(form, "").holder)?.name} already has such a rule. Change that one.` };

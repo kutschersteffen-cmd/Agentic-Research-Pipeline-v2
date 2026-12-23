@@ -110,7 +110,8 @@ counter go to `/ballots`, because people sign off there; every other `#/proxybea
 - `POST /policies` with `{"name", "from_version", "limits"?, "content"?}` saves an own policy (name 1 to 80 characters; the name
   `House policy` is refused with 422 `This name is reserved`). `limits` is `{issue_id: {parameter: value}}`; the rule tests that
   give a number for the fact compared with a changed limit move by the same amount, so a rule tested just above its
-  limit still is. `content` replaces the whole content (rule form). The route also starts a comparison with the active version.
+  limit still is. `content` replaces the whole content (rule form). A save from an older
+  version of the same policy, when a newer one exists, is refused with 409, so that nobody's changes are lost. The route also starts a comparison with the active version.
 - An activated own policy is listed only as the house policy.
 - `POST /policies/{version}/release` (404 for a version without a `name`) marks an own policy as `waiting` in `app_documents`, namespace `vote_policy_releases`, key
   version, with `by` and `at`, and starts a backtest of it against the active
@@ -134,7 +135,7 @@ counter go to `/ballots`, because people sign off there; every other `#/proxybea
   exactly as `would_change` does; two that give one fact opposite values are both left out and counted in `left_out`. Without
   `provider` the only loaded one is used; several loaded and none named → 422 `Name the provider`, none loaded → 422 `No provider file is loaded`.
 - `POST /provider-file` (analyst, multipart, at most 20 MB): the file of `arp voting load-provider`, same checks and
-  message. When the meeting is stored twice, from our voting platform and from the research, the row goes to the researched one.
+  message. When the meeting is stored twice, once from our own votes (`vds`), the row goes to the other one.
 - Answers (all under `/api/stewardship/voting`): `GET /policies` `{"policies": [{version, name, status, author, created_at,
   changed_limits: [{issue_id, parameter, house, value}], numbers}]}`; `POST /policies` 201 `{"version"}`; `POST
   /policies/{version}/release` 202 `{"backtest_id"}`, or 422 when no meeting has finished research; `POST /comparisons` 202
@@ -164,8 +165,12 @@ The owner decided on 22 December 2026 that Ballots, SEC lab and Shadow go once "
   `?meeting=<id>` that meeting. The links of
   the cockpit, the Review queue and the waiting counter go to Verify research.
 - `ballots` of `GET /waiting` and of the review queue no longer counts a recommendation somebody has rated. A requested override still counts.
-- The routes behind the removed screens (approve, override, freeze, dates, SEC lab, N-PX check, exports, audit) stay as they are. SEC lab is
-  the only screen that reads the research of a further meeting; afterwards that is done through its route or the command line.
+- The routes behind the removed screens (approve, override, freeze, dates, SEC lab, N-PX check, exports, audit) stay as they are.
+- SEC lab is the only screen that reads the research of a further meeting, so the step moves first: "Load research for a meeting" in Verify
+  research (analyst) opens the right panel with a search by company and the newest 50 meetings `POST /meetings/{meeting_id}/lab` can load.
+  One click fetches the proxy statement and reads its facts, then the meeting opens. A refusal of the route stands above the list.
+  `GET /loadable-meetings?company=` → `{"meetings": [{meeting_id, company_name, meeting_date, items}]}`: meetings with items, of a company
+  with a CIK, without research; a meeting stored twice (two sources, two share classes) stands once, as the filed one.
 
 ## Non-goals
 
@@ -233,6 +238,7 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-38 | F-rules, Evaluated | analyst1 opens `#/proxybeacon?meeting=M1&item=M1-3`, reloads | the middle column shows the headings Research, Recommendation, What the house policy checked and Your rating in this order; the house policy says Against; the CEO pay check shows 95 and the limit 90; after the reload item 3 is still open with the same recommendation | holdout |
 | AC-40 | F-rules | analyst1 posts a policy `Strict board` from version 1 | 201; `GET /policies` lists the active version first and `Strict board` with `status` `own` | holdout |
 | AC-41 | AC-40 | post a policy named ` house POLICY ` | 422 `This name is reserved` | holdout |
+| AC-41a | version 2 and a newer version 3 of `Strict board` | post `Strict board` from version 2 | 409 naming version 3, nothing is saved; from version 3 it is saved | unit |
 | AC-42 | AC-40 | post `strict board` again | `GET /policies` has one entry of that name, with the newer version | holdout |
 | AC-43 | AC-40 | `GET /api/stewardship/review-queue` before and after `POST /policies/{version}/release` | before: no entry for the version; after: one entry `guideline_version` | holdout |
 | AC-44 | AC-40, released | analyst1 activates it | 403 `Requires role 'approver' for activate voting guidelines`; the active version is unchanged | holdout |
@@ -249,16 +255,19 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-60 | F-rules | analyst1 opens Policies, chooses "New policy", names it, changes one limit, chooses "Backtest", reloads | the policy is listed with "1" changed limit; the backtest shows both policies item by item | holdout |
 | AC-61 | AC-60 | "Save and send for release", confirm | the policy shows "Waiting for a second person" | holdout |
 | AC-61a | a `rule_misfit` correction | "Add to a policy draft", then open Policies | "House policy, draft" is listed with 1 changed limit; the correction shows "In policy draft" after a reload | holdout |
+| AC-61c | a changed limit, not saved | leave by a tab, the menu, a link on the page or the back button, choose "Cancel" | the policy stays open with the changed limit | unit |
 | AC-61b | no provider file | "Load provider file" on an item, choose F-provider's file | the line "Voting provider" shows the file's recommendation, also after a reload | holdout |
 | AC-62 | the prototype | compare the screens named in slice 4 in dark and light | same layout, order and wording, apart from real data | evaluator |
 | AC-70 | F-meeting, F-facts, F-rules, Evaluated; the model cannot be reached | analyst1 opens item 3 in Verify research, chooses "Write the analysis", reloads | "The model could not be reached" stands under "Analysis" and the recommendation is unchanged | holdout |
 | AC-70a | as AC-70, with a stand-in model that answers | "Write the analysis" | each question stands with its answer, its quote and the document; the recommendation is unchanged | unit |
 | AC-70b | an item with a written analysis | viewer1 opens it | the answers stand there, and there is no button "Write the analysis" | unit |
 | AC-70c | an unrated item with a written analysis | tick "Hide the recommendation until I have rated", then rate the item | "Analysis" is not on the page while the tick is set and the item is unrated; after the rating it is | unit |
+| AC-70d | an item with a written analysis whose newest run failed; an ordinary election of a director | open each | the earlier answers stand there with the reason of the failure; the election says there are no questions and has no button | unit |
 | AC-71 | a signed-in user | open `#/proxybeacon/ballots`, `#/proxybeacon/lab` and `#/proxybeacon/shadow` | each shows Verify research; the tabs are Verify research, Corrections, Policies, Voting Analytics; there is no menu "More" | holdout |
 | AC-71a | F-meeting | open `#/proxybeacon/ballots?meeting=M1` | Verify research with meeting `M1` open | unit |
 | AC-72 | F-meeting, F-facts, F-rules, Evaluated | rate an item that waits for a sign-off, read `GET /api/waiting` and the review queue, withdraw the rating, read them again | `ballots` of both is one less, then as before | unit |
 | AC-72a | an item with a requested override | rate it, read `GET /api/waiting` | `ballots` still counts it | unit |
-| AC-63 | any slice | open Voting Analytics | the four views open; the overview shows the same number of meetings and items as `main` | evaluator |
+| AC-73 | a meeting without research of a company with a CIK, stored twice | analyst1 chooses "Load research for a meeting", finds it by a part of the name, chooses "Load" | it is listed once; after the load it opens in Verify research and is no longer listed; a refusal shows the server's message; viewer1 has no button | unit |
+| ~~AC-63~~ | ~~any slice~~ | ~~open Voting Analytics~~ | Retired with the new Voting Analytics: replaced by AC-61 of `voting-dashboards` | evaluator |
 
 Must not change: AC-7, AC-44, AC-45, AC-63.

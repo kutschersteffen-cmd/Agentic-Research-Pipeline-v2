@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { queryKeys } from "../../../lib/queryClient";
+import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
 import { errorDetail } from "../proxybeacon/votes";
 import { KIND_LABELS, VERBS, beaconWaiting, decide, kindLine, mayPress, needsLine, reviewApi, reviewKey, stagedLine, type ReviewItem, type ReviewQueue, type Verb } from "./review";
@@ -38,6 +39,7 @@ export function StewardReviewQueue() {
 
   const items = q.data?.items ?? [];
   const [picked, setPicked] = useState<string | null>(null);
+  const { shown, search } = useListSearch(items, (i) => `${i.category_label ?? KIND_LABELS[i.kind]} ${i.title} ${i.company ?? ""} ${stagedLine(i)}`, "Search the queue");
   const pick = useRowPick();
   const item = items.find((i) => rowKey(i) === picked) ?? null;
   // Every detail and the decision are in the context panel's Item tab (spec research-workbench, slice 7).
@@ -85,10 +87,10 @@ export function StewardReviewQueue() {
           {items.length === 0 ? (
             <p className="muted">Nothing waits for a second person.</p>
           ) : (
-            <table className="rq-table">
+            <>{search}<div className="scroll-box"><table className="rq-table">
               <thead><tr><th>Kind</th><th>Item</th><th>Company</th><th>Staged by</th><th>Needs</th></tr></thead>
               <tbody>
-                {items.map((it) => {
+                {shown.map((it) => {
                   const key = rowKey(it);
                   const note = needsLine(it, me);
                   return (
@@ -102,10 +104,10 @@ export function StewardReviewQueue() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div></>
           )}
           <p className="rq-beacon">
-            <a href="#/proxybeacon/ballots">{beaconWaiting(q.data)} {beaconWaiting(q.data) === 1 ? "recommendation waits" : "recommendations wait"} in Proxy Desk</a>
+            <a href="#/proxybeacon">{beaconWaiting(q.data)} {beaconWaiting(q.data) === 1 ? "recommendation waits" : "recommendations wait"} in Proxy Desk</a>
           </p>
         </>
       )}

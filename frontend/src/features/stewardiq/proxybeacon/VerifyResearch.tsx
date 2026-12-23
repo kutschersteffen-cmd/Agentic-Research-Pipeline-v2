@@ -1,5 +1,9 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useContextSelection, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
+import { useMe } from "../../../lib/reviewer";
+import { LoadResearch } from "./LoadResearch";
 import { MeetingReview } from "./MeetingReview";
 import { nItems, reviewKeys, reviewsApi, type ResearchedMeeting } from "./reviews";
 import { dateText, errorDetail } from "./votes";
@@ -20,6 +24,15 @@ export function VerifyResearch({ meetingId, itemId }: { meetingId: string | null
 
 function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
   const list = useQuery({ queryKey: reviewKeys.meetings, queryFn: reviewsApi.meetings });
+  const me = useMe();
+  const showPanel = useShowPanel();
+  const [loading, setLoading] = useState(false);
+  const selection = useMemo<PanelSelection | null>(
+    () => (loading ? { title: "Load research", panes: [{ id: "load", label: "Meeting", content: <LoadResearch /> }], tabs: {} } : null),
+    [loading],
+  );
+  useContextSelection(selection);
+  const load = me != null && me.role !== "viewer" && <button type="button" className="secondary" onClick={() => { setLoading(true); showPanel(); }}>Load research for a meeting</button>;
   if (list.isPending) return <p className="pd-state">Loading meetings…</p>;
   if (list.isError) {
     return (
@@ -36,7 +49,7 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
       <>
         <p className="pd-say">No finished research yet.</p>
         <p className="pd-lead">When Argus finishes the proxy research for a meeting, the meeting appears here with its agenda, the facts, the recommendation and the source documents.</p>
-        <a className="button-link secondary" href="#/argus">Open Argus</a>
+        <div className="pd-dockrow">{load}<a className="button-link secondary" href="#/argus">Open Argus</a></div>
       </>
     );
   }
@@ -46,7 +59,10 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
   return (
     <>
       <p className="pd-say">Argus finished the research for {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"} with {nItems(items)}. The house policy decides {evaluated - open}, {open} {open === 1 ? "needs" : "need"} an analyst.</p>
-      <p className="pd-lead">Check the research against the source, then confirm or correct the recommendation. ARP sends no votes; a correction only improves the research and the policy.</p>
+      <div className="pd-leadrow">
+        <p className="pd-lead">Check the research against the source, then confirm or correct the recommendation. ARP sends no votes; a correction only improves the research and the policy.</p>
+        {load}
+      </div>
       <div className="pd-scroll" tabIndex={0} role="region" aria-label="Meetings with finished research">
         <table className="pd-table pd-big">
           <thead><tr><th>Company</th><th>Meeting</th><th className="pd-n">Items</th><th className="pd-n">For</th><th className="pd-n">Against</th><th className="pd-n">Analyst decides</th><th className="pd-n">Checked</th><th><span className="visually-hidden">Open</span></th></tr></thead>

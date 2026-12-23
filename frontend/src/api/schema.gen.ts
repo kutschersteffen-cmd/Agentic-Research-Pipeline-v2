@@ -4331,6 +4331,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Schema Source
+         * @description The uploaded file the schema was drafted from, null for a schema made another way.
+         */
+        get: operations["get_schema_source_api_extraction_schemas__schema_id__source_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/versions": {
         parameters: {
             query?: never;
@@ -4388,6 +4408,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/trial-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trial Answers
+         * @description The latest trial of the version: how far each company is, every answer so far and how the schema's rules fared.
+         */
+        get: operations["get_trial_answers_api_extraction_schemas__schema_id__versions__version__trial_answers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/schemas/{schema_id}/versions/{version}/trial-sample": {
         parameters: {
             query?: never;
@@ -4422,6 +4462,26 @@ export interface paths {
          * @description A trial run of the version on these companies and, when an older version is released, of that baseline too.
          */
         post: operations["start_trial_api_extraction_schemas__schema_id__versions__version__trials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Latest Trial
+         * @description Ends the runs of the version's latest trial now, without waiting for the readings in flight; what is read stays.
+         */
+        post: operations["stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9183,7 +9243,7 @@ export interface paths {
         };
         /**
          * Get Analysis
-         * @description The last analysis of the item, with the model that wrote it and when.
+         * @description The last analysis of the item, with the model that wrote it and when, and the number of questions there are for such an item.
          */
         get: operations["get_analysis_api_stewardship_voting_items__item_id__analysis_get"];
         put?: never;
@@ -9232,6 +9292,26 @@ export interface paths {
         post?: never;
         /** Delete Rating */
         delete: operations["delete_rating_api_stewardship_voting_items__item_id__rating_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/loadable-meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Loadable Meetings
+         * @description The newest 50 meetings `POST /meetings/{meeting_id}/lab` can load research for; `company` is a part of the name.
+         */
+        get: operations["get_loadable_meetings_api_stewardship_voting_loadable_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9467,7 +9547,7 @@ export interface paths {
         put?: never;
         /**
          * Post Policy
-         * @description Save an own policy and compare it with the active version.
+         * @description Save an own policy and compare it with the active version. 409 when somebody saved a newer version of it meanwhile.
          */
         post: operations["post_policy_api_stewardship_voting_policies_post"];
         delete?: never;
@@ -13302,6 +13382,8 @@ export interface components {
             item_id: string;
             /** Model */
             model: string | null;
+            /** Questions */
+            questions: number;
             /** Queued At */
             queued_at: string | null;
             /** Started By */
@@ -16644,6 +16726,8 @@ export interface components {
             decision?: ("open" | "belongs" | "left_out") | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks") | null;
             /** Rated At */
             rated_at: string;
             /**
@@ -16656,6 +16740,8 @@ export interface components {
             /** Run Id */
             run_id: string;
             source?: components["schemas"]["RatingSource"] | null;
+            /** Verdict */
+            verdict?: ("include" | "exclude" | "uncertain") | null;
         };
         /**
          * CompanyRef
@@ -21915,6 +22001,22 @@ export interface components {
             /** Source Name */
             source_name: string;
         };
+        /** LoadableMeeting */
+        LoadableMeeting: {
+            /** Company Name */
+            company_name: string;
+            /** Items */
+            items: number;
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+        };
+        /** LoadableMeetings */
+        LoadableMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["LoadableMeeting"][];
+        };
         /** LogOutreachSentRequest */
         LogOutreachSentRequest: {
             /** Doc Ref */
@@ -23556,6 +23658,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Tobacco */
             tobacco?: number | null;
             /** Transition Grade */
@@ -23915,6 +24022,11 @@ export interface components {
         };
         /** PresentationSources */
         PresentationSources: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
             /** Datasets */
             datasets: components["schemas"]["SourceDataset"][];
             /** Images */
@@ -24078,6 +24190,11 @@ export interface components {
         };
         /** Principal */
         Principal: {
+            /**
+             * Approves Own
+             * @default false
+             */
+            approves_own: boolean;
             /** Entitled Sources */
             entitled_sources?: string[] | null;
             /** Name */
@@ -25412,6 +25529,15 @@ export interface components {
             /** Universe Path */
             universe_path?: string | null;
         };
+        /** Reading */
+        Reading: {
+            /** Page */
+            page: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: string | number | boolean | null;
+        };
         /** ReadyCount */
         ReadyCount: {
             /** Items */
@@ -26097,6 +26223,11 @@ export interface components {
             in: components["schemas"]["RelationRow"][];
             /** Out */
             out: components["schemas"]["RelationRow"][];
+        };
+        /** ReleaseRequest */
+        ReleaseRequest: {
+            /** @description The version as the page shows it; 409 when other content is stored. */
+            expected?: components["schemas"]["DataPointSchema"] | null;
         };
         /** ReopenIn */
         ReopenIn: {
@@ -26820,6 +26951,8 @@ export interface components {
             answered_count: number;
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
@@ -26845,6 +26978,8 @@ export interface components {
         RfpProjectSummary: {
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
@@ -27131,6 +27266,29 @@ export interface components {
             /** Parameter */
             parameter: string;
         };
+        /** RuleOutcome */
+        RuleOutcome: {
+            /** Company Id */
+            company_id: string;
+            first?: components["schemas"]["Reading"] | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "kept" | "broken" | "no_answer" | "pending";
+            /**
+             * Read Twice
+             * @default false
+             */
+            read_twice: boolean;
+            second?: components["schemas"]["Reading"] | null;
+            /**
+             * Values
+             * @description The answers the outcome was read from: the period that breaks the rule, else the latest one.
+             * @default []
+             */
+            values: components["schemas"]["RuleValue"][];
+        };
         /** RuleSuggestion */
         RuleSuggestion: {
             /**
@@ -27163,6 +27321,19 @@ export interface components {
             ok: boolean;
             /** Rule Id */
             rule_id: string;
+        };
+        /** RuleValue */
+        RuleValue: {
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+            /** Page */
+            page: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** RulesBody */
         RulesBody: {
@@ -27401,6 +27572,8 @@ export interface components {
             error?: string | null;
             /** Name */
             name: string;
+            /** Not Read */
+            not_read?: ("no_search_word" | "no_matching_chunks") | null;
             /** Rating */
             rating?: string | null;
             /**
@@ -27802,6 +27975,13 @@ export interface components {
             schema_id: string;
             /** Version */
             version: number;
+        };
+        /** SchemaSource */
+        SchemaSource: {
+            /** Draft Id */
+            draft_id: string;
+            /** File Name */
+            file_name: string;
         };
         /** SchemaVersion */
         SchemaVersion: {
@@ -30388,6 +30568,81 @@ export interface components {
              */
             comment: string;
         };
+        /** TrialAnswer */
+        TrialAnswer: {
+            /** Company Id */
+            company_id: string;
+            /**
+             * Document
+             * @description The title of the document the answer is cited from.
+             */
+            document?: string | null;
+            /** Page */
+            page?: number | null;
+            /** Period End */
+            period_end?: string | null;
+            /**
+             * Reason
+             * @description Why there is no answer.
+             */
+            reason?: ("No passage in the reports matches this field." | "The passages found do not give an answer." | "Every passage found holds an excluded keyword." | "The passages without an excluded keyword do not give an answer." | "The reports are held back, because they may belong to another company." | "Reading failed." | "Not asked for this company." | "The fields it is made from were not found." | "No answer found.") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "found" | "not_found" | "pending";
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value?: string | number | boolean | null;
+        };
+        /** TrialAnswers */
+        TrialAnswers: {
+            /** Companies */
+            companies: components["schemas"]["TrialCompany"][];
+            /** Fields */
+            fields: components["schemas"]["TrialField"][];
+            /** Found */
+            found: number;
+            /** Rules */
+            rules: components["schemas"]["TrialRule"][];
+            /** Run Id */
+            run_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed" | "stopped";
+            /** Total */
+            total: number;
+            /** Trial Id */
+            trial_id: string;
+        };
+        /** TrialCompany */
+        TrialCompany: {
+            /** Company Id */
+            company_id: string;
+            /** Fields Done */
+            fields_done: number;
+            /** Fields Total */
+            fields_total: number;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "reading" | "done" | "failed";
+        };
+        /** TrialField */
+        TrialField: {
+            /** Answers */
+            answers: components["schemas"]["TrialAnswer"][];
+            /** Field Id */
+            field_id: string;
+            /** Name */
+            name: string;
+        };
         /** TrialRequest */
         TrialRequest: {
             /**
@@ -30395,6 +30650,22 @@ export interface components {
              * @description Registry company ids (`companies.id`).
              */
             companies: string[];
+        };
+        /** TrialRule */
+        TrialRule: {
+            /**
+             * Applies
+             * @enum {string}
+             */
+            applies: "during" | "after";
+            /** Field Id */
+            field_id: string;
+            /** Key */
+            key: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["RuleOutcome"][];
+            /** Sentence */
+            sentence: string;
         };
         /** TriggerCounts */
         TriggerCounts: {
@@ -40701,6 +40972,37 @@ export interface operations {
             };
         };
     };
+    get_schema_source_api_extraction_schemas__schema_id__source_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaSource"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_versions_api_extraction_schemas__schema_id__versions_get: {
         parameters: {
             query?: never;
@@ -40776,7 +41078,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReleaseRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -40785,6 +41091,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataPointSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trial_answers_api_extraction_schemas__schema_id__versions__version__trial_answers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialAnswers"];
                 };
             };
             /** @description Validation Error */
@@ -40859,6 +41197,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_latest_trial_api_extraction_schemas__schema_id__versions__version__trials_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialAnswers"];
                 };
             };
             /** @description Validation Error */
@@ -49822,6 +50192,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_loadable_meetings_api_stewardship_voting_loadable_meetings_get: {
+        parameters: {
+            query?: {
+                company?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadableMeetings"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -40,6 +40,7 @@ import { useRunBeat } from "./lib/runList";
 import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
+import { WORKBENCH } from "./lib/schemaAddress";
 import { Landing } from "./pages/Landing";
 import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
@@ -47,7 +48,6 @@ import {
   Issuer360,
   ProxyBeacon,
   WhatIf,
-  StandardReports,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -58,7 +58,7 @@ import {
   DriverPage,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -88,7 +88,6 @@ const TABS = [
   { id: "library", label: "Data Library" },
   // Reached from company names elsewhere (#/companies/<ref>) and the palette; not in the sidebar.
   { id: "companies", label: "Company" },
-  { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
   { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
@@ -104,7 +103,8 @@ const PALETTE_ITEMS: PaletteItem[] = [
   { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
   { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
-  { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
+  { label: "Schema Workbench", hint: "Design Studio", href: `#${WORKBENCH}` },
+  { label: "Benchmarks", hint: "Design Studio", href: "#/transition/benchmarks" },
 ];
 
 /** The URL is the source of truth for where you are: `#/<tab>/<param>...`,
@@ -129,32 +129,32 @@ function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
   const initialTarget = redirectHash(`#${location.pathname}${location.search}`);
-  const initialPath = initialTarget ? initialTarget.slice(1).split("?")[0] : location.pathname;
+  const [initialPath, initialQuery] = initialTarget ? initialTarget.slice(1).split("?") : [location.pathname, location.search.slice(1)];
   const [route, setRoute] = useState(() => parsePath(initialPath));
   const active = route.tab;
   const queryClient = useQueryClient();
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
-  // The address last shown, so a navigation the open screen refuses can be put back.
+  // The address last shown, so a navigation the open screen refuses can be put back. ProxyDesk has its views in the
+  // query and keeps unsaved work: it gets the query of `shown`, not the router's, and stays mounted until the person has agreed to leave.
   const shownPath = useRef(initialPath);
-  const [shown, setShown] = useState({ pathname: initialPath, search: location.search });
+  const [shown, setShown] = useState({ pathname: initialPath, search: initialQuery ? `?${initialQuery}` : "" });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) {
-      setShown((s) => (s.search === location.search ? s : { pathname: location.pathname, search: location.search }));
-      return;
-    }
-    // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
-    if (!canLeave()) {
+    if (location.pathname === shownPath.current && location.search === shown.search) return;
+    // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
+    // asks by itself before a move inside its query.
+    if ((location.pathname !== shownPath.current || active === "proxybeacon") && !canLeave()) {
       routerNavigate(shownPath.current + shown.search, { replace: true });
       return;
     }
+    setShown({ pathname: location.pathname, search: location.search });
+    if (location.pathname === shownPath.current) return;
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
-    setShown({ pathname: location.pathname, search: location.search });
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, routerNavigate, shown.search]);
+  }, [location.pathname, location.search, shown.search, active, routerNavigate]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -223,7 +223,7 @@ function App() {
   // The context panel and its Ask chat: their state and keys live here, so they survive page changes.
   const panel = useContextPanel(areaOf(`#${location.pathname}`) ?? "app");
   // The Agent page is the chat itself, so an ask there puts the cursor in its chat box instead of opening the Ask tab beside it.
-  const onAgent = active === "agent";
+  const onAgent = active === "agent" || active === "reports"; // Standard reports (`#/reports?report=…`) is a page of it with an address of its own
   const chat = useAskChat(canAsk, `#${location.pathname}${location.search}`, tabLabel, onAgent ? noPanel : panel.show);
   // A phone shows the list pane or the page, never both: the list while the address is the area's own, the page once a link of the list was followed.
   const list = listOf(areaOf(`#${location.pathname}`));
@@ -238,7 +238,7 @@ function App() {
   const { closeForRoute, openForRoute } = panel;
   const wasAgent = useRef(false);
   useLayoutEffect(() => {
-    const agent = /^\/agent(\/|$)/.test(location.pathname);
+    const agent = /^\/(agent|reports)(\/|$)/.test(location.pathname);
     closeForRoute(agent && wasAgent.current);
     if (agent && !wasAgent.current) openForRoute();
     wasAgent.current = agent;
@@ -417,7 +417,6 @@ function App() {
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && <StewardCockpit />}
-        {active === "definitions" && (!route.params[0] || route.params[0] === "extraction" || route.params[0] === "benchmarks") && <Definitions schemaId={route.params[1]} search={location.search} benchmarks={route.params[0] === "benchmarks" ? route.params.slice(1) : undefined} />}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}
@@ -431,19 +430,18 @@ function App() {
         {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
         {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
         {active === "portfolios" && route.params[0] && !["load", "alerts"].includes(route.params[0]) && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
-        {active === "agent" && (
+        {onAgent && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
-            onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
+            onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
             onSelect={(s) => (s ? navigate("agent", ...agentParams(s)) : navigate("agent"))} />
         )}
-        {active === "reports" && <StandardReports />}
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
         {active === "library" && <DataLibrary />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
-        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}
         {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>

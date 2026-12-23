@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMe } from "../../../lib/reviewer";
-import { GapSearch } from "./Ballots";
+import { Analysis } from "./Analysis";
+import { GapSearch } from "./GapSearch";
+import { policiesApi } from "./policies";
 import { newDraft, RatingDock, type Draft } from "./RatingDock";
 import {
   checkReason, checkResult, checks, DIRECTION, factName, factText, itemFacts, mainReason, missingFacts, nItems, readBlind, reviewKeys, reviewsApi, ruleId, ruleName, writeBlind,
@@ -18,6 +20,8 @@ export function MeetingReview({ meetingId, itemId, onItem, onClose }: { meetingI
   const meeting = useQuery({ queryKey: voteKeys.meeting(meetingId), queryFn: () => votesApi.meeting(meetingId) });
   const reviews = useQuery({ queryKey: reviewKeys.reviews(meetingId), queryFn: () => reviewsApi.reviews(meetingId) });
   const [blind, setBlind] = useState(readBlind);
+  const chosen = useRef(false); // a person chose an item, rather than opened the meeting
+  const choose = (id: string) => { chosen.current = true; onItem(id); };
   const failed = meeting.error ?? reviews.error;
   if (failed) {
     return <Unavailable onClose={onClose}><p role="alert">The meeting could not be loaded: {errorDetail(failed)}</p></Unavailable>;
@@ -38,12 +42,18 @@ export function MeetingReview({ meetingId, itemId, onItem, onClose }: { meetingI
         <span className="pd-quiet">{rated} of {items.length} checked</span>
       </div>
       <Item
-        key={item.item_id} meeting={meeting.data} item={item} reviews={reviews.data} blind={blind}
-        agenda={<Agenda items={items} reviews={reviews.data} open={item.item_id} blind={blind} onItem={onItem} />}
-        onNext={next ? () => onItem(next.item_id) : null} onClose={onClose}
+        key={item.item_id} meeting={meeting.data} item={item} reviews={reviews.data} blind={blind} chosen={chosen}
+        agenda={<Agenda items={items} reviews={reviews.data} open={item.item_id} blind={blind} onItem={choose} />}
+        onNext={next ? () => choose(next.item_id) : null} onClose={onClose}
       />
     </>
   );
+}
+
+/** On a phone the item stands below the whole agenda: bring it into view. Beside the agenda it is visible already. */
+function showIfStacked(main: HTMLElement | null) {
+  const agenda = main?.previousElementSibling;
+  if (main && agenda && main.getBoundingClientRect().left === agenda.getBoundingClientRect().left) main.scrollIntoView?.();
 }
 
 function Unavailable({ children, onClose }: { children: ReactNode; onClose: () => void }) {
@@ -76,8 +86,8 @@ function Agenda({ items, reviews, open, blind, onItem }: { items: MeetingItem[];
   );
 }
 
-function Item({ meeting, item, reviews, blind, agenda, onNext, onClose }: {
-  meeting: MeetingDetail; item: MeetingItem; reviews: Reviews; blind: boolean; agenda: ReactNode; onNext: (() => void) | null; onClose: () => void;
+function Item({ meeting, item, reviews, blind, chosen, agenda, onNext, onClose }: {
+  meeting: MeetingDetail; item: MeetingItem; reviews: Reviews; blind: boolean; chosen: RefObject<boolean>; agenda: ReactNode; onNext: (() => void) | null; onClose: () => void;
 }) {
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
@@ -86,12 +96,14 @@ function Item({ meeting, item, reviews, blind, agenda, onNext, onClose }: {
   const rating = reviews.ratings[item.item_id];
   const [picked, setPicked] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => { if (chosen.current) showIfStacked(main.current); }, [chosen]);
   const fact = facts.find((f) => f.fact_id === picked) ?? facts.find((f) => f.document_id) ?? null;
   const correct = (from: Partial<Draft>) => { if (!rating) setDraft({ ...newDraft(blind), ...from }); };
   return (
     <div className="pd-cols">
       {agenda}
-      <section className="pd-main" aria-label="Item">
+      <section ref={main} className="pd-main" aria-label="Item">
         <div className="pd-part">
           <h2 className="pd-item">{item.description}</h2>
           <p className="pd-note">Item {item.item_number}{item.management_recommendation ? `, management recommends ${DIRECTION[item.management_recommendation] ?? item.management_recommendation}` : ""}</p>
@@ -107,6 +119,7 @@ function Item({ meeting, item, reviews, blind, agenda, onNext, onClose }: {
           <GapSearch meeting={meeting} canWrite={canWrite} label={factName} unread="Check by hand" />
         </div>
         <div className="pd-part"><h3>Recommendation</h3><Recommended meeting={meeting} item={item} others={reviews.others[item.item_id]} hidden={blind && !rating} canWrite={canWrite} /></div>
+        {(!blind || rating) && <Analysis itemId={item.item_id} canWrite={canWrite} />}
         <RatingDock
           meetingId={meeting.meeting_id} item={item} facts={facts} missing={missing} rating={rating as VoteRating | undefined} blind={blind} canWrite={canWrite} signedIn={me != null}
           draft={draft} onDraft={setDraft} onNext={onNext} onClose={onClose}
@@ -183,12 +196,30 @@ function Recommended({ meeting, item, others, hidden, canWrite }: { meeting: Mee
         <tbody>
           <tr><td>House policy (active)</td><td><VoteWord direction={rec.policy_direction} /></td><td className="pd-quiet">Version {rec.policy_version}, used for the recommendation</td></tr>
           {providers.map(([name, vote]) => <tr key={name}><td>Voting provider</td><td><VoteWord direction={vote} /></td><td className="pd-quiet">{name}</td></tr>)}
-          {providers.length === 0 && <tr><td>Voting provider</td><td className="pd-quiet">No recommendation loaded</td><td /></tr>}
+          {providers.length === 0 && <tr><td>Voting provider</td><td className="pd-quiet">No recommendation loaded</td><td>{canWrite && <LoadProvider />}</td></tr>}
           <tr><td>Our vote</td><td><VoteWord direction={others?.own} /></td><td className="pd-quiet">{others?.own ? "Cast in the voting platform." : "No own vote on this item."} {earlier}</td></tr>
         </tbody>
       </table>
       <h3>What the house policy checked</h3>
       <ChecksTable item={item} />
+    </>
+  );
+}
+
+/** Loads a voting provider's file; its recommendations then stand on every item they match. */
+function LoadProvider() {
+  const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const load = useMutation({ mutationFn: policiesApi.loadProvider, onSuccess: () => qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] }) });
+  return (
+    <>
+      <input
+        ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1}
+        onChange={(e) => { const file = e.target.files?.[0]; if (file) load.mutate(file); e.target.value = ""; }}
+      />
+      <button type="button" className="secondary" disabled={load.isPending} onClick={() => input.current?.click()}>{load.isPending ? "Loading…" : "Load provider file"}</button>
+      {load.isSuccess && <span className="pd-quiet pd-line" role="status">{load.data}. This item is not in the file.</span>}
+      {load.isError && <span className="error-text pd-line" role="alert">{errorDetail(load.error)}</span>}
     </>
   );
 }

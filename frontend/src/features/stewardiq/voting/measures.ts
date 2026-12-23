@@ -24,8 +24,11 @@ export const formatOf = (measure: Measure) => (MEASURES[measure].percent ? perce
 /** Dimensions of the meeting itself: every meeting is in one group only, so meetings add up. */
 const PER_MEETING: Dimension[] = ["year", "month", "country", "region", "sector", "company", "meeting_type", "source"];
 
+const PER_FUND: Dimension[] = ["fund", "legal_entity"];
+
 /** Whether the groups of a chart add up to a whole, so that parts of it can be drawn. */
 export function addsUp(measure: Measure, dimensions: Dimension[]): boolean {
   if (measure === "against_pct" || measure === "for_pct") return false;
+  if (measure === "fund_votes") return dimensions.every((d) => PER_MEETING.includes(d) || PER_FUND.includes(d));
   return measure !== "meetings" || dimensions.every((d) => PER_MEETING.includes(d));
 }

@@ -17,7 +17,7 @@ from arp.db.company_universe import ANNUAL_DOC_TYPES
 from arp.db.models import CompanyIdentifier, Document, IdScheme
 from arp.db.runs import RunStore
 from arp.db.session import transaction
-from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, without_report
+from arp.domains.rd_lab.theme_builder.ratings import CompanyRating, NotRead, without_report
 from arp.domains.rd_lab.theme_builder.store import CompanyScope
 from arp.domains.rd_lab.universe_companies import country_region
 from arp.schemas.common import CompanyRef, DocType, JobStatus, RunManifest
@@ -56,6 +56,7 @@ class RunRow(BaseModel):
     status: RowStatus
     rating: str | None = None
     confidence: float | None = None
+    not_read: NotRead | None = None
     error: str | None = None
 
 
@@ -100,6 +101,14 @@ def _on_disk(documents_dir: Path, company_id: str) -> Filing | None:
     return Filing(title=f"{count} uploaded document{'' if count == 1 else 's'}") if count else None
 
 
+def _newer_upload(documents_dir: Path, company_id: str, stored: Filing) -> Filing | None:
+    """A report uploaded after the stored one came in. A run stores it when it reads it, so until then only the file is there."""
+    if stored.added_at is None or not files_on_disk(documents_dir, company_id):
+        return None
+    newest = max((f for f in (documents_dir / company_id).rglob("*") if f.is_file()), key=lambda f: f.stat().st_mtime)
+    return Filing(title=newest.name) if newest.name != stored.title and newest.stat().st_mtime > stored.added_at.timestamp() else None
+
+
 def _online(ref: CompanyRef, esef: bool) -> Filing | None:
     """A company the run finds a filing for by itself: the SEC by CIK, the European filing index by LEI."""
     if ref.cik:
@@ -134,6 +143,8 @@ def company_list(
         rating = rated.get(ref.company_id) or rated_as_other.get(registry.get(ref.company_id))
         new = bool(filing and rating and _is_new(filing, rating))
         action: Action = "has_result" if rating and not new else "read" if filing else "missing"
+        if action == "read" and ref.company_id in stored:
+            filing = _newer_upload(documents_dir, ref.company_id, stored[ref.company_id]) or filing
         rows.append(CompanyRow(company_id=ref.company_id, name=ref.name, region=country_region(ref.country), sector=ref.sector,
                                filing=filing.title if filing else None, action=action, new_filing=new))
     return ThemeCompanies(
@@ -158,7 +169,8 @@ def _plain_error(error: str | None) -> str:
 
 def _rated_row(rating: CompanyRating) -> RunRow:
     status: RowStatus = {None: "done", "open": "unclear"}.get(rating.decision, rating.decision)
-    return RunRow(company_id=rating.company_id, name=rating.name, status=status, rating=rating.rating, confidence=rating.confidence)
+    return RunRow(company_id=rating.company_id, name=rating.name, status=status, rating=rating.rating, confidence=rating.confidence,
+                  not_read=rating.not_read)
 
 
 def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]) -> RunView:

@@ -107,9 +107,9 @@ def take_back(taxonomy: Taxonomy, builder: BuilderStore, user: str) -> None:
     builder.change(taxonomy.taxonomy_id, taxonomy.version, edit)
 
 
-def _second_person(record: BuilderRecord, user: str, submission: str) -> None:
+def _second_person(record: BuilderRecord, user: str, submission: str, approves_own: bool = False) -> None:
     _in_review(record)
-    if record.sign_off.submitted_by == user:
+    if record.sign_off.submitted_by == user and not approves_own:
         raise GovernanceError("You submitted this theme. Another person has to approve it.", 403)
     if record.sign_off.submission != submission:
         raise Conflict(CHANGED)
@@ -136,9 +136,11 @@ def _approved_activities(taxonomy: Taxonomy, not_in_theme: list[str]) -> list[Ac
             in_graph(node, taxonomy), node.kind == "BusinessActivity", node.status == "approved").order_by(node.proposed_at, node.node_id))
         for row in rows:
             row.activity_id = row.activity_id or row.node_id  # the next version finds the box of this activity by it
-            activities.append(known.get(row.activity_id) or ActivityDefinition(
+            activity = known.get(row.activity_id) or ActivityDefinition(
                 activity_id=row.activity_id, name=row.name, in_scope_description=row.definition or row.name,
-                out_of_scope_description="; ".join(not_in_theme), seed_keywords=[row.name, *row.synonyms]))
+                out_of_scope_description="; ".join(not_in_theme), seed_keywords=[row.name])
+            words = list(dict.fromkeys([*activity.seed_keywords, *row.synonyms]))
+            activities.append(activity.model_copy(update={"seed_keywords": words}))
         entry = ThemeKnowledgeEntryModel
         for row in session.scalars(select(entry).where(in_graph(entry, taxonomy), entry.status == "proposed")):
             stamp_review(row, "rejected", "system", "Not checked before the theme was approved")
@@ -161,10 +163,12 @@ def ensure_schema(taxonomy: Taxonomy, registry: SchemaRegistry, user: str) -> Da
     return registry.release(draft.schema_id, draft.version, released_by=user)
 
 
-def approve_theme(taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str, submission: str) -> Taxonomy:
+def approve_theme(
+    taxonomies: TaxonomyStore, builder: BuilderStore, registry: SchemaRegistry, taxonomy: Taxonomy, user: str, submission: str, approves_own: bool = False,
+) -> Taxonomy:
     require_writable(taxonomy)
     record = builder.get(taxonomy.taxonomy_id, taxonomy.version)
-    _second_person(record, user, submission)
+    _second_person(record, user, submission, approves_own)
     theme = taxonomy.theme.model_copy(update={"activities": _approved_activities(taxonomy, record.not_in_theme)})
     taxonomies.replace_draft(taxonomy.taxonomy_id, taxonomy.version, taxonomy.name, theme)
     approved = taxonomies.ratify(taxonomy.taxonomy_id, taxonomy.version, user)

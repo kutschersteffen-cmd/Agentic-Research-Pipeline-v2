@@ -1,5 +1,5 @@
 import "../../styles/themeLabNav.css";
-import { STEPS, stepHref, type Address, type Step } from "./address";
+import { STEPS, overviewHref, stepHref, type Address, type Step } from "./address";
 import { refOf, type ThemeState } from "./themeApi";
 
 type Dot = "idle" | "done" | "run" | "warn" | "fail";
@@ -31,6 +31,7 @@ export function ThemeLabNav({ address, theme = null, onPick }: { address?: Addre
         <h3>Workflow</h3>
         <a href="#/rdLab" aria-current={address?.screen === "start" ? "page" : undefined}>Themes &amp; Radar</a>
         <h3>Theme Builder</h3>
+        <a href={overviewHref(theme && refOf(theme))} aria-current={address?.screen === "overview" ? "page" : undefined}>Overview</a>
         {STEPS.map(([step, label]) => (
           <a key={step} href={stepHref(step, theme && refOf(theme))} aria-current={address?.screen === step ? "page" : undefined}>
             <span className="tb-dot" data-state={state[step]} aria-hidden="true" />{label}

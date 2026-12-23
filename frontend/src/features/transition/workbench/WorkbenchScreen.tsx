@@ -4,17 +4,19 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { ScreenHead } from "../../../components/ScreenHead";
 import { apiMessage } from "../../../lib/apiError";
+import { WORKBENCH } from "../../../lib/schemaAddress";
 import { DraftScreen } from "./DraftScreen";
 import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
-import { draftKey, draftRow, HOME, matching, schemaRow, type WindowRow } from "./tables";
+import { draftKey, draftRow, matching, schemaRows, type WindowRow } from "./tables";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
+import { WideSplit } from "./WideSplit";
 
-/** `#/transition/workbench[/<schema id>[/versions|/rules]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
+/** `#/transition/workbench[/<schema id>[/versions|/rules|/test|/release]]`: find a schema in a window of five rows, read and edit it below (spec schema-workbench-a).
  * `/new` starts a schema, `/new?draft=<id>` shows the draft ARP writes. */
 export function WorkbenchScreen({ params: [address, part] }: { params: string[] }) {
   const navigate = useNavigate();
@@ -27,16 +29,16 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const [typed, setTyped] = useState(false);
   const { ask, question } = useLeaveQuestion(typed, () => setTyped(false));
   /** The app asks by itself when the path changes; from a new schema to a draft only the query does. */
-  const choose = ({ to }: WindowRow) => (typed && to.startsWith(`${HOME}/new?`) ? ask(() => void navigate(to)) : void navigate(to));
+  const choose = ({ to }: WindowRow) => (typed && to.startsWith(`${WORKBENCH}/new?`) ? ask(() => void navigate(to)) : void navigate(to));
 
   const all = overview.data ?? [];
   const isNew = address === "new";
   const draftId = isNew ? query.get("draft") : null;
   const schemaId = isNew ? null : address ?? all[0]?.schema_id ?? null;
-  const rows = [...matching(drafts, search).map(draftRow), ...matching(all, search).map(schemaRow)];
+  const rows = [...matching(drafts, search).map(draftRow), ...schemaRows(all, search)];
   const noMatch = !!search.trim() && overview.isSuccess && !rows.length;
   const mayEdit = useMayEdit();
-  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${HOME}/new`)}>New schema</button>;
+  const newSchema = mayEdit && <button type="button" onClick={() => void navigate(`${WORKBENCH}/new`)}>New schema</button>;
   return (
     <div className="page ti-page scr-page ds-page swb">
       <ScreenHead reportTitle title="Schema Workbench" />
@@ -51,14 +53,11 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
       <div className="swb-below">
         {overview.isError && <p className="error-text" role="alert">{apiMessage(overview.error)}</p>}
         {noMatch && (
-          <div className="swb-split swb-split-wide">
-            <section className="swb-left">
-              <h2>No schema named “{search.trim()}”</h2>
-              <p className="muted">Check the spelling, or build a new schema.</p>
-              <div className="toolbar">{newSchema}<button type="button" className="secondary" onClick={() => setSearch("")}>Show all schemas</button></div>
-            </section>
-            <section className="swb-right"><h2>What happens next</h2><p className="muted">The search looks at schema names and field names.</p></section>
-          </div>
+          <WideSplit next="The search looks at schema names, field names and technical ids.">
+            <h2>No schema named “{search.trim()}”</h2>
+            <p className="muted">Check the spelling, or build a new schema.</p>
+            <div className="toolbar">{newSchema}<button type="button" className="secondary" onClick={() => setSearch("")}>Show all schemas</button></div>
+          </WideSplit>
         )}
         {/* Hidden, not removed: it may hold changes that are not saved. */}
         <div className="swb-chosen" hidden={noMatch}>

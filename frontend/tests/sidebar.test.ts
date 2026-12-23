@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { WORKSPACES, stepHref } from "../src/lib/processes.ts";
-import { ARGUS_GROUPS, DATA_HUB_GROUPS, NOTES_GROUPS, RD_LAB_GROUPS, SIDEBAR_ORDER, currentHref, sidebarGroups, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar.ts";
+import { ARGUS_GROUPS, DATA_HUB_GROUPS, RD_LAB_GROUPS, currentHref, sidebarGroups, sidebarGroupsFor } from "../src/lib/sidebar.ts";
 
 // app-layout-linear, slice 1: AC-11, AC-12, AC-13, AC-14 (the pure parts of the sidebar).
 const ws = (id: string) => WORKSPACES.find((w) => w.id === id)!;
@@ -38,23 +38,18 @@ test("sidebar_ac12_no_empty_group_every_screen_once", () => {
 test("sidebar_rdlab_groups_are_the_process_names", () => {
   assert.deepEqual(sidebarGroups(ws("rdLab")).map((g) => g.title), ["Theme Lab", "Build a thematic universe", "More"]);
 });
+
+
+const ARGUS = ARGUS_GROUPS.flatMap((g) => g.links.map(([h]) => h));
 test("sidebar_argus_is_fixed_and_others_use_the_rule", () => {
   assert.equal(sidebarGroupsFor(ws("argus")), ARGUS_GROUPS);
   assert.deepEqual(ARGUS_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Overview", "New extraction", "Progress", "Open reviews", "Run history", "Inspector", "Research Desk", "Documents"]);
   assert.equal(sidebarGroupsFor(ws("dataHub")), DATA_HUB_GROUPS);
   assert.deepEqual(DATA_HUB_GROUPS.map((g) => [g.title, g.links.map(([, l]) => l)]), [["Data Hub", ["Library & Search", "Security Master", "Feeds & Issues"]]]);
   assert.equal(sidebarGroupsFor(ws("rdLab")), RD_LAB_GROUPS);
-  assert.deepEqual(RD_LAB_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Themes & Radar", "Theme Graph", "Activities", "Schema", "Companies", "Results"]);
-  assert.deepEqual(NOTES_GROUPS[0].links.map(([, l]) => l), ["Agent ARP"]);
-});
-test("sidebar_order_lists_every_workspace_once", () => assert.deepEqual([...SIDEBAR_ORDER].sort(), WORKSPACES.map((w) => w.id).sort()));
-
-test("sidebar_workspace_of_a_route", () => {
-  for (const [hash, id] of [["#/home", "argus"], ["#/review", "argus"], ["#/argus/desk", "argus"], ["#/argus/new/transition_plan", "transitionIntel"], ["#/emergingThemes", "rdLab"], ["#/rdLab", "rdLab"],
-    ["#/transition/company/iss_1", "transitionIntel"], ["#/companies/abc", "argus"], ["#/history", "argus"], ["#/definitions/extraction/sch_a", "argus"]]) assert.equal(sidebarWorkspace(hash).id, id, hash);
+  assert.deepEqual(RD_LAB_GROUPS.flatMap((g) => g.links.map(([, l]) => l)), ["Themes & Radar", "Overview", "Theme Graph", "Activities", "Schema", "Companies", "Results"]);
 });
 
-const ARGUS = ARGUS_GROUPS.flatMap((g) => g.links.map(([h]) => h));
 test("sidebar_ac13_current_link_is_the_longest_match", () => {
   assert.equal(currentHref("#/argus/new", ARGUS), "#/argus/new");
   assert.equal(currentHref("#/argus/new/transition_plan", ARGUS), "#/argus/new");

@@ -30,7 +30,7 @@ const KINDS: Record<"transitionIntel" | "dataHub", { lead: string; columns: Colu
       { id: "schemas", label: "Schemas", Body: Schemas },
       { id: "taxonomies", label: "Taxonomies", Body: Taxonomies },
     ],
-    note: "Benchmarks are listed under Definitions.",
+    note: "Benchmarks have their own page.",
   },
   dataHub: {
     lead: "Everything every page reads.",
@@ -129,7 +129,7 @@ function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: 
   const visible = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q) || r.status.toLowerCase().includes(q)) : rows;
   if (visible.length === 0) return <p className="muted">{q ? "Nothing matches." : "Nothing here yet."}</p>;
   return (
-    <table className="data-table stack-on-phone">
+    <div className="scroll-box"><table className="data-table stack-on-phone">
       <thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
       <tbody>
         {visible.map((r) => (
@@ -140,7 +140,7 @@ function Table({ columns, rows, isPending, error, query, selectedKey, onPick }: 
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 

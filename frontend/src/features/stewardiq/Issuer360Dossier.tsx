@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { components } from "../../api/schema.gen";
+import { useListSearch } from "../../lib/useListSearch";
 import { briefFileName, dayMonth, recommendationMark, tableMeeting, type MeetingItem } from "../../lib/issuer360";
 
 type WarRoom = components["schemas"]["WarRoom"];
@@ -111,6 +112,31 @@ function Objectives({ w }: { w: WarRoom }) {
   );
 }
 
+function Votes({ votes }: { votes: WarRoom["votes"] }) {
+  const { shown, search } = useListSearch(votes, (v) => `${dayMonth(v.meeting_date)} ${v.item_number ?? ""} ${v.description ?? ""} ${v.vote} ${v.against_management ? "against management" : ""}`, "Search votes");
+  return (
+    <Section title="Votes filed">
+      {search}
+      {search && shown.length === 0 ? <div className="table-wrap" /> : (
+        <Table head={["Meeting", "Item", "Vote", "Against management"]}
+          rows={shown.map((v) => [dayMonth(v.meeting_date), `${v.item_number ?? "—"} · ${v.description ?? ""}`, v.vote, v.against_management ? "Against management" : "—"])} />
+      )}
+    </Section>
+  );
+}
+
+function Timeline({ items }: { items: components["schemas"]["WarRoomHistoryItem"][] }) {
+  const { shown, search } = useListSearch(items, (i) => `${dayMonth(i.occurred_at)} ${i.summary}`, "Search the timeline");
+  return (
+    <>
+      {search}
+      <ol className="i360-timeline">
+        {shown.map((i) => <li key={`${i.kind}-${i.id}`}><span className="mono">{dayMonth(i.occurred_at)}</span><span>{i.summary}</span></li>)}
+      </ol>
+    </>
+  );
+}
+
 export function Dossier({ cuuid }: { cuuid: string }) {
   const [briefError, setBriefError] = useState<string | null>(null);
   const path = { params: { path: { company_uuid: cuuid } } };
@@ -163,16 +189,11 @@ export function Dossier({ cuuid }: { cuuid: string }) {
       <Section title="Sector barriers">
         <Table head={["Region", "Category", "Criterion", "Rating"]} rows={w.sector_barriers.barriers.map((b) => [b.region, b.category, b.criterion, b.rating])} />
       </Section>
-      <Section title="Votes filed">
-        <Table head={["Meeting", "Item", "Vote", "Against management"]}
-          rows={w.votes.map((v) => [dayMonth(v.meeting_date), `${v.item_number ?? "—"} · ${v.description ?? ""}`, v.vote, v.against_management ? "Against management" : "—"])} />
-      </Section>
+      <Votes votes={w.votes} />
       <Section title="Timeline">
         {history.isError && <p className="error-text" role="alert">{plain(history.error)}</p>}
         {history.isSuccess && timeline.length === 0 && NONE}
-        <ol className="i360-timeline">
-          {timeline.map((i) => <li key={`${i.kind}-${i.id}`}><span className="mono">{dayMonth(i.occurred_at)}</span><span>{i.summary}</span></li>)}
-        </ol>
+        <Timeline items={timeline} />
       </Section>
     </section>
   );

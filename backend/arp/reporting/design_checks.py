@@ -53,22 +53,22 @@ def check_slides(slides: list[list[Primitive]], tokens: Tokens, mode: Mode = "li
             if not isinstance(p, Text) or not p.text:
                 continue
             if p.size < MIN_TEXT:
-                add(i, "small_text", p.name, f"{p.name} is {p.size:g} px, under {MIN_TEXT}")
+                add(i, "small_text", p.name, f"Some text is too small ({p.size:g} px, {MIN_TEXT} is the minimum).")
             if p.outline:
                 continue
             need = MIN_CONTRAST_LARGE if p.size >= LARGE else MIN_CONTRAST
             ratio = contrast(p.color, p.fill_under or background)
             if ratio < need:
-                add(i, "low_contrast", p.name, f"{p.name} contrast {ratio:.1f}:1, under {need:g}:1")
+                add(i, "low_contrast", p.name, f"Some text is hard to read on its background (contrast {ratio:.1f}:1, {need:g}:1 is the minimum).")
         if not content:
             continue
         if sum(getattr(p, "emphasis", False) for p in prims) > 1:
-            add(i, "emphasis_count", None, "more than one emphasised element")
+            add(i, "emphasis_count", None, "More than one element is emphasised.")
         boxes = [b for p in prims if not p.name.startswith(ANATOMY) and (b := _box(p))
                  and b[0] >= body.x and b[1] >= body.y and b[1] + b[3] <= body.y + body.h and b[0] + b[2] <= body.x + body.w]
         span = max((y + h for _, y, _, h in boxes), default=0) - min((y for _, y, _, _ in boxes), default=0)
         if span < MIN_SPAN and i not in flows:
-            add(i, "underfill", None, f"body spans {span:g} px, under {MIN_SPAN}")
+            add(i, "underfill", None, "Much of the slide is empty.")
     return out
 
 

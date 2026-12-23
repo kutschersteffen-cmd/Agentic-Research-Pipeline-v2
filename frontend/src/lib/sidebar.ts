@@ -1,12 +1,9 @@
-import { WORKSPACES, stepHref, workspaceOfRoute, type Workspace, type WorkspaceId } from "./processes.ts";
+import { stepHref, type Workspace } from "./processes.ts";
 
 // What the sidebar shows: the current workspace's groups of screens, and which link is the current one.
 
 type SidebarLink = [href: string, label: string];
 export type SidebarGroup = { title: string; links: SidebarLink[] };
-
-/** The order of the workspaces in the sidebar's "Workspaces" list. */
-export const SIDEBAR_ORDER: WorkspaceId[] = ["argus", "rdLab", "stewardiq", "transitionIntel", "dataHub"];
 
 /** A workspace's groups: its overview, then one group per process (the screens its steps open), then "More". */
 export function sidebarGroups(w: Workspace): SidebarGroup[] {
@@ -53,6 +50,7 @@ export const RD_LAB_GROUPS: SidebarGroup[] = [
   {
     title: "Theme Builder",
     links: [
+      ["#/rdLab/overview", "Overview"],
       ["#/rdLab/graph", "Theme Graph"],
       ["#/rdLab/activities", "Activities"],
       ["#/rdLab/schema", "Schema"],
@@ -62,24 +60,16 @@ export const RD_LAB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Agent ARP: single entry point (Notes & Ask, Presentations & Reports, and RFP Answers switch inline). */
-export const NOTES_GROUPS: SidebarGroup[] = [
-  {
-    title: "Agent ARP",
-    links: [["#/agent", "Agent ARP"]],
-  },
-];
-
 /** Design Studio: the reference library, the schemas, and the plans with their barriers. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
     title: "Design Studio",
     links: [
       ["#/transition/reference", "Reference Library"],
-      ["#/transition/workbench", "Schema Workbench (new)"],
-      ["#/definitions/extraction", "Schemas & Indicators"],
+      ["#/transition/workbench", "Schema Workbench"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/plans", "Plan Assessments"],
+      ["#/transition/benchmarks", "Benchmarks"],
     ],
   },
 ];
@@ -109,14 +99,6 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** The workspace whose groups the sidebar shows: Argus under `#/argus` (except the transition plan flow, which is Design Studio's),
- * on Home, Needs you and on routes no workspace owns. */
-export function sidebarWorkspace(hash: string): Workspace {
-  const owner = workspaceOfRoute(hash);
-  const id = owner === "transitionIntel" || (hash.split("/")[1] !== "argus" && owner) ? owner : "argus";
-  return WORKSPACES.find((w) => w.id === id)!;
-}
-
 export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
   w.id === "argus" ? ARGUS_GROUPS
     : w.id === "rdLab" ? RD_LAB_GROUPS
@@ -128,12 +110,11 @@ export const sidebarGroupsFor = (w: Workspace): SidebarGroup[] =>
 /** The second segments of `#/argus/<segment>` that are screens; any other segment is a flow id. */
 export const ARGUS_SCREENS = new Set(["new", "glasbox", "docs", "desk", "ledger", "run", "runs", "inspector", "review", "run-review", "projects"]);
 
-/** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction, the Benchmarks tab as Definitions. */
+/** The link the hash is on: the longest href the hash equals or extends with `/...`; a flow's own screens count as New extraction. */
 export function currentHref(hash: string, hrefs: string[]): string | null {
   const [, tab, second] = hash.split("/");
   if (tab === "argus" && second && !ARGUS_SCREENS.has(second)) return "#/argus/new";
   if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
-  if (tab === "definitions" && second === "benchmarks" && hrefs.includes("#/definitions/extraction")) return "#/definitions/extraction"; // a tab of Definitions, no link of its own
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

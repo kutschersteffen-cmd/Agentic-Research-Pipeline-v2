@@ -1,6 +1,7 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import { isNotFound } from "../../../lib/apiError";
 import { referenceLibraryApi } from "../../../lib/referenceLibrary";
 import { schemaDraftsQuery } from "../../data_hub/definitions/useSchemaDraft";
 import type { DataPointSchema, S, SchemaDraft, Served } from "../../../types";
@@ -13,7 +14,11 @@ const at = (schema_id: string) => ({ params: { path: { schema_id } } });
  * version the person worked from, so the server can refuse to overwrite a change made elsewhere meanwhile. Not kept after the page is left:
  * work must not start from an old copy. */
 export const useLatest = (schemaId: string) =>
-  useQuery({ queryKey: ["schema", schemaId, "latest"], queryFn: () => api.getSchema(schemaId), staleTime: Infinity, gcTime: 0, refetchOnMount: "always" });
+  useQuery({ queryKey: latestKey(schemaId), queryFn: () => api.getSchema(schemaId), staleTime: Infinity, gcTime: 0, refetchOnMount: "always" });
+
+/** The uploaded file a schema was drafted from, null when it was made another way. That never changes, so it is read once. */
+export const useSource = (schemaId: string) =>
+  useQuery({ queryKey: ["schema-source", schemaId], queryFn: async () => unwrap(await typedApi.GET("/api/extraction/schemas/{schema_id}/source", at(schemaId))), staleTime: Infinity }).data;
 
 /** An earlier version. Its content never changes, so it is read once; null or 0 reads nothing. */
 export const useEarlier = (schemaId: string, version: number | null) =>
@@ -27,6 +32,40 @@ export async function saveDraft(base: DataPointSchema, schema: DataPointSchema):
   const body = { base, schema } as S["SchemaDraftSave"]; // both are read from this API, whose request type asks for its defaults too
   return unwrap(await typedApi.PUT("/api/extraction/schemas/{schema_id}/draft", { ...at(base.schema_id), body })) as Served<S["DataPointSchema"]>;
 }
+
+export const latestKey = (schemaId: string) => ["schema", schemaId, "latest"];
+
+/** After a write: `saved` is the latest version now, and everything else read about schemas is read again. Ends when that is read. */
+export async function keepLatest(client: QueryClient, saved: DataPointSchema): Promise<void> {
+  client.setQueryData(latestKey(saved.schema_id), saved);
+  await refreshSchema(client, saved.schema_id);
+}
+export const refreshSchema = (client: QueryClient, schemaId: string) =>
+  Promise.all([["schema", schemaId], ["schema-overview"]].map((queryKey) => client.invalidateQueries({ queryKey })));
+
+/** The extraction runs of any version, newest first. */
+export const useRuns = (schemaId: string) => useQuery({ queryKey: ["schema-runs", schemaId], queryFn: () => api.schemaRuns(schemaId) });
+
+const ofVersion = (schema_id: string, version: number) => ({ params: { path: { schema_id, version } } });
+
+/** The answers of the latest test of a version, null when it has none; read again while the test runs. */
+export const answersQuery = (schemaId: string, version: number) =>
+  queryOptions({
+    queryKey: ["schema-trial-answers", schemaId, version],
+    queryFn: async () => {
+      try {
+        return unwrap(await typedApi.GET("/api/extraction/schemas/{schema_id}/versions/{version}/trial-answers", ofVersion(schemaId, version)));
+      } catch (err) {
+        if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+    // After `Stop` the company that is being read still finishes, and its answers count.
+    retry: false, refetchInterval: ({ state: { data } }) => (data?.state === "running" || (data?.state === "stopped" && data.companies.some((c) => c.state === "reading")) ? 2000 : false),
+  });
+
+export const stopTest = async (schemaId: string, version: number) =>
+  unwrap(await typedApi.POST("/api/extraction/schemas/{schema_id}/versions/{version}/trials/stop", ofVersion(schemaId, version)));
 
 const DAY = 86_400_000;
 

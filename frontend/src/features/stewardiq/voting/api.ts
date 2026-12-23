@@ -10,13 +10,15 @@ const LAYOUTS = `${VOTES}/dashboards` as const;
 
 export type FundGroup = S["FundGroup"];
 export type Line = S["VoteLine"];
-export type LineQuery = { limit?: number; offset?: number };
+export type LineSort = "date" | "company" | "item" | "category" | "vote";
+export type LineQuery = { limit?: number; offset?: number; sort?: LineSort; desc?: boolean };
 
 export const votingKeys = {
   cube: ["stewardiq", "votes", "cube"] as const,
   guidelines: ["stewardiq", "votes", "guidelines"] as const,
   repeats: ["stewardiq", "votes", "repeats"] as const,
   lines: (filters: Filters, page: LineQuery) => ["stewardiq", "votes", "lines", filters, page] as const,
+  stats: (group: "sector" | "country", year: number) => ["stewardiq", "votes", "stats", group, year] as const,
   fundGroups: ["stewardiq", "vote-fund-groups"] as const,
   layouts: ["stewardiq", "vote-dashboards"] as const,
   layout: (id: string) => ["stewardiq", "vote-dashboards", id] as const,
@@ -27,6 +29,9 @@ export const votingApi = {
   guidelines: () => typedApi.GET(`${VOTES}/guidelines`).then((r) => unwrap(r)),
   repeats: () => typedApi.GET(`${VOTES}/repeats`).then((r) => unwrap(r)),
   lines: (filters: Filters, page: LineQuery) => typedApi.GET(VOTES, { params: { query: { ...queryOf(filters), ...page } as never } }).then((r) => unwrap(r)),
+  /** The votes of one year in every group. */
+  stats: (group: "sector" | "country", year: number) => typedApi.GET(`${VOTES}/stats`, { params: { query: { group_by: group, year: [year], limit: 200 } } }).then((r) => unwrap(r)),
+  funds: () => typedApi.GET(`${VOTES}/funds`).then((r) => unwrap(r)),
   fundGroups: () => typedApi.GET(`${VOTES}/fund-groups`).then((r) => unwrap(r)),
   /** Adds a group, or replaces the one of this name; the server stores all groups at once. */
   saveFundGroup: async (group: FundGroup) => {

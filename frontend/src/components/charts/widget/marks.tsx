@@ -40,8 +40,8 @@ export function Value({ x, y, anchor, children }: { x: number; y: number; anchor
   return <text className="wg-value" x={x} y={y} textAnchor={anchor}>{children}</text>;
 }
 
-export function Box({ x, y, width, height, fill, tip, opacity }: { x: number; y: number; width: number; height: number; fill: string; tip: string; opacity?: number }) {
-  return <rect x={x} y={y} width={Math.max(width, 0)} height={Math.max(height, 0)} rx={2} fill={fill} fillOpacity={opacity} data-tip={tip} />;
+export function Box({ x, y, width, height, fill, tip, opacity, onClick }: { x: number; y: number; width: number; height: number; fill: string; tip: string; opacity?: number; onClick?: () => void }) {
+  return <rect x={x} y={y} width={Math.max(width, 0)} height={Math.max(height, 0)} rx={2} fill={fill} fillOpacity={opacity} data-tip={tip} onClick={onClick} />;
 }
 
 /** What a screen reader says for a row: `Utilities, 62.5%`, with several series `Utilities, Fund One 62.5%, Fund Two 40.0%`. */
@@ -62,8 +62,17 @@ export function RowMarks({ figure, row, area, children }: { figure: Figure; row:
   );
 }
 
-export function Legend({ names, color }: { names: string[]; color: (i: number) => string }) {
-  return <div className="wg-legend">{names.map((name, i) => <span key={i}><i style={{ background: color(i) }} />{name}</span>)}</div>;
+/** `onOpen`: makes a name a button. */
+export function Legend({ names, color, onOpen }: { names: string[]; color: (i: number) => string; onOpen?: (i: number) => (() => void) | undefined }) {
+  return (
+    <div className="wg-legend">
+      {names.map((name, i) => {
+        const open = onOpen?.(i);
+        const content = <><i style={{ background: color(i) }} />{name}</>;
+        return open ? <button key={i} type="button" onClick={open}>{content}</button> : <span key={i}>{content}</span>;
+      })}
+    </div>
+  );
 }
 
 /** The legend of the series; one series needs none. */

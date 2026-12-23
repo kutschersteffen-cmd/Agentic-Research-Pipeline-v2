@@ -2,6 +2,7 @@
 
 import asyncio
 
+import pytest
 from fastapi.testclient import TestClient
 
 from arp.api.deps import settings_dep
@@ -65,6 +66,28 @@ def test_input_hash_changes_only_when_a_role_model_is_named():
     assert input_settings(base) == input_settings(base.model_copy(update={"vision_model": "v"}))  # vision check is off
     assert input_settings(base) != input_settings(base.model_copy(update={"adjudicator_model": "opus"}))
     assert input_settings(base) == input_settings(base.model_copy(update={"adjudicator_model": base.llm_verifier_model}))  # as a resume restates it
+
+
+@pytest.mark.parametrize("change", [
+    {"evidence_max_chunks": 10}, {"pdf_parser": "text"}, {"evidence_profile": "fulltext"}, {"rerank_enabled": True},
+    {"evidence_profile": "rerank"},
+])
+def test_a_changed_reading_setting_changes_the_input_hash(change):
+    base = Settings()
+    assert input_settings(base) != input_settings(base.model_copy(update=change))
+
+
+def test_reranker_details_count_only_while_the_reranker_runs():
+    details = {"rerank_model": "colbert", "evidence_rerank_top": 50}
+    base = Settings()
+    assert input_settings(base) == input_settings(base.model_copy(update=details))
+    on = base.model_copy(update={"evidence_profile": "rerank"})
+    assert input_settings(on) != input_settings(on.model_copy(update=details))
+
+
+def test_default_reading_settings_keep_stored_input_hashes():
+    names = {"pdf_parser", "evidence_max_chunks", "evidence_profile", "rerank_enabled", "rerank_model", "evidence_rerank_top"}
+    assert not names & set(input_settings(Settings()))
 
 
 def test_manifest_models_put_a_resume_on_the_same_models():

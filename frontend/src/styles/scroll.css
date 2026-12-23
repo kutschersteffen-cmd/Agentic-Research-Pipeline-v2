@@ -13,18 +13,34 @@ html { overflow-y: scroll; }
    itself scrolls, since one list inside another is hard to use with a finger. `.scroll-page` fills the window. */
 .scroll-box { max-width: 100%; overflow-x: auto; }
 @media (min-width: 760px) {
-  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-timeline, .defs-fields) {
+  #main :is(.scroll-box, .wb-scroll:not(.wb-fixed), .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap, .i360-dossier .table-wrap, .i360-meetings, .i360-timeline, .i360-objectives, .eng-rows, .wb-lines, .pf-rules > ul) {
     max-height: var(--scroll-h, 560px);
     overflow: auto;
   }
+  #main .scroll-box { scroll-padding-top: 34px; } /* a row reached with the keyboard stops below the head, not under it */
+  #main .scroll-groups { scroll-padding-top: 64px; }
   .rl-list { --scroll-h: max(360px, calc(100dvh - 180px)); }
   .rv-table { --scroll-h: max(360px, calc(100dvh - 240px)); }
+  .i360-dossier, .eng-page, .wb-lines, .pf-rules > ul, .wb-page [aria-labelledby^="sc-"] { --scroll-h: 380px; } /* several of these stand under one another */
   .scroll-page { --scroll-h: max(360px, calc(100dvh - 190px)); } /* the filter row above it is taller: with 180px the page scrolls too */
+  .scroll-page.inbox-list { --scroll-h: max(360px, calc(100dvh - 220px)); }
   @media (max-width: 1199px) { .scroll-page { --scroll-h: max(360px, calc(100dvh - 270px)); } } /* there the filter row breaks into up to three lines */
-  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow) .table-wrap) > table > thead > tr > th {
+  #main :is(.scroll-box, .wb-scroll, .co-scroll, .rv-table, .rl-list, .pb-table-wrap, .pb-tablewrap, :is(.wb-page, .argus-flow, .i360-dossier) .table-wrap) > table > thead > tr > th {
     position: sticky;
     top: 0;
     z-index: 1;
     background: var(--arp-ground);
   }
+  /* Under a search field the window keeps its height, so what stands below does not move while someone types. */
+  #main .list-search + * { height: var(--scroll-h, 560px); }
+  /* One window for a list in groups: the name of the group and its column heads stay in view while its rows pass. */
+  #main .scroll-groups :is(h2, h3) { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: 32px; margin: 0; padding: 8px 0 0; background: var(--arp-ground); }
+  #main .scroll-groups thead th { position: sticky; top: 32px; z-index: 1; background: var(--arp-ground); }
+  .scroll-groups { position: relative; } /* keeps the hidden captions inside, else they make the page longer */
+  .scroll-groups > * + * { margin-top: 12px; }
 }
+
+/* The search above a long list (lib/useListSearch.tsx). */
+.list-search { display: flex; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+#main .list-search input { box-sizing: border-box; flex: 0 1 320px; min-width: 0; width: auto; height: 32px; min-height: 0; margin: 0; padding: 0 10px; font-size: 13px; }
+.list-search span { flex: none; font-size: 13px; }

@@ -5,23 +5,11 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
 import { RdLabHead } from "../src/components/RdLabHead";
 import { createQueryClient } from "../src/lib/queryClient";
-import { WORKSPACES, rowLinks } from "../src/lib/processes";
 import { EmergingThemesDetector } from "../src/pages/EmergingThemesDetector";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-
-describe("R&D Lab row and hubs", () => {
-  it("AC-3: the row, More and labels of the rdLab workspace", () => {
-    const w = WORKSPACES.find((x) => x.id === "rdLab")!;
-    expect(w.row).toEqual(["#/emergingThemes", "#/argus/desk"]);
-    expect(w.screens.find(([h]) => h === "#/emergingThemes")![1]).toBe("Theme Radar");
-    expect(rowLinks(w)[0]).toEqual(["#/rdLab", "Overview"]);
-    expect(w.name).toBe("Theme Lab");
-    expect(w.short).toBeUndefined();
-  });
 });
 
 describe("shared R&D Lab head", () => {

@@ -104,10 +104,10 @@ def test_drafting_shows_a_running_status_line_and_a_draft_can_be_opened_and_disc
     assert status.count() == 0
 
     row = page.get_by_role("row").filter(has_text="My draft")
-    row.get_by_role("button", name="Open").click()
+    row.get_by_role("button", name="My draft").click()  # its title opens it
     page.get_by_role("heading", name="3. Review & render").wait_for()
     row.get_by_role("button", name="Discard").click()
-    page.get_by_text("No reports generated yet.").wait_for()
+    page.get_by_text("No presentations yet. Start one in the box below.").wait_for()
     assert state["deleted"] and page.get_by_role("heading", name="3. Review & render").count() == 0
 
 
@@ -117,7 +117,7 @@ def test_rfp_import_shows_progress_and_then_its_result(page, tmp_path):
     state = {"import": None}
     page.route("**/api/rfp/library/import", lambda route: state.update({"import": route}))
     page.goto(f"{URL}/#/agent?mode=rfp")
-    page.locator("main").get_by_role("button", name="Library").click()  # the import form is the panel's Library tab
+    page.get_by_role("tab", name="Library").click()  # the import form is the panel's Library tab
     past = tmp_path / "past.docx"
     past.write_bytes(b"not read: the import is answered by the test")
     page.get_by_label("Past RFP responses").set_input_files(str(past))
@@ -147,7 +147,7 @@ def test_deck_findings_are_worded_for_people_and_proposed_edits_are_not_listed(p
     page.route("**/api/reports/rpt_house0000000/storyline", lambda route: route.fulfill(json=storyline))
     page.route("**/api/reports/rpt_house0000000/findings", lambda route: route.fulfill(json={"findings": findings}))
     page.goto(f"{URL}/#/reporting")
-    page.get_by_role("row").filter(has_text="House deck").click()
+    page.get_by_role("button", name="House deck").click()  # its title opens it
     page.get_by_role("heading", name="Findings").wait_for()
     listed = page.locator("h3:text-is('Findings') ~ .review-item")  # the storyline's slides use the same class above it
     assert listed.count() == 1 and listed.inner_text().split("\n") == ["Slide 3", "Wording: Remove the exclamation mark."]
@@ -167,7 +167,7 @@ def test_elapsed_counter_is_not_read_out_every_second(page, tmp_path):
     state = {"import": None}
     page.route("**/api/rfp/library/import", lambda route: state.update({"import": route}))
     page.goto(f"{URL}/#/agent?mode=rfp")
-    page.locator("main").get_by_role("button", name="Library").click()  # the import form is the panel's Library tab
+    page.get_by_role("tab", name="Library").click()  # the import form is the panel's Library tab
     past = tmp_path / "past.docx"
     past.write_bytes(b"not read: the import is answered by the test")
     page.get_by_label("Past RFP responses").set_input_files(str(past))
@@ -236,5 +236,5 @@ def test_focus_goes_to_the_reports_heading_after_discarding_a_draft(page):
     page.goto(f"{URL}/#/reporting")
     page.get_by_role("row").filter(has_text="My draft").get_by_role("button", name="Discard").focus()
     page.keyboard.press("Enter")
-    page.get_by_text("No reports generated yet.").wait_for()
-    assert focused(page) == ["H2", "Previous reports"]
+    page.get_by_text("No presentations yet. Start one in the box below.").wait_for()
+    assert focused(page) == ["H2", "All presentations"]

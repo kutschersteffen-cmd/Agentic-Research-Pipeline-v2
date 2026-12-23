@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Field, FileDrop, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, Field, FileDrop, ListWindow, Loading, Note, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { RunProgress } from "./RunProgress";
 import { chooseCompanies, refOf, startRun, useCompanyList, useCompanySources, useRunView, useThemeAction, type ThemeCompanies, type CompanyScope, type ThemeState } from "./themeApi";
 
@@ -77,24 +77,25 @@ function ChooseCompanies({ theme, onBack, onStarted }: { theme: ThemeState; onBa
       {list.data && !choose.isPending && !scope?.source_id && <Note>Choose an index or portfolio to see its companies.</Note>}
       {list.data && !choose.isPending && scope?.source_id && <Note>{summary(list.data)}</Note>}
       {!!list.data?.rows.length && !choose.isPending && (
-        <div className="tb-table-wrap tb-long">
+        <ListWindow rows={list.data.rows} name={(r) => r.name} find="Find a company">{(shown) => (
           <table className="tb-table" aria-label="Companies">
             <thead><tr><th>Company</th><th className="tb-w-filing">Filing</th><th className="tb-w-next">What happens</th></tr></thead>
             <tbody>
-              {list.data.rows.map((r) => (
+              {shown.map((r) => (
                 <tr key={r.company_id} aria-selected={picked?.company_id === r.company_id}>
                   <td>{r.name}</td>
                   <td>{r.filing ?? <span className="tb-warn">Missing</span>}</td>
                   <td>
-                    {r.action === "missing"
-                      ? canEdit ? <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}>Upload report</button> : "Left out"
-                      : r.action === "has_result" ? "Result is there, not read again" : r.new_filing ? "New filing, will be read again" : "Will be read"}
+                    <div className="tb-actions">
+                      <span>{r.action === "missing" ? !canEdit && "Left out" : r.action === "has_result" ? "Result is there, not read again" : r.new_filing ? "New filing, will be read again" : "Will be read"}</span>
+                      {canEdit && r.action !== "has_result" && <button type="button" className="secondary" aria-label={`Upload report for ${r.name}`} onClick={() => pick(r)}>Upload report</button>}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        )}</ListWindow>
       )}
       {picked && <UploadReport row={picked} onClose={close} />}
     </StepPage>
@@ -127,10 +128,10 @@ function UploadReport({ row, onClose }: { row: Row; onClose: () => void }) {
   });
   return (
     <SidePanel title={row.name} onClose={onClose}>
-      <p>There is no filing for this company. Upload its latest annual report as a PDF.</p>
+      <p>{row.filing ? `There is already: ${row.filing}. If it is too old or the run could not read it, upload the latest annual report as a PDF. The run then reads it as well.` : "There is no filing for this company. Upload its latest annual report as a PDF."}</p>
       <FileDrop label="Choose a PDF or drop it here" busy={upload.isPending} onFile={(file) => upload.mutate(file)} />
       <Failure of={upload.error} />
-      <div className="tb-actions"><button type="button" className="secondary" onClick={onClose}>Leave out</button></div>
+      <div className="tb-actions"><button type="button" className="secondary" onClick={onClose}>{row.filing ? "Cancel" : "Leave out"}</button></div>
     </SidePanel>
   );
 }

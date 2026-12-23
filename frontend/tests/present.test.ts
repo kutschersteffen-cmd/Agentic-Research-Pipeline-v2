@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { presentChip, threadRows } from "../src/lib/agent.ts";
 import {
-  attachKind, datasetLine, defaultPresentTab, findingGroups, findingSlide, fixPrompt, imageName, presentTurnKind, tokensLine,
+  attachKind, findingGroups, findingSlide, fixPrompt, imageName, presentTurnCopy, presentTurnKind, tokensLine,
 } from "../src/lib/present.ts";
 import type { Finding, PresentationRow } from "../src/types.ts";
 
@@ -23,7 +23,7 @@ test("Present threads join the rail, newest first by updated_at", () => {
   ]);
 });
 
-test("the thread header reads input plus output tokens with thousands separators (AC-24b)", () => {
+test("the record reads input plus output tokens with thousands separators (AC-24b)", () => {
   assert.equal(tokensLine({ input_tokens: 1100, output_tokens: 220 }), "1,320 tokens");
   assert.equal(tokensLine({ input_tokens: 0, output_tokens: 0 }), "0 tokens");
 });
@@ -32,9 +32,6 @@ test("a chat turn goes to the storyline while it waits for review, to the deck o
   assert.equal(presentTurnKind({ status: "storyline_ready", has_deck: false }), "storyline");
   assert.equal(presentTurnKind({ status: "completed", has_deck: true }), "deck");
   assert.equal(presentTurnKind({ status: "planning", has_deck: false }), null);
-  assert.equal(defaultPresentTab({ has_deck: false }), "storyline");
-  assert.equal(defaultPresentTab({ has_deck: true }), "deck");
-  assert.equal(defaultPresentTab(null), "storyline");
 });
 
 test("findings group by stage and count slides from 1 (AC-22, AC-23)", () => {
@@ -45,8 +42,7 @@ test("findings group by stage and count slides from 1 (AC-22, AC-23)", () => {
   assert.equal(fixPrompt(f("lint", 1)), "Fix slide 2: No exclamation marks");
 });
 
-test("Sources lines and attachments", () => {
-  assert.equal(datasetLine({ name: "d1", rows: 2 }), "d1 (2 rows)");
+test("attachments", () => {
   assert.equal(attachKind("Q3.CSV"), "dataset");
   assert.equal(attachKind("book.xlsx"), "dataset");
   assert.equal(attachKind("logo.jpeg"), "image");
@@ -54,4 +50,10 @@ test("Sources lines and attachments", () => {
   assert.equal(imageName("My Logo (v2).PNG"), "my-logo-v2-");
   assert.equal(imageName("__.png"), "image");
   assert.equal(imageName(`${"a".repeat(40)}.png`).length, 32);
+});
+
+test("the chat box says what ARP is doing while a presentation takes no instruction", () => {
+  const copy = (status: string, has_deck = false) => presentTurnCopy({ status, has_deck } as Parameters<typeof presentTurnCopy>[0]);
+  assert.deepEqual([copy("planning"), copy("storyline_ready"), copy("rendering"), copy("completed", true), copy("failed"), presentTurnCopy(null)],
+    ["drafting", "storyline", "building", "deck", "failed", "unknown"]);
 });

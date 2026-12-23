@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { setLeaveGuard } from "../../../lib/leaveGuard";
 import { useRowPick, useShowPanel, type PanelSelection } from "../../../lib/contextPanel";
 import { conditionText, LEAVE } from "./guidelines";
+import { policiesApi, policyKeys, rulesPath } from "./policies";
 import { RuleForm } from "./RuleForm";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Rule, type RuleTest, type RulesCheck } from "./votes";
 
@@ -19,20 +21,21 @@ const uniqueId = (rules: Rule[], base: string): string => {
 };
 
 export type RulesViewProps = {
-  policy: PolicyState; canWrite: boolean; categories: string[]; categoryOf: (issueId: string) => string | undefined;
+  policy: PolicyState; initialVersion?: number | null; canWrite: boolean; categories: string[]; categoryOf: (issueId: string) => string | undefined;
   onSelection: (s: PanelSelection | null) => void; onDirty: (dirty: boolean) => void; dirty: boolean;
 };
 
 /** The third view of `#/proxybeacon/policy`: the rules of one guideline version, a table and a form per rule. */
-export function RulesView({ policy, canWrite, categories, categoryOf, onSelection, onDirty, dirty }: RulesViewProps) {
+export function RulesView({ policy, initialVersion = null, canWrite, categories, categoryOf, onSelection, onDirty, dirty }: RulesViewProps) {
   const versions = useMemo(() => policy.versions.map((v) => v.version).filter((v) => v > 0), [policy.versions]);
   const newest = useQuery({ queryKey: [...voteKeys.policy, "rules-newest", versions.join(",")], queryFn: () => votesApi.newestWithRules(versions) });
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(initialVersion || null); // version 0, the bundled draft, has no rules
   const [starter, setStarter] = useState<Guidelines | null>(null);
   const chosen = useQuery({ queryKey: [...voteKeys.policy, "version", picked], queryFn: () => votesApi.version(picked ?? 0), enabled: picked != null });
   const facts = useQuery({ queryKey: [...voteKeys.policy, "rule-facts"], queryFn: votesApi.rulesFacts });
   const loadStarter = useMutation({ mutationFn: votesApi.rulesStarter, onSuccess: setStarter });
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
   const factMap = useMemo(() => new Map((facts.data ?? []).map((f) => [f.key, f])), [facts.data]);
   const version = starter ? null : picked ?? newest.data?.version ?? null;
@@ -44,10 +47,12 @@ export function RulesView({ policy, canWrite, categories, categoryOf, onSelectio
     setStarter(null);
     setPicked(v);
   };
-  const saved = (v: number) => {
+  const saved = (v: number, own: boolean) => {
     setStarter(null);
     setPicked(v);
+    qc.removeQueries({ queryKey: policyKeys.list }); // read again before it is shown: the old list does not know the new version
     void qc.invalidateQueries({ queryKey: voteKeys.policy });
+    if (own) navigate(rulesPath(v), { replace: true }); // "Back to the policy" goes to the version of the address
   };
 
   if (newest.isError || facts.isError) return <p className="error-text" role="alert">The rules could not be loaded: {errorDetail(newest.error ?? facts.error)}</p>;
@@ -85,7 +90,7 @@ export function RulesView({ policy, canWrite, categories, categoryOf, onSelectio
 
 type EditorProps = {
   initial: Guidelines; version: number | null; startsDirty: boolean; canWrite: boolean; factMap: Parameters<typeof RuleForm>[0]["facts"];
-  categories: string[]; categoryOf: (issueId: string) => string | undefined; onSaved: (version: number) => void;
+  categories: string[]; categoryOf: (issueId: string) => string | undefined; onSaved: (version: number, own: boolean) => void;
   onDirty: (dirty: boolean) => void; onSelection: (s: PanelSelection | null) => void;
 };
 
@@ -101,7 +106,16 @@ function RulesEditor({ initial, version, startsDirty, canWrite, factMap, categor
   });
   const pick = useRowPick();
   const showPanel = useShowPanel();
-  const save = useMutation({ mutationFn: (d: Guidelines) => votesApi.saveVersion(d), onSuccess: ({ version: v }) => { setDirty(false); onDirty(false); onSaved(v); } });
+  const save = useMutation({
+    // An own policy is saved as one, so that the server refuses it when somebody saved a newer version meanwhile.
+    mutationFn: async (d: Guidelines) => (d.name && version !== null ? policiesApi.save({ name: d.name, from_version: version, limits: {}, content: d }) : (await votesApi.saveVersion(d)).version),
+    onSuccess: (v, d) => {
+      setLeaveGuard(null); // nothing is lost any more
+      setDirty(false);
+      onDirty(false);
+      onSaved(v, !!d.name && version !== null);
+    },
+  });
   const rules = useMemo(() => doc.rules ?? [], [doc.rules]);
   const tests = useMemo(() => doc.tests ?? [], [doc.tests]);
   const rule = rules.find((r) => r.rule_id === selected) ?? null;

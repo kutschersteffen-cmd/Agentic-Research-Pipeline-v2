@@ -7,6 +7,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { checkReason, factName, factText, itemFacts, mainReason, reviewsApi, subjectName, type Correction, type RatingIn, type Reviews, type VoteRating } from "../src/features/stewardiq/proxybeacon/reviews";
+import { policiesApi } from "../src/features/stewardiq/proxybeacon/policies";
 import { votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
 
@@ -50,6 +51,7 @@ function mount({ sub, search = "", as = ANALYST as typeof ANALYST | typeof VIEWE
   vi.spyOn(reviewer, "useMe").mockReturnValue(as);
   vi.spyOn(votesApi, "meeting").mockResolvedValue(MEETING);
   vi.spyOn(votesApi, "gaps").mockResolvedValue({ meeting_id: "M1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, results: [], documents: [] });
+  if (!vi.isMockFunction(votesApi.analysis)) vi.spyOn(votesApi, "analysis").mockResolvedValue({ item_id: "M1-1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, model: null, answers: [] });
   vi.spyOn(votesApi, "document").mockResolvedValue({ document_id: "D1", title: "Test Corp proxy statement", form: "DEF 14A", filed_at: null, source_url: "https://sec.test/d1", text: "" });
   const state = { ratings: {}, fact_checks: {}, others: {}, ...reviews } as Reviews;
   vi.spyOn(reviewsApi, "reviews").mockImplementation(() => Promise.resolve(structuredClone(state)));
@@ -116,6 +118,41 @@ describe("Meetings", () => {
   });
 });
 
+describe("Load research", () => { // AC-73
+  const FREE = [{ meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", items: 3 }];
+  const RESULT = { document_id: "D1", title: "Test Corp DEF 14A", filed_at: "2025-03-01", facts_stored: 12, grounded: 11 };
+  beforeEach(() => { vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [], total_meetings: 0 }); });
+
+  it("loads the research of a meeting and opens it", async () => {
+    const find = vi.spyOn(reviewsApi, "loadable").mockResolvedValue(FREE);
+    const load = vi.spyOn(reviewsApi, "load").mockRejectedValueOnce(new Error("404: No DEF 14A on EDGAR for Test Corp before 2025-05-14")).mockResolvedValueOnce({ ...RESULT, facts_stored: 0 }).mockResolvedValue(RESULT);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Load research for a meeting" }));
+    fireEvent.change(await screen.findByLabelText("Company"), { target: { value: "test" } });
+    await waitFor(() => expect(find).toHaveBeenLastCalledWith("test"));
+    fireEvent.click(await screen.findByRole("button", { name: "Load Test Corp, 14 May 2025" }));
+    expect(await screen.findByText("No DEF 14A on EDGAR for Test Corp before 2025-05-14")).toBeTruthy();
+    click("Load Test Corp, 14 May 2025");
+    expect(await screen.findByText("No facts were found in “Test Corp DEF 14A”.")).toBeTruthy();
+    expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon");
+    click("Load Test Corp, 14 May 2025");
+    expect(await middle()).toBeTruthy();
+    expect(screen.getByLabelText("address").textContent).toBe("/proxybeacon?meeting=M1");
+    expect(load.mock.calls[2][0]).toBe("M1");
+  });
+
+  it("says which meetings can be loaded, and a viewer has no button", async () => {
+    vi.spyOn(reviewsApi, "loadable").mockResolvedValue([]);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Load research for a meeting" }));
+    expect(await screen.findByText(/^No meeting to load/)).toBeTruthy();
+    cleanup();
+    mount({ as: VIEWER });
+    expect(await screen.findByText("No finished research yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load research for a meeting" })).toBeNull();
+  });
+});
+
 describe("Verify research", () => {
   it("has no way to cast or approve a vote", async () => { // AC-37
     mount({ search: OPEN });
@@ -126,13 +163,36 @@ describe("Verify research", () => {
   it("shows the research, the sources of a recommendation and what the policy checked", async () => {
     mount({ search: OPEN, reviews: { others: { "M1-1": { own: "for", earlier: { "2023": "for", "2024": "against" }, providers: { "Provider A": "against" } } } } as never });
     const main = await middle();
-    expect(within(main).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Elect Anna Berg", "Research", "Recommendation", "What the house policy checked", "Your rating"]);
+    expect(within(main).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Elect Anna Berg", "Research", "Recommendation", "What the house policy checked", "Analysis", "Your rating"]);
     expect(within(main).getByText("Provider A")).toBeTruthy();
     expect(within(main).getByText("Cast in the voting platform. 2024: Against, 2023: For")).toBeTruthy();
     expect(within(main).getByText("Meeting attendance 70 is below 75")).toBeTruthy();
     const frame = await screen.findByTitle("Original filing");
     expect(frame.getAttribute("sandbox")).toBe("allow-same-origin"); // nothing in the filing may run
     expect(screen.getByRole("link", { name: "Open the source on the internet" }).getAttribute("href")).toBe("https://sec.test/d1");
+  });
+
+  it("brings a chosen item into view when it stands below the agenda, and not on opening the meeting", async () => {
+    const show = vi.fn();
+    Element.prototype.scrollIntoView = show;
+    mount({ search: OPEN });
+    await middle();
+    const shown = () => show.mock.contexts.filter((e) => (e as Element).className === "pd-main").length;
+    expect(shown()).toBe(0);
+    fireEvent.click(within(screen.getByRole("region", { name: "Agenda" })).getByRole("button", { name: /Advisory vote on pay/ }));
+    await waitFor(() => expect(shown()).toBe(1));
+  });
+
+  it("loads the voting provider's file and shows its recommendation", async () => { // AC-61b
+    const load = vi.spyOn(policiesApi, "loadProvider").mockResolvedValue("provider Example: rows 1: accepted 1");
+    const state = mount({ search: OPEN });
+    await screen.findByText("No recommendation loaded");
+    state.others = { "M1-1": { own: null, providers: { Example: "against" }, earlier: null } } as unknown as Reviews["others"];
+    const file = new File(["x"], "recs.csv", { type: "text/csv" });
+    fireEvent.change(screen.getByLabelText("Provider file"), { target: { files: [file] } });
+    expect(await screen.findByText("Example")).toBeTruthy();
+    expect(load.mock.calls[0][0]).toBe(file);
+    expect(screen.queryByText("No recommendation loaded")).toBeNull();
   });
 
   it("confirms the recommendation and goes to the next item", async () => {
@@ -300,10 +360,78 @@ describe("Corrections", () => {
     expect(await screen.findByText(/The corrections could not be loaded/, undefined, { timeout: 5000 })).toBeTruthy();
   });
 
-  it("keeps the old screens under More", async () => {
-    mount({ sub: "corrections", search: OPEN });
-    const more = within(screen.getByRole("navigation", { name: "Proxy Desk" }));
-    expect(more.getByText("SEC lab").getAttribute("href")).toBe("#/proxybeacon/lab?meeting=M1");
-    expect(more.getByText("Ballots and grounding").getAttribute("href")).toBe("#/proxybeacon/ballots?meeting=M1");
+  it("has only the four tabs, and an old address opens Verify research", async () => {
+    vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [], total_meetings: 0 });
+    mount({ sub: "ballots" });
+    expect(within(screen.getByRole("navigation", { name: "Proxy Desk" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Verify research", "Corrections", "Policies", "Voting Analytics", "What-If Simulator"]);
+    expect(screen.queryByText("More")).toBeNull();
+    expect(await screen.findByText(/^No finished research yet/)).toBeTruthy();
+    cleanup();
+    mount({ sub: "ballots", search: OPEN }); // AC-71a
+    expect(within(await middle()).getByRole("heading", { name: "Elect Anna Berg" })).toBeTruthy();
+  });
+});
+
+describe("Analysis", () => {
+  const analysis = (over = {}) => ({ item_id: "M1-1", status: null, started_by: null, queued_at: null, finished_at: null, error: null, model: null, answers: [], questions: 5, ...over }) as Awaited<ReturnType<typeof votesApi.analysis>>;
+  const answer = (over = {}) => ({ question_id: "q1", question: "Is the pay linked to targets?", status: "answered", value: "yes", text: "Yes, to two targets.", document_id: "D1", document: "Test Corp proxy statement", quote: "two performance targets", ...over });
+
+  it("writes the analysis and shows each answer with its quote", async () => {
+    const read = vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis());
+    const write = vi.spyOn(votesApi, "writeAnalysis").mockResolvedValue({ item_id: "M1-1", status: "queued" });
+    mount({ search: OPEN });
+    const button = await screen.findByRole("button", { name: "Write the analysis" });
+    read.mockResolvedValue(analysis({ status: "running" }));
+    fireEvent.click(button);
+    expect((await screen.findByRole("button", { name: "Writing the analysis…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(write).toHaveBeenCalledWith("M1-1");
+    read.mockResolvedValue(analysis({ status: "done", finished_at: "2025-05-02T00:00:00Z", model: "a-model", answers: [answer(), answer({ question_id: "q2", question: "Were there one-off awards?", status: "not_found", text: "", quote: null, document: null })] }));
+    expect(await screen.findByText("Yes, to two targets.", undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText("two performance targets").tagName).toBe("Q");
+    expect(screen.getByText("Not found in the documents.")).toBeTruthy();
+    expect(screen.getByText(/^Written by a-model on 2 May 2025/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Write the analysis again" })).toBeTruthy();
+  });
+
+  it("keeps the earlier answers when a new analysis fails, and has no button where there are no questions", async () => { // AC-70d
+    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis({ status: "failed", error: "No model", finished_at: "2025-05-02T00:00:00Z", model: "a-model", answers: [answer()] }));
+    mount({ search: OPEN });
+    expect(await screen.findByText("The new analysis failed: No model")).toBeTruthy();
+    expect(screen.getByText("Yes, to two targets.")).toBeTruthy();
+    cleanup();
+    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis({ questions: 0 }));
+    mount({ search: OPEN });
+    expect(await screen.findByText("There are no questions for this kind of item.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Write the analysis/ })).toBeNull();
+  });
+
+  it("stands behind the hidden recommendation until the item is rated", async () => { // AC-70c
+    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis({ status: "done", answers: [answer()] }));
+    mount({ search: OPEN });
+    expect(await screen.findByText("Yes, to two targets.")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Hide the recommendation until I have rated"));
+    expect(screen.queryByRole("heading", { name: "Analysis" })).toBeNull();
+    cleanup();
+    mount({ search: OPEN, reviews: { ratings: { "M1-1": rating() } } }); // the browser remembers the tick
+    expect(await screen.findByText("Yes, to two targets.")).toBeTruthy();
+  });
+
+  it("says why it failed or was refused, and lets a viewer only read", async () => {
+    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis({ status: "failed", error: "The model could not be reached" }));
+    vi.spyOn(votesApi, "writeAnalysis").mockRejectedValue(new Error("422: No analysis questions for other"));
+    mount({ search: OPEN });
+    expect(await screen.findByText("The analysis failed: The model could not be reached")).toBeTruthy();
+    click("Write the analysis");
+    expect(await screen.findByText("No analysis questions for other")).toBeTruthy();
+    cleanup();
+    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis());
+    mount({ search: OPEN, as: VIEWER });
+    expect(await screen.findByText("No analysis yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Write the analysis" })).toBeNull();
+    cleanup();
+    vi.spyOn(votesApi, "analysis").mockResolvedValue(analysis({ status: "done", answers: [answer()] })); // AC-70b
+    mount({ search: OPEN, as: VIEWER });
+    expect(await screen.findByText("Yes, to two targets.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Write the analysis/ })).toBeNull();
   });
 });

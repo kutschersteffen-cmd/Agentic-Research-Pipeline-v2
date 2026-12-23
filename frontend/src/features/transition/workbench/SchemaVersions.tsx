@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import type { DataPointSchema, SchemaRun } from "../../../types";
 import { taxonomyOfSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { FieldTable } from "./FieldTable";
-import { useEarlier, useVersions } from "./queries";
+import { useEarlier, useRuns, useVersions } from "./queries";
 import { changesText, choosable } from "./tables";
 
 /** `completed` reads `Finished`, as on Argus View; the other states read as they are called. */
@@ -16,7 +16,7 @@ function runState(run: SchemaRun): string {
 }
 
 function Runs({ schemaId }: { schemaId: string }) {
-  const runs = useQuery({ queryKey: ["schema-runs", schemaId], queryFn: () => api.schemaRuns(schemaId) });
+  const runs = useRuns(schemaId);
   if (runs.isPending) return <p className="muted" role="status">Loading…</p>;
   if (runs.isError) return <p className="error-text" role="alert">{apiMessage(runs.error)}</p>;
   if (!runs.data.length) return <p className="muted">No runs yet.</p>;

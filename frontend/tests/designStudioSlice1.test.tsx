@@ -4,8 +4,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { TransitionWorkbench } from "../src/pages/transition/TransitionWorkbench";
-import { WORKSPACES } from "../src/lib/processes";
-import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor, sidebarWorkspace } from "../src/lib/sidebar";
+import { WORKSPACES, workspaceOfRoute } from "../src/lib/processes";
+import { DESIGN_STUDIO_GROUPS, sidebarGroupsFor } from "../src/lib/sidebar";
 
 const studio = WORKSPACES.find((w) => w.id === "transitionIntel")!;
 
@@ -13,21 +13,21 @@ afterEach(cleanup);
 
 describe("Design Studio sidebar", () => {
   it("shows the consolidated Design Studio workbench links", () => {
-    expect(sidebarGroupsFor(sidebarWorkspace("#/transitionIntel"))).toBe(DESIGN_STUDIO_GROUPS);
+    expect(sidebarGroupsFor(studio)).toBe(DESIGN_STUDIO_GROUPS);
     expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
-      "#/transition/workbench → Schema Workbench (new)",
-      "#/definitions/extraction → Schemas & Indicators",
+      "#/transition/workbench → Schema Workbench",
       "#/transitionBarrier → Transition Barriers",
       "#/transition/plans → Plan Assessments",
+      "#/transition/benchmarks → Benchmarks",
     ]);
   });
 
-  it("every Design Studio route shows it, and the Schema Workbench route keeps Argus View's group (AC-3, AC-4)", () => {
-    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/reference", "#/transition/evidence", "#/argus/new/transition_plan"])
-      expect(sidebarWorkspace(h).id, h).toBe("transitionIntel");
-    expect(sidebarGroupsFor(sidebarWorkspace("#/definitions/extraction")).map((g) => g.title)).toEqual(["Argus View"]);
+  it("every Design Studio route shows it, and the Schema Workbench route does not (AC-3, AC-4)", () => {
+    for (const h of ["#/transition/plans", "#/transition/company/RWE", "#/transitionBarrier", "#/portfolios", "#/transition/reference", "#/transition/workbench/sch_a", "#/transition/benchmarks", "#/transition/evidence", "#/argus/new/transition_plan"])
+      expect(workspaceOfRoute(h), h).toBe("transitionIntel");
+    expect(workspaceOfRoute("#/definitions/extraction")).not.toBe("transitionIntel");
   });
 
   it("marks exactly one link as the current page (AC-5)", () => {
@@ -46,7 +46,7 @@ describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
     expect(studio.purpose).toBe("Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.");
     expect(studio.screens).toEqual([
-      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/schemas", "Extraction Schemas"], ["#/transition/indicators", "Plan Indicators"],
+      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ]);

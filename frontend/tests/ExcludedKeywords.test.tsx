@@ -5,7 +5,6 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { ExcludedNote } from "../src/components/ExcludedNote";
-import { SchemaFieldsEditor } from "../src/components/SchemaFieldsEditor";
 import { valueLabel } from "../src/lib/fieldValue";
 import { PreviewHitsButton } from "../src/features/data_hub/definitions/PreviewHitsButton";
 import { FieldEditor } from "../src/features/transition/workbench/FieldEditor";
@@ -20,25 +19,32 @@ const field: FieldDefinition = {
 };
 
 function Editor({ onSaved }: { onSaved: (f: FieldDefinition) => void }) {
-  const [fields, setFields] = useState([field]);
-  return <SchemaFieldsEditor fields={fields} onChange={(next) => { setFields(next); onSaved(next[0]); }} />;
+  const [form, setForm] = useState(formOf(field));
+  return <FieldEditor form={form} onForm={(next) => { setForm(next); onSaved(applyForm(field, next)); }} missing={null} busy={false} onSubmit={() => undefined} preview={null}>{null}</FieldEditor>;
+}
+
+function exclude(text: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Add to Excluded keywords" }));
+  const input = screen.getByLabelText("New entry in Excluded keywords");
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.keyDown(input, { key: "Enter" });
 }
 
 describe("Excluded keywords", () => {
-  it("are kept on the field while typing and gone again when the box is emptied", () => {
+  it("are kept on the field while typing and gone again when the last one is removed", () => {
     const saved = vi.fn();
     render(<Editor onSaved={saved} />);
-    const box = screen.getByLabelText(/Excluded keywords/);
-    fireEvent.change(box, { target: { value: "target, forecast" } });
+    exclude("target, forecast");
     expect(saved.mock.lastCall?.[0].exclusion_keywords).toEqual(["target", "forecast"]);
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove target" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove forecast" }));
     expect(saved.mock.lastCall?.[0].exclusion_keywords).toBeUndefined();
   });
 
   it("warn when a word is also a seed keyword", () => {
     render(<Editor onSaved={() => undefined} />);
-    fireEvent.change(screen.getByLabelText(/Excluded keywords/), { target: { value: "capex, target" } });
+    exclude("capex, target");
     expect(screen.getByRole("alert").textContent).toContain("capex is also a seed keyword");
     cleanup();
     render(<ExcludedNote seeds={["Capital expenditure"]} excluded={["target", "expenditure"]} />);
@@ -69,10 +75,7 @@ describe("Excluded keywords", () => {
     const changed = vi.fn();
     render(<FieldEditor form={formOf({ ...field, exclusion_keywords: ["Capex"] })} onForm={changed} missing={null} busy={false} onSubmit={() => undefined} preview={null}>{null}</FieldEditor>);
     expect(screen.getByRole("alert").textContent).toContain("Capex is also a seed keyword");
-    fireEvent.click(screen.getByRole("button", { name: "Add to Excluded keywords" }));
-    const input = screen.getByLabelText("New entry in Excluded keywords");
-    fireEvent.change(input, { target: { value: "target" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    exclude("target");
     const form = changed.mock.lastCall?.[0];
     expect(applyForm(field, form).exclusion_keywords).toEqual(["Capex", "target"]);
     expect(applyForm(field, formOf(field))).toEqual(field);

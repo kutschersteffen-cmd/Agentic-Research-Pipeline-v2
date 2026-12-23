@@ -170,8 +170,8 @@ export function exportedTurn(t: AgentTurn): AgentTurn {
 
 // ---- Sources
 
-/** One source of an answer: a cited page of a document (`page`, `quote`), or stored data (`figure` when it is one series, `rows`). */
-export type Source = { key: string; title: string; detail: string; quote?: string; page?: number; rawUrl?: string; figure?: Figure; rows?: Row[] };
+/** One source of an answer: a cited page of a document (`page`, `quote`), notes (`text`), or stored data (`figure` when it is one series, `rows`). */
+export type Source = { key: string; title: string; detail: string; quote?: string; text?: string; page?: number; rawUrl?: string; figure?: Figure; rows?: Row[] };
 
 const DATA_SOURCE: Record<string, string> = {
   query_votes: "Votes", query_stewardship: "Engagements", query_stewardship_policy: "Stewardship policy", query_stewardship_brief: "Stewardship record",

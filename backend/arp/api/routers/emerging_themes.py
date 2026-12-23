@@ -28,6 +28,7 @@ from arp.platform.llm.base import LLMClient
 from arp.runtime.schedulers import get_emerging_themes_scheduler, get_light_scan_scheduler, get_signal_store, get_topic_store
 from arp.schemas.common import CompanyRef
 from arp.schemas.emerging_themes import (
+    EmergingThemeCandidate,
     EmergingThemesScheduleConfig,
     LightScanScheduleConfig,
     RadarResponse,
@@ -76,9 +77,21 @@ def radar(run_store: RunStore = Depends(get_run_store), topic_store: TopicStateS
     return build_radar(topic_store, run_store)
 
 
+def _candidates_or_404(run_store: RunStore, run_id: str) -> list[EmergingThemeCandidate]:
+    manifest = run_store.load_manifest(run_id)
+    if manifest is None or manifest.run_type != "emerging_themes":
+        raise HTTPException(404, "Run not found")
+    return load_candidates_with_status(run_store, run_id)
+
+
+def _check_candidate(run_store: RunStore, run_id: str, theme_id: str) -> None:
+    if all(c.theme_id != theme_id for c in _candidates_or_404(run_store, run_id)):
+        raise HTTPException(404, "Theme not found in this run")
+
+
 @router.get("/runs/{run_id}/candidates")
 def list_candidates(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
-    candidates = load_candidates_with_status(run_store, run_id)
+    candidates = _candidates_or_404(run_store, run_id)
     return {"total": len(candidates), "candidates": [c.model_dump(mode="json") for c in candidates]}
 
 
@@ -131,6 +144,7 @@ class RejectRequest(BaseModel):
 
 @router.post("/runs/{run_id}/candidates/{theme_id}/reject")
 def reject(run_id: str, theme_id: str, req: RejectRequest, run_store: RunStore = Depends(get_run_store)) -> dict:
+    _check_candidate(run_store, run_id, theme_id)
     try:
         reject_candidate(run_store, run_id, theme_id, req.reason)
     except ValueError as exc:
@@ -147,6 +161,7 @@ def disconfirm(run_id: str, theme_id: str, req: DisconfirmRequest, run_store: Ru
     """Distinct from reject -- see disconfirm_candidate's docstring: this
     is for when specific contradiction evidence invalidates the
     transmission mechanism, not just an analyst judgment call."""
+    _check_candidate(run_store, run_id, theme_id)
     try:
         disconfirm_candidate(run_store, run_id, theme_id, req.reason)
     except ValueError as exc:

@@ -31,7 +31,7 @@ from tests.test_stewardship_voting_api import (  # noqa: F401
     seed_facts,
 )
 from tests.test_stewardship_voting_api import db as voting_db  # noqa: F401
-from tests.test_vote_facts import identifiers_cleared, with_cik  # noqa: F401
+from tests.test_vote_facts import CU1, identifiers_cleared, with_cik  # noqa: F401
 
 pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
 REASON = "The filing says something else."
@@ -113,6 +113,20 @@ def test_an_earlier_rating_stays_in_the_history(db, evaluated):  # AC-8, AC-9
     assert [h["by"] for h in reviews()["ratings"]["M1-1"]["history"]] == ["analyst1", "approver1"]
 
 
+def test_a_rated_item_no_longer_waits(db, evaluated):  # AC-72, AC-72a
+    def waiting() -> int:
+        count = _as("analyst1").get("/api/waiting").json()["ballots"]
+        assert _as("analyst1").get("/api/stewardship/review-queue").json()["ballots"] == count
+        return count
+
+    before = waiting()
+    assert rate(1, direction(1)).status_code == 200 and waiting() == before - 1
+    assert _as("analyst1").delete(f"{BASE}/items/M1-1/rating").status_code == 204 and waiting() == before
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_recommendations SET status = 'override_requested' WHERE item_id = 'M1-1'"))
+    assert rate(1, direction(1)).status_code == 200 and waiting() == before
+
+
 def test_a_fact_check_can_be_set_and_removed(db, evaluated):  # AC-10
     fact = one(db, "SELECT fact_id FROM vote_governance_facts WHERE fact_key = 'mandates' LIMIT 1")
     put = lambda verdict, user="analyst1": _as(user).put(f"{BASE}/facts/{fact}/check", json={"verdict": verdict})  # noqa: E731
@@ -136,6 +150,27 @@ def test_only_researched_meetings_are_listed(db):  # AC-16
     assert [m["meeting_id"] for m in body["meetings"]] == ["M1"] and body["total_meetings"] == 1
     assert (row["items"], row["rated"], row["company_name"]) == (7, 2, "Test Corp")
     assert row["for_items"] + row["against_items"] + row["abstain_items"] + row["refer_items"] == 7
+
+
+def test_a_meeting_without_research_can_be_loaded(db, with_cik):  # AC-73
+    def loadable(company="") -> list[tuple[str, int]]:
+        r = _as("viewer1").get(f"{BASE}/loadable-meetings", params={"company": company})
+        return [(m["meeting_id"], m["items"]) for m in r.json()["meetings"]]
+
+    with db.begin() as conn:
+        name = conn.scalar(text("SELECT name FROM companies WHERE id = :c"), {"c": CU1})
+        items_of_m1 = conn.scalar(text("SELECT count(*) FROM vote_items WHERE meeting_id = 'M1'"))
+        conn.execute(text("UPDATE vote_meetings SET isin = 'US0000000001', company_uuid = :c WHERE meeting_id = 'M1'"), {"c": CU1})
+        conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, isin, meeting_date, company_uuid) SELECT 'A-OWN', 'vds', isin, meeting_date, company_uuid FROM vote_meetings WHERE meeting_id = 'M1'"))
+        conn.execute(text("INSERT INTO vote_items (item_id, source, meeting_id, description) VALUES ('A-OWN-1', 'vds', 'A-OWN', 'x')"))
+    assert loadable() == loadable(f" {name[1:4].upper()} ") == [("M1", items_of_m1)]  # once, and not our own copy
+    assert loadable("%") == []
+    seed_facts()
+    assert loadable() == []
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts"))
+        conn.execute(text("DELETE FROM company_identifiers WHERE scheme = 'CIK'"))
+    assert loadable() == []
 
 
 def test_our_vote_and_the_provider_stand_next_to_the_item(db, evaluated):  # AC-18a

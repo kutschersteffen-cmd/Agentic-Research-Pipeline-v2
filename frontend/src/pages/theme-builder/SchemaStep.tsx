@@ -1,4 +1,5 @@
 import type { components } from "../../api/schema.gen";
+import { schemaHref } from "../../lib/schemaAddress";
 import { stepHref } from "./address";
 import { Failure, Loading, Note, Section, SidePanel, StepPage, usePick, useRights } from "./parts";
 import { buildSchema, refOf, useSchema, useThemeAction, type ThemeState } from "./themeApi";
@@ -10,12 +11,12 @@ const TYPE_NAME: Record<string, string> = { percentage: "Percentage", currency_a
 
 const typeOf = (f: SchemaField) => TYPE_NAME[f.data_type] ?? f.data_type;
 /** A generated field is named `<activity>: <value>`; a field added in the Schema Workbench may have no activity. */
-function splitName(f: SchemaField): [activity: string, value: string] {
+export function splitName(f: SchemaField): [activity: string, value: string] {
   const at = f.name.lastIndexOf(": ");
   return at < 0 ? ["Added in the Schema Workbench", f.name] : [f.name.slice(0, at), f.name.slice(at + 2)];
 }
 
-function byActivity(fields: SchemaField[]) {
+export function byActivity(fields: SchemaField[]) {
   const groups = new Map<string, SchemaField[]>();
   for (const f of fields) groups.set(splitName(f)[0], [...(groups.get(splitName(f)[0]) ?? []), f]);
   return [...groups];
@@ -42,7 +43,7 @@ function ReadSchema({ theme }: { theme: ThemeState }) {
   const schema = useSchema(ref);
   const build = useThemeAction(() => buildSchema(ref));
   const { picked, pick, close } = usePick<string>();
-  const workbench = `#/definitions/extraction/${encodeURIComponent(`sch_${theme.taxonomy_id}_v${theme.version}`)}`;
+  const workbench = schemaHref(`sch_${theme.taxonomy_id}_v${theme.version}`);
   const fields = schema.data?.fields ?? [];
   const field = fields.find((f) => f.field_id === picked);
   return (

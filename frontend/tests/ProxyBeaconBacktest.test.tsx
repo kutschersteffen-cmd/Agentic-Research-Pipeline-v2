@@ -27,14 +27,11 @@ const ME = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
 function mount(role: "viewer" | "analyst" = "analyst", list: Backtest[] = []) {
   vi.spyOn(reviewer, "useMe").mockReturnValue({ ...ME, role });
   vi.spyOn(votesApi, "meetings").mockResolvedValue([]);
-  vi.spyOn(votesApi, "check").mockResolvedValue({ source: "npx", frozen_meetings: 0, reopened_meetings: 0, policy_versions: [], checked: 0, agreement_pct: null, not_checkable: 0, disagreements: [], by_class: {} } as never);
-  vi.spyOn(votesApi, "significant").mockResolvedValue([] as never);
-  vi.spyOn(votesApi, "readiness").mockResolvedValue({ meetings: 0, items: 0, ready: 0, ready_pct: null, late: 0, automatic: { items: 0, ready: 0 }, specialist: { items: 0, ready: 0 }, target_pct: 95 });
   vi.spyOn(votesApi, "providers").mockResolvedValue(["Provider A", "Provider B"]);
   vi.spyOn(votesApi, "policy").mockResolvedValue(POLICY as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: [], issues: [] });
   vi.spyOn(votesApi, "backtests").mockResolvedValue(list as never);
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="?view=guidelines" /></WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();

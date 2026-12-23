@@ -585,6 +585,44 @@ def test_each_group_shows_only_its_own_holdings(pg, client, engine, p1, as_user)
     assert [waci[k][1]["restricted_issuers"] for k in (a, b)] == [[a], []]
 
 
+def test_sectors_are_named_as_the_portfolio_pages_name_them(pg, client, engine, p1):
+    """The older company list decides, then the registry, which keeps "Tech" for companies of several GICS sectors."""
+    from arp.db import models as m
+    from arp.db.session import transaction
+    from arp.schemas.common import CompanyRef
+
+    a, b = p1
+    engine.save_company(CompanyRef(company_id="comp_a", name="A", sector="Communication Services", country="Germany"))
+    with transaction(pg) as s:
+        s.get(m.Company, uuid.UUID(a)).sector = s.get(m.Company, uuid.UUID(b)).sector = "Tech"
+        s.get(m.Company, uuid.UUID(a)).country = "DE"
+
+    def groups(by: str) -> set[str]:
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "group_by": by}).json()
+        return {g["key"] for g in body["groups"]}
+
+    assert {"Communication Services", "Information Technology"} <= groups("sector") and "Tech" not in groups("sector")
+    assert "Germany" in groups("country") and "DE" not in groups("country")
+    for by, stored, shown in (("country", "DE", "Germany"), ("sector", "Tech", "Information Technology")):  # a filter takes both names
+        values = {_post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "filters": {by: v}}).json()["value"]
+                  for v in (stored, shown)}
+        assert len(values) == 1 and None not in values
+    found = _post(client, "resolve-entities", {"query": "Information Technology", "kind": "sector"}).json()
+    assert "Information Technology" in str(found)
+
+
+def test_cash_has_no_country_even_when_the_company_list_names_one(pg, client, engine, p1):
+    from arp.schemas.common import CompanyRef
+    from arp.schemas.portfolio import SecurityRef
+
+    engine.save_company(CompanyRef(company_id="usd", name="US DOLLAR", sector="Financials", country="United States"))
+    engine.save_security(SecurityRef(security_id="SEC_X", name="US DOLLAR", asset_class="cash", currency="USD", company_id="usd"))
+
+    for by, name in (("country", "United States"), ("sector", "Financials")):
+        body = _post(client, "aggregate-holdings", {"portfolio_ids": ["p1"], "metric_id": "market_value_eur", "group_by": by}).json()
+        assert name not in {g["key"] for g in body["groups"]}
+
+
 def test_describe_ontology_and_search_metrics(pg, client):
     _seed_fields(pg)
     full = _post(client, "describe-ontology", {}).json()
@@ -686,6 +724,22 @@ def test_pcaf_resolves_issuer_data_per_snapshot(pg, client, engine):
     # MV 50 EUR over EVIC 100 EUR: factor 0.5 per holding, on 100 tCO2e (2025 snapshot) and 300 (2026)
     assert body["value"] == 200.0
     assert body["provenance"]["missing_count"] == 0
+
+
+def test_pcaf_follows_the_trust_floor_and_says_what_is_simulated(pg, client, engine):
+    _company(pg, "comp_a", "A")
+    _company(pg, "comp_b", "B")
+    _portfolio(engine, "p3", [("SEC_A", "comp_a", 50.0), ("SEC_B", "comp_b", 50.0)])
+    for company, source in (("comp_a", "internal_api"), ("comp_b", "simulated")):
+        for field, value in (("climate_evic_eur_m", 0.0001), ("climate_scope1_tco2e", 100.0), ("climate_scope2_tco2e", 0.0)):
+            _datapoint(engine, company, field, value, source)
+    ask = {"portfolio_ids": ["p3"], "metric_id": "financed_emissions_pcaf", "group_by": "company_id"}
+    default = _post(client, "aggregate-holdings", ask).json()
+    assert default["value"] == 50.0 and default["provenance"]["missing_count"] == 1
+    assert sorted(str(g["value"]) for g in default["groups"]) == ["50.0", "None"]
+    opted = _post(client, "aggregate-holdings", {**ask, "trust_floor": "include_simulated"}).json()
+    assert opted["value"] == 100.0 and opted["provenance"]["simulated_count"] == 1
+    assert opted["provenance"]["simulated_note"].startswith("Simulated: 1 of the 2 values")
 
 
 def test_explicit_empty_portfolio_list_is_not_every_portfolio(pg, client, p1):

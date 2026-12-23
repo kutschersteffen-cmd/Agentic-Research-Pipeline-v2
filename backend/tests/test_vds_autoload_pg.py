@@ -49,6 +49,7 @@ def test_files_load_only_when_they_are_the_same_on_two_passes_and_never_twice(pg
     first, second = _load_stable(cfg)
     assert _counts(pg) == (3, 6, 6) and "done" not in first["years"]["2025"]
     assert second["years"]["2025"]["summary"]["meetings"] == {"created": 2, "updated": 0, "unchanged": 0}
+    assert '"DE' in JsonDocumentRepo(pg, "vote_screen").get("latest")["cube"]  # the file of Voting Analytics is ready
     assert load_new_vds_files(cfg, T0 + timedelta(hours=2)) is None  # the same files are not read again
     assert _counts(pg) == (3, 6, 6)
 

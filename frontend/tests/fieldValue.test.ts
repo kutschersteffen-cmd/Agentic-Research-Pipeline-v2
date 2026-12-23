@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { failedChecks, isReleased, isZero, routeLabel, valueLabel, valueText, withEditedValue } from "../src/lib/fieldValue.ts";
+import { failedChecks, isZero, routeLabel, valueLabel, valueText, withEditedValue } from "../src/lib/fieldValue.ts";
 import { isTrialRun } from "../src/lib/runs.ts";
 
 const f = (o: object) => ({ field_id: "x", field_name: "X", value: null, ...o }) as never;
@@ -29,11 +29,6 @@ test("valueLabel legacy field without value_state", () => {
   assert.equal(valueLabel(f({ value: 42 })), "42");
 });
 
-test("isReleased needs the flag and every field released", () => {
-  assert.equal(isReleased({ release_flag: true, fields: [{ status: "draft" }] }), false);
-  assert.equal(isReleased({ fields: [{ status: "released" }] }), false);
-  assert.equal(isReleased({ release_flag: true, fields: [{ status: "released" }, { status: "released" }] }), true);
-});
 
 test("withEditedValue resets state and drops stale canonical", () => {
   const base = f({ value_state: "not_found", unit: "t", canonical_value: 1, canonical_unit: "kg", fx_rate: 2 });

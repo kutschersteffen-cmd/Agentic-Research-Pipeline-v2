@@ -71,12 +71,7 @@ export type ReviewSuggestion = RunReviewSuggestions["suggestions"][number];
 /** One entry of `GET /api/ratings/by-company/{issuer_ref}`: the latest ratified version of a rating that covers the company. */
 export type CompanyRating = { rating_id: string; name: string; version: number; letter: string; score: number; provisional: boolean };
 export type Dossier = Served<S["DossierView"]>;
-export type DossierItem = Served<S["DossierItem"]>;
-export type ResearchView = Served<S["ResearchView"]>;
 export type ResearchRound = Served<S["ResearchRound"]>;
-export type ResearchSource = Served<S["ResearchSource"]>;
-export type ProposalStarted = Served<S["ProposalStarted"]>;
-export type RunStarted = Served<S["RunStarted"]>;
 export type PriorRun = Served<S["PriorRun"]>;
 
 export type RfpLibraryEntry = Served<S["RfpLibraryEntryOut"]>;
@@ -169,11 +164,8 @@ export interface RunManifest {
 }
 
 export type StandardCodeMatch = Served<S["StandardCodeMatch"]>;
-export type AuthorityRunRequest = S["AuthorityRunRequest"];
 
 export type GicsMatch = Served<S["GicsMatch"]>;
-
-export type ActivityStandardsMapping = Served<S["ActivityStandardsMapping"]>;
 
 export interface Citation {
   doc_id: string;
@@ -212,8 +204,6 @@ export interface RiskResults {
   counts: Record<RiskLabel, number>;
   results: RiskAssessment[];
 }
-
-export type ActivityCatalogueMapping = Served<S["ActivityCatalogueMapping"]>;
 
 // --- Data-point extraction ---
 
@@ -277,6 +267,9 @@ export interface FieldDefinition {
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;
+  /** XBRL concepts, tried in order before any model call. */
+  xbrl_tags?: string[];
+  high_risk?: boolean;
   computed_from?: S["ComputedFrom"] | null;
   source_field_id?: string | null;
   planned_field_id?: string | null;
@@ -491,12 +484,6 @@ export interface Walkthrough {
 // together in a single combined pass per company (they're almost always
 // wanted together, so this avoids re-fetching/re-extracting per topic) ---
 
-
-
-
-
-
-
 // --- Transition Plan Assessment (Colesanti Senni et al. 2024: "Using AI to
 // assess corporate climate transition disclosures") ---
 
@@ -504,9 +491,6 @@ export type IndicatorCategory = "target" | "governance" | "strategy" | "tracking
 export type Verdict = "YES" | "NO" | "NA";
 
 export type TransitionPlanIndicatorDef = Served<S["TransitionPlanIndicator"]>;
-
-
-
 
 // --- Review decisions (per-item audit trail; item_key granularity is
 // caller-defined, e.g. "{company_id}:{activity_id}" or "{company_id}:{field_id}") ---
@@ -624,41 +608,7 @@ export interface ItemDecisionBody {
 
 // --- Discovery ---
 
-interface DiscoveredDocument {
-  company_id: string;
-  doc_type: DocType;
-  url: string;
-  local_path?: string | null;
-  sha256?: string | null;
-  discovered_at: string;
-}
-
-export interface DiscoveryCompanyResult {
-  company_id: string;
-  name: string;
-  homepage_used?: string | null;
-  homepage_unreachable: boolean;
-  crawl_error?: string | null;
-  documents_found: DiscoveredDocument[];
-  new_events: DocumentEvent[];
-  generated_at: string;
-}
-
-interface DocumentEvent {
-  event_id: string;
-  event_type: "new_document" | "updated_document";
-  company_id: string;
-  company_name?: string | null;
-  document: DiscoveredDocument;
-  created_at: string;
-}
-
 // --- Identity resolution ---
-
-
-
-
-
 
 export type DiscoveryScheduleConfig = Served<S["DiscoveryScheduleConfig"]>;
 
@@ -688,19 +638,9 @@ export interface DriftFlag {
   reason: string;
 }
 
-
 export type Taxonomy = Served<S["Taxonomy"]>;
 
-export type TaxonomyRef = Served<S["TaxonomyRef"]>;
-
 export type ActivityDuplicateCandidate = Served<S["ActivityDuplicateCandidate"]>;
-
-export type TaxonomyComparison = Served<S["TaxonomyComparison"]>;
-
-
-export type SourceCandidate = Served<S["SourceCandidate"]>;
-
-export type HoldingsOverlapResult = Served<S["HoldingsOverlapResult"]>;
 
 // --- Emerging Themes Scanner ("Tool 0") ---
 
@@ -995,7 +935,6 @@ export interface MeetingSummaryDraft {
   follow_up_actions: string[];
 }
 
-
 // --- Portfolio risk & exposure monitoring ---
 
 type AggregationMetric = "market_value_sum" | "weighted_avg_datapoint" | "count";
@@ -1156,7 +1095,6 @@ export type OutputFormat = "pptx" | "pdf" | "house_deck";
 
 export type LayoutInstructions = Served<S["LayoutInstructions"]>;
 
-
 export type DatasetColumn = Served<S["DatasetColumn"]>;
 
 export type QuantitativeDataset = Served<S["QuantitativeDataset"]>;
@@ -1188,7 +1126,6 @@ export const CHART_TYPES: ChartType[] = [
 ];
 
 export type ChartSpec = Served<S["ChartSpec"]>;
-
 
 export type ContentItem = Served<S["ContentItem"]>;
 
@@ -1433,9 +1370,7 @@ export interface BarrierRefreshCoverage {
 
 // --- Decision Mechanism (scoring, ranking, tiering) ---
 
-
 export type RunScoringKind = "extraction" | "transition_plan" | "financials" | "tnfd";
-
 
 // Stewardship process page (backend/arp/stewardship/process.py)
 type MetricSource = "live" | "sample" | "portfolio" | "not_built";
@@ -1546,7 +1481,6 @@ export interface ClientExceptionItem {
   reason: string;
 }
 
-
 interface TierChangeItem {
   kind: "tier_change";
   issuer_id: string;
@@ -1599,7 +1533,6 @@ export interface StewardshipFlow {
   edges: { from: string; to: string; label?: string }[];
 }
 
-
 // Stage studios: versioned house policies (backend/arp/stewardship/policies.py)
 export type StewardPolicyId = "monitoring_rules" | "coverage_rules" | "escalation_rules" | "phrase_blocklist" | "house_voting" | "priority_weights";
 
@@ -1632,22 +1565,6 @@ export interface StewardPolicyInfo {
   versions: PolicyVersionMeta[];
   activations: PolicyActivation[];
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 export type ExtractionProfile = "custom" | "transition_plan";
 
@@ -1792,9 +1709,7 @@ export interface WorkbenchResponse {
 // One-company view (backend arp/db/company_view.py)
 export type CompanyFactStatus = "auto_accepted" | "approved" | "edited" | "pending_review" | "held";
 
-
 export type CompanySearchHit = Served<S["CompanySearchHit"]>;
-
 
 export type CompanySummary = Served<S["CompanySummary"]>;
 
@@ -1819,18 +1734,11 @@ export interface CompanyFactRow {
 // `company_id`: For the raw-file route, in the document registry's original case.
 export type FactCitation = Served<S["CitationOut"]>;
 
-
-
-
 export type FactVersion = Served<S["FactVersion"]>;
 
 export type FactTrail = Served<S["FactTrail"]>;
 
-
 export type TransitionShare = Served<S["ShareOut"]>;
-
-
-
 
 type TransitionCapex = Served<S["CapexOut"]>;
 
@@ -1948,8 +1856,3 @@ export type TransitionComparison = Served<S["ComparisonOut"]>;
 export type TransitionAssumption = Served<S["AssumptionOut"]>;
 export type TransitionScenario = Served<S["ScenarioOut"]>;
 
-/** GET /api/themes/runs/{run_id}/layers: theme exposure layers, computed on read. */
-export type ThemeLayerRow = Served<S["ThemeLayerRow"]>;
-
-export type ThemeLayers = Served<S["ThemeLayers"]>;
-export type RunQuality = Served<S["RunQuality"]>;

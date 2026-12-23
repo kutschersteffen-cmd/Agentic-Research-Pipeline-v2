@@ -58,10 +58,20 @@ def gate_message(dsn: str, content: dict, version: int) -> str | None:
     return NOT_RELEASED if "name" in content and not _releases(dsn).exists(str(version)) else None
 
 
-def lock_draft(s: Session) -> None:
-    """Until the transaction of `s` ends nobody else adds to the draft: two corrections at once would each start from the
-    same version, and the newer draft would lack one of them."""
+def lock_saving(s: Session) -> None:
+    """Until the transaction of `s` ends nobody else saves an own policy: two at once would each start from the same
+    version, and the newer one would lack the changes of the other."""
     s.execute(text("SELECT pg_advisory_xact_lock(hashtext('vote_policy_draft'))"))
+
+
+def outdated(named: list[dict], name: str, source: int, names: dict[int, str]) -> str | None:
+    """The refusal to save `name` from a version of it that is not its newest any more, else None. `named` and `names` are
+    `PolicyStore.named` and `.names`."""
+    key = name.casefold()
+    newest = next((p["version"] for p in named if p["name"].casefold() == key), source)
+    if newest == source or names.get(source, "").casefold() != key:
+        return None
+    return f"Version {newest} of this policy was saved after you opened version {source}. Open the newest version and enter your changes again"
 
 
 # --- Limits ------------------------------------------------------------------------------------------------------

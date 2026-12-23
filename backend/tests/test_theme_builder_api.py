@@ -4,6 +4,7 @@ run, unclear assignments, corrections, export and hand-over. Real Postgres; the 
 from __future__ import annotations
 
 import asyncio
+import os
 from types import SimpleNamespace
 from uuid import UUID
 
@@ -26,7 +27,7 @@ from arp.db.session import transaction
 from arp.domains.argus import public as argus
 from arp.domains.argus.projects.store import get_project
 from arp.domains.rd_lab.theme_builder import proposals
-from arp.domains.rd_lab.theme_builder.proposals import ProposedBox, ProposedBoxes
+from arp.domains.rd_lab.theme_builder.proposals import ActivityWords, ProposedBox, ProposedBoxes
 from arp.domains.rd_lab.theme_builder.store import BuilderStore
 from arp.domains.rd_lab.theme_graph import load_taxonomy
 from arp.domains.rd_lab.universe_companies import UnknownUniverseSource
@@ -40,6 +41,7 @@ from tests.job_helpers import run_queued
 
 ANA = Principal(user_id="ana", name="Ana", role="approver")
 BEN = Principal(user_id="ben", name="Ben", role="approver")
+DEV = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token: works alone
 VIC = Principal(user_id="vic", name="Vic", role="analyst")
 FORM = {
     "name": "Electrolyser makers", "description": "Companies that make machines which split water into hydrogen and oxygen.",
@@ -59,14 +61,14 @@ REFS = [CompanyRef(company_id=c, name=n, country=k, sector=s) for c, n, k, s in 
 
 
 class _Model:
-    def __init__(self, boxes=BOXES, fail: str | None = None) -> None:
-        self.boxes, self.fail, self.prompts = boxes, fail, []
+    def __init__(self, boxes=BOXES, fail: str | None = None, search_words=()) -> None:
+        self.boxes, self.fail, self.search_words, self.prompts = boxes, fail, list(search_words), []
 
     async def complete_structured(self, *, system, prompt, output_model, **_):
         self.prompts.append(prompt)
         if self.fail:
             raise RuntimeError(self.fail)
-        return ProposedBoxes(boxes=self.boxes), None
+        return ProposedBoxes(boxes=self.boxes, search_words=self.search_words), None
 
 
 class Env:
@@ -125,7 +127,7 @@ class Env:
                 self.runs.append_error(manifest.run_id, {"key": ref.company_id, "error": "The PDF has no readable text"})
                 continue
             exposure, unclear = results[ref.company_id]
-            evidence, exposure = ("no_documents", "none") if exposure == "no_documents" else ("selected", exposure)
+            evidence, exposure = (exposure, "none") if exposure in ("no_documents", "no_search_word") else ("selected", exposure)
             match = {
                 "company_id": ref.company_id, "name": ref.name, "activity_id": activity.activity_id, "activity_name": activity.name,
                 "verdict": "exclude" if exposure == "none" else "include", "exposure_estimate": exposure, "confidence": 0.6 if unclear else 0.9,
@@ -323,6 +325,19 @@ def test_an_approval_covers_only_the_submit_the_approver_was_shown(env):
     assert env.judge(state, "approve")["status"] == "approved"
 
 
+def test_the_dev_sign_in_approves_its_own_theme_and_ratings(env):
+    env.user = DEV
+    state = env.new_theme()
+    for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
+        env.decide(state, name, "approve")
+    assert env.call("POST", f"{at(state)}/submit")["submitted_by"] == "dev"
+    state = env.judge(state, "approve")
+    assert state["status"] == "approved"
+    env.finished_run(state, {"NEL": ("pure_play", False)})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    assert env.judge(state, "ratings-approve")["ratings"]["state"] == "approved"
+
+
 def test_the_old_ratify_route_does_not_skip_the_second_person(env):
     state = env.new_theme()
     refused = TestClient(app).post(f"/api/taxonomies/{state['taxonomy_id']}/ratify", json={"version": 1})
@@ -360,6 +375,37 @@ def test_an_approved_activity_box_becomes_an_activity_of_the_next_version_too(en
     assert env.call("POST", f"{at(v2)}/versions", {"instruction": "x"}, 409)["detail"].startswith("Only an approved theme")
     again = env.call("POST", f"{at(state)}/versions", {"instruction": "x"}, 409)["detail"]  # a second person was slower
     assert again == "Version 2 has been started already. Work on that one."
+
+
+def test_the_search_words_of_a_stated_activity_reach_its_box_and_the_run(env):
+    env.model = _Model(search_words=[
+        ActivityWords(activity="electrolyser manufacturing ", words=["electrolyser", "electrolyzer", "electrolyser", " ", "水電解"]),
+        ActivityWords(activity="No such box", words=["nothing"])])
+    state = env.approved_theme()
+    assert env.boxes(state)["Electrolyser manufacturing"]["synonyms"] == ["electrolyser", "electrolyzer", "水電解"]
+    activity = env.taxonomies.get(state["taxonomy_id"], 1).theme.activities[0]
+    assert activity.seed_keywords == ["Electrolyser manufacturing", "electrolyser", "electrolyzer", "水電解"]
+
+
+def test_search_words_are_added_without_cutting_the_ones_that_are_there(env):
+    first = [f"word{n}" for n in range(15)]
+    env.model = _Model(search_words=[ActivityWords(activity="Electrolyser manufacturing (BusinessActivity)", words=first)])
+    state = env.new_theme()
+    env.model = _Model([], search_words=[ActivityWords(activity="Electrolyser manufacturing", words=["word3", *(f"more{n}" for n in range(25))])])
+    env.propose(state)
+    words = env.boxes(state)["Electrolyser manufacturing"]["synonyms"]
+    assert words == [*first, *(f"more{n}" for n in range(20))]
+    env.model = _Model([])
+    env.propose(state)
+    assert env.boxes(state)["Electrolyser manufacturing"]["synonyms"] == words
+
+
+def test_a_company_whose_report_no_model_read_says_so(env):
+    state = env.approved_theme()
+    env.finished_run(state, {"NEL": ("pure_play", False), "SAP": ("no_search_word", False)})
+    assert {r["name"]: (r["rating"], r["not_read"]) for r in env.call("GET", f"{at(state)}/ratings")} == {
+        "Nel ASA": ("High", None), "SAP": ("None", "no_search_word")}
+    assert {r["name"]: r["not_read"] for r in env.call("GET", f"{at(state)}/run")["rows"]} == {"Nel ASA": None, "SAP": "no_search_word"}
 
 
 def test_extending_a_graph_copies_its_approved_boxes_and_leaves_the_original(env):
@@ -417,6 +463,24 @@ def test_ratings_that_are_all_none_cannot_be_submitted_and_the_reason_says_so(en
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "Every company is rated None, so there is nothing to submit."
 
 
+def test_an_uploaded_report_shows_in_the_row_before_a_run_has_stored_it(env, monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "documents_dir", tmp_path)
+    _store_document(env.dsn, "GHS", "Annual report 2019")
+    state = env.approved_theme()
+    env.call("PUT", f"{at(state)}/companies", {"source_id": "index:H2"})
+
+    def filing() -> str:
+        return next(r["filing"] for r in env.call("GET", f"{at(state)}/companies")["rows"] if r["company_id"] == "GHS")
+
+    upload = tmp_path / "GHS" / "10-K" / "annual-report-2025.pdf"
+    upload.parent.mkdir(parents=True)
+    upload.write_bytes(b"%PDF")
+    os.utime(upload, (0, 0))  # the file the stored report came from is older than its entry
+    assert filing() == "Annual report 2019"
+    os.utime(upload)
+    assert filing() == "annual-report-2025.pdf"
+
+
 def test_a_company_known_only_by_its_id_is_found_at_the_sec_and_a_proxy_statement_is_no_report(env, monkeypatch):
     lilly, apple = CompanyRef(company_id="isin_US5324571083", name="Eli Lilly"), CompanyRef(company_id="isin_US0378331005", name="Apple")
     monkeypatch.setattr(router, "source_companies", lambda *_: [lilly, apple])
@@ -453,7 +517,7 @@ def test_an_unclear_company_is_decided_as_a_whole_and_can_be_undone(env):
     assert env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"] == "1 unclear assignments are still to decide."
     assignment = f"{at(state)}/companies/GHS/assignment"
     env.call("POST", assignment, {"decision": "left_out"})
-    assert [(r["company_id"], r["rating"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", None), ("GHS", "None", "left_out")]
+    assert [(r["company_id"], r["rating"], r["verdict"], r["decision"]) for r in env.call("GET", f"{at(state)}/ratings")] == [("NEL", "High", "include", None), ("GHS", "None", "exclude", "left_out")]
     assert env.call("POST", assignment, {"decision": "open"})["ratings"]["unclear"] == 1
     assert env.call("POST", assignment, {"decision": "belongs"})["ratings"] | {"reason": None} == {
         "state": "draft", "submitted_by": None, "reason": None, "rated": 2, "unclear": 0, "submission": None, "sent_at": None, "sent_count": 0}
@@ -595,6 +659,7 @@ def test_a_company_that_belongs_needs_a_rating_before_the_submit(env):
     env.call("POST", f"{at(state)}/companies/SAP/assignment", {"decision": "belongs"})
     assert "SAP. Correct their rating first." in env.call("POST", f"{at(state)}/ratings-submit", status=409)["detail"]
     env.call("POST", f"{at(state)}/ratings/SAP/correction", {"rating": "Low", "reason": "A small line of business"})
+    assert {r["company_id"]: r["verdict"] for r in env.call("GET", f"{at(state)}/ratings")}["SAP"] == "include"  # the correction counts
     assert env.call("POST", f"{at(state)}/ratings-submit")["ratings"]["rated"] == 2
 
 
