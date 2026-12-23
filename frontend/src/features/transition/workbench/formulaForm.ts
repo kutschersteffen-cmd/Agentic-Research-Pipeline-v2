@@ -18,7 +18,7 @@ export const OUTCOMES: Record<Checked["results"][number]["outcome"], string> =
 export interface Example { values: Record<string, string>; expect: Expect }
 export interface FormulaInput {
   formula: string;
-  onlyIf: string;
+  only_if: string;
   sectors: string;
   missing: NonNullable<FormulaRule["if_missing"]>;
   broken: NonNullable<FormulaRule["if_broken"]>;
@@ -26,7 +26,7 @@ export interface FormulaInput {
   holder: string;
   examples: Example[];
 }
-export const NEW_FORMULA: FormulaInput = { formula: "", onlyIf: "", sectors: "", missing: "not_checked", broken: "review", holder: "", examples: [] };
+export const NEW_FORMULA: FormulaInput = { formula: "", only_if: "", sectors: "", missing: "not_checked", broken: "review", holder: "", examples: [] };
 
 // --- fields ------------------------------------------------------------------------------------------------------
 
@@ -104,7 +104,7 @@ export function releaseProblem(expects: Expect[], results: Checked["results"]): 
 /** The input of a stored rule; `text` is what the server writes for it. */
 export function inputOfRule(rule: FormulaRule, holder: string, text: Checked): FormulaInput {
   return {
-    formula: text.formula ?? "", onlyIf: text.only_if_text ?? "", sectors: (rule.sectors ?? []).join(", "), missing: rule.if_missing ?? "not_checked", broken: rule.if_broken ?? "review",
+    formula: text.formula ?? "", only_if: text.only_if_text ?? "", sectors: (rule.sectors ?? []).join(", "), missing: rule.if_missing ?? "not_checked", broken: rule.if_broken ?? "review",
     holder, examples: (rule.examples ?? []).map((e) => ({ expect: e.expect, values: Object.fromEntries(Object.entries(e.values).map(([k, v]) => [k, typed(v)])) })),
   };
 }
@@ -113,7 +113,7 @@ export function inputOfRule(rule: FormulaRule, holder: string, text: Checked): F
 export function withReady(input: FormulaInput, ready: ReadyRule, fields: FieldDefinition[]): FormulaInput {
   const idOf = (name: string) => named(name, fields)[0]?.field_id ?? name;
   return {
-    ...input, formula: ready.formula, onlyIf: ready.onlyIf ?? "", sectors: ready.sectors ?? "", missing: ready.missingToReview ? "review" : "not_checked", holder: idOf(ready.at),
+    ...input, formula: ready.formula, only_if: ready.onlyIf ?? "", sectors: ready.sectors ?? "", missing: ready.missingToReview ? "review" : "not_checked", holder: idOf(ready.at),
     examples: ready.examples.map(([expect, values]) => ({ expect, values: renameKeys(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typed(v)])), idOf) })),
   };
 }
@@ -123,15 +123,14 @@ export function withField(input: FormulaInput, problem: Problem, field: FieldDef
   const name = problem.unknown ?? "";
   const to = inFormula(field, fields);
   if (named(name, fields).length) {
-    const part = problem.part === "formula" ? "formula" : "onlyIf";
-    const text = [...input[part]]; // the server counts characters, not UTF-16 units
-    return { ...input, [part]: [...text.slice(0, problem.start), to, ...text.slice(problem.end)].join("") };
+    const text = [...input[problem.part]]; // the server counts characters, not UTF-16 units
+    return { ...input, [problem.part]: [...text.slice(0, problem.start), to, ...text.slice(problem.end)].join("") };
   }
   const put = (text: string) => text.replace(/\[([^[\]\n]*)\]/g, (all, inside: string) => (same(inside, name) ? to : all));
   const rename = (base: string) => (same(base, name) ? field.field_id : base);
   const hasOwn = input.examples.some((e) => Object.keys(e.values).some((key) => splitKey(key)[0] === field.field_id));
   return {
-    ...input, formula: put(input.formula), onlyIf: put(input.onlyIf), holder: rename(input.holder),
+    ...input, formula: put(input.formula), only_if: put(input.only_if), holder: rename(input.holder),
     examples: hasOwn ? input.examples : input.examples.map((e) => ({ ...e, values: renameKeys(e.values, rename) })),
   };
 }

@@ -43,8 +43,8 @@ describe("the formula form", () => {
     for (const [i, r] of READY_RULES.entries()) {
       const wanted = fixture.cases[i];
       const input = withReady({ ...NEW_FORMULA, broken: "note" }, r, FIELDS);
-      expect([r.name, input.formula, input.onlyIf || null, input.broken]).toEqual([wanted.name, wanted.formula, wanted.only_if_text, "note"]);
-      const answer = answerFor(input.formula, input.onlyIf, []);
+      expect([r.name, input.formula, input.only_if || null, input.broken]).toEqual([wanted.name, wanted.formula, wanted.only_if_text, "note"]);
+      const answer = answerFor(input.formula, input.only_if, []);
       const rule = ruleOf(input, answer, FIELDS, "r1");
       expect(rule.examples).toEqual(wanted.examples);
       expect([rule.test, rule.only_if ?? null, rule.sectors ?? []]).toEqual([wanted.rule.test, wanted.rule.only_if, wanted.rule.sectors]);
@@ -65,17 +65,17 @@ describe("the formula form", () => {
     expect(next.examples.map((e) => e.values.vc)).toEqual(["92900000", "92900000"]);
     const own = withField(input, problem, fields.find((f) => f.name === "Scope 1")!, fields); // it has values already: they stay
     expect(own.examples[0].values[id("Scope 1")]).toBe("16500000");
-    const twice = { ...NEW_FORMULA, formula: "[Turnover] > 1 and [ turnover ] < 9", onlyIf: "found([Turnover])", holder: "Turnover" };
+    const twice = { ...NEW_FORMULA, formula: "[Turnover] > 1 and [ turnover ] < 9", only_if: "found([Turnover])", holder: "Turnover" };
     expect(withField(twice, { ...problem, unknown: "Turnover" }, FIELDS[0], fields)).toMatchObject(
-      { formula: "[Total emissions] > 1 and [Total emissions] < 9", onlyIf: "found([Total emissions])", holder: FIELDS[0].field_id });
+      { formula: "[Total emissions] > 1 and [Total emissions] < 9", only_if: "found([Total emissions])", holder: FIELDS[0].field_id });
   });
 
   it("names a field by its id when its name is not enough", () => {
     const fields = [field("x1", "Capex"), field("x2", "capex"), field("x3", "Capex [net]"), field("x4", "Debt")];
     expect(fields.map((f) => inFormula(f, fields))).toEqual(["[x1]", "[x2]", "[x3]", "[Debt]"]);
     // Only the place the message is about: the other one may mean the other field. The server counts 🌍 as one character.
-    const input = { ...NEW_FORMULA, onlyIf: '"🌍" = "🌍" and [Capex] > [Capex]' };
-    expect(withField(input, { part: "only_if", message: "", start: 14, end: 21, unknown: "Capex" }, fields[1], fields).onlyIf).toBe('"🌍" = "🌍" and [x2] > [Capex]');
+    const input = { ...NEW_FORMULA, only_if: '"🌍" = "🌍" and [Capex] > [Capex]' };
+    expect(withField(input, { part: "only_if", message: "", start: 14, end: 21, unknown: "Capex" }, fields[1], fields).only_if).toBe('"🌍" = "🌍" and [x2] > [Capex]');
   });
 
   it("offers fields that start with the typed text first, without those a formula cannot read", () => {
@@ -124,11 +124,13 @@ describe("the formula form", () => {
   });
 });
 
-it("a broken rule that only leaves a note stands under the value", () => { // AC-59b
+it("a broken rule that only leaves a note stands under the value, not among the failed checks", () => { // AC-59b, AC-59c
   const check = (severity: string, check_id = "rule.r1") => ({ check_id, outcome: "fail", severity, detail: "A is not larger than B. Failed. Found A = 6 EUR (p. 88), B = 1 EUR (p. 2)." });
-  const value = { field_id: "a", field_name: "A", value: 6, value_state: "found", citations: [], confidence: 0.9, grounded: true, checks: [check("info"), check("info", "numeric.x")] } as unknown as ExtractedField;
+  const value = { field_id: "a", field_name: "A", value: 6, value_state: "found", citations: [], confidence: 0.9, grounded: true, checks: [check("info"), check("info", "numeric.x"), { ...check("warn", "rule.r2"), detail: "Too high." }] } as unknown as ExtractedField;
   render(<MemoryRouter><FieldDetail field={value} onOpenSource={() => {}} /></MemoryRouter>);
   expect(screen.getAllByText(/^Note:/).map((e) => e.textContent)).toEqual(["Note: A is not larger than B."]);
+  expect(screen.getByText("rule.r2: Too high.")).toBeTruthy();
+  expect(screen.queryByText(/rule\.r1/)).toBeNull();
   cleanup();
 });
 

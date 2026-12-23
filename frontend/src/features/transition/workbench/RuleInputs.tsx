@@ -8,8 +8,8 @@ import { choices, KIND_NAMES, newRuleForm, type Choice, type RuleForm, type Rule
 const TABS = (Object.entries(KIND_NAMES) as [RuleKind, string][]).map(([id, label]) => ({ id, label }));
 
 /** A field picker. Each line names the field's unit, or why the field cannot be chosen. */
-function FieldPicker({ label, value, from, onChange }: {
-  label: string; value: string; from: Choice[]; onChange: (id: string) => void;
+export function FieldPicker({ label, value, from, onChange }: {
+  label: string; value: string; from: (Pick<Choice, "id" | "name"> & Partial<Choice>)[]; onChange: (id: string) => void;
 }) {
   return (
     <label><span className="swb-label">{label}</span>
