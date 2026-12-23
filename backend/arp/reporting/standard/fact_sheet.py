@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
+from textwrap import wrap
 
 from arp.core.regions import country_name
 from arp.reporting.standard.company import CompanyInputs, Segment, not_shown
@@ -29,12 +30,14 @@ from arp.reporting.standard.content import (
 
 KEY_FIGURES = "Key figures"
 FINANCIALS = "Financials"
+ABOUT = "What the company does"
 NOTES = ("Sources", "Not shown")
 _AXES = {"segment": "By segment", "operating_segment": "By segment", "geography": "By region", "product_company": "By product line"}
 _REGION_CODES = {"EMEA", "APAC", "LATAM", "ASEAN"}
 _MAX_PARTS, _MAX_PARTS_OF_THREE = 8, 5  # lines of a breakdown; fewer when there are three, so that the page holds them
 _MAX_HOLDERS = 5
-_CUT = {"title": 48, "subtitle": 110, "label": 50, "value": 50}  # characters
+_CUT = {"title": 48, "subtitle": 110, "label": 50, "value": 50, "line": 340, "source": 150}  # characters
+_ABOUT_LINES, _ABOUT_WIDTH = 10, 34  # the description and its source on the slide, which has the least room; characters in a line
 
 
 def segment_name(name: str, axis: str) -> str:
@@ -60,7 +63,7 @@ def _breakdown(axis: str, parts: list[Segment], year: int | None, limit: int) ->
 def _breakdowns(c: CompanyInputs) -> list[Section]:
     found = [(axis, parts) for axis in _AXES if (parts := [s for s in c.segments if s.axis == axis])]
     limit = _MAX_PARTS if len(found) < 3 else _MAX_PARTS_OF_THREE
-    return [_breakdown(axis, parts, c.segment_year, limit) for axis, parts in found]
+    return [_breakdown(axis, parts, parts[0].fy or c.segment_year, limit) for axis, parts in found]
 
 
 def _sources(c: CompanyInputs) -> Section | None:
@@ -79,7 +82,7 @@ def _held_in(section: Section) -> Section:
 def build(c: CompanyInputs, as_of: date) -> ReportContent:
     figures = {s.heading: s for s in figure_sections(c.overview)}
     facts = [figures.get("At a glance"), *map(_held_in, fact_sections(c.overview))]
-    sections = [figures.get(KEY_FIGURES), *_breakdowns(c), figures.get(FINANCIALS), *facts, _sources(c), not_shown(c)]
+    sections = [figures.get(KEY_FIGURES), figures.get(ABOUT), *_breakdowns(c), figures.get(FINANCIALS), *facts, _sources(c), not_shown(c)]
     ticker = dict(c.overview.glance).get("Ticker")
     subtitle = " · ".join(filter(None, ["Fact sheet", ticker, c.sector, c.country and country_name(c.country)]))
     return ReportContent(c.name, subtitle, as_of, tuple(s for s in sections if s is not None), one_page=True)
@@ -107,6 +110,7 @@ class Page:
     title: str
     subtitle: str
     figures: tuple[tuple[str, str, str], ...]  # label, value and what it refers to
+    about: tuple[Block, ...]
     breakdowns: tuple[Block, ...]
     financials: tuple[Block, ...]
     facts: tuple[Block, ...]
@@ -122,6 +126,13 @@ def _cut(text: str, place: str) -> str:
     return text if len(text) <= _CUT[place] else text[: _CUT[place] - 1].rstrip() + "…"
 
 
+def _about(description: str, source: str) -> tuple[str, str]:
+    """The longer the title of the source, the shorter the description."""
+    source = _cut(source, "source")
+    lines = _ABOUT_LINES - len(wrap(source, _ABOUT_WIDTH))
+    return " ".join(wrap(description, _ABOUT_WIDTH, max_lines=lines, placeholder="…", break_on_hyphens=False, break_long_words=False)), source
+
+
 def _figure(row: tuple) -> tuple[str, str, str]:
     label, value, year, share = map(cell_text, row)
     if label == "Rating" and row[1] is None:
@@ -130,7 +141,8 @@ def _figure(row: tuple) -> tuple[str, str, str]:
 
 
 def _block(section: Section) -> Block:
-    lines = tuple(sentence_text(s) for s in section.sentences)
+    texts = [sentence_text(s) for s in section.sentences]
+    lines = _about(*texts) if section.heading == ABOUT else tuple(_cut(t, "line") for t in texts)
     if section.table is None:
         return Block(section.heading, lines)
     rows = tuple((_cut(cell_text(r[0]), "label"), *(_cut(cell_text(c), "value") for c in r[1:])) for r in section.table.rows)
@@ -139,14 +151,14 @@ def _block(section: Section) -> Block:
 
 
 def page_of(content: ReportContent) -> Page:
-    by_kind: dict[str, list[Block]] = {"breakdowns": [], "financials": [], "facts": [], "notes": []}
+    by_kind: dict[str, list[Block]] = {"about": [], "breakdowns": [], "financials": [], "facts": [], "notes": []}
     figures: tuple[tuple[str, str, str], ...] = ()
     for section in content.sections:
         if section.heading == KEY_FIGURES:
             figures = tuple(_figure(r) for r in section.table.rows)
             continue
         block = _block(section)
-        kind = "breakdowns" if block.shares else "financials" if section.heading == FINANCIALS else "notes" if section.heading in NOTES else "facts"
+        kind = "breakdowns" if block.shares else "about" if section.heading == ABOUT else "financials" if section.heading == FINANCIALS else "notes" if section.heading in NOTES else "facts"
         by_kind[kind].append(block)
     subtitle = f"{_cut(content.subtitle, 'subtitle')} · {content.as_of.isoformat()}"
     return Page(_cut(content.title, "title"), subtitle, figures, **{k: tuple(v) for k, v in by_kind.items()}, closing=sentence_text(content.closing))

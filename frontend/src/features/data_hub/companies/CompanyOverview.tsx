@@ -5,9 +5,12 @@ import type { S } from "../../../types";
 import { FinancialsTable } from "./FinancialsTable";
 import { RevenueBars } from "./RevenueBars";
 import { financialsOf, keyFigures } from "./companyFinancials";
-import { useCompanyRatings, useHolders, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
+import type { GapId } from "./ExtractMissing";
+import { GapState } from "./GapState";
+import { useCompanyRatings, useGaps, useHolders, useLedgerTab, useRiskFactors, useStewardship } from "./companyQueries";
 import { dateText, engagementRows, lastActivity, lastAgm, sourceNote, voteSummary } from "./companyStewardship";
-import { filingText, industryOf, risksByTheme, weightText } from "./ledgerFormat";
+import type { OpenFact } from "./Marks";
+import { filingText, industryOf, risksByTheme, valueText, weightText } from "./ledgerFormat";
 import { useFactTrail } from "./useFactTrail";
 import "./companyOverview.css";
 
@@ -34,11 +37,38 @@ const Facts = ({ rows, counts }: { rows: [label: string, value: ReactNode][]; co
   <dl className={counts ? "ov-facts ov-counts" : "ov-facts"}>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>
 );
 
-function RevenueSources({ content, ledgerHref }: { content: Partial<S["SegmentsContent"]> | undefined; ledgerHref: string }) {
+type OnExtract = (gap: GapId) => void;
+
+/** An empty block: what it lacks, and how it could be filled from the annual report. */
+function Missing({ companyId, id, empty, onExtract }: { companyId: string; id: GapId; empty: string; onExtract?: OnExtract }) {
+  const gap = useGaps(companyId).data?.gaps.find((g) => g.id === id);
+  if (gap && gap.state !== "missing") return <GapState gap={gap} />;
+  return (
+    <>
+      <p className="muted">{empty}{gap && onExtract && <> <button type="button" className="link-button" onClick={() => onExtract(id)}>Extract from the annual report</button></>}</p>
+      {gap && <GapState gap={gap} />}
+    </>
+  );
+}
+
+type Profile = ReturnType<typeof useLedgerTab>;
+const profileOf = (profile: Profile) => profile.data?.content as Partial<S["ProfileContent"]> | undefined;
+
+function Description({ companyId, profile, onFact, onExtract }: { companyId: string; profile: Profile; onFact: OpenFact; onExtract?: OnExtract }) {
+  const row = profileOf(profile)?.description;
+  return (
+    <Section title="What the company does">
+      {profile.isPending ? <p className="muted" role="status">Loading…</p> : profile.isError ? <p className="error-text">The description could not be loaded.</p> : row ? <><p>{String(row.value)}</p><p className="muted">Source: <button type="button" className="link-button" onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{row.source_label.replace(/ p\.(\d+)$/, ", p. $1")}</button></p></>
+        : <Missing companyId={companyId} id="profile" empty="No description stored yet." onExtract={onExtract} />}
+    </Section>
+  );
+}
+
+function RevenueSources({ companyId, content, ledgerHref, onExtract }: { companyId: string; content: Partial<S["SegmentsContent"]> | undefined; ledgerHref: string; onExtract?: OnExtract }) {
   const axes = OVERVIEW_AXES.flatMap((id) => content?.axes?.filter((a) => a.axis === id) ?? []);
   return (
     <Section title="Where the revenue comes from" link={axes.length ? ["All breakdowns", `${ledgerHref}?open=segments`] : undefined}>
-      {axes.length === 0 ? <p className="muted">Not stored yet.</p> : <RevenueBars axes={axes} fy={content?.fy} limit={LINES_PER_AXIS} />}
+      {axes.length === 0 ? <Missing companyId={companyId} id="segments" empty="Not stored yet." onExtract={onExtract} /> : <RevenueBars axes={axes} limit={LINES_PER_AXIS} />}
     </Section>
   );
 }
@@ -76,7 +106,8 @@ function HeldIn({ company }: { company: string }) {
 }
 
 /** The Overview tab (spec company-page, slice 1): the company on one page, key figures first. A stored figure opens its source in the panel. */
-export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () => void }) {
+export function CompanyOverview({ head, onFiling, onExtract }: { head: Head; onFiling?: () => void; onExtract?: OnExtract }) {
+  const profile = useLedgerTab(head.id, "profile");
   const trends = useLedgerTab(head.id, "trends");
   const finances = useLedgerTab(head.id, "finances");
   const segments = useLedgerTab(head.id, "segments");
@@ -92,6 +123,7 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
   const page = `#/companies/${encodeURIComponent(head.id)}`;
   const ledgerHref = `${page}/ledger`;
   const financials = financialsOf(trends.data.content as Partial<S["TrendsContent"]>, finances.data.content as Partial<S["SeriesContent"]>);
+  const employees = profileOf(profile)?.employees;
   const rating = ratings.data?.[0];
   const planRating = ratings.data?.find((r) => /transition/i.test(r.name));
   const indicators = (transition.data?.content as Partial<S["TransitionContent"]> | undefined)?.rows?.length ?? 0;
@@ -104,8 +136,8 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
       <div className="ov-columns">
         <div>
-          <Section title="What the company does"><p className="muted">No description stored yet.</p></Section>
-          <RevenueSources content={segments.data.content as Partial<S["SegmentsContent"]>} ledgerHref={ledgerHref} />
+          <Description companyId={head.id} profile={profile} onFact={openFact} onExtract={onExtract} />
+          <RevenueSources companyId={head.id} onExtract={onExtract} content={segments.data.content as Partial<S["SegmentsContent"]>} ledgerHref={ledgerHref} />
           <Section title="Financials" link={["In the ledger", `${ledgerHref}?open=financials`]}>
             <FinancialsTable financials={financials} onFact={openFact} />
           </Section>
@@ -114,7 +146,7 @@ export function CompanyOverview({ head, onFiling }: { head: Head; onFiling?: () 
           <Section title="At a glance">
             <Facts rows={[
               ["Industry", answered(activities, industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined))], ["Sector", head.sector], ["Country", countryName(head.country)],
-              ["Employees", null], ["Ticker", head.ticker], ["ISIN", head.identifiers.find((i) => i.scheme === "ISIN")?.value],
+              ["Employees", answered(profile, employees && <button type="button" className="link-button" onClick={(e) => openFact(employees.fact_id, e.currentTarget)}>{valueText(employees.value, null)}</button>)], ["Ticker", head.ticker], ["ISIN", head.identifiers.find((i) => i.scheme === "ISIN")?.value],
               ["Latest report", head.latest_filing && <button type="button" className="link-button" onClick={onFiling}>{filingText(head.latest_filing)}</button>],
             ]} />
           </Section>

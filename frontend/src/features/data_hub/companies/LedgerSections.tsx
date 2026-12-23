@@ -6,6 +6,7 @@ import { graphUrl } from "../../../lib/themeGraphView";
 import { driverHash, throughText } from "../../../lib/drivers";
 import { Marks, type OpenFact } from "./Marks";
 import type { useHolders } from "./companyQueries";
+import type { LedgerData } from "./ledgerBlocks";
 import { dateText, isUpcoming, meetingName, sourceNote, voteSummary, type EngagementRow, type Meeting } from "./companyStewardship";
 import { exposureShareText, ledgerHref, pctText, relationText, sourceCountText, storedText, valueText, weightText, type risksByTheme } from "./ledgerFormat";
 
@@ -97,10 +98,16 @@ function Drivers({ drivers }: { drivers: S["CompanyDriver"][] }) {
 }
 
 /** The company's identifiers, classifications, parent and the saved groups it is in. */
-export function CompanyFacts({ head, classifications, groups }: { head: S["LedgerHead"]; classifications: S["ClassificationRow"][]; groups: S["PortfolioGroup"][] }) {
+export function CompanyFacts({ head, profile, classifications, groups, onFact }: { head: S["LedgerHead"]; profile: LedgerData["profile"]; onFact: OpenFact; classifications: S["ClassificationRow"][]; groups: S["PortfolioGroup"][] }) {
   const identifiers = head.identifiers.filter((i) => i.scheme !== "USER" && i.scheme !== "UNIVERSE"); // the user's own list id and a saved universe's internal one
+  const said = [profile.description, profile.employees].filter((row) => row != null);
   return (
     <>
+      {said.length > 0 && (
+        <Table caption="Company profile" className="ledger-profile" head={["Fact", "Year", "Value"]}>
+          {said.map((r) => <tr key={r.fact_id}><td>{r.label}</td><td className="mono">{r.fy ?? "—"}</td><td><Value row={r} onFact={onFact} /></td></tr>)}
+        </Table>
+      )}
       {head.parent && <p>Part of <a href={ledgerHref(head.parent.id)}>{head.parent.name}</a></p>}
       {identifiers.length > 0 && (
         <Section title="Identifiers">

@@ -10459,6 +10459,33 @@
     "title": "CompanyFactRow",
     "type": "object"
    },
+   "CompanyGaps": {
+    "properties": {
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/arp__domains__argus__company_gaps__GapDocument"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/Gap"
+      },
+      "title": "Gaps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "document",
+     "gaps"
+    ],
+    "title": "CompanyGaps",
+    "type": "object"
+   },
    "CompanyInput": {
     "properties": {
      "cik": {
@@ -19735,6 +19762,51 @@
     "title": "ExtractBody",
     "type": "object"
    },
+   "ExtractRequest": {
+    "properties": {
+     "gaps": {
+      "items": {
+       "enum": [
+        "profile",
+        "segments",
+        "transition"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Gaps",
+      "type": "array"
+     }
+    },
+    "required": [
+     "gaps"
+    ],
+    "title": "ExtractRequest",
+    "type": "object"
+   },
+   "ExtractStarted": {
+    "properties": {
+     "runs": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "propertyNames": {
+       "enum": [
+        "profile",
+        "segments",
+        "transition"
+       ]
+      },
+      "title": "Runs",
+      "type": "object"
+     }
+    },
+    "required": [
+     "runs"
+    ],
+    "title": "ExtractStarted",
+    "type": "object"
+   },
    "Fact": {
     "properties": {
      "created_at": {
@@ -24545,35 +24617,22 @@
     "title": "FunnelRecord",
     "type": "object"
    },
-   "GapDocument": {
+   "Gap": {
     "properties": {
-     "document_id": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+     "id": {
+      "enum": [
+       "profile",
+       "segments",
+       "transition"
       ],
-      "title": "Document Id"
-     },
-     "filed_at": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Filed At"
-     },
-     "form": {
-      "title": "Form",
+      "title": "Id",
       "type": "string"
      },
-     "title": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "note": {
       "anyOf": [
        {
         "type": "string"
@@ -24582,16 +24641,45 @@
         "type": "null"
        }
       ],
-      "title": "Title"
+      "title": "Note"
+     },
+     "released": {
+      "title": "Released",
+      "type": "boolean"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "schema_name": {
+      "title": "Schema Name",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "missing",
+       "running",
+       "review"
+      ],
+      "title": "State",
+      "type": "string"
      }
     },
     "required": [
-     "form",
-     "document_id",
-     "title",
-     "filed_at"
+     "id",
+     "label",
+     "state",
+     "schema_name",
+     "released"
     ],
-    "title": "GapDocument",
+    "title": "Gap",
     "type": "object"
    },
    "GapResult": {
@@ -24641,7 +24729,7 @@
     "properties": {
      "documents": {
       "items": {
-       "$ref": "#/components/schemas/GapDocument"
+       "$ref": "#/components/schemas/arp__api__routers__stewardship_voting__GapDocument"
       },
       "title": "Documents",
       "type": "array"
@@ -34483,6 +34571,26 @@
     "properties": {
      "concentration": {
       "$ref": "#/components/schemas/Concentration"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ValueRow"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "employees": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ValueRow"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "risk_count": {
       "title": "Risk Count",
@@ -45617,6 +45725,17 @@
       "title": "Axis",
       "type": "string"
      },
+     "fy": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fy"
+     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/SegmentItem"
@@ -45627,6 +45746,7 @@
     },
     "required": [
      "axis",
+     "fy",
      "items"
     ],
     "title": "SegmentAxis",
@@ -56863,6 +56983,55 @@
     "title": "UniverseRequest",
     "type": "object"
    },
+   "arp__api__routers__stewardship_voting__GapDocument": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "required": [
+     "form",
+     "document_id",
+     "title",
+     "filed_at"
+    ],
+    "title": "GapDocument",
+    "type": "object"
+   },
    "arp__api__routers__themes__RunRequest": {
     "properties": {
      "batch": {
@@ -57052,6 +57221,24 @@
      "question"
     ],
     "title": "AskRequest",
+    "type": "object"
+   },
+   "arp__domains__argus__company_gaps__GapDocument": {
+    "properties": {
+     "filename": {
+      "title": "Filename",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "filename",
+     "title"
+    ],
+    "title": "GapDocument",
     "type": "object"
    },
    "arp__domains__argus__projects__model__NewProject": {
@@ -62649,6 +62836,102 @@
      }
     },
     "summary": "Get Company Facts",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/gaps": {
+   "get": {
+    "description": "The values an extraction could fill, with the state of each, and the report it would read.",
+    "operationId": "get_company_gaps_api_companies__ref__gaps_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompanyGaps"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Company Gaps",
+    "tags": [
+     "companies"
+    ]
+   }
+  },
+  "/api/companies/{ref}/gaps/extract": {
+   "post": {
+    "description": "Starts one run per gap on the company's newest annual report. All values it finds wait for review.",
+    "operationId": "extract_company_gaps_api_companies__ref__gaps_extract_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExtractRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExtractStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Extract Company Gaps",
     "tags": [
      "companies"
     ]

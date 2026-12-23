@@ -49,7 +49,7 @@ const CONTENT: Record<string, unknown> = {
     series: { revenue: [FACT(1, "prov:strata_sec_xbrl:revenue", 2024, 33000), FACT(2, "prov:strata_sec_xbrl:revenue", 2025, 34000)], capex: [null, FACT(3, "prov:strata_sec_xbrl:capex", 2025, 5300)], rnd: [null, null] },
   },
   finances: { years: [2024, 2025], series: { operating_income: [null, FACT(4, "operating_income", 2025, 9000)], net_debt: [null, null] } },
-  segments: { fy: 2025, axes: [{ axis: "segment", items: [{ name: "Americas", value: 15210, share_pct: 45 }, { name: "EMEA", value: 8550, share_pct: null }] }] },
+  segments: { fy: 2025, axes: [{ axis: "segment", fy: 2025, items: [{ name: "Americas", value: 15210, share_pct: 45 }, { name: "EMEA", value: 8550, share_pct: null }] }] },
   relations: {
     out: [{ kind: "supplier_of", company: { id: "c-air", name: "Air Liquide" }, share_pct: 10, source: "Company filings", quote: "We supply Air.", grounded: true, effective_date: "2025-01-01" }],
     in: [{ kind: "parent_of", company: { id: "c-grp", name: "Linde Group" }, share_pct: null, source: "gleif", quote: null, grounded: false, effective_date: "2025-01-01" }],
@@ -314,7 +314,7 @@ describe("company ledger", () => {
   });
 
   it("the segments block shows a published segment in the unit it was printed in, not as USD million", async () => {
-    content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", items: [
+    content = { ...CONTENT, segments: { fy: 2025, axes: [{ axis: "segment", fy: 2025, items: [
       { name: "Grid", value: 6060000000, share_pct: 55, unit: "USD" }, { name: "Generation", value: 5000, share_pct: 45, unit: "EUR million" }] }] } };
     await renderLedger();
     expect(await screen.findByText("6,060,000,000 USD · 55.0%")).toBeTruthy();

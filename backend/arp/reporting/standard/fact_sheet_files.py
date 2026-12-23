@@ -7,6 +7,7 @@ import io
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from html import escape
+from textwrap import wrap
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
@@ -22,7 +23,7 @@ from arp.reporting.browser import overflowing_slots, print_a4_pdf
 from arp.reporting.house_style import load_tokens
 from arp.reporting.standard.content import ReportContent
 from arp.reporting.standard.fact_sheet import Block, Page, page_of
-from arp.reporting.standard.one_page import lines_of
+from arp.reporting.standard.one_page import CHAR_WIDTH
 from arp.reporting.standard.one_page_docx import _empty, _paragraph
 from arp.reporting.standard.one_page_pptx import _family, _rgb, _text
 from arp.reporting.standard.release_check import Miss, _logical, _squash
@@ -32,13 +33,14 @@ _SHORT = 8  # characters of a count or a weight
 
 
 def _tall(page: Page) -> Columns:
-    return (*page.breakdowns, *page.financials, *page.notes), page.facts
+    return (*page.about, *page.breakdowns, *page.financials, *page.notes), page.facts
 
 
 def _wide(page: Page) -> Columns:
-    """A slide is low: a third breakdown goes under the financials, and what we did with the company stands before its risks."""
-    risks = next((i for i, b in enumerate(page.facts) if b.heading.startswith(("Main risks", "Held in"))), len(page.facts))
-    return page.breakdowns[:2], (*page.financials, *page.breakdowns[2:]), page.facts[:risks], (*page.facts[risks:], *page.notes)
+    """A slide is low, so a third breakdown goes under the financials and the facts take two columns."""
+    first = [b for b in page.facts if b.heading in ("At a glance", "Stewardship")]
+    rest = [b for b in page.facts if b not in first]
+    return page.breakdowns[:2], (*page.financials, *page.breakdowns[2:]), (*page.about, *first), (*rest, *page.notes)
 
 
 def _shares(block: Block) -> list[float]:
@@ -55,16 +57,16 @@ def _shares(block: Block) -> list[float]:
 _CSS = """
 @page { size: A4; margin: 0 }
 * { box-sizing: border-box }
-body { margin: 0; font-family: %(font)s; color: %(ink)s; font-size: 8.5pt; line-height: 1.3 }
+body { margin: 0; font-family: %(font)s; color: %(ink)s; font-size: 8.5pt; line-height: 1.25 }
 .page { width: 210mm; height: 297mm; padding: 12mm; position: relative; overflow: hidden }
 h1 { margin: 0; font-size: 18pt; line-height: 1.2; font-weight: 600 } h2 { margin: 0 0 1mm; font-size: 9.5pt; font-weight: 600 }
 p { margin: 0 } small, .muted, th { color: %(muted)s; font-weight: 400 }
 .figures { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3mm; margin: 4mm 0 5mm; padding: 3mm 0; border: solid %(line)s; border-width: .3mm 0 }
 .figures b { display: block; font-size: 12pt; font-weight: 500; white-space: nowrap } .figures small { display: block; font-size: 7pt }
-.columns { display: grid; grid-template-columns: 116mm 62mm; gap: 8mm; height: 218mm; overflow: hidden }
-.block { margin-bottom: 4.5mm }
+.columns { display: grid; grid-template-columns: 116mm 62mm; gap: 8mm; height: 222mm; overflow: hidden }
+.block + .block { margin-top: 3.5mm }
 table { width: 100%%; border-collapse: collapse; table-layout: fixed }
-td, th { padding: .7mm 0; border-bottom: .2mm solid %(line)s; text-align: right; overflow-wrap: anywhere }
+td, th { padding: .5mm 0; border-bottom: .2mm solid %(line)s; text-align: right; overflow-wrap: anywhere }
 :is(td, th):first-child { text-align: left }
 h2, p, tr, .figures { position: relative } /* all of them, so that the file holds the text in reading order */
 i { position: absolute; left: 0; bottom: 0; height: .5mm; background: %(accent)s }
@@ -115,7 +117,7 @@ def _pdf(page: Page) -> bytes:
 
 # ---- Word ----------------------------------------------------------------------------------------------------------------
 
-_SIZE, _ROW = 8.5, 12.5  # points: the text and the height of a table row
+_SIZE, _ROW, _LINE = 8.5, 12.5, 10.7  # points: the text, a table row and a line of running text
 _A4_WIDTH, _A4_COLUMNS, _A4_HEIGHT = 510.0, (320.0, 20.0, 170.0), 640.0
 
 
@@ -180,7 +182,9 @@ def _docx(page: Page) -> bytes:
                 _paragraph(cell, line, _SIZE, False, c.ink, font)
             if block.rows:
                 _word_table(cell, block, width, font, c)
-                _empty_line(cell.paragraphs[-1])  # python-docx ends a nested table with one
+            else:
+                cell.add_paragraph()
+            _empty_line(cell.paragraphs[-1])  # python-docx ends a nested table with a paragraph
         if not blocks:
             _paragraph(cell, "", _SIZE, False, c.ink, font)
     _paragraph(doc, page.closing, 7, False, c.ink_muted, font, after=0)
@@ -231,7 +235,7 @@ def _pptx(page: Page) -> bytes:
         for block in blocks:
             _text(slide, block.heading, (x, y, width, 14), [(block.heading, 9.5, True, c.ink)], font)
             if block.lines:
-                _text(slide, f"{block.heading} text", (x, y + 15, width, 12), [(line, _SIZE, False, c.ink) for line in block.lines], font)
+                _text(slide, f"{block.heading} text", (x, y + 15, width, _height(block, width) - 24), [(line, _SIZE, False, c.ink) for line in block.lines], font)
             if block.rows:
                 _slide_table(slide, block, x, y + 15, width, font, c)
             y += _height(block, width)
@@ -247,12 +251,17 @@ def _properties(core, title: str) -> None:
     core.title, core.author, core.last_modified_by, core.created, core.modified = title, "ARP", "ARP", now, now
 
 
+def _lines(text: str, width: float) -> int:
+    """The lines of a text that wraps between words, at most."""
+    return max(1, len(wrap(text, max(1, int(width / (CHAR_WIDTH * _SIZE))))))
+
+
 def _height(block: Block, width: float) -> float:
     """What a block takes in Word and PowerPoint, in points: its heading, its lines, its rows and the space after it."""
     rows = [*([block.columns] if block.columns else []), *block.rows]
-    lines = sum(lines_of(line, width, _SIZE) for line in block.lines)
-    deep = sum(max(lines_of(t, width * s, _SIZE) for t, s in zip(r, _shares(block), strict=True)) for r in rows)
-    return 15 + (lines + deep) * _ROW + 9
+    lines = sum(_lines(line, width) for line in block.lines)
+    deep = sum(max(_lines(t, width * s) for t, s in zip(r, _shares(block), strict=True)) for r in rows)
+    return 15 + lines * _LINE + deep * _ROW + 9
 
 
 # ---- release check ---------------------------------------------------------------------------------------------------------

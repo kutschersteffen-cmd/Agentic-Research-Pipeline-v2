@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import date
 from urllib.parse import urlsplit
@@ -11,12 +12,13 @@ from sqlalchemy.orm import Session
 
 from arp.core.regions import country_name
 from arp.db import company_view as view
-from arp.db.company_ledger import ledger
-from arp.db.company_ledger_models import ClassificationRow, LedgerHead
+from arp.db.company_ledger import ledger, profile_values
+from arp.db.company_ledger_models import ClassificationRow, LedgerHead, ValueRow
 from arp.domains.stewardiq import war_room
 from arp.domains.transition import public as transition
 from arp.reporting.standard.company_overview import Overview, Years
 from arp.reporting.standard.voting_season import Figures, VoteLine
+from arp.schemas.company_profile_fields import DESCRIPTION, EMPLOYEES
 
 _VOTE_WORDS = {"for": "for", "against": "against", "abstain": "abstained", "withhold": "withheld", "split": "split"}
 
@@ -72,13 +74,18 @@ def _industry(rows: list[ClassificationRow]) -> str | None:
     return next((r.title for scheme in ("GICS", "NACE") for r in titled if r.scheme.startswith(scheme)), None)
 
 
-def _glance(head: LedgerHead, classifications: list[ClassificationRow]) -> list[tuple[str, str | None]]:
+def _count_text(value: object) -> str | None:
+    """`111,800`; a reviewer's text, such as `about 118,000`, as it was typed."""
+    return f"{value:,.0f}" if isinstance(value, int | float) else str(value or "") or None
+
+
+def _glance(head: LedgerHead, classifications: list[ClassificationRow], employees: ValueRow | None) -> list[tuple[str, str | None]]:
     filing = head.latest_filing
     from_sec = filing is not None and ".sec." in f".{urlsplit(filing.source_url or '').hostname}"  # an uploaded annual report is stored as a 10-K too
     report = " ".join(filter(None, ["Annual report" if filing.doc_type == "10-K" and not from_sec else filing.doc_type, filing.fiscal_year and f"FY{filing.fiscal_year}"])) if filing else None
     isin = next((i.value for i in head.identifiers if i.scheme == "ISIN"), None)
-    return [("Industry", _industry(classifications)), ("Sector", head.sector), ("Country", country_name(head.country) if head.country else None), ("Ticker", head.ticker),
-            ("ISIN", isin), ("Latest report", report)]
+    return [("Industry", _industry(classifications)), ("Sector", head.sector), ("Country", country_name(head.country) if head.country else None),
+            ("Employees", _count_text(employees.value) if employees else None), ("Ticker", head.ticker), ("ISIN", isin), ("Latest report", report)]
 
 
 def _risks(session: Session, company_id: UUID) -> list[tuple[str, int]]:
@@ -99,9 +106,12 @@ def read(session: Session, company_id: UUID, metrics: dict[str, Years], meetings
     activities = ledger(session, company_id, "activities", today=today)
     isin = next((i.value for i in activities.head.identifiers if i.scheme == "ISIN"), None)
     ratings = transition.ratings.by_company(f"isin_{isin}" if isin else str(company_id))
+    said = profile_values(session, company_id)
+    description = said.get(DESCRIPTION)
     return Overview(
-        metrics=metrics, rating=(ratings[0]["name"], ratings[0]["letter"]) if ratings and ratings[0]["letter"] else None,
-        glance=_glance(activities.head, activities.content.classifications),
+        metrics=metrics, description=(description.value, re.sub(r" p\.(\d+)$", r", p. \1", description.source_label)) if description else None,
+        rating=(ratings[0]["name"], ratings[0]["letter"]) if ratings and ratings[0]["letter"] else None,
+        glance=_glance(activities.head, activities.content.classifications, said.get(EMPLOYEES)),
         stewardship=_stewardship(session, company_id, meetings, today),
         plan_rating=next((r["letter"] for r in ratings if "transition" in r["name"].lower()), None),
         indicators=len(ledger(session, company_id, "transition", today=today).content.rows),

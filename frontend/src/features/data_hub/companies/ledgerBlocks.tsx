@@ -16,7 +16,7 @@ export type Block = { id: string; title: string; summary?: string; count?: strin
 
 /** Everything stored about a company, as its ledger reads it. */
 export type LedgerData = {
-  head: S["LedgerHead"];
+  head: S["LedgerHead"]; profile: Pick<S["ProfileContent"], "description" | "employees">;
   activities: S["ActivitiesContent"]; trends: S["TrendsContent"]; finances: S["SeriesContent"]; segments: S["SegmentsContent"];
   relations: S["RelationsContent"]; transition: S["TransitionContent"]; sources: S["SourcesContent"];
   risks: S["RiskFactorOut"][]; groups: S["PortfolioGroup"][]; engagements: EngagementRow[]; meetings: Meeting[];
@@ -27,11 +27,11 @@ export type LedgerData = {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const line = (parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
 
-function company({ head, activities, groups }: LedgerData): Block {
+function company({ head, profile, activities, groups }: LedgerData, onFact: OpenFact): Block {
   const isin = head.identifiers.find((i) => i.scheme === "ISIN")?.value;
   return {
     id: "company", title: "Company", summary: line([industryOf(activities), countryName(head.country), isin && `ISIN ${isin}`]),
-    body: <CompanyFacts head={head} classifications={activities.classifications} groups={groups} />,
+    body: <CompanyFacts head={head} profile={profile} onFact={onFact} classifications={activities.classifications} groups={groups} />,
   };
 }
 
@@ -46,13 +46,13 @@ function financials({ trends, finances }: LedgerData, onFact: OpenFact): Block {
   };
 }
 
-function segments({ segments: { axes: stored, fy } }: LedgerData): Block {
+function segments({ segments: { axes: stored } }: LedgerData): Block {
   const axes = orderedAxes(stored);
   const largest = axes[0]?.items[0];
   return {
     id: "segments", title: "Segments and regions", count: plural(axes.length, "breakdown"),
     summary: largest && `Largest: ${segmentName(largest.name, axes[0].axis)}${largest.share_pct != null ? ` ${pctText(largest.share_pct)}` : ""}`,
-    body: axes.length ? <RevenueBars axes={axes} fy={fy} /> : null,
+    body: axes.length ? <RevenueBars axes={axes} /> : null,
   };
 }
 
@@ -132,6 +132,6 @@ const pageHref = (head: S["LedgerHead"], tab: string) => `#/companies/${encodeUR
 
 /** The ledger's blocks in the order they are shown (spec company-page, "Ledger blocks"). */
 export const ledgerBlocks = (data: LedgerData, onFact: OpenFact): Block[] => [
-  company(data), financials(data, onFact), segments(data), risks(data), transition(data, onFact), themes(data),
+  company(data, onFact), financials(data, onFact), segments(data), risks(data), transition(data, onFact), themes(data),
   stewardship(data), relations(data), portfolios(data), ratings(data), documents(data),
 ];

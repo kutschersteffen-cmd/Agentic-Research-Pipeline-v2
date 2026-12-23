@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from arp.reporting.standard.content import Cell, Label, Num, Section, Table
+from arp.reporting.standard.content import Cell, Label, Num, Section, Table, said
 
 Money = tuple[float, str]  # value, unit text such as `USD million`
 Years = dict[int, Money]
@@ -20,6 +20,7 @@ _LINES = (("revenue", "Revenue"), ("operating_income", "Operating income"), ("ca
 @dataclass(frozen=True)
 class Overview:
     metrics: dict[str, Years]  # metric -> year -> the value shown for that year
+    description: tuple[str, str] | None = None  # what the company does, the report it is from
     rating: tuple[str, str] | None = None  # name, letter
     glance: list[tuple[str, str | None]] = field(default_factory=list)
     stewardship: list[tuple[str, str | None]] = field(default_factory=list)
@@ -146,7 +147,8 @@ def _texts(rows: list[tuple[str, str | None]]) -> list[tuple[str, Cell]]:
 
 def figure_sections(o: Overview) -> list[Section]:
     years = shown_years(o.metrics)
-    found = [_key_figures(o, years), _facts("At a glance", _texts(o.glance)), _financials(o, years)]
+    does = Section("What the company does", (said(Label(o.description[0])), said("Source: ", Label(o.description[1]), "."))) if o.description else None
+    found = [_key_figures(o, years), does, _facts("At a glance", _texts(o.glance)), _financials(o, years)]
     return [s for s in found if s is not None]
 
 

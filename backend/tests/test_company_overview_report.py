@@ -132,15 +132,20 @@ def test_whole_millions_have_no_decimal():
     assert [display(money_num((v, "USD million"), "x", billions=False)) for v in (623.0, 62.5)] == ["623 USD m", "62.5 USD m"]
 
 
+@pytest.mark.parametrize("source", ["Annual report, p. 5", "A long title of the annual report " * 3 + ", p. 5"])
 @pytest.mark.parametrize("fmt", ["pptx", "docx", "pdf"])
-def test_the_fact_sheet_is_one_page_with_everything_a_company_can_have(fmt):
+def test_the_fact_sheet_is_one_page_with_everything_a_company_can_have(fmt, source):
     names = {axis: [f"A rather long name of part {i}" for i in range(12)] for axis in AXES}
     five = {y: (12_345.6, "USD million") for y in range(2021, 2026)}
-    full = replace(FULL, metrics=dict.fromkeys(("revenue", "operating_income", "capex", "rnd", "free_cash_flow", "net_debt"), five),
-                   glance=[(k, "Semiconductors & Semiconductor Equipment") for k in ("Industry", "Sector", "Country", "Ticker", "ISIN", "Latest report")][:3] + [("ISIN", "US0231351067")],
+    full = replace(FULL, description=("The company makes long, low-carbon sentences about what it does for its customers. " * 6, source), metrics=dict.fromkeys(("revenue", "operating_income", "capex", "rnd", "free_cash_flow", "net_debt"), five),
+                   glance=[("Industry", "Semiconductors & Semiconductor Equipment"), ("Sector", "Consumer Discretionary"), ("Country", "United Kingdom"),
+                           ("Employees", "1,576,000"), ("Ticker", "TEST"), ("ISIN", "US0231351067"), ("Latest report", "Annual report FY2025")],
+                   stewardship=[("Last engagement", "3 Dec 2026"), ("Last AGM", "20 May 2026"), ("Votes there", "8 of 17 against management, from the fund filing")],
                    holders=[(f"MSCI World (public ETF holdings, 2026-11-02) {i}", 1.0) for i in range(30)])
     content = with_closing(prepare(fact_sheet.build(_inputs(_segments(names), full, name="A <very> long & name " * 5), date(2026, 12, 22)), fmt))
     data = _render(fmt, content)
     assert fact_sheet_files.check(data, fmt, content) == []
+    text, shown = fact_sheet.page_of(content).about[0].lines
+    assert text.startswith("The company makes long, low-carbon sentences") and text.endswith("…") and shown == f"Source: {source}."
     other = replace(content, sections=content.sections[1:])
     assert [m.reason for m in fact_sheet_files.check(data, fmt, other)] == ["different"]

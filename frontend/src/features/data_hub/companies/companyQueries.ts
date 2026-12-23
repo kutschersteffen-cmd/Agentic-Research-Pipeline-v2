@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/frameworkAssess";
 import { portfoliosQuery } from "../../../pages/portfolios/portfolioQueries";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { companyLedger, companyRiskFactors, issuerDialogue, issuerMeetings, warRoom } from "./api";
+import { companyGaps, companyLedger, companyRiskFactors, issuerDialogue, issuerMeetings, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -38,6 +38,24 @@ export const useRiskFactors = (ref: string) =>
 export function useStewardship(companyId: string) {
   const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: ["stewardiq", name, companyId], queryFn: () => queryFn(companyId), staleTime: FRESH_MS });
   return { room: useQuery(of("warroom", warRoom)), dialogue: useQuery(of("dialogue", issuerDialogue)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
+}
+
+export const gapsKey = (companyId: string) => ["company-gaps", companyId];
+const ASK_AGAIN_MS = 5000;
+
+/** The values an extraction could fill. Asked again while one runs; a change of state means the ledger may have new values. */
+export function useGaps(companyId: string) {
+  const cache = useQueryClient();
+  return useQuery({
+    queryKey: gapsKey(companyId),
+    queryFn: async () => {
+      const now = await companyGaps(companyId);
+      const before = cache.getQueryData<typeof now>(gapsKey(companyId));
+      if (before && JSON.stringify(before.gaps) !== JSON.stringify(now.gaps)) void cache.invalidateQueries({ queryKey: ["ledger", companyId] });
+      return now;
+    },
+    refetchInterval: ({ state }) => (state.data?.gaps.some((g) => g.state === "running") ? ASK_AGAIN_MS : false),
+  });
 }
 
 /** The files stored for the company, by document type. */

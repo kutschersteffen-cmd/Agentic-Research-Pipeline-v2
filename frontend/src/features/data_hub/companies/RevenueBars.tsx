@@ -6,10 +6,10 @@ import "./companyOverview.css";
 const LINES_WITHOUT_SCROLL = 10;
 
 /** Where the revenue comes from: one list per breakdown, each line with its amount, its share and a bar of that share. */
-export function RevenueBars({ axes, fy, limit }: { axes: S["SegmentsContent"]["axes"]; fy?: number | null; limit?: number }) {
+export function RevenueBars({ axes, limit }: { axes: S["SegmentsContent"]["axes"]; limit?: number }) {
   return (
     <div className="ov-bars">
-      {axes.map(({ axis, items }) => {
+      {axes.map(({ axis, fy, items }) => {
         const billions = items.some((i) => inBillions([i.value], i.unit ?? SEGMENT_UNIT));
         const lines = items.slice(0, limit);
         return (

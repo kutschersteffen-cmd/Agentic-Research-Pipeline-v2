@@ -9,6 +9,7 @@ const contentOf = <T extends object>(tab: ReturnType<typeof useLedgerTab>, empty
 
 /** Reads everything the ledger shows. `data` is there once every part answered or failed, so no block appears late and moves the others. */
 export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null; error: string } {
+  const profile = useLedgerTab(head.id, "profile");
   const activities = useLedgerTab(head.id, "activities");
   const trends = useLedgerTab(head.id, "trends");
   const finances = useLedgerTab(head.id, "finances");
@@ -24,7 +25,7 @@ export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null;
   const groups = useCompanyGroups();
 
   const readBy = {
-    company: [activities], themes: [activities], financials: [trends, finances], segments: [segments], risks: [risks], transition: [transition],
+    company: [profile, activities], themes: [activities], financials: [trends, finances], segments: [segments], risks: [risks], transition: [transition],
     stewardship: [room, dialogue, meetings], relations: [relations], portfolios: [holdings], ratings: [ratings], documents: [sources, files],
   };
   const parts = Object.values(readBy).flat();
@@ -37,6 +38,7 @@ export function useLedgerData(head: S["LedgerHead"]): { data: LedgerData | null;
       head, holders: holdings.holders, risks: risks.data?.risks ?? [], ratings: ratings.data ?? [], meetings: meetings.data ?? [], files: files.data?.length ?? 0,
       engagements: engagementRows(room.data?.engagements ?? [], dialogue.data ?? []),
       groups: groups.all.filter((g) => g.kind === "companies" && !!g.members?.includes(head.id)),
+      profile: contentOf<Partial<S["ProfileContent"]>>(profile, {}),
       activities: contentOf<S["ActivitiesContent"]>(activities, { classifications: [], themes: [], tracked_themes: [], exposures: [], drivers: [] }),
       trends: contentOf<S["TrendsContent"]>(trends, { years: [], series: {}, cagr_pct: null }),
       finances: contentOf<S["SeriesContent"]>(finances, { years: [], series: {} }),

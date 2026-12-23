@@ -324,6 +324,14 @@ class SchemaRegistry:
                         .order_by(m.DataSchema.version.desc()).limit(1))
         return DataPointSchema.model_validate(body) if body else None
 
+    def is_released(self, built: DataPointSchema) -> bool:
+        """Whether saving `built` would return a version that is already released, so a run may start with it."""
+        try:
+            latest = self.get(built.schema_id)
+        except KeyError:
+            return False
+        return latest.release_flag and _content(built) == _content(latest)
+
     def release_builtin(self, built: DataPointSchema, released_by: str) -> tuple[DataPointSchema, bool]:
         """Saves and releases a schema the code ships, unless its content equals the latest released version.
         Returns that version and whether it was just released; an analyst draft above it stays as it is."""

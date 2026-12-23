@@ -33,6 +33,10 @@ export const heldIssuers = async () => unwrap(await typedApi.GET("/api/portfolio
 export const startEngagement = async (ref: string, body: S["StartEngagementRequest"]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/issues", { params: { path: { ref } }, body }));
 
+export const companyGaps = async (ref: string) => unwrap(await typedApi.GET("/api/companies/{ref}/gaps", { params: { path: { ref } } }));
+export const extractGaps = async (ref: string, gaps: S["Gap"]["id"][]) =>
+  unwrap(await typedApi.POST("/api/companies/{ref}/gaps/extract", { params: { path: { ref } }, body: { gaps } }));
+
 /** Builds the one-page fact sheet and saves it under `filename`. */
 export async function factSheet(company: string, format: string, filename: string): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}/api/reports/standard/company`, { format, scope: { company }, one_page: true });

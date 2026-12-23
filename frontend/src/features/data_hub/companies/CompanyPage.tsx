@@ -11,6 +11,7 @@ import { CompanyOverview } from "./CompanyOverview";
 import { CompanyStewardship } from "./CompanyStewardship";
 import { CompanyTransition } from "./CompanyTransition";
 import { ExportFactSheet } from "./ExportFactSheet";
+import { ExtractMissing, type GapId } from "./ExtractMissing";
 import { StartEngagement } from "./StartEngagement";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
@@ -38,8 +39,8 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
-type Action = "engage" | "export";
-const ACTIONS: [Action, string][] = [["engage", "Start engagement"], ["export", "Export fact sheet"]];
+type Action = "engage" | "extract" | "export";
+const ACTIONS: [id: Action, label: string, pane: string][] = [["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["export", "Export fact sheet", "File"]];
 
 /** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
@@ -50,24 +51,29 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
 
   const [source, setSource] = useState<Parameters<OpenSource>[0] | null>(null);
   const [action, setAction] = useState<Action | null>(null);
+  const [onlyGap, setOnlyGap] = useState<GapId>(); // the one value a link asked to extract
   const [started, setStarted] = useState<string>(); // the engagement started here, open on the Stewardship tab
   const showSource = useShowSource();
   const showPanel = useShowPanel();
   const me = useMe();
   const openSource = useCallback<OpenSource>((s) => { setAction(null); setSource(s); showSource(); }, [showSource]);
-  const openAction = (a: Action) => { setSource(null); setAction(a); showPanel(); };
+  const openAction = (a: Action, gap?: GapId) => { setSource(null); setAction(a); setOnlyGap(gap); showPanel(); };
   const [companyId, name] = [head?.id, head?.name];
   const selection = useMemo<PanelSelection | null>(() => {
     if (action && companyId && name) {
       const done = () => setAction(null);
       const onStarted = (id: string) => { setStarted(id); done(); window.location.hash = `#/companies/${encodeURIComponent(companyRef)}/stewardship`; };
-      const title = ACTIONS.find(([id]) => id === action)![1];
-      const content = action === "engage" ? <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} /> : <ExportFactSheet companyId={companyId} name={name} onCancel={done} />;
-      return { title, detail: name, clearOnEscape: done, panes: [{ id: action, label: action === "engage" ? "Engagement" : "File", content }], tabs: {} };
+      const [, title, pane] = ACTIONS.find(([id]) => id === action)!;
+      const content = {
+        engage: <StartEngagement companyId={companyId} onStarted={onStarted} onCancel={done} />,
+        extract: <ExtractMissing key={onlyGap} companyId={companyId} only={onlyGap} onCancel={done} />,
+        export: <ExportFactSheet companyId={companyId} name={name} onCancel={done} />,
+      }[action];
+      return { title, detail: name, clearOnEscape: done, panes: [{ id: action, label: pane, content }], tabs: {} };
     }
     const close = () => setSource(null);
     return source && { title: source.title, detail: source.detail, clearOnEscape: close, tabs: { source: source.node(close) } };
-  }, [action, companyId, companyRef, name, source]);
+  }, [action, companyId, companyRef, name, onlyGap, source]);
   useContextSelection(selection);
   useEffect(() => { setSource(null); setAction(null); }, [tab]);
 
@@ -82,6 +88,8 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
   }
   if (!head) return <div className="page wb-page"><header className="page-bar" /><p className="muted" role="status">Loading…</p></div>;
 
+  const mayAct = !!me && me.role !== "viewer";
+  const onExtract = mayAct ? (gap: GapId) => openAction("extract", gap) : undefined;
   const filing = head.latest_filing;
   const onFiling = filing ? () => openSource({ title: filingText(filing), detail: head.name, node: (close) => <FilingSource head={head} onClose={close} /> }) : undefined;
   return (
@@ -91,7 +99,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
       </header>
       <div className="page-sub co-sub">
         <p className="page-what">{[head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
-        {me && me.role !== "viewer" && (
+        {mayAct && (
           <div className="scr-actions">
             {ACTIONS.map(([id, label]) => <button key={id} type="button" className="secondary" aria-pressed={action === id} onClick={() => openAction(id)}>{label}</button>)}
           </div>
@@ -102,8 +110,8 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
         ))}
       </nav>
-      {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} />}
-      {tab === "ledger" && <CompanyLedger head={head} />}
+      {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} />}
+      {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && <CompanyStewardship companyId={head.id} opened={started} />}
     </div>

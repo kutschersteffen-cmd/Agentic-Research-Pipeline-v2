@@ -1,7 +1,9 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Fold } from "../../../components/workbench/Fold";
 import type { S } from "../../../types";
+import type { GapId } from "./ExtractMissing";
+import { useGaps } from "./companyQueries";
 import { ledgerBlocks, type Block } from "./ledgerBlocks";
 import { searchBlock } from "./ledgerSearch";
 import { useFactTrail } from "./useFactTrail";
@@ -11,7 +13,7 @@ import "./ledger.css";
 const FIRST_OPEN = "financials";
 
 /** The Ledger tab (spec company-page, slice 3): everything stored about the company, one line per topic that opens and closes. `?open=` names the open one. */
-export function CompanyLedger({ head }: { head: S["LedgerHead"] }) {
+export function CompanyLedger({ head, onExtract }: { head: S["LedgerHead"]; onExtract?: (gap: GapId) => void }) {
   const asked = useSearchParams()[0].get("open");
   const { data, error } = useLedgerData(head);
   const { selected, trailError, openFact, viewer } = useFactTrail();
@@ -20,13 +22,21 @@ export function CompanyLedger({ head }: { head: S["LedgerHead"] }) {
     <div className="ledger">
       {error && <p className="error-text" role="alert">Some of the ledger could not be loaded: {error}</p>}
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}
-      <LedgerBlocks key={asked} blocks={ledgerBlocks(data, openFact)} failed={data.failed} asked={asked} />
+      <LedgerBlocks key={asked} blocks={ledgerBlocks(data, openFact)} failed={data.failed} asked={asked} companyId={head.id} onExtract={onExtract} />
       {viewer}
     </div>
   );
 }
 
-function LedgerBlocks({ blocks, failed, asked }: { blocks: Block[]; failed: Set<string>; asked: string | null }) {
+/** The blocks an extraction can fill, by the id of the missing value. */
+const GAP_OF: Record<string, GapId> = { segments: "segments", transition: "transition" };
+
+function MissingBlock({ block, companyId, onExtract }: { block: Block; companyId: string; onExtract?: (gap: GapId) => void }) {
+  const gap = useGaps(companyId).data?.gaps.find((g) => g.id === GAP_OF[block.id]);
+  return <>{block.title}{gap && onExtract && <> <button type="button" className="link-button" title={`Extract ${block.title}`} onClick={() => onExtract(gap.id)}>extract</button></>}</>;
+}
+
+function LedgerBlocks({ blocks, failed, asked, companyId, onExtract }: { blocks: Block[]; failed: Set<string>; asked: string | null; companyId: string; onExtract?: (gap: GapId) => void }) {
   const drawn = blocks.filter((b) => b.body);
   const absent = blocks.filter((b) => !b.body);
   const missing = absent.filter((b) => !failed.has(b.id));
@@ -71,7 +81,7 @@ function LedgerBlocks({ blocks, failed, asked }: { blocks: Block[]; failed: Set<
       </div>
       {found?.size === 0 && <p className="muted" role="status">Nothing found for “{words.trim()}”.</p>}
       {!found && unread.length > 0 && <p className="muted">Not loaded: {unread.map((b) => b.title).join(", ")}.</p>}
-      {!found && missing.length > 0 && <p className="muted ledger-missing">No data yet: {missing.map((b) => b.title).join(", ")}.</p>}
+      {!found && missing.length > 0 && <p className="muted ledger-missing">No data yet: {missing.map((b, i) => <Fragment key={b.id}>{i > 0 && ", "}<MissingBlock block={b} companyId={companyId} onExtract={onExtract} /></Fragment>)}.</p>}
     </>
   );
 }

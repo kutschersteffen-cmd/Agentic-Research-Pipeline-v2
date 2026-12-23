@@ -32,6 +32,7 @@ class Segment:
     value: float
     unit: str
     share_pct: float | None
+    fy: int | None = None  # the year of the breakdown it is part of
 
 
 @dataclass(frozen=True)
@@ -112,7 +113,7 @@ def _segments(c: CompanyInputs) -> Section:
     if not c.segments:
         return empty_section("Revenue by segment")
     rows = tuple(
-        (Label(s.axis.replace("_", " ")), Label(s.name), Num(s.value, "amount", f"segment.{s.axis}.{s.name}", unit=s.unit),
+        (Label(s.axis.replace("_", " ") + (f", FY{s.fy}" if c.segment_year is None and s.fy else "")), Label(s.name), Num(s.value, "amount", f"segment.{s.axis}.{s.name}", unit=s.unit),
          Num(s.share_pct, "pct1", f"segment.{s.axis}.{s.name}.share") if s.share_pct is not None else None)
         for s in c.segments
     )

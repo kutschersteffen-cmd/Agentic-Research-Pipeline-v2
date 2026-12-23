@@ -46,6 +46,8 @@ let failing: RegExp | null = null; // these addresses answer 500
 let waiting: RegExp | null = null; // these never answer
 let posts: [path: string, body: Record<string, unknown>][] = [];
 let postError: string | null = null; // a POST answers 409 with this
+let gaps: { document: unknown; gaps: Record<string, unknown>[] };
+let profile: Record<string, unknown> = {};
 let detailStatus = 200;
 let providerless = false; // the demo pack: no Trends, only Argus values on the Transition tab
 let plan: unknown = null; // the company's older plan-alignment answer; null is a 404
@@ -59,6 +61,8 @@ beforeEach(() => {
   meetings = [];
   contacts = [CONTACT];
   projects = [{ project_id: "climate_transition" }];
+  gaps = { document: { filename: "rwe-2025.pdf", title: "RWE annual report 2025" }, gaps: [] };
+  profile = {};
   detailStatus = 200;
   providerless = false;
   plan = null;
@@ -71,8 +75,18 @@ beforeEach(() => {
     if (failing?.test(p + url.search)) return json({ detail: "broken" }, 500);
     if (waiting?.test(p + url.search)) return new Promise(() => undefined);
     if ((input instanceof Request ? input.method : init?.method) === "POST") {
-      posts.push([p, JSON.parse(input instanceof Request ? await input.text() : String(init!.body)) as Record<string, unknown>]);
+      const sent = input instanceof Request ? await input.text() : init!.body;
+      posts.push([p, sent instanceof FormData ? Object.fromEntries(sent) : JSON.parse(String(sent)) as Record<string, unknown>]);
       if (postError) return json({ detail: postError }, 409);
+      if (p.endsWith("/gaps/extract")) {
+        const asked = posts.at(-1)![1].gaps as string[];
+        gaps = { ...gaps, gaps: gaps.gaps.map((g) => (asked.includes(g.id as string) ? { ...g, state: "running", run_id: "run_1" } : g)) };
+        return json({ runs: { segments: "run_1" } }, 202);
+      }
+      if (p === "/api/documents/upload") {
+        gaps = { ...gaps, document: { filename: "up.pdf", title: "up.pdf" } };
+        return json({ path: "x" });
+      }
       if (p === "/api/reports/standard/company") return new Response("file", { headers: { "Content-Disposition": 'attachment; filename="company.xlsx"' } });
       warRoom = { ...WARROOM, engagements: [{ engagement_id: "E9", theme: "Board elections", status: "open", started_at: "2020-01-01T00:00:00+00:00", reason: "r", stage: null, priority: "high" }, ...((warRoom as typeof WARROOM).engagements)] };
       return json({ engagement_id: "E9" }, 201);
@@ -80,12 +94,12 @@ beforeEach(() => {
     if (p.endsWith("/ledger")) {
       const tab = url.searchParams.get("tab") ?? "profile";
       const content: Record<string, unknown> = {
-        profile: { risks: [], risk_count: 0, concentration: { top_segment: null } },
+        profile: { risks: [], risk_count: 0, concentration: { top_segment: null }, ...profile },
         trends: { years: [2024, 2025], cagr_pct: 7.7, series: { revenue: [{ fact_id: 1, field_id: "r", label: "Revenue", fy: 2024, value: 26000, unit: "USD million", marks: [] }, { fact_id: 2, field_id: "r", label: "Revenue", fy: 2025, value: 28000, unit: "USD million", marks: [] }], capex: [null, { fact_id: 3, field_id: "c", label: "Capex", fy: 2025, value: 5300, unit: "USD million", marks: [] }] } },
         finances: { years: [2024, 2025], series: { operating_income: [null, value(4, 5600)], net_debt: [null, value(5, -2000)], free_cash_flow: [null, null] } },
         segments: { fy: 2025, axes: [
-          { axis: "geography", items: [{ name: "Germany", value: 9000, share_pct: 32.1 }] }, { axis: "operating_segment", items: [{ name: "Grids", value: 16660, share_pct: 59.5 }] },
-          { axis: "product_company", items: [{ name: "Power", value: 8000, share_pct: 28.6 }] }, { axis: "product_standard", items: [{ name: "Service", value: 7000, share_pct: 25 }] }] },
+          { axis: "geography", fy: 2025, items: [{ name: "Germany", value: 9000, share_pct: 32.1 }] }, { axis: "operating_segment", fy: 2025, items: [{ name: "Grids", value: 16660, share_pct: 59.5 }] },
+          { axis: "product_company", fy: 2025, items: [{ name: "Power", value: 8000, share_pct: 28.6 }] }, { axis: "product_standard", fy: 2025, items: [{ name: "Service", value: 7000, share_pct: 25 }] }] },
         activities: { classifications: [{ scheme: "GICS", code: "551010", title: "Electric Utilities", share_pct: null, basis: "reported", source: "x", marks: [] }], themes: [] },
         holdings: { holders: [{ kind: "portfolio", holder_id: "pf_1", weight_pct: 1.5, as_of_date: "2026-11-30" }], holders_available: true },
         sources: { documents: [{ doc_id: "d1", doc_type: "10-K", title: "RWE annual report", published_at: "2026-03-10" }], runs: [], provider_loads: [] },
@@ -99,6 +113,7 @@ beforeEach(() => {
       }
       return json({ head: HEAD, tab, content: content[tab] ?? {} });
     }
+    if (p === "/api/companies/c-rwe/gaps") return json(gaps);
     if (p === "/api/ratings/by-company/isin_DE0007037129") return json([{ rating_id: "rt1", name: "Transition rating", version: 2, letter: "BB", score: 55, provisional: false }]);
     if (p === "/api/companies/c-rwe/risk-factors") return json({ filing: null, risks: ["market", "cyber_security", "cyber_security", "other", "geopolitical"].map((theme, i) => ({ risk_id: `r${i}`, heading: `Risk ${i}`, theme, category: null, mitigations: [] })) });
     if (p === "/api/portfolio/portfolios") return json([{ portfolio_id: "pf_1", name: "Test Fund" }]);
@@ -236,6 +251,102 @@ describe("the buttons (company-page AC-34 to AC-36, AC-38)", () => {
     expect(document.querySelector(".ctx-panel")).toBeNull();
     click.mockRestore();
   });
+});
+
+describe("Extract missing values (company-page AC-45 to AC-47, AC-68 to AC-70, AC-72)", () => {
+  const gap = (id: string, label: string, extra = {}) => ({ id, label, state: "missing", note: null, run_id: null, schema_name: label, released: true, ...extra });
+  const PROFILE = gap("profile", "Company profile");
+  const SEGMENTS = gap("segments", "Revenue by segment");
+  const panel = () => within(document.querySelector<HTMLElement>(".ctx-panel")!);
+  const boxes = () => panel().getAllByRole("checkbox").map((b) => [(b as HTMLInputElement).labels![0].textContent, (b as HTMLInputElement).checked, (b as HTMLInputElement).disabled]);
+  const open = async (name = "Extract missing values") => fireEvent.click(await screen.findByRole("button", { name }));
+  beforeEach(() => {
+    providerless = true;
+    setMe({ user_id: "u", name: "U", role: "analyst", roles: [] } as never);
+  });
+
+  it("ticks what is missing, starts it and shows that it runs", async () => {
+    gaps.gaps = [PROFILE, { ...SEGMENTS, note: "Last extraction failed." }, gap("transition", "Transition values", { released: false, schema_name: "Transition plan indicators" })];
+    renderPage("overview");
+    await open();
+    await waitFor(() => expect(boxes()).toEqual([["Company profile", true, false], ["Revenue by segment", true, false], ["Transition values", false, true]]));
+    expect(panel().getByText("An approver must release the schema Transition plan indicators first.")).toBeTruthy();
+    expect(panel().getByText("Last extraction failed.")).toBeTruthy();
+    expect(panel().getByText("RWE annual report 2025")).toBeTruthy();
+    expect(panel().getByRole("button", { name: "Extract 2 values" })).toBeTruthy();
+    fireEvent.click(panel().getByRole("checkbox", { name: "Company profile" }));
+    fireEvent.click(panel().getByRole("button", { name: "Extract 1 value" }));
+    expect(await panel().findByText("Extracting from the annual report.")).toBeTruthy();
+    expect(posts).toEqual([["/api/companies/c-rwe/gaps/extract", { gaps: ["segments"] }]]);
+    expect(boxes()[1]).toEqual(["Revenue by segment", false, true]);
+    expect(within(document.getElementById("main")!).getByText("Extracting from the annual report.")).toBeTruthy();
+  });
+
+  it("a refused start stays in the panel with its reason", async () => {
+    gaps.gaps = [SEGMENTS];
+    postError = "This extraction is already running.";
+    renderPage("overview");
+    await open();
+    fireEvent.click(await panel().findByRole("button", { name: "Extract 1 value" }));
+    expect((await panel().findByRole("alert")).textContent).toContain("This extraction is already running.");
+  });
+
+  it("the link in an empty block ticks only that value", async () => {
+    gaps.gaps = [PROFILE, SEGMENTS];
+    renderPage("overview");
+    fireEvent.click((await screen.findAllByRole("button", { name: "Extract from the annual report" }))[1]);
+    await waitFor(() => expect(boxes().map((b) => b[1])).toEqual([false, true]));
+  });
+
+  it("the ledger's last line leads there too", async () => {
+    gaps.gaps = [PROFILE, SEGMENTS];
+    renderPage("ledger");
+    fireEvent.click(await screen.findByRole("button", { name: "extract" }));
+    await waitFor(() => expect(boxes().map((b) => b[1])).toEqual([false, true]));
+  });
+
+  it("a value in review links to it, and a viewer gets no link to extract", async () => {
+    setMe({ user_id: "v", name: "V", role: "viewer", roles: [] } as never);
+    gaps.gaps = [PROFILE, { ...SEGMENTS, state: "review", run_id: "run 1" }];
+    renderPage("overview");
+    const review = await screen.findByRole("link", { name: "Review" });
+    expect([review.closest("p")!.textContent, review.getAttribute("href")]).toEqual(["Extracted, waiting for your review. Review", "#/argus/review/run%201"]);
+    expect(screen.queryByRole("button", { name: /extract/i })).toBeNull();
+  });
+
+  it("without a report it asks for one, then offers the list", async () => {
+    gaps = { document: null, gaps: [PROFILE] };
+    renderPage("overview");
+    await open();
+    fireEvent.change(await panel().findByLabelText("Annual report (PDF)"), { target: { files: [new File(["x"], "up.pdf", { type: "application/pdf" })] } });
+    expect(await panel().findByText("up.pdf")).toBeTruthy();
+    expect(posts[0][1]).toMatchObject({ company_id: "c-rwe", doc_type: "annual_report" });
+    expect(panel().getByRole("button", { name: "Extract 1 value" })).toBeTruthy();
+  });
+
+  it("says when nothing is missing", async () => {
+    renderPage("overview");
+    await open();
+    expect(await panel().findByText("Nothing to extract. Every value we can extract is stored.")).toBeTruthy();
+  });
+
+  it("the description and the employees name their source", async () => {
+    const row = (fact_id: number, value: unknown) => ({ fact_id, field_id: "f", label: "f", fy: 2025, value, unit: null, marks: [], source_label: "RWE annual report p.3" });
+    profile = { description: row(21, "Makes power."), employees: row(22, 20985) };
+    renderPage("overview");
+    expect(await screen.findByText("Makes power.")).toBeTruthy();
+    expect(screen.getByText(/^Source:/).textContent).toBe("Source: RWE annual report, p. 3");
+    fireEvent.click(screen.getByRole("button", { name: "20,985" }));
+    await waitFor(() => expect(calls).toContain("/api/facts/22/trail"));
+  });
+
+  it("a profile that could not be read is not called missing", async () => {
+    gaps.gaps = [PROFILE];
+    failing = /c-rwe\/ledger\?tab=profile/;
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><PanelHost show={() => undefined}><CompanyPage companyRef="DE0007037129" tab="overview" /></PanelHost></MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText("The description could not be loaded.", undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText(/No description stored yet/)).toBeNull();
+  }, 15_000);
 });
 
 describe("Overview (company-page AC-3 to AC-10, AC-59 to AC-61)", () => {

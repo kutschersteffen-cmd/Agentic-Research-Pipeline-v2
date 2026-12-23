@@ -17,8 +17,8 @@ from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db import company_view as view
 from arp.db import models as m
-from arp.db.company_ledger import published_segments
-from arp.db.company_list import metric_of, pct
+from arp.db.company_ledger import segment_axes
+from arp.db.company_list import metric_of
 from arp.db.session import require_dsn, transaction
 from arp.domains.argus.public import ProjectError, project_results
 from arp.domains.data_hub.semantic.facts import SIMULATED_SLUG
@@ -42,6 +42,7 @@ SAMPLE_REFUSED = "This report needs real holdings. The house universe is set to 
 _NOT_SHOWN = (m.FactStatus.PENDING_REVIEW, m.FactStatus.HELD)
 _METRICS = ("revenue", "capex", "rnd", "operating_income", "free_cash_flow", "net_debt")
 _EXTRACTED = {"tc_capex_total": "capex"}  # extracted fields that stand in for a provider total of the same year
+_PROVIDER_UNIT = "USD million"  # of a segment that names none, as the ledger reads it
 _MAX_FACTS = 5000  # `facts()` needs a limit; no company has more current facts
 
 
@@ -149,19 +150,12 @@ def _latest_per_year(facts: list[view.CompanyFactRow], metric: str) -> dict[int,
 
 
 def _segments(session: Session, company_id: UUID, facts: list[view.CompanyFactRow]) -> tuple[int | None, list[company.Segment]]:
-    """The published segments of the company's own report when there are any, as the ledger reads them, else the provider's."""
-    if (own := published_segments(session, company_id)) is not None:
-        return own.fy, [company.Segment(a.axis, i.name, float(i.value), i.unit or "", i.share_pct) for a in own.axes for i in a.items]
-    parts = [f for f in facts if metric_of(f.field_id) == "revenue" and f.basis and f.period_end and _number(f.value) is not None]
-    if not parts:
-        return None, []
-    end = max(f.period_end for f in parts)
-    total = next((f.value for f in facts if metric_of(f.field_id) == "revenue" and f.basis == "" and f.period_end == end and _number(f.value) is not None), None)
-    items = []
-    for f in sorted((f for f in parts if f.period_end == end), key=lambda f: (-f.value, f.basis)):
-        axis, _, name = f.basis.partition(":")
-        items.append(company.Segment(axis, name, float(f.value), f.unit or "", None if total is None else pct(f.value, total)))
-    return end.year, items
+    """The breakdowns of revenue as the ledger reads them. One year for all of them, or none and each breakdown names its own."""
+    axes = segment_axes(session, company_id, facts)
+    years = {a.fy for a in axes}
+    shared = years.pop() if len(years) == 1 else None
+    return shared, [company.Segment(a.axis, i.name, float(i.value), i.unit or _PROVIDER_UNIT, i.share_pct, a.fy)
+                    for a in axes for i in a.items]
 
 
 def _engagements(session: Session, company_id: UUID) -> list[tuple[str, str, date | None]]:
