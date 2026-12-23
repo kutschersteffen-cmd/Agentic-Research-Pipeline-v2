@@ -49,7 +49,7 @@ export async function openDraft(draft: SchemaDraft): Promise<void> {
   if (there && there.fields[0]?.field_id !== schema.fields[0]?.field_id) {
     throw new Error(`A schema with id ${draft.schema_id} was made meanwhile. Start the draft again under another name.`);
   }
-  if (!there) await api.registerSchema(schema);
+  if (!there) await api.registerSchema(schema, 0);
   await api.markSchemaDraftSaved(draft.draft_id, draft.schema_id);
 }
 

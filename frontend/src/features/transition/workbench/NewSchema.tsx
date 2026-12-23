@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
@@ -8,7 +8,8 @@ import { copySchema, newSchemaId } from "../../data_hub/definitions/schemaEdit";
 import { LibraryPicker } from "./LibraryPicker";
 import { NOTHING_PICKED, type Picked, type StartWith, type Way } from "./schemaStart";
 import { activitySchema, describeSchema, indicatorSchema, useVersions } from "./queries";
-import { HOME, keepOrigin, schemaPath } from "./tables";
+import { HOME, keepOrigin, MADE, schemaPath } from "./tables";
+import { useKeepFocus } from "./useKeepFocus";
 
 const WAYS: [Way, string, string][] = [
   ["describe", "Describe it", "ARP writes the fields from your own words."],
@@ -20,10 +21,12 @@ const WRITTEN = "ARP writes the fields with type, unit, instructions and keyword
 const AT_ONCE = "The draft opens at once with all fields filled in.";
 
 /** `New schema`: a name and one of four ways to start. A copy or a pick from the library is saved as v1 and opened; a description or a
- * document starts a draft that ARP writes in the background. */
-export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverviewRow[]; drafts: SchemaDraftRow[]; themeName: string | null }) {
+ * document starts a draft that ARP writes in the background. `onTyped` hears whether the form holds input that leaving would lose. */
+export function NewSchema({ schemas, drafts, themeName, onTyped }: {
+  schemas: SchemaOverviewRow[]; drafts: SchemaDraftRow[]; themeName: string | null; onTyped: (typed: boolean) => void;
+}) {
   const { search, state } = useLocation();
-  const start = state as StartWith | null;
+  const [start] = useState(state as StartWith | null); // an address that is put back comes without it
   const client = useQueryClient();
   const navigate = useNavigate();
 
@@ -37,6 +40,13 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
   const [source, setSource] = useState<Source>({ schemaId: schemas[0]?.schema_id ?? "", version: null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pane = useKeepFocus(busy);
+
+  const typed = !busy && (typedName !== (start?.name ?? null) || text !== (start?.text ?? "") || !!file || !!focus || !!picked.keys.length || picked.activity !== null);
+  useEffect(() => {
+    onTyped(typed);
+    return () => onTyped(false);
+  }, [typed, onTyped]);
 
   const shownName = typedName ?? themeName ?? "";
   const name = shownName.trim();
@@ -72,7 +82,7 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
 
   /** Saves the picked or copied fields as v1 and answers the schema's address. */
   async function saveFilled(): Promise<string> {
-    await api.registerSchema(await filledSchema());
+    await api.registerSchema(await filledSchema(), 0);
     void client.invalidateQueries({ queryKey: ["schema-overview"] });
     return keepOrigin(schemaPath(id), search);
   }
@@ -83,7 +93,7 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
     if (problem || taken || busy) return;
     setBusy(true);
     try {
-      void navigate(await (writtenByArp ? startDraft() : saveFilled()));
+      void navigate(await (writtenByArp ? startDraft() : saveFilled()), { state: MADE });
     } catch (err) {
       setError(apiMessage(err));
       setBusy(false);
@@ -92,7 +102,7 @@ export function NewSchema({ schemas, drafts, themeName }: { schemas: SchemaOverv
 
   return (
     <div className="swb-split swb-split-wide">
-      <section className="swb-left" aria-label="New schema">
+      <section className="swb-left" aria-label="New schema" ref={pane} tabIndex={-1}>
         <h2>New schema</h2>
         <p className="swb-line">Choose how to start. The result is always a draft that you can read and change.</p>
         <form className="swb-form" noValidate inert={busy} onSubmit={(e) => { e.preventDefault(); void create(); }}>

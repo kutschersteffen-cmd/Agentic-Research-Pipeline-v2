@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiMessage } from "../../../lib/apiError";
 import { toggledList } from "../../../lib/toggledList";
-import type { Picked } from "./schemaStart";
+import { MAX_PICKED, type Picked } from "./schemaStart";
 import { activitySchema, useActivities, useLibrary } from "./queries";
 
 const ACTIVITIES = "EU Taxonomy activities";
@@ -13,6 +13,7 @@ interface Item { id: string; name: string; code: string; words: string; picked: 
 function pickedLine({ keys, activity }: Picked, activityFields: number | undefined): string {
   if (activity !== null) return activityFields ? `1 activity picked. It becomes ${activityFields} fields.` : "1 activity picked.";
   if (!keys.length) return "Nothing picked yet.";
+  if (keys.length >= MAX_PICKED) return `${MAX_PICKED} indicators picked. That is the most one new schema can take.`;
   return keys.length === 1 ? "1 indicator picked. It becomes 1 field." : `${keys.length} indicators picked. They become ${keys.length} fields.`;
 }
 
@@ -37,6 +38,7 @@ export function LibraryPicker({ picked, onPicked }: { picked: Picked; onPicked: 
       }));
   const shown = all.filter((item) => item.words.toLowerCase().includes(search.trim().toLowerCase()));
   const source = ofTaxonomy ? activities : library;
+  const full = !ofTaxonomy && picked.keys.length >= MAX_PICKED;
   return (
     <>
       <div className="swb-form-pair">
@@ -54,7 +56,7 @@ export function LibraryPicker({ picked, onPicked }: { picked: Picked; onPicked: 
           <tbody>
             {shown.map((item) => (
               <tr key={item.id} aria-selected={item.picked}>
-                <td title={item.name}><label><input type="checkbox" checked={item.picked} onChange={item.pick} /> {item.name}</label></td><td>{item.code}</td>
+                <td title={item.name}><label><input type="checkbox" checked={item.picked} disabled={full && !item.picked} onChange={item.pick} /> {item.name}</label></td><td>{item.code}</td>
               </tr>
             ))}
             {!shown.length && <tr><td colSpan={2} className="muted">{source.isPending ? "Loading…" : source.isError ? apiMessage(source.error) : "No match"}</td></tr>}

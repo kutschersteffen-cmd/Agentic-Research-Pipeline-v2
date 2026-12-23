@@ -18,7 +18,7 @@ from arp.core.errors import ClientInputError
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.extraction.schema_builder import draft_schema
-from arp.extraction.schema_from_document import draft_fields
+from arp.extraction.schema_from_document import draft_fields, merge
 from arp.ingestion.local_files import parse_file_to_text_with_pages
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, cancel_queued, has_active_job
@@ -34,6 +34,7 @@ LIFETIME = timedelta(days=30)
 INTERRUPTED = "Drafting was interrupted. Start it again."
 STOPPED = "Stopped."
 NO_TEXT = "No text could be read from this file."
+NO_FIELDS = "No fields were found."
 NEEDS_PARSING = "Reading DOCX needs the parsing extra: pip install 'arp[parsing]'."
 # status -> the statuses it may move to
 _MOVES = {"running": {"done", "failed"}, "done": {"saved"}}
@@ -158,7 +159,7 @@ async def _from_document(settings: Settings, store: DraftStore, record: dict, ll
 
 async def _from_description(record: dict, llm: LLMClient) -> DataPointSchema:
     schema, _usage = await draft_schema(record["text"], llm)
-    return schema.model_copy(update={"schema_id": record["schema_id"], "name": record["name"]})
+    return schema.model_copy(update={"schema_id": record["schema_id"], "name": record["name"], "fields": merge(schema.fields)[0]})
 
 
 async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> None:
@@ -174,6 +175,8 @@ async def run_draft(settings: Settings, run_store: RunStore, draft_id: str) -> N
             schema, report = await _from_document(settings, store, record, llm)
         else:
             schema, report = await _from_description(record, llm), None
+        if not schema.fields:
+            raise ClientInputError(NO_FIELDS)
         store.move(draft_id, "done", report=report, schema=schema.model_dump(mode="json"))
         jobs.finish_run(record["run_id"])
     except Exception as exc:  # noqa: BLE001 -- every failure is shown on the draft; one that was stopped or swept meanwhile stays as it is

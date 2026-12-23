@@ -1,13 +1,17 @@
 // New schema and its draft (spec schema-workbench-a, slice 2): the four ways to start, progress, failure, and what the window shows of a draft.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client";
 import { draftSteps } from "../src/features/transition/workbench/schemaStart";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
+import { canLeave } from "../src/lib/leaveGuard";
 import { referenceLibraryApi } from "../src/lib/referenceLibrary";
 import type { DataPointSchema, FieldDefinition, SchemaDraft, SchemaOverviewRow } from "../src/types";
+
+HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };
+HTMLDialogElement.prototype.close = function close() { this.removeAttribute("open"); };
 
 let role = "analyst";
 vi.mock("../src/lib/reviewer", async (importOriginal) => ({
@@ -91,6 +95,49 @@ describe("New schema", () => {
     expect(registered[0].fields.map((f) => f.field_id)).toEqual(["f_2030_plan_s_a", "f_2030_plan_s_b"]);
     expect(registered[0].fields[1].check_config?.le_of).toEqual(["f_2030_plan_s_a"]);
     expect(registered[0].release_flag).toBe(false);
+  });
+
+  it("does not write over a schema that took the name after the page was loaded", async () => {
+    vi.mocked(api.registerSchema).mockRejectedValue(new Error("A schema with id sch_my_plan exists. Choose another name."));
+    open("/new");
+    await way("Copy a schema");
+    await screen.findByText("All 2 fields are copied. The original stays as it is.");
+    type("Schema name", "My plan");
+    click("Create draft");
+    expect((await screen.findByRole("alert")).textContent).toBe("A schema with id sch_my_plan exists. Choose another name.");
+    expect(vi.mocked(api.registerSchema).mock.calls[0][1]).toBe(0); // 0: the server refuses when the id is there
+    expect(path()).toBe("/new");
+  });
+
+  it("asks before typed input is lost, also on the way to a draft", async () => {
+    current = draft();
+    open("/new");
+    await screen.findByLabelText("Schema name");
+    expect(canLeave()).toBe(true); // nothing typed: no question
+    type("Schema name", "Other");
+    fireEvent.click(await screen.findByText("My plan"));
+    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    click("Keep editing");
+    expect([path(), input("Schema name").value]).toEqual(["/new", "Other"]);
+    act(() => { expect(canLeave()).toBe(false); }); // the app asks this before it shows another address
+    click("Keep editing");
+    fireEvent.click(screen.getByText("My plan"));
+    click("Discard");
+    await waitFor(() => expect(path()).toBe("/new?draft=sdr_1"));
+    await waitFor(() => expect(canLeave()).toBe(true));
+  });
+
+  it("takes at most 100 indicators and says so while picking", async () => {
+    const many = Array.from({ length: 101 }, (_, i) => ({ key: `k${i}`, fw: "TPT", name: `Indicator ${i}`, code: `T${i}` }));
+    vi.mocked(referenceLibraryApi.getLibrary).mockResolvedValue({ frameworks: [{ id: "TPT", short: "TPT" }], indicators: many } as never);
+    open("/new");
+    await way("Reference Library");
+    await screen.findByLabelText("Indicator 0");
+    for (let i = 0; i < 100; i++) fireEvent.click(input(`Indicator ${i}`));
+    expect(screen.getByText("100 indicators picked. That is the most one new schema can take.")).toBeTruthy();
+    expect([input("Indicator 100").disabled, input("Indicator 0").disabled]).toEqual([true, false]);
+    fireEvent.click(input("Indicator 0"));
+    expect(input("Indicator 100").disabled).toBe(false);
   });
 
   it("copies an earlier version", async () => {

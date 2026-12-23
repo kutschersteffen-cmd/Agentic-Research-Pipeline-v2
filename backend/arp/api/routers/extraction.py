@@ -97,7 +97,7 @@ def _registry_for(settings: Settings = Depends(settings_dep)) -> SchemaRegistry:
 def register_schema(
     schema: DataPointSchema, registry: SchemaRegistry = Depends(_registry_for),
     principal: Principal = Depends(require_role("analyst")),
-    base_version: Annotated[int | None, Query(ge=1)] = None,
+    base_version: Annotated[int | None, Query(ge=0, description="The version the content was made from; 0 for a new schema, which must not exist yet.")] = None,
 ) -> DataPointSchema:
     refuse_rulebook_body(schema)
     try:
