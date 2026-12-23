@@ -183,10 +183,10 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const fixed = refine.doc !== null || presentId !== null || changed !== null; // it talks to one document
   const copy = rfp !== null ? RFP_TURN_COPY : refine.doc ? { ...REFINE_COPY, placeholder: REFINE_PLACEHOLDER[refine.doc.kind] } : presentId !== null ? PRESENT_TURN_COPY[present.working === "approve" ? "building" : presentTurnCopy(present.manifest)] : changed !== null ? (byHand ? PLAN_EDIT_COPY : PLAN_CHANGE_COPY) : COMPOSER_COPY[mode];
   const asking = isChat && mode === "Ask" && chat.working;
-  const sending = refine.doc ? refine.busy : presentId !== null ? present.busy && present.kind !== null : changed !== null ? busy : making !== null;
+  const sending = refine.doc ? refine.busy : presentId !== null ? present.changing : changed !== null ? busy : making !== null;
   const loading = chatId !== null && threadId !== chatId;
   const closed = (refine.doc !== null && refine.turns === null) || (presentId !== null && present.kind === null) || byHand;
-  const canSend = canAsk && !closed && !sending && !asking && !loading;
+  const canSend = canAsk && !closed && !sending && !asking && !loading && !(presentId !== null && present.busy);
 
   /** Runs a call on the open thread. When the person moved on, its error shows only with a name for what failed (`what`). */
   async function act(fn: () => Promise<unknown>, what?: string): Promise<boolean> {

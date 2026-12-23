@@ -196,6 +196,30 @@ describe("a presentation", () => {
     await waitFor(() => expect(calls.some((c) => c.key === `POST /api/reports/${R}/storyline/approve`)).toBe(true));
   });
 
+  it("while the slides are built the chat box says so and is not changing anything; an unknown presentation has no such line", async () => {
+    let built = () => {};
+    routeFetch(agentRoutes({
+      [`GET /api/reports/${R}`]: () => manifest(),
+      [`GET /api/reports/${R}/storyline`]: () => STORYLINE,
+      [`GET /api/agent/presentations/${R}`]: () => SOURCES,
+      [`GET /api/refine/storyline/${R}/turns`]: () => [], [`GET /api/refine/deck/${R}/turns`]: () => [],
+      [`POST /api/reports/${R}/storyline/approve`]: () => new Promise((r) => { built = () => r(manifest({ status: "rendering" })); }),
+    }));
+    const { unmount } = render(<Screen initial={{ kind: "presentation", id: R }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve and build" }));
+    expect(await screen.findByText("ARP is building the slides. You can change them after that.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Instruction"), { target: { value: "shorter" } });
+    expect(screen.getByRole("button", { name: "Change slides" })).toHaveProperty("disabled", true);
+    expect(screen.queryByText("Changing…")).toBeNull();
+    built();
+    unmount();
+    routeFetch(agentRoutes({ [`GET /api/reports/${R}`]: () => json({ detail: "Report not found" }, 404),
+      [`GET /api/refine/storyline/${R}/turns`]: () => [], [`GET /api/refine/deck/${R}/turns`]: () => [] }));
+    render(<Screen initial={{ kind: "presentation", id: R }} />);
+    expect(await screen.findByText(/Report not found/)).toBeTruthy();
+    expect(screen.queryByText("ARP is drafting the storyline.")).toBeNull();
+  });
+
   it("a storyline that gets ready while the person watches is at once among what waits for them", async () => {
     let status = "planning";
     routeFetch(agentRoutes({

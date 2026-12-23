@@ -55,5 +55,5 @@ test("attachments", () => {
 test("the chat box says what ARP is doing while a presentation takes no instruction", () => {
   const copy = (status: string, has_deck = false) => presentTurnCopy({ status, has_deck } as Parameters<typeof presentTurnCopy>[0]);
   assert.deepEqual([copy("planning"), copy("storyline_ready"), copy("rendering"), copy("completed", true), copy("failed"), presentTurnCopy(null)],
-    ["drafting", "storyline", "building", "deck", "failed", "drafting"]);
+    ["drafting", "storyline", "building", "deck", "failed", "unknown"]);
 });

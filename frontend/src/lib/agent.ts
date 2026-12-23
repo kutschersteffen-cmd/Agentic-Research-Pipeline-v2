@@ -271,6 +271,7 @@ export const REFINE_COPY = { label: "Instruction", submit: "Refine", sending: "R
 export const PRESENT_TURN_COPY = {
   storyline: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "Slides wait for your approval.", placeholder: "Describe a change, for example: put the risks first" },
   // Nothing can be changed while ARP works, or when there is nothing to change.
+  unknown: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "", placeholder: "" }, // not loaded yet, or not found
   drafting: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "ARP is drafting the storyline.", placeholder: "" },
   building: { label: "Instruction", submit: "Change slides", sending: "Changing…", help: "ARP is building the slides. You can change them after that.", placeholder: "" },
   failed: { label: "Instruction", submit: "Change storyline", sending: "Changing…", help: "There are no slides to change.", placeholder: "" },

@@ -211,6 +211,8 @@ export function usePresent(reportId: string | null, onBuilt?: () => void) {
     show, picked, pick,
     /** The composer is closed while a turn runs, while one is sent, and while the report has nothing to chat about. */
     busy: posting || running || working !== null || kind === null,
+    /** An instruction is on its way or being carried out. */
+    changing: posting || running,
     send, approve, render, undo,
     changed: turns ? refineChanged(turns.deck) : [],
   };
