@@ -38,6 +38,7 @@ VOTE_COMPARISON_TIMEOUT_S = 60 * 60
 VOTE_GAP_FILL_TIMEOUT_S = 30 * 60
 VOTE_ANALYSIS_TIMEOUT_S = 15 * 60
 PROJECT_CALIBRATION_TIMEOUT_S = 15 * 60  # reads the decisions of a project's runs; no model call
+TRACKER_CHECK_TIMEOUT_S = 15 * 60  # one reading of Outlook and Aladdin; the hourly check comes anyway
 _registered = False
 
 
@@ -155,4 +156,5 @@ def register_job_kinds() -> None:
     register_kind(JobKind("vote_gap_fill", job_handlers.vote_gap_fill, timeout_s=VOTE_GAP_FILL_TIMEOUT_S,
                           on_fail=job_handlers.vote_gap_fill_gave_up))
     register_kind(JobKind("vote_analysis", job_handlers.vote_analysis, timeout_s=VOTE_ANALYSIS_TIMEOUT_S, on_fail=job_handlers.vote_analysis_gave_up))
+    register_kind(JobKind("tracker_check", job_handlers.tracker_check, timeout_s=TRACKER_CHECK_TIMEOUT_S))
     _registered = True

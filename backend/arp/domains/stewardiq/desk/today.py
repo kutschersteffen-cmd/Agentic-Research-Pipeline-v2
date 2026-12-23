@@ -17,9 +17,11 @@ from arp.domains.stewardiq.desk.engagements import open_engagements, today
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.list_view import list_view, registry_rows
 from arp.domains.stewardiq.desk.lists import EngagementLists, this_year
+from arp.domains.stewardiq.desk.our_companies import our_companies
 from arp.domains.stewardiq.desk.record import records_of
 from arp.domains.stewardiq.desk.today_lines import WaitingLine, in_order, lines_of
 from arp.domains.stewardiq.desk.today_meetings import shareholder_lines, talk_lines, talks_of
+from arp.domains.stewardiq.desk.today_tracker import tracker_lines
 from arp.domains.stewardiq.war_room import _rows
 
 NEXT_SHOWN = 5
@@ -73,7 +75,10 @@ def today_page(dsn: str, viewer: Viewer) -> Today:
 
 
 def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[WaitingLine]:
-    on, events = today(), [e for c in calendars for e in c.events]
+    on = today()
+    watched = tracker_lines(dsn, on, viewer.name if viewer.mine else None)
+    known = {(w.company_uuid, w.due) for w in watched}  # the watched mailbox wins over a loaded file
+    events = [e for c in calendars for e in c.events if (e.company_uuid, e.day) not in known]
     with transaction(dsn) as session:
         everyones = open_engagements(session)
         engagements = [e for e in everyones if not viewer.mine or (e.lead or "").lower() == viewer.name.lower()]
@@ -85,17 +90,18 @@ def _waiting(dsn: str, viewer: Viewer, calendars: list[Calendar]) -> list[Waitin
     talk_days = defaultdict(list)
     for t in talks:
         talk_days[t.company_uuid].append(t.day)
+    for company, day in known:
+        talk_days[company].append(day)
     return in_order([
-        *(line for e in engagements for line in lines_of(e, on, stalled_days, talk_days[e.company_uuid])), *shareholder,
+        *(line for e in engagements for line in lines_of(e, on, stalled_days, talk_days[e.company_uuid])), *shareholder, *watched,
         *talk_lines(talks, {company: {c.day for c in r.contacts} for company, r in records.items()}, on)])
 
 
 def load_calendar(dsn: str, person: str, file_name: str, data: bytes) -> LoadedCalendar:
     """Keeps the meetings with companies of this year's list or with an open engagement."""
-    events, listed = read_ics(data), EngagementLists(dsn).get(this_year()).entries
+    events = read_ics(data)
     with transaction(dsn) as session:
-        ours = {e.company_uuid for e in open_engagements(session) if e.company_uuid} | {e.company_uuid for e in listed}
-        names = {k: v["name"] for k, v in registry_rows(session, sorted(ours)).items()}
+        names = our_companies(session, dsn).names
     stored = Calendars(dsn).load(person, file_name, len(events), match(events, names, today()))
     return LoadedCalendar(loaded_at=stored.loaded_at, file_name=stored.file_name, events_read=stored.events_read, kept=len(stored.events))
 

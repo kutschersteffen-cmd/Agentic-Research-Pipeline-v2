@@ -98,17 +98,27 @@ def _short_name(name: str) -> str:
     return _words(name_variants((_SHARE_CLASS.sub("", name),))[-1]).removesuffix(" n ").rstrip() + " "
 
 
+def names_to_find(companies: dict[str, str]) -> list[tuple[str, str]]:
+    """The short name and the id of each company, the longest name first, as `company_in` takes them."""
+    names = ((_short_name(name), uuid) for uuid, name in companies.items())
+    return sorted((n for n in names if n[0].strip()), key=lambda n: (-len(n[0]), n))
+
+
+def company_in(text: str, names: list[tuple[str, str]]) -> str | None:
+    """The company a text names; of several the one with the longest name."""
+    words = _words(text)
+    return next((uuid for name, uuid in names if name in words), None)
+
+
 def match(events: list[RawEvent], companies: dict[str, str], on: date) -> list[CalendarEvent]:
     """The events from 60 days ago to a year ahead that name one of these companies in the title or among the people. When
     several are named the longest name counts."""
-    names = sorted(((_short_name(name), uuid) for uuid, name in companies.items()), key=lambda n: (-len(n[0]), n))
+    names = names_to_find(companies)
     found = {}
     for e in events:
         if not on - BACK <= e.day <= on + AHEAD:
             continue
-        text = _words(f"{e.title} | {e.people}")
-        company = next((uuid for name, uuid in names if name.strip() and name in text), None)
-        if company:
+        if company := company_in(f"{e.title} | {e.people}", names):
             key = hashlib.sha256(f"{e.uid}|{e.day}|{e.title}".encode()).hexdigest()[:16]
             found[key] = CalendarEvent(id=key, day=e.day.isoformat(), title=e.title, company_uuid=company)
     return list(found.values())
