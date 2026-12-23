@@ -28,6 +28,7 @@ from arp.domains.stewardiq.desk.engagements import (
     today,
 )
 from arp.domains.stewardiq.desk.lists import DeskError
+from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import THEMES, ThemeId
 from arp.domains.stewardiq.war_room import _rows, stewardship_company_id
 from arp.schemas.common import now_iso
@@ -136,8 +137,8 @@ class HandOverIn(BaseModel):
 class AlreadyOpen(DeskError):
     """The company has an open engagement on this theme; the page links it."""
 
-    def __init__(self, theme_id: str, engagement_id: str) -> None:
-        super().__init__(409, f"There is already an open engagement on {THEMES[theme_id].name}.")
+    def __init__(self, theme: str, engagement_id: str) -> None:
+        super().__init__(409, f"There is already an open engagement on {theme}.")
         self.engagement_id = engagement_id
 
 
@@ -200,7 +201,7 @@ class Desk:
             company_id = stewardship_company_id(session, body.company_uuid)
         with self.store.lock(company_id) as session:
             if found := open_on_theme(session, company_uuid, body.theme_id):
-                raise AlreadyOpen(body.theme_id, found)
+                raise AlreadyOpen(current_names(session)[body.theme_id], found)
             _, issue = self.store.open_issue(
                 company_id, known[0]["name"], theme=THEMES[body.theme_id].name, source=TriggerSource.ANALYST_RAISED,
                 sector=known[0]["sector"], company_uuid=body.company_uuid)

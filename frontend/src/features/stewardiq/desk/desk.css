@@ -157,6 +157,8 @@
 .dk-choice label { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--arp-ink); font-size: 14px; }
 .page.dk-page .dk-choice input { flex: none; height: auto; min-height: 0; margin: 0; }
 .dk-field { display: grid; gap: 4px; }
+.dk-offers { display: grid; justify-items: start; gap: 6px; }
+.wb-page.pf-page .dk-offers .link-button { text-align: left; white-space: normal; }
 .dk-choice small { margin-left: 22px; }
 .dk-row > label { margin: 0; color: inherit; font-size: inherit; }
 .dk-investors { display: grid; justify-items: start; gap: 8px; }

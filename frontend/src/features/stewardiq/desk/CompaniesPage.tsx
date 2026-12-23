@@ -15,6 +15,7 @@ import { CompanyTable } from "./CompanyTable";
 import { engagedCount, fileQuery, filterOptions, isPastYear, shownCompanies, yearOf, yearsToPick, type Filters, type List, type Listed, type State, type ThemeId } from "./engagementList";
 import { Frame, Waiting } from "./DeskPage";
 import { LoadList } from "./LoadList";
+import { useThemeNames } from "./standardsApi";
 import { TakeOff } from "./TakeOff";
 
 const UNDONE = "Undone";
@@ -49,13 +50,14 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
   const hidePanel = useContext(PanelHideContext);
   const held = useEngagementList(year, "held", scope === "held");
   const file = useMutation({ mutationFn: () => downloadList(year, fileQuery(filters, state, scope)) });
+  const names = useThemeNames();
   const past = isPastYear(year);
   const companies = (scope === "held" ? held.data?.companies : list.companies) ?? [];
   const shown = shownCompanies(companies, filters, state);
   const open = panel && companies.find((c) => c.company_uuid === panel.id);
   const close = () => { setPanel(null); hidePanel(); };
   const filter = (name: string, field: keyof Filters) => ({
-    name, options: filterOptions(companies, field), value: filters[field] ?? null, onChange: (value: string | null) => setFilters({ ...filters, [field]: value ?? undefined }),
+    name, options: filterOptions(companies, field, names), value: filters[field] ?? null, onChange: (value: string | null) => setFilters({ ...filters, [field]: value ?? undefined }),
   });
   const error = held.error ?? file.error;
   const scopes = { list: `Engagement list ${year}, ${list.companies.length}`, ...(list.held_companies !== null && { held: `All ${list.held_companies} companies` }) } as Record<Scope, string>;

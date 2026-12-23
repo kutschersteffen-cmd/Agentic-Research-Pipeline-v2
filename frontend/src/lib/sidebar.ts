@@ -86,16 +86,18 @@ export const DATA_HUB_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** StewardIQ: the engagement list of the year and four consolidated stewardship workbenches. */
+/** StewardIQ: the pages of the Engagement Desk and the consolidated stewardship workbenches. */
 const STEWARDIQ_GROUPS: SidebarGroup[] = [
   {
     title: "StewardIQ",
     links: [
       ["#/stewardiq/companies", "Companies"],
       ["#/engagements", "Engagements"],
+      ["#/stewardiq/standards", "Standards"],
       ["#/proxybeacon", "Proxy Desk"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
+      ["#/stewardiq/settings", "Settings"],
     ],
   },
 ];
