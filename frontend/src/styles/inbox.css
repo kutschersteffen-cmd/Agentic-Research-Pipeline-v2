@@ -24,6 +24,7 @@
 .inbox-kind { color: var(--arp-ink3); font: 12px var(--font-mono); }
 .inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { background: none; box-shadow: none; color: var(--arp-ink); }
 .inbox-pick { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.inbox-nofind { height: 32px; margin: 0 0 8px; } /* the place of the search, so the list does not move when it comes or goes */
 .inbox-empty { margin: 16px 0; color: var(--arp-ink3); }
 .inbox-decision { display: grid; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--arp-amber); border-radius: var(--r-md); }
 .inbox-results table { width: 100%; border-collapse: collapse; font-size: 14px; }

@@ -103,6 +103,18 @@ describe("Policy and backtest: client mandates and split voting", () => {
     expect(screen.queryByRole("button", { name: "Adopt" })).toBeNull();
   });
 
+  it("keeps the voting rule someone is typing while the list of mandates is searched", async () => {
+    mount("policy");
+    vi.mocked(votesApi.mandates).mockResolvedValue(Array.from({ length: 11 }, (_, n) => ({ mandate_id: `c${n}`, label: `Client ${n}` })) as never);
+    const row = (await screen.findByText("Client 3", { selector: "td" })).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Add voting rule" }));
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "half a note" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search mandates" }), { target: { value: "client 10" } });
+    expect(screen.getByText("Client 10", { selector: "td" })).toBeTruthy();
+    expect(screen.queryByText("Client 4", { selector: "td" })).toBeNull();
+    expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("half a note");
+  });
+
   it("gives a viewer no way to add a rule", async () => {
     mount("policy", { user_id: "viewer1", name: "viewer1", role: "viewer" });
     await screen.findByText("Pension fund North", { selector: "td" });

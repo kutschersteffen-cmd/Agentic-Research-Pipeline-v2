@@ -1,8 +1,9 @@
-"""A PR that adds or changes an Alembic revision must contain current `main`.
+"""A PR that adds or changes an Alembic revision must contain the migrations that `main` gained since it branched.
 
 `migration_sync.py <base> <head>` exits 1 when `head` changes a file under backend/migrations/versions/ and `base`
-(origin/main) is not an ancestor of `head`: two such PRs merged side by side make two Alembic heads. Other PRs may be
-behind `main`. `--selftest` checks it on a throwaway repo.
+(origin/main) changed a file there since the two diverged: two such PRs merged side by side make two Alembic heads.
+`main` moving on for other reasons does not matter, and other PRs may be behind `main`. `--selftest` checks it on a
+throwaway repo.
 """
 import subprocess
 import sys
@@ -16,12 +17,19 @@ def git(*args, cwd=None):
 
 
 def stale_migration_files(base, head, cwd=None):
-    """The migration files `head` changes, if `base` is missing from its history; else an empty list."""
-    if git("merge-base", "--is-ancestor", base, head, cwd=cwd).returncode == 0:
-        return []
-    changed = git("diff", "--name-only", f"{base}...{head}", "--", VERSIONS, cwd=cwd)
+    """The migration files `head` changes, if `base` changed migrations since they diverged; else an empty list."""
+    fork = git("merge-base", base, head, cwd=cwd)
+    if fork.returncode != 0:
+        sys.exit(f"git merge-base {base} {head} failed: {fork.stderr.strip()}")
+    fork_point = fork.stdout.strip()
+    on_base = changed_files(fork_point, base, cwd)
+    return changed_files(fork_point, head, cwd) if on_base else []
+
+
+def changed_files(old, new, cwd=None):
+    changed = git("diff", "--name-only", old, new, "--", VERSIONS, cwd=cwd)
     if changed.returncode != 0:
-        sys.exit(f"git diff {base}...{head} failed: {changed.stderr.strip()}")
+        sys.exit(f"git diff {old} {new} failed: {changed.stderr.strip()}")
     return changed.stdout.split()
 
 
@@ -45,7 +53,9 @@ def selftest():
         run("checkout", "-qb", "docs", "main")
         commit("docs/a.md")
         run("checkout", "-q", "main")
-        commit(f"{VERSIONS}/0002_y.py")  # main moves on: both branches are now behind
+        commit("src/other.py")
+        assert stale_migration_files("main", "mig", d) == []  # main moved, but not its migrations: fine
+        commit(f"{VERSIONS}/0002_y.py")  # main gains a migration: both branches are now behind
         run("checkout", "-qb", "synced", "mig")
         run("merge", "-q", "--no-edit", "main")
         assert stale_migration_files("main", "mig", d) == [f"{VERSIONS}/0001_x.py"]
@@ -61,7 +71,7 @@ if __name__ == "__main__":
     elif len(sys.argv) == 3:
         files = stale_migration_files(sys.argv[1], sys.argv[2])
         if files:
-            print(f"This PR changes Alembic revisions ({', '.join(files)}) but is behind {sys.argv[1]}.\n"
+            print(f"This PR changes Alembic revisions ({', '.join(files)}) but {sys.argv[1]} gained migrations since it branched.\n"
                   f"Merge {sys.argv[1]} into the branch (or rebase), re-check `alembic heads` shows one head, "
                   "and push.")
             sys.exit(1)
