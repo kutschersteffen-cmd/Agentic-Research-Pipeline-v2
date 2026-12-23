@@ -10,6 +10,7 @@ import { Frame, Waiting } from "./DeskPage";
 import { Field } from "./DeskForm";
 import { useEngagements } from "./engagementApi";
 import { yearOf } from "./engagementList";
+import { ESCALATIONS, type EscalationStep } from "./engagements";
 import { RemindersTab } from "./RemindersTab";
 import { teamOf } from "./standards";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
@@ -17,10 +18,10 @@ import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
 const PAGE = "#/stewardiq/settings";
 const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["data", `${PAGE}/data`, "Data"]];
 
-const STEPS = [
-  ["Letter to the chair", "Lead"], ["Call together with the portfolio manager", "Lead"], ["Join other investors", "Compliance"], ["Recommend a vote against", "Head of stewardship"],
-  ["Propose to reduce or sell", "Portfolio manager"],
-];
+const WHO: Partial<Record<EscalationStep, string>> = {
+  private_engagement: "Lead", written_escalation_to_board: "Lead", escalation_to_chair: "Lead", vote_against_management: "Head of stewardship",
+  file_or_cofile_resolution: "Head of stewardship", public_statement: "Head of stewardship",
+};
 
 function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
   const role = useMe()?.role;
@@ -56,7 +57,7 @@ function Checks() {
         <h2>Escalation steps</h2>
         <table className="co-table dk-table dk-plain dk-steps">
           <thead><tr><th scope="col">Step</th><th scope="col">What</th><th scope="col">Who agrees</th></tr></thead>
-          <tbody>{STEPS.map(([what, who], i) => <tr key={what}><td>{i + 1}</td><td>{what}</td><td>{who}</td></tr>)}</tbody>
+          <tbody>{(Object.keys(ESCALATIONS) as EscalationStep[]).map((step, i) => <tr key={step}><td>{i + 1}</td><td>{ESCALATIONS[step]}</td><td>{WHO[step]}</td></tr>)}</tbody>
         </table>
       </section>
       <Waiting query={settings} />

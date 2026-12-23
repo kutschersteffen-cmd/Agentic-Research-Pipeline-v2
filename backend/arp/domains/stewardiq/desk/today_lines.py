@@ -9,8 +9,8 @@ from typing import Literal, NamedTuple, get_args
 
 from pydantic import BaseModel
 
-from arp.domains.stewardiq.desk.engagement_actions import ESCALATION_STEPS
 from arp.domains.stewardiq.desk.engagements import OpenEngagement
+from arp.domains.stewardiq.desk.escalation import STAGE_LABELS
 
 AHEAD_DAYS = 90  # how far `Approaching timelines` and `Shareholder meetings` look; the page narrows it to 30 or 60
 
@@ -102,7 +102,7 @@ def _has_plan(e: OpenEngagement, on: date, talks: list[str]) -> bool:
 
 
 def _standing(e: OpenEngagement) -> str:
-    escalated = [f"Escalated: {ESCALATION_STEPS[e.escalation[-1].step]}"] if e.escalation else []
+    escalated = [f"Escalated: {STAGE_LABELS[e.escalation_stage]}"] if e.escalation else []
     return " · ".join([*escalated, f"Last contact {e.last_contact}" if e.last_contact else "No contact yet"])
 
 

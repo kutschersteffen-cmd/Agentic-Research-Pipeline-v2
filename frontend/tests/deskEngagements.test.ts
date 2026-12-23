@@ -1,13 +1,13 @@
 // Spec engagement-desk, slice 2: what the Engagements pages say about an engagement.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { engagementPath, eventText, goalText, metaText, nextEscalations } from "../src/features/stewardiq/desk/engagements.ts";
+import { engagementPath, eventText, goalText, metaText, nextEscalations, stageText } from "../src/features/stewardiq/desk/engagements.ts";
 
-test("only the steps above the last one taken are offered", () => {
-  const taken = (step: string) => [{ step }] as never;
-  assert.equal(nextEscalations([]).length, 5);
-  assert.deepEqual(nextEscalations(taken("join_investors")), ["recommend_vote_against", "propose_reduce"]);
-  assert.deepEqual(nextEscalations(taken("propose_reduce")), []);
+test("only the stages above the current one are offered", () => {
+  assert.equal(nextEscalations("private_engagement").length, 5);
+  assert.deepEqual(nextEscalations("escalation_to_chair"), ["vote_against_management", "file_or_cofile_resolution", "public_statement"]);
+  assert.deepEqual(nextEscalations("public_statement"), []);
+  assert.equal(stageText("escalation_to_chair"), "Stage 3 · Escalation to Chair");
 });
 
 test("an engagement without a goal says why", () => {

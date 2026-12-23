@@ -43746,6 +43746,14 @@
    },
    "EscalateIn": {
     "properties": {
+     "against_item_ids": {
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Against Item Ids",
+      "type": "array"
+     },
      "agreed_with": {
       "anyOf": [
        {
@@ -43756,6 +43764,17 @@
        }
       ],
       "title": "Agreed With"
+     },
+     "meeting_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Id"
      },
      "next_step": {
       "anyOf": [
@@ -43780,6 +43799,17 @@
       ],
       "title": "Next Step Due"
      },
+     "owner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner"
+     },
      "reason": {
       "minLength": 1,
       "title": "Reason",
@@ -43787,11 +43817,12 @@
      },
      "step": {
       "enum": [
-       "letter_to_chair",
-       "call_with_pm",
-       "join_investors",
-       "recommend_vote_against",
-       "propose_reduce"
+       "private_engagement",
+       "written_escalation_to_board",
+       "escalation_to_chair",
+       "vote_against_management",
+       "file_or_cofile_resolution",
+       "public_statement"
       ],
       "title": "Step",
       "type": "string"
@@ -44227,6 +44258,18 @@
       "title": "Escalation",
       "type": "array"
      },
+     "escalation_stage": {
+      "enum": [
+       "private_engagement",
+       "written_escalation_to_board",
+       "escalation_to_chair",
+       "vote_against_management",
+       "file_or_cofile_resolution",
+       "public_statement"
+      ],
+      "title": "Escalation Stage",
+      "type": "string"
+     },
      "goal": {
       "anyOf": [
        {
@@ -44358,6 +44401,7 @@
      "our_part",
      "closed_on",
      "escalation",
+     "escalation_stage",
      "no_reply_days",
      "simulated"
     ],
@@ -44406,6 +44450,18 @@
       },
       "title": "Escalation",
       "type": "array"
+     },
+     "escalation_stage": {
+      "enum": [
+       "private_engagement",
+       "written_escalation_to_board",
+       "escalation_to_chair",
+       "vote_against_management",
+       "file_or_cofile_resolution",
+       "public_statement"
+      ],
+      "title": "Escalation Stage",
+      "type": "string"
      },
      "events": {
       "items": {
@@ -44629,6 +44685,7 @@
      "our_part",
      "closed_on",
      "escalation",
+     "escalation_stage",
      "no_reply_days",
      "simulated",
      "company_id",
@@ -44663,6 +44720,7 @@
     "type": "object"
    },
    "Escalation": {
+    "description": "One stage of the log of an engagement (spec `company-360`, decision 2); what is not stored is null.",
     "properties": {
      "agreed_with": {
       "anyOf": [
@@ -44676,24 +44734,67 @@
       "title": "Agreed With"
      },
      "at": {
-      "title": "At",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
      },
      "by": {
-      "title": "By",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "meeting": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EscalationMeeting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "owner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner"
      },
      "reason": {
-      "title": "Reason",
-      "type": "string"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
      },
      "step": {
       "enum": [
-       "letter_to_chair",
-       "call_with_pm",
-       "join_investors",
-       "recommend_vote_against",
-       "propose_reduce"
+       "private_engagement",
+       "written_escalation_to_board",
+       "escalation_to_chair",
+       "vote_against_management",
+       "file_or_cofile_resolution",
+       "public_statement"
       ],
       "title": "Step",
       "type": "string"
@@ -44702,10 +44803,50 @@
     "required": [
      "step",
      "reason",
+     "agreed_with",
+     "owner",
+     "meeting",
      "at",
      "by"
     ],
     "title": "Escalation",
+    "type": "object"
+   },
+   "EscalationMeeting": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "date",
+     "meeting_type"
+    ],
+    "title": "EscalationMeeting",
     "type": "object"
    },
    "GoalOut": {
@@ -46831,6 +46972,24 @@
        }
       ],
       "title": "Statement"
+     },
+     "steps_done": {
+      "default": [],
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "title": "Steps Done",
+      "type": "array"
      },
      "summary": {
       "minLength": 1,
