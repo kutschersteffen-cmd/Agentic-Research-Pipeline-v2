@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import case, func, select
 
 from arp.core.errors import ClientInputError
@@ -15,7 +17,7 @@ SAMPLES = 3
 SAMPLE_CHARS = 300
 
 
-def preview_hits(dsn: str, keywords: list[str], company_ids: list[str], doc_types: list[str], exclude: list[str]) -> dict:
+def preview_hits(dsn: str, keywords: list[str], company_ids: list[str], doc_types: list[str], exclude: Sequence[str] = ()) -> dict:
     """The current chunks of these companies (and doc types) that the keywords match as `find_evidence`'s full-text stage
     matches them: the count, how many more `exclude` left out, which companies have hits and which do not, and up to 3 samples in company order."""
     match = keywords_match(keywords)
