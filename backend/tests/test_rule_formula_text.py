@@ -116,6 +116,7 @@ def test_a_field_is_named_by_its_id_where_its_name_is_shared():  # AC-23
     "1 > 2", {}, {"left": {"value": 1}, "op": "==", "right": {"value": 2}}, {"all": [{"call": "found", "field": "a"}]}, {"value": 'a"b'},
     {"calc": "^", "args": [{"value": 2}]}, {"call": "falls", "field": "a", "years": "5"}, {"call": "falls", "field": "a", "years": 5.0},
     {"call": "about", "args": [{"value": 1}, {"value": 1}], "pct": True}, {"call": "eval", "args": []}, {"value": -1},
+    {"call": "answer", "question": 'is "it" firm'}, {"call": "answer", "question": 5},
     {"call": "falls", "field": "a", "years": 10**30}, {"call": "rises", "field": "a", "years": 1}, {"calc": []}, {"calc": {}, "args": []},
     {"value": 10**400}, {"call": "about", "args": [{"value": 1}, {"value": 1}], "pct": 10**400},
 ])

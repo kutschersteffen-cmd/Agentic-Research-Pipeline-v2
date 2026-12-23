@@ -1,9 +1,8 @@
-// Dates, arrows and links on the Data Hub pages and in the engagement panel read as on every other page: "1 Dec 2026", "Fix →".
+// Dates, arrows and links on the Data Hub pages read as on every other page: "1 Dec 2026", "Fix →".
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../src/api/client";
-import { EngagementIssuePanel } from "../src/components/EngagementIssuePanel";
 import { DataLibrary } from "../src/pages/DataLibrary";
 import { Feeds } from "../src/pages/Feeds";
 import { Issues } from "../src/pages/Issues";
@@ -50,6 +49,15 @@ describe("dates and links on the Data Hub pages", () => {
     expect((await screen.findByRole("option", { name: /extraction_1/ })).textContent).toMatch(/^extraction_1 — 1 Dec 2026, \d\d:\d\d \(1\/2 companies\)$/);
   });
 
+  it("Documents: a company by its stored name, else its id made readable", async () => {
+    const doc = { doc_type: null, title: "t", char_len: 10, parser_version: "docling=2.1.0", created_at: AT };
+    stub("listCachedDocuments", { total: 2, documents: [{ ...doc, id: 1, company_id: "EOAN" }, { ...doc, id: 2, company_id: "quest_one" }] });
+    stub("listKnownCompanies", { companies: [{ company_id: "EOAN", name: "E.ON SE", ticker: "EOAN" }] });
+    render(<QueryClientProvider client={createQueryClient()}><DataLibrary initialTab="parsed" /></QueryClientProvider>);
+    expect((await screen.findByText("E.ON SE")).getAttribute("title")).toBe("EOAN");
+    expect(screen.getByText("Quest One")).toBeTruthy();
+  });
+
   it("Security Master: the last load", async () => {
     stub("securityMasterStatus", { issuers: 2, identifiers: { isin: 2 }, last_load: { at: AT, status: "ok", detail: "2 issuers" } });
     stub("unmatchedSecurities", { rows: [] });
@@ -64,16 +72,5 @@ describe("dates and links on the Data Hub pages", () => {
     render(<QueryClientProvider client={createQueryClient()}><LoadHoldingsPage /></QueryClientProvider>);
     const row = (await screen.findByRole("cell", { name: "DAX" })).closest("tr")!;
     expect(within(row).getByText(/^1 Dec 2026, \d\d:\d\d$/)).toBeTruthy();
-  });
-});
-
-describe("the engagement panel", () => {
-  it("dates a logged letter", async () => {
-    const issue = { issue_id: "i1", theme: "coal_exit", severity: "high", source: "manual", status: "open", opened_at: AT, milestone_stage: "contacted", milestone_history: [], escalation_stage: "private_engagement", escalation_history: [], tags: [], objectives: [], commitments: [],
-      correspondence: [{ entry_id: "c1", type: "letter", summary: "Asked for a date", date: AT, logged_by: "analyst1" }] };
-    const record = { company_id: "u1", name: "Alpha AG", sector: null, contacts: [], issues: [issue], created_at: AT, updated_at: AT };
-    render(<EngagementIssuePanel record={record as never} issue={issue as never} onUpdated={() => undefined} onClose={() => undefined} />);
-    const entry = (await screen.findByText(/Asked for a date/)).closest("li")!;
-    expect(entry.textContent).toMatch(/1 Dec 2026, \d\d:\d\d · logged by analyst1/);
   });
 });

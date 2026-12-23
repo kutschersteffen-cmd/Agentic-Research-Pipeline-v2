@@ -39,8 +39,8 @@ def _right_count(node: Tree) -> bool:
 
 
 def _right_values(node: Tree) -> bool:
-    value, years = node.get("value", 0), node.get("years", 2)
-    if not isinstance(value, (bool, int, float, str)) or (isinstance(value, str) and '"' in value):
+    value, question, years = node.get("value", 0), node.get("question", ""), node.get("years", 2)
+    if not isinstance(value, (bool, int, float, str)) or not isinstance(question, str) or any('"' in t for t in (value, question) if isinstance(t, str)):
         return False
     numbers = [node.get("pct", 0), node.get("abs", 0), *([] if isinstance(value, (bool, str)) else [value])]
     return (all(is_number(n) and 0 <= n <= sys.float_info.max for n in numbers) and type(years) is int and 2 <= years <= 10 and isinstance(node.get("field", ""), str)
@@ -65,6 +65,6 @@ def check_stored(node: Any, deep: int = 1) -> int:
     return size
 
 
-def check_tree(tree: Tree, fields: list[FormulaField]) -> None:
+def check_tree(tree: Tree, fields: list[FormulaField], beside: Tree | None = None) -> None:
     """Raises the `FormulaError` the same formula gets as text."""
-    parse(write(tree, fields), fields, limit=None)
+    parse(write(tree, fields), fields, limit=None, beside=beside)

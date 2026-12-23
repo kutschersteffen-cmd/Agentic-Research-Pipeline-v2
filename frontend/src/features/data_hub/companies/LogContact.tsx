@@ -4,7 +4,7 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "./api";
 import { useStewardshipChanged, useStewardshipPage } from "./companyQueries";
-import { byNewestContact, contactPath, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, SENT_TEXT, today, type Engagement } from "./stewardshipPage";
 import "./companyPanel.css";
 
 type Kind = S["ContactIn"]["kind"];
@@ -12,7 +12,13 @@ type Point = S["PointIn"];
 const KINDS: Kind[] = ["call", "meeting", "email", "letter", "shareholder_meeting"];
 const NO_POINT: Point = { question: "", answer: "" };
 
-type Props = { companyRef: string; companyId: string; kind?: Kind; date?: string; onClose: () => void };
+type Props = {
+  companyRef: string; companyId: string; kind?: Kind; date?: string; onClose: () => void;
+  /** The engagement the form starts on, else the one with the newest contact. */
+  engagementId?: string;
+  /** Stays on the page it was opened from; else the stored contact's page opens. */
+  stay?: boolean;
+};
 
 const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => ({
   engagement, kind, date, title: "", with: "", summary: "", notes: "",
@@ -21,8 +27,6 @@ const emptyForm = (engagement: string, kind: Kind = "call", date = today()) => (
 /** What was typed and not saved yet, per user, company and start kind. Kept outside React, because the form is gone whenever the
  * panel shows something else or a contact's page is opened. */
 const drafts = new Map<string, { form: ReturnType<typeof emptyForm>; points: Point[] }>();
-
-const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 
 function Points({ points, onChange }: { points: Point[]; onChange: (points: Point[]) => void }) {
   const set = (at: number, change: Partial<Point>) => onChange(points.map((p, i) => (i === at ? { ...p, ...change } : p)));
@@ -41,8 +45,8 @@ function Points({ points, onChange }: { points: Point[]; onChange: (points: Poin
 }
 
 function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: Props & { engagements: Engagement[] }) {
-  const draftKey = `${useMe()?.name}:${companyId}:${start.kind ?? ""}`;
-  const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(engagements[0].engagement_id, start.kind, start.date));
+  const draftKey = `${useMe()?.name}:${companyId}:${start.engagementId ?? ""}:${start.kind ?? ""}`;
+  const [form, setForm] = useState(drafts.get(draftKey)?.form ?? emptyForm(start.engagementId ?? engagements[0].engagement_id, start.kind, start.date));
   const [points, setPoints] = useState(drafts.get(draftKey)?.points ?? [NO_POINT]);
   const [opened] = useState({ form, points });
   useEffect(() => {
@@ -56,10 +60,10 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       engagement_id: form.engagement, kind: form.kind, date: form.date, title: form.title, summary: form.summary,
       with_whom: form.with || null, notes: form.notes || null, points: points.filter((p) => p.question.trim()),
       answered: !!sentLabel && form.answered, sent_text: (sentLabel && form.sentText) || null,
-      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue),
+      promise: dated(form.promise, form.promiseDue), next_step: dated(form.nextStep, form.nextStepDue), next_step_done: false,
       place: form.place || null, minutes: form.minutes ? Number(form.minutes) : null, our_side: form.ourSide || null,
     }),
-    onSuccess: async ({ contact_id }) => { await changed(); close(); window.location.hash = contactPath(companyRef, contact_id); },
+    onSuccess: async ({ contact_id }) => { await changed(); close(); if (!start.stay) window.location.hash = contactPath(companyRef, contact_id); },
   });
 
   type Text = Exclude<keyof typeof form, "answered">;

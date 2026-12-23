@@ -50,8 +50,12 @@ export type Project = Served<S["Project"]>; // an Argus project (spec argus-proj
 export type Addon = Served<S["Addon"]>;
 export type ProjectSummary = Served<S["ProjectSummary"]>;
 /** Where companies of a project come from: a portfolio or index, a theme of Theme Lab, or single companies. */
-export type ProjectSource = Project["setup"]["sources"][number];
+type StoredSource = Project["setup"]["sources"][number];
+/** The API leaves out what only a theme of Theme Lab has: the schema it brought and when it was sent. */
+export type ProjectSource = Omit<StoredSource, "schema_ref" | "sent_at"> & Partial<Pick<StoredSource, "schema_ref" | "sent_at">>;
 export type ProjectSetupPatch = S["SetupPatch"];
+export type Bond = Served<S["Bond"]>;
+export type HeldBond = Served<S["HeldBond"]>;
 export type SetupPreview = Served<S["SetupPreview"]>;
 export type ResolvedCompanies = Served<S["ResolvedCompanies"]>;
 export type RunPlan = Served<S["RunPlan"]>;
@@ -59,6 +63,7 @@ export type RunStart = S["RunStart"];
 export type RunCompanyResult = Served<S["RunCompanyResult"]>;
 export type SchemaComparison = Served<S["SchemaComparison"]>;
 export type ProjectMatrix = Served<S["ProjectMatrix"]>;
+export type ProjectTheme = Served<S["ThemeView"]>;
 export type DatasetInfo = Served<S["DatasetInfo"]>;
 export type CalibrationStatus = Served<S["CalibrationStatus"]>;
 export type DecisionCounts = Served<S["DecisionCounts"]>;
@@ -251,7 +256,7 @@ export type SuggestedRule =
 export interface FormulaTree {
   field?: string; value?: RuleScalar; calc?: string; args?: FormulaTree[];
   left?: FormulaTree; op?: string; right?: FormulaTree; all?: FormulaTree[]; any?: FormulaTree[]; not?: FormulaTree;
-  call?: string; years?: number; pct?: number; abs?: number;
+  call?: string; years?: number; pct?: number; abs?: number; question?: string;
 }
 export type FormulaRule = {
   rule_id: string; when?: null; kind: "formula"; test: FormulaTree; only_if?: FormulaTree | null; sectors?: string[];
@@ -428,6 +433,8 @@ export interface CheckResult {
   severity: "info" | "warn" | "block";
   detail: string;
   threshold_ref?: string | null;
+  /** Only for a formula rule with questions to the report. */
+  answers?: S["RuleQuestionAnswer"][];
 }
 
 interface HeldDocument {
@@ -806,7 +813,7 @@ export type MilestoneStage =
   | "commitment_made"
   | "commitment_verified";
 
-export type EscalationStage =
+type EscalationStage =
   | "private_engagement"
   | "written_escalation_to_board"
   | "escalation_to_chair"
@@ -815,12 +822,12 @@ export type EscalationStage =
   | "public_statement";
 
 type IssueStatus = "open" | "stalled" | "resolved" | "closed";
-export type IssueSeverity = "low" | "medium" | "high";
+type IssueSeverity = "low" | "medium" | "high";
 type TriggerSource = "controversy_screen" | "analyst_raised" | "sla_stall" | "monitoring_rule" | "manual";
-export type CorrespondenceType = "letter" | "call" | "meeting" | "email" | "other";
+type CorrespondenceType = "letter" | "call" | "meeting" | "email" | "other";
 type CommitmentStatus = "open" | "verified" | "missed";
 
-export type Contact = Served<S["Contact"]>;
+type Contact = Served<S["Contact"]>;
 
 interface CorrespondenceEntry {
   entry_id: string;
@@ -832,7 +839,7 @@ interface CorrespondenceEntry {
   activity_type?: string | null;
 }
 
-export interface Commitment {
+interface Commitment {
   commitment_id: string;
   text: string;
   made_at: string;
@@ -844,7 +851,7 @@ export interface Commitment {
   proof_statement?: string | null;
 }
 
-export interface Objective {
+interface Objective {
   objective_id: string;
   description: string;
   objective_type: string;
@@ -904,66 +911,6 @@ export interface EngagementRecord {
   issues: EngagementIssue[];
   created_at: string;
   updated_at: string;
-}
-
-export type OrchestratorAction =
-  | "dispatch_research"
-  | "await_response"
-  | "dispatch_drafting_summary"
-  | "await_commitment_target_date"
-  | "flag_for_escalation_decision"
-  | "no_action";
-
-export interface OrchestratorDecision {
-  action: OrchestratorAction;
-  reason: string;
-}
-
-export interface ResearchDossier {
-  dossier_id: string;
-  company_id: string;
-  issue_id: string;
-  generated_at: string;
-  summary: string;
-  controversy_context: string;
-  peer_benchmark_notes: string;
-  engagement_history_summary: string;
-  recommended_contacts: string[];
-  citations: Citation[];
-  confidence: number;
-  needs_review: boolean;
-  watch_list?: WatchListEntry[];
-}
-
-interface WatchListEntry {
-  item_kind: "objective" | "commitment" | "topic";
-  item_id: string;
-  text: string;
-  proof_statement: string | null;
-  target_date: string | null;
-  status: string;
-  flag: "overdue" | "broken" | null;
-  evidence: string[];
-}
-
-export interface OutreachLetterDraft {
-  subject: string;
-  body: string;
-  recommended_recipient: string;
-  citations: Citation[];
-  /** `[...]` tokens left in the letter to fill in by hand (not citations). */
-  placeholders?: string[];
-}
-
-export interface MeetingTalkingPoints {
-  objectives: string[];
-  points: string[];
-}
-
-export interface MeetingSummaryDraft {
-  summary: string;
-  commitments_identified: string[];
-  follow_up_actions: string[];
 }
 
 // --- Portfolio risk & exposure monitoring ---
@@ -1403,31 +1350,6 @@ export interface BarrierRefreshCoverage {
 
 export type RunScoringKind = "extraction" | "transition_plan" | "financials" | "tnfd";
 
-// Stewardship process page (backend/arp/stewardship/process.py)
-type MetricSource = "live" | "sample" | "portfolio" | "not_built";
-type MetricTone = "neutral" | "good" | "warn" | "bad";
-
-interface StewardshipMetric {
-  label: string;
-  value: string | number;
-  source: MetricSource;
-  tone: MetricTone;
-  hint: string | null;
-}
-
-interface EscalationDecisionItem {
-  kind: "escalation";
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  current: string;
-  next: string | null;
-  max_step: string;
-  promote_tier: boolean;
-  reason: string;
-}
-
 export interface StyleFlag {
   phrase: string;
   match: string;
@@ -1460,117 +1382,16 @@ export interface OutreachDraft {
   history: { at: string; by: string; action: string; note?: string }[];
 }
 
-interface OutreachDecisionItem {
-  kind: "outreach";
-  draft_id: string;
-  company: string;
-  theme: string;
-  type: string;
-  interaction_type: InteractionType;
-  proposed_interaction_type: InteractionType;
-  proposed_because: string;
-  text: string;
-  style_flags: StyleFlag[];
-  authors: string[];
-}
-
 export interface BlocklistEntry {
   phrase: string;
   category: string;
   suggestion?: string;
 }
 
-interface TrackedCommitment {
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  commitment_id: string;
-  text: string;
-  made_at: string;
-  target_date: string | null;
-  status: "open" | "verified" | "missed";
-  overdue: boolean;
-  validated_by: string | null;
-}
-
-interface CommitmentDueItem extends TrackedCommitment {
-  kind: "commitment_due";
-}
-
-export interface ClientExceptionItem {
-  kind: "client_exception";
-  stream_id: string;
-  client: string;
-  company_id: string;
-  company: string;
-  issue_id: string;
-  theme: string;
-  current: string;
-  house: string;
-  client_step: string;
-  reason: string;
-}
-
-interface TierChangeItem {
-  kind: "tier_change";
-  issuer_id: string;
-  company: string;
-  current: string;
-  proposed: string;
-  rule: string | null;
-  reason: string;
-}
-
-interface PolicyDifferenceItem {
-  kind: "policy_difference";
-  issue_id: string;
-  title: string;
-  difference: string;
-  changes: { field: string; house: unknown; client: unknown; direction?: string }[];
-  source: string | null;
-  question: string | null;
-  direction: string | null;
-  flags: string[];
-  votes_changed: number | null;
-  recommendation: string;
-  decision: { decision: string; decided_by: string; note?: string } | null;
-}
-
-export interface StewardshipStage {
-  id: string;
-  number: number;
-  title: string;
-  layer: "house" | "client";
-  summary: string;
-  status: "live" | "partial" | "not_built";
-  metrics: StewardshipMetric[];
-  decisions: (
-    | EscalationDecisionItem
-    | ClientExceptionItem
-    | OutreachDecisionItem
-    | CommitmentDueItem
-    | TierChangeItem
-    | PolicyDifferenceItem
-  )[];
-  details: { label: string; rows: Record<string, string | number>[] }[];
-  can_build?: boolean;
-}
-
-export interface StewardshipFlow {
-  stream: { stream_id: string; name: string; mandate?: Record<string, string> | null };
-  data_note: string;
-  stages: StewardshipStage[];
-  edges: { from: string; to: string; label?: string }[];
-}
-
 // Stage studios: versioned house policies (backend/arp/stewardship/policies.py)
 export type StewardPolicyId = "monitoring_rules" | "coverage_rules" | "escalation_rules" | "phrase_blocklist" | "house_voting" | "priority_weights";
 
 // The stewardship workbench (backend/arp/schemas/worklist.py)
-export type Worklist = Served<S["Worklist"]>;
-export type WorklistRow = Served<S["WorklistRow"]>;
-export type WorklistScope = Served<S["WorklistScope"]>;
 export type WorkProgramme = Served<S["Programme"]>;
 export type ProgrammeDetail = Served<S["ProgrammeDetail"]>;
 export type PortfolioGroup = Served<S["PortfolioGroup"]>;
@@ -1887,3 +1708,20 @@ export type TransitionComparison = Served<S["ComparisonOut"]>;
 export type TransitionAssumption = Served<S["AssumptionOut"]>;
 export type TransitionScenario = Served<S["ScenarioOut"]>;
 
+export type OntologyActionReceipt = {
+  action_id: string;
+  action_kind: string;
+  status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "EXECUTED" | "FAILED";
+  target_entity_kind: string;
+  target_entity_id: string;
+  company_id: string | null;
+  rationale: string;
+  payload: Record<string, unknown>;
+  evidence_ids?: string[];
+  skill_id?: string | null;
+  proposed_by: string;
+  proposed_at: string;
+  decided_by?: string | null;
+  decided_at?: string | null;
+  decision_note?: string | null;
+};

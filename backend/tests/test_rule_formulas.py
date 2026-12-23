@@ -73,11 +73,6 @@ def test_text_tree_sentence_and_examples_agree(case):  # AC-46
     assert got == [e["expect"] for e in case["examples"]]
 
 
-def test_questions_to_the_report_wait_for_their_part():  # AC-20d
-    with pytest.raises(FormulaError, match="Questions to the report are not available yet."):
-        _tree('answer("Is it firm?")')
-
-
 def test_chains_inside_chains_do_not_grow_without_end():
     """`a = b = c` keeps `b` twice: fifteen of them inside each other would already be 65,000 nodes."""
     text = "yes = [Claims progress] = yes"
@@ -126,6 +121,19 @@ async def test_a_value_that_cannot_be_used_leaves_the_rule_unchecked(others, rea
 async def test_a_value_without_a_period_and_one_of_the_same_basis_are_read():  # AC-36
     assert (await _checked(_schema(), B, _row("t", 1.9e9, period=None)))[0].outcome == "fail"
     assert (await _checked(_schema(), B.model_copy(update={"basis": "x"}), *TWO_BASES))[0].outcome == "fail"
+
+
+@pytest.mark.parametrize("formula, only_if, detail", [
+    ("falls([Scope 1], 3)", None, "Not checked. Not found: Scope 1."),  # AC-36b
+    ("[Scope 1] <= year_before([Scope 1])", None, "Not checked. Not found: Scope 1."),  # AC-36c
+    ("[Total emissions] > 0", "falls([Scope 1], 3)", "Not checked. Not found: Scope 1."),
+    ("[Scope 1] <= [Total emissions]", "year_before([Scope 1]) = 8", None),  # the formula and its condition count separately
+])
+async def test_a_value_without_a_period_is_no_year_of_a_series(formula, only_if, detail):
+    rows = [_row("s1", value, unit="tCO2e", period=period) for value, period in ((9, "2022-12-31"), (8, "2023-12-31"), (7, None))]
+    schema = _schema("g", test=_tree(formula), **({"only_if": _tree(only_if)} if only_if else {}))
+    result, _ = await _checked(schema, _row("g", 10, unit="tCO2e"), *rows, holder="g")
+    assert (result.outcome, result.reason, result.detail) == (("not_applicable", "missing", detail) if detail else ("pass", None, result.detail))
 
 
 async def test_a_total_adds_every_row_of_the_period():  # AC-38b

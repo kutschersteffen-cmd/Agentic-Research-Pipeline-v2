@@ -1,0 +1,76 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { isLate } from "../../data_hub/companies/stewardshipPage";
+import { dayMonth } from "../../../lib/issuer360";
+import { useMe } from "../../../lib/reviewer";
+import { useListSearch } from "../../../lib/useListSearch";
+import { Switch } from "../voting/Switch";
+import { DeskSearch } from "./DeskSearch";
+import { engagementPath, goalText, newEngagementPath, OUR_PARTS, RESULTS, type Row, type State } from "./engagements";
+import { StageDots } from "./StageDots";
+
+type Leads = "all" | "mine";
+
+function OpenCells({ row: e }: { row: Row }) {
+  const due = e.next_step?.due ?? null;
+  return (
+    <>
+      <td className="dk-wide">{e.theme}</td>
+      <td>{e.step ? <StageDots stage={e.step} /> : "—"}</td>
+      <td className="dk-of">{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>
+      <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"}>{due ? dayMonth(due) : "—"}</td>
+      <td className="dk-wide dk-who-leads">{e.lead || "—"}</td>
+    </>
+  );
+}
+
+function ClosedCells({ row: e }: { row: Row }) {
+  return (
+    <>
+      <td>{e.result ? RESULTS[e.result] : "—"}</td>
+      <td className="dk-of">{e.our_part ? OUR_PARTS[e.our_part] : "—"}</td>
+      <td className="dk-day">{e.closed_on ? dayMonth(e.closed_on) : "—"}</td>
+    </>
+  );
+}
+
+const COLUMNS: Record<State, string[]> = {
+  open: ["Company", "Goal", "Theme", "Stage", "Next step", "Due", "Lead"],
+  closed: ["Company", "Goal", "Result", "Our part", "Closed on"],
+};
+
+/** The tabs `Open` and `Closed` of `#/engagements`; a click opens the page of an engagement. */
+export function EngagementList({ state, rows }: { state: State; rows: Row[] }) {
+  const [leads, setLeads] = useState<Leads>("all");
+  const me = useMe();
+  const navigate = useNavigate();
+  const picked = rows.filter((e) => leads === "all" || e.lead === me?.name);
+  const { shown, search } = useListSearch(picked, (e) => [e.company, goalText(e), e.theme, e.lead, e.step].join(" "), "Search engagements");
+  return (
+    <>
+      <div className="pf-filters dk-bar">
+        <DeskSearch />
+        <Switch label="Lead" options={{ all: "All", mine: "Mine" }} value={leads} onChange={setLeads} />
+        <span className="pf-end wg-actions">{me?.role !== "viewer" && <a className="wg-button" href={newEngagementPath()}>New engagement</a>}</span>
+      </div>
+      {search}
+      {picked.length === 0 ? <p className="muted">{leads === "mine" ? "None that you lead." : "None yet."}</p> : (
+        <div className="scroll-box" tabIndex={0} role="region" aria-label="Engagements">
+          <table className="co-table dk-table" data-list={state}>
+            <thead><tr>{COLUMNS[state].map((name) => <th key={name} scope="col" className={state === "open" && (name === "Theme" || name === "Lead") ? "dk-wide" : undefined}>{name}</th>)}</tr></thead>
+            <tbody>
+              {shown.map((e) => (
+                <tr key={e.engagement_id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a")) void navigate(engagementPath(e.engagement_id).slice(1)); }}>
+                  <td><a href={engagementPath(e.engagement_id)}>{e.company}</a></td>
+                  <td className="dk-of dk-goal-cell">{goalText(e)}</td>
+                  {state === "open" ? <OpenCells row={e} /> : <ClosedCells row={e} />}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {picked.some((e) => e.simulated) && <p className="muted">Some entries are example data.</p>}
+    </>
+  );
+}

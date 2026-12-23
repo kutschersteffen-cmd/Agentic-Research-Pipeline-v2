@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from arp.core.rule_formula.tree import FormulaField, Read, Tree, is_number, reads, reads_of
+from arp.core.rule_formula.tree import FormulaField, Read, Tree, compared_over_years, is_number, reads, reads_of
 from arp.core.rule_formula.units import Unit, fit, read_unit, times
 from arp.core.rule_formula.writing import at_power, shown
 
@@ -81,16 +81,17 @@ def _calculate(sign: str, a: float, b: float) -> float:
 
 
 class _Evaluation:
-    def __init__(self, fields: list[FormulaField], facts: Facts) -> None:
+    def __init__(self, fields: list[FormulaField], facts: Facts, over_years: Collection[str] = ()) -> None:
         self.fields = fields
         self.names = {f.id: f.name for f in fields}
         self.facts = facts
+        self.over_years = over_years
 
     def fact(self, read: Read) -> Fact:
-        name = self.names[read.field_id]
+        name = self.names.get(read.field_id, "")
         found = self.facts(read)
         if not found or any(f.value is None for f in found):
-            raise _Undecided(("missing", read.label(name)))
+            raise _Undecided(("missing", f"an answer to {read.label(name)}" if read.question else read.label(name)))
         if not read.all_rows and len(found) > 1:
             raise _Undecided(("several_values", f"Several values for {name}."))
         return replace(self.added(found), page=None) if read.all_rows else found[0]
@@ -126,7 +127,7 @@ class _Evaluation:
         if "call" in node:
             return self.call(node)
         if "field" in node:
-            return self.fact(Read(node["field"]))
+            return self.fact(*reads_of(node, self.over_years))
         return Fact(self.holds(node))
 
     def holds(self, node: Tree) -> bool:
@@ -177,7 +178,7 @@ class _Evaluation:
         if call == "abs":
             inner = self.value(node["args"][0])
             return Fact(abs(inner.value), inner.unit)
-        wanted = reads_of(node)
+        wanted = reads_of(node, self.over_years)
         if call == "found":
             return Fact(bool(self.facts(wanted[0])))
         values = self.every([lambda r=r: self.fact(r) for r in wanted])
@@ -213,7 +214,7 @@ def values_read(wanted: Iterable[Read], fields: list[FormulaField], facts: Facts
     evaluation, out = _Evaluation(fields, facts), []
     for read in wanted:
         with suppress(_Undecided):
-            out.append((read, read.label(evaluation.names[read.field_id]), evaluation.fact(read)))
+            out.append((read, read.label(evaluation.names.get(read.field_id, "")), evaluation.fact(read)))
     return out
 
 
@@ -225,11 +226,13 @@ def _found_text(values: list[tuple[Read, str, Fact]]) -> str:
 
 def run_rule(test: Tree, only_if: Tree | None, fields: list[FormulaField], facts: Facts) -> Verdict:
     """What the rule says about the values `facts` gives."""
-    evaluation = _Evaluation(fields, facts)
+    def holds(tree: Tree) -> bool:
+        return _Evaluation(fields, facts, compared_over_years(tree)).holds(tree)
+
     try:
-        if only_if and not evaluation.holds(only_if):
+        if only_if and not holds(only_if):
             return Verdict("does_not_apply", detail="The condition is not met.")
-        kept = evaluation.holds(test)
+        kept = holds(test)
     except _Undecided as why:
         return why.verdict()
     return Verdict("kept") if kept else Verdict("broken", detail=_found_text(values_read(reads(only_if, test), fields, facts)))
@@ -240,7 +243,10 @@ def example_facts(values: dict[str, Any], fields: list[FormulaField]) -> Facts:
     by_id = {f.id: f for f in fields}
 
     def facts(read: Read) -> list[Fact]:
-        f, given = by_id[read.field_id], values.get(read.key)
+        given = values.get(read.key)
+        if read.question:
+            return [Fact(given)] if isinstance(given, bool) else []
+        f = by_id[read.field_id]
         if given is None or isinstance(given, list) is not read.all_rows:
             return []
         unit = read_unit(f.unit, percent=f.percent) if f.kind == "number" else None

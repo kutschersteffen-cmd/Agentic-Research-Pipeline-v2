@@ -11,6 +11,9 @@ from datetime import UTC, date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+import arp.domains.stewardiq.vote_season as vote_season
+import arp.domains.stewardiq.vote_twins as vote_twins
+import arp.domains.stewardiq.vote_workflow as wf
 from arp.db.postgres_models import (
     StwCompanyModel,
     VoteDecisionModel,
@@ -24,8 +27,6 @@ from arp.db.postgres_models import (
     VoteRecommendationModel,
     VoteShadowDisagreementModel,
 )
-from arp.domains.stewardiq import vote_season, vote_twins
-from arp.domains.stewardiq import vote_workflow as wf
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_store import (
     NotFound,

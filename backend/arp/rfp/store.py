@@ -284,15 +284,19 @@ def is_unchanged(q: m.RfpQuestion, base: m.RfpLibraryEntry | None) -> bool:
             and set(q.flags) <= {CHECK_FIGURE})
 
 
+def library_match(s, q: m.RfpQuestion) -> m.RfpLibraryEntry | None:
+    """The active library entry with the question and answer of `q`, the newest approval of several."""
+    same = [e for e in s.scalars(select(m.RfpLibraryEntry).where(m.RfpLibraryEntry.answer == q.answer, m.RfpLibraryEntry.status == "active"))
+            if normalise(e.question) == normalise(q.question)]
+    return max(same, key=lambda e: (e.approved_on, e.id)) if same else None
+
+
 def approve_question(s, project_id: int, q: m.RfpQuestion, user_id: str) -> None:
     """Approves a drafted or edited answer. It is a library entry: an active entry with the same question and answer is
     renewed (approved today, review in 12 months, this approver as owner), otherwise a new entry is added."""
     q.status = APPROVED
     day = today()
-    same = [e for e in s.scalars(select(m.RfpLibraryEntry).where(m.RfpLibraryEntry.answer == q.answer, m.RfpLibraryEntry.status == "active"))
-            if normalise(e.question) == normalise(q.question)]
-    if same:
-        e = max(same, key=lambda e: (e.approved_on, e.id))
+    if (e := library_match(s, q)) is not None:
         e.approved_on, e.review_by, e.owner = day, plus_12_months(day), user_id
         return
     s.add(m.RfpLibraryEntry(

@@ -22,7 +22,7 @@ from arp.db.postgres_models import HoldingModel, PortfolioModel, SecurityModel
 from arp.db.session import transaction
 from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import Source
-from arp.domains.argus.projects.setup import add_theme
+from arp.domains.argus.projects.themes import receive_theme, take_theme
 from arp.ingestion.registry import DocumentsOfKinds
 from arp.schemas.common import CompanyRef, DocType, RunManifest
 from arp.schemas.datapoints import DataPointSchema
@@ -101,7 +101,7 @@ def starts(monkeypatch):
 
 def test_a_new_project_has_the_default_setup(client):  # AC-1
     assert client.get(ESG).json()["setup"] == {
-        "sources": [], "auto_run": False, "prior_years": 2, "report_due_months": 9, "evidence_months": 12, "revenue_share_field": None,
+        "sources": [], "auto_run": False, "prior_years": 2, "report_due_months": 9, "evidence_months": 12, "revenue_share_fields": {},
         "bonds": [], "themes_taken": [], "reports_accepted": {}}
 
 
@@ -125,7 +125,7 @@ def test_setup_refuses_what_arp_does_not_know(client):  # AC-8
     for body, detail in (
         ({"sources": [{"kind": "list", "id": "portfolio:nope"}]}, "Unknown company list: portfolio:nope."),
         ({"sources": [{"kind": "theme", "id": "tax:1"}]}, "Unknown theme: tax:1."),
-        ({"revenue_share_field": "nope"}, "Unknown field."), ({"bonds": ["nope"]}, "Unknown bond.")):
+        ({"revenue_share_fields": {"grid": "nope"}}, "Unknown field."), ({"bonds": ["nope"]}, "Unknown bond.")):
         answer = client.put(f"{ESG}/setup", json=body)
         assert (answer.status_code, answer.json()["detail"]) == (422, detail)
     for body in ({"themes_taken": []}, {"reports_accepted": {}}, {"prior_years": 5}, {"auto_run": None}):
@@ -168,8 +168,9 @@ def test_a_picked_bond_brings_its_issuer_and_outlives_a_change_of_companies(clie
 
 def test_a_theme_counts_elsewhere_once_the_themes_project_took_it(client):  # AC-105
     a, b, c = _company("Alpha"), _company("Beta"), _company("Gamma")
-    add_theme("themes", Source(kind="theme", id="tax:1", label="Hydrogen v1", company_ids=[a, c]), "ben")
-    add_theme("themes", Source(kind="theme", id="tax:2", label="Hydrogen v2", company_ids=[a, b]), "ben")  # a newer version replaces it
+    for theme in (Source(kind="theme", id="tax:1", label="Hydrogen v1", company_ids=[a, c]), Source(kind="theme", id="tax:2", label="Hydrogen v2", company_ids=[a, b])):
+        receive_theme("themes", theme, "ben")
+        take_theme("themes", theme.id, "ben")  # a newer version replaces it
     project = client.put(f"{ESG}/setup", json={"sources": [{"kind": "theme", "id": "tax:2", "company_ids": [c]}]}).json()
     assert (project["universe"], project["setup"]["sources"][0]["label"]) == ([a, b], "Hydrogen v2")
     assert client.get(f"{PROJECTS}/themes").json()["setup"]["themes_taken"] == ["tax:2"]
@@ -621,7 +622,7 @@ def test_take_refuses_what_would_not_hold_together(client, settings):  # AC-85
 def test_a_removed_field_leaves_with_its_review_rule_unless_another_reads_it(client, settings):  # decision 10
     _copy(client, _source(settings))
     client.put(f"{ESG}/review-rules", json={"sample_pct": 0, "always_review_fields": ["esg__f2"]})
-    client.put(f"{ESG}/setup", json={"revenue_share_field": "esg__f2"})
+    store.update_project("esg", "ben", setup=lambda s: s.model_copy(update={"revenue_share_fields": {"grid": "esg__f2"}}))
 
     def drop_both(body: dict) -> None:
         body["fields"] = [_added("f3")]
@@ -630,5 +631,5 @@ def test_a_removed_field_leaves_with_its_review_rule_unless_another_reads_it(cli
     refused = client.post(f"{ESG}/schema/take", json={"version": 2, "source_field_ids": ["f1"]})
     assert (refused.status_code, refused.json()["detail"]) == (422, "F1 is still used by F2.")
     project = client.post(f"{ESG}/schema/take", json={"version": 2, "source_field_ids": ["f1", "f2", "f3"]}).json()
-    assert (project["review"]["always_review_fields"], project["setup"]["revenue_share_field"]) == ([], None)
+    assert (project["review"]["always_review_fields"], project["setup"]["revenue_share_fields"]) == ([], {})
     assert list(_project_schema(client, settings)) == ["f3"]

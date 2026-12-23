@@ -1,4 +1,4 @@
-import { formulaInputs } from "../../../lib/formulaSentence";
+import { formulaInputs, isQuestion, renameKey, splitKey } from "../../../lib/formulaSentence";
 import { unitOf } from "../../../lib/fieldRules";
 import type { FieldDefinition, FormulaRule, FormulaTree, RuleScalar, S } from "../../../types";
 import { countOf } from "./tables";
@@ -60,10 +60,8 @@ export function matching(typed: string, fields: FieldDefinition[]): FieldDefinit
 
 // --- examples ----------------------------------------------------------------------------------------------------
 
-/** `s1@-1` is the field `s1`, a year earlier. */
-const splitKey = (key: string): [base: string, rest: string] => { const [base] = key.split("@"); return [base, key.slice(base.length)]; };
 const renameKeys = (values: Example["values"], rename: (base: string) => string) =>
-  Object.fromEntries(Object.entries(values).map(([key, v]) => { const [base, rest] = splitKey(key); return [rename(base) + rest, v]; }));
+  Object.fromEntries(Object.entries(values).map(([key, v]) => [renameKey(key, rename), v]));
 
 const typed = (value: RuleScalar | number[]): string => (Array.isArray(value) ? value.join(" + ") : typeof value === "boolean" ? (value ? "yes" : "no") : String(value));
 
@@ -74,8 +72,8 @@ const numberOf = (text: string) => (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)
 export function valueOf(key: string, text: string, fields: FieldDefinition[]): RuleScalar | number[] | null | undefined {
   const [base, rest] = splitKey(key);
   const field = fields.find((f) => f.field_id === base);
-  if (!text.trim() || !field) return undefined;
-  if (field.data_type === "boolean") return text === "yes";
+  if (!text.trim() || !(field || isQuestion(key))) return undefined;
+  if (!field || field.data_type === "boolean") return text === "yes";
   if (field.data_type === "string" || field.data_type === "enum") return text;
   const numbers = (rest === "@all" ? text.split(/(?<![eE])\+/) : [text]).map((t) => numberOf(t.trim()));
   if (!numbers.every(Number.isFinite)) return null;
@@ -153,7 +151,7 @@ export function inputProblem(input: FormulaInput, keys: string[], fields: FieldD
 /** The fields the rule can be checked at: those the formula reads, then those of the condition; all that can hold a rule when it reads none. */
 export function holders(checked: Checked | undefined, fields: FieldDefinition[]): FieldDefinition[] {
   const ids = [checked?.test, checked?.only_if].flatMap((tree) => (tree ? formulaInputs({ rule_id: "", kind: "formula", test: tree as FormulaTree }) : []));
-  return ids.length ? [...new Set(ids)].flatMap((id) => fields.filter((f) => f.field_id === id)) : fields.filter((f) => !f.derived_rule);
+  return ids.length ? [...new Set(ids)].flatMap((id) => fields.filter((f) => f.field_id === id)) : fields.filter((f) => !isMade(f));
 }
 
 /** The rule as it is stored. Defaults and example values the formula does not read are left out. */
@@ -168,8 +166,9 @@ export function ruleOf(input: FormulaInput, checked: Checked, fields: FieldDefin
   };
 }
 
-/** `Scope 1`, `Scope 1 2 years earlier`, `Segment revenue, all rows`: one value a rule reads. */
+/** `Scope 1`, `Scope 1 2 years earlier`, `Segment revenue, all rows`, `“Is it firm?”`: one value a rule reads. */
 export function readName(read: Checked["reads"][number], fields: FieldDefinition[]): string {
+  if (read.question) return `“${read.question}”`;
   const field = fields.find((f) => f.field_id === read.field_id);
   const name = field ? listName(field, fields) : read.key;
   if (read.list) return `${name}, all rows`;

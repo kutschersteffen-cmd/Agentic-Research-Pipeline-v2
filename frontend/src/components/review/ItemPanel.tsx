@@ -5,6 +5,7 @@ import type { PanelSelection } from "../../lib/contextPanel";
 import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
+import { ReportAnswers } from "../ReportAnswers";
 import { ValueTrace } from "../TraceLines";
 import { PdfPageView } from "../PdfPageView";
 
@@ -204,13 +205,15 @@ export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, o
   );
 }
 
-/** The panel's Checks tab: the field's definition, the checks that failed, the confidence and the decisions so far. */
+/** The panel's Checks tab: the field's definition, the checks that failed, what the report said to a rule's questions, the confidence and the decisions so far. */
 function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolean }) {
   if (error) return <p className="rv-error ctx-empty" role="alert">Could not load this item.</p>;
   if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
   const c = ctx.confidence;
   const failed = ctx.failed_checks ?? [];
   const decisions = ctx.decisions ?? [];
+  // Two rules that ask the same get the same answer.
+  const answers = [...new Map((ctx.value?.checks ?? []).flatMap((check) => check.answers ?? []).map((a) => [a.question, a])).values()];
   return (
     <div className="rv-checks">
       <FieldCard ctx={ctx} />
@@ -218,6 +221,12 @@ function ChecksTab({ ctx, error }: { ctx: ItemContext | undefined; error: boolea
         <section aria-label="Failed checks">
           <h3>Failed checks</h3>
           <ul>{failed.map((f) => <li key={f.check_id ?? f.plain}>{f.plain}</li>)}</ul>
+        </section>
+      )}
+      {answers.length > 0 && (
+        <section aria-label="Questions to the report">
+          <h3>Questions to the report</h3>
+          <ReportAnswers answers={answers} />
         </section>
       )}
       {c && (

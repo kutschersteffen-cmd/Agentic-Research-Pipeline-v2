@@ -4,7 +4,6 @@ import { HashRouter, useLocation, useNavigate } from "react-router-dom";
 import { canLeave } from "./lib/leaveGuard";
 import { HomePage } from "./pages/Home";
 import { Inbox } from "./pages/Inbox";
-import { ProcessBar } from "./pages/ProcessHub";
 import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
 import { projectKeys } from "./lib/argusProjects";
@@ -29,7 +28,7 @@ import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
 import { computeStatusDots } from "./lib/workbenchGuidance";
 import { AgentList } from "./features/agent/AgentList";
-import { useInboxCount } from "./lib/useInbox";
+import { useInboxCount, useOpenValues } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { useNarrow } from "./lib/useNarrow";
@@ -50,7 +49,11 @@ import {
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
-  StewardCockpit,
+  EngagementFigures,
+  DeskStandards,
+  DeskSettings,
+  DeskToday,
+  DeskLogContact,
   StewardWorkflow,
 } from "./features/stewardiq";
 import { TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
@@ -179,6 +182,7 @@ function App() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
@@ -187,6 +191,7 @@ function App() {
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
@@ -196,9 +201,10 @@ function App() {
     return () => window.removeEventListener("arp:decided", onDecided);
   }, [queryClient]);
 
-  // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
+  // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
+  const openValues = useOpenValues(active === "argus" || active === "backgroundAgents");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
@@ -246,6 +252,12 @@ function App() {
     if (agent && !wasAgent.current) openForRoute();
     wasAgent.current = agent;
   }, [location.pathname, closeForRoute, openForRoute]);
+  // Over the page of the Inbox (a phone), the panel closes once the task it showed is gone: an empty one would only cover the list.
+  const hadSelection = useRef(false);
+  useEffect(() => {
+    if (active === "inbox" && hadSelection.current && !panel.selection) closeForRoute(true);
+    hadSelection.current = panel.selection !== null;
+  }, [active, panel.selection, closeForRoute]);
   const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
@@ -387,10 +399,9 @@ function App() {
         listW={listW}
         onListW={updateListW}
         onPick={() => setPicked(true)}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
-        <ProcessBar tab={active} sub={route.params[0]} />
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
         <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}>
         {active === "home" && <HomePage />}
@@ -399,7 +410,7 @@ function App() {
           <ArgusMeridianShell
             hash={`#${location.pathname}`}
             search={location.search}
-            inboxCount={inbox.failed ? 0 : inbox.openValues}
+            inboxCount={openValues}
             onPick={() => setPicked(true)}
           >
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>
@@ -419,7 +430,8 @@ function App() {
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
-        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : <StewardCockpit />)}
+        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
+          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? <EngagementFigures view={route.params[2]} /> : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

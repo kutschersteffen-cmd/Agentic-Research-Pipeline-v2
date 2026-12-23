@@ -12,10 +12,10 @@ test("sp_ac3b_search_is_named_with_its_shortcut", () => {
   assert.ok(bar().includes('title="Search or ask (Ctrl K)"'));
 });
 test("sp_ac5_same_badge_source", () => {
-  // One count: the rail's Inbox count, the Inbox rows' count (review summary + draft ratings) through App, without downloading the items.
+  // One count: the rail's Inbox count is the number of tasks the Inbox lists under `For you`, from the same read.
   assert.ok(read("../src/App.tsx").includes("useInboxCount()"), "App");
-  assert.ok(read("../src/lib/useInbox.ts").includes("useQuery(reviewSummaryQuery)"), "useInbox");
-  assert.ok(read("../src/lib/sharedQueries.ts").includes("api.listReviewItems("), "sharedQueries");
+  assert.ok(read("../src/lib/useInbox.ts").includes("useQuery(inboxQuery)"), "useInbox");
+  assert.ok(read("../src/pages/Inbox.tsx").includes("useQuery(inboxQuery)"), "Inbox");
   assert.match(read("../src/App.tsx"), /<Rail\b[^>]*inbox=\{inboxCount/);
 });
 test("wc_badge_not_from_review_count", () => {

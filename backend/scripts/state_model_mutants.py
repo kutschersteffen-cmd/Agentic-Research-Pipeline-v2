@@ -53,6 +53,7 @@ ANALYSIS_TEST, ANALYSES = "tests/state_models/test_analyses.py", "arp/stewardshi
 REVIEWS_TEST, REVIEWS = "tests/state_models/test_vote_reviews.py", "arp/domains/stewardiq/vote_reviews.py"
 TURNS, TURN_STORE = "tests/state_models/test_agent_turns.py", "arp/agent/router.py"
 CALIBRATION_TEST, CALIBRATION = "tests/state_models/test_calibration.py", "arp/domains/argus/projects/calibration.py"
+THEMES_TEST, THEMES = "tests/state_models/test_project_themes.py", "arp/domains/argus/projects/themes.py"
 PROJECTS, PROJECT_STORE = "tests/state_models/test_argus_projects.py", "arp/domains/argus/projects/store.py"
 COMPUTED_TEST, CANDIDATES, COMPUTED_INPUTS = (
     "tests/state_models/test_computed_fields.py", "arp/publish/candidates.py", "arp/core/computed_inputs.py")
@@ -61,6 +62,7 @@ CASE_STUDY, CASE_DOC = "tests/state_models/test_case_study.py", "arp/domains/ste
 RFP_DETECT = "arp/rfp/detect.py"
 LIST_TEST, LISTS = "tests/state_models/test_engagement_list.py", "arp/domains/stewardiq/desk/lists.py"
 STEPS_TEST, CONTACT_LOG = "tests/state_models/test_engagement_steps.py", "arp/domains/stewardiq/contact_log.py"
+DESK_ACTIONS, DESK_RESULTS = "arp/domains/stewardiq/desk/engagement_actions.py", "arp/domains/stewardiq/desk/engagement_results.py"
 
 # One bug per line. `id` is "<rule id>-<n>": the rule that has to notice it.
 # fmt: off
@@ -88,6 +90,7 @@ BUGS: list[dict] = [
     {"id": "R5-1", "file": DECIDE, "find": "if not approver:", "replace": "if False:", "test": REVIEW},
     {"id": "R6-1", "file": DECIDE, "find": 'if s.state == "pending" and s.escalated and not approver:', "replace": "if False:", "test": REVIEW},
     {"id": "R7-1", "file": DECIDE, "find": 'return "second"', "replace": 's.second = {}; return "second"', "test": REVIEW},
+    {"id": "R8-1", "file": REVIEW_STATE, "find": "            live.pop()", "replace": "            live.pop(0)", "test": REVIEW},
     {"id": "P1-1", "file": EXECUTOR, "find": 'store.set_status(plan_id, "done")', "replace": 'store.set_status(plan_id, "finished")', "test": PLAN},
     {"id": "P2-1", "file": EXECUTOR, "find": 'if same and old["status"] == "done":', "replace": "if False:", "test": PLAN},
     {"id": "P3-1", "file": EXECUTOR, "find": 'if same and old["status"] == "awaiting_review":', "replace": "if False:", "test": PLAN},
@@ -103,6 +106,8 @@ BUGS: list[dict] = [
     {"id": "PJ1-1", "file": PROJECT_STORE, "find": "        if changed:\n            row.rev += 1", "replace": "        if True:\n            row.rev += 1", "test": PROJECTS},
     {"id": "PJ1-2", "file": PROJECT_STORE, "find": "            changed |= settings != _project(row).settings.model_dump(mode=\"json\")\n", "replace": "", "test": PROJECTS},
     {"id": "PJ1-3", "file": PROJECT_STORE, "find": "            changed |= rules != row.review\n", "replace": "", "test": PROJECTS},
+    {"id": "T1-3", "file": THEMES, "find": "if s.kind != \"theme\" or s.id not in others],\n", "replace": "],\n", "test": THEMES_TEST},
+    {"id": "T1-4", "file": THEMES, "find": "t for t in stored.themes_taken if t not in others", "replace": "t for t in stored.themes_taken", "test": THEMES_TEST},
     {"id": "P7-1", "file": JOBS, "find": 'if "uq_jobs_active_plan" in str(exc):', "replace": "if False:", "test": PLAN},
     {"id": "P6-1", "file": EXECUTOR, "find": "    except _AwaitingReview:\n        return \"awaiting_review\"", "replace": "    except _AwaitingReview:\n        store.set_status(plan_id, \"done\")\n        return \"awaiting_review\"", "test": PLAN},
     {"id": "V1-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "approved":\n        raise VoteRefused(409, FINAL)\n    if direction not in DIRECTIONS:', "replace": "    if direction not in DIRECTIONS:", "test": VOTE},
@@ -114,6 +119,8 @@ BUGS: list[dict] = [
     {"id": "V4-1", "file": VOTE_FLOW, "find": 'if existing and existing["status"] == "override_requested":', "replace": "if False:", "test": VOTE},
     {"id": "V5-1", "file": VOTE_FLOW, "find": '    if rec["status"] == "refer":\n        raise VoteRefused(409, "A refer recommendation needs an override first")\n', "replace": "", "test": VOTE},
     {"id": "V6-1", "file": VOTE_FLOW, "find": 'if existing and all(existing[k] == v for k, v in fresh.items()):', "replace": "if False:", "test": VOTE},
+    {"id": "V7-1", "file": VOTE_FLOW, "find": 'for k in ("status", "final_direction", "override_by", "override_reason")', "replace": 'for k in ("status", "override_by", "override_reason")', "test": VOTE},
+    {"id": "V7-2", "file": VOTE_FLOW, "find": 'or rec["override_by"] != actor:', "replace": ":", "test": VOTE},
     {"id": "F1-1", "file": VOTE_SEASON, "find": '    if is_frozen(latest):\n        raise VoteRefused(409, "Meeting is frozen")', "replace": '    if False:\n        raise VoteRefused(409, "Meeting is frozen")', "test": SHADOW},
     {"id": "F1-2", "file": VOTE_SEASON, "find": '"sha256": snapshot_sha256(snapshot),', "replace": '"sha256": snapshot_sha256(snapshot[:-1]),', "test": SHADOW},
     {"id": "F1-3", "file": VOTE_SEASON, "find": 'return {**latest, "reopened_at": now,', "replace": 'return {**latest, "snapshot": [], "reopened_at": now,', "test": SHADOW},
@@ -205,6 +212,10 @@ BUGS: list[dict] = [
     {"id": "E2-1", "file": CONTACT_LOG, "find": "MilestoneStage.RESPONSE_RECEIVED if answered else MilestoneStage.CONTACTED", "replace": "MilestoneStage.RESPONSE_RECEIVED", "test": STEPS_TEST},
     {"id": "E3-1", "file": CONTACT_LOG, "find": "if not store.is_open(company_id, engagement_id):", "replace": "if False:", "test": STEPS_TEST},
     {"id": "E4-1", "file": CONTACT_LOG, "find": "    with store.lock(company_id):\n        before =", "replace": "    store.set_next_step(company_id, engagement_id, body.title, None) if body.next_step else None\n    with store.lock(company_id):\n        before =", "test": STEPS_TEST},
+    {"id": "E5-1", "file": DESK_ACTIONS, "find": "if taken and _LADDER.index(body.step) <=", "replace": "if False and _LADDER.index(body.step) <=", "test": STEPS_TEST},
+    {"id": "E6-1", "file": DESK_ACTIONS, "find": "if (engagement.row.status in OPEN_ENGAGEMENT) == closed:", "replace": "if False:", "test": STEPS_TEST},
+    {"id": "E7-1", "file": DESK_ACTIONS, "find": '"state": "waiting", "check": None}', "replace": '"state": (e.details.get("joint") or {}).get("state", "waiting"), "check": None}', "test": STEPS_TEST},
+    {"id": "E8-1", "file": DESK_RESULTS, "find": 'if promise["status"] not in OPEN_COMMITMENT:', "replace": "if False:", "test": STEPS_TEST},
     {"id": "L1-1", "file": LISTS, "find": "    if not entry.individual_theme:", "replace": "    if False:", "test": LIST_TEST},
     {"id": "L2-1", "file": LISTS, "find": "    elif also:", "replace": "    elif False:", "test": LIST_TEST},
     {"id": "L2-2", "file": LISTS, "find": "    if entry.not_engaged_reason == change.reason:", "replace": "    if False:", "test": LIST_TEST},
@@ -228,7 +239,7 @@ def known_broken(test_file: str) -> dict[str, str]:
 
 def stale() -> int:
     found = False
-    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST, LIST_TEST):
+    for model in (BATCH, JOBM, REVIEW, PLAN, RUN_REVIEW, PROFILE, CODES, DRAFT, VOTE, SHADOW, DRIVER_LINKS, WORKSPACE, ARGUS_FLOW, POLICY_TEST, BACKTEST_TEST, RELEASE_TEST, GAP_TEST, ANALYSIS_TEST, REVIEWS_TEST, TURNS, PROJECTS, THEMES_TEST, WORKBENCH_TEST, CALIBRATION_TEST, COMPUTED_TEST, CASE_STUDY, RFP_TEST, VERSIONS_TEST, FORMULA_TEST, STEPS_TEST, LIST_TEST):
         sync, covers = constant(model, "SYNC"), constant(model, "COVERS", ())
         log = ["git", "log", "--name-only", "--format=", f"{sync}..HEAD", "--", *covers]
         run = subprocess.run(log, cwd=BACKEND, capture_output=True, text=True)

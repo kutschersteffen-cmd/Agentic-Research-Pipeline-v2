@@ -28,6 +28,7 @@ from arp.extraction.plan_extraction import extract_plan, plan_evidence
 from arp.extraction.pre_steps import prepare_company
 from arp.extraction.project_review import apply_project_review_rows
 from arp.extraction.routing import route
+from arp.extraction.rule_questions import answer_questions
 from arp.extraction.run_outputs import write_documents, write_outputs
 from arp.extraction.run_rules import RunRules
 from arp.extraction.second_reading import read_again, rules_to_keep, with_rules
@@ -727,6 +728,7 @@ async def _extract_company(
             table_values=_ghg_table_values(kept) if any(f.field_id in _GHG_TABLE_KEYS for f in schema.fields) else None,
         ),
     )
+    usages.extend(await answer_questions(check_ctx, kept, llm, settings, limit))
     fields = await check_record(schema, fields, check_ctx)
 
     fields = _route_and_derive(schema, fields, qualities=qualities, all_held=all_held, trial=trial, traces=traces)

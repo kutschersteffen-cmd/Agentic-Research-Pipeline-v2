@@ -24,6 +24,7 @@ from arp.api.routers import (
     agent_export,
     argus,
     argus_profiles,
+    argus_project_meetings,
     argus_project_workbench,
     argus_projects,
     argus_saved,
@@ -53,9 +54,14 @@ from arp.api.routers import (
     emerging_themes,
     engagement,
     engagement_desk,
+    engagement_desk_engagements,
+    engagement_desk_figures,
+    engagement_desk_standards,
+    engagement_desk_today,
     extraction,
     holdings,
     identity,
+    inbox,
     outputs,
     overlap,
     plans,
@@ -223,6 +229,7 @@ app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
+app.include_router(argus_project_meetings.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
 app.include_router(argus_saved.router, dependencies=[Depends(authorize)])
@@ -245,6 +252,10 @@ app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
 app.include_router(company_stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_engagements.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_figures.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_today.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_worklist.router, dependencies=[Depends(authorize)])
@@ -268,6 +279,7 @@ app.include_router(calibration.router, dependencies=[Depends(authorize)])
 app.include_router(standard_reports.router, dependencies=[Depends(authorize)])  # before the builder's /{report_id} routes
 app.include_router(reporting.router, dependencies=[Depends(authorize)])
 app.include_router(review.router, dependencies=[Depends(authorize)])
+app.include_router(inbox.router, dependencies=[Depends(authorize)])
 app.include_router(waiting.router, dependencies=[Depends(authorize)])
 app.include_router(walkthrough.router, dependencies=[Depends(authorize)])
 app.include_router(publish.router, dependencies=[Depends(authorize)])

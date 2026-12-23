@@ -150,6 +150,8 @@ class _Sentence(_Writer):
         if call == "abs":
             gap = args[0].get("calc") == "-" and len(args[0]["args"]) == 2
             return f"the gap between {' and '.join(map(self.compared, args[0]['args']))}" if gap else f"the size of {self.inside(args[0], _ALONE)}"
+        if call == "answer":
+            return f"the report says yes to “{node['question']}”"
         name = self.name(node["field"])
         if call in ("falls", "rises"):
             return f"{name} {call} over {node['years']} years"

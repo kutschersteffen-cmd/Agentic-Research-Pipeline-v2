@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "../../../components/Modal";
 import { errorDetail } from "../../../lib/barrier";
-import { missingCompanies, missingSchema, projectApi, projectHref, projectKeys, runPlanQuery } from "../../../lib/argusProjects";
+import { missingCompanies, missingSchema, projectApi, projectHref, projectKeys, runPlanQuery, runSchemas } from "../../../lib/argusProjects";
 import { queryKeys } from "../../../lib/queryClient";
 import { dollars } from "../../../lib/runReview";
 import type { Project, RunPlan } from "../../../types";
@@ -26,7 +26,8 @@ function PlanFacts({ plan, scope }: { plan: RunPlan; scope: Scope }) {
 
 function StartRunDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [addon, setAddon] = useState("");
+  const schemas = runSchemas(project);
+  const [addon, setAddon] = useState(schemas[0].addonId);
   const [picked, setPicked] = useState<Scope | null>(null);
   const query = useQuery(runPlanQuery(project.project_id, addon || undefined));
   const plan = query.data;
@@ -48,8 +49,7 @@ function StartRunDialog({ project, onClose }: { project: Project; onClose: () =>
           <label className="field-label">
             Schema
             <select value={addon} onChange={(e) => { setAddon(e.target.value); setPicked(null); }}>
-              <option value="">Main schema</option>
-              {project.addons.map((a) => <option key={a.addon_id} value={a.addon_id}>{a.label}</option>)}
+              {schemas.map((s) => <option key={s.addonId} value={s.addonId}>{s.label}</option>)}
             </select>
           </label>
         )}

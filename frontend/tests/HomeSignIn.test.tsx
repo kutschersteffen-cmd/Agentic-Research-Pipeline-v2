@@ -33,7 +33,7 @@ describe("Home after the first sign-in", () => {
         <HomePage />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText(/Runs could not be loaded: 401/)).toBeTruthy();
+    expect(await screen.findByText("Runs could not be loaded")).toBeTruthy();
     act(() => setToken("tok"));
     await waitFor(() => expect(screen.queryByText(/Runs could not be loaded/)).toBeNull());
     expect(listRuns).toHaveBeenCalledTimes(2);

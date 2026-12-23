@@ -1,9 +1,4 @@
-import "../../../styles/portfolios.css";
-import "../../../styles/widgets.css";
-import "../../data_hub/companies/companyPanel.css";
-import "../../data_hub/companies/companyStewardship.css";
-import "./desk.css";
-import { useContext, useState } from "react";
+import { Suspense, lazy, useContext, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { FilterButton } from "../../../components/workbench/FilterButton";
@@ -18,8 +13,14 @@ import { ChangeThemes } from "./ChangeThemes";
 import { CompanyProfile } from "./CompanyProfile";
 import { CompanyTable } from "./CompanyTable";
 import { engagedCount, fileQuery, filterOptions, isPastYear, shownCompanies, yearOf, yearsToPick, type Filters, type List, type Listed, type State, type ThemeId } from "./engagementList";
+import { DeskSearch } from "./DeskSearch";
+import { Frame, Waiting } from "./DeskPage";
 import { LoadList } from "./LoadList";
+import { useThemeNames } from "./standardsApi";
 import { TakeOff } from "./TakeOff";
+
+/** Loaded with its charts only when they are asked for. */
+const FigureBoard = lazy(() => import("./figures/FigureBoard").then((x) => ({ default: x.FigureBoard })));
 
 const UNDONE = "Undone";
 /** What was just stored, and the change that takes it back. A loaded file has none. */
@@ -33,8 +34,21 @@ function NoticeLine({ year, notice, onDone }: { year: number; notice: Notice; on
     <span className="dk-notice" role="status">
       <span>{undo.isError ? detailOf(undo.error) : notice.text}</span>
       {notice.undo && <button type="button" className="link-button" disabled={undo.isPending} onClick={() => undo.mutate(notice.undo!, { onSuccess: () => onDone(null) })}>Undo</button>}
+      {!notice.undo && <button type="button" className="link-button dk-notice-close" onClick={() => onDone(null)}>Close</button>}
     </span>
   );
+}
+
+/** `List | Charts`: the same list as rows or as charts. The address keeps the choice. */
+function ViewSwitch({ year, charts }: { year: number; charts: boolean }) {
+  const navigate = useNavigate();
+  return <Switch label="Show the list as" options={{ list: "List", charts: "Charts" }} value={charts ? "charts" : "list"} onChange={(view) => void navigate(`/stewardiq/companies?${view === "charts" ? "view=charts&" : ""}year=${year}`)} />;
+}
+
+function basisOf({ year, held_companies, holdings_as_of }: List): string {
+  if (isPastYear(year)) return `Closed on 31 December ${year}`;
+  if (held_companies === null) return "You may not see holdings.";
+  return holdings_as_of ? `Holdings of ${dayMonth(holdings_as_of)}` : "No holdings loaded";
 }
 
 type Tool = { onAdd: (company: Picked | null) => void; onLoad: () => void };
@@ -52,20 +66,21 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
   const hidePanel = useContext(PanelHideContext);
   const held = useEngagementList(year, "held", scope === "held");
   const file = useMutation({ mutationFn: () => downloadList(year, fileQuery(filters, state, scope)) });
+  const names = useThemeNames();
   const past = isPastYear(year);
   const companies = (scope === "held" ? held.data?.companies : list.companies) ?? [];
   const shown = shownCompanies(companies, filters, state);
   const open = panel && companies.find((c) => c.company_uuid === panel.id);
   const close = () => { setPanel(null); hidePanel(); };
   const filter = (name: string, field: keyof Filters) => ({
-    name, options: filterOptions(companies, field), value: filters[field] ?? null, onChange: (value: string | null) => setFilters({ ...filters, [field]: value ?? undefined }),
+    name, options: filterOptions(companies, field, names), value: filters[field] ?? null, onChange: (value: string | null) => setFilters({ ...filters, [field]: value ?? undefined }),
   });
   const error = held.error ?? file.error;
   const scopes = { list: `Engagement list ${year}, ${list.companies.length}`, ...(list.held_companies !== null && { held: `All ${list.held_companies} companies` }) } as Record<Scope, string>;
-  const basis = past ? `Closed on 31 December ${year}` : list.held_companies === null ? "You may not see holdings." : list.holdings_as_of ? `Holdings of ${dayMonth(list.holdings_as_of)}` : "No holdings loaded";
   return (
     <>
       <div className="pf-filters dk-bar">
+        <DeskSearch />
         <select aria-label="Year" value={year} onChange={(e) => { close(); onYear(Number(e.target.value)); }}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
         <Switch label="Companies shown" options={scopes} value={scope} onChange={setScope} />
         <span className="dk-filter"><FilterButton groups={[filter("Theme", "theme"), filter("Lead", "lead"), filter("Stage", "stage"), filter("Sector", "sector"), filter("Region", "region")].filter((g) => g.options.length > 0)} /></span>
@@ -77,8 +92,10 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
       </div>
       <div className="dk-lead">
         <b>{engagedCount(companies)} of {companies.length} engaged in {year}</b>
-        {notice ? <NoticeLine key={notice.text} year={year} notice={notice} onDone={onNotice} /> : <span className="muted">{basis}</span>}
+        {notice && <NoticeLine key={notice.text} year={year} notice={notice} onDone={onNotice} />}
+        <span className="muted dk-basis">{basisOf(list)}</span>
         <Switch label="Engaged" options={{ all: "All", engaged: "Engaged", open: past ? "Not engaged" : "Not yet" }} value={state} onChange={setState} />
+        <ViewSwitch year={year} charts={false} />
       </div>
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
       {companies.length > 0 && <CompanyTable year={year} companies={shown} total={companies.length} openId={open ? open.company_uuid : null} mayChange={mayChange} seesHoldings={list.held_companies !== null} onOpen={(id) => setPanel({ id, show: "profile" })} />}
@@ -106,9 +123,16 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
   );
 }
 
-/** `#/stewardiq/companies[/add|/load]?year=` (spec engagement-desk, slice 1): the engagement list of a year, and the two ways to fill it. */
+/** The list of one year as charts (slice 3). */
+function YearCharts({ list, years, onYear }: Pick<ListProps, "list" | "years" | "onYear">) {
+  const lead = <><b>{engagedCount(list.companies)} of {list.companies.length} engaged in {list.year}</b><span className="muted dk-basis">{basisOf(list)}</span></>;
+  return <Suspense fallback={<p className="muted loading" role="status">Loading…</p>}><FigureBoard place="companies" year={list.year} years={years} onYear={onYear} lead={lead} after={<ViewSwitch year={list.year} charts />} /></Suspense>;
+}
+
+/** `#/stewardiq/companies[/add|/load]?year=[&view=charts]` (spec engagement-desk, slice 1): the engagement list of a year, and the two ways to fill it. */
 export function CompaniesPage({ view }: { view?: string }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const charts = !view && params.get("view") === "charts";
   const year = yearOf(params.get("year"));
   const navigate = useNavigate();
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -117,23 +141,23 @@ export function CompaniesPage({ view }: { view?: string }) {
   const mayChange = useMe()?.role !== "viewer"; // the server decides; until it answers nothing is hidden
   const list = useEngagementList(year);
   const stored = useListYears().data ?? [];
+  const picked = yearsToPick(stored.map((y) => y.year), year);
   const go = (to: "" | "/add" | "/load", y = year) => { if (to || y !== year) setNotice(null); void navigate(`/stewardiq/companies${to}?year=${y}`); };
   const onAdd = (company: Picked | null) => { hidePanel(); setAdding(company); go("/add"); };
   const title = view === "add" ? `Add to engagement list ${year}` : view === "load" ? "Load engagement list" : "Companies";
   return (
-    <div className="page wb-page pf-page dk-page">
-      <header><div className="page-bar"><h1>{title}</h1></div></header>
+    <Frame title={title}>
       {view && <p className="dk-back"><a href={`#/stewardiq/companies?year=${year}`}>Engagement list {year}</a></p>}
-      {list.isError && <p className="error-text" role="alert">{detailOf(list.error)} <button type="button" className="link-button" onClick={() => void list.refetch()}>Try again</button></p>}
-      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
+      <Waiting query={list} />
       {list.data && view === "add" && (
         <AddCompany year={year} seesHoldings={list.data.held_companies !== null} company={adding} onCancel={() => go("")}
           onAdded={(c) => { setNotice({ text: `${c.name} added.`, undo: { kind: "remove", company: c.id, reason: UNDONE } }); go(""); }} />
       )}
       {list.data && view === "load" && <LoadList key={year} year={year} onCancel={() => go("")} onSaved={() => { setNotice({ text: "The list is saved." }); go(""); }} />}
-      {list.data && !view && (
-        <YearList key={year} list={list.data} years={yearsToPick(stored.map((y) => y.year), year)} mayChange={mayChange} notice={notice} onNotice={setNotice} onYear={(y) => go("", y)} onAdd={onAdd} onLoad={() => { hidePanel(); go("/load"); }} />
+      {list.data && charts && <YearCharts list={list.data} years={picked} onYear={(y) => setParams((now) => { const next = new URLSearchParams(now); next.set("year", String(y)); return next; })} />}
+      {list.data && !view && !charts && (
+        <YearList key={year} list={list.data} years={picked} mayChange={mayChange} notice={notice} onNotice={setNotice} onYear={(y) => go("", y)} onAdd={onAdd} onLoad={() => { hidePanel(); go("/load"); }} />
       )}
-    </div>
+    </Frame>
   );
 }

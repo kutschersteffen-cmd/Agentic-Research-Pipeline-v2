@@ -72,7 +72,7 @@
      "name": "Target award, share of base salary",
      "type": "percentage",
      "unit": "%",
-     "definition": "The award at target performance in percent of base salary.",
+     "definition": "The award at target performance in percent of base salary. Give the unit as '%' for such a share, and as printed for a share of anything else.",
      "not_to_use": "The maximum award, or a share of total pay.",
      "range": [
       0,
@@ -89,7 +89,7 @@
      "name": "Cap, share of target",
      "type": "percentage",
      "unit": "%",
-     "definition": "The highest possible payout in percent of the target award.",
+     "definition": "The highest possible payout in percent of the target award. Give the unit as '%' for such a share, and as printed for a share of anything else.",
      "not_to_use": "A cap in percent of base salary, or the cap of one measure alone.",
      "range": [
       0,
@@ -105,7 +105,8 @@
      "id": "fp_component_performance_years",
      "name": "Performance period in years",
      "type": "number",
-     "definition": "Length of the period over which performance is measured, in years.",
+     "unit": "years",
+     "definition": "Length of the period over which performance is measured, in years. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
      "not_to_use": "The vesting period, when it differs.",
      "range": [
       0,
@@ -120,7 +121,8 @@
      "id": "fp_component_vesting_years",
      "name": "Vesting period in years",
      "type": "number",
-     "definition": "Time from the grant until the award is fully vested, in years.",
+     "unit": "years",
+     "definition": "Time from the grant until the award is fully vested, in years. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
      "not_to_use": "A holding period after vesting.",
      "range": [
       0,
@@ -136,7 +138,7 @@
      "name": "Payout, share of target",
      "type": "percentage",
      "unit": "%",
-     "definition": "What was paid or earned for the year in percent of the target award.",
+     "definition": "What was paid or earned for the year in percent of the target award. Give the unit as '%' for such a share, and as printed for a share of anything else.",
      "not_to_use": "The payout of one measure alone, or a possible payout.",
      "range": [
       0,
@@ -415,7 +417,8 @@
      "id": "fp_safeguard_limit_years",
      "name": "Limit in years",
      "type": "number",
-     "definition": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline.",
+     "unit": "years",
+     "definition": "The rule's number of years: how far back a clawback reaches, how many years of pay the severance limit allows, or how long executives have to reach the ownership guideline. Give the unit as 'years' or 'months', also for a wording such as 'three-year'.",
      "not_to_use": "A multiple of salary that is not stated in years.",
      "range": [
       0,

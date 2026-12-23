@@ -27,7 +27,7 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
   const addon = project.addons.some((a) => a.addon_id === chosenAddon) ? chosenAddon : undefined;
   const sector = chosenAddon && !addon ? undefined : params.get("sector") || undefined;
   const go = (to: { addon?: string; sector?: string }) => {
-    const query = new URLSearchParams();
+    const query = new URLSearchParams(params.has("view") ? { view: params.get("view")! } : undefined);
     if (to.addon) query.set("addon", to.addon);
     if (to.sector) query.set("sector", to.sector);
     if (views && !query.size) query.set("view", "all"); // an add-on or a sector says it already
