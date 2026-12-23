@@ -80,7 +80,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
       </details>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </form>
@@ -91,7 +91,7 @@ function ContactForm({ companyRef, companyId, engagements, onClose, ...start }: 
 export function LogContact(props: Props) {
   const { page } = useStewardshipPage(props.companyId);
   if (page.error) return <p className="error-text" role="alert">{page.error.message}</p>;
-  if (!page.data) return <p className="muted" role="status">Loading…</p>;
+  if (!page.data) return <p className="muted loading" role="status">Loading…</p>;
   const open = byNewestContact(page.data).filter((e) => e.open);
   if (!open.length) return <p className="muted">Start an engagement first.</p>;
   return <ContactForm {...props} engagements={open} />;

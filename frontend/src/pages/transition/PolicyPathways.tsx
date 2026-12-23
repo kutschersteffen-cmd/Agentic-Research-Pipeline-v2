@@ -35,7 +35,7 @@ export function PolicyPathways({ params }: { params: string[] }) {
 function FeasibilityMatrix() {
   const q = useQuery({ queryKey: KEYS.matrix, queryFn: () => workbench.matrix() });
   if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
   const bySector = new Map<string, Criterion[]>();
   for (const c of q.data.criteria) bySector.set(c.sector, [...(bySector.get(c.sector) ?? []), c]);
   const proposed = Object.values(q.data.cells).flatMap((r) => Object.values(r)).filter((c) => c?.proposed).length;
@@ -79,7 +79,7 @@ function MatrixCellLink({ cell, code, region }: { cell: MatrixCell | undefined; 
 function PathwayTable() {
   const q = useQuery({ queryKey: KEYS.pathways, queryFn: workbench.pathways });
   if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="table-wrap">
       <table className="data-table">

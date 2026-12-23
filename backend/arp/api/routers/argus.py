@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -52,6 +53,7 @@ from arp.discovery.pipeline import create_discovery_run
 from arp.domains.argus.companies import CompanyList, HeldCompany, company_lists, held_companies, list_members, register_refs
 from arp.domains.argus.projects import readiness, rules
 from arp.domains.argus.projects.model import ReviewRules
+from arp.domains.argus.projects.runs import only_run
 from arp.domains.argus.projects.store import Invalid
 from arp.domains.transition.public import RULEBOOK_SCHEMA_ID
 from arp.extraction.model_roles import ModelRole, model_roles
@@ -871,14 +873,15 @@ async def start_flow(
     if schema and not flow.project_id:
         body["run_rules"] = _run_rules(flow, schema)
 
-    _claim_start(store, flow)
-    try:
-        started = await extraction.start_with_files(  # the kept files are in the run's folder before its job is queued
-            extraction.StartRequest(**body), settings, run_store, principal,
-            {ONLY_DOCUMENTS: {k: sorted(v) for k, v in only.items()}, KEPT_NAMES: json.dumps(kept_names(files))})
-    except BaseException:
-        store.update(flow_id, lambda f: setattr(f, "starting", False))
-        raise
+    with only_run(flow.project_id, flow.project_addon, run_store) if flow.project_id else nullcontext():
+        _claim_start(store, flow)
+        try:
+            started = await extraction.start_with_files(  # the kept files are in the run's folder before its job is queued
+                extraction.StartRequest(**body), settings, run_store, principal,
+                {ONLY_DOCUMENTS: {k: sorted(v) for k, v in only.items()}, KEPT_NAMES: json.dumps(kept_names(files))})
+        except BaseException:
+            store.update(flow_id, lambda f: setattr(f, "starting", False))
+            raise
 
     def apply(f: ArgusFlow) -> None:
         f.run_id, f.step, f.starting = started["run_id"], max(f.step, 4), False

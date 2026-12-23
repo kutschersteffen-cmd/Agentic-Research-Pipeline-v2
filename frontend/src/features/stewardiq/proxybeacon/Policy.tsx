@@ -98,7 +98,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
       </div>
     );
   }
-  if (!p || !draft) return policy.isError ? <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p> : <p className="muted">Loading the guidelines…</p>;
+  if (!p || !draft) return policy.isError ? <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p> : <p className="muted loading">Loading the guidelines…</p>;
 
   const rules = p.active.rules;
   const used = rules ? usedParameters(rules) : null;
@@ -113,8 +113,8 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
       <ViewToggle view="guidelines" onPick={setSubView} />
       <p>{subline}</p>
       <div className="pb-bar2">
-        <button type="button" className="secondary" disabled={!canWrite || preview.isPending} onClick={() => preview.mutate(draft)}>Preview</button>
-        <button type="button" disabled={!canWrite || save.isPending} onClick={() => save.mutate(draft)}>Save as version</button>
+        <button type="button" className="secondary" disabled={!canWrite || preview.isPending} aria-busy={preview.isPending} onClick={() => preview.mutate(draft)}>Preview</button>
+        <button type="button" disabled={!canWrite || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate(draft)}>Save as version</button>
         {(preview.error ?? save.error) && <span className="error-text" role="alert">{errorDetail(preview.error ?? save.error)}</span>}
       </div>
       <Mandates positions={p.active.positions} titles={new Map([...titles].map(([id, t]) => [id, t.title]))} meetingParam={meetingParam} />

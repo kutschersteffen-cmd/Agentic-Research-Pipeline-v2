@@ -18,7 +18,7 @@ export function ExportFactSheet({ companyId, name, onCancel }: { companyId: stri
       </fieldset>
       {download.isError && <p className="error-text" role="alert">{download.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={download.isPending}>{download.isPending ? "Building…" : "Download"}</button>
+        <button type="submit" disabled={download.isPending} aria-busy={download.isPending}>Download</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>

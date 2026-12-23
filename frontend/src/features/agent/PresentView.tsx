@@ -10,13 +10,14 @@ import { dataSourceName, type Source, type Step } from "./answer";
 import { Question } from "./ChatView";
 import { Fold } from "./PlanRecord";
 import { StepList } from "./StepList";
+import { WorkButton } from "../../components/WorkButton";
 
 const slideCount = (n: number): string => (n === 1 ? "1 slide" : `${n} slides`);
 
 /** A presentation in the conversation: the brief, the changes asked for, then the storyline to approve or the slides. */
 export function PresentView({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (text: string) => void }) {
   const { manifest: m, turns, loadError, actionError } = p;
-  if (!m) return loadError ? <p className="error-text" role="alert">{loadError}</p> : <p className="ag-lead" role="status">Loading the presentation…</p>;
+  if (!m) return loadError ? <p className="error-text" role="alert">{loadError}</p> : <p className="ag-lead loading" role="status">Loading the presentation…</p>;
   return (
     <article className="ag-turn">
       <Question text={p.sources?.brief || m.title} />
@@ -95,7 +96,7 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
           <p><b>Build {count === 1 ? "this slide" : `these ${count} slides`}?</b><br />Click a line to change it.</p>
           {p.turns.some((t) => t.kind === "storyline" && t.status === "done") && <UndoButton p={p} />}
           <button type="button" className="secondary ag-btn" disabled={closed} onClick={add}>Add a slide</button>
-          <button type="button" className="ag-btn" disabled={closed || count === 0} onClick={() => void p.approve()}>Approve and build</button>
+          <WorkButton className="ag-btn" disabled={closed || count === 0} onClick={() => p.approve()}>Approve and build</WorkButton>
         </div>
       )}
     </>
@@ -103,7 +104,7 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
 }
 
 const UndoButton = ({ p }: { p: Present }) => (
-  <button type="button" className="secondary ag-btn" disabled={p.busy} onClick={() => void p.undo()}>Undo last change</button>
+  <button type="button" className="secondary ag-btn" disabled={p.busy} aria-busy={p.busy} onClick={() => void p.undo()}>Undo last change</button>
 );
 
 /** The slides as they are now, with their files. A slide the automatic check flagged blocks a file until a person accepts it. */
@@ -129,7 +130,7 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
       {m.deck_edited_since_render && (
         <div className="ag-dec" data-box="decision">
           <p><b>The files are older than the slides.</b><br />PowerPoint and PDF do not have the last change yet.</p>
-          {canEdit && <button type="button" className="ag-btn" disabled={closed} onClick={() => void p.render()}>{p.working === "render" ? "Updating…" : "Update the files"}</button>}
+          {canEdit && <WorkButton className="ag-btn" disabled={closed} onClick={() => p.render()}>Update the files</WorkButton>}
         </div>
       )}
       {error && (
@@ -137,14 +138,14 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
           <p role="alert"><b>{review === null ? "The file could not be downloaded." : `Slide ${review} needs your review.`}</b><br />
             {review === null ? error.message : `${remarks.map((r) => `${r.replace(/\.$/, "")}. `).join("")}Look at the slide, then accept it or ask ARP for a change.`}</p>
           {review !== null && canEdit && (
-            <button type="button" className="secondary ag-btn" onClick={() => void api.approveSlide(m.report_id, review).then(() => download(error.file),
-              (e: Error) => setError({ file: error.file, message: e.message }))}>Accept slide {review}</button>
+            <WorkButton className="secondary ag-btn" onClick={() => api.approveSlide(m.report_id, review).then(() => download(error.file),
+              (e: Error) => setError({ file: error.file, message: e.message }))}>Accept slide {review}</WorkButton>
           )}
         </div>
       )}
       <div className="ag-next">
-        <button type="button" className={`ag-btn${m.deck_edited_since_render ? " secondary" : ""}`} onClick={() => void download("output.pptx")}>Download PowerPoint</button>
-        <button type="button" className="secondary ag-btn" onClick={() => void download("output.pdf")}>Download PDF</button>
+        <WorkButton className={`ag-btn${m.deck_edited_since_render ? " secondary" : ""}`} onClick={() => download("output.pptx")}>Download PowerPoint</WorkButton>
+        <WorkButton className="secondary ag-btn" onClick={() => download("output.pdf")}>Download PDF</WorkButton>
         {canEdit && p.turns.some((t) => t.kind === "deck" && t.status === "done") && <UndoButton p={p} />}
       </div>
     </>
@@ -194,7 +195,7 @@ export function PresentRecord({ p, canEdit, onPick }: { p: Present; canEdit: boo
           <>
             <p>{tokensLine(m)}</p>
             <p><a href={`#/agent?mode=presentation&id=${encodeURIComponent(m.report_id)}`}>Open in Report Builder</a></p>
-            {m.has_deck && canEdit && <button type="button" className="secondary ag-btn" disabled={p.working !== null || p.running} onClick={() => void p.render()}>Build the files again</button>}
+            {m.has_deck && canEdit && <button type="button" className="secondary ag-btn" disabled={p.working !== null || p.running} aria-busy={p.working !== null || p.running} onClick={() => void p.render()}>Build the files again</button>}
           </>
         )}
       </Fold>

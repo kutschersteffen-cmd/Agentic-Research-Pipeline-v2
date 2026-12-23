@@ -109,7 +109,7 @@ function Define({ programmes, selected, onSelect }: { programmes: ProgrammeList[
       {canWrite && (
         <form className="eng-form" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
           <label>Universe name<input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
-          <button type="submit" disabled={!name.trim() || create.isPending}>Save</button>
+          <button type="submit" disabled={!name.trim() || create.isPending} aria-busy={create.isPending}>Save</button>
           {create.isError && <p className="error-text" role="alert">{errorDetail(create.error)}</p>}
         </form>
       )}
@@ -130,8 +130,8 @@ function Define({ programmes, selected, onSelect }: { programmes: ProgrammeList[
           </ul>
           {canWrite && (
             <div className="eng-actions">
-              <button type="button" disabled={add.length === 0 || propose.isPending} onClick={() => propose.mutate()}>Propose</button>
-              <button type="button" className="secondary" disabled={confirm.isPending} onClick={() => confirm.mutate()}>Confirm proposed</button>
+              <button type="button" disabled={add.length === 0 || propose.isPending} aria-busy={propose.isPending} onClick={() => propose.mutate()}>Propose</button>
+              <button type="button" className="secondary" disabled={confirm.isPending} aria-busy={confirm.isPending} onClick={() => confirm.mutate()}>Confirm proposed</button>
             </div>
           )}
           {(propose.isError || confirm.isError) && <p className="error-text" role="alert">{errorDetail(propose.error ?? confirm.error)}</p>}

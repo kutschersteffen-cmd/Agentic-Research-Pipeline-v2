@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -391,6 +392,16 @@ def _rated_refs(t: ThemeBench) -> dict[str, CompanyRef]:
     return {c.company_id: c for run_ in t.b.runs_of(t.taxonomy) for c in t.b.runs.load_companies(run_.run_id) or [] if c.company_id in listed}
 
 
+def _theme_source(t: ThemeBench, ids: dict[str, UUID]) -> argus.ProjectSource:
+    """The approved list as a project keeps it. `ids`: the registry id of each rated company."""
+    ratings_sent = [argus.ThemeRating(company_id=str(ids[r.company_id]), rating=r.rating, rated_at=r.rated_at,
+                                      source=r.source.model_dump() if r.source else None)
+                    for r in t.b.ratings(t.taxonomy) if r.company_id in ids]
+    return argus.ProjectSource(
+        kind="theme", id=f"{t.taxonomy.taxonomy_id}:{t.taxonomy.version}", label=f"{t.taxonomy.name} v{t.taxonomy.version}",
+        company_ids=[str(i) for i in dict.fromkeys(ids.values())], ratings=ratings_sent)
+
+
 @router.post("/themes/{taxonomy_id}/{version}/export", response_model=rd_lab.RedactedExportResult)
 def export(body: ExportIn, t: ThemeBench = Depends(theme_bench)) -> rd_lab.RedactedExportResult:
     refs = _rated_refs(t)
@@ -412,8 +423,7 @@ def send_to_project(t: ThemeBench = Depends(theme_bench)) -> ThemeState:
     if missing:
         raise HTTPException(409, f"Not in the company register, so the project cannot take them: {', '.join(missing[:5])}")
     schema = approval.ensure_schema(taxonomy, SchemaRegistry(t.b.dsn), t.b.user.user_id)
-    argus.add_to_project(PROJECT, [str(i) for i in dict.fromkeys(ids.values())], SchemaRef(schema_id=schema.schema_id, version=schema.version),
-                         f"{taxonomy.name} v{taxonomy.version}", t.b.user.user_id,
+    argus.add_to_project(PROJECT, _theme_source(t, ids), SchemaRef(schema_id=schema.schema_id, version=schema.version), t.b.user.user_id,
                          replaces=[schema_id_for(taxonomy.taxonomy_id, v) for v in range(1, taxonomy.version)])
 
     def sent(record) -> None:

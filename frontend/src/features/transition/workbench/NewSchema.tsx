@@ -147,7 +147,7 @@ export function NewSchema({ schemas, drafts, themeName, onTyped }: {
         {way === "copy" && <SourceFields schemas={schemas} source={source} onSource={setSource} />}
         <div className="toolbar">
           {error && <p className="error-text" role="alert">{error}</p>}
-          <button type="submit" disabled={busy}>Create draft</button>
+          <button type="submit" disabled={busy} aria-busy={busy}>Create draft</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => void navigate(WORKBENCH)}>Cancel</button>
         </div>
       </form>

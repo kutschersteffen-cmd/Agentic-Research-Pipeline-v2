@@ -59,7 +59,7 @@ export function LibraryPicker({ picked, onPicked }: { picked: Picked; onPicked: 
                 <td title={item.name}><label><input type="checkbox" checked={item.picked} disabled={full && !item.picked} onChange={item.pick} /> {item.name}</label></td><td>{item.code}</td>
               </tr>
             ))}
-            {!shown.length && <tr><td colSpan={2} className="muted">{source.isPending ? "Loading…" : source.isError ? apiMessage(source.error) : "No match"}</td></tr>}
+            {!shown.length && <tr><td colSpan={2} className={source.isPending ? "muted loading" : "muted"}>{source.isPending ? "Loading…" : source.isError ? apiMessage(source.error) : "No match"}</td></tr>}
           </tbody>
         </table>
       </div>

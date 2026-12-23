@@ -31,7 +31,7 @@ type ShownProps = Actions & { widget: Widget; grip: ReactNode; editing: boolean;
 /** The title as it is written, or with what the widget shows right now. */
 export function WidgetTitle({ widget: w, filters, selected, comparing }: Pick<ShownProps, "widget" | "filters" | "selected" | "comparing">) {
   const proposals = useProposalHeading(filters, selected, w.kind === "proposals");
-  if (w.kind === "proposals" && w.title === KINDS.proposals.title) return proposals === SEARCHING ? <span role="status">{proposals}</span> : proposals;
+  if (w.kind === "proposals" && w.title === KINDS.proposals.title) return proposals === SEARCHING ? <span className="loading" role="status">{proposals}</span> : proposals;
   return w.kind === "gap" && w.title === KINDS.gap.title ? `${w.title} by ${COMPARE_LABEL[comparing.by].toLowerCase()}` : w.title;
 }
 
@@ -110,7 +110,7 @@ export const Content = memo(function Content({ widget: w, votes, selected: ofPag
 function RepeatsLoaded(props: Omit<Parameters<typeof RepeatsView>[0], "repeats">) {
   const repeats = useQuery({ queryKey: votingKeys.repeats, queryFn: votingApi.repeats, staleTime: Infinity });
   if (repeats.isError) return <p className="error-text" role="alert">{apiMessage(repeats.error)}</p>;
-  return repeats.data ? <RepeatsView {...props} repeats={repeats.data} /> : <p className="wg-note" role="status">Loading votes…</p>;
+  return repeats.data ? <RepeatsView {...props} repeats={repeats.data} /> : <p className="wg-note loading" role="status">Loading votes…</p>;
 }
 
 /** Our items per topic, by year; as a table with their figures. */

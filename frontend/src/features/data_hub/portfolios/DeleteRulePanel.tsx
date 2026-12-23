@@ -28,14 +28,14 @@ export function DeleteRulePanel({ rule, live, onDeleted, onClose }: { rule: Aler
                 </select>
               </label>
               <label className="wg-field">Reason<input type="text" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-              <button type="submit" className="wg-done" disabled={clear.isPending}>Clear alerts</button>
+              <button type="submit" className="wg-done" disabled={clear.isPending} aria-busy={clear.isPending}>Clear alerts</button>
             </form>
           )
           : (
             <>
               <p>{`Delete "${rule.name}"? It raises no new alerts then.`}</p>
               <div className="wg-actions">
-                <button type="button" className="wg-button" autoFocus={!clear.isIdle} disabled={remove.isPending} onClick={() => remove.mutate()}>Delete</button>
+                <button type="button" className="wg-button" autoFocus={!clear.isIdle} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => remove.mutate()}>Delete</button>
                 <button type="button" className="wg-button" onClick={onClose}>Keep</button>
               </div>
             </>

@@ -41,7 +41,7 @@ export function RunStep({ bm, canEdit, schemaName }: { bm: View; canEdit: boolea
               </select>
             )}
           </Labeled>
-          <button type="button" disabled={busy || picked === null || !bm.schema_id} onClick={() => void open()}>Open in Argus</button>
+          <button type="button" disabled={busy || picked === null || !bm.schema_id} aria-busy={busy} onClick={() => void open()}>Open in Argus</button>
         </div>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}

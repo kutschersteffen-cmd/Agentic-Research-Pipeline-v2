@@ -60,7 +60,7 @@ export function Outputs() {
             <tr><th>Output</th><th>Kind</th><th>Date</th><th>Status</th><th>By</th><th>Used by</th></tr>
           </thead>
           <tbody>
-            {!items && !error && <tr><td colSpan={6} className="muted">Loading…</td></tr>}
+            {!items && !error && <tr><td colSpan={6} className="muted loading">Loading…</td></tr>}
             {items && shown.length === 0 && <tr><td colSpan={6} className="muted">Nothing stored here yet.</td></tr>}
             {shown.slice(0, SHOWN).map((o) => {
               const link = href(o.kind, o.id);

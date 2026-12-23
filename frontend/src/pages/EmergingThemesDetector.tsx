@@ -111,12 +111,12 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
         <section className="card radar-card">
           <div className="radar-head">
             <h2>Themes on the radar</h2>
-            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching}>Refresh</button>
+            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching} aria-busy={radar.isFetching}>Refresh</button>
           </div>
           {radar.isError ? (
             <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>
           ) : radar.isPending ? (
-            <p className="muted" role="status">Loading the radar…</p>
+            <p className="muted loading" role="status">Loading the radar…</p>
           ) : themes.length === 0 ? (
             <p className="muted">No themes yet. Run a scan below, or turn on the automatic schedule.</p>
           ) : (
@@ -179,7 +179,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
             setCompanyCount(count);
           }}
         />
-        <button onClick={runNow} disabled={busy || !universePath}>
+        <button onClick={runNow} disabled={busy || !universePath} aria-busy={busy}>
           Scan for emerging themes across {companyCount ? `${companyCount} companies` : "your companies (upload them first)"}
         </button>
         {error && <p className="error-text" role="alert">{error}</p>}
@@ -222,7 +222,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
               placeholder={universePath ?? "runs/_universes/your_file.csv"}
             />
           </label>
-          <button onClick={saveSchedule} disabled={busy}>
+          <button onClick={saveSchedule} disabled={busy} aria-busy={busy}>
             Save schedule
           </button>
           {scheduleStatus && (

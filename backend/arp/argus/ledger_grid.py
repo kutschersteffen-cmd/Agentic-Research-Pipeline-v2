@@ -5,7 +5,8 @@ Computed on every read, never stored; only the scan of a run is kept, until one 
 from __future__ import annotations
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Literal, NamedTuple
 from weakref import WeakKeyDictionary
@@ -13,6 +14,7 @@ from weakref import WeakKeyDictionary
 from pydantic import BaseModel
 
 from arp.argus.ledger import accepted_field
+from arp.core.review_state import same_value
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import FINAL_STATES, ItemState, item_states
@@ -57,7 +59,7 @@ class _Candidate(NamedTuple):
     run_id: str
     company_id: str
     record: dict  # company_id, name and issuer_key only
-    field: dict  # the keys `_cell` and `accepted_field` read only
+    field: dict  # the keys `_cell`, `accepted_field` and `_Standing` read only
     year: int
     item_key: str
     state: ItemState | None  # the item's decision rows folded; None when nobody decided it
@@ -67,7 +69,8 @@ class _Candidate(NamedTuple):
     derived: bool  # the schema computes the field from others
 
 
-_FIELD_KEYS = ("field_id", "field_name", "value", "unit", "route", "value_state", "period_end", "basis", "canonical_value", "canonical_unit")
+_FIELD_KEYS = ("field_id", "field_name", "value", "unit", "route", "value_state", "period_end", "basis", "canonical_value", "canonical_unit",
+               "computed_used")
 _RECORD_KEYS = ("company_id", "name", "issuer_key")
 _scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # store -> run id -> (cache key, candidates)
 
@@ -174,6 +177,103 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
                     unit=unit, status=status, run_id=c.run_id, item_key=c.item_key)
 
 
+def busiest_year(years: Iterable[int]) -> int | None:
+    """The year with the most cells, the newer on a tie; `years` has one entry per cell."""
+    per_year = Counter(years)
+    return max(per_year, key=lambda y: (per_year[y], y), default=None)
+
+
+def _is_settled(c: _Candidate) -> bool:
+    """A person decided it for good: a value or "not disclosed"."""
+    return c.state is not None and _decided_cell(c)[0] != "needs_you"
+
+
+_Slot = tuple[str, str, int]  # company in lower case, field, year
+_STANDS = ("approved", "calculated", "not_disclosed")
+
+
+def _is_corrected(c: _Candidate) -> bool:
+    """A person wrote the value, so it no longer is what the run computed."""
+    return c.state is not None and c.state.state in FINAL_STATES and c.state.effective.get("decision") in ("edit", "correct")
+
+
+class _Standing:
+    """The cell each slot shows once computed values are held to their inputs: one counts as `calculated` only while every
+    input shown is settled and is what the value was made from, or while a person corrected it after its inputs were
+    decided. The best ranked one that fits is shown, also instead of a newer open one; when none does, the winner is."""
+
+    def __init__(self, ranked: dict[_Slot, list[_Candidate]], inputs: dict[str, list[str]], values: dict[tuple[str, _Slot], dict]) -> None:
+        self.ranked, self.inputs = ranked, inputs  # a slot's candidates, the winner first; computed field -> its inputs
+        self.values = values  # (run id, slot) -> the field the run stored there
+        self.shown: dict[_Slot, tuple[_Candidate, GridCell]] = {}
+
+    def cell(self, slot: _Slot) -> GridCell:
+        return self._shown(slot)[1]
+
+    def _shown(self, slot: _Slot) -> tuple[_Candidate, GridCell]:
+        if slot not in self.shown:
+            self.shown[slot] = self._pick(slot)
+        return self.shown[slot]
+
+    def _pick(self, slot: _Slot) -> tuple[_Candidate, GridCell]:
+        first = self.ranked[slot][0]
+        winner = _cell(first, first.company_id)
+        if not first.derived or winner.status == "not_disclosed":
+            return first, winner
+        for c in self.ranked[slot]:
+            cell = _cell(c, c.company_id)
+            if cell.status == "calculated" and self._fits(c, slot):
+                return c, cell
+        return first, winner.model_copy(update={"status": "unreviewed"}) if winner.status == "calculated" else winner
+
+    def _fits(self, c: _Candidate, slot: _Slot) -> bool:
+        return all(self._input_fits(c, at, used) for at, used in self._used(c, slot).items())
+
+    def _input_fits(self, c: _Candidate, at: _Slot, used: dict) -> bool:
+        if at not in self.ranked:  # nothing is shown for the input: right for a value that was made without it
+            return used.get("value") is None
+        shown_c, shown = self._shown(at)
+        settled = shown.status in _STANDS
+        if _is_corrected(c):
+            return settled and shown_c.time <= c.time
+        if shown.value is None and used.get("value") is None:  # approving a "No" also settles what it did not find
+            return settled or _is_settled(c)
+        return settled and shown.unit == used.get("unit") and same_value(shown.value, _scalar(used.get("value")))
+
+    def _used(self, c: _Candidate, slot: _Slot) -> dict[_Slot, dict]:
+        """What each input was when the value was made: the row's own note, and for an input it does not name (a "No" names
+        only what was found, a yes/no rule nothing) what its run read."""
+        company, field, year = slot
+        noted = c.field.get("computed_used") or []
+        used = {(company, u["field_id"], int(end[:4]) if (end := str(u.get("period_end") or ""))[:4].isdigit() else year): u for u in noted}
+        named = {u["field_id"] for u in noted}
+        return used | {(at := (company, i, year)): self.values.get((c.run_id, at), {}) for i in self.inputs.get(field, []) if i not in named}
+
+
+def cells_keeping_decided(
+    run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str], inputs: dict[str, list[str]] | None = None,
+) -> list[GridCell]:
+    """The winning cell of every company, field and year, where a value a person decided is never replaced by a later one
+    nobody has decided (an Argus project's rule; the ledger's newest value wins). `companies`: keys in lower case.
+    `inputs`: computed field -> the fields it is made from; with it a computed value must fit them (`_Standing`)."""
+    ranked: dict[_Slot, list[_Candidate]] = defaultdict(list)
+    values: dict[tuple[str, _Slot], dict] = {}
+    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):  # newest run first, so a time tie goes to it
+        for c in candidates:
+            if c.field["field_id"] not in fields or c.company_id.lower() not in companies:
+                continue
+            slot = (c.company_id.lower(), c.field["field_id"], c.year)
+            values[c.run_id, slot] = c.field
+            if not c.dropped:
+                ranked[slot].append(c)
+    for rows in ranked.values():
+        rows.sort(key=lambda c: (_is_settled(c), c.time), reverse=True)
+    if inputs is None:
+        return [_cell(rows[0], rows[0].company_id) for rows in ranked.values()]
+    standing = _Standing(dict(ranked), inputs, values)
+    return [standing.cell(slot) for slot in ranked]
+
+
 def _csv_list(raw: str | None) -> set[str]:
     return {p.strip().lower() for p in (raw or "").split(",") if p.strip()}
 
@@ -198,9 +298,8 @@ def build_grid(run_store: RunStore, flow_years: dict[str, int], *, year: int | N
             if not c.dropped and (slot not in winners or c.time > winners[slot].time):
                 winners[slot] = c
     years = sorted({y for _, _, y in winners}, reverse=True)
-    if year is None and years:
-        per_year = Counter(y for _, _, y in winners)
-        year = max(years, key=lambda y: (per_year[y], y))
+    if year is None:
+        year = busiest_year(y for _, _, y in winners)
     in_year = [c for (_, _, y), c in winners.items() if y == year]
     by_name = sorted({c.company_id.lower() for c in in_year}, key=lambda k: names[k].lower())
     keep = set(by_name[:limit])

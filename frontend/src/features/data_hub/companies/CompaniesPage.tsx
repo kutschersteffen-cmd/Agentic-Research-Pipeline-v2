@@ -91,7 +91,7 @@ export function CompaniesPage() {
               </label>
             ))}
           </fieldset>
-          <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <input className="wb-search" type="search" aria-label="Search companies" placeholder="Name, ticker or ISIN" aria-busy={list.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
           <FilterButton groups={[
             { name: "Sector", options: NACE_SECTIONS, value: nace, onChange: setNace },
             { name: "Country", options: countries.map((c) => ({ value: c, label: c })), value: country, onChange: setCountry },
@@ -126,8 +126,8 @@ export function CompaniesPage() {
           <div ref={end} aria-hidden="true" />
         </div>
       )}
-      {onServer && list.isFetchingNextPage && <p className="muted" role="status">Loading more…</p>}
-      {onServer && list.isPending && !error && <p className="muted" role="status">Loading…</p>}
+      {onServer && list.isFetchingNextPage && <p className="muted loading" role="status">Loading more…</p>}
+      {onServer && list.isPending && !error && <p className="muted loading" role="status">Loading…</p>}
     </div>
   );
 }

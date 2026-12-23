@@ -76,7 +76,7 @@ export function ThemePanel({
 
       <div className="radar-panel-detail">
         {ref && loaded.isError && <p className="error-text" role="alert">Candidates could not be loaded: {errorDetail(loaded.error)}</p>}
-        {ref && loaded.isPending && <p className="muted" role="status">Loading the candidate…</p>}
+        {ref && loaded.isPending && <p className="muted loading" role="status">Loading the candidate…</p>}
         {candidate ? (
           <>
             <h3>Candidate <CandidateStatusBadge status={candidate.status} /></h3>

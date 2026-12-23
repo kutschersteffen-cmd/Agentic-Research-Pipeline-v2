@@ -39,7 +39,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
         )}
       />
       {companies.isError && <p className="error-text" role="alert">{(companies.error as Error).message}</p>}
-      {companies.isPending && <p className="muted" role="status">Loading…</p>}
+      {companies.isPending && <p className="muted loading" role="status">Loading…</p>}
       {companies.data && !ref && (
         <div className="card ti-empty">
           <h2>No issuers in scope yet</h2>
@@ -57,7 +57,7 @@ export function EvidenceAudit({ params }: { params: string[] }) {
 function CompanyAudit({ companyRef, onOpen }: { companyRef: string; onOpen: (c: Citation) => void }) {
   const q = useQuery({ queryKey: ["transition", "evidence", companyRef], queryFn: () => workbench.evidenceAudit(companyRef) });
   if (q.isError) return <p className="error-text" role="alert">{(q.error as Error).message}</p>;
-  if (!q.data) return <p className="muted" role="status">Loading…</p>;
+  if (!q.data) return <p className="muted loading" role="status">Loading…</p>;
   const a = q.data;
   return (
     <>

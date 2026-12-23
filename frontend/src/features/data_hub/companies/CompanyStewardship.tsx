@@ -80,7 +80,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
   const holding = useHolders(companyRef);
   const error = page.error ?? meetings.error;
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (!page.data || !meetings.data || holding.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (!page.data || !meetings.data || holding.isPending) return <p className="muted loading" role="status">Loading…</p>;
 
   const { contacts, engagements, programmes } = page.data;
   const holders = holding.readable ? holding.holders : null;

@@ -19,7 +19,7 @@ function UploadReport({ companyId }: { companyId: string }) {
     <div className="co-form">
       <p>No annual report is stored. Upload one to extract from it.</p>
       <label className="field-label">Annual report (PDF)<input type="file" accept="application/pdf,.pdf" disabled={upload.isPending} onChange={(e) => e.target.files?.[0] && upload.mutate(e.target.files[0])} /></label>
-      {upload.isPending && <p className="muted" role="status">Uploading…</p>}
+      {upload.isPending && <p className="muted loading" role="status">Uploading…</p>}
       {upload.isError && <p className="error-text" role="alert">{upload.error.message}</p>}
     </div>
   );
@@ -32,7 +32,7 @@ export function ExtractMissing({ companyId, only, onCancel }: { companyId: strin
   const cache = useQueryClient();
   const start = useMutation({ mutationFn: (gaps: GapId[]) => extractGaps(companyId, gaps), onSettled: () => cache.invalidateQueries({ queryKey: gapsKey(companyId) }) });
 
-  if (query.isPending) return <p className="muted" role="status">Loading…</p>;
+  if (query.isPending) return <p className="muted loading" role="status">Loading…</p>;
   if (query.isError) return <p className="error-text" role="alert">{query.error.message}</p>;
   const { gaps, document } = query.data;
   if (!gaps.length) return <p>Nothing to extract. Every value we can extract is stored.</p>;
@@ -57,7 +57,7 @@ export function ExtractMissing({ companyId, only, onCancel }: { companyId: strin
       <p className="muted">All extracted values go to review first.</p>
       {start.isError && <p className="error-text" role="alert">{start.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={start.isPending || !chosen.length}>{start.isPending ? "Starting…" : `Extract ${chosen.length} ${chosen.length === 1 ? "value" : "values"}`}</button>
+        <button type="submit" disabled={start.isPending || !chosen.length} aria-busy={start.isPending}>{`Extract ${chosen.length} ${chosen.length === 1 ? "value" : "values"}`}</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>

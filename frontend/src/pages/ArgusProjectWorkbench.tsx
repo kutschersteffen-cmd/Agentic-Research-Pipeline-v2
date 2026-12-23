@@ -237,7 +237,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
 
       {proposalId && calibration.isError && <p className="error-text" role="alert">The proposal could not be loaded: {calibration.error.message}.</p>}
       {proposalId && calibration.isSuccess && !proposal && <p className="error-text" role="alert">This proposal is not in the latest analysis. <a href={projectHref(id, "calibration")}>Open the analysis</a> or <a href={projectHref(id, "workbench")}>use your own changes</a>.</p>}
-      {proposalId && calibration.isPending && <p className="muted" role="status">Loading the proposal…</p>}
+      {proposalId && calibration.isPending && <p className="muted loading" role="status">Loading the proposal…</p>}
       {proposalId ? (proposal && <ProposalCandidate proposal={proposal} nameOf={nameOf} projectId={id} />) : (
         <>
         <section aria-labelledby="aprj-wb-candidate">
@@ -301,7 +301,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
       )}
 
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} onClick={() => start.mutate()}>Run dry run</button>
+        <button type="button" className="primary-button" disabled={!canEdit || !project.schema_ref || !countOk || pctBad || working || (!!proposalId && !proposal)} aria-busy={working} onClick={() => start.mutate()}>Run dry run</button>
         {!canEdit && <span className="muted">Only analysts can run a dry run.</span>}
         {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
       </div>
@@ -317,7 +317,7 @@ export function ArgusProjectWorkbench({ project, search = "" }: { project: Proje
           <label className="aprj-only"><input type="checkbox" checked={onlyDiffs} onChange={(e) => setOnlyDiffs(e.target.checked)} /> Only rows that differ</label>
           <DryRunRows rows={dry.data.rows} onlyDiffs={onlyDiffs} />
           <div className="row-actions aprj-save">
-            <button type="button" className="primary-button" disabled={!canEdit || adopt.isPending || adopted || stale} onClick={() => adopt.mutate()}>Adopt candidate</button>
+            <button type="button" className="primary-button" disabled={!canEdit || adopt.isPending || adopted || stale} aria-busy={adopt.isPending} onClick={() => adopt.mutate()}>Adopt candidate</button>
             {stale && !adopted && <span className="muted" role="status">The candidate changed since this dry run. Run it again to adopt it.</span>}
             {adopted && <span className="muted" role="status">Adopted. The project now uses the candidate. <a href={projectHref(id, "settings")}>See Settings</a>.</span>}
             {adopt.isError && <span className="error-text" role="alert">{errorDetail(adopt.error)}</span>}
