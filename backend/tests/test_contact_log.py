@@ -104,10 +104,11 @@ def test_unknown_company_foreign_and_closed_engagement(db, client, e1):  # noqa:
     assert _post(client, "9b2b3e52-0000-4000-8000-000000000000", "contacts", **CALL).status_code == 404
     assert _post(client, other, "contacts", **CALL).status_code == 404
     assert _post(client, other, "objectives", **objective).status_code == 404
-    _sql(db, "UPDATE stw_engagements SET status = 'closed'")
-    for what, body in (("contacts", CALL), ("objectives", objective)):
-        r = _post(client, e1, what, **body)
-        assert (r.status_code, r.json()["detail"]) == (409, "This engagement is closed.")
+    for status in ("'closed'", "NULL"):  # one without a status counts as closed, as on the page
+        _sql(db, f"UPDATE stw_engagements SET status = {status}")
+        for what, body in (("contacts", CALL), ("objectives", objective)):
+            r = _post(client, e1, what, **body)
+            assert (r.status_code, r.json()["detail"]) == (409, "This engagement is closed.")
     _sql(db, "UPDATE stw_engagements SET status = 'stalled'")
     assert _post(client, e1, "contacts", **CALL).status_code == 201
 

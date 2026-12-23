@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ruleIdOf, schemaRules } from "../../../lib/fieldRules";
+import { isNoteOnly, ruleIdOf, schemaRules, type SchemaRule } from "../../../lib/fieldRules";
 import { randomId } from "../../../lib/randomId";
 import { schemaPath } from "../../../lib/schemaAddress";
 import type { DataPointSchema, FieldDefinition, RuleSuggestion, SchemaOverviewRow } from "../../../types";
@@ -10,6 +10,7 @@ import { checkForm, formOfRule, formToChange, newRuleForm, onlyAfter, previewOf,
 import { Suggestions, useSuggestions } from "./RuleSuggestions";
 import { NextSteps, SchemaHead } from "./SchemaHead";
 import { choosable, countOf } from "./tables";
+import { NOTE_ONLY } from "./testTexts";
 import { useArrival } from "./useArrival";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
@@ -20,6 +21,11 @@ type Side = "read" | "edit" | "new" | "delete";
 
 const FIXED = "This rule can be read and deleted here, not changed.";
 const appliesText = (during: boolean) => (during ? "During extraction" : "After extraction");
+function ifBroken(rule: SchemaRule, fields: FieldDefinition[]): string {
+  const noteOnly = isNoteOnly(rule, fields);
+  if (!rule.during) return noteOnly ? NOTE_ONLY : "The value is kept, marked and sent to Review.";
+  return `ARP reads the report once more. If the rule is still broken, the value is kept${noteOnly ? " with a note. It does not go to Review." : ", marked and sent to Review."}`;
+}
 const SAVED = "Saved. The rule applies from the next test.";
 
 /** `#/transition/workbench/<schema id>/rules`: the rules of a schema, left the list, right the chosen one. Every change is stored at once;
@@ -132,7 +138,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
             <dl className="swb-details swb-rule">
               <Entry label="The rule reads" wide>{chosen.sentence}</Entry>
               <Entry label="Applies" wide>{appliesText(chosen.during)}</Entry>
-              <Entry label="If it is broken" wide>{chosen.during ? "ARP reads the report once more. If the rule is still broken, the value is kept, marked and sent to Review." : "The value is kept, marked and sent to Review."}</Entry>
+              <Entry label="If it is broken" wide>{ifBroken(chosen, fields)}</Entry>
             </dl>
             {canEdit && fixed && <p className="muted">{FIXED}</p>}
             {canEdit && <div className="toolbar"><button type="button" className="secondary" onClick={() => show("edit", startForm)}>Edit rule</button></div>}

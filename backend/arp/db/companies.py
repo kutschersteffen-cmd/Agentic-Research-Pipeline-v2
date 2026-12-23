@@ -73,6 +73,13 @@ def company_for(
     return None
 
 
+def run_company(company: Company, company_id: str, activity_codes: list[str]) -> CompanyRef:
+    """A registry company as a run takes it, keyed `company_id`."""
+    return CompanyRef(
+        company_id=company_id, entity_id=company.id, name=company.name, country=company.country, sector=company.sector,
+        isic_code=company.isic_code, activity_codes=activity_codes, fiscal_year_end=company.fiscal_year_end, regimes=list(company.regimes or []))
+
+
 def company_for_ref(session: Session, ref: CompanyRef) -> UUID | None:
     """The registry company a run company names, or None: its `entity_id` (followed through a merge), else its
     LEI, universe id or ISIN alias. Never creates one."""

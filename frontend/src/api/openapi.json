@@ -4209,6 +4209,7 @@
        "discriminator": {
         "mapping": {
          "computed": "#/components/schemas/ComputedRule",
+         "formula": "#/components/schemas/FormulaRule",
          "label": "#/components/schemas/LabelRule",
          "requires": "#/components/schemas/RequiresRule",
          "series": "#/components/schemas/SeriesRule",
@@ -4231,6 +4232,9 @@
         },
         {
          "$ref": "#/components/schemas/ComputedRule"
+        },
+        {
+         "$ref": "#/components/schemas/FormulaRule"
         }
        ]
       },
@@ -20457,6 +20461,48 @@
     "title": "EvidenceRef",
     "type": "object"
    },
+   "ExampleResult": {
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "kept",
+       "broken",
+       "not_checked",
+       "does_not_apply"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "missing",
+         "several_values",
+         "units_differ",
+         "no_result"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "required": [
+     "outcome",
+     "reason",
+     "detail"
+    ],
+    "title": "ExampleResult",
+    "type": "object"
+   },
    "ExclusionRule": {
     "additionalProperties": false,
     "properties": {
@@ -20891,6 +20937,54 @@
      }
     },
     "title": "ExportIn",
+    "type": "object"
+   },
+   "ExportRequest": {
+    "description": "`names` adds the names of contact persons to either kind of file; without it they are left out.",
+    "properties": {
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "format": {
+      "enum": [
+       "pptx",
+       "docx",
+       "pdf",
+       "xlsx"
+      ],
+      "title": "Format",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "enum": [
+        "objectives",
+        "interactions",
+        "votes",
+        "points",
+        "followed",
+        "notes",
+        "names"
+       ],
+       "type": "string"
+      },
+      "title": "Parts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "format",
+     "parts"
+    ],
+    "title": "ExportRequest",
     "type": "object"
    },
    "ExportRow": {
@@ -22253,6 +22347,7 @@
          "discriminator": {
           "mapping": {
            "computed": "#/components/schemas/ComputedRule",
+           "formula": "#/components/schemas/FormulaRule",
            "label": "#/components/schemas/LabelRule",
            "requires": "#/components/schemas/RequiresRule",
            "series": "#/components/schemas/SeriesRule",
@@ -22275,6 +22370,9 @@
           },
           {
            "$ref": "#/components/schemas/ComputedRule"
+          },
+          {
+           "$ref": "#/components/schemas/FormulaRule"
           }
          ]
         },
@@ -22481,6 +22579,7 @@
        "discriminator": {
         "mapping": {
          "computed": "#/components/schemas/ComputedRule",
+         "formula": "#/components/schemas/FormulaRule",
          "label": "#/components/schemas/LabelRule",
          "requires": "#/components/schemas/RequiresRule",
          "series": "#/components/schemas/SeriesRule",
@@ -22503,6 +22602,9 @@
         },
         {
          "$ref": "#/components/schemas/ComputedRule"
+        },
+        {
+         "$ref": "#/components/schemas/FormulaRule"
         }
        ]
       },
@@ -23570,6 +23672,373 @@
      "expected_version"
     ],
     "title": "ForkDraftRequest",
+    "type": "object"
+   },
+   "FormulaCheck": {
+    "properties": {
+     "examples": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TriedExample"
+      },
+      "title": "Examples",
+      "type": "array"
+     },
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The field the rule is checked at; null while none is chosen.",
+      "title": "Field Id"
+     },
+     "formula": {
+      "default": "",
+      "title": "Formula",
+      "type": "string"
+     },
+     "only_if": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Only If"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FormulaRule"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A stored rule, in place of the formula, condition, sectors and examples."
+     },
+     "schema": {
+      "$ref": "#/components/schemas/DataPointSchema"
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     }
+    },
+    "required": [
+     "schema"
+    ],
+    "title": "FormulaCheck",
+    "type": "object"
+   },
+   "FormulaChecked": {
+    "properties": {
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FormulaProblem"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "formula": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formula"
+     },
+     "only_if": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Only If"
+     },
+     "only_if_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Only If Text"
+     },
+     "reads": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FormulaReads"
+      },
+      "title": "Reads",
+      "type": "array"
+     },
+     "results": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ExampleResult"
+      },
+      "title": "Results",
+      "type": "array"
+     },
+     "sentence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sentence"
+     },
+     "test": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test"
+     }
+    },
+    "title": "FormulaChecked",
+    "type": "object"
+   },
+   "FormulaExample": {
+    "additionalProperties": false,
+    "properties": {
+     "expect": {
+      "enum": [
+       "kept",
+       "broken",
+       "not_checked"
+      ],
+      "title": "Expect",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        }
+       ]
+      },
+      "description": "By `Read.key`; in the units of the fields.",
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "required": [
+     "values",
+     "expect"
+    ],
+    "title": "FormulaExample",
+    "type": "object"
+   },
+   "FormulaProblem": {
+    "properties": {
+     "end": {
+      "title": "End",
+      "type": "integer"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "part": {
+      "enum": [
+       "formula",
+       "only_if"
+      ],
+      "title": "Part",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "integer"
+     },
+     "unknown": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The name no single field has.",
+      "title": "Unknown"
+     }
+    },
+    "required": [
+     "part",
+     "message",
+     "start",
+     "end",
+     "unknown"
+    ],
+    "title": "FormulaProblem",
+    "type": "object"
+   },
+   "FormulaReads": {
+    "properties": {
+     "field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Id"
+     },
+     "key": {
+      "description": "Names the value in an example.",
+      "title": "Key",
+      "type": "string"
+     },
+     "list": {
+      "title": "List",
+      "type": "boolean"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "years_back": {
+      "title": "Years Back",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "key",
+     "field_id",
+     "years_back",
+     "list"
+    ],
+    "title": "FormulaReads",
+    "type": "object"
+   },
+   "FormulaRule": {
+    "additionalProperties": false,
+    "description": "A formula an analyst wrote as one line (`arp.core.rule_formula`), checked once per found row of the field that holds it.",
+    "properties": {
+     "examples": {
+      "items": {
+       "$ref": "#/components/schemas/FormulaExample"
+      },
+      "title": "Examples",
+      "type": "array"
+     },
+     "if_broken": {
+      "default": "review",
+      "enum": [
+       "review",
+       "note"
+      ],
+      "title": "If Broken",
+      "type": "string"
+     },
+     "if_missing": {
+      "default": "not_checked",
+      "enum": [
+       "not_checked",
+       "review"
+      ],
+      "title": "If Missing",
+      "type": "string"
+     },
+     "kind": {
+      "const": "formula",
+      "title": "Kind",
+      "type": "string"
+     },
+     "only_if": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The rule applies only when this is true.",
+      "title": "Only If"
+     },
+     "rule_id": {
+      "title": "Rule Id",
+      "type": "string"
+     },
+     "sectors": {
+      "description": "ISIC Rev.4 code prefixes; empty = every sector.",
+      "items": {
+       "pattern": "\\S",
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "test": {
+      "additionalProperties": true,
+      "title": "Test",
+      "type": "object"
+     }
+    },
+    "required": [
+     "rule_id",
+     "kind",
+     "test"
+    ],
+    "title": "FormulaRule",
     "type": "object"
    },
    "FoundCompany": {
@@ -25078,6 +25547,296 @@
      "selection_status"
     ],
     "title": "HeldIn",
+    "type": "object"
+   },
+   "HelperField": {
+    "description": "A new field a suggested rule needs, without formula rules.",
+    "properties": {
+     "allowed_values": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Required if data_type == enum.",
+      "title": "Allowed Values"
+     },
+     "applicability_rules": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicabilityRules"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "auto_accept_min": {
+      "default": 0.9,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Auto Accept Min",
+      "type": "number"
+     },
+     "check_config": {
+      "$ref": "#/components/schemas/CheckConfig"
+     },
+     "computed_from": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ComputedFrom"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Made from other fields of the schema by a formula, with no model call."
+     },
+     "data_type": {
+      "$ref": "#/components/schemas/FieldDataType"
+     },
+     "derived_rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DerivedRule"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Boolean fields only: computed from other fields by rule, with no model call."
+     },
+     "description": {
+      "description": "Plain-language definition of exactly what this data point means.",
+      "title": "Description",
+      "type": "string"
+     },
+     "document_routing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentRouting"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "during_extraction": {
+      "description": "The keys of this field's rules (`rule_keys`) that already apply while it is extracted; the others apply afterwards.",
+      "items": {
+       "type": "string"
+      },
+      "title": "During Extraction",
+      "type": "array"
+     },
+     "effective_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ISO date the definition took effect.",
+      "title": "Effective From"
+     },
+     "esrs_refs": {
+      "description": "Statutory ESRS / EU Taxonomy tags boosted during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Esrs Refs",
+      "type": "array"
+     },
+     "exclusion_keywords": {
+      "description": "A passage that contains one of these words or phrases is never read for this field.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Exclusion Keywords",
+      "type": "array"
+     },
+     "extraction_instructions": {
+      "description": "Explicit instructions to the extractor agent: where to look, how to disambiguate, edge cases.",
+      "title": "Extraction Instructions",
+      "type": "string"
+     },
+     "field_id": {
+      "title": "Field Id",
+      "type": "string"
+     },
+     "graph_keywords": {
+      "description": "The seed keywords that came from the theme graph (each is also in seed_keywords).",
+      "items": {
+       "type": "string"
+      },
+      "title": "Graph Keywords",
+      "type": "array"
+     },
+     "high_risk": {
+      "default": false,
+      "title": "High Risk",
+      "type": "boolean"
+     },
+     "indicator_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "walk",
+         "talk"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Walk (concrete verifiable action) vs Talk (target/approach) indicator classification.",
+      "title": "Indicator Kind"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "planned_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "On an actual-figure field: the field_id of its planned sibling.",
+      "title": "Planned Field Id"
+     },
+     "required": {
+      "default": true,
+      "title": "Required",
+      "type": "boolean"
+     },
+     "rules": {
+      "description": "Typed conditions on this field's extracted value.",
+      "items": {
+       "discriminator": {
+        "mapping": {
+         "computed": "#/components/schemas/ComputedRule",
+         "label": "#/components/schemas/LabelRule",
+         "requires": "#/components/schemas/RequiresRule",
+         "series": "#/components/schemas/SeriesRule",
+         "threshold": "#/components/schemas/ThresholdRule"
+        },
+        "propertyName": "kind"
+       },
+       "oneOf": [
+        {
+         "$ref": "#/components/schemas/RequiresRule"
+        },
+        {
+         "$ref": "#/components/schemas/ThresholdRule"
+        },
+        {
+         "$ref": "#/components/schemas/SeriesRule"
+        },
+        {
+         "$ref": "#/components/schemas/LabelRule"
+        },
+        {
+         "$ref": "#/components/schemas/ComputedRule"
+        }
+       ]
+      },
+      "title": "Rules",
+      "type": "array"
+     },
+     "search_queries": {
+      "description": "Declarative multi-query strings fused via RRF during evidence retrieval.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Search Queries",
+      "type": "array"
+     },
+     "seed_keywords": {
+      "description": "Seed keywords driving evidence-chunk retrieval for this field.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Seed Keywords",
+      "type": "array"
+     },
+     "source_doc_types": {
+      "description": "Preferred document types to search; empty = search all available.",
+      "items": {
+       "$ref": "#/components/schemas/DocType"
+      },
+      "title": "Source Doc Types",
+      "type": "array"
+     },
+     "source_field_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The id this field had in the schema first copied (bundled or not); empty outside a project copy.",
+      "title": "Source Field Id"
+     },
+     "source_refs": {
+      "description": "Where the field comes from in a source document (at most 5); empty for most fields.",
+      "items": {
+       "$ref": "#/components/schemas/SourceRef"
+      },
+      "title": "Source Refs",
+      "type": "array"
+     },
+     "status": {
+      "$ref": "#/components/schemas/FieldStatus",
+      "default": "draft"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Canonical unit every value of this field is converted to, e.g. 'tCO2e', 'USD millions', '%'.",
+      "title": "Unit"
+     },
+     "version": {
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+     },
+     "xbrl_tags": {
+      "description": "XBRL concepts, e.g. 'us-gaap:Revenues', tried in order before any model call.",
+      "items": {
+       "type": "string"
+      },
+      "title": "Xbrl Tags",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "description",
+     "data_type",
+     "extraction_instructions"
+    ],
+    "title": "HelperField",
     "type": "object"
    },
    "HistoryPoint": {
@@ -43358,6 +44117,18 @@
       "title": "Company Id",
       "type": "string"
      },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Formula rules only: the values that break it, or what kept it from being checked.",
+      "title": "Detail"
+     },
      "first": {
       "anyOf": [
        {
@@ -43382,6 +44153,28 @@
       "default": false,
       "title": "Read Twice",
       "type": "boolean"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "missing",
+         "several_values",
+         "units_differ",
+         "no_result"
+        ],
+        "type": "string"
+       },
+       {
+        "const": "does_not_apply",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Formula rules only: why there is no answer.",
+      "title": "Reason"
      },
      "second": {
       "anyOf": [
@@ -43460,7 +44253,7 @@
      "helper_fields": {
       "description": "Fields the rules need that the schema lacks.",
       "items": {
-       "$ref": "#/components/schemas/FieldDefinition"
+       "$ref": "#/components/schemas/HelperField"
       },
       "title": "Helper Fields",
       "type": "array"
@@ -44069,6 +44862,7 @@
        "discriminator": {
         "mapping": {
          "computed": "#/components/schemas/ComputedRule",
+         "formula": "#/components/schemas/FormulaRule",
          "label": "#/components/schemas/LabelRule",
          "requires": "#/components/schemas/RequiresRule",
          "series": "#/components/schemas/SeriesRule",
@@ -44091,6 +44885,9 @@
         },
         {
          "$ref": "#/components/schemas/ComputedRule"
+        },
+        {
+         "$ref": "#/components/schemas/FormulaRule"
         }
        ]
       },
@@ -53819,6 +54616,37 @@
      "outcomes"
     ],
     "title": "TrialRule",
+    "type": "object"
+   },
+   "TriedExample": {
+    "properties": {
+     "values": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        }
+       ]
+      },
+      "default": {},
+      "description": "By the `key` of `reads`; others are ignored.",
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "title": "TriedExample",
     "type": "object"
    },
    "TriggerCounts": {
@@ -70398,6 +71226,58 @@
     ]
    }
   },
+  "/api/engagement/companies/{ref}/export": {
+   "post": {
+    "description": "The Stewardship page, or one contact, as a file. Notes and names are in it only when they are asked for.",
+    "operationId": "export_api_engagement_companies__ref__export_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/companies/{ref}/issues": {
    "post": {
     "description": "Starts an engagement with a registry company (any ref the ledger takes) from its company page.",
@@ -71899,6 +72779,48 @@
      }
     },
     "summary": "Post Preview Hits",
+    "tags": [
+     "extraction"
+    ]
+   }
+  },
+  "/api/extraction/rules/formula/check": {
+   "post": {
+    "description": "The formula as a tree, a sentence and its results on the examples, or the one mistake to show.",
+    "operationId": "check_formula_api_extraction_rules_formula_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FormulaCheck"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FormulaChecked"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Formula",
     "tags": [
      "extraction"
     ]

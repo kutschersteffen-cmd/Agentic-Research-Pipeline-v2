@@ -24,8 +24,9 @@ from arp.db.postgres_models import (
     VoteRecommendationModel,
     VoteShadowDisagreementModel,
 )
-from arp.domains.stewardiq import vote_season
+from arp.domains.stewardiq import vote_season, vote_twins
 from arp.domains.stewardiq import vote_workflow as wf
+from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.domains.stewardiq.vote_store import (
     NotFound,
     _lock,
@@ -39,7 +40,7 @@ from arp.domains.stewardiq.vote_store import (
 from arp.stewardship import voting_rules
 from arp.stewardship.npx_load import QUARANTINE_REASONS
 
-NPX = "npx"
+NPX = "npx"  # the filed votes of the index fund
 
 
 # --- Freeze ------------------------------------------------------------------------------------------------------
@@ -134,17 +135,18 @@ def readiness(s: Session, now: datetime | None = None) -> dict:
 
 
 def _filed_votes(s: Session, meeting_ids: list[str], source: str) -> dict[str, list[str]]:
-    """The votes each item of these meetings is compared with: filed decisions outside quarantined N-PX rows, or the
-    accepted rows of a provider."""
+    """The votes each item of these meetings is compared with: the index fund's filed votes (for our own
+    meetings those on the same company and day) outside quarantined N-PX rows, or the accepted rows of a provider."""
     if source == NPX:
         quarantined = select(VoteNpxRowModel.decision_id).where(VoteNpxRowModel.status == "quarantined", VoteNpxRowModel.decision_id.is_not(None))
         q = (select(VoteDecisionModel.item_id, VoteDecisionModel.vote).join(VoteItemModel, VoteItemModel.item_id == VoteDecisionModel.item_id)
+             .join(VoteMeetingModel, VoteMeetingModel.meeting_id == VoteItemModel.meeting_id).where(VoteMeetingModel.source != HOUSE_SOURCE)
              .where(VoteItemModel.meeting_id.in_(meeting_ids), VoteDecisionModel.decision_id.not_in(quarantined)))  # fmt: skip
     else:
         p = VoteProviderRecommendationModel
         q = (select(p.item_id, p.recommendation).join(VoteItemModel, VoteItemModel.item_id == p.item_id)
              .where(VoteItemModel.meeting_id.in_(meeting_ids), p.provider == source, p.status == "accepted"))  # fmt: skip
-    votes: dict[str, list[str]] = {}
+    votes: dict[str, list[str]] = vote_twins.filing_votes(s, meeting_ids) if source == NPX else {}
     for item_id, vote in s.execute(q):
         votes.setdefault(item_id, []).append(vote)
     return votes

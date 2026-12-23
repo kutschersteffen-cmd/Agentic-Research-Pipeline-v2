@@ -70,6 +70,7 @@ from arp.api.routers import (
     revenue_catalogue,
     review,
     rfp,
+    rule_formulas,
     run_review,
     run_trace,
     runs,
@@ -193,6 +194,7 @@ app.include_router(company_gaps.router, dependencies=[Depends(authorize)])
 app.include_router(company_ledger.router, dependencies=[Depends(authorize)])
 app.include_router(extraction.router, dependencies=[Depends(authorize)])
 app.include_router(schema_drafts.router, dependencies=[Depends(authorize)])
+app.include_router(rule_formulas.router, dependencies=[Depends(authorize)])
 app.include_router(schema_trials.router, dependencies=[Depends(authorize)])
 app.include_router(preview_hits.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(schema_cases.router, dependencies=[Depends(authorize)])
@@ -314,7 +316,7 @@ async def unknown_portfolio_handler(request: Request, exc: UnknownPortfolio) -> 
 
 @app.exception_handler(ClientInputError)
 async def client_input_error_handler(request: Request, exc: ClientInputError) -> JSONResponse:
-    return JSONResponse(status_code=400, content={"detail": str(exc)})
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
 @app.exception_handler(DataError)

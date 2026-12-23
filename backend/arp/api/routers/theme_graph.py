@@ -129,4 +129,4 @@ def propose_code(body: CodeIn, taxonomy: Taxonomy = Depends(taxonomy_version), u
 def review_code(
     body: CodeReviewIn, user: Principal = Depends(require_role("approver")), taxonomy: Taxonomy = Depends(taxonomy_version)
 ) -> NodeCode:
-    return rd_lab.review_code(taxonomy, body, user.user_id)
+    return rd_lab.review_code(taxonomy, body, user.user_id, user.approves_own)

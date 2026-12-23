@@ -83,7 +83,7 @@ def _field_rules(field: FieldDefinition, schema: DataPointSchema, names: dict[st
         asked_of = field.field_id
         if kind == "rule":
             rule = typed[target]
-            sentence, reads = rule_sentence(rule, field.field_id, schema), tuple(rule_inputs(rule))
+            sentence, reads = rule_sentence(rule, field.field_id, schema), tuple(i for i in rule_inputs(rule) if i != field.field_id)
             if isinstance(rule, RequiresRule) and rule.equals is None:
                 asked_of = rule.field
         else:
@@ -103,7 +103,8 @@ def rule_outcome(key: str, field: FieldDefinition, row: ExtractedField, ctx: Che
     kind, _, target = key.partition(":")
     if kind == "rule":
         only = field.model_copy(update={"rules": [r for r in field.rules if r.rule_id == target]})
-        return evaluate_rules(only, row, ctx)[0].outcome
+        result = evaluate_rules(only, row, ctx)[0]
+        return CheckOutcome.NOT_APPLICABLE if result.reason else result.outcome  # with a reason: a formula that could not be checked
     if kind == "le_of":  # the check reads the whole list; here one entry counts
         field = field.model_copy(update={"check_config": field.check_config.model_copy(update={"le_of": [target]})})
     return _CHECKS[kind](field, row, ctx)[0].outcome

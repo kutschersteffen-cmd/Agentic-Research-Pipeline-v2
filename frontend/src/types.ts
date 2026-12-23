@@ -321,7 +321,8 @@ export type FieldDataType = "number" | "currency_amount" | "percentage" | "strin
 
 export type RuleScalar = boolean | string | number;
 interface FieldRuleBase { rule_id: string; when?: RuleScalar | null }
-export type FieldRule =
+/** The kinds with fixed inputs, which a model may suggest. */
+export type SuggestedRule =
   | (FieldRuleBase & { kind: "requires"; field: string; equals?: RuleScalar | null })
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
@@ -343,11 +344,23 @@ export type FieldRule =
       factor?: number | null;
       skip_missing?: boolean;
     });
+/** One node of a formula: a field, a value, a calculation, a comparison, a statement or a function (backend/arp/core/rule_formula). */
+export interface FormulaTree {
+  field?: string; value?: RuleScalar; calc?: string; args?: FormulaTree[];
+  left?: FormulaTree; op?: string; right?: FormulaTree; all?: FormulaTree[]; any?: FormulaTree[]; not?: FormulaTree;
+  call?: string; years?: number; pct?: number; abs?: number;
+}
+export type FormulaRule = {
+  rule_id: string; when?: null; kind: "formula"; test: FormulaTree; only_if?: FormulaTree | null; sectors?: string[];
+  if_missing?: "not_checked" | "review"; if_broken?: "review" | "note";
+  examples?: { values: Record<string, RuleScalar | number[]>; expect: "kept" | "broken" | "not_checked" }[];
+};
+export type FieldRule = SuggestedRule | FormulaRule;
 
 export type RuleSuggestions = Served<S["RuleSuggestions"]>;
 
 /** One suggested rule on the Schema screen, with the helper fields it would add (UI only, not served). */
-export interface RuleSuggestion { field_id: string; rule: FieldRule; helper_fields: FieldDefinition[] }
+export interface RuleSuggestion { field_id: string; rule: SuggestedRule; helper_fields: FieldDefinition[] }
 
 export interface FieldDefinition {
   field_id: string;

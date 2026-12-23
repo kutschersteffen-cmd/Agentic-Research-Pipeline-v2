@@ -62,7 +62,7 @@ async def start_trial(
 ) -> dict:
     """A trial run of the version on these companies."""
     _version(schema_id, version, registry)
-    companies = company_refs(req.companies, settings.postgres_dsn, settings.documents_dir)
+    companies = company_refs(req.companies, settings)
     run = StartRequest(profile="custom", schema_ref=SchemaRef(schema_id=schema_id, version=version), trial=True, companies=companies)
     started = await start_extraction(run, settings=settings, run_store=run_store, principal=principal)
     return store_trial(settings, {

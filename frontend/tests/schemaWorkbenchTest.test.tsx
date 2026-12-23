@@ -191,6 +191,21 @@ describe("Schema Workbench: test", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Field").value).toBe("b");
   });
 
+  it("says why a formula was not checked", async () => { // spec rule-formulas, AC-43, AC-43c
+    const [rule] = done().rules;
+    const unchecked = { ...outcome, outcome: "no_answer" as const };
+    answers = done({ rules: [{ ...rule, outcomes: [
+      { ...unchecked, company_id: "c1", reason: "missing", detail: "Not found: Total capex.", values: values(6, 4).slice(0, 1) },
+      { ...unchecked, company_id: "c2", reason: "does_not_apply", detail: "Other sector." }, rule.outcomes[0]] }] });
+    await open("/test", /5 of 6 found/);
+    click("Rules in this test");
+    expect(table("Rules in this test")).toEqual([[RULE, "After", "Not checked", "Does not apply", "Kept"]]);
+    cell(0, 0);
+    expect(details()).toContain("ResultNot checkedGreen capex6 EUR, page 88WhyNot found: Total capex.");
+    cell(0, 1);
+    expect(details()).toContain("ResultDoes not applyWhyOther sector.");
+  });
+
   it("shows both readings of a field that was read twice", async () => {
     const rule = { ...done().rules[0], applies: "during" as const };
     answers = done({ rules: [{ ...rule, outcomes: [{ ...rule.outcomes[0], read_twice: true, first: reading(12, 9), second: reading(5, 88) }, ...rule.outcomes.slice(2)] }] });

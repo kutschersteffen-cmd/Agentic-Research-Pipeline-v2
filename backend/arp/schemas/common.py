@@ -69,6 +69,16 @@ class CompanyRef(BaseModel):
         default=None, pattern=r"^\d{2}-\d{2}$", description="Fiscal year end as MM-DD, e.g. 04-30."
     )
 
+    @property
+    def sector_codes(self) -> list[str]:
+        """The ISIC codes of the company and of its large activities."""
+        return [c.strip() for c in (self.isic_code, *self.activity_codes) if c and c.strip()]
+
+    def is_in(self, sectors: list[str]) -> bool:
+        """Whether a sector code starts with one of these ISIC prefixes. Without prefixes, or without any code, it counts as in."""
+        codes = self.sector_codes
+        return not sectors or not codes or any(c.startswith(p.strip()) for c in codes for p in sectors)
+
 
 class MatchStatus(StrEnum):
     CONFIRMED = "confirmed"
