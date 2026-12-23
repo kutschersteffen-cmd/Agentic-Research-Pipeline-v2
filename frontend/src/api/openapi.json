@@ -2339,6 +2339,24 @@
     "title": "AlertTransitionRequest",
     "type": "object"
    },
+   "AlreadyOpenOut": {
+    "properties": {
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "detail",
+     "engagement_id"
+    ],
+    "title": "AlreadyOpenOut",
+    "type": "object"
+   },
    "AmountOut": {
     "properties": {
      "citation": {
@@ -2935,6 +2953,35 @@
      "views"
     ],
     "title": "AnalyticsViewList",
+    "type": "object"
+   },
+   "AnswerViewIn": {
+    "properties": {
+     "answer": {
+      "enum": [
+       "no_change",
+       "watching",
+       "will_change"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "answer"
+    ],
+    "title": "AnswerViewIn",
     "type": "object"
    },
    "AppSettings": {
@@ -4227,6 +4274,26 @@
      "asks"
     ],
     "title": "AskThread",
+    "type": "object"
+   },
+   "AskViewIn": {
+    "properties": {
+     "question": {
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "to": {
+      "minLength": 1,
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "to",
+     "question"
+    ],
+    "title": "AskViewIn",
     "type": "object"
    },
    "AssignmentIn": {
@@ -9236,6 +9303,36 @@
     "title": "CellRef",
     "type": "object"
    },
+   "ChangedFigureDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/FigureWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets",
+     "version"
+    ],
+    "title": "ChangedFigureDashboard",
+    "type": "object"
+   },
    "ChangedLimit": {
     "properties": {
      "house": {
@@ -9549,6 +9646,53 @@
      }
     },
     "title": "CheckConfig",
+    "type": "object"
+   },
+   "CheckIn": {
+    "properties": {
+     "evidence": {
+      "minLength": 1,
+      "title": "Evidence",
+      "type": "string"
+     },
+     "kept": {
+      "enum": [
+       "yes",
+       "partly",
+       "no"
+      ],
+      "title": "Kept",
+      "type": "string"
+     },
+     "rest": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rest"
+     },
+     "rest_due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rest Due"
+     }
+    },
+    "required": [
+     "kept",
+     "evidence"
+    ],
+    "title": "CheckIn",
     "type": "object"
    },
    "CheckResult": {
@@ -10421,6 +10565,63 @@
     "title": "ClientMandateList",
     "type": "object"
    },
+   "CloseIn": {
+    "properties": {
+     "evidence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "our_part": {
+      "enum": [
+       "company_confirms",
+       "one_of_several",
+       "not_known"
+      ],
+      "title": "Our Part",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "reached",
+       "partly",
+       "not_reached",
+       "finished"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "what_changed": {
+      "minLength": 1,
+      "title": "What Changed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "result",
+     "what_changed",
+     "our_part"
+    ],
+    "title": "CloseIn",
+    "type": "object"
+   },
    "CodeIn": {
     "additionalProperties": false,
     "properties": {
@@ -10701,6 +10902,41 @@
      "name"
     ],
     "title": "CompanyBrief",
+    "type": "object"
+   },
+   "CompanyCheckIn": {
+    "description": "What a person found at one company.",
+    "properties": {
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "found": {
+      "minLength": 1,
+      "title": "Found",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "met",
+       "not_met"
+      ],
+      "title": "Result",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "result",
+     "found",
+     "checked_on"
+    ],
+    "title": "CompanyCheckIn",
     "type": "object"
    },
    "CompanyClassificationSummary": {
@@ -11890,6 +12126,130 @@
      "codes"
     ],
     "title": "CompanyNodeExposure",
+    "type": "object"
+   },
+   "CompanyOut": {
+    "properties": {
+     "checked_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked By"
+     },
+     "checked_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked On"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
+     },
+     "held_eur": {
+      "title": "Held Eur",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "met",
+       "not_met",
+       "not_checked"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "result",
+     "value",
+     "unit",
+     "source",
+     "checked_by",
+     "checked_on",
+     "held_eur",
+     "engagement_id",
+     "stage"
+    ],
+    "title": "CompanyOut",
     "type": "object"
    },
    "CompanyRating": {
@@ -13177,6 +13537,44 @@
     "title": "Contact",
     "type": "object"
    },
+   "ContactCounts": {
+    "properties": {
+     "call": {
+      "title": "Call",
+      "type": "integer"
+     },
+     "email": {
+      "title": "Email",
+      "type": "integer"
+     },
+     "letter": {
+      "title": "Letter",
+      "type": "integer"
+     },
+     "meeting": {
+      "title": "Meeting",
+      "type": "integer"
+     },
+     "other": {
+      "title": "Other",
+      "type": "integer"
+     },
+     "shareholder_meeting": {
+      "title": "Shareholder Meeting",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "call",
+     "meeting",
+     "letter",
+     "email",
+     "shareholder_meeting",
+     "other"
+    ],
+    "title": "ContactCounts",
+    "type": "object"
+   },
    "ContactIn": {
     "properties": {
      "answered": {
@@ -13694,6 +14092,43 @@
      "reason"
     ],
     "title": "CoverageOut",
+    "type": "object"
+   },
+   "CoveredPoint": {
+    "properties": {
+     "covered_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Covered Pct"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "target_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Pct"
+     }
+    },
+    "required": [
+     "date",
+     "covered_pct",
+     "target_pct"
+    ],
+    "title": "CoveredPoint",
     "type": "object"
    },
    "CreateDraftRequest": {
@@ -15566,6 +16001,182 @@
     "title": "DeskCompany",
     "type": "object"
    },
+   "DeskEngagement": {
+    "properties": {
+     "closed_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed On"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalation": {
+      "items": {
+       "$ref": "#/components/schemas/Escalation"
+      },
+      "title": "Escalation",
+      "type": "array"
+     },
+     "goal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/arp__domains__stewardiq__desk__engagements__NextStep"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "no_reply_days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "No Reply Days"
+     },
+     "our_part": {
+      "anyOf": [
+       {
+        "enum": [
+         "company_confirms",
+         "one_of_several",
+         "not_known"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Part"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "reached",
+         "partly",
+         "not_reached",
+         "finished"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_uuid",
+     "company",
+     "goal",
+     "purpose",
+     "theme",
+     "theme_id",
+     "step",
+     "steps",
+     "next_step",
+     "lead",
+     "result",
+     "our_part",
+     "closed_on",
+     "escalation",
+     "no_reply_days",
+     "simulated"
+    ],
+    "title": "DeskEngagement",
+    "type": "object"
+   },
    "DeskField": {
     "properties": {
      "description": {
@@ -15771,6 +16382,29 @@
      "scope"
     ],
     "title": "DeskScopeOut",
+    "type": "object"
+   },
+   "DeskSettings": {
+    "properties": {
+     "no_reply_days": {
+      "default": 60,
+      "maximum": 365.0,
+      "minimum": 7.0,
+      "title": "No Reply Days",
+      "type": "integer"
+     },
+     "second_reader_reports": {
+      "default": true,
+      "title": "Second Reader Reports",
+      "type": "boolean"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "DeskSettings",
     "type": "object"
    },
    "DeskStage": {
@@ -19872,6 +20506,150 @@
     "title": "EditCompany",
     "type": "object"
    },
+   "EditExpectation": {
+    "properties": {
+     "manual": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ManualCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FactRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "what_changed": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "What Changed"
+     }
+    },
+    "required": [
+     "text",
+     "version"
+    ],
+    "title": "EditExpectation",
+    "type": "object"
+   },
+   "EditTheme": {
+    "properties": {
+     "covers": {
+      "minLength": 1,
+      "title": "Covers",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "covers",
+     "pillar",
+     "version"
+    ],
+    "title": "EditTheme",
+    "type": "object"
+   },
    "EmergingCandidateSummary": {
     "properties": {
      "description": {
@@ -20024,6 +20802,127 @@
     "title": "EmergingThemesScheduleConfig",
     "type": "object"
    },
+   "Emissions": {
+    "description": "`as_of`, `coverage_pct`, `total_t` and `companies` are those of the last point.",
+    "properties": {
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Of"
+     },
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/EmissionsCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "coverage_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage Pct"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/CoveredPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     },
+     "total_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total T"
+     },
+     "without_value": {
+      "title": "Without Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "as_of",
+     "coverage_pct",
+     "total_t",
+     "without_value",
+     "points",
+     "companies"
+    ],
+    "title": "Emissions",
+    "type": "object"
+   },
+   "EmissionsCompany": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "financed_t": {
+      "title": "Financed T",
+      "type": "number"
+     },
+     "held_eur": {
+      "title": "Held Eur",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "share_pct": {
+      "title": "Share Pct",
+      "type": "number"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "region",
+     "held_eur",
+     "financed_t",
+     "share_pct",
+     "since"
+    ],
+    "title": "EmissionsCompany",
+    "type": "object"
+   },
    "EmissionsHistory": {
     "properties": {
      "name": {
@@ -20098,6 +20997,75 @@
      "last"
     ],
     "title": "Engaged",
+    "type": "object"
+   },
+   "EngagementFigures": {
+    "properties": {
+     "contacts": {
+      "$ref": "#/components/schemas/ContactCounts"
+     },
+     "emissions": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Emissions"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/FigureEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "list": {
+      "items": {
+       "$ref": "#/components/schemas/FigureCompany"
+      },
+      "title": "List",
+      "type": "array"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "version",
+     "list",
+     "engagements",
+     "contacts",
+     "emissions",
+     "target",
+     "simulated"
+    ],
+    "title": "EngagementFigures",
     "type": "object"
    },
    "EngagementLine": {
@@ -20193,6 +21161,288 @@
      "history"
     ],
     "title": "EngagementListOut",
+    "type": "object"
+   },
+   "EngagementPage": {
+    "properties": {
+     "closed_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed On"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalation": {
+      "items": {
+       "$ref": "#/components/schemas/Escalation"
+      },
+      "title": "Escalation",
+      "type": "array"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/Happened"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "goal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal"
+     },
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held Eur"
+     },
+     "investment_view": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InvestmentView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "joint": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Joint"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/arp__domains__stewardiq__desk__engagements__NextStep"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "no_reply_days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "No Reply Days"
+     },
+     "not_met": {
+      "items": {
+       "$ref": "#/components/schemas/NotMet"
+      },
+      "title": "Not Met",
+      "type": "array"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GoalOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "open_questions": {
+      "items": {
+       "$ref": "#/components/schemas/OpenQuestion"
+      },
+      "title": "Open Questions",
+      "type": "array"
+     },
+     "our_part": {
+      "anyOf": [
+       {
+        "enum": [
+         "company_confirms",
+         "one_of_several",
+         "not_known"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Part"
+     },
+     "portfolios": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolios"
+     },
+     "promises": {
+      "items": {
+       "$ref": "#/components/schemas/Promise"
+      },
+      "title": "Promises",
+      "type": "array"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "reached",
+         "partly",
+         "not_reached",
+         "finished"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_uuid",
+     "company",
+     "goal",
+     "purpose",
+     "theme",
+     "theme_id",
+     "step",
+     "steps",
+     "next_step",
+     "lead",
+     "result",
+     "our_part",
+     "closed_on",
+     "escalation",
+     "no_reply_days",
+     "simulated",
+     "company_id",
+     "question",
+     "objective",
+     "promises",
+     "events",
+     "open_questions",
+     "not_met",
+     "joint",
+     "investment_view",
+     "held_eur",
+     "portfolios"
+    ],
+    "title": "EngagementPage",
     "type": "object"
    },
    "EngagementRow": {
@@ -20432,6 +21682,22 @@
     "title": "EngagementStep",
     "type": "object"
    },
+   "EngagementsOut": {
+    "properties": {
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/DeskEngagement"
+      },
+      "title": "Engagements",
+      "type": "array"
+     }
+    },
+    "required": [
+     "engagements"
+    ],
+    "title": "EngagementsOut",
+    "type": "object"
+   },
    "EntityCandidate": {
     "properties": {
      "company_uuid": {
@@ -20644,6 +21910,66 @@
     "title": "EntryIn",
     "type": "object"
    },
+   "EscalateIn": {
+    "properties": {
+     "agreed_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreed With"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "next_step_due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step Due"
+     },
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "step": {
+      "enum": [
+       "letter_to_chair",
+       "call_with_pm",
+       "join_investors",
+       "recommend_vote_against",
+       "propose_reduce"
+      ],
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "reason"
+    ],
+    "title": "EscalateIn",
+    "type": "object"
+   },
    "EscalateRequest": {
     "properties": {
      "reason": {
@@ -20659,6 +21985,52 @@
      "stage"
     ],
     "title": "EscalateRequest",
+    "type": "object"
+   },
+   "Escalation": {
+    "properties": {
+     "agreed_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Agreed With"
+     },
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "step": {
+      "enum": [
+       "letter_to_chair",
+       "call_with_pm",
+       "join_investors",
+       "recommend_vote_against",
+       "propose_reduce"
+      ],
+      "title": "Step",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "reason",
+     "at",
+     "by"
+    ],
+    "title": "Escalation",
     "type": "object"
    },
    "EscalationStage": {
@@ -20989,6 +22361,64 @@
     "title": "EvidenceRef",
     "type": "object"
    },
+   "Example": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "met",
+       "not_met",
+       "not_checked"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "result",
+     "value",
+     "unit"
+    ],
+    "title": "Example",
+    "type": "object"
+   },
    "ExampleResult": {
     "properties": {
      "detail": {
@@ -21163,6 +22593,265 @@
      "rules"
     ],
     "title": "ExclusionRuleSetIn",
+    "type": "object"
+   },
+   "ExpectationIn": {
+    "properties": {
+     "manual": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ManualCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FactRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "ExpectationIn",
+    "type": "object"
+   },
+   "ExpectationOut": {
+    "properties": {
+     "checked_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked With"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "manual": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ManualCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "not_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Met"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FactRule"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     },
+     "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectationVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "with_value": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "With Value"
+     }
+    },
+    "required": [
+     "text",
+     "id",
+     "checked_with",
+     "not_met",
+     "with_value",
+     "version",
+     "versions"
+    ],
+    "title": "ExpectationOut",
+    "type": "object"
+   },
+   "ExpectationVersion": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "what_changed": {
+      "title": "What Changed",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "text",
+     "what_changed",
+     "by",
+     "at"
+    ],
+    "title": "ExpectationVersion",
     "type": "object"
    },
    "Exploration": {
@@ -22561,6 +24250,59 @@
     "title": "FactIn",
     "type": "object"
    },
+   "FactOut": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "fact": {
+      "title": "Fact",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "type": {
+      "enum": [
+       "number",
+       "yes_no",
+       "text"
+      ],
+      "title": "Type",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "units": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Units",
+      "type": "array"
+     }
+    },
+    "required": [
+     "fact",
+     "label",
+     "unit",
+     "units",
+     "type",
+     "companies"
+    ],
+    "title": "FactOut",
+    "type": "object"
+   },
    "FactRow": {
     "properties": {
      "basis": {
@@ -22693,6 +24435,64 @@
      "tier"
     ],
     "title": "FactRow",
+    "type": "object"
+   },
+   "FactRule": {
+    "description": "One published fact and when it is good enough.",
+    "properties": {
+     "fact": {
+      "minLength": 1,
+      "title": "Fact",
+      "type": "string"
+     },
+     "op": {
+      "enum": [
+       "at_least",
+       "at_most",
+       "is",
+       "exists"
+      ],
+      "title": "Op",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "fact",
+     "op"
+    ],
+    "title": "FactRule",
     "type": "object"
    },
    "FactStatus": {
@@ -23466,6 +25266,286 @@
      "label"
     ],
     "title": "Figure",
+    "type": "object"
+   },
+   "FigureCompany": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "engaged_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engaged On"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "engaged",
+       "written",
+       "none"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "sector",
+     "region",
+     "themes",
+     "state",
+     "engaged_on"
+    ],
+    "title": "FigureCompany",
+    "type": "object"
+   },
+   "FigureDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/FigureWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets",
+     "version",
+     "id"
+    ],
+    "title": "FigureDashboard",
+    "type": "object"
+   },
+   "FigureEngagement": {
+    "properties": {
+     "answered_on": {
+      "title": "Answered On",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalation": {
+      "items": {
+       "$ref": "#/components/schemas/Escalation"
+      },
+      "title": "Escalation",
+      "type": "array"
+     },
+     "joint": {
+      "anyOf": [
+       {
+        "enum": [
+         "waiting",
+         "active"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Joint"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "reached",
+         "partly",
+         "not_reached",
+         "finished",
+         "still_open",
+         "information",
+         "no_goal"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "theme_id": {
+      "title": "Theme Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_uuid",
+     "company",
+     "sector",
+     "region",
+     "theme_id",
+     "purpose",
+     "answered_on",
+     "step",
+     "escalation",
+     "result",
+     "joint"
+    ],
+    "title": "FigureEngagement",
+    "type": "object"
+   },
+   "FigureWidget": {
+    "additionalProperties": false,
+    "properties": {
+     "chart": {
+      "default": "bar",
+      "enum": [
+       "table",
+       "bar",
+       "line",
+       "ranking",
+       "lollipop",
+       "stacked",
+       "donut",
+       "treemap",
+       "waffle",
+       "diverging",
+       "scatter",
+       "heatmap",
+       "small"
+      ],
+      "title": "Chart",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "key_figures",
+       "trend",
+       "emissions",
+       "emissions_by_company",
+       "emissions_by_sector",
+       "by_sector",
+       "by_region",
+       "by_theme",
+       "steps",
+       "contacts",
+       "escalated",
+       "results"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "size": {
+      "default": 3,
+      "enum": [
+       2,
+       3,
+       4,
+       6
+      ],
+      "title": "Size",
+      "type": "integer"
+     },
+     "table": {
+      "default": false,
+      "title": "Table",
+      "type": "boolean"
+     },
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "kind"
+    ],
+    "title": "FigureWidget",
     "type": "object"
    },
    "Figures": {
@@ -25397,6 +27477,108 @@
     "title": "GicsMatch",
     "type": "object"
    },
+   "GoalIn": {
+    "properties": {
+     "goal": {
+      "minLength": 1,
+      "title": "Goal",
+      "type": "string"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "until": {
+      "format": "date",
+      "title": "Until",
+      "type": "string"
+     }
+    },
+    "required": [
+     "goal",
+     "until"
+    ],
+    "title": "GoalIn",
+    "type": "object"
+   },
+   "GoalOut": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "target_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Date"
+     }
+    },
+    "required": [
+     "objective_id",
+     "description",
+     "target_date",
+     "measured_by"
+    ],
+    "title": "GoalOut",
+    "type": "object"
+   },
    "Grade": {
     "properties": {
      "label": {
@@ -26041,6 +28223,46 @@
     "title": "Guideline",
     "type": "object"
    },
+   "GuidelinesOut": {
+    "properties": {
+     "expectations": {
+      "items": {
+       "$ref": "#/components/schemas/ExpectationOut"
+      },
+      "title": "Expectations",
+      "type": "array"
+     },
+     "held": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held"
+     },
+     "policy": {
+      "$ref": "#/components/schemas/HousePolicy"
+     },
+     "voting": {
+      "items": {
+       "$ref": "#/components/schemas/VotingGuideline"
+      },
+      "title": "Voting",
+      "type": "array"
+     }
+    },
+    "required": [
+     "policy",
+     "held",
+     "voting",
+     "expectations"
+    ],
+    "title": "GuidelinesOut",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -26052,6 +28274,31 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "HandOverIn": {
+    "properties": {
+     "lead": {
+      "minLength": 1,
+      "title": "Lead",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "required": [
+     "lead"
+    ],
+    "title": "HandOverIn",
     "type": "object"
    },
    "HandoffRequest": {
@@ -26133,6 +28380,73 @@
      "skipped"
     ],
     "title": "HandoffResponse",
+    "type": "object"
+   },
+   "Happened": {
+    "description": "One line of `What happened`. `kind` is that of the contact, or what a person did on the desk.",
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "By"
+     },
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "kind",
+     "title",
+     "text",
+     "by",
+     "contact_id"
+    ],
+    "title": "Happened",
     "type": "object"
    },
    "HeldBond": {
@@ -27082,6 +29396,43 @@
     "title": "HoldingsViewIn",
     "type": "object"
    },
+   "HousePolicy": {
+    "properties": {
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "released_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released By"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "released_by",
+     "released_at"
+    ],
+    "title": "HousePolicy",
+    "type": "object"
+   },
    "Identifier": {
     "properties": {
      "scheme": {
@@ -27652,6 +30003,128 @@
     "title": "InteractionType",
     "type": "string"
    },
+   "InvestmentView": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "enum": [
+         "no_change",
+         "watching",
+         "will_change"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "answered_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered At"
+     },
+     "answered_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered By"
+     },
+     "asked_at": {
+      "title": "Asked At",
+      "type": "string"
+     },
+     "asked_by": {
+      "title": "Asked By",
+      "type": "string"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "to",
+     "question",
+     "asked_at",
+     "asked_by"
+    ],
+    "title": "InvestmentView",
+    "type": "object"
+   },
+   "Investor": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "lead",
+       "supports"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "role"
+    ],
+    "title": "Investor",
+    "type": "object"
+   },
+   "InvestorIn": {
+    "properties": {
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "lead",
+       "supports"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "role"
+    ],
+    "title": "InvestorIn",
+    "type": "object"
+   },
    "IssueSeverity": {
     "enum": [
      "low",
@@ -28191,6 +30664,126 @@
     ],
     "title": "JobStatus",
     "type": "string"
+   },
+   "Joint": {
+    "properties": {
+     "check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LegalCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "investors": {
+      "items": {
+       "$ref": "#/components/schemas/Investor"
+      },
+      "title": "Investors",
+      "type": "array"
+     },
+     "our_part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Part"
+     },
+     "our_role": {
+      "enum": [
+       "lead",
+       "supports"
+      ],
+      "title": "Our Role",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "waiting",
+       "active"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "investors",
+     "our_role",
+     "our_part",
+     "check"
+    ],
+    "title": "Joint",
+    "type": "object"
+   },
+   "JointCheckIn": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note"
+    ],
+    "title": "JointCheckIn",
+    "type": "object"
+   },
+   "JointIn": {
+    "properties": {
+     "investors": {
+      "items": {
+       "$ref": "#/components/schemas/InvestorIn"
+      },
+      "minItems": 1,
+      "title": "Investors",
+      "type": "array"
+     },
+     "our_part": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Part"
+     },
+     "our_role": {
+      "enum": [
+       "lead",
+       "supports"
+      ],
+      "title": "Our Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "investors",
+     "our_role"
+    ],
+    "title": "JointIn",
+    "type": "object"
    },
    "KindCount": {
     "properties": {
@@ -29115,6 +31708,29 @@
      "name"
     ],
     "title": "LeftOut",
+    "type": "object"
+   },
+   "LegalCheck": {
+    "properties": {
+     "checked_by": {
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "title": "Checked On",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note"
+    ],
+    "title": "LegalCheck",
     "type": "object"
    },
    "Lever": {
@@ -30067,6 +32683,29 @@
      "mandates"
     ],
     "title": "MandateList",
+    "type": "object"
+   },
+   "ManualCheck": {
+    "properties": {
+     "every": {
+      "enum": [
+       "year",
+       "half_year"
+      ],
+      "title": "Every",
+      "type": "string"
+     },
+     "who": {
+      "minLength": 1,
+      "title": "Who",
+      "type": "string"
+     }
+    },
+    "required": [
+     "who",
+     "every"
+    ],
+    "title": "ManualCheck",
     "type": "object"
    },
    "MapStandardsRequest": {
@@ -31934,6 +34573,31 @@
     "title": "NewCriterion",
     "type": "object"
    },
+   "NewFigureDashboard": {
+    "additionalProperties": false,
+    "properties": {
+     "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "widgets": {
+      "items": {
+       "$ref": "#/components/schemas/FigureWidget"
+      },
+      "maxItems": 30,
+      "title": "Widgets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "widgets"
+    ],
+    "title": "NewFigureDashboard",
+    "type": "object"
+   },
    "NewIndicator": {
     "properties": {
      "category": {
@@ -32035,6 +34699,31 @@
     "title": "NewIndicator",
     "type": "object"
    },
+   "NewTargetPath": {
+    "properties": {
+     "target": {
+      "items": {
+       "maximum": 100.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Target",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "target",
+     "version"
+    ],
+    "title": "NewTargetPath",
+    "type": "object"
+   },
    "NewVersionRequest": {
     "properties": {
      "source_notes": {
@@ -32096,31 +34785,6 @@
      "last_meeting"
     ],
     "title": "NextMeeting",
-    "type": "object"
-   },
-   "NextStep": {
-    "properties": {
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "text",
-     "due"
-    ],
-    "title": "NextStep",
     "type": "object"
    },
    "NodeCode": {
@@ -32439,6 +35103,59 @@
      "name"
     ],
     "title": "NodeIn",
+    "type": "object"
+   },
+   "NotMet": {
+    "description": "An expectation one company does not meet.",
+    "properties": {
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "text",
+     "value",
+     "unit",
+     "source"
+    ],
+    "title": "NotMet",
     "type": "object"
    },
    "NotableVote": {
@@ -33424,6 +36141,20 @@
     "title": "OntologySpec",
     "type": "object"
    },
+   "OpenAgainIn": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "OpenAgainIn",
+    "type": "object"
+   },
    "OpenFromTriggerRequest": {
     "properties": {
      "issuer_id": {
@@ -33527,6 +36258,31 @@
      "contact_id"
     ],
     "title": "OpenPromise",
+    "type": "object"
+   },
+   "OpenQuestion": {
+    "properties": {
+     "asked_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asked On"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question",
+     "asked_on"
+    ],
+    "title": "OpenQuestion",
     "type": "object"
    },
    "OtherVotes": {
@@ -39241,6 +41997,87 @@
      "themes"
     ],
     "title": "ProjectThemes",
+    "type": "object"
+   },
+   "Promise": {
+    "properties": {
+     "commitment_id": {
+      "title": "Commitment Id",
+      "type": "string"
+     },
+     "contact_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Contact Id"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "evidence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence"
+     },
+     "made_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Made At"
+     },
+     "partly": {
+      "title": "Partly",
+      "type": "boolean"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "verified",
+       "missed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "commitment_id",
+     "text",
+     "made_at",
+     "due",
+     "status",
+     "partly",
+     "evidence",
+     "contact_id"
+    ],
+    "title": "Promise",
     "type": "object"
    },
    "PromoteRequest": {
@@ -51244,6 +54081,95 @@
     "title": "StartEngagementRequest",
     "type": "object"
    },
+   "StartIn": {
+    "properties": {
+     "company_uuid": {
+      "format": "uuid",
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "goal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal"
+     },
+     "lead": {
+      "minLength": 1,
+      "title": "Lead",
+      "type": "string"
+     },
+     "measured_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Measured By"
+     },
+     "purpose": {
+      "enum": [
+       "change",
+       "information"
+      ],
+      "title": "Purpose",
+      "type": "string"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question"
+     },
+     "theme_id": {
+      "enum": [
+       "corporate_governance",
+       "nature",
+       "transition",
+       "ai",
+       "supply_chain_human_rights",
+       "norm_violations",
+       "financial_matters",
+       "individual"
+      ],
+      "title": "Theme Id",
+      "type": "string"
+     },
+     "until": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Until"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "purpose",
+     "theme_id",
+     "lead"
+    ],
+    "title": "StartIn",
+    "type": "object"
+   },
    "StartRequest": {
     "description": "One way to start any extraction pipeline. `profile` picks the\npipeline; the fields after it are what that pipeline needs.",
     "properties": {
@@ -51399,25 +54325,6 @@
     "title": "StartRequest",
     "type": "object"
    },
-   "Started": {
-    "properties": {
-     "status": {
-      "const": "running",
-      "title": "Status",
-      "type": "string"
-     },
-     "workbench_id": {
-      "title": "Workbench Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "workbench_id",
-     "status"
-    ],
-    "title": "Started",
-    "type": "object"
-   },
    "StartedEngagement": {
     "properties": {
      "engagement_id": {
@@ -51511,6 +54418,31 @@
      "key"
     ],
     "title": "StatsRow",
+    "type": "object"
+   },
+   "Step": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "date"
+    ],
+    "title": "Step",
     "type": "object"
    },
    "StepSettings": {
@@ -52289,7 +55221,7 @@
      "next_step": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/NextStep"
+        "$ref": "#/components/schemas/arp__schemas__war_room__NextStep"
        },
        {
         "type": "null"
@@ -53081,6 +56013,31 @@
      "fact_ids"
     ],
     "title": "TargetOut",
+    "type": "object"
+   },
+   "TargetPath": {
+    "properties": {
+     "target": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "TargetPath",
     "type": "object"
    },
    "TargetProgressOut": {
@@ -54319,6 +57276,55 @@
     "title": "ThemeNoteSummary",
     "type": "object"
    },
+   "ThemeOut": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "covers": {
+      "title": "Covers",
+      "type": "string"
+     },
+     "guidelines": {
+      "title": "Guidelines",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "pillar": {
+      "anyOf": [
+       {
+        "enum": [
+         "E",
+         "S",
+         "G"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pillar"
+     }
+    },
+    "required": [
+     "name",
+     "covers",
+     "id",
+     "guidelines",
+     "companies"
+    ],
+    "title": "ThemeOut",
+    "type": "object"
+   },
    "ThemePathway": {
     "description": "Why a company is exposed: an activity its run included, and that activity's path to the theme in the graph.",
     "properties": {
@@ -55270,6 +58276,27 @@
      "expected_version"
     ],
     "title": "ThemeWorkspaceUpdate",
+    "type": "object"
+   },
+   "ThemesOut": {
+    "properties": {
+     "themes": {
+      "items": {
+       "$ref": "#/components/schemas/ThemeOut"
+      },
+      "title": "Themes",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "themes"
+    ],
+    "title": "ThemesOut",
     "type": "object"
    },
    "Threshold": {
@@ -56877,6 +59904,60 @@
     "title": "TrialRule",
     "type": "object"
    },
+   "Tried": {
+    "description": "Null for a user who may not see holdings: which companies are held is part of that.",
+    "properties": {
+     "examples": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/Example"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Examples"
+     },
+     "met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Met"
+     },
+     "not_checked": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Checked"
+     },
+     "not_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Met"
+     }
+    },
+    "title": "Tried",
+    "type": "object"
+   },
    "TriedExample": {
     "properties": {
      "values": {
@@ -56999,6 +60080,27 @@
     ],
     "title": "TrustTier",
     "type": "string"
+   },
+   "TryIn": {
+    "properties": {
+     "rule": {
+      "$ref": "#/components/schemas/FactRule"
+     },
+     "sectors": {
+      "default": [],
+      "items": {
+       "minLength": 1,
+       "type": "string"
+      },
+      "title": "Sectors",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rule"
+    ],
+    "title": "TryIn",
+    "type": "object"
    },
    "Turn": {
     "properties": {
@@ -59119,6 +62221,19 @@
     "title": "VerifyCommitmentRequest",
     "type": "object"
    },
+   "VersionSeen": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionSeen",
+    "type": "object"
+   },
    "ViewIn": {
     "properties": {
      "group_by": {
@@ -60377,6 +63492,80 @@
     "title": "VoteSummary",
     "type": "object"
    },
+   "VotingGuideline": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "by_person": {
+      "title": "By Person",
+      "type": "boolean"
+     },
+     "checked_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked With"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "not_met": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Met"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "theme_id": {
+      "anyOf": [
+       {
+        "enum": [
+         "corporate_governance",
+         "nature",
+         "transition",
+         "ai",
+         "supply_chain_human_rights",
+         "norm_violations",
+         "financial_matters",
+         "individual"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme Id"
+     }
+    },
+    "required": [
+     "id",
+     "text",
+     "theme_id",
+     "checked_with",
+     "by_person",
+     "action",
+     "not_met"
+    ],
+    "title": "VotingGuideline",
+    "type": "object"
+   },
    "VotingPolicies": {
     "properties": {
      "policies": {
@@ -60456,6 +63645,19 @@
      "numbers"
     ],
     "title": "VotingPolicy",
+    "type": "object"
+   },
+   "WaitIn": {
+    "properties": {
+     "days": {
+      "default": 30,
+      "maximum": 365.0,
+      "minimum": 1.0,
+      "title": "Days",
+      "type": "integer"
+     }
+    },
+    "title": "WaitIn",
     "type": "object"
    },
    "WaitingCounts": {
@@ -62381,6 +65583,19 @@
     "title": "UniverseRequest",
     "type": "object"
    },
+   "arp__api__routers__engagement_desk_engagements__Started": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id"
+    ],
+    "title": "Started",
+    "type": "object"
+   },
    "arp__api__routers__extraction__RunRequest": {
     "properties": {
      "batch": {
@@ -62960,6 +66175,25 @@
     "title": "Source",
     "type": "object"
    },
+   "arp__domains__argus__projects__workbench__Started": {
+    "properties": {
+     "status": {
+      "const": "running",
+      "title": "Status",
+      "type": "string"
+     },
+     "workbench_id": {
+      "title": "Workbench Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workbench_id",
+     "status"
+    ],
+    "title": "Started",
+    "type": "object"
+   },
    "arp__domains__rd_lab__drivers__TrendPoint": {
     "properties": {
      "mention_count": {
@@ -63035,6 +66269,30 @@
     "title": "Source",
     "type": "object"
    },
+   "arp__domains__stewardiq__desk__engagements__NextStep": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "NextStep",
+    "type": "object"
+   },
    "arp__schemas__portfolio__TrendPoint": {
     "properties": {
      "as_of": {
@@ -63050,6 +66308,31 @@
      "result"
     ],
     "title": "TrendPoint",
+    "type": "object"
+   },
+   "arp__schemas__war_room__NextStep": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "due"
+    ],
+    "title": "NextStep",
     "type": "object"
    }
   }
@@ -67925,7 +71208,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Started"
+         "$ref": "#/components/schemas/arp__domains__argus__projects__workbench__Started"
         }
        }
       },
@@ -74467,6 +77750,1348 @@
     ]
    }
   },
+  "/api/engagement/desk/dashboards": {
+   "get": {
+    "operationId": "list_dashboards_api_engagement_desk_dashboards_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FigureDashboard"
+         },
+         "title": "Response List Dashboards Api Engagement Desk Dashboards Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Dashboards",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "add_dashboard_api_engagement_desk_dashboards_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewFigureDashboard"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FigureDashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Dashboard",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/dashboards/{dashboard_id}": {
+   "delete": {
+    "operationId": "remove_dashboard_api_engagement_desk_dashboards__dashboard_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Dashboard",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "change_dashboard_api_engagement_desk_dashboards__dashboard_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "dashboard_id",
+      "required": true,
+      "schema": {
+       "title": "Dashboard Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangedFigureDashboard"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FigureDashboard"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Dashboard",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements": {
+   "get": {
+    "operationId": "list_engagements_api_engagement_desk_engagements_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "default": "open",
+       "enum": [
+        "open",
+        "closed"
+       ],
+       "title": "State",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Engagements",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "start_api_engagement_desk_engagements_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/arp__api__routers__engagement_desk_engagements__Started"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlreadyOpenOut"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}": {
+   "get": {
+    "operationId": "get_engagement_api_engagement_desk_engagements__engagement_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Engagement",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/brief": {
+   "get": {
+    "description": "The page `Prepare` as a file, made from the record alone.",
+    "operationId": "get_brief_api_engagement_desk_engagements__engagement_id__brief_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Brief",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/close": {
+   "post": {
+    "operationId": "close_api_engagement_desk_engagements__engagement_id__close_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CloseIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Close",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/escalate": {
+   "post": {
+    "operationId": "escalate_api_engagement_desk_engagements__engagement_id__escalate_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EscalateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Escalate",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/goal": {
+   "put": {
+    "operationId": "set_goal_api_engagement_desk_engagements__engagement_id__goal_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoalIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Goal",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/hand-over": {
+   "post": {
+    "operationId": "hand_over_api_engagement_desk_engagements__engagement_id__hand_over_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HandOverIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Hand Over",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/investment-view": {
+   "post": {
+    "operationId": "ask_view_api_engagement_desk_engagements__engagement_id__investment_view_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AskViewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask View",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "answer_view_api_engagement_desk_engagements__engagement_id__investment_view_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerViewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Answer View",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/joint": {
+   "post": {
+    "operationId": "set_joint_api_engagement_desk_engagements__engagement_id__joint_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JointIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Joint",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/joint/check": {
+   "post": {
+    "operationId": "record_joint_check_api_engagement_desk_engagements__engagement_id__joint_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JointCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Joint Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/promises/{commitment_id}/check": {
+   "post": {
+    "operationId": "check_promise_api_engagement_desk_engagements__engagement_id__promises__commitment_id__check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "commitment_id",
+      "required": true,
+      "schema": {
+       "title": "Commitment Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Promise",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/reopen": {
+   "post": {
+    "operationId": "reopen_api_engagement_desk_engagements__engagement_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OpenAgainIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reopen",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/wait": {
+   "post": {
+    "operationId": "wait_api_engagement_desk_engagements__engagement_id__wait_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WaitIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Wait",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations": {
+   "post": {
+    "operationId": "add_expectation_api_engagement_desk_expectations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExpectationIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpectationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/try": {
+   "post": {
+    "description": "What a rule would say about the companies we hold; nothing is stored.",
+    "operationId": "try_expectation_api_engagement_desk_expectations_try_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tried"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Try Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}": {
+   "put": {
+    "operationId": "edit_expectation_api_engagement_desk_expectations__expectation_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditExpectation"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpectationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}/checks": {
+   "post": {
+    "operationId": "record_check_api_engagement_desk_expectations__expectation_id__checks_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpectationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}/companies": {
+   "get": {
+    "operationId": "list_companies_api_engagement_desk_expectations__expectation_id__companies_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CompanyOut"
+         },
+         "title": "Response List Companies Api Engagement Desk Expectations  Expectation Id  Companies Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Companies",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/expectations/{expectation_id}/remove": {
+   "post": {
+    "operationId": "remove_expectation_api_engagement_desk_expectations__expectation_id__remove_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "expectation_id",
+      "required": true,
+      "schema": {
+       "title": "Expectation Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionSeen"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Expectation",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/facts": {
+   "get": {
+    "operationId": "list_facts_api_engagement_desk_facts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FactOut"
+         },
+         "title": "Response List Facts Api Engagement Desk Facts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Facts",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/figures/{year}": {
+   "get": {
+    "operationId": "get_figures_api_engagement_desk_figures__year__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementFigures"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Figures",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/figures/{year}/target": {
+   "put": {
+    "operationId": "put_target_api_engagement_desk_figures__year__target_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewTargetPath"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TargetPath"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Target",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/guidelines": {
+   "get": {
+    "operationId": "get_guidelines_api_engagement_desk_guidelines_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuidelinesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Guidelines",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/lists": {
    "get": {
     "operationId": "list_years_api_engagement_desk_lists_get",
@@ -75035,6 +79660,149 @@
      }
     },
     "summary": "Load List",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/settings": {
+   "get": {
+    "operationId": "get_settings_of_the_desk_api_engagement_desk_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Settings Of The Desk",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "put_settings_api_engagement_desk_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeskSettings"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Settings",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/themes": {
+   "get": {
+    "operationId": "get_themes_api_engagement_desk_themes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Themes",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/themes/{theme_id}": {
+   "put": {
+    "operationId": "edit_theme_api_engagement_desk_themes__theme_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "theme_id",
+      "required": true,
+      "schema": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "title": "Theme Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditTheme"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ThemesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Theme",
     "tags": [
      "engagement"
     ]

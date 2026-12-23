@@ -7,6 +7,7 @@ import type { S } from "../../../types";
 import { Switch } from "../voting/Switch";
 import { checkFile, useListChange } from "./api";
 import { loadBody } from "./engagementList";
+import { useThemeNames } from "./standardsApi";
 
 type FileChange = S["FileChange"];
 const FEW = 2; // choices that stand side by side; more go into a list
@@ -48,7 +49,7 @@ function Changes({ changes, choices, onChoose }: { changes: FileChange[]; choice
 function CheckedFile({ year, check, fileName, onSaved, onCancel }: { year: number; check: S["ListCheck"]; fileName: string; onSaved: () => void; onCancel: () => void }) {
   const [choices, setChoices] = useState(check.changes.map((c) => c.default));
   const save = useListChange(year);
-  const body = loadBody(check, choices, fileName);
+  const body = loadBody(check, choices, fileName, useThemeNames());
   const figures = [
     { label: "Rows in the file", value: String(check.rows) }, { label: "Already on the list", value: String(check.on_list) }, { label: "New", value: String(check.new) },
     ...(check.not_held === null ? [] : [{ label: "Not held", value: String(check.not_held) }]), { label: "Would be taken off", value: String(check.taken_off) },

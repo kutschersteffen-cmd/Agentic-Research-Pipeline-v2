@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from "react";
-import { PALETTES, type PaletteName } from "../../../components/charts/palettes";
-import { Modal } from "../../../components/Modal";
 import { downloadFile } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import { votingApi } from "./api";
+import { Ask } from "./Ask";
+import { FileItems } from "./FileItems";
 import type { FileFormat } from "./files";
 import type { Filters } from "./filters";
 import { READY_MADE, type Page } from "./layouts";
 import { Caret, Menu, MenuItem } from "./Menu";
-import { FileItems } from "./PageWidget";
+import { StyleMenu } from "./StyleMenu";
 import { EMPTY, MOST_WIDGETS, nameTaken, proposedName, type Draft, type Layout } from "./useLayout";
 import type { ChartStyle } from "./useChartStyle";
 
@@ -50,20 +50,7 @@ export function PageBar({ lead, page, layout, draft, filters, style, onStyle, on
       </Menu>
       <Menu label="Save">{(close) => <SaveForm page={page} layout={layout} draft={draft} onSaved={() => { close(); onSay("Saved. Open it again from the layout menu."); }} />}</Menu>
       <span className="va-space" />
-      <Menu label="Style" align="right">
-        {() => (
-          <>
-            <p>Chart colours</p>
-            {(Object.keys(PALETTES) as PaletteName[]).map((name) => (
-              <MenuItem key={name} on={style.palette === name} onClick={() => onStyle({ ...style, palette: name })}>
-                <span className="va-colors" aria-hidden="true">{PALETTES[name].slice(0, 3).map((color) => <i key={color} style={{ background: color }} />)}</span>{name}
-              </MenuItem>
-            ))}
-            <hr />
-            <label className="va-check"><input type="checkbox" checked={style.values} onChange={(e) => onStyle({ ...style, values: e.target.checked })} />Show values on charts</label>
-          </>
-        )}
-      </Menu>
+      <StyleMenu style={style} onStyle={onStyle} />
       <Menu label={page === "company" ? "Export report" : "Export"} align="right">
         {(close) => (
           <>
@@ -83,19 +70,6 @@ export function PageBar({ lead, page, layout, draft, filters, style, onStyle, on
           onYes={() => { layout.removeOwn().then(() => onSay("Layout deleted."), failed); }} onClose={() => setDeleting(false)} />
       )}
     </div>
-  );
-}
-
-/** A question with `Cancel`, which changes nothing. */
-function Ask({ title, text, yes, onYes, onClose }: { title: string; text: string; yes: string; onYes: () => void; onClose: () => void }) {
-  return (
-    <Modal title={title} compact noClose onClose={onClose}>
-      <p>{text}</p>
-      <div className="va-actions">
-        <button type="button" className="va-button va-main" onClick={() => { onClose(); onYes(); }}>{yes}</button>
-        <button type="button" className="va-button" onClick={onClose}>Cancel</button>
-      </div>
-    </Modal>
   );
 }
 

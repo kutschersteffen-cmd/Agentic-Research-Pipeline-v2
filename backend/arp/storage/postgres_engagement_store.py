@@ -54,6 +54,7 @@ from arp.schemas.engagement import (
 )
 
 _LOCK = text("SELECT pg_advisory_xact_lock(hashtext('engagement:' || :id))")  # own keyspace, apart from publish/facts.py
+DESK_EVENT = "desk"
 _FIELD_NAMES = {"occurred_at": "date"}  # column -> pydantic field, where they differ for client input
 
 
@@ -121,16 +122,16 @@ class PostgresEngagementStore:
             yield session
 
     @contextmanager
-    def lock(self, company_id: str) -> Iterator[None]:
+    def lock(self, company_id: str) -> Iterator[Session]:
         """One write transaction holding a per-company advisory lock until commit. Re-entrant on the
-        same thread: a nested lock() joins the open transaction."""
+        same thread: a nested lock() joins the open transaction. Yields its session, for columns no method here sets."""
         safe_id(company_id, label="company_id")  # same 4xx as the file store for malformed ids
         with self._session() as session:
             session.execute(_LOCK, {"id": company_id})
             outer = getattr(self._local, "session", None) is None
             self._local.session = session
             try:
-                yield
+                yield session
             finally:
                 if outer:
                     self._local.session = None
@@ -475,6 +476,11 @@ class PostgresEngagementStore:
         if row is None or row.engagement_id != issue_id:
             raise WatchError(404, missing)
         return row
+
+    def log_desk_event(self, company_id: str, issue_id: str, **detail) -> None:
+        """Something a person did on the Engagement Desk (spec engagement-desk): `kind`, `title`, `text` and `by`."""
+        with self.lock(company_id):
+            self._log(company_id, DESK_EVENT, {"issue_id": issue_id, **detail})
 
     def _log(self, company_id: str, event_type: str, detail: dict) -> None:
         self._touch(company_id)
