@@ -325,7 +325,9 @@ def _pick_sources(keys: list[str]) -> tuple[dict[str, SourceDocument], set[str]]
             table_spans=parsed.table_spans, content_key=parsed.content_key,
             parser_version=parser_version())  # read after the parse: a failed docling run falls back to pypdf
         docs[doc.doc_id] = doc
-    index_documents(list(docs.values()), settings, embed=settings.evidence_profile != "fulltext")
+    # no vectors here: embedding one new report takes minutes, and every company would wait for it. A report without
+    # vectors is searched by its words.
+    index_documents(list(docs.values()), settings, embed=False)
     return docs, unreadable
 
 

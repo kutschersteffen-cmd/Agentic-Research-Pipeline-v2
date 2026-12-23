@@ -96,6 +96,22 @@ def test_a_report_that_cannot_be_read_costs_its_own_row_only(env):  # noqa: F811
     assert [(r["company_id"], r["status"]) for r in rows] == [("beta", "answered"), ("bad", "unreadable")]
 
 
+def test_a_question_never_waits_for_the_vectors_of_a_new_report(env, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("ARP_EVIDENCE_PROFILE", "lean")
+    get_settings.cache_clear()
+    embedded = []
+    monkeypatch.setattr("arp.retrieval.index._vectors", lambda _dsn, doc, chunks, _s: (embedded.append(doc.title) or [], 0))
+    monkeypatch.setattr("arp.retrieval.index._embed_missing", lambda _dsn, doc: embedded.append(doc.title))
+    acme = env.folder.parent / "documents" / "acme" / "other"
+    acme.mkdir(parents=True)
+    env.wait(env.ask(env.chat()))  # beta's report is indexed now, Acme's is not
+    (acme / "acme-2025.txt").write_text("Capex of Acme was EUR 5 million.\n")
+    out = env.wait(env.ask(_two_companies(env, "acme")))
+    assert [(r["company_id"], r["status"]) for r in out["answer"]["companies"]] == [("beta", "answered"), ("acme", "answered")]
+    assert "acme" in {s["company_id"] for s in out["sources"]}  # found by its words
+    assert embedded == []
+
+
 def test_nothing_found_is_a_row_without_an_answer(env):  # noqa: F811
     env.answer({"output": {"found": False, "sentences": [{"text": "The report names capex only.", "citations": []}]}})
     out = env.wait(env.ask(env.chat()))
