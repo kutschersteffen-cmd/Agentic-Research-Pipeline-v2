@@ -9,6 +9,7 @@ from pathlib import Path
 from anthropic import AsyncAnthropic
 from anthropic.types import Message
 from pydantic import ValidationError
+from pydantic_core import PydanticCustomError
 
 from arp.llm.cache import DiskLLMCache
 from arp.platform.llm.base import LLMClient, LLMUsage, T
@@ -35,6 +36,9 @@ _CACHE_CONTROL = {"type": "ephemeral"}
 # -- a malformed request won't succeed on a resend, it is a bug to fix.
 # 4 retries = 5 attempts total, as before.
 _MAX_NETWORK_RETRIES = 4
+
+# The SDK refuses a request with a higher token limit unless its answer is streamed (it may take over 10 minutes).
+_MAX_TOKENS_WITHOUT_STREAM = 21_333
 
 
 def _drop_paths(errors: list[dict]) -> set[tuple] | None:
@@ -162,6 +166,9 @@ class LangChainAnthropicClient(LLMClient):
 
     async def _send(self, params: dict) -> Message:
         """One request; the seam a batch subclass overrides. `params` is plain JSON."""
+        if params["max_tokens"] > _MAX_TOKENS_WITHOUT_STREAM:
+            async with self._client.messages.stream(**params) as stream:
+                return await stream.get_final_message()
         return await self._client.messages.create(**params)
 
     async def complete_structured(
@@ -287,6 +294,12 @@ class LangChainAnthropicClient(LLMClient):
             total_output_tokens += u.output_tokens or 0
             total_cache_read_tokens += cache_read
             total_cache_creation_tokens += cache_write
+
+            if response.stop_reason == "max_tokens":
+                # A cut tool call can still validate, as a shorter list: never use or cache it. The same limit would cut it again.
+                raise ValidationError.from_exception_data(
+                    output_model.__name__,
+                    [{"type": PydanticCustomError("answer_cut", f"answer cut off at max_tokens={max_tokens}"), "loc": (), "input": None}])
 
             tool_call = next((b for b in response.content if b.type == "tool_use" and b.name == _TOOL_NAME), None)
             if tool_call is None:

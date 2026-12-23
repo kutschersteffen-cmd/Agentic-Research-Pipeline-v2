@@ -93,12 +93,12 @@ function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked:
         <>
           <button type="button" className="secondary" disabled={off} onClick={() => setName("")}>Save as template</button>
           <WorkButton className="secondary" disabled={off || picked.default} onClick={() => run(() => api.makeArgusProfileDefault(picked.name))}>Make default</WorkButton>
-          <button type="button" className="secondary" disabled={off || picked.default} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}>Delete</button>
+          <button type="button" className="secondary" disabled={off || picked.default} aria-busy={working} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}>Delete</button>
         </>
       ) : (
         <form aria-label="Save as template" onSubmit={save} onKeyDown={(e) => e.key === "Escape" && setName(null)}>
           <input aria-label="Name of the template" autoFocus required maxLength={60} placeholder="Name of the template" value={name} onChange={(e) => setName(e.target.value)} />
-          <button type="submit" disabled={off || !clean}>{taken.includes(clean) ? "Replace" : "Save"}</button>
+          <button type="submit" disabled={off || !clean} aria-busy={working}>{taken.includes(clean) ? "Replace" : "Save"}</button>
           <button type="button" className="secondary" onClick={() => setName(null)}>Cancel</button>
           {taken.includes(clean) && <span className="muted" role="status">A template has this name. Replace changes it for everyone.</span>}
         </form>

@@ -136,7 +136,8 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
         if len(numbers_in(line)) < 2:
             return _result(cid, Severity.WARN, na)
     low = line.casefold()
-    words = [k.casefold() for k in spec.seed_keywords] + [w.casefold() for w in re.findall(r"[^\W\d_]{4,}", spec.name)]
+    label = f"{spec.name} {field.object_name or ''}"  # a row of a site or project table is labelled with the object's name
+    words = [k.casefold() for k in spec.seed_keywords] + [w.casefold() for w in re.findall(r"[^\W\d_]{4,}", label)]
     if any(w in low for w in words):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

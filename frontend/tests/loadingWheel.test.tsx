@@ -11,6 +11,11 @@ afterEach(cleanup);
 /** jsdom has no layout: every label is 40px wide (tests/setup.ts), the button as wide as `width` says. */
 const wide = (width: number) => (el: HTMLElement | null) => { if (el) Object.defineProperty(el, "clientWidth", { value: width }); };
 const named = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+/** Presses a button and lets it work, as a page does with `aria-busy`. */
+const startWork = (name: string) => {
+  fireEvent.click(named(name));
+  named(name).setAttribute("aria-busy", "true");
+};
 
 describe("the button a person pressed", () => {
   it("is the only one marked, also where another button is locked by the same request", () => {
@@ -24,10 +29,19 @@ describe("the button a person pressed", () => {
   });
 
   it("stays marked while it works, whatever else is pressed", () => {
-    render(<><button aria-busy>Export</button><button>Close</button></>);
-    fireEvent.click(named("Export"));
+    render(<><button>Export</button><button>Close</button></>);
+    startWork("Export");
     fireEvent.click(named("Close"));
     expect(named("Export").dataset.pressed).toBeDefined();
+  });
+
+  it("is not one that is locked by aria-disabled while the first press works", () => {
+    render(<><button>Retire A</button><button aria-disabled>Retire B</button></>);
+    startWork("Retire A");
+    named("Retire B").setAttribute("aria-busy", "true");
+    fireEvent.click(named("Retire B"));
+    expect(named("Retire A").dataset.pressed).toBeDefined();
+    expect(named("Retire B").dataset.pressed).toBeUndefined();
   });
 
   it("has the wheel instead of the label where there is no room beside it", () => {
@@ -46,15 +60,16 @@ describe("the button a person pressed", () => {
 
 describe("a mark ends", () => {
   it("with the work, so that a request started by a key does not turn the button again", async () => {
-    const { rerender } = render(<button aria-busy>Undo</button>);
+    const { rerender } = render(<button aria-busy={false}>Undo</button>);
     fireEvent.click(named("Undo"));
+    rerender(<button aria-busy>Undo</button>);
     rerender(<button aria-busy={false}>Undo</button>);
     await waitFor(() => expect(named("Undo").dataset.pressed).toBeUndefined());
   });
 
   it("with the theme, whose colours it kept", async () => {
-    render(<button aria-busy>Save</button>);
-    fireEvent.click(named("Save"));
+    render(<button>Save</button>);
+    startWork("Save");
     document.documentElement.dataset.theme = "light";
     await waitFor(() => expect(named("Save").dataset.pressed).toBeUndefined());
   });
