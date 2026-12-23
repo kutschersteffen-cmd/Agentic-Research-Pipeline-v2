@@ -15,6 +15,7 @@ from arp.db.postgres_models import (
     VoteDocumentModel,
     VoteItemModel,
     VoteMeetingModel,
+    VoteNpxRowModel,
     VoteProviderRecommendationModel,
     VoteRecommendationModel,
 )
@@ -83,7 +84,9 @@ def _fact_rows(s: Session, facts: list[dict], ids: set[str]) -> list[dict]:
 
 
 def _filed(s: Session, item_id: str) -> list[dict]:
-    q = select(VoteDecisionModel).where(VoteDecisionModel.item_id == item_id).order_by(VoteDecisionModel.decision_id)
+    """The votes filed on an item, without the N-PX rows that were quarantined on import (as the comparison with filed votes leaves them out)."""
+    quarantined = select(VoteNpxRowModel.decision_id).where(VoteNpxRowModel.status == "quarantined", VoteNpxRowModel.decision_id.is_not(None))
+    q = select(VoteDecisionModel).where(VoteDecisionModel.item_id == item_id, VoteDecisionModel.decision_id.not_in(quarantined)).order_by(VoteDecisionModel.decision_id)
     return [
         {
             "vote": d.vote,
