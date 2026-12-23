@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { savedApi, savedProfilesQuery } from "../lib/argusSaved";
 import { api } from "../api/client";
 import { FlowSetup } from "../components/argus/FlowSetup";
+import { FlowRules, type UnsavedRules } from "../components/argus/FlowRules";
+import { rulesLine } from "../lib/argusFlowRules";
 import { errorDetail } from "../lib/barrier";
 import { docTypeLabel, newestVersions } from "../lib/argusFlow";
 import { ruleSentence } from "../lib/ruleSentence";
+import { isicName } from "../lib/isicNames";
 import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition } from "../types";
 
 type SavedSchema = { schema_id: string; version: number; name: string; release_flag: boolean; field_count: number };
@@ -62,7 +67,7 @@ function Entry({ label, children }: { label: string; children?: ReactNode }) {
 function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldDefinition[] }) {
   const docs = f.document_routing?.doc_types?.length ? f.document_routing.doc_types : f.source_doc_types;
   const only = f.applicability_rules;
-  const applies = [only?.sector_codes?.length ? `sectors ${only.sector_codes.join(", ")}` : "", ...(only?.countries ?? []), ...(only?.regimes ?? [])].filter(Boolean);
+  const applies = [...(only?.sector_codes ?? []).map(isicName), ...(only?.countries ?? []), ...(only?.regimes ?? [])];
   const checks = fieldChecks(f, fields);
   return (
     <tr>
@@ -89,7 +94,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
         <dl>
           <Entry label="Document types">{docs?.length ? docs.map((d) => docTypeLabel(String(d))).join(", ") : "All"}</Entry>
           <Entry label="Sections">{f.document_routing?.sections?.join(", ") || "All"}</Entry>
-          <Entry label="Applies to">{applies.join(", ") || "All companies"}</Entry>
+          <Entry label="Only for">{applies.length ? <Clamped text={applies.join("; ")} /> : "All companies"}</Entry>
         </dl>
       </td>
       <td data-label="Checks">{checks.length ? <ul>{checks.map((x) => <li key={x}>{x}</li>)}</ul> : "—"}</td>
@@ -97,15 +102,61 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
   );
 }
 
-/** The Profile step of an Argus flow: the schema to extract with (chosen here, made and changed in the Schema Workbench) and
- * everything its fields say. The settings are beside it. */
-export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
+/** One of the three parts of the Extraction Profile: closed it says in one line what is chosen, open it shows the details. */
+function Part({ n, title, line, startOpen = false, children }: { n: number; title: string; line: string; startOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <details className="argus-part" aria-label={title} open={open} onToggle={(e) => e.target === e.currentTarget && setOpen(e.currentTarget.open)}>
+      <summary><h2><i>{n}</i>{title}</h2><span>{line}</span></summary>
+      <div className="argus-part-body">{children}</div>
+    </details>
+  );
+}
+
+/** A profile saved on the Check step, put on this extraction: its schema, settings and rules replace the ones below. */
+function SavedProfiles({ flow, busy, act }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void }) {
+  const saved = useQuery(savedProfilesQuery).data ?? [];
+  const [pick, setPick] = useState("");
+  if (!saved.length || flow.run_id || flow.project_id) return null;
+  return (
+    <div className="argus-saved-profile">
+      <label htmlFor="argus-saved-profile">Saved profile</label>
+      <select id="argus-saved-profile" value={pick} disabled={busy} onChange={(e) => setPick(e.target.value)}>
+        <option value="">Choose one…</option>
+        {saved.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+      </select>
+      <button type="button" className="secondary" disabled={busy || !pick} onClick={() => act(() => savedApi.useProfile(flow.flow_id, pick))}>Use profile</button>
+      <span className="muted">Replaces the schema, settings and rules below.</span>
+    </div>
+  );
+}
+
+/** The closed Settings part in one line. */
+function settingsLine({ settings }: Flow): string {
+  const n = Object.values(settings.overrides ?? {}).filter((v) => v !== null && v !== undefined).length;
+  return `${settings.profile ?? "Standard"}${n ? ` · ${n} ${n === 1 ? "setting" : "settings"} changed for this extraction` : ""}`;
+}
+
+/** The Profile step of an Argus flow in three parts: the schema to extract with (chosen here, made and changed in the Schema
+ * Workbench) with everything its fields say, the settings of the run, and the rules its values must meet. */
+export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; busy: boolean; act: (fn: () => Promise<Flow | void>) => void; unsavedRules?: UnsavedRules }) {
   const [saved, setSaved] = useState<SavedSchema[]>([]);
   const [schema, setSchema] = useState<DataPointSchema | null>(null);
   const id = flow.flow_id;
   const [gone, setGone] = useState(false); // the chosen schema no longer exists
   const [loadError, setLoadError] = useState("");
+  const [unsaved, setUnsaved] = useState(false); // rules changed and not saved
+  const [lost, setLost] = useState(0); // fields whose rules went with the last change of schema
+  const ownRef = useRef<UnsavedRules["current"]>(null);
+  const pending = unsavedRules ?? ownRef;
   const choice = flow.schema_choice ?? null;
+
+  // Leaving the page saves the rules typed on it, as every setting saves itself.
+  useEffect(() => () => {
+    const save = pending.current;
+    pending.current = null;
+    if (save) void act(save);
+  }, [pending, act]);
 
   useEffect(() => {
     api.listSchemas().then((s) => setSaved(newestVersions(s)), (e: Error) => setLoadError(errorDetail(e)));
@@ -127,13 +178,20 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
   }, [choice?.kind, choice?.schema_id, choice?.version, act, id]);
 
   const choose = (c: Partial<Choice> & Pick<Choice, "kind">) =>
-    act(() => api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} }));
+    act(async () => {
+      const before = (await pending.current?.().catch(() => null)) ?? flow; // rules typed for a field the next schema has too move on with it
+      pending.current = null;
+      const after = await api.patchArgusFlow(id, { schema_choice: asChoice(c), repeat: {} });
+      setLost(Object.keys(before.field_rules ?? {}).filter((f) => !after.field_rules?.[f]).length);
+      return after;
+    });
   const isChosen = (s: SavedSchema) => choice?.kind === "schema" && choice.schema_id === s.schema_id && choice.version === s.version;
 
   return (
     <div className="argus-schema">
       {loadError && <p className="error-text" role="alert">{loadError}</p>}
       {gone && <p className="error-text" role="alert">The schema chosen earlier no longer exists. Choose another.</p>}
+      {lost > 0 && <p className="muted" role="status">The rules you changed for {lost} {lost === 1 ? "field" : "fields"} belong to the earlier schema and were removed.</p>}
       {flow.desk_chat && (
         <section className="banner argus-desk-banner" aria-label="From Research Desk">
           <span className="argus-kicker">FROM RESEARCH DESK</span>
@@ -143,17 +201,17 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
           </p>
         </section>
       )}
+      <SavedProfiles flow={flow} busy={busy} act={act} />
       <div className="argus-profile">
-        <div className="argus-profile-main">
+        <Part n={1} title="Schema" line={schema ? `${schema.name} v${schema.version} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
           <div className="argus-schema-cols">
             <section className="card argus-schema-pick" aria-label="What to extract">
               <div className="argus-schema-way">
-                <h2>Schema</h2>
                 {saved.length === 0 ? (
                   <p className="muted">No schema yet. Create the first one in the Schema Workbench.</p>
                 ) : (
                   <label className="field-label">
-                    <span className="visually-hidden">Saved schema</span>
+                    <span>Saved schema</span>
                     <select
                       id="argus-saved-schema"
                       value={String(saved.findIndex(isChosen))}
@@ -189,10 +247,6 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
                 <p className="muted">Choose a schema. Its fields are listed here.</p>
               ) : (
                 <>
-                  <h2>
-                    {schema.name}
-                    <span className="muted"> v{schema.version} · {schema.release_flag ? "released" : "draft"} · {schema.fields.length} {schema.fields.length === 1 ? "field" : "fields"}</span>
-                  </h2>
                   <div className="table-wrap" tabIndex={0} role="region" aria-label="Fields of the schema">
                     <table className="data-table stack-on-phone" aria-label="Fields to extract">
                       <thead>
@@ -213,11 +267,13 @@ export function ArgusSchema({ flow, busy, act }: { flow: Flow; busy: boolean; ac
               )}
             </section>
           </div>
-        </div>
-        <aside className="argus-profile-settings" aria-label="Settings">
-          <h2>Settings</h2>
+        </Part>
+        <Part n={2} title="Settings" line={settingsLine(flow)}>
           <FlowSetup flow={flow} busy={busy} act={act} />
-        </aside>
+        </Part>
+        <Part n={3} title="Rules" line={schema ? `${rulesLine(flow)}${unsaved ? " · not saved yet" : ""}` : "Choose a schema first"}>
+          {schema ? <FlowRules flow={flow} schema={schema} busy={busy} act={act} onDirty={setUnsaved} unsaved={pending} /> : <p className="muted">Choose a schema first. Its rules are listed here.</p>}
+        </Part>
       </div>
     </div>
   );

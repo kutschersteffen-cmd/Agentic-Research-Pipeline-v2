@@ -12,7 +12,7 @@ THEME = "theme_8990bf15d12a"  # electrolyser run of the pack
 ROUTES = (
     "home inbox agent agent/refine agent?mode=presentation agent?mode=rfp "
     f"argus argus/new argus/desk argus/docs argus/glasbox argus/inspector argus/inspector/{RUN} argus/ledger/RWE argus/review "
-    f"argus/review/{RUN} argus/run-review/{RUN} argus/run/{RUN} argus/runs argus/settings "
+    f"argus/review/{RUN} argus/run-review/{RUN} argus/run/{RUN} argus/runs "
     f"backgroundAgents companies companies/{KM} companies/{KM}/ledger companies/{KM}/stewardship companies/{KM}/transition "
     f"companies/{OTHER} dataHub definitions definitions/extraction/sch_transition_capex definitions/benchmarks designStrategy "
     "drivers drivers/drv_eu_cbam emergingThemes engagements engagements/universes feeds "

@@ -306,6 +306,24 @@ def test_picked_companies_are_added_matched_and_each_once(client, fid, pg):
     assert (r.status_code, r.json()["detail"]) == (400, "Pick companies that are in a portfolio.")
 
 
+def test_a_whole_index_or_portfolio_is_added_at_once(client, fid, pg):
+    for name, isin in (("SAP SE", "DE0007164600"), ("Allianz SE", "DE0008404005"), ("Index only", "US5949181045")):
+        seed(pg, name, isin=isin)
+    hold(pg, "p1", "2026-01-31", ["DE0007164600", "DE0008404005"])
+    hold(pg, "p1", "2026-02-28", ["DE0007164600"])
+    hold(pg, "idx", "2026-02-28", ["DE0008404005", "US5949181045"], kind="index")
+    hold(pg, "dax", "2026-02-28", ["DE0007164600"])
+    PostgresPortfolioStore(pg).save_portfolio(Portfolio(portfolio_id="dax", name="DAX", tags=["source:DAX.xlsx"]))
+    lists = client.get("/api/argus/company-lists").json()
+    assert {(x["kind"], x["id"], x["companies"]) for x in lists} == {
+        ("portfolio", "portfolio:p1", 1), ("index", "index:idx", 2), ("index", "portfolio:dax", 1)}
+    flow = client.post(f"/api/argus/flows/{fid}/companies", json={"list_id": "index:idx"}).json()
+    assert [c["name"] for c in flow["companies"]] == ["Allianz SE", "Index only"]
+    flow = client.post(f"/api/argus/flows/{fid}/companies", json={"list_id": "portfolio:p1"}).json()
+    assert [c["name"] for c in flow["companies"]] == ["Allianz SE", "Index only", "SAP SE"]
+    assert client.post(f"/api/argus/flows/{fid}/companies", json={"list_id": "portfolio:none"}).status_code == 400
+
+
 def test_the_confirmed_list_is_confirmed_again_after_a_change(client, fid):
     flow = upload(client, fid, CSV)
     patch = lambda v: client.patch(f"/api/argus/flows/{fid}", json={"companies_confirmed": v}).json()["companies_confirmed"]  # noqa: E731

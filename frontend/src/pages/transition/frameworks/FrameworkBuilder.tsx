@@ -67,7 +67,7 @@ export function FrameworkBuilder({ frameworkId }: { frameworkId: string | null }
     void run(async () => {
       let title: string | null = null;
       try {
-        title = (await api.getSchemaDraft(draft)).document.title;
+        title = (await api.getSchemaDraft(draft)).document?.title ?? null;
       } catch {
         // The schema is still applied; the standard can be typed in step 1.
       }
