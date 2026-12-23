@@ -442,6 +442,9 @@ def test_tables_never_push_out_the_best_passage_outside_the_ranked_sections(sett
     top = max(without.passages, key=lambda p: p.scores.fulltext)
     assert top.role == "outlook" and top.chunk_id in {p.chunk_id for p in pkg.passages}
     assert sum("Chemicals" in p.text for p in pkg.passages) == tables and len(pkg.passages) == k
+    ordered = search(settings, **ask, tables=2, best_first=True).passages  # what page reading asks for
+    assert ordered[0].chunk_id == top.chunk_id and {p.chunk_id for p in ordered} == {p.chunk_id for p in pkg.passages}
+    assert ["Chemicals" in p.text for p in ordered[1:2]] == [tables > 0]
 
 
 def test_a_table_named_by_no_keyword_takes_no_place(settings):

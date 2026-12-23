@@ -19,7 +19,8 @@ break: it is not a proof.
 | `test_theme_workspace.py` | Theme Lab workspace save and load (two taxonomies, stale version, saved from loaded or default state) | TW1..TW5 |
 | `test_argus_flow.py` | Argus draft flow: companies, keep or remove, schema, Start that dispatches or dies, delete | AF1..AF6 |
 | `test_policy_versions.py` | house policy versions: save (with or without rules), activate with a second person | PV1..PV5 |
-| `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers | BT1, BT2 |
+| `test_backtests.py` | backtests of policy versions: queued, running, done or failed, retries and late workers; comparisons of policies move the same way | BT1, BT2, C1 |
+| `test_policy_release.py` | own voting policies: save, send for release, activate | VP1..VP3 |
 | `test_gap_searches.py` | searches for missing facts: queued, running, done or failed, one active search per meeting, results kept | GF1 |
 | `test_analyses.py` | analyses of ballot items: queued, running, done or failed, one active analysis per item, answers kept | AN1 |
 | `test_vote_reviews.py` | ratings of ballot items: rate, withdraw, use a correction once | VR1, VR2, VR3 |

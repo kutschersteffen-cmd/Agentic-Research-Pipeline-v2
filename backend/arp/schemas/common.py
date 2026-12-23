@@ -165,6 +165,11 @@ class DocumentChunk(BaseModel):
     char_end: int
     keyword_hits: list[str] = Field(default_factory=list)
 
+    @property
+    def index_ids(self) -> list[str]:
+        """The chunks of the stored document index this evidence stands for: what a run's trace can point to."""
+        return [self.chunk_id]
+
 
 class Citation(BaseModel):
     doc_id: str

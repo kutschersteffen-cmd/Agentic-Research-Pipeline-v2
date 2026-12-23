@@ -153,11 +153,14 @@ def in_graph(model, taxonomy: Taxonomy):
     return (model.taxonomy_id == taxonomy.taxonomy_id) & (model.taxonomy_version == taxonomy.version)
 
 
-def _copy_rows(session: Session, model, taxonomy_id: str, from_version: int, to_version: int) -> None:
-    """Copies every row of one graph table to another version of the same taxonomy, with the same ids and statuses."""
+def copy_rows(session: Session, model, taxonomy_id: str, version: int, target: Taxonomy, *, approved_only: bool = False) -> None:
+    """Copies the rows of one graph table to another taxonomy version, with the same ids and statuses."""
     columns = [c.key for c in inspect(model).column_attrs]
-    rows = session.scalars(select(model).where(model.taxonomy_id == taxonomy_id, model.taxonomy_version == from_version))
-    session.add_all([model(**{c: getattr(row, c) for c in columns} | {"taxonomy_version": to_version}) for row in rows])
+    query = select(model).where(model.taxonomy_id == taxonomy_id, model.taxonomy_version == version)
+    if approved_only:
+        query = query.where(model.status == "approved")
+    moved = {"taxonomy_id": target.taxonomy_id, "taxonomy_version": target.version}
+    session.add_all([model(**{c: getattr(row, c) for c in columns} | moved) for row in session.scalars(query)])
     session.flush()
 
 
@@ -221,7 +224,7 @@ def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
             session.flush()
         else:
             for model in (ThemeGraphNodeModel, ThemeGraphEdgeModel, ThemeKnowledgeEntryModel):  # nodes first: foreign keys
-                _copy_rows(session, model, key, earlier, taxonomy.version)
+                copy_rows(session, model, key, earlier, taxonomy)
         created += _add_missing_activities(session, taxonomy, now)
         removed = _drop_removed_activities(session, taxonomy)
         if earlier is not None:
@@ -229,8 +232,32 @@ def init_graph(taxonomy: Taxonomy, created_by: str) -> InitResult:
         return InitResult(created_nodes=[n.node_id for n in created], removed_nodes=removed, copied_from_version=earlier)
 
 
+def sync_activities(taxonomy: Taxonomy) -> None:
+    """Brings an existing graph in line with the draft: the theme's name and text, a box for each new activity, none for
+    a removed one."""
+    require_writable(taxonomy)
+    with transaction() as session:
+        require_graph(session, taxonomy)
+        node = ThemeGraphNodeModel
+        theme = session.scalar(select(node).where(in_graph(node, taxonomy), node.kind == "Theme"))
+        if theme is not None:
+            theme.name, theme.definition = taxonomy.name, taxonomy.theme.description
+        _drop_removed_activities(session, taxonomy)
+        _add_missing_activities(session, taxonomy, datetime.now(UTC))
+
+
 def _rows(session: Session, model, taxonomy: Taxonomy, order) -> list:
     return list(session.scalars(select(model).where(in_graph(model, taxonomy)).order_by(order)))
+
+
+def box_counts() -> dict[tuple[str, int], tuple[int, int]]:
+    """Per taxonomy version with a graph: how many boxes it has without the theme and the rejected ones, and how many wait for a check."""
+    node = ThemeGraphNodeModel
+    with transaction() as session:
+        rows = session.execute(
+            select(node.taxonomy_id, node.taxonomy_version, func.count(), func.count().filter(node.status == "proposed"))
+            .where(node.kind != "Theme", node.status != "rejected").group_by(node.taxonomy_id, node.taxonomy_version))
+        return {(taxonomy_id, version): (total, open_) for taxonomy_id, version, total, open_ in rows}
 
 
 def read_graph(taxonomy: Taxonomy) -> Graph:

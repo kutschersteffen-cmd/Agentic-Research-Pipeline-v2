@@ -36,6 +36,7 @@ Detail behind the "Checks" section of [`AGENTS.md`](../../AGENTS.md).
 - **Tagged facts** (real model, by hand): `arp golden-set tagged --companies <file> --documents-dir <dir> --out <file>`
   reads annual reports and compares seven key figures with the values the filers tagged in XBRL. Before a model
   change, run it with the old and then the new model and `--baseline <old file>`: exit 1 means fewer are right.
+  `--reading passages|pages` compares the two ways of reading.
 - **Ask golden set** (real model, demo pack): PRs touching `arp/agent`, `arp/platform/agent` or
   `backend/tests/golden/ask*.jsonl` run `arp agent ask-golden --cases tests/golden/ask.jsonl --min-pass <n>` in the
   golden-set workflow. It posts each question to `POST /api/agent/turns` in-process, prints calls, cost and seconds per
