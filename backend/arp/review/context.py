@@ -77,6 +77,8 @@ def _text(content_store: DocumentContentStore | None, doc: dict):
 
 def _results_row(run_store: RunStore, run_id: str, payload: dict) -> dict | None:
     company, issuer = payload.get("company_id"), payload.get("issuer_key")
+    if company and (own := run_store.read_results_page(run_id, company_ids=[company])[1]):  # stored under the company's id
+        return own[0]
     return next((r for r in run_store.read_results(run_id)
                  if (r.get("company_id") == company if company else r.get("issuer_key") == issuer)), None)
 
@@ -249,8 +251,10 @@ def _suggestion(v: dict, field_definition: dict | None) -> dict | None:
 
 def build_context(
     run_store: RunStore, run_id: str, item_key: str, principal: Principal, *,
-    settings: Settings, content_store: DocumentContentStore | None,
+    settings: Settings, content_store: DocumentContentStore | None, published: bool = True,
 ) -> dict | None:
+    """`published=False` leaves out the value decided in earlier runs, which reads every earlier run; its `etag` is then not the
+    one a decision is checked against."""
     item = get_item(run_store, run_id, item_key, principal)
     if item is None:
         return None
@@ -277,7 +281,7 @@ def build_context(
         if value else None,
         "suggested_correction": _suggestion(v, field_definition),
         "prior_period": _prior_period(row, value),
-        "published": _published(run_store, run_id, item),
+        "published": _published(run_store, run_id, item) if published else None,
         "confidence": {
             "final": v.get("confidence"), "extractor": v.get("extractor_confidence"),
             "verifier": v.get("verifier_confidence"), "grounded": v.get("grounded"),

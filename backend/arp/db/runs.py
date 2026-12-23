@@ -366,6 +366,12 @@ class RunStore:
         with self._tx(run_id) as s:
             return list(s.scalars(select(ReviewItem.payload).where(ReviewItem.run_id == run_id).order_by(ReviewItem.id)))
 
+    def read_queued_item(self, run_id: str, item_key: str) -> dict | None:
+        """The row `read_review_queue` ends with for this key, without reading the others."""
+        with self._tx(run_id) as s:
+            return s.scalar(select(ReviewItem.payload).where(ReviewItem.run_id == run_id, ReviewItem.item_key == item_key)
+                            .order_by(ReviewItem.id.desc()).limit(1))
+
     def append_review_item(self, run_id: str, row: dict, *, observation_id: int | None = None) -> None:
         """Requires `item_key`; re-queueing a key replaces its row. `company_id` is the company's
         UUID, or a universe id resolved through the run's companies; NULL when neither matches.
