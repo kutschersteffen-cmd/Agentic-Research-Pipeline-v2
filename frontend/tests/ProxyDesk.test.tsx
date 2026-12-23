@@ -302,7 +302,7 @@ describe("Corrections", () => {
 
   it("keeps the old screens under More", async () => {
     mount({ sub: "corrections", search: OPEN });
-    const more = within(screen.getByRole("navigation", { name: "ProxyDesk" }));
+    const more = within(screen.getByRole("navigation", { name: "Proxy Desk" }));
     expect(more.getByText("SEC lab").getAttribute("href")).toBe("#/proxybeacon/lab?meeting=M1");
     expect(more.getByText("Ballots and grounding").getAttribute("href")).toBe("#/proxybeacon/ballots?meeting=M1");
   });

@@ -17358,8 +17358,12 @@ export interface components {
         };
         /** DeskChatListItem */
         DeskChatListItem: {
+            /** Companies */
+            companies: string[];
             /** Id */
             id: number;
+            /** Question */
+            question: string | null;
             /** Title */
             title: string;
             /** Turns */

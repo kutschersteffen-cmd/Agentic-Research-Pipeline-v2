@@ -58,7 +58,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/issuer360", "Issuer 360"],
       ["#/engagements", "Engagements"],
       ["#/stewardship/drafting", "Drafting"],
-      ["#/proxybeacon", "ProxyDesk"],
+      ["#/proxybeacon", "Proxy Desk"],
       ["#/whatif", "What-If Simulator"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],

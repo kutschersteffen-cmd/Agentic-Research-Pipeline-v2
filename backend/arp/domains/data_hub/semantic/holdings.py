@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from arp.core.gics import sector_name
 from arp.db import models as m
 from arp.db.postgres_models import SecurityModel
 from arp.db.session import transaction
@@ -104,7 +105,7 @@ class PortfolioHoldingsSource:
                 market_value_eur=h.market_value_eur or 0.0, company_uuid=cid,
                 dimensions={
                     "portfolio_id": h.portfolio_id, "company_id": cid,
-                    "sector": company.sector if company else None, "country": company.country if company else None,
+                    "sector": sector_name(company.sector) if company and company.sector else None, "country": company.country if company else None,
                     "currency": sec.currency if sec else h.currency, "asset_class": sec.asset_class if sec else None,
                 },
             ))
