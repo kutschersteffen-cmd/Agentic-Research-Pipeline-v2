@@ -144,16 +144,15 @@ def base_unit(unit_text: str) -> tuple[str, float] | None:
 
 def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
     """The raw text states a scale the unit does not: "€1.2 billion" stored as 1.2 with the unit "€"."""
-    if not unit_text:
+    raw = _raw_scale(raw_text)
+    if raw is None or raw[0] == 1.0 or not unit_text:
         return False
     scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
     info = lookup_unit(base) if base else None
     if info is None and not (base and is_ratio(base)):  # "year": 2030 in "by 2030, 5 million tonnes"
         return False
-    if scale != 1.0 or numerator_scale(base) != 1.0 or (info and info.dimension == "percent"):  # "12% of €5 billion" is 12
-        return False
-    raw = _raw_scale(raw_text)
-    return raw is not None and raw[0] != 1.0
+    is_percent = info is not None and info.dimension == "percent"  # "12% of €5 billion" is 12
+    return scale == 1.0 and numerator_scale(base) == 1.0 and not is_percent
 
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
