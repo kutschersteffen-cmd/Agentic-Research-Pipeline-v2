@@ -928,6 +928,42 @@ class AppDocument(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_NOW, server_default=_NOW)
 
 
+class DataChange(Base):
+    """One change to who is who or to what is held that can be undone as a whole (`arp/db/change_journal.py`)."""
+
+    __tablename__ = "data_changes"
+    __table_args__ = (Index("ix_data_changes_at", "at"),)
+
+    change_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=text("gen_random_uuid()"))
+    kind: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    by_id: Mapped[str] = mapped_column(Text)
+    by_name: Mapped[str] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    undone_by_name: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def can_undo(self) -> bool:
+        return self.undone_at is None and self.kind != "release"  # a release is taken back on the page Release
+
+
+class ChangeJournalRow(Base):
+    """One row a `DataChange` inserted (I), updated (U) or deleted (D). Written by the trigger `trg_change_journal`."""
+
+    __tablename__ = "change_journal"
+    __table_args__ = (Index("ix_change_journal_change", "change_id", "id"), Index("ix_change_journal_table", "table_name", "id"))
+
+    id: Mapped[int] = _id()
+    change_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_changes.change_id"))
+    table_name: Mapped[str] = mapped_column(Text)
+    op: Mapped[str] = mapped_column(Text)
+    old_row: Mapped[dict | None] = mapped_column(JSONB)
+    new_row: Mapped[dict | None] = mapped_column(JSONB)
+    old_json_nulls: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'::text[]"))
+
+
 OVERLAY_POLICY_CHECK = (
     "aggregation_policy IS NULL OR aggregation_policy IN ('sum', 'mv_weighted_avg', 'evic_weighted', "
     "'ratio_of_sums', 'latest', 'count', 'count_distinct', 'non_additive')"

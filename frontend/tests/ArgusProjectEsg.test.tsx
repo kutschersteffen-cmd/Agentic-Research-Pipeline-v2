@@ -7,7 +7,7 @@ import { PanelHost } from "./PanelHost";
 import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
-import { changeOf, median, valueText, yearsOf, type Cell } from "../src/features/argus/projects/compare";
+import { changeOf, median, sectorGroups, valueText, yearsOf, type Cell } from "../src/features/argus/projects/compare";
 import { ArgusProject } from "../src/pages/ArgusProject";
 import type { ArgusProfileOverrides, Project, ProjectMatrix } from "../src/types";
 
@@ -18,6 +18,7 @@ const matrix = (over: Partial<ProjectMatrix> = {}): ProjectMatrix => ({
   years: [2025, 2024], default_year: 2025,
   companies: [{ company_id: "c1", name: "Acme", sector: "Energy" }, { company_id: "c2", name: "Beta", sector: null }],
   fields: [{ field_id: "f", name: "Capex", unit: "EUR" }, { field_id: "p", name: "Share", unit: "%" }, { field_id: "g", name: "Coal plant", unit: null }],
+  units: { EUR: { base: "EUR", factor: 1 }, "EUR million": { base: "EUR", factor: 1e6 }, "€ million": { base: "EUR", factor: 1e6 }, "€ bn": { base: "EUR", factor: 1e9 }, USD: { base: "USD", factor: 1 }, "%": { base: "%", factor: 1 }, percent: { base: "%", factor: 1 } },
   cells: [cell("c1", "f", 2025, 110), cell("c1", "f", 2024, 100), cell("c1", "p", 2025, 12, { unit: "%" }), cell("c1", "p", 2024, 10, { unit: "%" }),
     cell("c2", "f", 2025, 90, { status: "needs_you" }), cell("c2", "g", 2025, null, { status: "not_disclosed" })],
   ...over,
@@ -282,17 +283,45 @@ describe("Setup", () => {
 describe("comparing", () => {
   const eur = (value: Cell["value"], over: Partial<Cell> = {}) => cell("c", "f", 2025, value, over);
   it("AC-50: no change with an open value, another unit, or a base that is not above 0", () => {
-    expect(changeOf(eur(110), eur(100, { status: "needs_you" }))).toBeNull();
-    expect(changeOf(eur(110), eur(100, { unit: "USD" }))).toBeNull();
-    expect(changeOf(eur(110), eur(0))).toBeNull();
-    expect(changeOf(eur(110), eur(-5))).toBeNull();
-    expect(changeOf(eur(110), undefined)).toBeNull();
-    expect(changeOf(eur("yes"), eur("no"))).toBeNull();
+    expect(changeOf(matrix(), eur(110), eur(100, { status: "needs_you" }))).toBeNull();
+    expect(changeOf(matrix(), eur(110), eur(100, { unit: "USD" }))).toBeNull();
+    expect(changeOf(matrix(), eur(110), eur(0))).toBeNull();
+    expect(changeOf(matrix(), eur(110), eur(-5))).toBeNull();
+    expect(changeOf(matrix(), eur(110), undefined)).toBeNull();
+    expect(changeOf(matrix(), eur("yes"), eur("no"))).toBeNull();
   });
   it("a calculated value counts; a fall has a minus, no change has no sign", () => {
-    expect(changeOf(eur(90, { status: "calculated" }), eur(100))?.text).toBe("−10.0 %");
-    expect(changeOf(eur(100), eur(100))?.text).toBe("0.0 %");
-    expect(changeOf(eur(30000), eur(1))?.text).toBe("+2,999,900.0 %");
+    expect(changeOf(matrix(), eur(90, { status: "calculated" }), eur(100))?.text).toBe("−10.0 %");
+    expect(changeOf(matrix(), eur(100), eur(100))?.text).toBe("0.0 %");
+    expect(changeOf(matrix(), eur(30000), eur(1))?.text).toBe("+2,999,900.0 %");
+  });
+  it("units that mean the same compare; a unit nobody knows equals only itself", () => {
+    expect(changeOf(matrix(), eur(1.1, { unit: "€ bn" }), eur(1000, { unit: "EUR million" }))?.text).toBe("+10.0 %");
+    expect(changeOf(matrix(), eur(12, { unit: "%" }), eur(10, { unit: "percent" }))?.text).toBe("+2.0 points");
+    expect(changeOf(matrix(), eur(12, { unit: "$ million" }), eur(10, { unit: "$ million" }))?.text).toBe("+20.0 %");
+    expect(changeOf(matrix(), eur(12, { unit: "$ million" }), eur(10, { unit: "USD" }))).toBeNull();
+  });
+  it("a sector's median counts units that mean the same, in the one most values have", () => {
+    const values = [["a", 900, "€ million"], ["b", 1.2, "€ bn"], ["c", 1000, "€ million"], ["d", 5, "USD"]] as const;
+    const m = matrix({ companies: values.map(([id]) => ({ company_id: id, name: id, sector: "S" })), cells: values.map(([id, v, unit]) => cell(id, "f", 2025, v, { unit })) });
+    const [group] = sectorGroups(m, m.fields[0], 2025);
+    expect([group.unit, group.median, group.counted]).toEqual(["€ million", 1000, 3]);
+    expect(group.rows.map((r) => r.number)).toEqual([900, 1200, 1000, null]);
+    expect(group.rows.map((r) => r.against?.text)).toEqual(["−10.0 %", "+20.0 %", "0.0 %", undefined]);
+  });
+  it("a median is readable: in the unit of the middle value, not the most used one", () => {
+    const values = [[3, "€ bn"], [4, "€ bn"], [5, "€ bn"], [3, "EUR million"], [3, "EUR million"], [2, "€ million"], [2, "€ million"], [1, "EUR"]] as const;
+    const m = matrix({ companies: values.map((_, i) => ({ company_id: `x${i}`, name: `x${i}`, sector: "S" })), cells: values.map(([v, unit], i) => cell(`x${i}`, "f", 2025, v, { unit })) });
+    const [group] = sectorGroups(m, m.fields[0], 2025);
+    expect([group.median, group.unit]).toEqual([3, "EUR million"]);
+  });
+  it("a value whose unit leaves out the report's scale is not compared", () => {
+    const values = [["a", 900, "€ million"], ["b", 1000, "€ million"], ["c", 1100, "€ million"], ["d", 1.2, "EUR"]] as const;
+    const m = matrix({ companies: values.map(([id]) => ({ company_id: id, name: id, sector: "S" })), cells: values.map(([id, v, unit]) => cell(id, "f", 2025, v, { unit, hidden_scale: id === "d" })) });
+    const [group] = sectorGroups(m, m.fields[0], 2025);
+    expect([group.median, group.counted, group.rows[3].number, group.rows[3].against]).toEqual([1000, 3, null, null]);
+    expect(changeOf(m, eur(5, { hidden_scale: true }), eur(4))).toBeNull();
+    expect(changeOf(m, eur(5), eur(4, { hidden_scale: true }))).toBeNull();
   });
   it("median of an odd and an even count, by size and not by text", () => {
     expect(median([100, 9, 20])).toBe(20);
