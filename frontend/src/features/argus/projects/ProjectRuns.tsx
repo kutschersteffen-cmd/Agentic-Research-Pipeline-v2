@@ -124,18 +124,18 @@ export function ProjectRuns({ project, search }: { project: Project; search: str
       {runs.length > 0 && (
         <div className="wb-scroll aprj-runs" role="region" aria-label="Runs" tabIndex={0}>
           <table className="plain-table">
-            <thead><tr><th scope="col">Run</th><th scope="col">Schema</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col">Cost</th></tr></thead>
+            <thead><tr><th scope="col">Run</th><th scope="col" className="aprj-wide-only">Schema</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col" className="aprj-wide-only">Cost</th></tr></thead>
             <tbody>
               {runs.map((r) => (
                 <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `${projectHref(project.project_id, "runs")}?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
                   <td>{companies(r.company_count)}</td>
-                  <td>{project.addons.find((a) => a.addon_id === r.params.project_addon)?.label ?? "Main schema"}</td>
+                  <td className="aprj-wide-only">{project.addons.find((a) => a.addon_id === r.params.project_addon)?.label ?? "Main schema"}</td>
                   <td>
                     <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
                     {r.failed_count > 0 && <> · <span className="mono">{r.failed_count}</span> failed</>}
                   </td>
                   <td className="mono">{when(r.created_at)}</td>
-                  <td className="mono">{r.estimated_cost_usd > 0 ? dollars(r.estimated_cost_usd) : "–"}</td>
+                  <td className="mono aprj-wide-only">{r.estimated_cost_usd > 0 ? dollars(r.estimated_cost_usd) : "–"}</td>
                 </tr>
               ))}
             </tbody>

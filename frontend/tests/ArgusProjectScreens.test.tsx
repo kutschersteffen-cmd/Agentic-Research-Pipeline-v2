@@ -1,4 +1,5 @@
 // The shared pages of an Argus project (spec argus-project-screens, slice 2): Get started, Setup, Add companies, the start dialog, Runs, Review, hand-over.
+import { cellText } from "../src/lib/argusLedger";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -207,5 +208,11 @@ describe("who sees what", () => {
     open("setup");
     expect(await screen.findByText("Open this page on a larger screen.")).toBeTruthy();
     expect(within(screen.getByRole("navigation", { name: "ESG pages" })).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Runs", "Review", "Results"]);
+  });
+});
+
+describe("cellText", () => {
+  it("separates thousands of an amount that looks like a year, and leaves a year alone", () => {
+    expect([cellText(2031, "tCO2e"), cellText(2031), cellText(2031, "year")]).toEqual(["2,031", "2031", "2031"]);
   });
 });

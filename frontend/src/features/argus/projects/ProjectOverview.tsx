@@ -59,14 +59,14 @@ function NewestRuns({ project, runs }: { project: Project; runs: RunManifest[] }
       <h2 id="aprj-newest" className="aprj-sub">Newest runs</h2>
       <div className="wb-scroll" role="group" aria-label="The newest five" tabIndex={0}>
         <table className="plain-table">
-          <thead><tr><th scope="col">Started</th><th scope="col">Companies</th><th scope="col">Status</th><th scope="col">Progress</th></tr></thead>
+          <thead><tr><th scope="col">Started</th><th scope="col">Companies</th><th scope="col">Status</th><th scope="col" className="aprj-wide-only">Progress</th></tr></thead>
           <tbody>
             {runs.slice(0, 5).map((r) => (
               <tr key={r.run_id}>
                 <td className="mono"><a href={`${projectHref(project.project_id, "runs")}?run=${encodeURIComponent(r.run_id)}`}>{when(r.created_at)}</a></td>
                 <td className="mono">{r.company_count}</td>
                 <td><span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span></td>
-                <td className="mono">{runPercent(r)}%</td>
+                <td className="mono aprj-wide-only">{runPercent(r)}%</td>
               </tr>
             ))}
           </tbody>

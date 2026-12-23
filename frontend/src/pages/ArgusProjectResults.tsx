@@ -51,7 +51,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
       label: "Value",
       content: (
         <dl className="aprj-facts">
-          <dt>Value</dt><dd className="mono">{cellText(picked.cell.value)}{picked.cell.unit ? ` ${picked.cell.unit}` : ""}</dd>
+          <dt>Value</dt><dd className="mono">{cellText(picked.cell.value, picked.cell.unit)}{picked.cell.unit ? ` ${picked.cell.unit}` : ""}</dd>
           <dt>Schema version</dt><dd className="mono">{picked.cell.schema_version}</dd>
           <dt>Status</dt><dd>{picked.cell.needs_review ? "Needs review" : picked.cell.status.replace(/_/g, " ")}</dd>
         </dl>
@@ -117,7 +117,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                       return (
                         <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
                           <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
-                            <span className="mono">{cellText(cell.value)}</span>
+                            <span className="mono">{cellText(cell.value, cell.unit)}</span>
                             {cell.unit && cell.unit !== f.unit && <small> {cell.unit}</small>}
                             {cell.needs_review && <span className="visually-hidden"> needs review</span>}
                           </button>

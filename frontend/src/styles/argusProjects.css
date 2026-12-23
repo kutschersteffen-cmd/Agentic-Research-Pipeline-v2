@@ -349,6 +349,11 @@
 /* On a phone the Candidate column must stay in reach: the field moves under the company, and the settings table
    drops its Current column (the control's placeholder says it). */
 @media (max-width: 600px) {
+  .aprj-runs td.mono {
+    white-space: normal;
+  }
+
+  .aprj-wide-only,
   .aprj-field-col,
   .aprj-current-col {
     display: none;
