@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from arp.api.auth import load_users
-from arp.api.inbox.model import STALE, Context, DecisionIn, DecisionOut, DoneRow, Part, Workspace, used_elsewhere
+from arp.api.inbox.model import SINGLE, STALE, Context, DecisionIn, DecisionOut, DoneRow, Part, Workspace, used_elsewhere
 from arp.core.errors import NotConfigured
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.review.decide import NOT_YOURS
@@ -76,17 +76,24 @@ def _known(ctx: Context, authors: list[str | None]) -> list[str]:
 
 
 def mark_read(ctx: Context, record: Returned) -> None:
-    _repo(ctx, "inbox_returned").put(record_key(record.task, record.key), record.model_copy(update={"read_by": [*record.read_by, ctx.principal.user_id]}).model_dump(mode="json"))
+    def read(body: dict | None) -> dict:
+        now = Returned.model_validate(body or record)
+        return now.model_copy(update={"read_by": [*now.read_by, ctx.principal.user_id]}).model_dump(mode="json")
+
+    _repo(ctx, "inbox_returned").update(record_key(record.task, record.key), read)
 
 
-def undo_send_back(ctx: Context, logged: Logged) -> Returned:
-    """Drops the record of the viewer's own send back; 409 when somebody sent the part back again since."""
-    key = record_key(logged.row.task, logged.row.key)
-    record = returned(ctx).get(key)
+def sent_back_by_viewer(ctx: Context, logged: Logged) -> Returned:
+    """The record of the viewer's own send back; 409 when it ended or somebody sent the part back again since."""
+    record = returned(ctx).get(record_key(logged.row.task, logged.row.key))
     if record is None or record.by != ctx.principal.user_id:
         raise used_elsewhere(logged.row.workspace)
-    _repo(ctx, "inbox_returned").delete(key)
     return record
+
+
+def end_send_back(dsn: str, task: str, key: str = SINGLE) -> None:
+    """The part goes on (a new override or release, or the send back was taken back): its authors have nothing to read any more."""
+    JsonDocumentRepo(dsn, "inbox_returned").delete(record_key(task, key))
 
 
 # --- Dismissed runs ----------------------------------------------------------------------------------------------
@@ -125,13 +132,13 @@ def log(ctx: Context, req: DecisionIn, part: Part, workspace: Workspace, out: De
 
 
 def own_decision(ctx: Context, task: str, key: str, at: str | None) -> Logged:
-    """The last decision taken in the Inbox on the part, which must be the viewer's own and, where given, the one of `at`."""
+    """The last decision taken in the Inbox on the part, which must be the one of `at`, where given, and the viewer's own."""
     body = _repo(ctx, "inbox_decisions").get(record_key(task, key))
     logged = Logged.model_validate(body) if body else None
+    if at is not None and (logged is None or at != logged.row.at):
+        raise HTTPException(409, STALE)
     if logged is None or logged.by != ctx.principal.user_id:
         raise HTTPException(403, NOT_YOURS)
-    if at is not None and at != logged.row.at:
-        raise HTTPException(409, STALE)
     return logged
 
 

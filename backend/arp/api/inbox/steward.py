@@ -280,11 +280,12 @@ def _refuse(ctx: Context, req: DecisionIn, item: dict, shown: Part) -> DecisionO
 def reopen(ctx: Context, logged: records.Logged) -> None:
     kind, ref = logged.row.task.split(":", 2)[1:]
     if logged.row.label == "Sent back":
+        records.sent_back_by_viewer(ctx, logged)
         if kind == "vote_override":
             _vote(ctx, ref, "reopen")
         if kind == "guideline_version" and logged.before:
             _release_again(ctx, int(ref), logged.before)
-        records.undo_send_back(ctx, logged)
+        records.end_send_back(ctx.dsn, logged.row.task)
     elif logged.row.label == "Approved" and kind == "outreach_draft":
         try:
             drafting.reopen(drafting.DraftStore(ctx.dsn), ref, ctx.principal.user_id, logged.row.at)

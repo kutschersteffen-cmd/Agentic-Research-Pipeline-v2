@@ -11,6 +11,7 @@ from sqlalchemy import text
 from arp.api.auth import authorize, current_user
 from arp.api.inbox import steward
 from arp.api.main import app
+from arp.api.routers import stewardship_voting_policies as policies
 from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.db.runs import RunStore
@@ -101,6 +102,34 @@ def test_a_vote_change_is_sent_back_and_opened_again(db):  # AC-20  # noqa: F811
     assert _reopen(http, VOTE, out["at"]).status_code == 204
     assert _vote(db) == ("override_requested", "against", "analyst1")
     assert http.get("/api/stewardship/voting/audit/verify").json()["valid"] is True
+
+
+def _returned(user):
+    return [t for t in _tasks(_as(user, "analyst")) if t.startswith("returned:")]
+
+
+def test_a_new_vote_change_ends_the_sent_back_one(db):  # noqa: F811
+    out = _decide(_as("approver1"), VOTE, "send_back", reason="Keep the policy").json()
+    r = _as("analyst1", "analyst").post("/api/stewardship/voting/recommendations/vrec_6/override", json={"direction": "against", "reason": "Pay went up without a target"})
+    assert r.status_code == 200, r.text
+    assert _returned("analyst1") == []
+    assert _reopen(_as("approver1"), VOTE, out["at"]).status_code == 409
+    assert _decide(_as("approver1"), VOTE, "approve").status_code == 200
+    assert _returned("analyst1") == [] and _vote(db)[0] == "approved"
+
+
+def test_guidelines_released_again_end_the_sent_back_ones(monkeypatch):
+    monkeypatch.setattr(policies.vote_reviews, "researched_years", lambda *a: [2025])
+    monkeypatch.setattr(policies.voting_policies, "release", lambda *a: None)
+    monkeypatch.setattr(policies, "start_backtest", lambda *a: {"job_id": "j1"})
+    http = _as("approver2")
+    assert _decide(http, VERSION, "send_back", reason="Explain the limit").status_code == 200
+    author = next(u for u in ("analyst1", "analyst3", "approver1") if _returned(u))
+    with monkeypatch.context() as patched:
+        patched.setattr(policies.PolicyStore, "names", lambda *a: [1])
+        r = _as(author).post("/api/stewardship/voting/policies/1/release")
+    assert r.status_code == 202, r.text
+    assert _returned(author) == []
 
 
 def test_the_author_withdraws_a_vote_change(db):  # AC-20b  # noqa: F811

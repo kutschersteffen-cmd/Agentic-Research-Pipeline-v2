@@ -149,6 +149,7 @@ def decide(ctx: Context, req: DecisionIn, shown: Part) -> DecisionOut:
 def reopen(ctx: Context, logged: records.Logged) -> None:
     task, key = logged.row.task, logged.row.key
     if logged.row.label == "Sent back":
-        records.undo_send_back(ctx, logged)
+        records.sent_back_by_viewer(ctx, logged)
+        records.end_send_back(ctx.dsn, task, key)
     elif not rfp.take_back_approval(int(task.removeprefix("rfp:")), int(key), logged.before, ctx.principal.user_id):
         raise used_elsewhere("Agent ARP")

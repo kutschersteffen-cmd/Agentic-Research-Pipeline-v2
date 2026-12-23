@@ -83,7 +83,8 @@ def test_approve_then_open_again(env):  # noqa: F811
     assert _reopen(BOB, at=out["at"]).status_code == 403
     assert _reopen(ALICE, at=out["at"]).status_code == 204
     assert _part(ALICE)["decided"] is None and TASK in _ids(ALICE, "you")
-    assert _reopen(ALICE, at=out["at"]).status_code == 403  # nothing of theirs is left
+    assert _reopen(ALICE, at=out["at"]).status_code == 409  # a second click on Undo
+    assert _reopen(ALICE).status_code == 403  # nothing of theirs is left
     assert len(rows(env[0])) == 2
 
 

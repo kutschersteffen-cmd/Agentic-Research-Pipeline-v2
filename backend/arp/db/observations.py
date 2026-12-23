@@ -19,7 +19,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from arp.core.computed_inputs import changed_inputs
-from arp.core.review_state import live_rows
+from arp.core.review_state import FINAL_STATES, REOPEN, cosign_rule, item_state, live_rows
+from arp.core.review_state import ItemState as ItemReview
 from arp.db.field_ensure import ensure_extracted_field
 from arp.db.models import (
     CompanyFact,
@@ -46,6 +47,7 @@ from arp.db.observation_types import RULE_NOT_APPLICABLE, CitationIn, Observatio
 from arp.db.section_hits import learn_sections
 from arp.normalise.parsing import to_number
 from arp.normalise.units import convert, lookup_scale, lookup_unit, split_unit
+from arp.schemas.review import input_item_key
 
 logger = logging.getLogger(__name__)
 
@@ -573,27 +575,78 @@ def _retire_computed(session: Session, item: ReviewItem, effective: dict) -> Non
 _CLOCK_SLACK = timedelta(seconds=1)  # `decided_at` is the server's clock, `valid_to` the database's
 
 
+def _fold(session: Session, item: ReviewItem, rows: list[dict], cosigns_upto: int | None = None) -> ItemReview:
+    """The review state of an item with these decision rows."""
+    signed = set(session.scalars(
+        select(ReviewCosign.row["decision_decided_at"].astext).where(
+            ReviewCosign.review_item_id == item.id, ReviewCosign.id <= cosigns_upto if cosigns_upto is not None else true(),
+        )
+    ))
+    run_type = session.scalar(select(Run.run_type).where(Run.run_id == item.run_id))
+    return item_state(rows, cosigned_at=signed, cosign_required=cosign_rule(run_type))
+
+
+def _final_decision(session: Session, item: ReviewItem) -> dict | None:
+    rows = session.scalars(select(ReviewDecision.row).where(ReviewDecision.review_item_id == item.id).order_by(ReviewDecision.id)).all()
+    state = _fold(session, item, rows)
+    return state.effective if state.state in FINAL_STATES else None
+
+
+def _taken_back(session: Session, decision_id: int | None) -> bool:
+    """Whether a person took this decision back."""
+    item_id = session.scalar(select(ReviewDecision.review_item_id).where(ReviewDecision.id == decision_id))
+    if item_id is None:
+        return False
+    rows = session.execute(select(ReviewDecision.id, ReviewDecision.row).where(ReviewDecision.review_item_id == item_id).order_by(ReviewDecision.id)).all()
+    decision = next(r for i, r in rows if i == decision_id)
+    return all(r is not decision for r in live_rows([r for _, r in rows]))
+
+
+def _input_changed(session: Session, obs: FieldObservation) -> bool:
+    """Whether `obs` was computed from a value that is rejected or changed for good."""
+    for result in session.scalars(select(RunResult.result).where(RunResult.run_id == obs.run_id, RunResult.company_id == obs.company_id)):
+        key = input_item_key(result.get("issuer_key") or "")
+        for f in result.get("fields", []):
+            used = f.get("computed_used") or []
+            if not used or f["field_id"] != obs.field_id or f.get("period_end") != (obs.period_end and obs.period_end.isoformat()):
+                continue
+            keys = [key(u["field_id"], u.get("period_end")) for u in used]
+            items = session.scalars(select(ReviewItem).where(ReviewItem.run_id == obs.run_id, ReviewItem.item_key.in_(keys)))
+            if changed_inputs(key, used, {i.item_key: d for i in items if (d := _final_decision(session, i))}):
+                return True
+    return False
+
+
+def _rejected(session: Session, obs: FieldObservation) -> bool:
+    items = session.scalars(select(ReviewItem).join(ReviewItemObservation, ReviewItemObservation.review_item_id == ReviewItem.id)
+                            .where(ReviewItemObservation.observation_id == obs.id))  # fmt: skip
+    return any((d := _final_decision(session, i)) and d["decision"] == "reject" for i in items)
+
+
 def _undo_decision(session: Session, item: ReviewItem, decision_id: int, effective: dict, decided_at: str, at: datetime | None) -> None:
     """Puts the facts back to where they were before a final decision (`effective`, stored as `decision_id`; `decided_at` is when it
-    became final): the versions it wrote are closed, and those it replaced or closed are current again, as new versions. A key whose fact
-    came from elsewhere since keeps it."""
-    written = session.scalars(select(CompanyFact).where(CompanyFact.decision_id == decision_id, CompanyFact.valid_to.is_(None)).with_for_update()).all()
-    observations = {*session.scalars(select(ReviewItemObservation.observation_id).where(ReviewItemObservation.review_item_id == item.id)),
-                    *(o.id for o in _computed_from(session, item, effective))}  # fmt: skip
+    became final): the versions it wrote are closed, and those it replaced or closed are current again, as new versions. Three things stay
+    closed: a version that a decision wrote which was taken back itself, a computed value while another of its inputs is rejected or changed,
+    and a key whose fact came from elsewhere since."""
+    written = session.scalars(select(CompanyFact).where(CompanyFact.decision_id == decision_id).with_for_update()).all()  # an undo before this one wrote it again
+    own = select(ReviewItemObservation.observation_id).where(ReviewItemObservation.review_item_id == item.id)
+    computed = [o.id for o in _computed_from(session, item, effective) if not _rejected(session, o)]
     since = datetime.fromisoformat(decided_at) - _CLOCK_SLACK
-    closed = session.scalars(select(CompanyFact).where(or_(
+    closed = session.scalars(select(CompanyFact).where(CompanyFact.valid_to.is_not(None), or_(
         CompanyFact.superseded_by.in_([f.id for f in written]),
-        CompanyFact.observation_id.in_(observations) & CompanyFact.superseded_by.is_(None) & (CompanyFact.valid_to >= since),
+        CompanyFact.superseded_by.is_(None) & CompanyFact.observation_id.in_(own) & (CompanyFact.valid_to >= since),
+        CompanyFact.superseded_by.is_(None) & CompanyFact.observation_id.in_(computed),
     )).order_by(CompanyFact.valid_to.desc(), CompanyFact.id.desc())).all()
     for fact in written:
-        fact.valid_to = _at(session, at, fact)
+        if fact.valid_to is None:
+            fact.valid_to = _at(session, at, fact)
     session.flush()
     for fact in closed:  # newest first: an older version of a key that is current again stays closed
         taken = session.scalar(select(CompanyFact.id).where(
             CompanyFact.company_id == fact.company_id, CompanyFact.field_id == fact.field_id, CompanyFact.basis == fact.basis,
             CompanyFact.period_end.is_not_distinct_from(fact.period_end), CompanyFact.valid_to.is_(None),
         ))
-        if taken is None:
+        if taken is None and not _taken_back(session, fact.decision_id) and not _input_changed(session, session.get(FieldObservation, fact.observation_id)):
             session.add(CompanyFact(
                 company_id=fact.company_id, field_id=fact.field_id, period_end=fact.period_end, basis=fact.basis, value=fact.value,
                 canonical_value=fact.canonical_value, canonical_unit=fact.canonical_unit, status=fact.status, observation_id=fact.observation_id,
@@ -710,8 +763,6 @@ def apply_review(
     needs one), the facts behind it take it (`apply_decision` decides which).
     Until then they stay as they are. `*_upto` (row ids) replay the item as it stood then, `at`
     dates the fact change (default: now)."""
-    from arp.core.review_state import FINAL_STATES, REOPEN, cosign_rule, item_state
-
     item = session.scalar(select(ReviewItem).where(ReviewItem.run_id == run_id, ReviewItem.item_key == item_key))
     if item is None:
         return
@@ -721,16 +772,10 @@ def apply_review(
             ReviewDecision.id <= decisions_upto if decisions_upto is not None else true(),
         ).order_by(ReviewDecision.id)
     ).all()
-    signed = set(session.scalars(
-        select(ReviewCosign.row["decision_decided_at"].astext).where(
-            ReviewCosign.review_item_id == item.id, ReviewCosign.id <= cosigns_upto if cosigns_upto is not None else true(),
-        )
-    ))
-    run_type = session.scalar(select(Run.run_type).where(Run.run_id == run_id))
-    state = item_state([r for _, r in rows], cosigned_at=signed, cosign_required=cosign_rule(run_type))
+    state = _fold(session, item, [r for _, r in rows], cosigns_upto)
     item.state = ItemState(state.state)
     if rows and rows[-1][1].get("step") == REOPEN:
-        undone = item_state([r for _, r in rows[:-1]], cosigned_at=signed, cosign_required=cosign_rule(run_type))
+        undone = _fold(session, item, [r for _, r in rows[:-1]], cosigns_upto)
         if undone.state in FINAL_STATES and undone.effective is not state.effective:
             _undo_decision(session, item, next(i for i, r in rows if r is undone.effective), undone.effective, undone.rows[-1]["decided_at"], at)
         return  # the facts are those of the state before, also where that is final

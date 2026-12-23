@@ -449,10 +449,10 @@ def reopen(run_store: RunStore, run_id: str, item_key: str, principal: Principal
         item = get_item(run_store, run_id, item_key, principal)
         if item is None:
             raise DecisionError(404, "Review item not found")
-        if not item.reviewers or item.reviewers[-1] != principal.user_id:
-            raise DecisionError(403, NOT_YOURS)
         if at is not None and at != item.decided_at:
             raise DecisionError(409, CHANGED)
+        if not item.reviewers or item.reviewers[-1] != principal.user_id:
+            raise DecisionError(403, NOT_YOURS)
         if not can_reopen(item.kind.value, item.state):
             raise DecisionError(409, "")
         run_store.append_decision_row(run_id, {

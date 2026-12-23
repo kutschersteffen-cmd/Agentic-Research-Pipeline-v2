@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
 
 from arp.config import Settings
 from arp.core.auth import Principal
 from arp.db import models as m
+from arp.db.company_view import trail
+from arp.db.session import transaction
 from arp.job_runtime.review_queue import append_decision, effective_decisions
 from arp.review.decide import DecisionError, reopen
 from arp.review.items import get_item
@@ -53,6 +56,33 @@ def test_a_corrected_value_leaves_the_facts_with_the_reopen(run_store, pg, setti
     assert _current(pg) == []
 
 
+@pytest.mark.parametrize("first, second", [(12.0, 13.0), (13.0, 14.0)])
+def test_two_reopens_in_a_row_lead_back_to_the_open_value(run_store, pg, settings, first, second):
+    _run(run_store, pg, 12.0, run_id="r1", route="review")
+    if first == 12.0:
+        _decide(run_store, "approve")
+    else:
+        _decide(run_store, "correct", corrected_value={"value": first})
+    before = _current(pg)
+    _decide(run_store, "correct", corrected_value={"value": second})
+    reopen(run_store, "r1", KEY, BOB, settings=settings)
+    assert _current(pg) == before
+    reopen(run_store, "r1", KEY, BOB, settings=settings)
+    assert _current(pg) == [(12.0, P)]
+    _decide(run_store, "approve")
+    assert _current(pg) == [(12.0, A)]
+
+
+def test_the_history_leaves_out_a_decision_that_was_taken_back(run_store, pg, settings):
+    _run(run_store, pg, 12.0, run_id="r1", route="review")
+    _decide(run_store, "correct", corrected_value={"value": 13.0})
+    reopen(run_store, "r1", KEY, BOB, settings=settings)
+    _decide(run_store, "approve")
+    with transaction(pg) as s:
+        fact = s.scalar(select(m.CompanyFact.id).where(m.CompanyFact.valid_to.is_(None)))
+        assert {d.decision for v in trail(s, fact).versions for d in v.decisions} == {"approve"}
+
+
 def test_reopening_a_later_rejection_brings_the_approval_back(run_store, pg, settings):  # AC-15b
     _run(run_store, pg, 12.0, run_id="r1", route="review")
     _decide(run_store, "approve")
@@ -91,6 +121,17 @@ def test_a_computed_value_is_current_again_with_its_input(run_store, pg, setting
     _decide(run_store, "reject", key=key)
     assert computed._current(pg, cid, "c") == []
     reopen(run_store, "r1", key, BOB, settings=settings)
+    assert computed._current(pg, cid, "c") == [(1, AUTO)]
+
+
+def test_a_computed_value_waits_for_its_last_rejected_input(run_store, pg, settings):
+    cid = computed._write(run_store, pg, inputs=("a", "b"))
+    a, b = (f"LEI:X:{f}:{computed.D}" for f in ("a", "b"))
+    _decide(run_store, "reject", key=a)
+    _decide(run_store, "reject", key=b)
+    reopen(run_store, "r1", a, BOB, settings=settings)
+    assert computed._current(pg, cid, "c") == []
+    reopen(run_store, "r1", b, BOB, settings=settings)
     assert computed._current(pg, cid, "c") == [(1, AUTO)]
 
 
