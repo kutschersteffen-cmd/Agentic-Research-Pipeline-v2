@@ -91,9 +91,7 @@ def apply_rules(schema: DataPointSchema, fields: dict[str, Any]) -> DataPointSch
             update["auto_accept_min"] = change.auto_accept_min
         if change.rules is not None:
             update["rules"] = change.rules
-        new = f.model_copy(update=update)
-        kept = new.rule_keys()  # a rule taken away here takes its "during extraction" mark with it
-        new = new.model_copy(update={"during_extraction": [k for k in f.during_extraction if k in kept]})
+        new = f.with_rules_replaced(**update)
         if new.model_dump(mode="json") != f.model_dump(mode="json"):
             new = new.model_copy(update={"version": _highest_registered_version(f.field_id, f.version) + 1, "status": FieldStatus.DRAFT, "effective_from": None})
         out.append(new)

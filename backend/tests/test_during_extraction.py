@@ -10,6 +10,7 @@ import pytest
 from arp.extraction import pipeline
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.pipeline import _extract_company
+from arp.extraction.run_rules import RunFieldRules, RunRules
 from arp.extraction.verifier_agent import VerifierOutput
 from arp.ingestion.registry import DocumentSourceRegistry
 from arp.platform.llm.base import LLMUsage
@@ -234,6 +235,13 @@ async def _ask(tmp_path, schema, answers):
 
 
 TOTAL, GREEN, NEW = (3.9, "Total capex was 3.9 million"), (4.2, "Green capex was 4.2 million"), (2.4, "2.4 million new")
+
+
+def test_a_run_that_takes_a_rule_away_reads_without_it():
+    schema, _ = _schema(_a(), _b())
+    kept = RunRules(fields={"B": RunFieldRules(check_config=CheckConfig(le_of=["A"], max_value=5), auto_accept_min=0.9)}).apply(schema)
+    gone = RunRules(fields={"B": RunFieldRules(check_config=CheckConfig(), auto_accept_min=0.9)}).apply(schema)
+    assert [DataPointSchema.model_validate(s.model_dump(mode="json")).fields[1].during_extraction for s in (kept, gone)] == [["le_of:A"], []]
 
 
 async def test_ac67_without_such_a_rule_the_prompts_stay_as_they_were(tmp_path):

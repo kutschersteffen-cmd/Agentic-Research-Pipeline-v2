@@ -2,6 +2,7 @@ import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
+import { reviewHref } from "../lib/argusFlow";
 import { ARGUS_RUN_TYPES, label } from "../lib/argusStart";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { queryKeys } from "../lib/queryClient";
@@ -361,7 +362,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
 
         <div className="gb-summary mono muted">
-          <span>{companies.length} companies</span>
+          <span>{companies.length} {companies.length === 1 ? "company" : "companies"}</span>
           <span>· {buckets.done.length} done</span>
           {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
           {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
@@ -373,6 +374,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               {busyId === currentRunId ? "Restarting…" : "Restart run"}
             </button>
           )}
+          {currentRunId && <a className="button-link" href={reviewHref(currentRunId)}>Continue to review</a>}
         </div>
       </div>
 
