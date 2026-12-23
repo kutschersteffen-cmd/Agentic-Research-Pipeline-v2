@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { api } from "../src/api/client";
+import { RunProgress } from "../src/components/RunProgress";
 import { WorkButton } from "../src/components/WorkButton";
 import { Composer } from "../src/features/agent/Composer";
 import { StepList } from "../src/features/agent/StepList";
@@ -84,4 +86,11 @@ it("a step ARP works on shows the wheel, a done one does not", () => {
   render(<StepList steps={[{ mark: "ok", text: "Read" }, { mark: "run", text: "Compare" }]} />);
   expect(screen.getByRole("img", { name: "Working" }).className).toContain("loading");
   expect(screen.getByRole("img", { name: "Done" }).getAttribute("class")).not.toContain("loading");
+});
+
+it("a run that is being cancelled says so with the wheel until it stops", async () => {
+  vi.spyOn(api, "getRun").mockResolvedValue({ run_id: "R", run_type: "theme", status: "running", cancel_requested: true, company_count: 2, completed_count: 1, failed_count: 0, review_count: 0, estimated_cost_usd: 0, input_tokens: 0, output_tokens: 0 } as never);
+  render(<RunProgress runId="R" />);
+  expect((await screen.findByText(/^Cancelling…/)).className).toContain("loading");
+  vi.restoreAllMocks();
 });
