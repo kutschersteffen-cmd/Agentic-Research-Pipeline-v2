@@ -7,7 +7,7 @@
 
 .pd-page { container-type: inline-size; font-size: 15px; line-height: 1.45; }
 .scr-page.st-meridian .pd-page :is(h2, h3, p, dl, dd) { margin: 0; }
-.scr-page.st-meridian .pd-page :is(h2, h3) { color: var(--arp-ink); font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; text-transform: none; }
+.scr-page.st-meridian .pd-page :is(h2, h3) { color: var(--arp-ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; text-transform: none; }
 .pd-page button { margin: 0; white-space: nowrap; }
 .scr-page.st-meridian .pd-page .pd-say { max-width: 70ch; padding: 22px 0 6px; font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; }
 .scr-page.st-meridian .pd-page .pd-lead { max-width: 80ch; margin-bottom: 18px; color: var(--arp-ink2); }
@@ -30,7 +30,7 @@
 
 .pd-scroll { position: relative; overflow: auto; border-bottom: 1px solid var(--arp-line); }
 .pd-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.pd-table th { height: 38px; padding: 0 8px; border-bottom: 1px solid var(--arp-line); background: var(--arp-band); color: var(--arp-ink2); font-weight: 500; text-align: left; white-space: nowrap; }
+.pd-table th { height: 38px; padding: 0 8px; border-bottom: 1px solid var(--arp-line); background: var(--arp-band); text-align: left; white-space: nowrap; }
 .pd-table td { padding: 8px; border-bottom: 1px solid var(--arp-line); background: none; line-height: 1.35; vertical-align: middle; overflow-wrap: break-word; }
 .pd-table .pd-n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pd-table tr[data-row] { cursor: pointer; }

@@ -127,12 +127,13 @@ def companies_merge(keep: str, drop: str) -> None:
 
     from sqlalchemy.exc import DBAPIError
 
-    from arp.db.companies import merge
+    from arp.core.auth import Principal
     from arp.db.session import transaction
+    from arp.domains.data_hub.public import merge_companies
 
     try:
         with transaction() as session:
-            merge(session, UUID(keep), UUID(drop))
+            merge_companies(session, UUID(keep), UUID(drop), Principal(user_id="cli", name="Command line", role="analyst"))
     except ValueError as exc:  # the pair cannot be merged; nothing was changed
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc

@@ -240,9 +240,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .wb-list.ag-list { overflow: hidden; padding-bottom: 12px; }
 .ag-list > :not(.ag-chats) { flex: none; }
 .ag-list a.ag-new { display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 36px; margin: 0; padding: 0; border-radius: 6px; font-size: 14px; }
-.ag-list h3 { font: 500 13px var(--font-sans); letter-spacing: 0; text-transform: none; }
 .ag-list .wb-note { color: var(--arp-ink3); }
-.ag-list li a { gap: 8px; font-size: 14px; }
+.ag-list li a { gap: 8px; }
 .ag-list li a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-list li .ag-mark { margin: 0; }
 .ag-waiting { max-height: 158px; overflow-y: auto; }
