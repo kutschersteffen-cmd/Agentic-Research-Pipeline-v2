@@ -16,6 +16,7 @@ NAMESPACE, KEY = "engagement_settings", "settings"
 class DeskSettings(BaseModel):
     version: int = 0
     no_reply_days: int = Field(60, ge=7, le=365)
+    stalled_days: int = Field(180, ge=30, le=730)
     second_reader_reports: bool = True
 
 

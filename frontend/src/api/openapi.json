@@ -43530,6 +43530,13 @@
       "title": "Second Reader Reports",
       "type": "boolean"
      },
+     "stalled_days": {
+      "default": 180,
+      "maximum": 730.0,
+      "minimum": 30.0,
+      "title": "Stalled Days",
+      "type": "integer"
+     },
      "version": {
       "default": 0,
       "title": "Version",
@@ -47645,51 +47652,33 @@
     "title": "TargetPath",
     "type": "object"
    },
-   "Line": {
+   "LoadedCalendar": {
+    "description": "The calendar the person who asks has loaded.",
     "properties": {
-     "company": {
-      "title": "Company",
+     "events_read": {
+      "title": "Events Read",
+      "type": "integer"
+     },
+     "file_name": {
+      "title": "File Name",
       "type": "string"
      },
-     "company_uuid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Company Uuid"
+     "kept": {
+      "title": "Kept",
+      "type": "integer"
      },
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
+     "loaded_at": {
+      "title": "Loaded At",
       "type": "string"
      }
     },
     "required": [
-     "company_uuid",
-     "company",
-     "engagement_id",
-     "text",
-     "due"
+     "loaded_at",
+     "file_name",
+     "events_read",
+     "kept"
     ],
-    "title": "Line",
+    "title": "LoadedCalendar",
     "type": "object"
    },
    "NextCompany": {
@@ -47716,62 +47705,6 @@
      "themes"
     ],
     "title": "NextCompany",
-    "type": "object"
-   },
-   "PlannedLine": {
-    "properties": {
-     "company": {
-      "title": "Company",
-      "type": "string"
-     },
-     "company_uuid": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Company Uuid"
-     },
-     "due": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Due"
-     },
-     "engagement_id": {
-      "title": "Engagement Id",
-      "type": "string"
-     },
-     "kind": {
-      "enum": [
-       "next_step",
-       "meeting"
-      ],
-      "title": "Kind",
-      "type": "string"
-     },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     }
-    },
-    "required": [
-     "company_uuid",
-     "company",
-     "engagement_id",
-     "text",
-     "due",
-     "kind"
-    ],
-    "title": "PlannedLine",
     "type": "object"
    },
    "Setup": {
@@ -47807,25 +47740,21 @@
    },
    "Today": {
     "properties": {
+     "calendar": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LoadedCalendar"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "next": {
       "items": {
        "$ref": "#/components/schemas/NextCompany"
       },
       "title": "Next",
-      "type": "array"
-     },
-     "planned": {
-      "items": {
-       "$ref": "#/components/schemas/PlannedLine"
-      },
-      "title": "Planned",
-      "type": "array"
-     },
-     "promises": {
-      "items": {
-       "$ref": "#/components/schemas/Line"
-      },
-      "title": "Promises",
       "type": "array"
      },
      "setup": {
@@ -47848,16 +47777,14 @@
     },
     "required": [
      "waiting",
-     "planned",
-     "promises",
      "next",
+     "calendar",
      "setup"
     ],
     "title": "Today",
     "type": "object"
    },
    "WaitingLine": {
-    "description": "A report and letters to many companies stand under their own name and belong to no engagement.",
     "properties": {
      "action": {
       "title": "Action",
@@ -47874,6 +47801,19 @@
       ],
       "title": "Campaign Id"
      },
+     "category": {
+      "enum": [
+       "missed",
+       "approaching",
+       "no_reply",
+       "stalled",
+       "shareholder_meetings",
+       "meetings",
+       "approvals"
+      ],
+      "title": "Category",
+      "type": "string"
+     },
      "company": {
       "title": "Company",
       "type": "string"
@@ -47888,6 +47828,17 @@
        }
       ],
       "title": "Company Uuid"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
      },
      "due": {
       "anyOf": [
@@ -47911,18 +47862,56 @@
       ],
       "title": "Engagement Id"
      },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
+     },
      "kind": {
       "enum": [
        "next_step",
        "promise",
+       "goal",
        "no_reply",
-       "letter",
+       "stalled",
        "joint_check",
-       "legal_check",
-       "report"
+       "shareholder_meeting",
+       "meeting",
+       "unlogged",
+       "report",
+       "letter",
+       "legal_check"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "meeting_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Id"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      },
      "report_id": {
       "anyOf": [
@@ -47941,13 +47930,13 @@
      }
     },
     "required": [
+     "category",
+     "kind",
+     "action",
      "company_uuid",
      "company",
      "engagement_id",
-     "text",
-     "due",
-     "kind",
-     "action"
+     "text"
     ],
     "title": "WaitingLine",
     "type": "object"
@@ -73651,6 +73640,21 @@
     "title": "Body_load_file_api_data_hub_loads_post",
     "type": "object"
    },
+   "Body_post_calendar_api_engagement_desk_calendar_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_post_calendar_api_engagement_desk_calendar_post",
+    "type": "object"
+   },
    "Body_post_provider_file_api_stewardship_voting_provider_file_post": {
     "properties": {
      "file": {
@@ -88220,6 +88224,82 @@
      }
     },
     "summary": "Set Objective",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/calendar": {
+   "post": {
+    "operationId": "post_calendar_api_engagement_desk_calendar_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_calendar_api_engagement_desk_calendar_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadedCalendar"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Calendar",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/calendar/events/{event_id}/dismiss": {
+   "post": {
+    "operationId": "dismiss_event_api_engagement_desk_calendar_events__event_id__dismiss_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "event_id",
+      "required": true,
+      "schema": {
+       "title": "Event Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Event",
     "tags": [
      "engagement"
     ]

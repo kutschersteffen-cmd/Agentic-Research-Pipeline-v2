@@ -4995,6 +4995,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Calendar */
+        post: operations["post_calendar_api_engagement_desk_calendar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/calendar/events/{event_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Event */
+        post: operations["dismiss_event_api_engagement_desk_calendar_events__event_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/campaigns": {
         parameters: {
             query?: never;
@@ -29859,6 +29893,11 @@ export interface components {
              */
             second_reader_reports: boolean;
             /**
+             * Stalled Days
+             * @default 180
+             */
+            stalled_days: number;
+            /**
              * Version
              * @default 0
              */
@@ -31121,18 +31160,19 @@ export interface components {
              */
             version: number;
         };
-        /** Line */
-        Line: {
-            /** Company */
-            company: string;
-            /** Company Uuid */
-            company_uuid: string | null;
-            /** Due */
-            due: string | null;
-            /** Engagement Id */
-            engagement_id: string;
-            /** Text */
-            text: string;
+        /**
+         * LoadedCalendar
+         * @description The calendar the person who asks has loaded.
+         */
+        LoadedCalendar: {
+            /** Events Read */
+            events_read: number;
+            /** File Name */
+            file_name: string;
+            /** Kept */
+            kept: number;
+            /** Loaded At */
+            loaded_at: string;
         };
         /** NextCompany */
         NextCompany: {
@@ -31142,24 +31182,6 @@ export interface components {
             company_uuid: string;
             /** Themes */
             themes: string[];
-        };
-        /** PlannedLine */
-        PlannedLine: {
-            /** Company */
-            company: string;
-            /** Company Uuid */
-            company_uuid: string | null;
-            /** Due */
-            due: string | null;
-            /** Engagement Id */
-            engagement_id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "next_step" | "meeting";
-            /** Text */
-            text: string;
         };
         /**
          * Setup
@@ -31175,38 +31197,45 @@ export interface components {
         };
         /** Today */
         Today: {
+            calendar: components["schemas"]["LoadedCalendar"] | null;
             /** Next */
             next: components["schemas"]["NextCompany"][];
-            /** Planned */
-            planned: components["schemas"]["PlannedLine"][];
-            /** Promises */
-            promises: components["schemas"]["Line"][];
             setup: components["schemas"]["Setup"] | null;
             /** Waiting */
             waiting: components["schemas"]["WaitingLine"][];
         };
-        /**
-         * WaitingLine
-         * @description A report and letters to many companies stand under their own name and belong to no engagement.
-         */
+        /** WaitingLine */
         WaitingLine: {
             /** Action */
             action: string;
             /** Campaign Id */
             campaign_id?: string | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "missed" | "approaching" | "no_reply" | "stalled" | "shareholder_meetings" | "meetings" | "approvals";
             /** Company */
             company: string;
             /** Company Uuid */
             company_uuid: string | null;
+            /** Days */
+            days?: number | null;
             /** Due */
-            due: string | null;
+            due?: string | null;
             /** Engagement Id */
             engagement_id: string | null;
+            /** Event Id */
+            event_id?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "next_step" | "promise" | "no_reply" | "letter" | "joint_check" | "legal_check" | "report";
+            kind: "next_step" | "promise" | "goal" | "no_reply" | "stalled" | "joint_check" | "shareholder_meeting" | "meeting" | "unlogged" | "report" | "letter" | "legal_check";
+            /** Meeting Id */
+            meeting_id?: string | null;
+            /** Note */
+            note?: string | null;
             /** Report Id */
             report_id?: string | null;
             /** Text */
@@ -40983,6 +41012,14 @@ export interface components {
             /** Source Id */
             source_id?: string | null;
         };
+        /** Body_post_calendar_api_engagement_desk_calendar_post */
+        Body_post_calendar_api_engagement_desk_calendar_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_post_provider_file_api_stewardship_voting_provider_file_post */
         Body_post_provider_file_api_stewardship_voting_provider_file_post: {
             /**
@@ -50481,6 +50518,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SetObjective"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_calendar_api_engagement_desk_calendar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_post_calendar_api_engagement_desk_calendar_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadedCalendar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_event_api_engagement_desk_calendar_events__event_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
