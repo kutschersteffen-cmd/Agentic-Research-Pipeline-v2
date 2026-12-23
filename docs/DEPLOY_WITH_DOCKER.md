@@ -173,10 +173,7 @@ Three scans cover the images, none of them needs a Docker daemon:
       --ignorefile .github/allowlists/trivy.ignore
   ```
 
-Exceptions live in `.github/allowlists/trivy.ignore`, each with an expiry date and a reason. What is allowed today:
-Pillow 12.3.0 (28 findings, fixed only in Pillow 13, which docling's pins do not allow yet; review by 2027-02-28),
-and transformers 5.24.1 (CVE-2026-145808, only in `transformers serve`, which ARP never runs; review by 2026-12-29).
-A scanner that does not read this file, such as Xray, flags those until docling 2.144+ allows the fixed versions.
+Exceptions live in `.github/allowlists/trivy.ignore`, each with an expiry date and a reason. None is allowed today.
 
 ### Behind an Artifactory mirror
 

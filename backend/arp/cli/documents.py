@@ -220,7 +220,7 @@ def documents_cache_prune(yes: bool = typer.Option(False, "--yes", help="Skip th
     run this against a live API process -- VACUUM needs exclusive access
     to the database file."""
     from arp.ingestion.edgar import _edgar_parser_version
-    from arp.ingestion.local_files import parser_version
+    from arp.ingestion.local_files import earlier_version, parser_version
 
     if not yes:
         typer.confirm(
@@ -228,7 +228,7 @@ def documents_cache_prune(yes: bool = typer.Option(False, "--yes", help="Skip th
             "make sure the API server is stopped. Continue?",
             abort=True,
         )
-    current = [parser_version(), _edgar_parser_version()]
+    current = [v for v in (parser_version(), earlier_version(parser_version()), _edgar_parser_version()) if v]
     deleted = _document_content_store().prune(keep_parser_version=current)
     typer.echo(f"Pruned {deleted} stale parsed_content row(s). Kept: {current}")
 
