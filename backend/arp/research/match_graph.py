@@ -22,6 +22,7 @@ from arp.research.indirect_exposure.leontief import LeontiefModel
 from arp.research.matcher_agents import run_adjudicator, run_advocate, run_opposing
 from arp.research.rd_exposure.resolver import RDResolverContext, resolve_company_activity_rd_exposure
 from arp.research.revenue_exposure.resolver import RevenueResolverContext, band_exposure, resolve_company_activity_exposure
+from arp.research.search_words import words_not_found
 from arp.schemas.common import CompanyRef, DocumentChunk, SourceDocument
 from arp.schemas.exposure import IndirectExposureResult
 from arp.schemas.rd_exposure import RDExposureResult
@@ -69,6 +70,7 @@ class MatchState(TypedDict):
     rd_exposure: RDExposureResult | None
     evidence: list[DocumentChunk]
     evidence_explain: dict
+    words_not_found: list[str]  # the search words, when no report holds any of them: the model does not read this pair
     phrase_hits: bool
     funnel_thresholds: dict[str, float] | None
     funnel_query: FunnelQuery | None
@@ -194,6 +196,12 @@ async def _finalize_from_revenue(state: MatchState) -> dict:
 
 async def _gather_evidence(state: MatchState) -> dict:
     # Chunking and ranking are CPU-bound and wait on the embedding lock: on the event loop they froze the whole API.
+    if not state["phrase_hits"]:  # risk themes have their own word filter in _select_evidence
+        plan = state["funnel_query"]
+        missing = await asyncio.to_thread(
+            words_not_found, state["documents"], state["activity"].seed_keywords, plan.extra_keywords if plan else ())
+        if missing:
+            return {"evidence": [], "words_not_found": missing}
     evidence, explain = await asyncio.to_thread(_select_evidence, state)
     return {"evidence": evidence, "evidence_explain": explain}
 
@@ -288,10 +296,13 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
     structural_flag = _structural_flag(state)
     # No document at all (a filer the sources don't cover, a blocked search) is "not assessed", not a confident "no".
     undocumented = not state["documents"]
-    rationale = (
-        "No documents were found for this company, so this activity could not be assessed." if undocumented
-        else "No evidence of this activity was found in the available documents."
-    )
+    status, rationale = "no_matching_chunks", "No evidence of this activity was found in the available documents."
+    if undocumented:
+        status, rationale = "no_documents", "No documents were found for this company, so this activity could not be assessed."
+    elif state["words_not_found"]:
+        status = "no_search_word"
+        rationale = f"Not read by the model: the reports hold none of the search words ({', '.join(state['words_not_found'])})."
+    opinion = None if status == "no_search_word" else _no_evidence_opinion()
     if structural_flag:
         rationale += (
             " However, input-output propagation shows structural exposure to this activity's core "
@@ -313,8 +324,8 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         verdict=MatchVerdict.UNCERTAIN,  # no evidence is not evidence of absence: only a revenue band says "no"
         exposure_estimate=ExposureEstimate.NONE,
         confidence=0.0,
-        advocate=_no_evidence_opinion(),
-        opposing=_no_evidence_opinion(),
+        advocate=opinion,
+        opposing=opinion,
         adjudicator_rationale=rationale,
         citations=[],
         indirect_exposure=indirect,
@@ -322,7 +333,7 @@ async def _finalize_no_evidence(state: MatchState) -> dict:
         rd_exposure=state["rd_exposure"],
         arbitration=arbitration,
         flagged_for_review=undocumented or structural_flag or arbitration.methods_disagree or arbitration.mid_band,
-        evidence_status="no_documents" if undocumented else "no_matching_chunks",
+        evidence_status=status,
     )
     return {"match": match}
 
@@ -483,7 +494,8 @@ async def match_company_activity(
     the score orders pairs, it never stops one. With `screen_only`, a pair that would go to the debate stops
     before it with `evidence_status` `not_assessed` (the deep-check budget decides who goes on; `screened`
     carries the match the screening phase made: its resolver results and funnel score are reused).
-    With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence.
+    With `phrase_hits` (risk themes), only chunks holding a whole seed keyword are evidence. In other themes a company
+    whose reports hold none of the search words costs no model call: `evidence_status` `no_search_word`.
     Returns the final CompanyMatch
     plus every LLMUsage collected along the way.
     """
@@ -504,6 +516,7 @@ async def match_company_activity(
         "rd_exposure": screened.rd_exposure if screened else None,
         "evidence": [],
         "evidence_explain": {},
+        "words_not_found": [],
         "phrase_hits": phrase_hits,
         "funnel_thresholds": funnel_thresholds,
         "funnel_query": funnel_query,

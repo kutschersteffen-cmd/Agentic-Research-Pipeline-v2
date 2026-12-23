@@ -196,6 +196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/explorations/{exploration_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Exploration
+         * @description A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.
+         */
+        post: operations["discard_exploration_api_agent_explorations__exploration_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/explorations/{exploration_id}/miniapp": {
         parameters: {
             query?: never;
@@ -436,6 +456,26 @@ export interface paths {
         get: operations["get_agent_turn_api_agent_turns__turn_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns/{turn_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Agent Turn
+         * @description The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.
+         */
+        post: operations["stop_agent_turn_api_agent_turns__turn_id__stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8421,6 +8461,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/issuers/{company_uuid}/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meetings */
+        get: operations["get_meetings_api_stewardship_issuers__company_uuid__meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/issuers/{company_uuid}/warroom": {
         parameters: {
             query?: never;
@@ -9331,7 +9388,8 @@ export interface paths {
         };
         /**
          * Get Dossier
-         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context.
+         * @description What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other
+         *     guideline versions, the providers' recommendations and the votes filed on it.
          */
         get: operations["get_dossier_api_stewardship_voting_items__item_id__dossier_get"];
         put?: never;
@@ -12632,6 +12690,11 @@ export interface components {
              * @enum {string}
              */
             status: "done" | "running" | "draft" | "failed";
+            /**
+             * Steps
+             * @default []
+             */
+            steps: components["schemas"]["TurnStep"][];
             /** Thread Id */
             thread_id: string;
             /** Turn Id */
@@ -12661,6 +12724,8 @@ export interface components {
         AggregateGroup: {
             /** Key */
             key: string;
+            /** Label */
+            label?: string | null;
             provenance: components["schemas"]["ProvenanceEnvelope"];
             /** Value */
             value: number | null;
@@ -12680,10 +12745,17 @@ export interface components {
             };
             /** Group By */
             group_by?: ("portfolio_id" | "company_id" | "sector" | "country" | "currency" | "asset_class") | null;
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
             /** Metric Id */
             metric_id: string;
             /** Portfolio Ids */
             portfolio_ids?: string[] | null;
+            /** Top N */
+            top_n?: number | null;
             /**
              * Trust Floor
              * @default accepted
@@ -12697,13 +12769,26 @@ export interface components {
             aggregation: string;
             /** Denominator Count */
             denominator_count?: number | null;
+            /** Group Count */
+            group_count?: number | null;
             /** Groups */
             groups?: components["schemas"]["AggregateGroup"][] | null;
             /** Metric Id */
             metric_id: string;
+            /** Metric Name */
+            metric_name?: string | null;
             /** Numerator Count */
             numerator_count?: number | null;
+            /**
+             * Portfolio Names
+             * @default []
+             */
+            portfolio_names: string[];
             provenance: components["schemas"]["ProvenanceEnvelope"];
+            /** Top Value */
+            top_value?: number | null;
+            /** Unit */
+            unit?: string | null;
             /** Value */
             value: number | null;
         };
@@ -16051,7 +16136,7 @@ export interface components {
             /** Evidence */
             evidence?: components["schemas"]["EvidenceRef"][];
             /** Evidence Status */
-            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "not_assessed") | null;
+            evidence_status?: ("selected" | "no_documents" | "no_matching_chunks" | "no_search_word" | "not_assessed") | null;
             exposure_estimate: components["schemas"]["ExposureEstimate"];
             /**
              * Flagged For Review
@@ -17407,7 +17492,13 @@ export interface components {
             prior_year: components["schemas"]["DossierPrior"] | null;
             /** Proposal */
             proposal: string | null;
+            /** Providers */
+            providers: components["schemas"]["DossierProvider"][];
             question: components["schemas"]["DossierQuestion"];
+            /** Versions */
+            versions: components["schemas"]["DossierVersion"][];
+            /** Votes */
+            votes: components["schemas"]["FiledVote"][];
         };
         /** DossierCreate */
         DossierCreate: {
@@ -17557,6 +17648,15 @@ export interface components {
             /** Votes */
             votes: components["schemas"]["FiledVote"][];
         };
+        /** DossierProvider */
+        DossierProvider: {
+            /** File */
+            file: string;
+            /** Provider */
+            provider: string;
+            /** Recommendation */
+            recommendation: string | null;
+        };
         /** DossierQuestion */
         DossierQuestion: {
             /** Company */
@@ -17585,6 +17685,19 @@ export interface components {
             state: "done" | "waiting" | "running" | "failed" | "not_started" | "skipped" | "not_built";
             /** Title */
             title: string;
+        };
+        /** DossierVersion */
+        DossierVersion: {
+            /** Direction */
+            direction: string;
+            /** Proposal */
+            proposal: string | null;
+            /** Reason */
+            reason: string;
+            /** Trace */
+            trace: components["schemas"]["TraceEntry"][];
+            /** Version */
+            version: number;
         };
         /** DossierView */
         DossierView: {
@@ -19194,8 +19307,12 @@ export interface components {
             }[];
             /** Company Id */
             company_id: string;
+            /** Company Name */
+            company_name?: string | null;
             /** Field Id */
             field_id: string;
+            /** Field Name */
+            field_name?: string | null;
             /** Period End */
             period_end: string | null;
             /** Source */
@@ -21216,6 +21333,41 @@ export interface components {
             waci_tco2e_per_eur_m: number | null;
             /** Walk Talk Gap */
             walk_talk_gap: number;
+        };
+        /** IssuerMeeting */
+        IssuerMeeting: {
+            /** Items */
+            items: components["schemas"]["IssuerMeetingItem"][];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Meeting Type */
+            meeting_type: string | null;
+            /** Source */
+            source: string;
+        };
+        /** IssuerMeetingItem */
+        IssuerMeetingItem: {
+            /** Against Management */
+            against_management: boolean;
+            /** Description */
+            description: string | null;
+            /** Item Number */
+            item_number: string | null;
+            /** Management Recommendation */
+            management_recommendation: string | null;
+            /** Proponent */
+            proponent: string | null;
+            /** Rationale */
+            rationale: string | null;
+            /** Vote */
+            vote: string | null;
+        };
+        /** IssuerMeetings */
+        IssuerMeetings: {
+            /** Meetings */
+            meetings: components["schemas"]["IssuerMeeting"][];
         };
         /** ItemAssistOut */
         ItemAssistOut: {
@@ -24469,6 +24621,11 @@ export interface components {
              * @default false
              */
             include_citations: boolean;
+            /**
+             * Include Names
+             * @default false
+             */
+            include_names: boolean;
             /**
              * Limit
              * @default 500
@@ -30067,8 +30224,42 @@ export interface components {
             /** Skill */
             skill?: string | null;
         };
+        /**
+         * TurnStep
+         * @description What ARP did for the answer, in order, for the Steps tab of Agent ARP.
+         */
+        TurnStep: {
+            /**
+             * Args
+             * @default {}
+             */
+            args: {
+                [key: string]: unknown;
+            };
+            /** Capability */
+            capability: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "read";
+            /** Seconds */
+            seconds?: number | null;
+        };
         /** TurnThread */
         TurnThread: {
+            /**
+             * Exploration Ids
+             * @default []
+             */
+            exploration_ids: string[];
+            /**
+             * Plan Ids
+             * @default []
+             */
+            plan_ids: string[];
+            /** Status */
+            status: string;
             /** Thread Id */
             thread_id: string;
             /** Title */
@@ -31222,6 +31413,12 @@ export interface components {
             interaction_class: string;
             /** Max Allowed Influence */
             max_allowed_influence: number;
+            /** Priority */
+            priority?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Stage */
+            stage?: string | null;
             /** Started At */
             started_at: string | null;
             /** Status */
@@ -31235,6 +31432,8 @@ export interface components {
         WarRoomHistoryItem: {
             /** Actor */
             actor: string | null;
+            /** Engagement Id */
+            engagement_id?: string | null;
             /** Id */
             id: string;
             /** Kind */
@@ -32208,6 +32407,37 @@ export interface operations {
             };
         };
     };
+    discard_exploration_api_agent_explorations__exploration_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exploration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exploration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_miniapp_api_agent_explorations__exploration_id__miniapp_post: {
         parameters: {
             query?: never;
@@ -32553,6 +32783,37 @@ export interface operations {
         };
     };
     get_agent_turn_api_agent_turns__turn_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_agent_turn_api_agent_turns__turn_id__stop_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -47793,6 +48054,37 @@ export interface operations {
             };
         };
     };
+    get_meetings_api_stewardship_issuers__company_uuid__meetings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuerMeetings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_war_room_api_stewardship_issuers__company_uuid__warroom_get: {
         parameters: {
             query?: never;
@@ -49483,7 +49775,10 @@ export interface operations {
     };
     get_dossier_api_stewardship_voting_items__item_id__dossier_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Guideline versions to evaluate the item under, besides the recommendation's own. */
+                versions?: number[];
+            };
             header?: never;
             path: {
                 item_id: string;

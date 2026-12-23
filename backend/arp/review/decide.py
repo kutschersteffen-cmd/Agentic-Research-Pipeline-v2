@@ -13,6 +13,7 @@ from arp.checks.numeric import NUMERIC_TYPES, candidates, parse_number
 from arp.config import Settings
 from arp.core.auth import ROLE_RANK
 from arp.core.computed_inputs import INPUT_CHANGED, changed_inputs
+from arp.core.whole_numbers import spaced_thousands
 from arp.db.runs import RunStore
 from arp.discovery.review import apply_decision
 from arp.grounding import ground_citations
@@ -127,7 +128,7 @@ def ground_correction(
         raise DecisionError(422, "correction citation is not in the source text")
     if data_type in NUMERIC_TYPES:
         want = parse_number(str(corrected_value["value"]))
-        if want is None or not any(math.isclose(abs(want), abs(n), rel_tol=1e-9) for n in candidates(grounded.span_text)):
+        if want is None or not any(math.isclose(abs(want), abs(n), rel_tol=1e-9) for n in candidates(grounded.span_text, spaced_thousands(text.full_text))):
             raise DecisionError(422, "corrected number not in the cited text")
     return grounded
 

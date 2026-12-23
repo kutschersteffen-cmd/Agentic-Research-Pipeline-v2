@@ -1349,6 +1349,14 @@
       "title": "Status",
       "type": "string"
      },
+     "steps": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TurnStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -1461,6 +1469,17 @@
       "title": "Key",
       "type": "string"
      },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
      },
@@ -1555,6 +1574,11 @@
       ],
       "title": "Group By"
      },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
+      "type": "boolean"
+     },
      "metric_id": {
       "title": "Metric Id",
       "type": "string"
@@ -1572,6 +1596,19 @@
        }
       ],
       "title": "Portfolio Ids"
+     },
+     "top_n": {
+      "anyOf": [
+       {
+        "maximum": 100.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top N"
      },
      "trust_floor": {
       "default": "accepted",
@@ -1609,6 +1646,17 @@
       ],
       "title": "Denominator Count"
      },
+     "group_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group Count"
+     },
      "groups": {
       "anyOf": [
        {
@@ -1627,6 +1675,17 @@
       "title": "Metric Id",
       "type": "string"
      },
+     "metric_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Metric Name"
+     },
      "numerator_count": {
       "anyOf": [
        {
@@ -1638,8 +1697,38 @@
       ],
       "title": "Numerator Count"
      },
+     "portfolio_names": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Names",
+      "type": "array"
+     },
      "provenance": {
       "$ref": "#/components/schemas/ProvenanceEnvelope"
+     },
+     "top_value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
      },
      "value": {
       "anyOf": [
@@ -10814,6 +10903,7 @@
          "selected",
          "no_documents",
          "no_matching_chunks",
+         "no_search_word",
          "not_assessed"
         ],
         "type": "string"
@@ -14751,8 +14841,29 @@
       ],
       "title": "Proposal"
      },
+     "providers": {
+      "items": {
+       "$ref": "#/components/schemas/DossierProvider"
+      },
+      "title": "Providers",
+      "type": "array"
+     },
      "question": {
       "$ref": "#/components/schemas/DossierQuestion"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/DossierVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "votes": {
+      "items": {
+       "$ref": "#/components/schemas/FiledVote"
+      },
+      "title": "Votes",
+      "type": "array"
      }
     },
     "required": [
@@ -14769,7 +14880,10 @@
      "prior_year",
      "peers",
      "engagement",
-     "deadline"
+     "deadline",
+     "versions",
+     "providers",
+     "votes"
     ],
     "title": "Dossier",
     "type": "object"
@@ -15349,6 +15463,36 @@
     "title": "DossierPrior",
     "type": "object"
    },
+   "DossierProvider": {
+    "properties": {
+     "file": {
+      "title": "File",
+      "type": "string"
+     },
+     "provider": {
+      "title": "Provider",
+      "type": "string"
+     },
+     "recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommendation"
+     }
+    },
+    "required": [
+     "provider",
+     "recommendation",
+     "file"
+    ],
+    "title": "DossierProvider",
+    "type": "object"
+   },
    "DossierQuestion": {
     "properties": {
      "company": {
@@ -15451,6 +15595,49 @@
      "href"
     ],
     "title": "DossierStep",
+    "type": "object"
+   },
+   "DossierVersion": {
+    "properties": {
+     "direction": {
+      "title": "Direction",
+      "type": "string"
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "trace": {
+      "items": {
+       "$ref": "#/components/schemas/TraceEntry"
+      },
+      "title": "Trace",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "direction",
+     "reason",
+     "proposal",
+     "trace"
+    ],
+    "title": "DossierVersion",
     "type": "object"
    },
    "DossierView": {
@@ -20007,9 +20194,31 @@
       "title": "Company Id",
       "type": "string"
      },
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
      "field_id": {
       "title": "Field Id",
       "type": "string"
+     },
+     "field_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Field Name"
      },
      "period_end": {
       "anyOf": [
@@ -26522,6 +26731,157 @@
      "programme_gaps"
     ],
     "title": "Issuer",
+    "type": "object"
+   },
+   "IssuerMeeting": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerMeetingItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "meeting_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Type"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "meeting_date",
+     "meeting_type",
+     "source",
+     "items"
+    ],
+    "title": "IssuerMeeting",
+    "type": "object"
+   },
+   "IssuerMeetingItem": {
+    "properties": {
+     "against_management": {
+      "title": "Against Management",
+      "type": "boolean"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "item_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Number"
+     },
+     "management_recommendation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Management Recommendation"
+     },
+     "proponent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proponent"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "item_number",
+     "description",
+     "proponent",
+     "management_recommendation",
+     "vote",
+     "against_management",
+     "rationale"
+    ],
+    "title": "IssuerMeetingItem",
+    "type": "object"
+   },
+   "IssuerMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "IssuerMeetings",
     "type": "object"
    },
    "ItemAssistOut": {
@@ -36178,6 +36538,11 @@
      "include_citations": {
       "default": false,
       "title": "Include Citations",
+      "type": "boolean"
+     },
+     "include_names": {
+      "default": false,
+      "title": "Include Names",
       "type": "boolean"
      },
      "limit": {
@@ -51535,8 +51900,65 @@
     "title": "TurnExportRequest",
     "type": "object"
    },
+   "TurnStep": {
+    "description": "What ARP did for the answer, in order, for the Steps tab of Agent ARP.",
+    "properties": {
+     "args": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Args",
+      "type": "object"
+     },
+     "capability": {
+      "title": "Capability",
+      "type": "string"
+     },
+     "kind": {
+      "const": "read",
+      "title": "Kind",
+      "type": "string"
+     },
+     "seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seconds"
+     }
+    },
+    "required": [
+     "kind",
+     "capability"
+    ],
+    "title": "TurnStep",
+    "type": "object"
+   },
    "TurnThread": {
     "properties": {
+     "exploration_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Exploration Ids",
+      "type": "array"
+     },
+     "plan_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Plan Ids",
+      "type": "array"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -51563,7 +51985,8 @@
      "title",
      "workspace",
      "updated_at",
-     "turns"
+     "turns",
+     "status"
     ],
     "title": "TurnThread",
     "type": "object"
@@ -54964,6 +55387,39 @@
       "title": "Max Allowed Influence",
       "type": "integer"
      },
+     "priority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Priority"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
      "started_at": {
       "anyOf": [
        {
@@ -55028,6 +55484,17 @@
        }
       ],
       "title": "Actor"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "id": {
       "title": "Id",
@@ -57298,6 +57765,49 @@
     ]
    }
   },
+  "/api/agent/explorations/{exploration_id}/discard": {
+   "post": {
+    "description": "A person throws the result away: it stops waiting for them and cannot be accepted or reused. Its code stays on record.",
+    "operationId": "discard_exploration_api_agent_explorations__exploration_id__discard_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "exploration_id",
+      "required": true,
+      "schema": {
+       "title": "Exploration Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Exploration"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discard Exploration",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/explorations/{exploration_id}/miniapp": {
    "post": {
     "description": "\"Show as mini-app\" (and \"Regenerate mini-app\"): one model call writes a script-free page and follow-up questions\nfor the done exploration's result, cleaned and stored on it.",
@@ -57812,6 +58322,49 @@
      }
     },
     "summary": "Get Agent Turn",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/stop": {
+   "post": {
+    "description": "The asker stops a turn that runs as a job: it ends `failed` with the error `stopped`, and its job's outcome is dropped.",
+    "operationId": "stop_agent_turn_api_agent_turns__turn_id__stop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentTurn"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stop Agent Turn",
     "tags": [
      "agent"
     ]
@@ -80442,6 +80995,48 @@
     ]
    }
   },
+  "/api/stewardship/issuers/{company_uuid}/meetings": {
+   "get": {
+    "operationId": "get_meetings_api_stewardship_issuers__company_uuid__meetings_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IssuerMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/issuers/{company_uuid}/warroom": {
    "get": {
     "operationId": "get_war_room_api_stewardship_issuers__company_uuid__warroom_get",
@@ -82751,7 +83346,7 @@
   },
   "/api/stewardship/voting/items/{item_id}/dossier": {
    "get": {
-    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context.",
+    "description": "What an analyst needs to decide an item: the decision, its reasons, what is open and the context, the item under other\nguideline versions, the providers' recommendations and the votes filed on it.",
     "operationId": "get_dossier_api_stewardship_voting_items__item_id__dossier_get",
     "parameters": [
      {
@@ -82761,6 +83356,22 @@
       "schema": {
        "title": "Item Id",
        "type": "string"
+      }
+     },
+     {
+      "description": "Guideline versions to evaluate the item under, besides the recommendation's own.",
+      "in": "query",
+      "name": "versions",
+      "required": false,
+      "schema": {
+       "default": [],
+       "description": "Guideline versions to evaluate the item under, besides the recommendation's own.",
+       "items": {
+        "type": "integer"
+       },
+       "maxItems": 6,
+       "title": "Versions",
+       "type": "array"
       }
      }
     ],

@@ -67,6 +67,20 @@ def test_quote_not_in_any_passage():  # AC-26
     assert (out.counted, out.reason, out.page) == (False, "Quote not found in source", None)
 
 
+def test_a_number_the_quote_leaves_unclear_goes_to_a_person():  # spec pdf-raised-digits, AC-24
+    a = extraction.Answer(value=100114, unit="USD/tCO2", quote="a price of USD 100 114", grounded=True, page=1, locator=None, as_of=None)
+    out = extraction.check(FACTS["price"], a, "primary", date(2026, 1, 1), BOOK.conversions)
+    assert (out.counted, out.reason) == (False, "Number not in quote")
+
+
+def test_the_stored_document_decides_how_its_thousands_are_written():  # spec pdf-raised-digits, AC-27
+    quote = "The carbon price floor for heavy industry was set at USD 5 000 per tonne of CO2."
+    out, _ = run("price", {**doc("D1"), "content_key": "key-spaced", "page_texts": [quote]}, pv(5000, quote))
+    assert (out.value, out.counted, out.reason) == (5000, True, None)
+    out, _ = run("price", {**doc("D1"), "content_key": "key-comma", "page_texts": [quote + " It was 4,210 and 5,310 before."]}, pv(5000, quote))
+    assert (out.counted, out.reason) == (False, "Number not in quote")
+
+
 def test_number_not_in_quote():  # AC-28
     out, _ = run("price", doc("D1"), pv(72, QUOTES["D1"][4]))
     assert (out.counted, out.reason, out.page) == (False, "Number not in quote", 4)
