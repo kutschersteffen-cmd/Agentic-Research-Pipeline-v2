@@ -36,7 +36,7 @@ const mount = (ui: React.ReactElement) => render(<QueryClientProvider client={cr
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.location.hash = ""; });
 
 describe("Argus View (AC-36, AC-37, AC-38)", () => {
-  const runs = [run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "failed", failed_count: 1 })];
+  const runs = [run("rA", { status: "running", completed_count: 1 }), run("rB", { params: { schema_name: "Board facts" } }), run("rCC", { status: "failed", failed_count: 1 })];
 
   it("AC-36: one Start extraction, and the running run is open in the panel's Run tab", async () => {
     stub(runs);
@@ -53,7 +53,7 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     const tab = await screen.findByRole("tabpanel", { name: "Run" });
     expect(within(tab).getAllByText("rB").length).toBeGreaterThan(0);
     expect(tab.querySelector("ol.dot-stepper")).toBeTruthy();
-    expect(screen.getByRole("row", { name: /rB/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("row", { name: /Board facts/ }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("lists a draft with a company and leads back to it; an empty one stays out", async () => {
@@ -70,7 +70,7 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
   it("a click on a row picks the run through the address", async () => {
     stub(runs);
     mount(<ArgusView search="" />);
-    fireEvent.click(await screen.findByRole("row", { name: /rB/ }));
+    fireEvent.click(await screen.findByRole("row", { name: /Board facts/ }));
     expect(window.location.hash).toBe("#/argus?run=rB");
   });
 

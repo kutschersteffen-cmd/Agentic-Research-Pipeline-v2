@@ -121,7 +121,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   useEffect(() => {
     if (progress === null) return;
     void queryClient.invalidateQueries({ queryKey: queryKeys.agentLists });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
   }, [progress, queryClient]);
 
   const { newChat, openThread, threadId, at, setDraft: setText } = chat;

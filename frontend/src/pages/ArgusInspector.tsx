@@ -1,6 +1,8 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { useContext, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../lib/contextPanel";
 import { reviewHref } from "../lib/argusFlow";
@@ -59,7 +61,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   // The field names only: they come with any one row (from the run's schema), so a live run is not read in full every few seconds.
   // The run's field names: its schema, known before the first row is stored (the run page reads the same summary).
   const summary = useQuery({ queryKey: ["run", runId, "results-summary"], queryFn: () => api.getExtractionResultsSummary(runId), staleTime: Infinity });
-  const fieldNames = new Map(Object.entries(summary.data?.field_names ?? {}));
+  const fieldNames = new Map(Object.entries(summary.data?.field_names ?? {}).map(([id, name]) => [id, fieldTitle(name)]));
   const showPanel = useContext(PanelShowContext);
   const [picked, setPicked] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
@@ -82,15 +84,15 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
 
   const selection = useMemo<PanelSelection | null>(() => picked === null ? null : {
     title: pickedCall ? `${STAGE_LABEL[pickedCall.stage] ?? pickedCall.stage}${pickedCall.role ? ` · ${pickedCall.role}` : ""}` : "Model call",
-    detail: `${runId} · call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
+    detail: `call ${picked}${pickedCall?.attempt_no != null ? ` · attempt ${pickedCall.attempt_no}` : ""}`,
     tabs: {},
     panes: [{ id: "step", label: "Step", content: <StepDetail callId={picked} /> }],
-  }, [picked, pickedCall, runId]);
+  }, [picked, pickedCall]);
   useContextSelection(selection);
 
   return (
     <section className="scr">
-      <ScreenHead title="Inspector" what={<span className="mono scr-run">{runId}</span>}>
+      <ScreenHead title="Inspector" what={<RunName runId={runId} />}>
         <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
@@ -112,7 +114,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
       </div>
 
       <h2>Walkthrough</h2>
-      {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
+      {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
       {scoped.some((c) => c.role || c.error) && (
         <div className="wb-chips" role="group" aria-label="Filter model calls by role">
           {([
