@@ -2801,6 +2801,10 @@
       "title": "Model",
       "type": "string"
      },
+     "pages_per_field": {
+      "title": "Pages Per Field",
+      "type": "integer"
+     },
      "parser": {
       "enum": [
        "docling",
@@ -2808,6 +2812,14 @@
        "text"
       ],
       "title": "Parser",
+      "type": "string"
+     },
+     "reading": {
+      "enum": [
+       "passages",
+       "pages"
+      ],
+      "title": "Reading",
       "type": "string"
      },
      "rerank_candidates": {
@@ -2844,7 +2856,9 @@
      "rerank_candidates",
      "model",
      "verifier_model",
-     "adjudicator_model"
+     "adjudicator_model",
+     "reading",
+     "pages_per_field"
     ],
     "title": "AppSettings",
     "type": "object"
@@ -6221,6 +6235,21 @@
     "title": "Body_import_library_api_rfp_library_import_post",
     "type": "object"
    },
+   "Body_post_provider_file_api_stewardship_voting_provider_file_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_post_provider_file_api_stewardship_voting_provider_file_post",
+    "type": "object"
+   },
    "Body_post_upload_api_desk_chats__chat_id__uploads_post": {
     "properties": {
      "file": {
@@ -8782,6 +8811,66 @@
      "region"
     ],
     "title": "CellRef",
+    "type": "object"
+   },
+   "ChangedLimit": {
+    "properties": {
+     "house": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "House"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "parameter": {
+      "title": "Parameter",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "issue_id",
+     "parameter",
+     "house",
+     "value"
+    ],
+    "title": "ChangedLimit",
     "type": "object"
    },
    "ChartRow": {
@@ -11985,6 +12074,104 @@
     "title": "CompareRequest",
     "type": "object"
    },
+   "ComparedItem": {
+    "properties": {
+     "company_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Name"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "directions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Directions",
+      "type": "object"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "item_id",
+     "meeting_id",
+     "description",
+     "company_name",
+     "meeting_date",
+     "directions",
+     "vote"
+    ],
+    "title": "ComparedItem",
+    "type": "object"
+   },
+   "ComparedYear": {
+    "properties": {
+     "own_items": {
+      "title": "Own Items",
+      "type": "integer"
+     },
+     "researched_items": {
+      "title": "Researched Items",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "own_items",
+     "researched_items"
+    ],
+    "title": "ComparedYear",
+    "type": "object"
+   },
    "Comparison": {
     "properties": {
      "fields": {
@@ -12016,6 +12203,51 @@
      "rows"
     ],
     "title": "Comparison",
+    "type": "object"
+   },
+   "ComparisonIn": {
+    "additionalProperties": false,
+    "properties": {
+     "against": {
+      "default": "own",
+      "enum": [
+       "own",
+       "provider",
+       "fund"
+      ],
+      "title": "Against",
+      "type": "string"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "versions": {
+      "items": {
+       "type": "integer"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Versions",
+      "type": "array"
+     },
+     "with_corrections": {
+      "default": false,
+      "title": "With Corrections",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "versions"
+    ],
+    "title": "ComparisonIn",
     "type": "object"
    },
    "ComparisonOut": {
@@ -12178,6 +12410,19 @@
      "outcome"
     ],
     "title": "ComparisonRow",
+    "type": "object"
+   },
+   "ComparisonStarted": {
+    "properties": {
+     "comparison_id": {
+      "title": "Comparison Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "comparison_id"
+    ],
+    "title": "ComparisonStarted",
     "type": "object"
    },
    "ComputedFrom": {
@@ -25865,6 +26110,81 @@
     "title": "LabelRule",
     "type": "object"
    },
+   "LastPolicyNumbers": {
+    "properties": {
+     "abstain": {
+      "title": "Abstain",
+      "type": "integer"
+     },
+     "against": {
+      "title": "Against",
+      "type": "integer"
+     },
+     "agree": {
+      "title": "Agree",
+      "type": "integer"
+     },
+     "compared": {
+      "title": "Compared",
+      "type": "integer"
+     },
+     "compared_with": {
+      "enum": [
+       "own",
+       "provider",
+       "fund"
+      ],
+      "title": "Compared With",
+      "type": "string"
+     },
+     "comparison_id": {
+      "title": "Comparison Id",
+      "type": "string"
+     },
+     "decided": {
+      "title": "Decided",
+      "type": "integer"
+     },
+     "for": {
+      "title": "For",
+      "type": "integer"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "refer": {
+      "title": "Refer",
+      "type": "integer"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "for",
+     "against",
+     "abstain",
+     "refer",
+     "decided",
+     "compared",
+     "agree",
+     "comparison_id",
+     "compared_with",
+     "provider"
+    ],
+    "title": "LastPolicyNumbers",
+    "type": "object"
+   },
    "LatestNote": {
     "properties": {
      "at": {
@@ -29979,6 +30299,66 @@
     "title": "OverviewChat",
     "type": "object"
    },
+   "OwnPolicyIn": {
+    "additionalProperties": false,
+    "properties": {
+     "content": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content"
+     },
+     "from_version": {
+      "title": "From Version",
+      "type": "integer"
+     },
+     "limits": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "default": {},
+      "title": "Limits",
+      "type": "object"
+     },
+     "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "from_version"
+    ],
+    "title": "OwnPolicyIn",
+    "type": "object"
+   },
    "Passage": {
     "properties": {
      "char_end": {
@@ -30501,6 +30881,186 @@
     ],
     "title": "Pillar",
     "type": "string"
+   },
+   "PolicyComparison": {
+    "properties": {
+     "against": {
+      "enum": [
+       "own",
+       "provider",
+       "fund"
+      ],
+      "title": "Against",
+      "type": "string"
+     },
+     "comparison_id": {
+      "title": "Comparison Id",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "created_by": {
+      "title": "Created By",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ComparedItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "items_total": {
+      "title": "Items Total",
+      "type": "integer"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "integer"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "requested": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Requested",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/PolicyNumbers"
+      },
+      "title": "Versions",
+      "type": "array"
+     },
+     "with_corrections": {
+      "title": "With Corrections",
+      "type": "boolean"
+     },
+     "years": {
+      "items": {
+       "$ref": "#/components/schemas/ComparedYear"
+      },
+      "title": "Years",
+      "type": "array"
+     }
+    },
+    "required": [
+     "comparison_id",
+     "status",
+     "requested",
+     "against",
+     "provider",
+     "with_corrections",
+     "created_by",
+     "created_at",
+     "error",
+     "versions",
+     "items",
+     "items_total",
+     "years",
+     "left_out"
+    ],
+    "title": "PolicyComparison",
+    "type": "object"
+   },
+   "PolicyComparisons": {
+    "properties": {
+     "comparisons": {
+      "items": {
+       "$ref": "#/components/schemas/PolicyComparison"
+      },
+      "title": "Comparisons",
+      "type": "array"
+     }
+    },
+    "required": [
+     "comparisons"
+    ],
+    "title": "PolicyComparisons",
+    "type": "object"
+   },
+   "PolicyNumbers": {
+    "properties": {
+     "abstain": {
+      "title": "Abstain",
+      "type": "integer"
+     },
+     "against": {
+      "title": "Against",
+      "type": "integer"
+     },
+     "agree": {
+      "title": "Agree",
+      "type": "integer"
+     },
+     "compared": {
+      "title": "Compared",
+      "type": "integer"
+     },
+     "decided": {
+      "title": "Decided",
+      "type": "integer"
+     },
+     "for": {
+      "title": "For",
+      "type": "integer"
+     },
+     "refer": {
+      "title": "Refer",
+      "type": "integer"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "for",
+     "against",
+     "abstain",
+     "refer",
+     "decided",
+     "compared",
+     "agree"
+    ],
+    "title": "PolicyNumbers",
+    "type": "object"
    },
    "Portfolio": {
     "properties": {
@@ -33111,6 +33671,19 @@
       ],
       "title": "Ocr"
      },
+     "pages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Per Field"
+     },
      "parser": {
       "anyOf": [
        {
@@ -33139,6 +33712,21 @@
        }
       ],
       "title": "Passages Per Field"
+     },
+     "reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading"
      },
      "rerank_candidates": {
       "anyOf": [
@@ -33270,6 +33858,19 @@
       "title": "Ocr",
       "type": "string"
      },
+     "pages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Per Field"
+     },
      "parser": {
       "anyOf": [
        {
@@ -33291,6 +33892,21 @@
       "minimum": 1.0,
       "title": "Passages Per Field",
       "type": "integer"
+     },
+     "reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading"
      },
      "rerank_candidates": {
       "anyOf": [
@@ -34326,6 +34942,19 @@
       ],
       "title": "Ocr"
      },
+     "pages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Per Field"
+     },
      "parser": {
       "anyOf": [
        {
@@ -34354,6 +34983,21 @@
        }
       ],
       "title": "Passages Per Field"
+     },
+     "reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading"
      },
      "rerank_candidates": {
       "anyOf": [
@@ -34698,6 +35342,19 @@
      "missing_count"
     ],
     "title": "ProvenanceEnvelope",
+    "type": "object"
+   },
+   "ProviderFileLoaded": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "title": "ProviderFileLoaded",
     "type": "object"
    },
    "ProviderLoad": {
@@ -42747,6 +43404,19 @@
     "title": "SavedProfile",
     "type": "object"
    },
+   "SavedVersion": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "SavedVersion",
+    "type": "object"
+   },
    "ScenarioGroupOut": {
     "properties": {
      "citation": {
@@ -45957,6 +46627,19 @@
       ],
       "title": "Evidence Max Chunks"
      },
+     "evidence_max_pages": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Max Pages"
+     },
      "evidence_profile": {
       "anyOf": [
        {
@@ -45972,6 +46655,21 @@
        }
       ],
       "title": "Evidence Profile"
+     },
+     "evidence_reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Reading"
      },
      "evidence_rerank_top": {
       "anyOf": [
@@ -53863,6 +54561,87 @@
      }
     },
     "title": "VoteSummary",
+    "type": "object"
+   },
+   "VotingPolicies": {
+    "properties": {
+     "policies": {
+      "items": {
+       "$ref": "#/components/schemas/VotingPolicy"
+      },
+      "title": "Policies",
+      "type": "array"
+     }
+    },
+    "required": [
+     "policies"
+    ],
+    "title": "VotingPolicies",
+    "type": "object"
+   },
+   "VotingPolicy": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "changed_limits": {
+      "items": {
+       "$ref": "#/components/schemas/ChangedLimit"
+      },
+      "title": "Changed Limits",
+      "type": "array"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "numbers": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastPolicyNumbers"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "status": {
+      "enum": [
+       "active",
+       "own",
+       "waiting"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "name",
+     "status",
+     "author",
+     "created_at",
+     "changed_limits",
+     "numbers"
+    ],
+    "title": "VotingPolicy",
     "type": "object"
    },
    "WaitingCounts": {
@@ -81143,6 +81922,131 @@
     ]
    }
   },
+  "/api/stewardship/voting/comparisons": {
+   "get": {
+    "description": "The comparisons, newest first and without their items; `latest` gives only the newest one, with its items.",
+    "operationId": "list_comparisons_api_stewardship_voting_comparisons_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "latest",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Latest",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyComparisons"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Comparisons",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "operationId": "post_comparison_api_stewardship_voting_comparisons_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ComparisonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ComparisonStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Comparison",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/comparisons/{comparison_id}": {
+   "get": {
+    "operationId": "get_comparison_api_stewardship_voting_comparisons__comparison_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "comparison_id",
+      "required": true,
+      "schema": {
+       "title": "Comparison Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PolicyComparison"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Comparison",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/corrections": {
    "get": {
     "operationId": "get_corrections_api_stewardship_voting_corrections_get",
@@ -81159,6 +82063,49 @@
      }
     },
     "summary": "Get Corrections",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/corrections/{item_id}/draft": {
+   "post": {
+    "description": "Put a rule correction into the own policy `House policy, draft`.",
+    "operationId": "post_draft_api_stewardship_voting_corrections__item_id__draft_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PastVoteRating"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Draft",
     "tags": [
      "stewardship"
     ]
@@ -82407,6 +83354,113 @@
     ]
    }
   },
+  "/api/stewardship/voting/policies": {
+   "get": {
+    "description": "The house policy, then the newest version of every own policy that was never activated.",
+    "operationId": "get_policies_api_stewardship_voting_policies_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VotingPolicies"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Policies",
+    "tags": [
+     "stewardship"
+    ]
+   },
+   "post": {
+    "description": "Save an own policy and compare it with the active version.",
+    "operationId": "post_policy_api_stewardship_voting_policies_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OwnPolicyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedVersion"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Policy",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/policies/{version}/release": {
+   "post": {
+    "description": "Send an own policy for release: it waits for a second person, and its backtest against the active version starts.",
+    "operationId": "post_release_api_stewardship_voting_policies__version__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "version",
+      "required": true,
+      "schema": {
+       "title": "Version",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Post Release Api Stewardship Voting Policies  Version  Release Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Release",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/preview": {
    "post": {
     "operationId": "post_preview_api_stewardship_voting_preview_post",
@@ -82443,6 +83497,48 @@
      }
     },
     "summary": "Post Preview",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/provider-file": {
+   "post": {
+    "description": "Load a voting provider's recommendations, as `arp voting load-provider` does.",
+    "operationId": "post_provider_file_api_stewardship_voting_provider_file_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_provider_file_api_stewardship_voting_provider_file_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProviderFileLoaded"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Provider File",
     "tags": [
      "stewardship"
     ]
