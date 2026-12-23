@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { ScreenHead } from "../components/argus/ScreenHead";
+import { FactsByObject } from "../components/argus/FactsByObject";
 import { FileLink } from "../components/FileLink";
 import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
@@ -44,7 +45,7 @@ function storedLines(f: ExtractedField): [string, string][] {
   const lines: [string, unknown][] = [
     ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
     ["As written", f.raw_value_text], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
-    ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
+    ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
     ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", fxSource(f)],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],
     ["Grounded in the source", f.grounded ? "yes" : "no"], ["Sources disagree", f.conflicting_sources ? "yes" : null],
@@ -54,6 +55,15 @@ function storedLines(f: ExtractedField): [string, string][] {
   ];
   return lines.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => [k, String(v)]);
 }
+
+interface Picked {
+  company: string;
+  field: string;
+  fact?: { basis?: string | null; period_end?: string | null }; // which of the field's rows, for a fact about an object
+}
+
+const isPicked = (at: Picked) => (f: ExtractedField) =>
+  f.field_id === at.field && (!at.fact || (f.basis === at.fact.basis && f.period_end === at.fact.period_end));
 
 /** The panel's `Value` tab: how the picked value is stored, then its source document at the cited page. */
 function ValueDetails({ field, company, onClose }: { field: ExtractedField; company: string; onClose: () => void }) {
@@ -79,7 +89,8 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
   const [page, setPage] = useState(0);
   // undefined: nothing clicked yet, so the first cited value shows (Steffen 2026-12-15: the results page always shows the source); null: closed
-  const [picked, setPicked] = useState<{ company: string; field: string } | null | undefined>(undefined);
+  const [picked, setPicked] = useState<Picked | null | undefined>(undefined);
+  const [openCompany, setOpenCompany] = useState<string | null>(null); // whose facts by object show below the grid
   const showPanel = useShowPanel();
   const queryClient = useQueryClient();
   const { stopping, error: stopError, stop } = useStopRun(manifest);
@@ -130,6 +141,10 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     return { records, fields: [...names], cells };
   }, [results.data, summary.data]);
   const { records, fields } = grid;
+  const objectFields = summary.data?.object_fields ?? {};
+  const columns = fields.filter(([id]) => !(id in objectFields));
+  const hasObjects = (r: ExtractionRecord) => r.fields.some((f) => f.field_id in objectFields && f.value_state !== "not_applicable");
+  const openRecord = records.find((r) => r.company_id === openCompany && hasObjects(r));
   const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
   // A company's values are stored when all its stages are done, so until then its row shows the stage it is in (on the last page).
   const pending = (progress.data?.companies ?? []).filter((c) => companyStatus(c) !== "completed" && !records.some((r) => r.company_id === c.company_id));
@@ -144,7 +159,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const lastPage = page + 1 >= pages;
   const toggle = (f: Filter) => { setPage(0); setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; }); };
 
-  const firstCited = picked === undefined ? records.flatMap((r) => r.fields.filter((f) => f.citations.length > 0).map((f) => ({ company: r.company_id, field: f.field_id })))[0] : undefined;
+  const firstCited = picked === undefined ? records.flatMap((r) => r.fields.filter((f) => f.citations.length > 0).map((f): Picked => ({ company: r.company_id, field: f.field_id })))[0] : undefined;
   const at = picked ?? firstCited;
   const pickedRecord = at ? records.find((r) => r.company_id === at.company) : undefined;
   // The page's rows are slim (no quotes, checks or notes); the picked value's panel shows how it is stored, so that one company is read in full.
@@ -155,7 +170,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
     staleTime: Infinity, // a stored company's row does not change
     select: (d) => d.results[0],
   }).data;
-  const pickedField = pickedRecord && at ? fullRecord?.fields.find((f) => f.field_id === at.field) : undefined;
+  const pickedField = pickedRecord && at ? fullRecord?.fields.find(isPicked(at)) : undefined;
   useOpenPanel(!!pickedField, undefined, true); // from 1101 px the value and its document open with the first cited value, below it on a click; no tab, so an open Ask stays open
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
@@ -193,13 +208,17 @@ export function ArgusRunPage({ runId }: { runId: string }) {
           <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0}>
             <table className="plain-table run-grid">
               <thead>
-                <tr><th scope="col">Company</th>{fields.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
+                <tr><th scope="col">Company</th>{columns.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
               </thead>
               <tbody>
                 {records.map((r) => (
                   <tr key={r.company_id}>
-                    <th scope="row">{r.name}</th>
-                    {fields.map(([id]) => {
+                    <th scope="row">
+                      {hasObjects(r) ? (
+                        <button type="button" className="link-button run-cell" aria-expanded={r === openRecord} onClick={() => setOpenCompany(r === openRecord ? null : r.company_id)}>{r.name}</button>
+                      ) : r.name}
+                    </th>
+                    {columns.map(([id]) => {
                       const f = cell(r, id);
                       return (
                         <td key={id}>
@@ -216,7 +235,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                 {lastPage && (filters.size === 0 || filters.has("running")) && pending.filter((c) => filters.size === 0 || running.includes(c.company_id)).map((c) => (
                   <tr key={c.company_id} className="run-pending">
                     <th scope="row">{c.name} <small className="muted">{stageText(c)}</small></th>
-                    {fields.map(([id]) => <td key={id} className="muted">…</td>)}
+                    {columns.map(([id]) => <td key={id} className="muted">…</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -229,6 +248,13 @@ export function ArgusRunPage({ runId }: { runId: string }) {
               <span className="mono">{page * PAGE_SIZE + 1}–{Math.min(matching, (page + 1) * PAGE_SIZE)} of {matching} companies</span>
               <button type="button" className="secondary" disabled={lastPage} onClick={() => setPage(page + 1)}>Next</button>
             </nav>
+          )}
+          {openRecord && (
+            <FactsByObject
+              key={openRecord.company_id} record={openRecord} objectFields={objectFields}
+              onSource={(f) => { setPicked({ company: openRecord.company_id, field: f.field_id, fact: f }); showPanel(); }}
+              onDecided={() => queryClient.invalidateQueries({ queryKey: ["run", runId, "results"] })}
+            />
           )}
         </>
       )}
