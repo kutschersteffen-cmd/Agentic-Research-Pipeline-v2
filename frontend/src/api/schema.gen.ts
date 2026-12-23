@@ -20865,18 +20865,6 @@ export interface components {
             /** Question */
             question: string;
         };
-        /**
-         * Reference
-         * @description A second-reviewed value for the cell, and whether each variant reproduces it.
-         */
-        Reference: {
-            /** A Matches */
-            a_matches: boolean;
-            /** B Matches */
-            b_matches: boolean;
-            /** Value */
-            value: string | number | boolean | null;
-        };
         /** Principal */
         Principal: {
             /**
@@ -22722,28 +22710,6 @@ export interface components {
              */
             variant: "B";
         };
-        /** Candidate */
-        Candidate: {
-            /** Covers */
-            covers: string[];
-            /** Fetchable */
-            fetchable: boolean;
-            /** From Library */
-            from_library: boolean;
-            /** Reason */
-            reason: string;
-            /**
-             * Source Type
-             * @enum {string}
-             */
-            source_type: "regulatory_taxonomy" | "agency_report" | "index_methodology" | "standards_body" | "statistical_classification" | "engineering_paper";
-            /** Summary */
-            summary: string;
-            /** Title */
-            title: string;
-            /** Url */
-            url: string;
-        };
         /**
          * Cell
          * @description One variant's value for one company and field.
@@ -22813,6 +22779,18 @@ export interface components {
              */
             from_proposal?: string | null;
             variant?: components["schemas"]["Variant"] | null;
+        };
+        /**
+         * Reference
+         * @description A second-reviewed value for the cell, and whether each variant reproduces it.
+         */
+        Reference: {
+            /** A Matches */
+            a_matches: boolean;
+            /** B Matches */
+            b_matches: boolean;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** Started */
         Started: {
@@ -25866,13 +25844,6 @@ export interface components {
             /** Status */
             status?: string | null;
         };
-        /**
-         * Pillar
-         * @description The three constraint categories assessed per sector. Values match the
-         *     `category` field in criteria_schema.json.
-         * @enum {string}
-         */
-        Pillar: "Technology" | "Regulation" | "Demand & Economics";
         /** CrosswalkEdge */
         CrosswalkEdge: {
             /** Domain */
@@ -28645,21 +28616,6 @@ export interface components {
              */
             tolerance_pct: number;
         };
-        /** BenchmarkOut */
-        BenchmarkOut: {
-            /** Citation */
-            citation: string;
-            /** Licence */
-            licence: string;
-            /** Method */
-            method: string;
-            /** Unit */
-            unit: string;
-            /** Url */
-            url: string | null;
-            /** Value */
-            value: number;
-        };
         /** UnmatchedIssuer */
         UnmatchedIssuer: {
             /** Cik */
@@ -28700,6 +28656,28 @@ export interface components {
             data_type: string;
             /** Name */
             name: string;
+        };
+        /** Candidate */
+        Candidate: {
+            /** Covers */
+            covers: string[];
+            /** Fetchable */
+            fetchable: boolean;
+            /** From Library */
+            from_library: boolean;
+            /** Reason */
+            reason: string;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "regulatory_taxonomy" | "agency_report" | "index_methodology" | "standards_body" | "statistical_classification" | "engineering_paper";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /** RunState */
         RunState: {
@@ -29834,15 +29812,6 @@ export interface components {
             /** Evidence Ids */
             evidence_ids?: string[];
         };
-        /**
-         * CompanyRole
-         * @description A company's structural role within a theme, derived deterministically
-         *     (arp/research/company_role.py, no LLM call) from fields already computed
-         *     elsewhere on CompanyMatch -- not a new judgment, a rules layer over
-         *     existing ones.
-         * @enum {string}
-         */
-        CompanyRole: "pure_player" | "diversified" | "innovator";
         /**
          * ContextBrief
          * @description Step 1's context brief (spec theme-context-brief): why now, early evidence, affected sectors.
@@ -32159,6 +32128,15 @@ export interface components {
             ticker?: string | null;
             verdict: components["schemas"]["MatchVerdict"];
         };
+        /**
+         * CompanyRole
+         * @description A company's structural role within a theme, derived deterministically
+         *     (arp/research/company_role.py, no LLM call) from fields already computed
+         *     elsewhere on CompanyMatch -- not a new judgment, a rules layer over
+         *     existing ones.
+         * @enum {string}
+         */
+        CompanyRole: "pure_player" | "diversified" | "innovator";
         /** EvidenceRef */
         EvidenceRef: {
             /** Char End */
@@ -32436,6 +32414,21 @@ export interface components {
             values: {
                 [key: string]: unknown;
             }[];
+        };
+        /** BenchmarkOut */
+        BenchmarkOut: {
+            /** Citation */
+            citation: string;
+            /** Licence */
+            licence: string;
+            /** Method */
+            method: string;
+            /** Unit */
+            unit: string;
+            /** Url */
+            url: string | null;
+            /** Value */
+            value: number;
         };
         /** BenchmarksOut */
         BenchmarksOut: {
@@ -32935,6 +32928,13 @@ export interface components {
          * @enum {string}
          */
         Confidence: "high" | "medium" | "low";
+        /**
+         * Pillar
+         * @description The three constraint categories assessed per sector. Values match the
+         *     `category` field in criteria_schema.json.
+         * @enum {string}
+         */
+        Pillar: "Technology" | "Regulation" | "Demand & Economics";
         /**
          * PrimarySource
          * @description One source attached to one criterion in criteria_schema.json. These six

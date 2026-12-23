@@ -11,12 +11,11 @@ Usage (from backend/):  python scripts/export_openapi.py           write the sna
                         python scripts/export_openapi.py --check   fail if it is out of date
 """
 
-import enum
 import json
 import sys
 from pathlib import Path
 
-from pydantic import BaseModel
+from fastapi.openapi.utils import get_fields_from_routes, get_flat_models_from_fields
 
 from arp.api.main import app
 from arp.platform.semantic.openapi_sdk import PACKAGED, agent_semantic_subset
@@ -32,20 +31,11 @@ def _sorted(node):
     return node
 
 
-def _all_subclasses(cls: type) -> set[type]:
-    found: set[type] = set()
-    for sub in cls.__subclasses__():
-        found |= {sub} | _all_subclasses(sub)
-    return found
-
-
 def _module_of() -> dict[str, str]:
-    """Model name -> the module that defines it (the first one, by name, when several classes share a name)."""
-    classes = sorted(_all_subclasses(BaseModel) | _all_subclasses(enum.Enum), key=lambda c: c.__module__)
-    found: dict[str, str] = {}
-    for cls in classes:
-        found.setdefault(cls.__name__, cls.__module__)
-    return found
+    """Model name -> the module that defines it, from the models the API itself uses (the first module by name
+    when two classes of the API share a name)."""
+    models = get_flat_models_from_fields(get_fields_from_routes(app.routes), known_models=set())
+    return {m.__name__: m.__module__ for m in sorted(models, key=lambda m: m.__module__, reverse=True)}
 
 
 def by_module(schema: dict) -> dict:

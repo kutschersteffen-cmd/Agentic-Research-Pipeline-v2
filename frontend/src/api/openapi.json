@@ -23424,43 +23424,6 @@
     "title": "AskRequest",
     "type": "object"
    },
-   "Reference": {
-    "description": "A second-reviewed value for the cell, and whether each variant reproduces it.",
-    "properties": {
-     "a_matches": {
-      "title": "A Matches",
-      "type": "boolean"
-     },
-     "b_matches": {
-      "title": "B Matches",
-      "type": "boolean"
-     },
-     "value": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "number"
-       },
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Value"
-     }
-    },
-    "required": [
-     "value",
-     "a_matches",
-     "b_matches"
-    ],
-    "title": "Reference",
-    "type": "object"
-   },
    "Principal": {
     "properties": {
      "approves_own": {
@@ -29137,65 +29100,6 @@
     "title": "AdoptRequest",
     "type": "object"
    },
-   "Candidate": {
-    "properties": {
-     "covers": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Covers",
-      "type": "array"
-     },
-     "fetchable": {
-      "title": "Fetchable",
-      "type": "boolean"
-     },
-     "from_library": {
-      "title": "From Library",
-      "type": "boolean"
-     },
-     "reason": {
-      "title": "Reason",
-      "type": "string"
-     },
-     "source_type": {
-      "enum": [
-       "regulatory_taxonomy",
-       "agency_report",
-       "index_methodology",
-       "standards_body",
-       "statistical_classification",
-       "engineering_paper"
-      ],
-      "title": "Source Type",
-      "type": "string"
-     },
-     "summary": {
-      "title": "Summary",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "url": {
-      "title": "Url",
-      "type": "string"
-     }
-    },
-    "required": [
-     "url",
-     "title",
-     "source_type",
-     "summary",
-     "reason",
-     "fetchable",
-     "covers",
-     "from_library"
-    ],
-    "title": "Candidate",
-    "type": "object"
-   },
    "Cell": {
     "description": "One variant's value for one company and field.",
     "properties": {
@@ -29398,6 +29302,43 @@
      "companies"
     ],
     "title": "DryRunRequest",
+    "type": "object"
+   },
+   "Reference": {
+    "description": "A second-reviewed value for the cell, and whether each variant reproduces it.",
+    "properties": {
+     "a_matches": {
+      "title": "A Matches",
+      "type": "boolean"
+     },
+     "b_matches": {
+      "title": "B Matches",
+      "type": "boolean"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "a_matches",
+     "b_matches"
+    ],
+    "title": "Reference",
     "type": "object"
    },
    "Started": {
@@ -38444,16 +38385,6 @@
     "title": "Lever",
     "type": "object"
    },
-   "Pillar": {
-    "description": "The three constraint categories assessed per sector. Values match the\n`category` field in criteria_schema.json.",
-    "enum": [
-     "Technology",
-     "Regulation",
-     "Demand & Economics"
-    ],
-    "title": "Pillar",
-    "type": "string"
-   },
    "CrosswalkEdge": {
     "properties": {
      "domain": {
@@ -45950,51 +45881,6 @@
     "title": "MappingRow",
     "type": "object"
    },
-   "BenchmarkOut": {
-    "properties": {
-     "citation": {
-      "title": "Citation",
-      "type": "string"
-     },
-     "licence": {
-      "title": "Licence",
-      "type": "string"
-     },
-     "method": {
-      "title": "Method",
-      "type": "string"
-     },
-     "unit": {
-      "title": "Unit",
-      "type": "string"
-     },
-     "url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Url"
-     },
-     "value": {
-      "title": "Value",
-      "type": "number"
-     }
-    },
-    "required": [
-     "value",
-     "unit",
-     "method",
-     "citation",
-     "url",
-     "licence"
-    ],
-    "title": "BenchmarkOut",
-    "type": "object"
-   },
    "UnmatchedIssuer": {
     "properties": {
      "cik": {
@@ -46134,6 +46020,65 @@
      "data_type"
     ],
     "title": "UploadMetric",
+    "type": "object"
+   },
+   "Candidate": {
+    "properties": {
+     "covers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Covers",
+      "type": "array"
+     },
+     "fetchable": {
+      "title": "Fetchable",
+      "type": "boolean"
+     },
+     "from_library": {
+      "title": "From Library",
+      "type": "boolean"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "source_type": {
+      "enum": [
+       "regulatory_taxonomy",
+       "agency_report",
+       "index_methodology",
+       "standards_body",
+       "statistical_classification",
+       "engineering_paper"
+      ],
+      "title": "Source Type",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "title",
+     "source_type",
+     "summary",
+     "reason",
+     "fetchable",
+     "covers",
+     "from_library"
+    ],
+    "title": "Candidate",
     "type": "object"
    },
    "RunState": {
@@ -48727,16 +48672,6 @@
     ],
     "title": "CompanyActivity",
     "type": "object"
-   },
-   "CompanyRole": {
-    "description": "A company's structural role within a theme, derived deterministically\n(arp/research/company_role.py, no LLM call) from fields already computed\nelsewhere on CompanyMatch -- not a new judgment, a rules layer over\nexisting ones.",
-    "enum": [
-     "pure_player",
-     "diversified",
-     "innovator"
-    ],
-    "title": "CompanyRole",
-    "type": "string"
    },
    "ContextBrief": {
     "description": "Step 1's context brief (spec theme-context-brief): why now, early evidence, affected sectors.\nFacts, evidence and sectors are computed in code; the sentences and activities come from one model\ncall and keep only what cites the candidate's own evidence. See emerging_themes/context_brief.py.",
@@ -53985,6 +53920,16 @@
     "title": "CompanyMatch",
     "type": "object"
    },
+   "CompanyRole": {
+    "description": "A company's structural role within a theme, derived deterministically\n(arp/research/company_role.py, no LLM call) from fields already computed\nelsewhere on CompanyMatch -- not a new judgment, a rules layer over\nexisting ones.",
+    "enum": [
+     "pure_player",
+     "diversified",
+     "innovator"
+    ],
+    "title": "CompanyRole",
+    "type": "string"
+   },
    "EvidenceRef": {
     "properties": {
      "char_end": {
@@ -54752,6 +54697,51 @@
      "values"
     ],
     "title": "BarrierOut",
+    "type": "object"
+   },
+   "BenchmarkOut": {
+    "properties": {
+     "citation": {
+      "title": "Citation",
+      "type": "string"
+     },
+     "licence": {
+      "title": "Licence",
+      "type": "string"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "method",
+     "citation",
+     "url",
+     "licence"
+    ],
+    "title": "BenchmarkOut",
     "type": "object"
    },
    "BenchmarksOut": {
@@ -56374,6 +56364,16 @@
      "low"
     ],
     "title": "Confidence",
+    "type": "string"
+   },
+   "Pillar": {
+    "description": "The three constraint categories assessed per sector. Values match the\n`category` field in criteria_schema.json.",
+    "enum": [
+     "Technology",
+     "Regulation",
+     "Demand & Economics"
+    ],
+    "title": "Pillar",
     "type": "string"
    },
    "PrimarySource": {
