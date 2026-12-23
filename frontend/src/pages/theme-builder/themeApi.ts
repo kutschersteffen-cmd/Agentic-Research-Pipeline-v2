@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "./address";
@@ -16,6 +16,13 @@ const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
 export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, version: s.version });
 
+const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
+const inRunView = (r?: RunView | null) => r?.state === "running" || r?.state === "stopping";
+
+/** Everything else a page shows of a theme changes when its run ends, whichever query sees the end first. */
+const readRestAgain = (qc: QueryClient, seenBy: "state" | "run") =>
+  qc.invalidateQueries({ queryKey: ["theme-builder"], predicate: (q) => q.queryKey[1] !== seenBy });
+
 export const useThemes = () =>
   useQuery({ queryKey: ["theme-builder", "themes"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes")) });
 
@@ -24,9 +31,13 @@ export const useThemeState = (t: ThemeRef | null) =>
   useQuery({
     queryKey: ["theme-builder", "state", t?.taxonomyId, t?.version],
     enabled: t !== null,
-    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}", { params: at(t!) })),
+    queryFn: async ({ client, queryKey }) => {
+      const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}", { params: at(t!) }));
+      if (inRun(client.getQueryData<ThemeState>(queryKey)) && !inRun(now)) void readRestAgain(client, "state");
+      return now;
+    },
     refetchOnMount: "always",
-    refetchInterval: ({ state: { data } }) => (data?.build.state === "running" ? POLL_MS : data?.status === "in_review" || data?.ratings.state === "in_review" ? WAIT_MS : false),
+    refetchInterval: ({ state: { data } }) => (data?.build.state === "running" || inRun(data) ? POLL_MS : data?.status === "in_review" || data?.ratings.state === "in_review" ? WAIT_MS : false),
   });
 
 export const useSchema = (t: ThemeRef) =>
@@ -44,8 +55,12 @@ export const useCompanyList = (t: ThemeRef) =>
 export const useRunView = (t: ThemeRef) =>
   useQuery({
     queryKey: ["theme-builder", "run", t.taxonomyId, t.version],
-    queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t) })),
-    refetchInterval: ({ state: { data } }) => (data?.state === "running" || data?.state === "stopping" ? POLL_MS : false),
+    queryFn: async ({ client, queryKey }) => {
+      const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t) }));
+      if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readRestAgain(client, "run");
+      return now;
+    },
+    refetchInterval: ({ state: { data } }) => (inRunView(data) ? POLL_MS : false),
   });
 
 /** `submission` belongs to the key: when the ratings are submitted again, an approver who has them open gets the new list. */

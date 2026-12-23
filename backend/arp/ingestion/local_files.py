@@ -754,8 +754,8 @@ class LocalFileDocumentSource(DocumentSource):
     This is the convention used both by manual user uploads and by the
     discovery crawler's downloader, so anything the crawler finds is
     immediately visible to the extraction pipeline with no extra wiring.
-    A company without a folder of its own id is read from the folder its stored
-    reports are in, and its documents keep that folder's id.
+    Reports stored under another id of the company are read too, and keep the
+    id of the folder they are in.
     """
 
     name = "local_files"
@@ -925,12 +925,10 @@ class LocalFileDocumentSource(DocumentSource):
         return accepted
 
     def _folders(self, company_id: str) -> list[Path]:
-        """Blocking: the company's own folder, else the ones its stored reports are in under another id of it."""
-        own = self.documents_dir / safe_id(company_id, label="company_id")
-        if own.exists() or self._content_store is None:
-            return [own] if own.exists() else []
-        kept_under = [self.documents_dir / safe_id(key, label="company_id") for key in self._content_store.folders_of(company_id)]
-        return [folder for folder in kept_under if folder.exists()]
+        """Blocking: the company's own folder and the ones its stored reports are in under another id of it."""
+        ids = [company_id, *(self._content_store.folders_of(company_id) if self._content_store else [])]
+        folders = [self.documents_dir / safe_id(i, label="company_id") for i in dict.fromkeys(ids)]
+        return [folder for folder in folders if folder.exists()]
 
     async def fetch(self, company: CompanyRef, doc_types: list[DocType] | None = None) -> list[SourceDocument]:
         try:

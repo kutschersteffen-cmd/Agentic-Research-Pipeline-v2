@@ -372,6 +372,18 @@ describe("step 4, Companies", () => {
     expect(await screen.findByRole("heading", { name: "Company 3" })).toBeTruthy();
     expect(await names()).toEqual(["Company 2", "Company 3", "Company 1", "Company 0"]);
   });
+  it("knows on Results that the run ended while the page was open", async () => {
+    answers[`GET ${T}`] = finished({ run_status: "running" });
+    answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]);
+    open("#/rdLab/companies/t1/1");
+    await button("Stop run");
+    answers[`GET ${T}`] = finished({ ratings: { rated: 1 } });
+    answers[`GET ${T}/run`] = run("finished", [{}]);
+    answers[`GET ${T}/ratings`] = [RATING];
+    fireEvent.click(await screen.findByRole("link", { name: "Next: Results" }, { timeout: 5000 }));
+    await waitFor(async () => expect(isOff(await button("Submit ratings"))).toBe(false));
+    expect(screen.queryByText(/The run is not finished/)).toBeNull();
+  }, 10_000);
   it("leads back to the companies when a run read none of them", async () => {
     answers[`GET ${T}`] = finished({ ratings: { rated: 0 } });
     answers[`GET ${T}/run`] = run("finished", [{ status: "no_report", rating: null }]);

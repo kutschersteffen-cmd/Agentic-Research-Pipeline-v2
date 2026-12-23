@@ -58,6 +58,11 @@ def test_a_company_named_by_its_isin_is_read_from_the_folder_of_its_ticker(tmp_p
     assert (read.doc_id, read.company_id, read.full_text) == (stored.doc_id, "acme", stored.full_text)
     assert len(store.list_all_documents()) == 1
 
+    upload = tmp_path / "docs" / by_isin.company_id / DocType.OTHER.value
+    upload.mkdir(parents=True)
+    (upload / "Site list.txt").write_text("Acme has a plant in Essen. " * 20)
+    assert sorted(d.title for d in asyncio.run(source.fetch(by_isin))) == ["Annual report 2023.txt", "Site list.txt"]
+
 
 def _assign(title, text="", published_at=None, members=()):
     return assign_identity(
