@@ -95,7 +95,8 @@ data, the provider's recommendation before a file is loaded, revenue shares with
    The open value stays in Review; once a person decides it, the newer decision wins. Applies to `results`, `results.csv`,
    `matrix` and datasets; the global ledger keeps its rule.
 9. **Matrix.** `GET .../matrix?years=N&addon=` (N 1 to 5, default 3) returns `{"years": int[], "default_year": int | null, "companies": [{"company_id","name","sector"}],
-   "fields": [{"field_id","source_field_id","name","unit","data_type"}], "cells": [{"company_id","field_id","year","value","unit","status","run_id","item_key","schema_version"}]}`:
+   "fields": [{"field_id","source_field_id","name","unit","data_type"}], "cells": [{"company_id","field_id","year","value","unit","status","run_id","item_key","schema_version","hidden_scale"}],
+   "units": {"<unit>": {"base","factor"}}}` (`units` and `hidden_scale`: the comparison rules of decision 21):
    N years with a value back from `default_year`, and every later (planned) year with one, newest first (`default_year` is the year of `results`: the one with the most cells, the newer on a tie); companies in universe order, fields in schema order; `status` as in the
    ledger grid (`approved`, `calculated`, `not_disclosed`, `needs_you`, `unreviewed`), with one difference: a computed value is `calculated` only when every
    input it was computed from is `approved` or `calculated` for the same company and year; otherwise it is `unreviewed`.
@@ -163,9 +164,13 @@ data, the provider's recommendation before a file is loaded, revenue shares with
     indicator and year, per sector the companies' values and the median. *All values*:
     today's results table (one column per field, one row per company, coloured by status) with its choice of add-on and sector; it stays the only view of projects people added.
     A row opens the company: all its indicators with prior year, sector median, status, and the source in the right panel.
-    **Rules of the comparison:** only `approved` and `calculated` values count; a change needs both years, the same unit and a prior value
-    above 0, else `–`; a sector median needs at least three companies with a counted value in the same unit, else the text
-    `Needs 3 companies with an approved value`; values in another unit than the field's are listed but not counted; changes read `+10.0 %` or, for `%` fields, `+2.0 points`; a company without a sector is grouped under `No sector`. Open values show amber and do not count.
+    **Rules of the comparison:** only `approved` and `calculated` values count; a change needs both years, units that compare and a prior value
+    above 0, else `–`; a sector median needs at least three companies with counted values that compare, else the text
+    `Needs 3 companies with an approved value`; values that do not compare with the field's unit are listed but not counted; changes read `+10.0 %` or, for `%` fields, `+2.0 points`; a company without a sector is grouped under `No sector`. Open values show amber and do not count.
+    **Units:** units with the same meaning compare and count together (`€ million`, `EUR million`, `EUR bn`); nothing is exchanged between
+    currencies, and a unit ARP cannot place for certain (a bare `$`, a ratio, a count, an unknown one) compares only with the same text. A median
+    is shown in the unit of its middle value. A value whose scale only the report's text states (stored `1.2 €`, printed `€1.2 billion`), or
+    states differently, is listed but never compared, until a correction names another unit. Stored values and the unit a cell shows stay as they are.
 
 ### Slice 4, Proxy USA
 
