@@ -1,7 +1,7 @@
 import { detailOf } from "../../../lib/board";
 import { dayMonth } from "../../../lib/issuer360";
 import { LEGAL_FIRST, type Campaign, type FindingChange, type Letter, type LetterChange } from "./letters";
-import { Paper, SavedText } from "./LetterParts";
+import { PaperOf, SavedText } from "./LetterParts";
 import { campaigns, useCampaignChange } from "./lettersApi";
 import { RecordCheck } from "./RecordCheck";
 
@@ -47,7 +47,7 @@ export function CampaignLetter({ campaign, letter: l, mayEdit, onNext, onBack }:
       </div>
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       <div className="dk-letter">
-        <Paper company={l.company} recipient={l.recipient} subject={campaign.subject} text={l.text} />
+        <PaperOf campaign={campaign} letter={l} />
         <div className="dk-engagement">
           <section className="dk-only">
             <h2>Only in this letter</h2>

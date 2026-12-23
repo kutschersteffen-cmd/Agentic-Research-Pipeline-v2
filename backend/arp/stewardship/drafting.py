@@ -226,9 +226,9 @@ def _refuse_without_legal(draft: dict, needs_legal: bool) -> None:
 
 def approve(
     store: DraftStore, draft_id: str, approved_by: str, note: str = "", approves_own: bool = False, *,
-    seen_text: str | None = None, needs_legal: bool = False,
+    seen_text: str | None = None, version: int | None = None, needs_legal: bool = False,
 ) -> dict:
-    """`seen_text`: the text the approver read; DraftConflict when it is another one by now."""
+    """`seen_text` or `version`: what the approver read; DraftConflict when it is another one by now."""
     if not approved_by.strip():
         raise ValueError("Approving needs approved_by")
 
@@ -244,10 +244,17 @@ def approve(
             raise ValueError(
                 f"{len(draft['style_flags'])} style flags are open: rewrite, or approve with a note saying why they stay"
             )
+        if unexplained_pressure(draft) and not note.strip():
+            raise ValueError("A sentence puts pressure on the company: rewrite it, or say why it stays")
         draft |= {"status": "approved", "approved_by": approved_by, "sent_back": None}
         _log(draft, approved_by, "approved", note=note)
 
-    return store.change(draft_id, None, apply)
+    return store.change(draft_id, version, apply)
+
+
+def unexplained_pressure(draft: dict) -> list[str]:
+    """The sentences with pressure wording that nobody gave a reason to keep."""
+    return [p["sentence"] for p in pressure_sentences(draft.get("text", "")) if not (draft.get("kept") or {}).get(p["sentence"])]
 
 
 def reopen(store: DraftStore, draft_id: str, by: str, approved_until: str) -> dict:

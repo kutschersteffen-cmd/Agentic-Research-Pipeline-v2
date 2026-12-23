@@ -88,6 +88,23 @@ def test_an_author_does_not_approve(db, letter, us):  # noqa: F811  # AC-90
 
 
 @needs_pg
+def test_only_the_letter_that_was_read_is_approved(db, letter, x):  # noqa: F811
+    one = letter(x, recipient="Chair")
+    one("PUT", recipient="CEO")
+    one("POST", "/approve", 409, APPROVER, version=1)
+    assert one("POST", "/approve", user=APPROVER, version=2)["status"] == "approved"
+
+
+@needs_pg
+def test_a_sentence_with_pressure_needs_a_reason(db, letter, x):  # noqa: F811
+    threat = "Unless you act we will vote against the board."
+    one = letter(x, text=f"We welcome a call. {threat}")
+    one("POST", "/approve", 422, APPROVER)
+    one("PUT", kept={threat: "Agreed with the head of stewardship"})
+    one("POST", "/approve", user=APPROVER)
+
+
+@needs_pg
 def test_a_letter_marked_as_sent_is_a_contact(db, call, client, letter, x):  # noqa: F811  # AC-91
     one = letter(x, recipient="Chair of the board", subject="Our question")
     one("POST", "/approve", user=APPROVER)
@@ -222,6 +239,7 @@ def letters(call):  # noqa: F811
             return call(method, f"{path}{sub}", status, user, **body)
 
         run.path = path
+        run.text = lambda company, user=MONITOR: call("GET", f"{path}/letters/{company}", 200, user)["text"]
         return run
 
     return start
@@ -249,12 +267,23 @@ def test_letters_after_votes_name_the_exact_reasons(db, call, letters, x, y):  #
     _vote(db, "v2", x, Y0 - 1, buyback)
     _vote(db, "v3", y, Y0 - 1, "Fine", against=False)
     _vote(db, "v4", y, Y0 - 1, "", source="npx_urth_demo")  # the votes of another investor
-    page = letters("votes", Y0 - 1)()
+    run = letters("votes", Y0 - 1)
+    page = run()
     [mine] = page["letters"]
     assert (mine["company_uuid"], mine["ticked"], mine["reasons"]) == (x, True, [independence, buyback])
     assert len(mine["keys"]) == 2 == len(page["passages"]) and all(p["text"] for p in page["passages"])
-    assert "Elect A" in mine["text"] and buyback in mine["text"]
+    assert "Elect A" in run.text(x) and buyback in run.text(x)
+    run("GET", f"/letters/{y}", 404)
     call("POST", "/campaigns", 422, name="N", kind="votes", year=2001)
+
+
+@needs_pg
+def test_a_guideline_that_says_how_we_decide_is_no_demand(db, letters, x):  # noqa: F811
+    _vote(db, "v1", x, Y0 - 1, "Something no guideline covers")
+    _sql(db, "UPDATE vote_items SET description = 'Approve the merger', categories = '{}'")
+    text = letters("votes", Y0 - 1).text(x)
+    assert "How we decide: Transactions are judged case by case." in text and "Speak with us" in text
+    assert "We expect" not in text and "Meet this" not in text
 
 
 @needs_pg
@@ -278,14 +307,15 @@ def test_a_theme_letter_says_what_falls_short(db, call, desk, letters, x, y):  #
     call("POST", "/expectations", 201, text="Half of the energy is renewable", theme_id="transition", objective="{company} publishes a plan",
          rule={"fact": "women_board", "op": "at_least", "value": 50})
     call("POST", "/expectations", 201, text="A person looks at this", theme_id="transition", manual=BY_PERSON)
-    page = letters("themes")()
+    run = letters("themes")
+    page = run()
     low, none = ({f["expectation"]: f for f in _of(page, c)["findings"]} for c in (x, y))
-    rule, by_person, shipped = "Half of the energy is renewable.", "A person looks at this.", next(k for k in low if "2030" in k)
-    assert (low[rule]["found"], low[rule]["request"]) == ("38 %", "Company X publishes a plan.")
-    assert (none[rule]["found"], none[rule]["request"]) == (NOTHING_PUBLISHED, "Company Y publishes a plan.")
+    rule, by_person, shipped = "Half of the energy is renewable", "A person looks at this", next(k for k in low if "2030" in k)
+    assert (low[rule]["found"], low[rule]["request"]) == ("38 %", "Company X publishes a plan")
+    assert (none[rule]["found"], none[rule]["request"]) == (NOTHING_PUBLISHED, "Company Y publishes a plan")
     assert low[shipped]["found"] is None and low[by_person]["found"] is None  # nobody looked, so the letter claims nothing
     _fact(db, y, 60, field="women_board2")
-    assert "38 %" in _of(page, x)["text"] and "38 %" not in _of(page, y)["text"]
+    assert "38 %" in run.text(x) and "38 %" not in run.text(y)
 
 
 @needs_pg
@@ -359,12 +389,13 @@ def test_the_reader_approves_the_facts_that_were_read(db, call, desk, letters, x
     call("POST", "/expectations", 201, text="Half", theme_id="transition", objective="O", rule=rule)
     run = letters("themes")
     _recipients(run, x)
-    before = _of(run("POST", "/review"), x)["text"]
+    run("POST", "/review")
+    before = run.text(x)
     _sql(db, "UPDATE company_facts SET value = '45', canonical_value = 45")
-    assert _of(run(), x)["text"] == before and "38 %" in before
+    assert run.text(x) == before and "38 %" in before
     run("POST", "/send-back", 422, APPROVER, reason=" ")  # AC-147
     page = run("POST", "/send-back", user=APPROVER, reason="Too harsh")
-    assert (page["state"], page["send_back_reason"]) == ("draft", "Too harsh") and "45 %" in _of(page, x)["text"]
+    assert (page["state"], page["send_back_reason"]) == ("draft", "Too harsh") and "45 %" in run.text(x)
     run("POST", "/send-back", 409, APPROVER, reason="Again")
 
 
@@ -416,8 +447,8 @@ def test_what_we_hold_is_only_for_those_who_may_see_it(db, call, client, desk, l
     run("POST", "/review", 422, ANALYST)
     run("POST", "/review", 422)  # nothing is held today
     _held(db, x, 12_340_000)
-    assert "EUR 12.3 million" in _of(run("POST", "/review"), x)["text"]
-    assert "12.3" not in _of(run(user=ANALYST), x)["text"]
+    run("POST", "/review")
+    assert "EUR 12.3 million" in run.text(x) and "12.3" not in run.text(x, ANALYST)
     assert client.get(f"/api/engagement/desk{run.path}/file", headers=ANALYST).status_code == 403
 
 

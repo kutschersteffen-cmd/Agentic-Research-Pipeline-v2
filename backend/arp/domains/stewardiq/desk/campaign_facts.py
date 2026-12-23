@@ -23,6 +23,22 @@ from arp.domains.stewardiq.war_room import _rows
 Kind = Literal["votes", "themes"]
 NOTHING_PUBLISHED = "We found no published information on this."
 MEET_IT = "Meet this expectation before the next shareholder meeting."
+TALK = "Speak with us about this item."
+# These voting guidelines say how we decide and ask nothing of the company, so a letter does not ask it to meet them.
+HOW_WE_DECIDE = {
+    "audit.discharge", "audit.financial_statements", "board", "capital.dividend_allocation", "capital.mergers_acquisitions",
+    "capital.takeover_defences", "climate.say_on_climate", "climate.shareholder_proposals", "general.default_management",
+    "gov.controversy_accountability", "gov.shareholder_proposals", "pay", "pay.say_on_pay", "social.shareholder_proposals"}
+_NOTE = " The item alone does not tell which one applied."  # for our own readers
+
+
+def as_sentence(text: str) -> str:
+    return text if text.endswith((".", "!", "?")) else f"{text}."
+
+
+def expects(text: str, passage: str) -> str:
+    """The line of a letter that names an expectation; a passage and a finding say it with the same words."""
+    return f"{'How we decide' if passage in HOW_WE_DECIDE else 'We expect'}: {as_sentence(text)}"
 
 
 class Finding(BaseModel):
@@ -88,8 +104,8 @@ def _vote(r: dict) -> Finding:
     guideline = label(r["description"], r["categories"] or [], r["proponent"], against=True, reason=r["rationale"], source=r["source"]).guidelines[0]
     item = " ".join(filter(None, (r["item_number"] and f"item {r['item_number']},", r["description"])))
     day = date.fromisoformat(r["day"])
-    return Finding(key=r["item_id"], passage=guideline.id, expectation=guideline.expects, found=(r["rationale"] or "").strip() or None,
-                   source=f"Shareholder meeting on {day.day} {day:%B %Y}, {item}", request=MEET_IT)
+    return Finding(key=r["item_id"], passage=guideline.id, expectation=guideline.expects.replace(_NOTE, ""), found=(r["rationale"] or "").strip() or None,
+                   source=f"Shareholder meeting on {day.day} {day:%B %Y}, {item}", request=TALK if guideline.id in HOW_WE_DECIDE else MEET_IT)
 
 
 # --- what a campaign starts with ---
@@ -107,9 +123,9 @@ def recipients(session: Session, kind: Kind, year: int, lst: EngagementList) -> 
 def passages(session: Session, kind: Kind, keys: list[str], expectations: list[StoredExpectation]) -> list[PassageText]:
     """One per guideline or theme, filled with what we expect. `Individual` has no text of its own."""
     if kind == "votes":
-        return [PassageText(key=k, label=GUIDELINES[k][0], text=f"We expect: {GUIDELINES[k][1]}") for k in keys]
+        return [PassageText(key=k, label=GUIDELINES[k][0], text=expects(GUIDELINES[k][1].replace(_NOTE, ""), k)) for k in keys]
     names = current_names(session)
-    texts = {k: "\n".join(f"We expect: {_sentence(e.text)}" for e in expectations if e.theme_id == k) for k in keys if k != INDIVIDUAL}
+    texts = {k: "\n".join(expects(e.text, k) for e in expectations if e.theme_id == k) for k in keys if k != INDIVIDUAL}
     return [PassageText(key=k, label=names[k], text=texts.get(k, "")) for k in keys]
 
 
@@ -141,9 +157,5 @@ def _theme_reason(theme_id: str, entry: Entry | None, names: dict[str, str]) -> 
 def _gap(gap: Gap, company: str) -> Finding:
     e = gap.expectation
     found = gap.found or (NOTHING_PUBLISHED if gap.looked else None)
-    return Finding(key=e.id, passage=e.theme_id or "", expectation=_sentence(e.text), found=found, source=gap.source,
-                   request=e.objective and _sentence(e.objective.replace("{company}", company)))
-
-
-def _sentence(text: str) -> str:
-    return text if text.endswith((".", "!", "?")) else f"{text}."
+    return Finding(key=e.id, passage=e.theme_id or "", expectation=e.text, found=found, source=gap.source,
+                   request=e.objective and e.objective.replace("{company}", company))

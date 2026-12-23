@@ -2,10 +2,19 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { detailOf } from "../../../lib/board";
 import { today } from "../../data_hub/companies/stewardshipPage";
+import type { Campaign, Letter } from "./letters";
+import { useLetterText } from "./lettersApi";
 
 /** The small parts that one letter and the letters to many companies share. */
 
 type PaperProps = { company: string; recipient: string | null; subject: string | null; text: string };
+
+/** One of many letters as the company reads it. */
+export function PaperOf({ campaign, letter }: { campaign: Campaign; letter: Letter }) {
+  const words = useLetterText(campaign, letter.company_uuid);
+  if (words.isError) return <p className="error-text" role="alert">{detailOf(words.error)}</p>;
+  return <Paper company={letter.company} recipient={letter.recipient} subject={campaign.subject} text={words.data ?? ""} />;
+}
 
 /** The letter as the company reads it. */
 export function Paper({ company, recipient, subject, text }: PaperProps) {
@@ -75,6 +84,11 @@ type SavedProps = { label: string; value: string; rows?: number; hideLabel?: boo
 /** A text that is saved when the person leaves it. */
 export function SavedText({ label, value, rows, hideLabel = false, placeholder, readOnly, onSave }: SavedProps) {
   const [typed, setTyped] = useState<string | null>(null);
+  const [stored, setStored] = useState(value);
+  if (stored !== value) { // saved, or put back to what the record says
+    setStored(value);
+    setTyped(null);
+  }
   const field = {
     "aria-label": label, value: typed ?? value, placeholder, readOnly,
     onChange: (e: { target: { value: string } }) => setTyped(e.target.value),

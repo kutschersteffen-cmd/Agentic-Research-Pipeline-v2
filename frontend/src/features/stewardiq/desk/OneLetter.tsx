@@ -97,7 +97,7 @@ function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boo
   const [note, setNote] = useState("");
   const me = useMe();
   const waitsForLegal = draft.legal === "needed" && !draft.legal_check;
-  const flagged = draft.style_flags.length > 0;
+  const flagged = draft.style_flags.length > 0 || draft.pressure.some((p) => !draft.kept[p.sentence]);
   const error = change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>;
   if (draft.status === "approved") {
     return (
@@ -113,7 +113,7 @@ function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boo
     <section>
       {flagged && <label className="field-label">Why the marked phrases stay<input value={note} onChange={(e) => setNote(e.target.value)} /></label>}
       <span className="dk-links">
-        <button type="button" className="btn-primary" disabled={change.isPending || waitsForLegal || (flagged && !note.trim())} aria-busy={change.isPending} onClick={() => change.mutate(() => drafts.approve(draft.draft_id, note))}>Approve</button>
+        <button type="button" className="btn-primary" disabled={change.isPending || waitsForLegal || (flagged && !note.trim())} aria-busy={change.isPending} onClick={() => change.mutate(() => drafts.approve(draft.draft_id, draft.version, note))}>Approve</button>
         <AskFirst button="Send back" label="What should change" pending={change.isPending} onSave={(reason) => change.mutate(() => drafts.sendBack(draft.draft_id, reason))} />
       </span>
       {error}

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_BASE, downloadFile } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { queryKeys } from "../../../lib/queryClient";
@@ -22,7 +22,7 @@ export const drafts = {
   create: async (body: S["CreateDraftRequest"]) => unwrap(await typedApi.POST("/api/stewardship/drafts", { body })),
   edit: async (id: string, body: S["UpdateDraftRequest"]) => unwrap(await typedApi.PUT("/api/stewardship/drafts/{draft_id}", { ...draft(id), body })),
   legalCheck: async (id: string, body: S["LegalCheckRequest"]) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/legal-check", { ...draft(id), body })),
-  approve: async (id: string, note: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { ...draft(id), body: { note } })),
+  approve: async (id: string, version: number, note: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/approve", { ...draft(id), body: { version, note } })),
   sendBack: async (id: string, reason: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/send-back", { ...draft(id), body: { reason } })),
   sent: async (id: string, sent_on: string) => unwrap(await typedApi.POST("/api/stewardship/drafts/{draft_id}/sent", { ...draft(id), body: { sent_on } })),
 };
@@ -50,6 +50,15 @@ export const useCampaigns = () =>
   useQuery({ queryKey: [...DESK, "campaigns"], queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/campaigns")).campaigns });
 export const useCampaign = (id: string) =>
   useQuery({ queryKey: campaignKey(id), queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/campaigns/{campaign_id}", at(id))) });
+
+/** The words of one letter, which the campaign leaves out. They change with its version; until the new ones are here the old ones stay. */
+export const useLetterText = (campaign: Campaign, company: string | null) =>
+  useQuery({
+    queryKey: [...campaignKey(campaign.id), "text", company, campaign.version],
+    queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}", { params: { path: { campaign_id: campaign.id, company_uuid: company! } } })).text,
+    enabled: company !== null,
+    placeholderData: keepPreviousData,
+  });
 
 /** What a person does to the letters; every answer is the campaign as it is now. */
 export const campaigns = {

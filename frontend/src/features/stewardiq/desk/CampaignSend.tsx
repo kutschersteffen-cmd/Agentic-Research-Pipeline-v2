@@ -5,9 +5,12 @@ import { useListSearch } from "../../../lib/useListSearch";
 import type { StepProps } from "./CampaignPage";
 import { campaignPath, counts, REPLIES, type Campaign, type Letter } from "./letters";
 import { AskFirst, Download, MarkAsSent } from "./LetterParts";
-import { campaigns, downloadCampaign, remind, useCampaignChange, useNewCampaign } from "./lettersApi";
+import { campaigns, downloadCampaign, remind, useCampaignChange, useLetterText, useNewCampaign } from "./lettersApi";
 
-type Part = { key: string; label: string; letters: number; text: string; readBy: string | null };
+type Part = { key: string; label: string; letters: number; text: string | null; readBy: string | null };
+
+/** `text` is null for a whole letter: its words are asked for when it is shown. */
+type PartProps = { campaign: Campaign; part: Part };
 
 /** Every text the second person reads once: the common one, each passage, and each letter changed by hand. */
 function partsOf(campaign: Campaign): Part[] {
@@ -16,8 +19,28 @@ function partsOf(campaign: Campaign): Part[] {
   return [
     { key: "common", label: "Same in every letter", letters: letters.length, text: campaign.common_text, readBy: campaign.common_read_by },
     ...campaign.passages.filter((p) => used(p.key) > 0 && p.text.trim()).map((p) => ({ key: p.key, label: p.label, letters: used(p.key), text: p.text, readBy: p.read_by })),
-    ...letters.filter((l) => l.to_read).map((l) => ({ key: l.company_uuid, label: `Changed by hand: ${l.company}`, letters: 1, text: l.text, readBy: l.read_by })),
+    ...letters.filter((l) => l.to_read).map((l) => ({ key: l.company_uuid, label: `Changed by hand: ${l.company}`, letters: 1, text: null, readBy: l.read_by })),
   ];
+}
+
+/** One text with its tick, which waits until the words are here. */
+function ToRead({ campaign, part: p }: PartProps) {
+  const change = useCampaignChange(campaign.id);
+  const letter = useLetterText(campaign, p.text === null ? p.key : null);
+  const text = p.text ?? (letter.isPlaceholderData ? undefined : letter.data);
+  const error = letter.error ?? change.error;
+  return (
+    <li>
+      <div>
+        <h3>{p.label} <span className="muted">{p.letters} {p.letters === 1 ? "letter" : "letters"}</span></h3>
+        <p className="dk-words">{text}</p>
+        {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
+      </div>
+      {p.readBy ? <span className="muted">Read by {p.readBy}</span>
+        : campaign.may_approve ? <button type="button" className="wg-button" aria-label={`Mark as read: ${p.label}`} disabled={text === undefined || change.isPending} onClick={() => change.mutate((version) => campaigns.read(campaign.id, version, p.key))}>Mark as read</button>
+          : <span className="muted">Not read yet</span>}
+    </li>
+  );
 }
 
 function Reading({ campaign, onStep }: StepProps) {
@@ -32,14 +55,7 @@ function Reading({ campaign, onStep }: StepProps) {
         <span className="pf-end wg-actions"><button type="button" className="wg-button" onClick={() => onStep("check")}>Open the letters</button></span>
       </div>
       <ol className="dk-reading scroll-box" tabIndex={0} aria-label="What to read">
-        {parts.map((p) => (
-          <li key={p.key}>
-            <div><h3>{p.label} <span className="muted">{p.letters} {p.letters === 1 ? "letter" : "letters"}</span></h3><p className="dk-words">{p.text}</p></div>
-            {p.readBy ? <span className="muted">Read by {p.readBy}</span>
-              : mine ? <button type="button" className="wg-button" aria-label={`Mark as read: ${p.label}`} disabled={change.isPending} onClick={() => change.mutate((version) => campaigns.read(campaign.id, version, p.key))}>Mark as read</button>
-                : <span className="muted">Not read yet</span>}
-          </li>
-        ))}
+        {parts.map((p) => <ToRead key={p.key} campaign={campaign} part={p} />)}
       </ol>
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {mine && (

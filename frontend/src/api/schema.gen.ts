@@ -4014,6 +4014,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Letter Text
+         * @description The words of one letter; the campaign leaves them out, because there can be thousands.
+         */
+        get: operations["get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/campaigns/{campaign_id}/read": {
         parameters: {
             query?: never;
@@ -15525,6 +15545,8 @@ export interface components {
             note: string;
             /** Seen Text */
             seen_text?: string | null;
+            /** Version */
+            version?: number | null;
         };
         /**
          * ApproveIn
@@ -25644,12 +25666,15 @@ export interface components {
              * @enum {string}
              */
             state: "recipient_missing" | "legal" | "own_text" | "ready";
-            /** Text */
-            text: string;
             /** Ticked */
             ticked: boolean;
             /** To Read */
             to_read: boolean;
+        };
+        /** LetterText */
+        LetterText: {
+            /** Text */
+            text: string;
         };
         /** Lever */
         Lever: {
@@ -45945,6 +45970,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterText"];
                 };
             };
             /** @description Validation Error */

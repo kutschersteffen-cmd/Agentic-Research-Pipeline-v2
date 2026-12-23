@@ -20,9 +20,11 @@ from arp.domains.stewardiq.desk.campaign_view import (
     CampaignOut,
     CampaignsOut,
     FileFormat,
+    LetterText,
     campaign_file,
     campaign_list,
     campaign_page,
+    one_text,
     replies_of,
 )
 from arp.domains.stewardiq.desk.engagement_actions import Desk
@@ -70,6 +72,12 @@ def start_campaign(body: act.NewCampaign, desk: LetterDesk = Depends()) -> Campa
 @router.get(ONE)
 def get_campaign(campaign_id: str, desk: LetterDesk = Depends()) -> CampaignOut:
     return desk.page(campaign_id)
+
+
+@router.get(f"{ONE}/letters/{{company_uuid}}")
+def get_letter_text(campaign_id: str, company_uuid: str, desk: LetterDesk = Depends()) -> LetterText:
+    """The words of one letter; the campaign leaves them out, because there can be thousands."""
+    return one_text(desk.campaigns, campaign_id, company_uuid, desk.actor.sees_holdings)
 
 
 @router.put(ONE)

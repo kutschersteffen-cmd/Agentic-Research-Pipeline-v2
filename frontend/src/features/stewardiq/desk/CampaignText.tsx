@@ -1,7 +1,7 @@
 import { detailOf } from "../../../lib/board";
 import type { StepProps } from "./CampaignPage";
 import { counts } from "./letters";
-import { Paper, SavedText } from "./LetterParts";
+import { PaperOf, SavedText } from "./LetterParts";
 import { campaigns, useCampaignChange } from "./lettersApi";
 
 /** Step 2: what is the same in every letter and one passage per reason or theme, beside one letter as an example. */
@@ -28,7 +28,7 @@ export function CampaignText({ campaign, mayEdit, onStep }: StepProps) {
           <p className="muted">Below each passage every letter lists what falls short at its company, with the source and our request.</p>
           {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
         </div>
-        {example && <div><p className="muted dk-example">Example</p><Paper company={example.company} recipient={example.recipient} subject={campaign.subject} text={example.text} /></div>}
+        {example && <div><p className="muted dk-example">Example</p><PaperOf campaign={campaign} letter={example} /></div>}
       </div>
       <div className="dk-actions"><button type="button" className="btn-primary" onClick={() => onStep("check")}>Next: check</button><button type="button" className="wg-button" onClick={() => onStep("companies")}>Back</button></div>
     </>

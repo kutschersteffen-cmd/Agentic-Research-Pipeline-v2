@@ -7,12 +7,12 @@ import hashlib
 
 from pydantic import BaseModel
 
-from arp.domains.stewardiq.desk.campaign_facts import NOTHING_PUBLISHED, CompanyFacts, Finding, Kind
+from arp.domains.stewardiq.desk.campaign_facts import NOTHING_PUBLISHED, CompanyFacts, Finding, Kind, as_sentence, expects
 
 HELD = "{held}"
 HIDDEN = "(amount held)"  # for a reader who may not see holdings
 _START = {
-    "votes": "Dear Sir or Madam,\n\nWe hold shares in {company} on behalf of our clients. At your shareholder meeting we did not follow "
+    "votes": "Dear Sir or Madam,\n\nWe hold shares in {company} on behalf of our clients. When shareholders voted, we did not follow "
              "the board on {count} of the items. We would like to explain why.",
     "themes": "Dear Sir or Madam,\n\nWe are invested in {company} on behalf of our clients. This year we would like to speak with you "
               "about the points below. We would welcome a call in the coming weeks."}
@@ -79,24 +79,20 @@ def letter_text(parts: LetterParts, with_held: bool = True) -> str:
     return "\n\n".join(_filled(b.strip(), words) for b in blocks if b.strip())
 
 
-def _expects(finding: Finding) -> str:
-    return f"We expect: {finding.expectation}"
-
-
 def _without(text: str, findings: list[Finding]) -> str:
     """The passage without the lines that a finding below it says again."""
-    said = {_expects(f) for f in findings}
+    said = {expects(f.expectation, f.passage) for f in findings}
     return "\n".join(line for line in text.splitlines() if line.strip() not in said)
 
 
 def _finding_text(finding: Finding, kind: Kind) -> str:
-    expects = _expects(finding)
-    asks = finding.request and f"We ask you for this: {finding.request}"
+    expected = expects(finding.expectation, finding.passage)
+    asks = finding.request and f"We ask you for this: {as_sentence(finding.request)}"
     if kind == "votes":
-        lines = [f"We voted against management. {finding.source}.", finding.found and f"Our reason: {finding.found}", expects, asks]
+        lines = [f"We voted against management. {finding.source}.", finding.found and f"Our reason: {finding.found}", expected, asks]
     else:
         source = f" (source: {finding.source})" if finding.source else ""
-        lines = [expects, finding.found if finding.found in (None, NOTHING_PUBLISHED) else f"We found: {finding.found}{source}", asks]
+        lines = [expected, finding.found if finding.found in (None, NOTHING_PUBLISHED) else f"We found: {finding.found}{source}", asks]
     return "\n".join(filter(None, lines))
 
 

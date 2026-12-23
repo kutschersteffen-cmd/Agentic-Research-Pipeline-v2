@@ -25,7 +25,7 @@ const DRAFT = {
   history: [{ at: "2026-12-01", by: "ana", action: "created" }],
 };
 const letter = (company_uuid: string, company: string, more = {}) => ({
-  company_uuid, company, ticked: true, left_out: false, keys: ["transition"], reasons: ["Transition"], recipient: "Chair", own_text: null, text: `Dear ${company}`, state: "ready", needs_legal: false, legal_check: null,
+  company_uuid, company, ticked: true, left_out: false, keys: ["transition"], reasons: ["Transition"], recipient: "Chair", own_text: null, state: "ready", needs_legal: false, legal_check: null,
   findings: [{ key: "f1", passage: "transition", expectation: "Suppliers are audited.", found: "40 %", source: "Annual report, page 12", request: "Audit them.", left_out: false, changed: false }],
   to_read: false, read_by: null, reply: null, replied_on: null, ...more,
 });
@@ -55,6 +55,7 @@ beforeEach(() => {
     if (pathname.endsWith("/stewardship/drafts")) return json({ drafts });
     if (pathname.endsWith("/desk/campaigns")) return json({ campaigns: [{ id: "g1", name: "Themes 2026", kind: "themes", year: 2026, state: "sent", letters: 2, answered: 0, sent_on: "2026-12-01" }] });
     if (pathname.endsWith("/desk/campaigns/g1")) return json(campaign);
+    if (pathname.includes("/desk/campaigns/g1/letters/")) return json({ text: `Dear ${pathname.endsWith("c-a") ? "Alpha Steel" : "Beta Power"}` });
     if (pathname.endsWith("/desk/engagements")) return json({ engagements: [] });
     return json({}, 404);
   });
@@ -130,6 +131,16 @@ describe("one letter", () => {
     await waitFor(() => expect(sent).toEqual([["POST", "/drf_1/send-back", { reason: "Shorter" }]]));
   });
 
+  it("is approved as the version that was read, and a sentence with pressure needs a reason", async () => {
+    signIn("ben", "approver");
+    drafts = [{ ...DRAFT, legal: "not_needed" }];
+    open("/e1/letter");
+    expect((await find("Approve")).disabled).toBe(true);
+    type("Why the marked phrases stay", "Agreed");
+    await press("Approve");
+    await waitFor(() => expect(sent).toEqual([["POST", "/drf_1/approve", { version: 3, note: "Agreed" }]]));
+  });
+
   it("asks about a company that is not linked", async () => {
     drafts = [{ ...DRAFT, legal: "not_linked" }];
     open("/e1/letter");
@@ -190,11 +201,28 @@ describe("letters to many companies", () => {
   it("changes a finding in one letter alone", async () => {
     open("/letters/g1");
     await press("3 Check"); await press("Alpha Steel");
-    expect(screen.getByRole("article", { name: "Letter to Alpha Steel" }).textContent).toContain("Dear Alpha Steel");
+    await waitFor(() => expect(screen.getByRole("article", { name: "Letter to Alpha Steel" }).textContent).toContain("Dear Alpha Steel"));
     leave("What we found", "42 %");
     await waitFor(() => expect(sent).toEqual([["PUT", "/g1", { version: 7, letters: [{ company_uuid: "c-a", findings: [{ key: "f1", found: "42 %" }] }] }]]));
     await press("Next");
     expect(screen.getByRole("article", { name: "Letter to Beta Power" })).toBeTruthy();
+  });
+
+  it("shows the record again after a change is taken back", async () => {
+    open("/letters/g1");
+    await press("3 Check"); await press("Alpha Steel");
+    leave("What we ask for", "My own request");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    const changed = (request: string, by_hand: boolean) => ({ ...campaign, letters: [letter("c-a", "Alpha Steel", { findings: [{ ...letter("c-a", "").findings[0], request, changed: by_hand }] })] });
+    campaign = changed("My own request", true);
+    fireEvent.click(screen.getByRole("button", { name: "Leave out of this letter" })); // any change brings the stored one
+    const back = await find("Back to the record");
+    campaign = changed("Audit them.", false);
+    fireEvent.click(back);
+    await waitFor(() => expect((screen.getByLabelText("What we ask for") as HTMLTextAreaElement).value).toBe("Audit them."));
+    const before = sent.length;
+    fireEvent.blur(screen.getByLabelText("What we ask for"));
+    expect(sent).toHaveLength(before);
   });
 
   it("is approved once every text is read (AC-96)", async () => {

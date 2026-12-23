@@ -60,7 +60,7 @@ class CampaignMachine(RuleBasedStateMachine):
         self.for_legal: str | None = None  # the letter to the US company as Legal read it
         self.at_review: dict[str, str] = {}  # the letters when they were sent for reading
         self.at_sending = None
-        self.now = self.page()
+        self.look()
 
     def desk(self, who: str) -> act.CampaignDesk:
         return act.CampaignDesk(self.dsn, ACTORS[who])
@@ -68,19 +68,21 @@ class CampaignMachine(RuleBasedStateMachine):
     def page(self):
         return campaign_page(self.desk("a1").campaigns, self.id, ACTORS["a1"])
 
-    def texts(self, page) -> dict[str, str]:
-        return {letter.company_uuid: letter.text for letter in page.letters}
+    def look(self) -> None:
+        campaigns = self.desk("a1").campaigns
+        letters = campaigns.letters(campaigns.get(self.id))
+        self.now, self.words = self.page(), {c: letters.text(c, with_held=True) for c in letters.campaign.letters}
 
     def do(self, action) -> bool:
         """Runs `action`; True when it was stored. A refused one must leave everything as it was."""
-        before = self.now
+        before, words = self.now, self.words
         try:
             action()
         except DeskError:
             assert self.page() == before, "a refused action changed the letters"
             return False
-        self.now = self.page()
-        if self.texts(self.now)[self.us] != self.texts(before)[self.us]:
+        self.look()
+        if self.words[self.us] != words[self.us]:
             self.for_legal = None
         return True
 
@@ -117,22 +119,22 @@ class CampaignMachine(RuleBasedStateMachine):
 
     @rule(value=st.sampled_from([38, 45]))
     def a_new_fact(self, value):
-        before = self.texts(self.now)
+        before = self.words
         _sql(self.dsn, "UPDATE company_facts SET value = to_jsonb(CAST(:v AS int)), canonical_value = :v", v=value)
-        self.now = self.page()
+        self.look()
         fixed = self.now.state in FIXED_STATES
-        assert not fixed or self.texts(self.now) == before or "C0" in KNOWN_BROKEN, "C0: a new fact changed a letter the reader has"
+        assert not fixed or self.words == before or "C0" in KNOWN_BROKEN, "C0: a new fact changed a letter the reader has"
 
     @rule()
     def legal_reads(self):
         body = act.CompanyLegalCheck(version=self.now.version, company_uuid=self.us, checked_by="C", checked_on=TODAY, note="N")
         if self.do(lambda: self.desk("a1").record_check(self.id, body)):
-            self.for_legal = self.texts(self.now)[self.us]
+            self.for_legal = self.words[self.us]
 
     @rule(who=WHO)
     def send_for_reading(self, who):
         if self.do(lambda: self.desk(who).send_for_reading(self.id, self.now.version, None)):
-            self.at_review = self.texts(self.now)
+            self.at_review = self.words
 
     @rule(who=APPROVERS)
     def read_everything(self, who):
@@ -172,7 +174,7 @@ class CampaignMachine(RuleBasedStateMachine):
         if self.do(lambda: mark_sent(self.desk("a1").campaigns, Desk(store, "a1"), self.id, TODAY)):
             assert before == "approved" or "C2" in KNOWN_BROKEN, f"C2: letters that were {before} are sent"
             self.legal_was_asked("sent")
-            self.at_sending = self.lasting(self.now)
+            self.at_sending = self.lasting()
 
     @rule(to_us=st.booleans())
     def address_not_valid(self, to_us):
@@ -180,19 +182,19 @@ class CampaignMachine(RuleBasedStateMachine):
 
     def legal_was_asked(self, done: str) -> None:
         us = next(c for c in self.now.letters if c.company_uuid == self.us)
-        assert us.left_out or self.for_legal == us.text or "C4" in KNOWN_BROKEN, f"C4: {done} without a check of these words"
+        assert us.left_out or self.for_legal == self.words[self.us] or "C4" in KNOWN_BROKEN, f"C4: {done} without a check of these words"
 
-    def lasting(self, page) -> dict:
-        return page.model_dump(exclude={"version": True, "letters": {"__all__": {"reply", "replied_on"}}})
+    def lasting(self) -> tuple:
+        return self.words, self.now.model_dump(exclude={"version": True, "letters": {"__all__": {"reply", "replied_on"}}})
 
     @invariant()
     def c0_the_reader_keeps_what_was_sent_for_reading(self):
         fixed = self.now.state in FIXED_STATES
-        assert not fixed or self.texts(self.now) == self.at_review or "C0" in KNOWN_BROKEN, "C0: a letter changed after `Send for reading`"
+        assert not fixed or self.words == self.at_review or "C0" in KNOWN_BROKEN, "C0: a letter changed after `Send for reading`"
 
     @invariant()
     def c1_sent_letters_never_change(self):
-        same = self.at_sending is None or self.lasting(self.now) == self.at_sending
+        same = self.at_sending is None or self.lasting() == self.at_sending
         assert same or "C1" in KNOWN_BROKEN, "C1: a letter changed after it was sent"
 
 

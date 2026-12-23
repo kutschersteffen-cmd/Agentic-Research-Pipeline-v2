@@ -63,7 +63,6 @@ class LetterOut(BaseModel):
     findings: list[FindingOut]
     recipient: str | None
     own_text: str | None
-    text: str  # the whole letter
     state: LetterState
     needs_legal: bool
     legal_check: LegalCheck | None
@@ -71,6 +70,10 @@ class LetterOut(BaseModel):
     read_by: str | None
     reply: ReplyState | None
     replied_on: str | None
+
+
+class LetterText(BaseModel):
+    text: str  # the whole letter
 
 
 class CampaignOut(BaseModel):
@@ -110,7 +113,7 @@ def campaign_page(campaigns: Campaigns, campaign_id: str, actor: Actor) -> Campa
     campaign = campaigns.get(campaign_id)
     letters, replied = campaigns.letters(campaign), replies_of(campaigns, campaign)
     read = letters.texts_to_read()
-    shown = [_letter(letters, c, read, replied.get(c), actor.sees_holdings) for c in campaign.letters if c in letters]
+    shown = [_letter(letters, c, read, replied.get(c)) for c in campaign.letters if c in letters]
     return CampaignOut(
         **campaign.model_dump(include={"id", "version", "name", "kind", "year", "state", "common_text", "send_back_reason", "sent_on"}),
         subject=subject(campaign.kind, campaign.year), may_approve=is_second_person(campaign, actor), common_read_by=campaign.common_read.by if read[COMMON] else None,
@@ -118,10 +121,17 @@ def campaign_page(campaigns: Campaigns, campaign_id: str, actor: Actor) -> Campa
         letters=sorted(shown, key=lambda letter: (letter.company.lower(), letter.company_uuid)))
 
 
-def _letter(letters: Letters, company: str, read: dict[str, bool], reply: Reply | None, with_held: bool) -> LetterOut:
+def one_text(campaigns: Campaigns, campaign_id: str, company: str, with_held: bool) -> LetterText:
+    letters = campaigns.letters(campaigns.get(campaign_id))
+    if company not in letters.campaign.letters or company not in letters:
+        raise DeskError(404, "Letter not found")
+    return LetterText(text=letters.text(company, with_held))
+
+
+def _letter(letters: Letters, company: str, read: dict[str, bool], reply: Reply | None) -> LetterOut:
     letter, facts, check = letters.campaign.letters[company], letters.facts(company), letters.legal_check(company)
     return LetterOut(
-        company_uuid=company, company=facts.company, reasons=facts.reasons, text=letters.text(company, with_held), state=letters.state(company),
+        company_uuid=company, company=facts.company, reasons=facts.reasons, state=letters.state(company),
         findings=[_finding(f, letter.edits.get(f.key)) for f in facts.findings], needs_legal=company in letters.needs_check,
         legal_check=check and LegalCheck(**check.model_dump(exclude={"of"})), to_read=company in read,
         read_by=letter.read.by if read.get(company) else None, reply=reply and reply.state, replied_on=reply and reply.replied_on,

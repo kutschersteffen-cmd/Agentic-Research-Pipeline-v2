@@ -27,7 +27,9 @@ function NewLetters() {
   const navigate = useNavigate();
   const start = useNewCampaign();
   const year = kind === "votes" ? votesYear : thisYear; // letters on themes go to this year's engagement list
-  const name = typed ?? (kind === "votes" ? `Votes against management ${year}` : `Themes ${year}`);
+  const plain = kind === "votes" ? `Votes against management ${year}` : `Themes ${year}`;
+  const same = useCampaigns().data?.filter((c) => c.name.startsWith(plain)).length ?? 0;
+  const name = typed ?? (same ? `${plain}, ${same + 1}` : plain);
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => thisYear - i);
   return (
     <DeskForm title="New letters" save="Start" pending={start.isPending} error={start.error} onCancel={() => void navigate(LETTERS.slice(1))}

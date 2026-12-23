@@ -3186,6 +3186,17 @@
        }
       ],
       "title": "Seen Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "ApproveDraftRequest",
@@ -32801,10 +32812,6 @@
       "title": "State",
       "type": "string"
      },
-     "text": {
-      "title": "Text",
-      "type": "string"
-     },
      "ticked": {
       "title": "Ticked",
       "type": "boolean"
@@ -32824,7 +32831,6 @@
      "findings",
      "recipient",
      "own_text",
-     "text",
      "state",
      "needs_legal",
      "legal_check",
@@ -32834,6 +32840,19 @@
      "replied_on"
     ],
     "title": "LetterOut",
+    "type": "object"
+   },
+   "LetterText": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "LetterText",
     "type": "object"
    },
    "Lever": {
@@ -80527,6 +80546,58 @@
      }
     },
     "summary": "Record Campaign Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}": {
+   "get": {
+    "description": "The words of one letter; the campaign leaves them out, because there can be thousands.",
+    "operationId": "get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LetterText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Letter Text",
     "tags": [
      "engagement"
     ]
