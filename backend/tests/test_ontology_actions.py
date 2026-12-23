@@ -179,6 +179,10 @@ def test_mnpi_restricted_company_and_viewer_and_self_approval_blocked(action_cli
     rejected = client.post(f"/api/semantic/actions/{aid}/reject", json={"note": "withdrawn"})
     assert rejected.status_code == 200 and rejected.json()["status"] == "REJECTED"
 
+    state["user"] = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token
+    aid = client.post("/api/semantic/actions/propose", json=_proposal()).json()["action_id"]
+    assert client.post(f"/api/semantic/actions/{aid}/approve", json={}).json()["status"] == "APPROVED"
+
 
 def test_postgres_action_store_roundtrip_and_guards(monkeypatch):
     import uuid

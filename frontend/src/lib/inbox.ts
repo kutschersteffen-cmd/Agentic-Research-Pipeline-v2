@@ -85,7 +85,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** The rows that open a page: one per run with open values or conflicts, one per run that failed in the last 7 days, one for
  * StewardIQ's second-person items. */
-function pageRows(items: ReviewItem[], runs: RunManifest[], second: number, now: number): InboxRow[] {
+function pageRows(items: ReviewItem[], runs: RunManifest[], second: number, now: number, approvesOwn: boolean): InboxRow[] {
   const byRun = new Map<string, RunManifest>(runs.map((r) => [r.run_id, r]));
   const counts = new Map<string, number>();
   for (const i of items) if (i.kind === "value" || i.kind === "conflict") counts.set(i.run_id, (counts.get(i.run_id) ?? 0) + 1);
@@ -100,7 +100,7 @@ function pageRows(items: ReviewItem[], runs: RunManifest[], second: number, now:
     key: `run/${r.run_id}`, kind: "Runs", item: runTitle(r).text, subject: "—", why: r.error ?? "The run failed", since: r.created_at, href: runTitle(r).href,
   }));
   const steward: InboxRow[] = second > 0
-    ? [{ key: "stewardship", kind: "Stewardship", item: `StewardIQ Review: ${plural(second, "item", "items")} for a second person`, subject: "—", why: "Waiting for a second person", since: null, href: "#/stewardship/review" }]
+    ? [{ key: "stewardship", kind: "Stewardship", item: `StewardIQ Review: ${plural(second, "item", "items")} for ${approvesOwn ? "you" : "a second person"}`, subject: "—", why: approvesOwn ? "Waiting for your approval" : "Waiting for a second person", since: null, href: "#/stewardship/review" }]
     : [];
   return [...fields, ...failed, ...steward];
 }
@@ -109,12 +109,12 @@ function pageRows(items: ReviewItem[], runs: RunManifest[], second: number, now:
  * page (values per run, failed runs, StewardIQ's second-person items). An item that waits for a second reviewer is still
  * listed (the backend refuses a double decision). */
 export function inboxRows(
-  items: ReviewItem[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(),
+  items: ReviewItem[], runs: RunManifest[], actions: OntologyActionReceipt[] = [], second = 0, now: number = Date.now(), approvesOwn = false,
 ): InboxRow[] {
   const created = new Map(runs.map((r) => [r.run_id, r.created_at]));
   const fromItems = items.flatMap((i) => rowOfItem(i, created) ?? []);
   const fromActions = actions.filter((a) => a.status === "PENDING_APPROVAL").map(rowOfAction);
-  return [...fromItems, ...fromActions, ...pageRows(items, runs, second, now)];
+  return [...fromItems, ...fromActions, ...pageRows(items, runs, second, now, approvesOwn)];
 }
 
 /** How many rows of each kind `inboxRows` would return, from the review summary instead of the items: the classification and document

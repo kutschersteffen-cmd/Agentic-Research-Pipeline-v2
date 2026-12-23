@@ -98,7 +98,9 @@ def _collect_restatements(
         d = decisions.get(c["candidate_id"])
         kind = d.get("decision") if d else None
         s = states.get(c["candidate_id"])
-        if kind != "reject" and not (d and d.get("step") and (s.state == "second_done" or d["step"] == "resolution")):
+        # Reasons for a second review without requiring one: only the dev sign-in, which works alone, decides like that.
+        decided_alone = bool(d and d.get("second_reasons") and not d.get("second_required"))
+        if kind != "reject" and not (d and d.get("step") and (s.state == "second_done" or d["step"] == "resolution" or decided_alone)):
             kind = None  # a restatement publishes only after the workbench's second review or a resolution
         if kind not in _STATE or key not in rows_by_key:
             skips.append(Skip(key, "rejected" if kind == "reject" else "restatement_pending"))

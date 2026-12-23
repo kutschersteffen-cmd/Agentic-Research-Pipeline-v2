@@ -1,4 +1,5 @@
 import type { components } from "../../../api/schema.gen";
+import { needsOther } from "../../../lib/reviewKeys";
 
 type Run = components["schemas"]["RunSummary"];
 
@@ -11,6 +12,6 @@ export function e8Label(flags: unknown[]): string {
 }
 
 /** The signed-in user may ratify a draft: an approver who did not write it. */
-export function canRatify(run: Pick<Run, "status" | "generated_by">, me: { role: string; user_id: string } | null): boolean {
-  return !!me && run.status === "draft" && RANK[me.role] >= 2 && run.generated_by !== me.user_id.trim().toLowerCase();
+export function canRatify(run: Pick<Run, "status" | "generated_by">, me: { role: string; user_id: string; approves_own?: boolean } | null): boolean {
+  return !!me && run.status === "draft" && RANK[me.role] >= 2 && !needsOther(me, [run.generated_by]);
 }
