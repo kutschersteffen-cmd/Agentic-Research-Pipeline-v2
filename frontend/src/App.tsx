@@ -49,6 +49,7 @@ import {
   Issuer360,
   ProxyBeacon,
   WhatIf,
+  EngagementCompanies,
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
@@ -418,7 +419,7 @@ function App() {
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
-        {active === "stewardiq" && <StewardCockpit />}
+        {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : <StewardCockpit />)}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

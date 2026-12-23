@@ -168,6 +168,14 @@ def run_field_names(run_store: RunStore, run_id: str) -> dict[str, str]:
     return {f.field_id: f.name for f in schema.fields} if schema else {}
 
 
+def run_object_fields(run_store: RunStore, run_id: str) -> dict[str, dict]:
+    """{field_id: {type, dated}} of the fields in the run's schema that describe an object: its type's name, and whether
+    the facts are for a reporting year."""
+    schema = load_run_schema(run_store, run_id)
+    types = {t.type_id: {"type": t.name, "dated": t.dated} for t in schema.object_types} if schema else {}
+    return {f.field_id: types[f.object_type] for f in schema.fields if f.object_type} if types else {}
+
+
 def _field_names(run_store: RunStore, run_id: str, item: ReviewItem, corrections: list[dict]) -> dict[str, str]:
     """Names of the fields the item's planned_move corrections name, and no others: a known-answer item holds none."""
     ids = {c.get(k) for c in corrections if c.get("attribute") == "field_id" for k in ("original", "corrected")}

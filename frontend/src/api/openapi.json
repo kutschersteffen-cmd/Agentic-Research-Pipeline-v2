@@ -1059,6 +1059,83 @@
     "title": "AddCompanies",
     "type": "object"
    },
+   "AddCompany": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "individual_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Individual Theme"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "themes": {
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Themes",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "why": {
+      "minLength": 1,
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "themes",
+     "company_uuid",
+     "why",
+     "version"
+    ],
+    "title": "AddCompany",
+    "type": "object"
+   },
    "Addon": {
     "description": "One more schema copy of a project (spec argus-projects-extras). The API lists only the add-ons not removed.",
     "properties": {
@@ -6199,6 +6276,21 @@
      "value"
     ],
     "title": "Body_add_fact_api_transition_barrier_cells__code___region__facts_post",
+    "type": "object"
+   },
+   "Body_check_list_file_api_engagement_desk_lists__year__check_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_check_list_file_api_engagement_desk_lists__year__check_post",
     "type": "object"
    },
    "Body_create_project_api_rfp_projects_post": {
@@ -19410,6 +19502,66 @@
     "title": "EdgeIn",
     "type": "object"
    },
+   "EditCompany": {
+    "properties": {
+     "individual_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Individual Theme"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Themes",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "themes",
+     "reason",
+     "version"
+    ],
+    "title": "EditCompany",
+    "type": "object"
+   },
    "EmergingCandidateSummary": {
     "properties": {
      "description": {
@@ -19673,6 +19825,64 @@
      "theme"
     ],
     "title": "EngagementLine",
+    "type": "object"
+   },
+   "EngagementListOut": {
+    "properties": {
+     "companies": {
+      "items": {
+       "$ref": "#/components/schemas/ListedCompany"
+      },
+      "title": "Companies",
+      "type": "array"
+     },
+     "held_companies": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held Companies"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryItem"
+      },
+      "title": "History",
+      "type": "array"
+     },
+     "holdings_as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holdings As Of"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "version",
+     "holdings_as_of",
+     "held_companies",
+     "companies",
+     "history"
+    ],
+    "title": "EngagementListOut",
     "type": "object"
    },
    "EngagementRow": {
@@ -22981,6 +23191,85 @@
     "title": "Figures",
     "type": "object"
    },
+   "FileChange": {
+    "description": "One open case of the check page. `entry` is the item to load when the file's choice is taken.",
+    "properties": {
+     "change": {
+      "title": "Change",
+      "type": "string"
+     },
+     "choices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Choices",
+      "type": "array"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "default": {
+      "title": "Default",
+      "type": "string"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     },
+     "entry": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ListItem"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "file_themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "File Themes",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "row": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row"
+     }
+    },
+    "required": [
+     "row",
+     "company_uuid",
+     "name",
+     "change",
+     "detail",
+     "file_themes",
+     "choices",
+     "default"
+    ],
+    "title": "FileChange",
+    "type": "object"
+   },
    "FileDecision": {
     "properties": {
      "all": {
@@ -25943,6 +26232,93 @@
     "title": "HelperField",
     "type": "object"
    },
+   "HistoryItem": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "after": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "After"
+     },
+     "also": {
+      "additionalProperties": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "default": {},
+      "title": "Also",
+      "type": "object"
+     },
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "by",
+     "company_uuid",
+     "action",
+     "before",
+     "after",
+     "reason"
+    ],
+    "title": "HistoryItem",
+    "type": "object"
+   },
    "HistoryPoint": {
     "properties": {
      "mention_count": {
@@ -28593,6 +28969,67 @@
     "title": "LinkedCode",
     "type": "object"
    },
+   "ListCheck": {
+    "properties": {
+     "changes": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FileChange"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "entries": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/ListItem"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "new": {
+      "default": 0,
+      "title": "New",
+      "type": "integer"
+     },
+     "not_held": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": 0,
+      "title": "Not Held"
+     },
+     "on_list": {
+      "default": 0,
+      "title": "On List",
+      "type": "integer"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "taken_off": {
+      "default": 0,
+      "title": "Taken Off",
+      "type": "integer"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "rows"
+    ],
+    "title": "ListCheck",
+    "type": "object"
+   },
    "ListEntry": {
     "properties": {
      "benchmark_id": {
@@ -28637,6 +29074,383 @@
      "updated_at"
     ],
     "title": "ListEntry",
+    "type": "object"
+   },
+   "ListItem": {
+    "description": "One company as `load` takes it.",
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "individual_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Individual Theme"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "themes"
+    ],
+    "title": "ListItem",
+    "type": "object"
+   },
+   "ListYear": {
+    "properties": {
+     "companies": {
+      "title": "Companies",
+      "type": "integer"
+     },
+     "engaged": {
+      "title": "Engaged",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "companies",
+     "engaged"
+    ],
+    "title": "ListYear",
+    "type": "object"
+   },
+   "ListedCompany": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "contacts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Contacts",
+      "type": "object"
+     },
+     "country": {
+      "title": "Country",
+      "type": "string"
+     },
+     "engaged_kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engaged Kind"
+     },
+     "engaged_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engaged On"
+     },
+     "financed_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed T"
+     },
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held Eur"
+     },
+     "individual_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Individual Theme"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "lei": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lei"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "not_engaged_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Not Engaged Reason"
+     },
+     "portfolios": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Portfolios"
+     },
+     "region": {
+      "title": "Region",
+      "type": "string"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "enum": [
+         "reached",
+         "partly",
+         "not_reached",
+         "still_open",
+         "information",
+         "no_goal"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "sector": {
+      "title": "Sector",
+      "type": "string"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "state": {
+      "enum": [
+       "engaged",
+       "written",
+       "none"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "themes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Themes",
+      "type": "array"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "isin",
+     "lei",
+     "country",
+     "sector",
+     "region",
+     "themes",
+     "individual_theme",
+     "lead",
+     "why",
+     "state",
+     "engaged_on",
+     "engaged_kind",
+     "contacts",
+     "stage",
+     "result",
+     "not_engaged_reason",
+     "held_eur",
+     "portfolios",
+     "financed_t",
+     "simulated"
+    ],
+    "title": "ListedCompany",
+    "type": "object"
+   },
+   "LoadItem": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "individual_theme": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Individual Theme"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "themes": {
+      "items": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Themes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "themes",
+     "company_uuid"
+    ],
+    "title": "LoadItem",
+    "type": "object"
+   },
+   "LoadList": {
+    "properties": {
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/LoadItem"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "file_name": {
+      "minLength": 1,
+      "title": "File Name",
+      "type": "string"
+     },
+     "removed": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Removed",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "entries",
+     "file_name",
+     "version"
+    ],
+    "title": "LoadList",
     "type": "object"
    },
    "LoadOut": {
@@ -39674,6 +40488,25 @@
     "title": "ReadyCount",
     "type": "object"
    },
+   "ReasonOnly": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "reason",
+     "version"
+    ],
+    "title": "ReasonOnly",
+    "type": "object"
+   },
    "RecipeIn": {
     "properties": {
      "home": {
@@ -50397,6 +51230,10 @@
       "title": "Company Id",
       "type": "string"
      },
+     "desk_theme": {
+      "title": "Desk Theme",
+      "type": "string"
+     },
      "engagement_id": {
       "title": "Engagement Id",
       "type": "string"
@@ -50486,6 +51323,7 @@
      "engagement_id",
      "company_id",
      "theme",
+     "desk_theme",
      "open",
      "simulated",
      "lead",
@@ -71938,6 +72776,579 @@
     ]
    }
   },
+  "/api/engagement/desk/lists": {
+   "get": {
+    "operationId": "list_years_api_engagement_desk_lists_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "items": {
+           "$ref": "#/components/schemas/ListYear"
+          },
+          "type": "array"
+         },
+         "propertyNames": {
+          "const": "years"
+         },
+         "title": "Response List Years Api Engagement Desk Lists Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Years",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}": {
+   "get": {
+    "operationId": "get_list_api_engagement_desk_lists__year__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scope",
+      "required": false,
+      "schema": {
+       "default": "list",
+       "enum": [
+        "list",
+        "held"
+       ],
+       "title": "Scope",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get List",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/check": {
+   "post": {
+    "description": "What the file would change; nothing is stored.",
+    "operationId": "check_list_file_api_engagement_desk_lists__year__check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_check_list_file_api_engagement_desk_lists__year__check_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ListCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check List File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/companies": {
+   "post": {
+    "operationId": "add_company_api_engagement_desk_lists__year__companies_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AddCompany"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Company",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/companies/{company_uuid}": {
+   "put": {
+    "operationId": "edit_company_api_engagement_desk_lists__year__companies__company_uuid__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditCompany"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Company",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/companies/{company_uuid}/not-engaged": {
+   "put": {
+    "operationId": "set_not_engaged_api_engagement_desk_lists__year__companies__company_uuid__not_engaged_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonOnly"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Not Engaged",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/companies/{company_uuid}/remove": {
+   "post": {
+    "operationId": "remove_company_api_engagement_desk_lists__year__companies__company_uuid__remove_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonOnly"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remove Company",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/file": {
+   "get": {
+    "operationId": "get_list_file_api_engagement_desk_lists__year__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scope",
+      "required": false,
+      "schema": {
+       "default": "list",
+       "enum": [
+        "list",
+        "held"
+       ],
+       "title": "Scope",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "theme",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Theme",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "lead",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Lead",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "stage",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Stage",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sector",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Sector",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "region",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Region",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "State",
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get List File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/lists/{year}/load": {
+   "post": {
+    "operationId": "load_list_api_engagement_desk_lists__year__load_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoadList"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementListOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Load List",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/records": {
    "get": {
     "operationId": "list_records_api_engagement_records_get",
@@ -73800,7 +75211,7 @@
   },
   "/api/extraction/runs/{run_id}/results/summary": {
    "get": {
-    "description": "How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so\na run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before\nthe first row is stored.",
+    "description": "How many companies the run has results for and, per field, how many of them hold a value: counted in SQL, so\na run page needs no result rows to show its totals. `field_names` is the run's schema ({field_id: name}), known before\nthe first row is stored; `object_fields` ({field_id: {type, dated}}), only for a schema with object types, those of\nthem that have one value per object.",
     "operationId": "get_extraction_results_summary_api_extraction_runs__run_id__results_summary_get",
     "parameters": [
      {
