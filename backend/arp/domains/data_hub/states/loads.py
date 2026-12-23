@@ -225,9 +225,7 @@ def history(session: Session, states: list[State], heads: list[LoadHead]) -> lis
     return sorted([*ours, *_recorded_before(session, replaced)], key=lambda load: load.loaded_at, reverse=True)
 
 
-_LATEST = text("""
-    SELECT kind, portfolio_id, as_of_date, COUNT(*) FROM holdings h
-    WHERE as_of_date = (SELECT MAX(as_of_date) FROM holdings l WHERE l.kind = h.kind AND l.portfolio_id = h.portfolio_id) GROUP BY 1, 2, 3""")
+_HELD = text("SELECT kind, portfolio_id, as_of_date, COUNT(*) FROM holdings GROUP BY 1, 2, 3 ORDER BY 3 DESC")
 
 
 def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[views.HubLoad]:
@@ -235,7 +233,9 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
     store = PostgresPortfolioStore(session.connection())  # type: ignore[arg-type]  # a connection works as the DSN
     holders = {h.holder_id: h for h in store.list_holders()}
     names = {p.portfolio_id: p.name for p in store.list_portfolios()}
-    held = {("index" if kind == "index" else "holdings", holder): (as_of, count) for kind, holder, as_of, count in session.execute(_LATEST)}
+    held: dict[tuple[str, str], list[tuple[str, int]]] = {}  # newest date first
+    for kind, holder_id, as_of, count in session.execute(_HELD):
+        held.setdefault(("index" if kind == "index" else "holdings", holder_id), []).append((as_of, count))
     events = [e for e in store.list_governance_events() if e.get("event_type") == "load_recorded" and not e.get("load_id")]
     newer, found = set(replaced), []
     for number, event in reversed(list(enumerate(events))):
@@ -243,7 +243,7 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
         is_index = event["kind"] == "holdings" and source_id not in names and holder is not None and holder.kind == "index"
         feed = "index" if is_index else _FEED_OF_RECORD[event["kind"]]
         good = event["status"] == "ok"
-        as_of, rows, there = _date_and_rows(event, held.get((feed, source_id)))
+        as_of, rows, there = _date_and_rows(event, held.get((feed, source_id), []))
         in_use = good and there and (feed, source_id) not in newer
         if in_use:
             newer.add((feed, source_id))
@@ -255,11 +255,11 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
     return found
 
 
-def _date_and_rows(event: dict[str, Any], held: tuple[str, int] | None) -> tuple[str, int, bool]:
+def _date_and_rows(event: dict[str, Any], held: list[tuple[str, int]]) -> tuple[str, int, bool]:
     """The date and rows of a recorded load, and whether its data can be the one in use. An event knows its month, and not always
-    its rows; for holdings of that month, the ones in use know both."""
-    if event["kind"] == "holdings" and held and held[0].startswith(event["month"]):
-        return *held, True
+    its rows; for holdings, the positions ARP holds for that month know both. Only the newest are in use."""
+    if event["kind"] == "holdings" and (of_month := [h for h in held if h[0].startswith(event["month"])]):
+        return *of_month[0], of_month[0] == held[0]
     counted = re.match(r"(\d+) (rows|identifiers|new stories)", event.get("detail") or "")
     rows = int(counted[1]) if counted else 0
     return month_end(event["month"]), rows, rows > 0 and event["kind"] != "holdings"

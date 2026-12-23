@@ -418,6 +418,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
   useFocusAfter(busy, `rfp-q-${q.id}`);
   const canEdit = !!me && rank[me.role] >= rank.analyst;
   const over = settled(q);
+  const live = q.sources.some((s) => s.kind === "document" && s.document_id == null); // figures of one day: the approved answer is no library entry
   const dirty = text !== q.answer;
   const empty = q.answer.trim() === "";
   const ownEdit = me?.role === "approver" && needsOther(me, [q.last_editor]);
@@ -470,7 +471,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
       {over ? (
         <div className="ag-next">
           {canEdit && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={onReopen}>Reopen</button>}
-          <p className="ag-lead">{q.status === "approved" ? "It is in the investor’s file and in the library." : "The field stays empty in the investor’s file."}</p>
+          <p className="ag-lead">{q.status === "approved" ? `It is in the investor’s file${live ? "" : " and in the library"}.` : "The field stays empty in the investor’s file."}</p>
         </div>
       ) : dirty ? (
         <div className="ag-next">
@@ -488,7 +489,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
         <div className="ag-dec" data-box="decision">
           <p>
             <b>{canApprove ? "Approve this answer?" : "This answer waits for a second person."}</b><br />
-            {canApprove ? "It then goes into the investor’s file and into the library."
+            {canApprove ? `It then goes into the investor’s file${live ? "" : " and into the library"}.`
               : ownEdit ? "A second person is needed: you edited this answer last, and another approver must approve it."
               : "A second person approves every answer."}
             {!canApprove && q.flags.length > 0 && <><br />To check first: {q.flags.map((f) => FLAG_OPEN[f] ?? "the stale source").join(", ")}.</>}

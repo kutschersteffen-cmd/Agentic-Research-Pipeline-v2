@@ -958,11 +958,6 @@ export type AlertRule = Served<S["AlertRule"]>;
 
 export type Alert = Served<S["Alert"]>;
 
-export interface SecurityMasterStatus {
-  issuers: number;
-  identifiers: Record<"ISIN" | "CUSIP" | "SEDOL" | "FIGI" | "LEI" | "CIK" | "PERMID", number>;
-  last_load: { status: "ok" | "failed"; detail: string; at: string; content_hash: string } | null;
-}
 export type OutputKind = "universe" | "run" | "publication" | "taxonomy";
 export interface OutputItem {
   kind: OutputKind;
@@ -1044,12 +1039,6 @@ export interface CachedDocumentDetail {
   title?: string | null;
   filename?: string | null;
 }
-
-export type SearchResultType = "company" | "document" | "taxonomy";
-
-export type SearchHit = Served<S["SearchHit"]>;
-
-export type SearchResponse = Served<S["SearchResponse"]>;
 
 // ---- Presentation & Reporting Tool -----------------------------------------
 
@@ -1501,12 +1490,6 @@ export interface RowError {
   row: number | null;
   column: string | null;
   message: string;
-}
-export interface IntakeResult {
-  status: "written" | "unchanged";
-  revision: number;
-  rows: number;
-  unresolved: string[];
 }
 
 // Universe workbench (wire format mirrors backend arp/api/routers/universe_workbench.py)
