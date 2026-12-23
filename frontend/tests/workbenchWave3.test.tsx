@@ -7,7 +7,6 @@ import { savedApi } from "../src/lib/argusSaved";
 import { ListPane } from "../src/components/workbench/ListPane";
 import { PortfolioListPane } from "../src/components/workbench/PortfolioListPane";
 import { StewardIQList } from "../src/components/workbench/StewardIQList";
-import { ThemeLabList } from "../src/components/workbench/ThemeLabList";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../src/lib/argusStudyDraft";
 import { computeStatusDots, screenMeta } from "../src/lib/workbenchGuidance";
 import { ArgusDocuments } from "../src/pages/ArgusDocuments";
@@ -84,15 +83,10 @@ describe("Wave 3 Left Panel proc-step guidance (no Done-when box, spec workbench
     expect(screenMeta("#/unknown")).toBeNull();
   });
 
-  it("shows no Done-when footer in ThemeLabList and PortfolioListPane", async () => {
-    vi.spyOn(api, "listTaxonomies").mockResolvedValue({ taxonomies: [] } as never);
+  it("shows no Done-when footer in PortfolioListPane", async () => {
     vi.spyOn(api, "listRuns").mockResolvedValue({ runs: [] } as never);
     vi.spyOn(api, "listArgusFlows").mockResolvedValue({ flows: [] } as never);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
-
-    const t = wrap(<ThemeLabList hash="#/rdLab" search="" onPick={() => {}} />);
-    expect(t.container.querySelector(".wb-done-when")).toBeNull();
-    cleanup();
 
     const p = wrap(<PortfolioListPane hash="#/portfolios" onPick={() => {}} />);
     expect(p.container.querySelector(".wb-done-when")).toBeNull();

@@ -246,9 +246,9 @@ sector` — only `company_id`/`name` are required.
 - Earnings-call transcripts have no free public API — supply them via the
   local file store or add a `DocumentSource` connector.
 
-### Value Chain Explorer data
+### Input-output (EXIOBASE) data
 
-The Theme Lab's Value Chain Explorer reads a prebuilt EXIOBASE 3.11.2 (2022, ixi) table, not committed to the repo.
+The indirect exposure tier and the portfolio footprint read a prebuilt EXIOBASE 3.11.2 (2022, ixi) table, not committed to the repo.
 Download the archive from Zenodo record 23039074, build it once, then point the backend at the output:
 
 ```bash
