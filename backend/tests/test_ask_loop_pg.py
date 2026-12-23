@@ -117,6 +117,23 @@ def test_two_reads_are_one_turn_and_a_reopened_chat_shows_both(client, llm, read
         assert (got["result"], got["earlier_reads"], got["narrative"]) == (turn["result"], turn["earlier_reads"], "Both read.")
 
 
+def test_the_steps_of_a_turn_are_its_reads_in_order(client, llm, reads):
+    llm.steps = [read(more=True, company_ids=["RWE"]), read("query_stewardship", more=True), answer("Both read.")]
+    turn = ask(client)
+    assert [(s["capability"], s["args"]) for s in turn["steps"]] == [("query_facts", {"company_ids": ["RWE"]}), ("query_stewardship", {})]
+    assert all(s["seconds"] >= 0 for s in turn["steps"])
+    assert client.get(f"/api/agent/turns/{turn['turn_id']}").json()["steps"] == turn["steps"]
+
+
+def test_the_passages_behind_a_row_stay_out_of_the_prompt(client, llm, reads):
+    row = {"field_id": "scope1", "value": 3, "citations": [{"doc_id": "d", "page": 1, "quote": "a long passage"}]}
+    reads.outcomes["query_facts"] = {"status": "done", "result": {"rows": [row]}}
+    llm.steps = [read(more=True), answer("It was 3.")]
+    turn = ask(client)
+    assert turn["result"]["rows"][0]["citations"][0]["quote"] == "a long passage"
+    assert "a long passage" not in llm.calls[1][1]
+
+
 def test_a_second_read_is_followed_by_words(client, llm, reads):
     llm.steps = [read(more=True), read("query_stewardship"), answer("Both read.")]
     turn = ask(client)

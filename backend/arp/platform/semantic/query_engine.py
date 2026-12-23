@@ -127,12 +127,15 @@ class QueryFactsRequest(BaseModel):
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
     include_citations: bool = False
+    include_names: bool = False  # each row with its company's name
     limit: int = Field(500, ge=1, le=5000)
 
 
 class FactRow(BaseModel):
     company_id: str
+    company_name: str | None = None
     field_id: str  # as requested (a built-in metric id or a stored field id)
+    field_name: str | None = None
     stored_field_id: str
     period_end: str | None
     basis: str
@@ -151,18 +154,24 @@ class QueryFactsResponse(BaseModel):
     provenance: ProvenanceEnvelope
 
 
+UNRESOLVED_GROUP = "(unresolved)"
+
+
 class AggregateHoldingsRequest(BaseModel):
     portfolio_ids: list[str] | None = None
     metric_id: str
     aggregation: str | None = None
     group_by: Literal["portfolio_id", "company_id", "sector", "country", "currency", "asset_class"] | None = None
     filters: dict[str, str | list[str]] = Field({}, json_schema_extra={"propertyNames": {"enum": list(GROUP_DIMENSIONS)}})
+    top_n: int | None = Field(None, ge=1, le=100)  # with group_by: only the n largest groups, largest first
+    include_names: bool = False  # the names of the asked portfolios, and of groups whose key is an id
     as_of: str | None = None
     trust_floor: TrustFloor = DEFAULT_TRUST_FLOOR
 
 
 class AggregateGroup(BaseModel):
     key: str
+    label: str | None = None  # with include_names: the company's or portfolio's name; None for a key that already reads as text
     value: float | None
     provenance: ProvenanceEnvelope
 
@@ -174,6 +183,11 @@ class AggregateHoldingsResponse(BaseModel):
     numerator_count: int | None = None
     denominator_count: int | None = None
     groups: list[AggregateGroup] | None = None
+    group_count: int | None = None  # before `top_n`
+    top_value: float | None = None  # the `top_n` groups together, for a metric that adds up
+    metric_name: str | None = None
+    unit: str | None = None
+    portfolio_names: list[str] = []  # with include_names: of the asked portfolios; empty for all of them
     provenance: ProvenanceEnvelope
 
 
@@ -610,18 +624,21 @@ def query_facts(req: QueryFactsRequest, principal: Principal) -> QueryFactsRespo
     facts = _gather(uuids, mapping.values(), period_end=req.period_end, as_of=req.as_of,
                     include_citations=req.include_citations, limit=req.limit)
     picked = _Picked(facts, req.trust_floor, principal)
+    field_names = {m.field_id: m.name for m in catalog}
     requested_for: dict[str, list[str]] = defaultdict(list)
     for fid, stored in mapping.items():
         requested_for[stored].append(fid)
     rows = [
         FactRow(
-            company_id=sf.company_uuid, field_id=fid, stored_field_id=sf.field_id, period_end=sf.period_end,
-            basis=sf.basis, value=sf.value, unit=sf.unit, canonical_value=sf.canonical_value,
+            company_id=sf.company_uuid, field_id=fid, field_name=field_names.get(fid), stored_field_id=sf.field_id,
+            period_end=sf.period_end, basis=sf.basis, value=sf.value, unit=sf.unit, canonical_value=sf.canonical_value,
             canonical_unit=sf.canonical_unit, tier=TrustTier(sf.tier), source=sf.source, valid_from=_ts(sf),
             citations=list(sf.citations),
         )
         for sf, _ in picked.rows for fid in requested_for[sf.field_id]
     ][: req.limit]
+    named = registry.get("EntityResolver").describe(sorted({r.company_id for r in rows})) if req.include_names else {}
+    rows = [r.model_copy(update={"company_name": named[r.company_id].name}) if r.company_id in named else r for r in rows]
     missing = 0
     if uuids is not None:
         have = {(r.company_id, r.field_id) for r in rows}
@@ -924,6 +941,24 @@ def _envelope(res: _Result, holdings: list[HoldingRow], scope: _Scope) -> Proven
     )
 
 
+def _portfolio_name(portfolio_id: str) -> str:
+    hits = registry.get("EntityResolver").search(portfolio_id, "portfolio", 5)
+    return next((h.name for h in hits if h.id == portfolio_id), portfolio_id)
+
+
+def _group_labels(group_by: str, keys: list[str]) -> dict[str, str]:
+    """Names for the keys that are ids: a table or chart of an answer never shows a company UUID."""
+    if group_by == "company_id":
+        return {cid: info.name for cid, info in registry.get("EntityResolver").describe(keys).items()}
+    return {pid: _portfolio_name(pid) for pid in keys} if group_by == "portfolio_id" else {}
+
+
+def _largest(groups: list[AggregateGroup], n: int) -> list[AggregateGroup]:
+    """The `n` groups with the highest value; the remainder no company was found for is not one of them."""
+    named = [g for g in groups if g.value is not None and g.key != UNRESOLVED_GROUP]
+    return sorted(named, key=lambda g: -(g.value or 0))[:n]
+
+
 def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> AggregateHoldingsResponse:
     if HOLDINGS_GRANT not in principal.roles:
         raise SemanticAccessError(f"Requires role '{HOLDINGS_GRANT}'")
@@ -955,15 +990,24 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     if req.group_by:
         by_key: dict[str, list[HoldingRow]] = defaultdict(list)
         for h in holdings:
-            by_key[h.dimensions.get(req.group_by) or "(unresolved)"].append(h)
+            by_key[h.dimensions.get(req.group_by) or UNRESOLVED_GROUP].append(h)
         groups = []
         for key in sorted(by_key):
             own = totals.get(key, 0.0) if req.group_by == "portfolio_id" else scope_total  # a portfolio's share is of itself
             g = _compute(agg, metric, by_key[key], scope, weight_total=own)
             groups.append(AggregateGroup(key=key, value=g.value, provenance=_envelope(g, by_key[key], scope)))
+    group_count, top_value = len(groups) if groups is not None else None, None
+    if groups and req.top_n:
+        groups = _largest(groups, req.top_n)
+        top_value = sum(g.value or 0 for g in groups) if agg == P.SUM else None
+    if groups and req.group_by and req.include_names:
+        labels = _group_labels(req.group_by, [g.key for g in groups])
+        groups = [g.model_copy(update={"label": labels.get(g.key)}) for g in groups]
     return AggregateHoldingsResponse(
         metric_id=metric.field_id, aggregation=agg.value, value=res.value, numerator_count=res.numerator_count,
         denominator_count=res.denominator_count, groups=groups,
+        group_count=group_count, top_value=top_value, metric_name=metric.name, unit=metric.canonical_unit,
+        portfolio_names=[_portfolio_name(pid) for pid in req.portfolio_ids or [] if req.include_names],
         provenance=_envelope(res, holdings, scope),
     )
 

@@ -109,6 +109,7 @@ export function ArgusProjectResults({ project, search = "" }: { project: Project
                         <td key={f.field_id} className="aprj-cell" data-needs-review={cell.needs_review ? "true" : undefined} title={`Schema version ${cell.schema_version}`}>
                           <button type="button" className="aprj-cell-button" aria-pressed={picked?.cell === cell} onClick={pick}>
                             <span className="mono">{cellText(cell.value)}</span>
+                            {cell.unit && cell.unit !== f.unit && <small> {cell.unit}</small>}
                             {cell.needs_review && <span className="visually-hidden"> needs review</span>}
                           </button>
                         </td>

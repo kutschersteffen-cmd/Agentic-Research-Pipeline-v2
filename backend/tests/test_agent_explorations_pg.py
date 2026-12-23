@@ -183,6 +183,18 @@ def test_accept_refuses_a_failed_or_timed_out_exploration(pg, client):
         assert (got["accepted_at"], got["label"], got["status"]) == (None, "exploratory", st)
 
 
+def test_a_discarded_result_stops_waiting_and_cannot_be_accepted(client, standins, sandbox_service):
+    e = _explore(client, standins, "q discard", "return 1").json()
+    gone = client.post(f"/api/agent/explorations/{e['id']}/discard")
+    assert (gone.status_code, gone.json()["status"], gone.json()["error"]) == (200, "stopped", "Discarded by alice")
+    assert client.post(f"/api/agent/explorations/{e['id']}/accept").status_code == 409
+    assert client.post(f"/api/agent/explorations/{e['id']}/discard").status_code == 409
+    kept = _explore(client, standins, "q keep", "return 1").json()
+    client.post(f"/api/agent/explorations/{kept['id']}/accept")
+    assert client.post(f"/api/agent/explorations/{kept['id']}/discard").status_code == 409
+    assert client.post("/api/agent/explorations/00000000-0000-0000-0000-000000000000/discard").status_code == 404
+
+
 def test_inbox_lists_explorations_not_yet_accepted(pg, client, standins, sandbox_service):  # AC-50
     from arp.api.deps import get_run_store
     from arp.api.routers import plans
