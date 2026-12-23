@@ -325,11 +325,24 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
     return JSONResponse(status_code=422, content={"detail": detail})
 
 
+def _model_failure(exc: Exception) -> str | None:
+    """What to tell the user when the model service failed, not this app; None for any other error. By module name: importing
+    the model clients here would add seconds to the start."""
+    modules = {c.__module__ for c in type(exc).__mro__}
+    if "google.genai.errors" not in modules and not {m.partition(".")[0] for m in modules} & {"aiohttp", "anthropic"}:
+        return None
+    if getattr(exc, "code", None) == 429 or getattr(exc, "status_code", None) == 429:
+        return "The model service has reached its limit. Try again later."
+    return "The model service did not answer. Try again."
+
+
 @app.exception_handler(Exception)
 async def server_error_handler(request: Request, exc: Exception) -> JSONResponse:
     # Anything that is not a marker class is a server fault: log it with its traceback, tell the client nothing.
     request_id = uuid.uuid4().hex
     logger.error("Unhandled error on %s %s (request_id=%s)", request.method, request.url.path, request_id, exc_info=exc)
+    if (detail := _model_failure(exc)) is not None:
+        return JSONResponse(status_code=502, content={"detail": detail, "request_id": request_id})
     return JSONResponse(status_code=500, content={"detail": "Internal error", "request_id": request_id})
 
 

@@ -217,3 +217,24 @@ def test_ac55_status_quo_per_class(client, mod, name, status):
             continue
     r = _get(client, _raiser(exc))
     assert (r.status_code, r.json()) == (status, {"detail": str(exc)})
+
+
+def _model_errors():
+    import aiohttp
+    from google.genai import errors
+
+    limit = errors.ClientError(429, {"error": {"code": 429, "message": "spending cap", "status": "RESOURCE_EXHAUSTED"}})
+    down = errors.ServerError(503, {"error": {"code": 503, "message": "overloaded", "status": "UNAVAILABLE"}})
+    return [(limit, "The model service has reached its limit. Try again later."),
+            (down, "The model service did not answer. Try again."),
+            (aiohttp.ClientConnectionError("no route"), "The model service did not answer. Try again.")]
+
+
+@pytest.mark.parametrize(("error", "detail"), _model_errors())
+def test_a_failed_model_service_is_named(client, error, detail):
+    def h():
+        raise error
+
+    r = _get(client, h)
+    assert (r.status_code, r.json()["detail"]) == (502, detail)
+    assert str(error) not in r.text

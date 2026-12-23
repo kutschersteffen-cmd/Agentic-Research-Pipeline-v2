@@ -256,6 +256,7 @@ def log_outreach_sent_endpoint(
     store: EngagementStore = Depends(get_engagement_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
+    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
     return log_outreach_sent(store, company_id, issue_id, req.summary, principal.name, req.doc_ref).model_dump(mode="json")
 
 
@@ -275,6 +276,7 @@ def log_meeting_summary_validated_endpoint(
     """The non-negotiable meeting-notes-validation checkpoint: only after a
     human confirms the drafted summary is accurate does it get logged as
     correspondence and any stated commitments recorded."""
+    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
     return log_meeting_summary_validated(store, company_id, issue_id, req.summary, req.commitments, principal.name).model_dump(mode="json")
 
 
@@ -291,6 +293,7 @@ def verify_commitment_endpoint(
     store: EngagementStore = Depends(get_engagement_store),
     principal: Principal = Depends(current_user),
 ) -> dict:
+    _get_issue_or_404(_get_record_or_404(store, company_id), issue_id)
     try:
         record = log_commitment_verified(store, company_id, issue_id, req.commitment_id, principal.name, req.evidence)
     except MissingEvidence as exc:
