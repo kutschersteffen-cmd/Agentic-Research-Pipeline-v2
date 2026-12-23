@@ -15,7 +15,7 @@ from arp.domains.stewardiq.desk.calendars import match, read_ics
 from arp.domains.stewardiq.desk.engagements import open_engagements
 from arp.domains.stewardiq.desk.meetings import split_questions
 from arp.domains.stewardiq.desk.today_lines import lines_of
-from arp.domains.stewardiq.desk.today_meetings import expected_vote
+from arp.domains.stewardiq.desk.today_meetings import Talk, expected_vote, talk_lines
 from arp.platform.llm.base import LLMUsage
 from tests.test_desk_engagements import GOAL, TODAY, UNTIL, call, one  # noqa: F401
 from tests.test_engagement_list import ANALYST, MONITOR, VIEWER, Y0, _add, desk, x, y  # noqa: F401
@@ -180,6 +180,20 @@ def test_mine_knows_the_engagement_a_colleague_leads(db, api, one, x):  # noqa: 
     for scope in ("mine", "team"):
         [m] = _of(api("GET", f"/today?scope={scope}"), "meetings")  # planned and in the calendar is one meeting
         assert (m["action"], m["engagement_id"], m["note"]) == ("Prepare", one.id, None)
+
+
+@needs_pg
+def test_mine_prefers_my_own_engagement_with_the_company(db, api, call, one, x):  # noqa: F811  # TC-19
+    me = api("GET", "/api/me")["name"]
+    own = call("POST", status=201, company_uuid=x, purpose="change", goal=GOAL, theme_id="governance", until=UNTIL, lead=me)["engagement_id"]
+    api("POST", "/calendar", files={"file": ("a.ics", _ics(_event("a", 3, "Company X")))})
+    assert [m["engagement_id"] for m in _of(api("GET", "/today?scope=mine"), "meetings")] == [own]
+
+
+@pytest.mark.parametrize(("day", "contact", "shown"), [(0, -1, ["meeting"]), (0, 0, []), (-1, -2, []), (-1, -3, ["unlogged"])])
+def test_a_meeting_of_today_ends_with_an_entry_of_today(day, contact, shown):  # TC-20
+    lines = talk_lines([Talk("c", "Company X", _day(day), "Call", None, "e")], {"c": {_day(contact)}}, TODAY)
+    assert [w.kind for w in lines] == shown
 
 
 @needs_pg

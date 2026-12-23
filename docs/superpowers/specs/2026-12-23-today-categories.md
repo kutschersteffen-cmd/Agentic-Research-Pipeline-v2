@@ -43,3 +43,5 @@ Superseded in `engagement-desk`: the non-goal on calendars (for files), the head
 | TC-16 | a colleague dismissed the meeting | load a file with the same event | it is not kept | unit |
 | TC-17 | an engagement stalled for 400 days with a goal due in 45 days | `GET /today` | one `approaching` and one `stalled` line | unit |
 | TC-18 | a goal at step `Delivered`, its date passed | `GET /today` | no line | unit |
+| TC-19 | `Mine`; a colleague and I each lead an engagement with the company of a meeting | `GET /today?scope=mine` | the meeting leads to mine | unit |
+| TC-20 | a meeting today, a contact logged yesterday | `GET /today` | the meeting is still listed; with a contact of today it is not | unit |

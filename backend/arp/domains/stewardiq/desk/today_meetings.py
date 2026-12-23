@@ -85,12 +85,13 @@ def talks_of(engagements: list[OpenEngagement], events: list[CalendarEvent], nam
 
 
 def talk_lines(talks: list[Talk], contact_days: dict[str, set[str]], on: date) -> Iterator[WaitingLine]:
-    """`contact_days` are the days with a stored contact per company. An entry a day off still counts as the one of the meeting."""
+    """`contact_days` are the days with a stored contact per company. An entry a day off still counts as the one of a past meeting;
+    for a meeting of today only one of today does."""
     for t in talks:
         day = date.fromisoformat(t.day)
         near = {(day + timedelta(days=n)).isoformat() for n in (-1, 0, 1)}
         logged = near & contact_days.get(t.company_uuid, set())
-        if day == on and logged:
+        if day == on and t.day in logged:
             continue
         if on <= day <= on + timedelta(days=PREPARE_DAYS):
             note = None if t.engagement else "No open engagement"
