@@ -242,6 +242,32 @@ describe("RFP answers: the open project", () => {
     expect((await screen.findByRole("link", { name: /RFP: Fjordvik/ })).getAttribute("href")).toBe("#/agent?mode=rfp&project=2");
   });
 
+  it("brings the result of a change into view once, and leaves the page where the person scrolls it after that", async () => {
+    const turn = (status: string) => ({ turn_id: 1, user_id: "u1", message: "Q1: make it shorter", reply: "Done.", status, done: 1, total: 1, changed: [1], not_changed: [], check_figures: [], error: null });
+    const turns: unknown[] = [];
+    let reads = 0;
+    routeFetch({ ...base, ...me("approver"), "GET /api/rfp/projects/1": () => { reads += 1; return { ...project }; }, "GET /api/refine/rfp/1/turns": () => [...turns] });
+    vi.spyOn(api, "assignRfp").mockImplementation(async () => ({ ...project }) as never);
+    vi.spyOn(api, "refineWrite").mockImplementation(async () => { turns.push(turn("done")); return { status: 202, body: {} } as never; });
+    vi.spyOn(window.HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) { // the result stands below the view
+      return (this.className === "ag-change" ? { top: 900, height: 100 } : { top: 0, bottom: 700, height: 700 }) as DOMRect;
+    });
+    const into = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
+    render(<Screen search="?mode=rfp&project=1" />);
+    fireEvent.change(await screen.findByLabelText("Instruction"), { target: { value: "make it shorter" } });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Change answer" }) as HTMLButtonElement).disabled).toBe(false));
+    const before = reads;
+    into.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Change answer" }));
+    await screen.findByText("Done.");
+    await waitFor(() => expect(reads).toBeGreaterThan(before));
+    await waitFor(() => expect(into).toHaveBeenCalledTimes(2)); // for the result, and after the changed answer was read
+    await readAgain();
+    await readAgain();
+    await waitFor(() => expect((screen.getByRole("button", { name: "Assign to me" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(into).toHaveBeenCalledTimes(2);
+  });
+
   it("offers the filled file once every question is decided", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects/1": () => ({ ...project, questions: [q(1, "approved"), q(2, "left blank", { answer: "" })] }), "GET /api/refine/rfp/1/turns": () => [] });
     render(<Screen search="?mode=rfp&project=1" />);

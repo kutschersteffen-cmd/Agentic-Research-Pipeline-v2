@@ -9,22 +9,29 @@ export const STATUS_BADGE: Record<string, string> = {
 
 /** The place of a question in its RFP, as the page numbers it: `Q1` is the first one. The API and the model know it by its id. */
 type Numbered = { id: number }[];
-/** `Q3` as a question. `Q3 2026`, `Q3/26`, `2026 Q3` and `Q3 results` are quarters. */
+/** `Q41` in ARP's words. `Q3 2026`, `Q3/26`, `2026 Q3` and `Q3 results` are quarters. */
 const NAMED = /(?<!\b20\d\d[ -]?)\bQ(?![1-4](?:[ /-]*(?:20)?\d\d\b| ?['’]\d\d| (?:figures?|numbers?|results?|earnings|sales|revenues?|reports?|reporting|data)\b))(\d+)\b/g;
-/** A request about every answer: `all answers`, `every ESG answer`, `make them all shorter`. `Name all the companies` is about one. */
-const EVERY = /\b(all|every|each)\b(\s+\S+){0,3}?\s+(answers?|questions?|drafts?)\b|\b(all|each) of them\b|\b(make|shorten|rewrite|translate) (them )?all\b(?! the\b)|\b(every|each) one\b/i;
-const swap = (text: string, of: (n: number) => number | undefined): string =>
-  text.replace(NAMED, (q, n: string) => { const to = of(Number(n)); return to === undefined ? q : `Q${to}`; });
 
 /** A text of the API (`Changed: Q41`) with the numbers the page shows. */
 export const withNumbers = (text: string, questions: Numbered): string =>
-  swap(text, (id) => { const i = questions.findIndex((q) => q.id === id); return i < 0 ? undefined : i + 1; });
+  text.replace(NAMED, (q, id: string) => { const i = questions.findIndex((x) => x.id === Number(id)); return i < 0 ? q : `Q${i + 1}`; });
 
-/** What a person wrote, with the ids the API knows. It is about the open question unless it speaks of all of them; when it names others, the
- * open one goes along as a note (`take the wording of Q1` is about the open one, `make Q1 shorter` is not). */
+const NOTE = "\n(Note from the page: ";
+
+/** What a person wrote, unchanged, with the ids the API knows. It is about the open question, unless it may be about others (`Q3`, `all`,
+ * `every`, `each`): then a note names the ids, and ARP decides from the words. So a quarter such as `Q3 of 2026` stays a quarter. */
 export function changeRequest(text: string, questions: Numbered, open: number | null): string {
-  const named = [...text.matchAll(NAMED)].map((m) => questions[Number(m[1]) - 1]?.id);
-  const sent = swap(text, (n) => questions[n - 1]?.id);
-  if (open === null || EVERY.test(text) || named.includes(open)) return sent;
-  return named.length > 0 ? `${sent} (Q${open} is open on screen)` : `Q${open}: ${sent}`;
+  const ids = new Map([...text.matchAll(/\bQ(\d+)\b/gi)].flatMap((m) => { const q = questions[Number(m[1]) - 1]; return q ? [[Number(m[1]), q.id]] : []; }));
+  if (open !== null && ids.size === 0 && !/\b(all|every|each)\b/i.test(text)) return `Q${open}: ${text}`;
+  const notes = [
+    ...[...ids].map(([n, id]) => `if Q${n} means a question of this RFP, its id is ${id}`),
+    ...(open === null ? [] : [`the question on screen has the id ${open}`]),
+  ];
+  return notes.length === 0 ? text : `${text}${NOTE}${notes.join("; ")}.)`;
+}
+
+/** A sent request as the person wrote it, without the note, and with the page's number of the question it was about. */
+export function shownRequest(message: string, questions: Numbered): string {
+  const at = message.lastIndexOf(NOTE);
+  return at >= 0 ? message.slice(0, at) : message.replace(/^Q\d+(?=: )/, (q) => withNumbers(q, questions));
 }

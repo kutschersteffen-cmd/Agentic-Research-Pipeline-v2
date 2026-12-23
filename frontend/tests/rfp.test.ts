@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changeRequest, withNumbers } from "../src/lib/rfp.ts";
+import { changeRequest, shownRequest, withNumbers } from "../src/lib/rfp.ts";
 
 const questions = [{ id: 41 }, { id: 42 }, { id: 2 }];
 
@@ -8,23 +8,24 @@ test("shows the page's number for an id of the API, and leaves an unknown one", 
   assert.equal(withNumbers("Changed: Q42, Q2. Not Q99.", questions), "Changed: Q2, Q3. Not Q99.");
 });
 
-test("sends a request about the open question unless it names others or speaks of all", () => {
+const note = (text: string, ...notes: string[]) => `${text}\n(Note from the page: ${notes.join("; ")}.)`;
+const onScreen = "the question on screen has the id 42";
+
+test("sends the person's words unchanged, about the open question unless they may be about others", () => {
   assert.equal(changeRequest("make it shorter", questions, 42), "Q42: make it shorter");
-  assert.equal(changeRequest("copy Q1 into Q3", questions, 42), "copy Q41 into Q2 (Q42 is open on screen)");
-  assert.equal(changeRequest("make Q2 shorter", questions, 42), "make Q42 shorter");
-  assert.equal(changeRequest("make every ESG answer shorter", questions, 42), "make every ESG answer shorter");
   assert.equal(changeRequest("make it shorter", questions, null), "make it shorter");
+  assert.equal(changeRequest("copy Q1 into q3", questions, 42),
+    note("copy Q1 into q3", "if Q1 means a question of this RFP, its id is 41", "if Q3 means a question of this RFP, its id is 2", onScreen));
+  assert.equal(changeRequest("Use the Q3 voting figures", questions, 42), note("Use the Q3 voting figures", "if Q3 means a question of this RFP, its id is 2", onScreen));
+  assert.equal(changeRequest("Use the Q4 of 2026", questions, 42), "Q42: Use the Q4 of 2026"); // this RFP has no fourth question
+  for (const t of ["make every ESG answer shorter", "Mention all funds in the answer", "Explain each step in the answer"]) assert.equal(changeRequest(t, questions, 42), note(t, onScreen));
 });
 
-test("a quarter is no question, in what a person wrote and in what ARP answers", () => {
-  const many = Array.from({ length: 6 }, (_, i) => ({ id: 15 + i }));
-  assert.equal(changeRequest("Use the Q3 2026 figures", many, 20), "Q20: Use the Q3 2026 figures");
-  for (const t of ["Q3/26", "Q3 '26", "2026 Q3", "2026-Q3", "Q3 results", "Q1-2026"]) assert.equal(changeRequest(`Use ${t}`, many, 20), `Q20: Use ${t}`);
-  assert.equal(changeRequest("Copy Q3 and Q4", many, 20), "Copy Q17 and Q18 (Q20 is open on screen)");
-  assert.equal(withNumbers("Q3 now names the Q3 2026 figures.", [{ id: 9 }, { id: 3 }]), "Q2 now names the Q3 2026 figures.");
+test("shows a sent request as it was written", () => {
+  for (const t of ["Compare Q3 with Q4 2026", "make every answer shorter", "copy Q1 into Q3"]) assert.equal(shownRequest(changeRequest(t, questions, 42), questions), t);
+  assert.equal(shownRequest(changeRequest("use Q4 2026", questions, 42), questions), "Q2: use Q4 2026");
 });
 
-test("only a request about all answers leaves the open question", () => {
-  for (const t of ["Name all the companies", "Mention every fund", "Say what each vote was about"]) assert.equal(changeRequest(t, questions, 42), `Q42: ${t}`);
-  for (const t of ["Make all answers shorter", "Shorten every answer", "Make them all shorter", "Translate all of them", "Leave each open question blank"]) assert.equal(changeRequest(t, questions, 42), t);
+test("a quarter in ARP's words is no question", () => {
+  for (const t of ["Q3 2026", "Q3/26", "Q3 '26", "2026 Q3", "2026-Q3", "Q3 results"]) assert.equal(withNumbers(`Q3 now names ${t}.`, [{ id: 9 }, { id: 3 }]), `Q2 now names ${t}.`);
 });

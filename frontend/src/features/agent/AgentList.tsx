@@ -32,6 +32,8 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   const waits = new Set(waiting.map((w) => w.key));
   const rows = threadRows({ chats: chats.data, asks: asks.data, plans: plans.data, explorations: explorations.data, refines: refines.threads, presentations: presentations.rows })
     .filter((r) => !waits.has(`${r.kind}:${r.id}`));
+  // An RFP's changes stand on its own page.
+  const hrefOf = (r: (typeof rows)[number]) => (r.kind === "refine" && r.id.startsWith("rfp/") ? `#/agent?mode=rfp&project=${r.id.slice(4)}` : agentHref({ kind: r.kind, id: r.id }));
   const failed = [inbox, chats, plans, asks, explorations].some((q) => q.isError) || refines.error || presentations.error;
   const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><span>{text}</span></a></li>;
 
@@ -57,8 +59,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
               return <li key={f.at}><a href="#/agent" title={text} aria-current={tab === "agent" && current === null && page === null && chat.at === f.at ? "page" : undefined} onClick={() => chat.openUnanswered(f.at)}><Mark mark={f.error ? "flag" : "run"} /><span>{text}</span></a></li>;
             })}
             {rows.map((r) => {
-              const rfp = r.kind === "refine" && r.id.startsWith("rfp/"); // its changes stand on the RFP's own page
-              const href = rfp ? `#/agent?mode=rfp&project=${r.id.slice(4)}` : agentHref({ kind: r.kind, id: r.id });
+              const href = hrefOf(r);
               const running = chat.working && r.kind === "chat" && r.id === chat.threadId;
               return <li key={`${r.kind}:${r.id}`}><a href={href} title={r.title} aria-current={href === current ? "page" : undefined}><Mark mark={running ? "run" : MARK_OF_ROW[r.state]} /><span>{r.title}</span></a></li>;
             })}
@@ -68,7 +69,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
       <h3>Documents</h3>
       <ul>
         {link("#/agent?mode=presentation", "Presentations", selected === null && page === "Present")}
-        {link("#/agent?mode=rfp", "RFP answers", selected === null && page === "rfp")}
+        {link("#/agent?mode=rfp", "RFP answers", selected === null && page === "rfp" && !rows.some((r) => hrefOf(r) === current))}
         {link("#/reports", "Standard reports", tab === "reports")}
       </ul>
     </aside>

@@ -10,7 +10,7 @@ import { announce } from "../lib/announce";
 import { PANEL_DOCKED, PanelShowContext, type PanelSelection } from "../lib/contextPanel";
 import { scanDisclosureText } from "../lib/disclosureGuard";
 import { useMe } from "../lib/reviewer";
-import { withNumbers } from "../lib/rfp";
+import { shownRequest, withNumbers } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
@@ -221,16 +221,16 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
   useEffect(() => { if (showAnswer > 0) bringIntoView(answer.current, 120); }, [showAnswer]);
   const newest = refine?.turns?.at(-1);
   const state = refine?.turns ? `${newest?.turn_id ?? ""}${newest?.status ?? ""}` : null;
-  const seen = useRef<string | null>(null);
-  const bring = useRef(false);
+  const seen = useRef(state);
+  const bring = useRef<RfpProject | null>(null); // the RFP as it was when the change's state changed
   useEffect(() => {
-    if (state === null || seen.current === state) return;
-    bring.current = seen.current !== null; // not for the change that was there when the page opened
-    seen.current = state;
-  }, [state]);
-  // After the effect above. Again when the changed answer is read: it can grow and push the result down.
-  useEffect(() => {
-    if (bring.current) bringIntoView(change.current);
+    if (seen.current !== state) {
+      if (seen.current !== null) bring.current = project; // null: the change was there when the page opened
+      seen.current = state;
+    }
+    if (bring.current === null) return;
+    bringIntoView(change.current);
+    if (bring.current !== project) bring.current = null; // once more after the changed answer was read: it can push the result down
   }, [state, project]);
   useEffect(() => { onQuestion?.(openId); return () => onQuestion?.(null); }, [openId, onQuestion]);
 
@@ -284,7 +284,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
   const done = !running && project.questions.length > 0 && project.questions.every(settled);
   const dropDraft = (qid: number) => setDrafts(({ [qid]: _, ...rest }) => rest);
   const pick = (q: RfpQuestion) => {
-    bring.current = false;
+    bring.current = null;
     setPicked(q.id);
     setShowAnswer((n) => n + 1);
     setSource(0);
@@ -367,7 +367,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
       {error && <p className="error-text" role="alert">{error}</p>}
       {refine && newest && (
         <div className="ag-change" ref={change}>
-          <p className="ag-q">{withNumbers(newest.message, project.questions)}</p>
+          <p className="ag-q">{shownRequest(newest.message, project.questions)}</p>
           {newest.status === "running" ? <p className="ag-work" role="status">ARP is changing the answers. {newest.total > 0 && `${newest.done} of ${newest.total}`}</p>
             : newest.status === "failed" ? <p className="error-text">{newest.error || "The change failed."}</p>
             : newest.status === "undone" ? <p className="ag-lead">You undid this change.</p>
