@@ -20,6 +20,8 @@ export const companyRiskFactors = async (ref: string) =>
 const issuer = (company_uuid: string) => ({ params: { path: { company_uuid } } });
 export const warRoom = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/warroom", issuer(id)));
 export const issuerMeetings = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/meetings", issuer(id))).meetings;
+/** The programmes, engagements and contacts of the Stewardship page (spec company-stewardship-page). */
+export const companyStewardship = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/stewardship", issuer(id)));
 /** The logged contacts of every engagement with the company. */
 export const issuerDialogue = async (id: string) =>
   unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", { params: { path: { company_uuid: id }, query: { kind: "dialogue" } } })).items;
@@ -29,6 +31,11 @@ export const portfolioGroups = async () => unwrap(await typedApi.GET("/api/portf
 
 /** The issuers every portfolio holds, as the monitor ranks them. */
 export const heldIssuers = async () => unwrap(await typedApi.GET("/api/portfolio/monitor", { params: { query: { top_n: 200 } } }));
+
+export const setObjective = async (ref: string, body: S["ObjectiveIn"]) =>
+  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/objectives", { params: { path: { ref } }, body }));
+export const logContact = async (ref: string, body: S["ContactIn"]) =>
+  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts", { params: { path: { ref } }, body }));
 
 export const startEngagement = async (ref: string, body: S["StartEngagementRequest"]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/issues", { params: { path: { ref } }, body }));

@@ -21,7 +21,9 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
   // The chosen box stays the focus when its panel is closed; before any choice it is the theme's first activity.
   const [chosen, setChosen] = useState(picked);
   if (picked && picked !== chosen) setChosen(picked);
-  const live = nodes.filter((n) => n.kind !== "Theme" && n.status !== "rejected" && (showProposed || n.status === "approved"));
+  const boxes = nodes.filter((n) => n.kind !== "Theme");
+  const links = edges.filter((e) => [e.from_node_id, e.to_node_id].every((id) => boxes.some((n) => n.node_id === id)));
+  const live = boxes.filter((n) => n.status !== "rejected" && (showProposed || n.status === "approved"));
   const focus = live.find((n) => n.node_id === chosen) ?? live.find((n) => n.kind === "BusinessActivity") ?? live[0];
   const direction = view === "whole" ? null : view;
   const trace = useQuery({
@@ -59,7 +61,7 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
         {direction !== null && trace.data?.nodes.length === 1 && <p className="muted">The graph has nothing {direction === "up" ? "upstream of" : direction === "down" ? "downstream of" : "before or after"} {trace.data.nodes[0].name}.</p>}
       </div>
       <div className="tb-graph-foot">
-        <span>{countsLine(nodes, edges, showProposed)}</span>
+        <span>{countsLine(boxes, links, showProposed)}</span>
         {nodes.some((n) => n.status === "proposed") && (
           <div className="tb-seg" role="group" aria-label="Status">
             <button type="button" aria-pressed={showProposed} onClick={() => setShowProposed(true)}>Approved + proposed</button>
