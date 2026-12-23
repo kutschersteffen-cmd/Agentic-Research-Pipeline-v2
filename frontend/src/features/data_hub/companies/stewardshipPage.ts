@@ -22,6 +22,9 @@ const isPost = (c: Contact): boolean => c.kind === "letter" || c.kind === "email
 export const FILTERS = [["all", "All", () => true], ["talk", "Calls and meetings", isTalk], ["post", "Letters and e-mails", isPost]] as const;
 export type Filter = (typeof FILTERS)[number][0];
 
+/** A planned step that was due on the day of a contact is what the contact was for, so its tick starts set. */
+export const wasDue = (planned: { due?: string | null } | null | undefined, date: string): boolean => !!planned?.due && planned.due <= date;
+
 /** A promise or a next step as it is stored: a text with an optional date, or nothing. */
 export const dated = (text: string, due: string) => (text.trim() ? { text, due: due || null } : null);
 

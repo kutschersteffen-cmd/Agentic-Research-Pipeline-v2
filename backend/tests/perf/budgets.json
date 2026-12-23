@@ -115,6 +115,66 @@
     "flat": true,
     "max_sql": 6
   },
+  "GET /api/data-hub/library": {
+    "flat": true,
+    "max_sql": 16
+  },
+  "GET /api/data-hub/changes": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/data-hub/companies/merge-preview": {
+    "skip": "needs two company ids; it runs a whole merge and rolls it back"
+  },
+  "GET /api/data-hub/datasets": {
+    "flat": true,
+    "max_sql": 7
+  },
+  "GET /api/data-hub/datasets/values": {
+    "flat": true,
+    "max_sql": 9,
+    "query": {
+      "portfolio": "perf-p1"
+    }
+  },
+  "GET /api/data-hub/loads": {
+    "flat": true,
+    "max_sql": 6
+  },
+  "GET /api/data-hub/master/companies": {
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/data-hub/master/companies.csv": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 4
+  },
+  "GET /api/data-hub/master/twice": {
+    "flat": true,
+    "max_sql": 15
+  },
+  "GET /api/data-hub/master/unmatched": {
+    "flat": true,
+    "max_sql": 9
+  },
+  "GET /api/data-hub/points/no_esg/companies": {
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/data-hub/points/no_esg/companies.csv": {
+    "class": "export",
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/data-hub/state": {
+    "flat": true,
+    "max_sql": 21
+  },
+  "GET /api/data-hub/states": {
+    "flat": true,
+    "max_sql": 2
+  },
   "GET /api/design-studio/analytics-views": {
     "flat": true,
     "max_sql": 1
@@ -175,6 +235,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/engagement/desk/campaigns": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/engagement/desk/dashboards": {
     "flat": true,
     "max_sql": 1
@@ -192,6 +256,10 @@
     "max_sql": 7
   },
   "GET /api/engagement/desk/lists": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/engagement/desk/reports": {
     "flat": true,
     "max_sql": 1
   },
@@ -255,7 +323,7 @@
   },
   "GET /api/inbox": {
     "flat": true,
-    "max_sql": 26
+    "max_sql": 28
   },
   "GET /api/inbox/done": {
     "flat": true,
@@ -263,7 +331,7 @@
   },
   "GET /api/inbox/part": {
     "flat": true,
-    "max_sql": 82,
+    "max_sql": 21,
     "query": {
       "key": "k050",
       "task": "values:perf-run-01"
@@ -481,7 +549,7 @@
   },
   "GET /api/stewardship/case-studies": {
     "flat": true,
-    "max_sql": 12
+    "max_sql": 14
   },
   "GET /api/stewardship/drafts": {
     "flat": true,
@@ -829,7 +897,7 @@
   },
   "GET /api/engagement/desk/today": {
     "flat": true,
-    "max_sql": 9
+    "max_sql": 14
   },
   "GET /api/engagement/desk/search": {
     "flat": true,

@@ -4,6 +4,7 @@ import { roleText } from "../../../lib/themeTracking";
 import type { CompanyRating, S } from "../../../types";
 import { graphUrl } from "../../../lib/themeGraphView";
 import { driverHash, throughText } from "../../../lib/drivers";
+import { HoldingsLine } from "./HoldingsLine";
 import { Marks, type OpenFact } from "./Marks";
 import type { useHolders } from "./companyQueries";
 import type { LedgerData } from "./ledgerBlocks";
@@ -225,9 +226,12 @@ export function EngagementAndVotes({ engagements, meetings, href }: { engagement
 
 export function Portfolios({ holders }: { holders: ReturnType<typeof useHolders>["holders"] }) {
   return (
-    <Table caption="Portfolios" head={["Portfolio", "Weight", "As of"]}>
-      {holders.map((h) => <tr key={`${h.kind}:${h.holder_id}`}><td>{h.name}</td><td className="mono">{weightText(h.weight_pct)}</td><td className="mono">{dateText(h.as_of_date)}</td></tr>)}
-    </Table>
+    <>
+      <HoldingsLine holders={holders} />
+      <Table caption="Portfolios" head={["Portfolio", "Weight", "As of"]}>
+        {holders.map((h) => <tr key={`${h.kind}:${h.holder_id}`}><td>{h.name}</td><td className="mono">{weightText(h.weight_pct)}</td><td className="mono">{dateText(h.as_of_date)}</td></tr>)}
+      </Table>
+    </>
   );
 }
 

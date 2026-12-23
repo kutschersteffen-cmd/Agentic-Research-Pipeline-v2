@@ -74,14 +74,16 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Data Hub: three consolidated data & reference workbenches. */
+/** Data Hub: its five pages (spec data-hub, decision 37). */
 export const DATA_HUB_GROUPS: SidebarGroup[] = [
   {
     title: "Data Hub",
     links: [
-      ["#/library", "Library & Search"],
+      ["#/dataHub", "Overview"],
+      ["#/feeds", "Feeds"],
       ["#/securityMaster", "Security Master"],
-      ["#/feeds", "Feeds & Issues"],
+      ["#/release", "Release"],
+      ["#/library", "Data Library"],
     ],
   },
 ];
@@ -121,5 +123,6 @@ export function currentHref(hash: string, hrefs: string[]): string | null {
   if (tab === "transition" && second === "company") return "#/transition/plans"; // a company is opened from Plan Assessments
   if (tab === "backgroundAgents" && hrefs.includes("#/argus/runs")) return "#/argus/runs"; // Background Agents, reached by search, stands with Run history
   if (tab === "stewardship" && second === "reporting" && hrefs.includes("#/stewardiq/reports/figures")) return "#/stewardiq/reports/figures"; // Standard reports, a tab of Reports
+  if (tab === "stewardiq" && second === "reports" && hrefs.includes("#/stewardiq/reports/figures")) return "#/stewardiq/reports/figures"; // every tab of Reports
   return hrefs.reduce<string | null>((best, h) => ((hash === h || hash.startsWith(h + "/")) && h.length > (best?.length ?? 0) ? h : best), null);
 }

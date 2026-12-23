@@ -1,4 +1,4 @@
-"""Steps of an engagement (spec company-stewardship-page E1 to E4, spec engagement-desk E1 changed and E5 to E8): contacts
+"""Steps of an engagement (spec company-stewardship-page E1 to E4, spec engagement-desk E1 changed and E5 to E9): contacts
 of every kind, with and without an answer or a promise, objectives, checks of the promises, escalations, joint work with
 other investors, closing and reopening, in any order. The real store runs on Postgres; the model keeps its own account of
 how far the company has come."""
@@ -14,6 +14,7 @@ from arp.domains.stewardiq.company_stewardship import STEP_OF_STAGE, STEPS
 from arp.domains.stewardiq.desk import engagement_actions as act
 from arp.domains.stewardiq.desk import engagement_results as results
 from arp.domains.stewardiq.desk.engagements import engagement_page
+from arp.domains.stewardiq.desk.escalation import STAGES
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.schemas.common import new_id
 from arp.schemas.engagement import CommitmentStatus, IssueStatus, log_commitment_verified
@@ -28,7 +29,7 @@ COVERS = (
     "arp/domains/stewardiq/contact_log.py", "arp/domains/stewardiq/desk/engagement_actions.py",
     "arp/domains/stewardiq/desk/engagement_results.py",
 )
-SYNC = "46ca7483"
+SYNC = "ead669e8"
 
 KINDS = ["call", "meeting", "letter", "email", "shareholder_meeting"]
 
@@ -44,7 +45,7 @@ class EngagementMachine(RuleBasedStateMachine):
         self.furthest = 0  # the furthest step seen
         self.heard = False  # the company answered, met us or promised something
         self.desk = act.Desk(self.store, "carol")
-        self.level = -1  # the highest escalation seen
+        self.level = 0  # the highest stage seen
         self.investors: list[str] | None = None  # who takes part
         self.checked = False  # a check was recorded after the last change of investors
         self.seen = self.page()  # the page after the last rule
@@ -116,18 +117,34 @@ class EngagementMachine(RuleBasedStateMachine):
             return
         waiting = [i for i in self.promises if before[i].status == "open"]
         pick = waiting if waiting and n else self.promises  # mostly an open one, now and then one already checked
-        chosen = pick[n % len(pick)]
+        self.check(pick[n % len(pick)], kept)
+
+    @rule()
+    def miss_the_rest_of_a_promise(self):
+        waiting = {p.commitment_id for p in self.seen.promises if p.status == "open"}
+        if waiting:
+            self.check(min(waiting), "partly")
+            self.the_page_keeps_its_word()
+            for rest in {p.commitment_id for p in self.seen.promises if p.status == "open"} - waiting:
+                self.check(rest, "no")
+
+    def check(self, chosen, kept):
+        before = {p.commitment_id: p for p in self.seen.promises}
         body = results.CheckIn(kept=kept, evidence="E", rest="R", rest_due="2027-12-31")
         stored = self.on_desk(lambda: results.check_promise(self.desk, self.engagement, chosen, body))
         after = {p.commitment_id: p for p in self.page().promises}
         assert len(after) <= len(before) + (stored and kept == "partly"), "E8: a check made more than one promise"
         assert all(after[i] == p for i, p in before.items() if p.status != "open"), "E8: a checked promise changed"
         if stored and kept == "no":
+            whole = any(p.status == "verified" and not p.partly for p in after.values())
+            assert whole or self.page().step != "Delivered", "E9: a promise kept only in part counts as delivered"
             self.furthest = min(self.furthest, STEPS.index(self.page().step))  # the only way back
 
-    @rule(step=st.sampled_from(list(act.ESCALATION_STEPS)))
+    @rule(step=st.sampled_from(STAGES))
     def escalate(self, step):
-        self.on_desk(lambda: self.desk.escalate(self.engagement, act.EscalateIn(step=step, reason="R")))
+        was_open = self.is_open()
+        stored = self.on_desk(lambda: self.desk.escalate(self.engagement, act.EscalateIn(step=step, reason="R")))
+        assert stored == (was_open and STAGES.index(step) > self.level), "E5: a stage not above the current one was taken, or a higher one refused"
 
     @rule(names=st.lists(st.sampled_from(["A", "B", "C"]), min_size=1, max_size=2, unique=True))
     def join(self, names):
@@ -159,9 +176,10 @@ class EngagementMachine(RuleBasedStateMachine):
     def the_page_keeps_its_word(self):
         self.seen = self.page()
         self.promises += [p.commitment_id for p in self.seen.promises if p.commitment_id not in self.promises]
-        taken = [list(act.ESCALATION_STEPS).index(e.step) for e in self.seen.escalation]
-        assert taken == sorted(set(taken)) and max(taken, default=-1) >= self.level, "E5: the escalation went down"
-        self.level = max(taken, default=-1)
+        taken = [STAGES.index(e.step) for e in self.seen.escalation]
+        level = STAGES.index(self.seen.escalation_stage)
+        assert taken == sorted(set(taken)) and level >= max(taken, default=0) and level >= self.level, "E5: the escalation went down"
+        self.level = level
         joint = self.seen.joint
         assert (joint is not None and joint.state == "active") == self.checked, "E7: active without a check of these investors"
         assert joint is None or [i.name for i in joint.investors] == self.investors, "E7: other investors than chosen"

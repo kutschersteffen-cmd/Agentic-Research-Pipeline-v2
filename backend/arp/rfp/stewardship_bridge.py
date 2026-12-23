@@ -13,11 +13,17 @@ from arp.rfp.documents import RefDoc
 from arp.schemas.common import DocType, SourceDocument
 
 LIVE_STEWARDSHIP_DOC_ID = -9001
+LIVE_STEWARDSHIP_TITLE = "StewardIQ Live External Evidence"
 _STEWARDSHIP_KEYWORDS = (
     "stewardship", "proxy", "vote", "voting", "agm", "ballot", "engagement", "engaged",
     "voice", "escalation", "dual-class", "one share", "board independence", "remuneration",
     "shareholder", "srd ii", "uksc", "sfdr", "governance", "big tech",
 )
+
+
+def cites_live(sources: list[dict]) -> bool:
+    """Whether an answer with these stored sources quotes live evidence: figures of one day, which no row of `rfp_reference_documents` holds."""
+    return any(src.get("document_id") == LIVE_STEWARDSHIP_DOC_ID for src in sources)
 
 
 def is_stewardship_question(question: str) -> bool:
@@ -90,13 +96,13 @@ def live_stewardship_refdoc(question: str, *, today: date, limit: int = 25) -> R
         doc_id=f"rfpdoc-{LIVE_STEWARDSHIP_DOC_ID}",
         company_id="rfp",
         doc_type=DocType.OTHER,
-        title="StewardIQ Live External Evidence",
+        title=LIVE_STEWARDSHIP_TITLE,
         full_text=full_text,
         page_breaks=[],
     )
     return RefDoc(
         id=LIVE_STEWARDSHIP_DOC_ID,
-        title="StewardIQ Live External Evidence",
+        title=LIVE_STEWARDSHIP_TITLE,
         priority=1,
         review_by=today,
         source=doc,

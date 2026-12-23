@@ -26,7 +26,7 @@ const answers: Record<string, () => unknown> = {
   "/guidelines": () => ({ policy: { version: 3, released_by: "B. Person", released_at: "2026-11-02T00:00:00Z" }, held: 40, voting: [VOTING], expectations }),
   "/facts": () => [{ fact: "capex", label: "Green capex", unit: "%", units: ["%"], type: "number", companies: 5 }, { fact: "plan", label: "Has a plan", unit: null, units: [], type: "yes_no", companies: 2 }],
   "/themes": () => ({ version: 2, themes: [{ id: "transition", name: "Climate transition", covers: "Emissions", pillar: "E", guidelines: 1, companies: 1 }] }),
-  "/settings": () => ({ version: 1, no_reply_days: 60, second_reader_reports: true }),
+  "/settings": () => ({ version: 1, no_reply_days: 60, stalled_days: 180, second_reader_reports: true }),
   "/expectations/exp1/companies": () => [COMPANY],
   "/expectations/try": () => ({ met: 3, not_met: 1, not_checked: 36, examples: [{ company_uuid: "c1", name: "Alpha Steel", result: "not_met", value: 12, unit: "%" }] }),
 };
@@ -133,5 +133,5 @@ it.each([["analyst", true], ["approver", false]])("lets an %s change the days, a
   type(await screen.findByLabelText("No reply after, days") && "No reply after, days", "30");
   expect((screen.getByLabelText("Reports") as HTMLInputElement).disabled).toBe(locked);
   press("Save");
-  await waitFor(() => expect(sent).toEqual([["PUT", "/settings", { version: 1, no_reply_days: 30, second_reader_reports: true }]]));
+  await waitFor(() => expect(sent).toEqual([["PUT", "/settings", { version: 1, no_reply_days: 30, stalled_days: 180, second_reader_reports: true }]]));
 });

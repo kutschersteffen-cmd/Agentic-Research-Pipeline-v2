@@ -25,6 +25,7 @@ from arp.domains.stewardiq.company_stewardship import (
     step_dates,
 )
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
+from arp.domains.stewardiq.desk.escalation import EscalationStep, logs_of, top_stage
 from arp.domains.stewardiq.desk.expectation_results import NotMet, not_met_by
 from arp.domains.stewardiq.desk.expectations import Expectations
 from arp.domains.stewardiq.desk.lists import DeskError
@@ -41,7 +42,6 @@ VERIFIED_COMMITMENT = ("verified", "Fulfilled")
 Purpose = Literal["change", "information"]
 Result = Literal["reached", "partly", "not_reached", "finished"]
 OurPart = Literal["company_confirms", "one_of_several", "not_known"]
-EscalationStep = Literal["letter_to_chair", "call_with_pm", "join_investors", "recommend_vote_against", "propose_reduce"]
 ViewAnswer = Literal["no_change", "watching", "will_change"]
 
 
@@ -55,12 +55,22 @@ class NextStep(BaseModel):
     due: str | None = None
 
 
+class EscalationMeeting(BaseModel):
+    meeting_id: str
+    date: str | None
+    meeting_type: str | None
+
+
 class Escalation(BaseModel):
+    """One stage of the log of an engagement (spec `company-360`, decision 2); what is not stored is null."""
+
     step: EscalationStep
-    reason: str
-    agreed_with: str | None = None
-    at: str
-    by: str
+    reason: str | None
+    agreed_with: str | None
+    owner: str | None
+    meeting: EscalationMeeting | None
+    at: str | None
+    by: str | None
 
 
 class DeskEngagement(BaseModel):
@@ -79,6 +89,7 @@ class DeskEngagement(BaseModel):
     our_part: OurPart | None
     closed_on: str | None
     escalation: list[Escalation]
+    escalation_stage: EscalationStep
     no_reply_days: int | None
     simulated: bool
 
@@ -171,7 +182,7 @@ def today() -> date:
 
 # The registry company of an engagement, as in `record._ENGAGEMENTS`, read from the other side.
 ENGAGEMENTS = """
-    SELECT e.engagement_id, e.company_id, e.source, e.theme, e.fir_theme, e.status, e.milestone_stage, e.started_at, e.lead_engager,
+    SELECT e.engagement_id, e.company_id, e.source, e.theme, e.fir_theme, e.status, e.milestone_stage, e.escalation_stage, e.started_at, e.lead_engager,
            e.planned_meeting_date, e.extension_metadata AS more, s.name AS stored_name, c.id AS company_uuid, c.name AS name
     FROM stw_engagements e JOIN stw_companies s ON s.company_id = e.company_id
     LEFT JOIN LATERAL (
@@ -207,6 +218,9 @@ class OpenEngagement(DeskEngagement):
     promises: list[Promise]
     joint: Joint | None
     planned_meeting: str | None
+    goal_due: str | None
+    last_contact: str | None
+    moved_on: str  # the day of the newest contact or step, else of the start
 
 
 def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
@@ -226,22 +240,31 @@ def engagement_list(dsn: str, is_open: bool) -> EngagementsOut:
 def open_engagements(session: Session) -> list[OpenEngagement]:
     rows = _rows(session, f"{ENGAGEMENTS} WHERE e.status IN :open ORDER BY e.engagement_id", open=OPEN_ENGAGEMENT)
     found, words = _children(session, rows), _words(session)
-    return [
-        OpenEngagement(
-            **_shown(r, found[r["engagement_id"]], words), joint=(r["more"] or {}).get("joint"), planned_meeting=_day(r["planned_meeting_date"]),
-            promises=[_promise(p, []) for p in found[r["engagement_id"]]["promises"]])
-        for r in rows]
+    return [_open(r, found[r["engagement_id"]], words) for r in rows]
+
+
+def _open(e: dict, found: dict[str, list[dict]], words: _Words) -> OpenEngagement:
+    shown = _shown(e, found, words)
+    goal = goal_of(found["objectives"], None, True)
+    contacts = [_day(c["occurred_at"]) for c in found["contacts"] if c["occurred_at"]]  # newest first
+    return OpenEngagement(
+        **shown, joint=(e["more"] or {}).get("joint"), planned_meeting=_day(e["planned_meeting_date"]),
+        promises=[_promise(p, []) for p in found["promises"]], goal_due=goal and _day(goal["target_date"]),
+        last_contact=contacts[0] if contacts else None,
+        moved_on=max(filter(None, [*contacts[:1], *(s["date"] for s in shown["steps"]), _day(e["started_at"])]), default=today().isoformat()))
 
 
 def _children(session: Session, engagements: list[dict]) -> dict[str, dict[str, list[dict]]]:
     """Per engagement its rows of `OF_THESE`; one query each, however many engagements."""
-    found: dict[str, dict[str, list[dict]]] = defaultdict(lambda: {name: [] for name in OF_THESE})
+    found: dict[str, dict[str, list[dict]]] = defaultdict(lambda: {name: [] for name in (*OF_THESE, "escalation")})
     ids = [e["engagement_id"] for e in engagements]
     closed = [e["engagement_id"] for e in engagements if e["status"] not in OPEN_ENGAGEMENT]
     for name, sql in OF_THESE.items():
         wanted = closed if name == "closings" else ids  # an open one may have been closed before; that is over
         for row in _rows(session, sql, ids=wanted) if wanted else ():
             found[row["engagement_id"]][name].append(row)
+    for engagement_id, log in logs_of(session, engagements).items():
+        found[engagement_id]["escalation"] = log
     return found
 
 
@@ -300,7 +323,7 @@ def _shown(e: dict, found: dict[str, list[dict]], words: _Words) -> dict:
         "result": None if is_open else _result(result, found["objectives"], e["status"]),
         "our_part": None if is_open or not result else result["our_part"],
         "closed_on": None if is_open or not found["closings"] else _day(found["closings"][0]["at"]),
-        "escalation": more.get("escalation") or [],
+        "escalation": found["escalation"], "escalation_stage": top_stage(e["escalation_stage"], *(x["step"] for x in found["escalation"])),
         "no_reply_days": no_reply_days(found["contacts"], more.get("wait_until"), today(), words.no_reply_after) if is_open else None,
         "simulated": any(row["source"] in EXAMPLE_SOURCES for row in (e, *found["contacts"])),
     }

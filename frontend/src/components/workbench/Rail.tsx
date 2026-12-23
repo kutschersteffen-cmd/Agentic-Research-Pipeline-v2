@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { WORKSPACES } from "../../lib/processes";
+import { useAway } from "../../lib/useAway";
+import { WORKSPACES, type WorkspaceId } from "../../lib/processes";
 import { useMe, useReviewer } from "../../lib/reviewer";
 import { useTheme } from "../../lib/theme";
 import { RAIL_OBJECTS, RAIL_WORKSPACES, WORKSPACE_ICON, areaOf, type AreaId } from "../../lib/workbench";
@@ -8,6 +9,9 @@ import { LineIcon } from "../LineIcon";
 import { OrbMark } from "../OrbMark";
 import { ReviewerField } from "../ReviewerField";
 import { SignedInAs } from "../SignedInAs";
+
+/** The areas a phone's bar shows itself; its Menu button holds the others. */
+const ON_BAR: AreaId[] = ["home", "inbox"];
 
 /** Top-level navigation rail: ARP logo, research objects, and workspaces (labels always visible by default;
  * workspace screens live in the dedicated Left Panel). Collapses to a 56 px icon rail on demand. */
@@ -42,25 +46,18 @@ export function Rail({
   const [reviewer, setReviewer] = useReviewer();
   const [, toggleTheme] = useTheme();
   const [account, setAccount] = useState(false);
+  const [menu, setMenu] = useState(false);
   const popover = useRef<HTMLDivElement>(null);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useAway(menu, menuBox, setMenu);
+  useAway(account, popover, setAccount);
   // Signed in, the verified name is the reviewer: flows that still send the typed name (voting) record it.
   useEffect(() => {
     if (me && reviewer !== me.name) setReviewer(me.name);
   }, [me, reviewer, setReviewer]);
-  useEffect(() => {
-    if (!account) return;
-    const away = (e: Event) => e.target instanceof Node && !popover.current?.contains(e.target) && setAccount(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAccount(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [account]);
 
   const link = (id: AreaId, name: string, href: string, icon: ReactNode, count?: number | null) => (
-    <div key={id} className="wb-nav-item">
+    <div key={id} className="wb-nav-item" data-area={id}>
       <a href={href} aria-label={count ? `${name} ${count}` : name} title={name} aria-current={area === id ? "page" : undefined}>
         <span className="wb-icon">{icon}</span>
         <span className="wb-label">{name}</span>
@@ -68,6 +65,8 @@ export function Rail({
       </a>
     </div>
   );
+
+  const workspaceLink = (id: WorkspaceId) => link(id, WORKSPACES.find((w) => w.id === id)!.name, `#/${id}`, <LineIcon name={WORKSPACE_ICON[id]} size={16} />);
 
   return (
     <nav className="wb-rail" aria-label="Main" data-compact={compact ? "true" : undefined}>
@@ -91,17 +90,31 @@ export function Rail({
       <div className="wb-nav-scroll">
         {RAIL_OBJECTS.map((o) => link(o.id, o.name, o.href, <LineIcon name={o.name} size={16} lit={o.id === "inbox" && !!inbox} />, o.id === "inbox" ? inbox : null))}
         <hr />
-        {RAIL_WORKSPACES.map((id) => {
-          const w = WORKSPACES.find((x) => x.id === id)!;
-          return link(id, w.name, `#/${id}`, <LineIcon name={WORKSPACE_ICON[id]} size={16} />);
-        })}
+        {RAIL_WORKSPACES.map((id) => workspaceLink(id))}
+      </div>
+      {/* a phone's bar has room for the first objects only: every other area is one tap away, with its name */}
+      <div className="wb-menu" ref={menuBox}>
+        <button type="button" aria-label="Menu" aria-expanded={menu} data-here={area !== null && !ON_BAR.includes(area)} onClick={() => setMenu(!menu)}>
+          <LineIcon name="Menu" size={16} />
+        </button>
+        {menu && (
+          <div className="wb-menu-pop" role="group" aria-label="All areas" onClick={() => setMenu(false)}>
+            {RAIL_OBJECTS.filter((o) => !ON_BAR.includes(o.id)).map((o) => link(o.id, o.name, o.href, <LineIcon name={o.name} size={16} />))}
+            {RAIL_WORKSPACES.map((id) => workspaceLink(id))}
+            <hr />
+            <button type="button" onClick={toggleTheme}>
+              <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>
+              <span className="wb-label">Switch theme</span>
+            </button>
+          </div>
+        )}
       </div>
       <div className="wb-rail-end">
         <button type="button" aria-label="Search" title="Search or ask (Ctrl K)" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
           <span className="wb-icon"><LineIcon name="Search" size={16} /></span>
           <span className="wb-label">Search</span>
         </button>
-        <button type="button" aria-label="Theme" title="Switch light and dark theme" onClick={toggleTheme}>
+        <button type="button" className="wb-rail-theme" aria-label="Theme" title="Switch light and dark theme" onClick={toggleTheme}>
           <span className="wb-icon"><LineIcon name="Theme" size={16} /></span>
           <span className="wb-label">Theme</span>
         </button>

@@ -1,91 +1,161 @@
-// Home and Inbox (spec research-workbench, slice 2): AC-10 to AC-20, AC-71, AC-72. Home holds the workspace cards and the runs going;
-// everything that waits for a person (classifications, documents, values per run, failed runs, StewardIQ) is in the Inbox.
-import { useState } from "react";
+// @vitest-environment jsdom
+// Home and the Inbox (spec home-inbox-tasks, slice 2). The server is a small stand-in with one theme of three companies.
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { AppEntry } from "../src/App";
 import { HomePage } from "../src/pages/Home";
 import { Inbox } from "../src/pages/Inbox";
 import { PanelSelectionContext, PanelShowContext, type PanelSelection } from "../src/lib/contextPanel";
-import { age, inboxCount, inboxCountByKind, inboxRows } from "../src/lib/inbox";
+import { dueText, openText, type InboxPart, type InboxTask, type TaskPart } from "../src/lib/inbox";
+import { clearToken } from "../src/lib/auth";
 import { redirectHash } from "../src/lib/nav";
-import { createQueryClient } from "../src/lib/queryClient";
-import type { ReviewItem, RunManifest } from "../src/types";
+import { createQueryClient, queryKeys } from "../src/lib/queryClient";
+import { runHref, runName, runProgress, runsToday, workspaceOf } from "../src/lib/runningNow";
+import type { RunManifest } from "../src/types";
 
-const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
-const run = (run_id: string, created_at: string, o: Record<string, unknown> = {}) =>
-  ({ run_id, run_type: "extraction", status: "completed", created_at, updated_at: created_at, params: {}, company_count: 4, completed_count: 1, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0, ...o }) as unknown as RunManifest;
-const item = (n: number, o: Partial<ReviewItem> = {}): ReviewItem => ({ run_id: "R1", run_type: "extraction", kind: "sector_code", item_key: `k${n}`, state: "pending", escalated: false, high_risk: false, decision: null, payload: { name: `Co ${n}`, reason_codes: ["low_confidence"] }, ...o });
+const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const NOW = new Date(2026, 11, 23, 10, 0);
+const run = (run_id: string, o: Record<string, unknown> = {}) =>
+  ({ run_id, run_type: "extraction", status: "completed", created_at: NOW.toISOString(), updated_at: NOW.toISOString(), params: {}, company_count: 40, completed_count: 25, failed_count: 0, review_count: 0, input_tokens: 0, output_tokens: 0, estimated_cost_usd: 0, ...o }) as unknown as RunManifest;
+const task = (id: string, o: Partial<InboxTask> = {}): InboxTask =>
+  ({ id, title: `Task ${id}`, why: "A second person decides", workspace: "StewardIQ", open: 1, unit: null, due: null, since: "2026-12-22T08:00:00Z", waits_for: null, withdraw: false, href: "#/stewardship", ...o }) as InboxTask;
 
-const RUNS = [run("R1", "2026-12-12T08:00:00Z"), run("F1", "2026-12-13T08:00:00Z", { status: "failed", error: "model down" }), run("G1", "2026-12-14T08:00:00Z", { status: "running" }), run("G2", "2026-12-14T09:00:00Z", { status: "running" })];
-// Two sector codes, one value (Argus Review); StewardIQ's review queue is empty.
-const ITEMS = [item(1), item(2), item(3, { kind: "value", payload: { name: "Co 3", field: { value: "5" } } })];
+const T = "theme:T";
+const HEAT = task(T, { title: "Heat pumps", why: "Does each company belong to the theme?", workspace: "Theme Lab", open: 3, unit: ["company", "companies"], href: "#/theme/T" });
+const BUTTONS = [{ verb: "approve", label: "Approve", reason: false }, { verb: "change", label: "Change", reason: true }, { verb: "reject", label: "Reject", reason: true }];
+const UNCLEAR = [{ verb: "change", label: "Belongs", reason: true, value: "Belongs" }, { verb: "change", label: "Does not belong", reason: true, value: "Does not belong" }];
+const NAMES = ["Alpha", "Beta", "Gamma"];
 
-let posted: { url: string; body: Record<string, unknown> }[] = [];
-function stub(o: { items?: ReviewItem[]; runs?: RunManifest[]; queue?: unknown[]; afterDecision?: ReviewItem[] } = {}) {
-  posted = [];
-  let items = o.items ?? ITEMS;
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://x");
-    if (url.pathname === "/api/me") return json({ user_id: "u1", role: "analyst", name: "Alice" });
-    if (url.pathname === "/api/runs") return json({ runs: o.runs ?? RUNS });
-    if (url.pathname === "/api/review/items/summary") {
-      const by_kind: Record<string, number> = {};
-      for (const i of items) if (i.kind !== "value" && i.kind !== "conflict") by_kind[i.kind] = (by_kind[i.kind] ?? 0) + 1;
-      return json({ total: items.length, by_kind, value_runs: [...new Set(items.filter((i) => i.kind === "value" || i.kind === "conflict").map((i) => i.run_id))] });
-    }
-    if (url.pathname === "/api/review/items") return json({ items });
-    if (url.pathname === "/api/stewardship/review-queue") return json({ items: o.queue ?? [], ballots: 0 });
-    if (url.pathname.endsWith("/context")) return json({ item: {}, field_definition: null, value: null, evidence: [], documents: [], failed_checks: [], route_reasons: [], decisions: [], blind: false, state: "pending", escalated: false, etag: "E1" });
-    if (url.pathname.endsWith("/decision")) {
-      posted.push({ url: url.pathname, body: JSON.parse(String(init?.body)) });
-      items = o.afterDecision ?? items.filter((i) => !url.pathname.includes(`/${i.item_key}/`));
-      return json({ state: "final", snapshot_id: "s", second_reasons: [] });
-    }
-    return json({});
-  }));
+type Posted = { path: string; body: Record<string, unknown> };
+type Fake = { you: InboxTask[]; waiting: InboxTask[]; runs: RunManifest[]; portfolios: unknown[]; parts: TaskPart[]; done: Record<string, unknown>[]; posted: Posted[]; fail: Partial<Record<string, () => Response>>; part: Partial<InboxPart>; signedIn: string };
+let server: Fake;
+
+function decided(body: Record<string, unknown>) {
+  const label = { approve: "Approved", reject: "Rejected", change: "Changed" }[body.verb as string]!;
+  const i = server.parts.findIndex((p) => p.key === body.key);
+  server.parts[i] = { ...server.parts[i], status: "done", label };
+  server.done.unshift({ task: T, key: body.key, title: NAMES[i], workspace: "Theme Lab", label, reason: body.reason, at: `2026-12-23T09:0${i}:00Z`, reopen: true, note: null });
+  return json({ label, reopen: true, waiting: false, note: null, at: `2026-12-23T09:0${i}:00Z` });
+}
+function answer(path: string, query: URLSearchParams, body: Record<string, unknown>): Response {
+  if (path === "/api/me") return json({ user_id: "u1", role: "approver", name: server.signedIn });
+  if (path === "/api/runs") return json({ runs: server.runs });
+  if (path === "/api/portfolio/portfolios") return json(server.portfolios);
+  if (path === "/api/inbox") {
+    const open = server.parts.filter((p) => p.status === "open").length;
+    return json({ you: server.you.flatMap((t) => (t.id !== T ? [t] : open ? [{ ...t, open }] : [])), waiting: server.waiting });
+  }
+  if (path === "/api/inbox/done") return json({ rows: server.done });
+  if (path === "/api/inbox/task") {
+    const id = query.get("id")!;
+    if (id === T) return json({ id, title: "Heat pumps", workspace: "Theme Lab", unit: ["company", "companies"], href: "#/theme/T", columns: ["Company", "ARP proposes", "Confidence"], parts: server.parts });
+    const t = [...server.you, ...server.waiting].find((x) => x.id === id)!;
+    return json({ id, title: t.title, workspace: t.workspace, unit: null, href: "#/stewardship", columns: ["Item"], parts: [{ key: "-", cells: [t.title], status: server.waiting.includes(t) ? "waiting" : "open", label: null }] });
+  }
+  if (path === "/api/inbox/part") {
+    const i = NAMES.findIndex((n) => n === query.get("key"));
+    const now = server.parts[i];
+    const open = i < 0 || now.status === "open";
+    return json({
+      task: query.get("task"), key: query.get("key"), title: i < 0 ? "Fjord Shipping" : NAMES[i], facts: [{ label: "ARP proposes", value: i === 1 ? "Not clear" : "Belongs" }], sections: [{ title: "Why", lines: ["It makes them."] }],
+      quotes: i === 0 ? [{ text: "We make heat pumps", place: "Page 3" }] : [], reasons: [], buttons: open ? (i === 1 ? UNCLEAR : BUTTONS) : [], note: null, etag: `E${i}`, href: null,
+      change: { kind: "choice", label: "Right answer", options: ["Belongs", "Does not belong"], value: "Does not belong", share: true, quote: false },
+      decided: open ? null : { label: now.label, reason: "Because", reopen: true, at: "2026-12-23T09:00:00Z" }, ...server.part,
+    });
+  }
+  if (path === "/api/inbox/decisions") return decided(body);
+  if (path === "/api/inbox/reopen") {
+    server.parts = server.parts.map((p) => (p.key === body.key ? { ...p, status: "open", label: null } : p));
+    server.done = server.done.filter((d) => d.key !== body.key);
+    return json(null, 204);
+  }
+  if (path === "/api/inbox/withdraw") {
+    server.waiting = server.waiting.filter((t) => t.id !== body.task);
+    return json(null, 204);
+  }
+  return json({});
 }
 
 const home = () => render(<QueryClientProvider client={createQueryClient()}><HomePage /></QueryClientProvider>);
-/** The Inbox as the app renders it: its search comes from the router, and the address shows in the output. */
 function InboxAt() {
   const { search } = useLocation();
   return <><Inbox search={search} /><output data-testid="address">{search}</output></>;
 }
-function Harness({ search = "", onShow }: { search?: string; onShow?: () => void }) {
+const shown = vi.fn();
+function Harness({ search }: { search: string }) {
   const [sel, setSel] = useState<PanelSelection | null>(null);
   const [queries] = useState(createQueryClient);
+  useEffect(() => { // what App does after a decision
+    const read = () => void queries.invalidateQueries({ queryKey: queryKeys.inbox });
+    window.addEventListener("arp:decided", read);
+    return () => window.removeEventListener("arp:decided", read);
+  }, [queries]);
   return (
     <QueryClientProvider client={queries}>
       <PanelSelectionContext.Provider value={setSel}>
-        <PanelShowContext.Provider value={() => onShow?.()}>
+        <PanelShowContext.Provider value={shown}>
           <MemoryRouter initialEntries={[`/inbox${search}`]}><InboxAt /></MemoryRouter>
         </PanelShowContext.Provider>
-        <aside className="ctx-panel">{sel?.actions}</aside>
-        <div data-testid="source" data-foot={sel?.actionsAtFoot}>{sel?.tabs.source}</div>
+        <aside className="ctx-panel" aria-label="Panel"><h1>{sel?.title}</h1>{sel?.panes?.map((p) => <div key={p.id}>{p.content}</div>)}{sel?.actions}</aside>
       </PanelSelectionContext.Provider>
     </QueryClientProvider>
   );
 }
-const bodyRows = () => [...document.querySelectorAll("tbody tr")];
+const inbox = (search = "") => render(<Harness search={search} />);
+const panel = () => within(screen.getByRole("complementary", { name: "Panel" }));
+/** Presses a button of the panel once it takes a press: a part just shown rests for half a second. */
+const press = async (name: string) => fireEvent.click(await ready(name));
+const ready = (name: string) => waitFor(() => {
+  const button = panel().getByRole<HTMLButtonElement>("button", { name });
+  expect(button.disabled).toBe(false);
+  return button;
+});
+const rows = () => [...document.querySelectorAll<HTMLElement>(".inbox-table tbody tr")];
+const row = (text: string) => rows().find((r) => r.textContent?.includes(text))!;
+const chosen = () => rows().filter((r) => r.getAttribute("aria-selected") === "true").map((r) => r.querySelector("b")!.textContent);
+const decisions = () => server.posted.filter((p) => p.path === "/api/inbox/decisions").map((p) => p.body);
+const address = () => screen.getByTestId("address").textContent;
+/** Opens the theme's task and waits for its first company. */
+async function openHeat() {
+  inbox();
+  await waitFor(() => expect(row("Heat pumps")).toBeTruthy());
+  fireEvent.click(row("Heat pumps"));
+  await panel().findByRole("button", { name: "Approve" });
+}
 
 beforeEach(() => {
+  clearToken(); // also forgets who was signed in
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(2026, 11, 14, 21, 0)); // 21:00 local, 14 December
+  vi.setSystemTime(NOW);
+  shown.mockClear();
+  server = {
+    you: [HEAT, task("B")], waiting: [], runs: [run("R1")], portfolios: [], done: [], posted: [], fail: {}, part: {}, signedIn: "Alice",
+    parts: NAMES.map((key) => ({ key, cells: [key, "Belongs", "60 %"], status: "open", label: null })),
+  };
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = input instanceof Request ? input : null;
+    const url = new URL(request ? request.url : String(input), "http://x");
+    const text = request ? await request.clone().text() : String(init?.body ?? "");
+    const body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    if ((request?.method ?? init?.method) === "POST") server.posted.push({ path: url.pathname, body });
+    return server.fail[url.pathname]?.() ?? answer(url.pathname, url.searchParams, body);
+  }));
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-describe("Home (linear-a-brand slice 3, AC-24 to AC-27, AC-28)", () => {
-  afterEach(() => vi.restoreAllMocks());
+describe("Home", () => {
+  const taskRows = () => [...document.querySelectorAll(".home-tasks tbody tr")];
 
-  it("greets by the hour and names the signed-in user, but not the loopback dev user (AC-27c, AC-27d)", async () => {
-    stub();
+  it("greets by the hour and names the signed-in user, but not the loopback dev user", async () => {
     const hour = vi.spyOn(Date.prototype, "getHours");
     for (const [h, text] of [[4, "Good evening"], [5, "Good morning"], [11, "Good morning"], [12, "Good afternoon"], [17, "Good afternoon"], [18, "Good evening"]] as const) {
       hour.mockReturnValue(h);
@@ -95,290 +165,454 @@ describe("Home (linear-a-brand slice 3, AC-24 to AC-27, AC-28)", () => {
     }
   });
 
-  it("lists what waits by kind in the order of the spec, each cell a link to the Inbox kind (AC-24)", async () => {
-    stub();
+  it("shows the first five tasks, their number and a link to all of them (AC-40)", async () => {
+    server.you = [HEAT, ...["2", "3", "4", "5", "6", "7"].map((n) => task(n, { due: n === "2" ? "2026-12-29" : null }))];
     home();
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.trim())).toEqual(["Needs your decision 3", "Workspaces", "Running now 2"]));
-    const rows = [...document.querySelectorAll(".home-decisions tbody tr")];
-    expect(rows.map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent?.trim()))).toEqual([
-      ["Fields", "1", "Argus View"], ["Classification", "2", "Theme Lab"], ["Runs", "1", "Runs"],
-    ]);
-    const kind = rows[1].querySelector("td a")!;
-    expect(kind.getAttribute("href")).toBe("#/inbox?kind=Classification");
-    expect(kind.firstElementChild?.tagName.toLowerCase()).toBe("svg");
-    expect([...rows[1].querySelectorAll("td")].every((c) => c.querySelectorAll("a").length === 1)).toBe(true);
+    await waitFor(() => expect(taskRows()).toHaveLength(5));
+    expect(screen.getByRole("heading", { name: "Needs your decision 7" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All 7 in the Inbox" }).getAttribute("href")).toBe("#/inbox");
+    expect([...taskRows()[0].querySelectorAll("td")].map((c) => c.textContent)).toEqual(["Heat pumpsDoes each company belong to the theme?", "Theme Lab", "3 companies", ""]);
+    expect(taskRows()[1].lastElementChild!.textContent).toBe("29 Dec");
+    fireEvent.click(taskRows()[0]);
+    expect(window.location.hash).toBe(`#/inbox?task=${encodeURIComponent(T)}`);
   });
 
-  it("says Nothing waits for you. and shows no count when no row waits (AC-26)", async () => {
-    stub({ items: [], runs: [RUNS[0]] });
+  it("says that nothing waits, without a number (AC-42)", async () => {
+    server.you = [];
     home();
     expect(await screen.findByText("Nothing waits for you.")).toBeTruthy();
     expect(document.querySelector(".home h2 .count")).toBeNull();
-    expect(document.querySelector(".home-decisions")).toBeNull();
+    expect(screen.queryByText(/in the Inbox$/)).toBeNull();
   });
 
-  it("says the decisions could not be loaded, not that nothing waits, when the counts fail", async () => {
-    stub({ items: [] });
-    const ok = fetch;
-    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
-      String(input).includes("/api/review/items/summary") ? Promise.resolve(new Response("{}", { status: 500 })) : ok(input, init));
+  it("says that the decisions could not be loaded, and reads them again (AC-43)", async () => {
+    server.fail["/api/inbox"] = () => json({}, 500);
     home();
-    expect(await screen.findByText("Decisions could not be loaded.", {}, { timeout: 4000 })).toBeTruthy();
-    expect(screen.queryByText("Nothing waits for you.")).toBeNull();
+    expect(await screen.findByText("The decisions could not be loaded", {}, { timeout: 4000 })).toBeTruthy();
+    expect(document.querySelectorAll("a.ws-link")).toHaveLength(5);
+    server.fail = {};
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(taskRows()).toHaveLength(2));
   });
 
-  it("shows the workspaces as five links with line icons, and no drawing (AC-27b)", async () => {
-    stub();
+  it("starts with three steps where there is no run, no task and no portfolio (AC-44)", async () => {
+    Object.assign(server, { you: [], runs: [], signedIn: "dev" });
     home();
-    await screen.findByText("Running now");
+    expect(await screen.findByRole("heading", { name: "Start here" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome");
+    expect(["Open Feeds", "Start a run", "New theme"].map((name) => screen.getByRole("link", { name }).getAttribute("href"))).toEqual(["#/feeds", "#/argus", "#/rdLab"]);
+    expect(screen.queryByText(/Needs your decision|Runs today/)).toBeNull();
+  });
+
+  it("keeps the page of a normal day once there is a portfolio", async () => {
+    Object.assign(server, { you: [], runs: [], portfolios: [{ portfolio_id: "p" }] });
+    home();
+    expect(await screen.findByText("Nothing waits for you.")).toBeTruthy();
+    expect(screen.getByText("No runs today.")).toBeTruthy();
+    expect(screen.queryByText("Start here")).toBeNull();
+  });
+
+  it("lists the runs that go and those that finished today (AC-45)", async () => {
+    server.runs = [run("DONE", { updated_at: new Date(2026, 11, 23, 9, 40).toISOString() }), run("OLD", { updated_at: new Date(2026, 11, 22, 9, 0).toISOString() }), run("GO", { status: "running", params: { schema_name: "Plans" } })];
+    home();
+    await screen.findByText("25 of 40 companies");
+    const [going, finished, ...more] = [...document.querySelectorAll(".home-runs tbody tr")];
+    expect(more).toEqual([]);
+    expect(going.querySelector("a")!.getAttribute("href")).toBe("#/argus/run/GO");
+    expect(finished.textContent).toContain("Finished 09:40");
+    expect(within(finished as HTMLElement).getByRole("link", { name: "Open result" })).toBeTruthy();
+    fireEvent.click(finished);
+    expect(window.location.hash).toBe("#/argus/run/DONE");
+  });
+
+  it("shows the five workspaces with a sentence, what waits and what runs (AC-46)", async () => {
+    server.runs = [run("GO", { status: "running" })];
+    home();
+    await screen.findByText("1 running");
     const links = [...document.querySelectorAll("a.ws-link")];
-    expect(links).toHaveLength(5);
-    expect(links.every((a) => a.querySelector("svg")?.getAttribute("width") === "24")).toBe(true);
-    expect(document.querySelector("svg.ws-drawing")).toBeNull();
-    expect(links.find((a) => a.textContent?.includes("Design Studio"))!.getAttribute("href")).toBe("#/transitionIntel");
-  });
-
-  it("says on a link how many of its runs go, and nothing on a link without one (AC-27e)", async () => {
-    stub();
-    home();
-    await screen.findByText("2 running");
-    const links = [...document.querySelectorAll("a.ws-link")];
-    expect(links.map((c) => c.querySelector(".ws-link-running")?.textContent ?? null).filter(Boolean)).toEqual(["2 running"]);
-    expect(links.find((c) => c.querySelector(".ws-link-running"))!.textContent).toContain("Argus View");
-  });
-
-  it("keeps Running now: a table with the columns Run, Progress and Now (AC-28)", async () => {
-    stub();
-    home();
-    await waitFor(() => expect(document.querySelector(".home table:not(.home-decisions)")).not.toBeNull());
-    const table = document.querySelector(".home table:not(.home-decisions)")!;
-    expect([...table.querySelectorAll("th")].map((h) => h.textContent)).toEqual(["Run", "Progress", "Now"]);
-  });
-
-  it("says Nothing running. with no table when no run runs (AC-13)", async () => {
-    stub({ runs: [RUNS[0]] });
-    home();
-    expect(await screen.findByText("Nothing running.")).toBeTruthy();
-    expect(document.querySelector(".home table:not(.home-decisions)")).toBeNull();
+    expect(links.map((a) => a.querySelector(".ws-link-name")!.textContent)).toEqual(["Argus View", "Theme Lab", "StewardIQ", "Design Studio", "Data Hub"]);
+    expect(links.map((a) => a.querySelector(".ws-link-state")!.textContent)).toEqual(["1 running", "1 waiting", "1 waiting", "", ""]);
+    expect(links[1].textContent).toContain("Research themes and find the companies behind them.");
   });
 });
 
-describe("Inbox (AC-14 to AC-18, AC-71, AC-72)", () => {
-  it("lists every waiting row, chooses the first one the panel decides and offers Approve, Override and Reject (AC-14)", async () => {
-    stub();
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    expect(bodyRows()[0].getAttribute("aria-selected")).toBe("true");
-    expect(bodyRows().map((r) => r.children[0].textContent)).toEqual(["Classification", "Classification", "Fields", "Runs"]);
-    const box = document.querySelector('.ctx-panel [data-box="decision"]')!;
-    expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Override", "Reject"]);
+describe("what a run shows on Home", () => {
+  it("finds its workspace, its name and its page", () => {
+    expect(["identity", "discovery", "xbrl_fetch"].map((run_type) => workspaceOf(run("R", { run_type }))?.name)).toEqual(["Data Hub", "Data Hub", "Argus View"]);
+    expect(workspaceOf(run("a", { run_type: "theme" }))?.name).toBe("Theme Lab");
+    expect(runName(run("a", { params: { theme_name: "Heat pumps" } }))).toBe("Heat pumps");
+    expect(runName(run("a"))).not.toBe("");
+    expect([run("t", { run_type: "theme" }), run("e"), run("x", { run_type: "identity" })].map(runHref)).toEqual(["#/theme/t", "#/argus/run/e", "#/argus/runs?run=x"]);
+  });
+  it("says how far it is, and only that it started before it knows its companies", () => {
+    expect(runProgress(run("a"))).toMatchObject({ percent: 63, text: "25 of 40 companies" });
+    expect(runProgress(run("a", { company_count: 0 }))).toEqual({ percent: 0, text: "Started" });
+  });
+  it("puts the running ones first", () => {
+    expect(runsToday([run("a"), run("b", { status: "running" }), run("c", { status: "failed" })]).map((r) => r.run_id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("the Inbox's list", () => {
+  it("opens without a choice, also from an old link (AC-58)", async () => {
+    for (const search of ["", "?kind=Rating", "?item=x/y"]) {
+      inbox(search);
+      await waitFor(() => expect(rows()).toHaveLength(2));
+      expect(chosen()).toEqual([]);
+      expect(shown).not.toHaveBeenCalled();
+      cleanup();
+    }
   });
 
-  it("opens the panel when a row is chosen, so the decision keys work (AC-14)", async () => {
-    stub();
-    const show = vi.fn();
-    render(<Harness onShow={show} />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    expect(show).not.toHaveBeenCalled(); // closed on load: the row chosen for the person does not open it
-    fireEvent.click(bodyRows()[1]);
-    expect(show).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(document, { key: "k" });
-    expect(show).toHaveBeenCalledTimes(2);
+  it("searches every column and says when nothing fits (AC-55)", async () => {
+    inbox();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const field = screen.getByRole("searchbox");
+    fireEvent.change(field, { target: { value: "companies" } });
+    await waitFor(() => expect(rows().map((r) => r.querySelector("b")!.textContent)).toEqual(["Heat pumps"]));
+    fireEvent.change(field, { target: { value: "zzz" } });
+    expect(await screen.findByText("Nothing found")).toBeTruthy();
+    expect(rows()).toHaveLength(0);
   });
 
-  it("filters by chip (AC-15)", async () => {
-    stub();
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    fireEvent.click(screen.getByRole("button", { name: "Runs" }));
-    expect(bodyRows()).toHaveLength(1);
-    expect(bodyRows()[0].children[0].textContent).toBe("Runs");
+  it("opens the task the address names, and the panel with it (AC-41)", async () => {
+    inbox(`?task=${encodeURIComponent(T)}`);
+    expect(await panel().findByRole("heading", { level: 1, name: "Heat pumps" })).toBeTruthy();
+    expect(shown).toHaveBeenCalled();
+    expect(chosen()).toEqual(["Heat pumps"]);
   });
 
-  it("J moves the selection (AC-16)", async () => {
-    stub();
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    fireEvent.keyDown(document, { key: "j" });
-    await waitFor(() => expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]));
+  it("says what each empty list means", async () => {
+    server.you = [];
+    inbox();
+    expect((await screen.findByRole("link", { name: "Back to Home" })).getAttribute("href")).toBe("#/home");
+    fireEvent.click(screen.getByRole("tab", { name: /^Waiting for others/ }));
+    expect(await screen.findByText("Nothing of yours waits for someone else.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /^Done/ }));
+    expect(await screen.findByText("You have not decided anything yet.")).toBeTruthy();
+    expect(address()).toBe("?tab=done");
   });
 
-  it("A approves with the confirmed reason, the row leaves and the next is chosen (AC-17, AC-18)", async () => {
-    stub();
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    fireEvent.keyDown(document, { key: "a" });
-    await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0].url).toBe("/api/review/runs/R1/items/k1/decision");
-    expect(posted[0].body).toMatchObject({ decision: "approve", reason_code: "confirmed", context_etag: "E1" });
-    await waitFor(() => expect(bodyRows()).toHaveLength(3));
-    expect(bodyRows()[0].getAttribute("aria-selected")).toBe("true");
-    expect(bodyRows()[0].textContent).toContain("Co 2");
+  it("says that it could not be loaded, and tries again", async () => {
+    server.fail["/api/inbox"] = () => json({}, 500);
+    inbox();
+    expect(await screen.findByText("The Inbox could not be loaded", {}, { timeout: 4000 })).toBeTruthy();
+    server.fail = {};
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(rows()).toHaveLength(2));
+  });
+});
+
+describe("deciding a task part by part", () => {
+  it("shows the next company after Approve, and Undo brings the last one back (AC-47, AC-48)", async () => {
+    await openHeat();
+    expect(panel().getByText("1 of 3")).toBeTruthy();
+    expect(panel().getByText("“We make heat pumps”")).toBeTruthy();
+    await press("Approve");
+    expect(await panel().findByText("2 of 3")).toBeTruthy();
+    expect(panel().getByText("Alpha: Approved")).toBeTruthy();
+    expect(decisions()).toEqual([{ task: T, key: "Alpha", etag: "E0", verb: "approve", reason: "" }]);
+    await waitFor(() => expect(row("Heat pumps").children[2].textContent).toBe("2 companies"));
+    await press("Undo");
+    expect(await panel().findByText("1 of 3")).toBeTruthy();
+    expect(await panel().findByRole("button", { name: "Approve" })).toBeTruthy();
+    expect(server.posted.at(-1)).toEqual({ path: "/api/inbox/reopen", body: { task: T, key: "Alpha", at: "2026-12-23T09:00:00Z" } });
+    await waitFor(() => expect(row("Heat pumps").children[2].textContent).toBe("3 companies"));
   });
 
-  it("R rejects (AC-72)", async () => {
-    stub();
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    fireEvent.keyDown(document, { key: "r" });
-    await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0].body.decision).toBe("reject");
+  it("rejects only with a reason (AC-49)", async () => {
+    await openHeat();
+    await press("Reject");
+    const send = () => panel().getByRole("button", { name: "Reject" }) as HTMLButtonElement;
+    expect(send().disabled).toBe(true);
+    fireEvent.change(panel().getByLabelText("Why do you reject this?"), { target: { value: " It only sells them " } });
+    expect(send().disabled).toBe(false);
+    fireEvent.click(send());
+    expect(await panel().findByText("2 of 3")).toBeTruthy();
+    expect(decisions()[0]).toMatchObject({ verb: "reject", reason: "It only sells them" });
   });
 
-  it("offers only the decisions the kind allows: no Override on a held document", async () => {
-    stub({ items: [item(1, { kind: "quarantined_document" })], runs: [] });
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(1));
-    const box = document.querySelector('.ctx-panel [data-box="decision"]')!;
-    expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Approve", "Reject"]);
+  it("takes the right answer with its share of business, then says that all is done (AC-50)", async () => {
+    await openHeat();
+    await press("Approve");
+    expect(await panel().findByText("ARP could not decide. What is right?")).toBeTruthy();
+    await press("Belongs");
+    fireEvent.click(panel().getByLabelText("Large"));
+    fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "Its subsidiary makes them" } });
+    await press("Save");
+    await panel().findByText("3 of 3");
+    expect(decisions()[1]).toMatchObject({ key: "Beta", verb: "change", value: "Belongs", share: "Large", reason: "Its subsidiary makes them", quote: null });
+    await panel().findByRole("button", { name: "Approve" });
+    await press("Reject");
+    fireEvent.change(panel().getByLabelText("Why do you reject this?"), { target: { value: "No" } });
+    await press("Reject");
+    expect(await panel().findByRole("heading", { name: "All done" })).toBeTruthy();
+    expect([...document.querySelectorAll(".ctx-panel .ibx-facts > div")].map((d) => d.textContent)).toEqual(["Approved1", "Changed1", "Rejected1"]);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await press("Next task");
+    await waitFor(() => expect(address()).toBe("?task=B"));
+    expect(await panel().findByRole("heading", { name: "Fjord Shipping" })).toBeTruthy();
   });
 
-  it("shows a theme match's record as the panel's page and keeps its decision at the foot", async () => {
-    stub({ items: [item(1, { run_type: "theme", kind: "other", payload: { name: "Co 1", activity_name: "Electrolyser manufacturing", verdict: "include", adjudicator_rationale: "It makes stacks." } })] });
-    render(<Harness />);
-    const source = await screen.findByTestId("source");
-    await waitFor(() => expect(within(source).getByText("It makes stacks.")).toBeTruthy());
-    expect(source.dataset.foot).toBe("true");
-    const panel = document.querySelector<HTMLElement>(".ctx-panel")!;
-    expect(within(panel).getByRole("button", { name: "Approve" })).toBeTruthy();
-    expect(within(panel).queryByText("It makes stacks.")).toBeNull();
+  it("asks for no share where a company does not belong, and Cancel sends nothing", async () => {
+    await openHeat();
+    await press("Change");
+    expect((panel().getByLabelText("Does not belong") as HTMLInputElement).checked).toBe(true);
+    expect(panel().queryByText("Share of business")).toBeNull();
+    fireEvent.click(panel().getByLabelText("Belongs"));
+    expect(panel().getByText("Share of business")).toBeTruthy();
+    await press("Cancel");
+    expect(panel().getByRole("button", { name: "Approve" })).toBeTruthy();
+    expect(server.posted).toEqual([]);
   });
 
-  it("starts the next theme match with its full record closed", async () => {
-    const match = (n: number) => item(n, { run_type: "theme", kind: "other", payload: { name: `Co ${n}`, verdict: "include", activity_id: "a1" } });
-    stub({ items: [match(1), match(2)] });
-    render(<Harness />);
-    const source = await screen.findByTestId("source");
-    const record = () => source.querySelector("details")!;
-    await waitFor(() => expect(record()).toBeTruthy());
-    record().open = true;
-    fireEvent.click(bodyRows()[1]);
-    await waitFor(() => expect(within(source).getByText("Co 2")).toBeTruthy());
-    expect(record().open).toBe(false);
-  });
-
-  it("opens the row ?item= names", async () => {
-    stub();
-    render(<Harness search="?item=R1%2Fk2" />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
-  });
-
-  it("opens the page of a Fields or Runs row, and J stops at the last row the panel decides", async () => {
-    stub();
-    render(<Harness />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    for (let i = 0; i < 4; i++) fireEvent.keyDown(document, { key: "j" });
-    await waitFor(() => expect(bodyRows().map((r) => r.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]));
-    const [fields, failed] = [bodyRows()[2], bodyRows()[3]];
-    expect(within(fields as HTMLElement).getByRole("link", { name: "1 extracted value" }).getAttribute("href")).toBe("#/argus/review/R1");
-    fireEvent.click(fields);
-    expect(window.location.hash).toBe("#/argus/review/R1");
-    fireEvent.click(failed);
-    expect(window.location.hash).toBe("#/argus/run/F1");
-  });
-
-  it("says Nothing needs you. when no row waits, and lists StewardIQ's second-person items", async () => {
-    stub({ items: [], runs: [], queue: [] });
-    render(<Harness />);
-    expect(await screen.findByText("Nothing needs you.")).toBeTruthy();
+  it("changes a value with the sentence of the report, and picks a code from a longer list", async () => {
+    server.part = { change: { kind: "text", label: "Right value in %", options: null, value: "8.7", share: false, quote: true } };
+    await openHeat();
+    await press("Change");
+    fireEvent.change(panel().getByLabelText("Right value in %"), { target: { value: "9" } });
+    fireEvent.change(panel().getByLabelText("Sentence from the report"), { target: { value: "It was 9 %" } });
+    fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "Table 4" } });
+    await press("Save");
+    await waitFor(() => expect(decisions()[0]).toMatchObject({ value: "9", quote: "It was 9 %", share: null }));
     cleanup();
-    stub({ items: [], runs: [], queue: [{ kind: "triage_item" }, { kind: "triage_item" }] });
-    render(<Harness />);
-    expect((await screen.findByRole("link", { name: "StewardIQ Review: 2 items for a second person" })).getAttribute("href")).toBe("#/stewardship/review");
+    server.parts[0] = { ...server.parts[0], status: "open", label: null };
+    server.part = { change: { kind: "choice", label: "Right code", options: ["1", "2", "3", "4", "5"], value: "9", share: false, quote: false } };
+    await openHeat();
+    await press("Change");
+    const select = panel().getByLabelText("Right code") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.value)).toEqual(["9", "1", "2", "3", "4", "5"]);
+    fireEvent.change(select, { target: { value: "4" } });
+    expect(select.value).toBe("4");
+  });
+
+  it("shows a field by its name, not by the code it is stored under", async () => {
+    const V = "values:R1";
+    const parts = ["k", "l"].map((key) => ({ key, cells: ["Acme", "A_fossil fuels_50, 2025", "net_zero"], status: "open", label: null }));
+    const done = (key: string, of: string, title: string) => ({ task: of, key, title, workspace: "Argus View", label: "Approved", reason: "", at: NOW.toISOString(), reopen: true, note: null });
+    server.you = [task(V)];
+    server.fail["/api/inbox/task"] = () => json({ id: V, title: "Indicators", workspace: "Argus View", unit: ["value", "values"], href: "#/argus/review/R1", columns: ["Company", "Field", "Value"], parts });
+    server.part = { title: "A_incentives_26" };
+    server.done = [done("k", V, "Acme, A_ambition_3, 2025"), done("r", "items:quarantined_document:R1", "acme_annual_report.pdf")];
+    inbox(`?task=${encodeURIComponent(V)}`);
+    expect(await panel().findByRole("heading", { name: "Pay linked to interim targets" })).toBeTruthy();
+    await press("Show as a list");
+    expect([...rows()[0].children].slice(0, 3).map((c) => c.textContent)).toEqual(["Acme", "No new fossil fuel supply, 2025", "net_zero"]);
+    fireEvent.click(screen.getByRole("tab", { name: /^Done/ }));
+    await waitFor(() => expect(rows().map((r) => r.children[0].textContent)).toEqual(["Acme, Net zero target, 2025", "acme_annual_report.pdf"])); // a file keeps its name
+  });
+
+  it("keeps what was typed when the server refuses, and asks for the sentence it misses", async () => {
+    server.fail["/api/inbox/decisions"] = () => json({ detail: "Paste the sentence from the report" }, 422);
+    await openHeat();
+    await press("Change");
+    fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "Table 4" } });
+    await press("Save");
+    expect((await panel().findByRole("alert")).textContent).toBe("Paste the sentence from the report");
+    expect((panel().getByLabelText("Reason") as HTMLTextAreaElement).value).toBe("Table 4");
+    expect(panel().getByLabelText("Sentence from the report")).toBeTruthy();
+  });
+
+  it("reads the part again when it changed in the meantime", async () => {
+    server.fail["/api/inbox/decisions"] = () => json({ detail: "This changed in the meantime. Check it again." }, 409);
+    await openHeat();
+    const reads = () => vi.mocked(fetch).mock.calls.filter(([i]) => (i instanceof Request ? i.url : String(i)).includes("/api/inbox/part")).length;
+    const before = reads();
+    await press("Approve");
+    expect((await panel().findByRole("alert")).textContent).toBe("This changed in the meantime. Check it again.");
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it("shows a decided part with its reason and opens it again", async () => {
+    server.parts[1] = { ...server.parts[1], status: "done", label: "Rejected" };
+    await openHeat();
+    await press("Next");
+    expect(await panel().findByText("Because")).toBeTruthy();
+    await press("Open again");
+    expect(await panel().findByRole("button", { name: "Does not belong" })).toBeTruthy();
+    await press("Previous");
+    expect(await panel().findByText("1 of 3")).toBeTruthy();
+  });
+
+  it("says that a second person confirms", async () => {
+    server.fail["/api/inbox/decisions"] = () => json({ label: "Approved", reopen: false, waiting: true, note: null, at: null });
+    await openHeat();
+    await press("Approve");
+    expect(await panel().findByText("Alpha: Approved, a second person confirms")).toBeTruthy();
+    expect(panel().queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("lists the parts with a search and their status, and goes back (AC-51)", async () => {
+    await openHeat();
+    await press("Approve");
+    await panel().findByText("2 of 3");
+    await press("Show as a list");
+    expect(rows().map((r) => r.lastElementChild!.textContent)).toEqual(["Approved", "Open", "Open"]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Gamma" } });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(rows()[0]);
+    expect(await panel().findByRole("heading", { name: "Gamma" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back to all tasks" }));
+    expect(chosen()).toEqual(["Heat pumps"]);
   });
 });
 
-describe("the Inbox's rows and times", () => {
-  it("asks the person who works alone for their own approval", () => {
-    expect(inboxRows([], [], [], 2, Date.now(), true).map((r) => [r.item, r.why])).toEqual([["StewardIQ Review: 2 items for you", "Waiting for your approval"]]);
-  });
-
-  it("groups values and conflicts per run, with the failed runs of the last week", () => {
-    const now = new Date(2026, 11, 14, 21, 0).getTime();
-    const rows = inboxRows([item(1), item(2, { kind: "conflict" }), item(3, { kind: "discovered_document" }), item(4, { kind: "value" })], RUNS, [], 1, now);
-    expect(rows.map((r) => [r.kind, r.item])).toEqual([
-      ["Classification", "Sector code"], ["Document", "Found document"],
-      ["Fields", "2 extracted values"], ["Runs", expect.stringMatching(/^Argus View: /)], ["Stewardship", "StewardIQ Review: 1 item for a second person"],
-    ]);
-    expect(inboxRows([], [run("OLD", "2026-12-01T08:00:00Z", { status: "failed" })], [], 0, now)).toEqual([]);
-  });
-
-  it("names a theme match by its activity and says what the run proposes, not Other twice", () => {
-    const match = (o: Record<string, unknown>) => inboxRows([item(1, { run_type: "theme", kind: "other", payload: { name: "Co 1", activity_name: "Electrolyser manufacturing", ...o } })], [])[0];
-    expect(match({ verdict: "include", exposure_estimate: "significant", confidence: 0.85 })).toMatchObject({ item: "Electrolyser manufacturing", subject: "Co 1", why: "Proposed: include, exposure significant, confidence 85 %" });
-    expect(match({ verdict: "uncertain", exposure_estimate: "none", confidence: 0 }).why).toBe("Proposed: uncertain, exposure none, confidence 0 %");
-    expect(match({}).why).toBe("Other");
-  });
-
-  it("reads ages from the clock", () => {
-    const now = new Date(2026, 11, 14, 21, 0);
-    expect([age(new Date(2026, 11, 14, 20, 55).toISOString(), now), age(new Date(2026, 11, 14, 18, 0).toISOString(), now), age(new Date(2026, 11, 12, 21, 0).toISOString(), now), age(null, now)]).toEqual(["5 min", "3 h", "2 d", "—"]);
+describe("a press too many", () => {
+  it("does not decide the company that has just come up", async () => {
+    server.part = { buttons: BUTTONS as InboxPart["buttons"] }; // every company has Approve in the same place
+    await openHeat();
+    await press("Approve");
+    await panel().findByText("2 of 3");
+    fireEvent.click(await panel().findByRole("button", { name: "Approve" }));
+    fireEvent.keyDown(document, { key: "a" });
+    await ready("Approve");
+    fireEvent.keyDown(document, { key: "a", repeat: true }); // A held down
+    expect(decisions().map((d) => d.key)).toEqual(["Alpha"]);
+    fireEvent.keyDown(document, { key: "a" });
+    await panel().findByText("3 of 3");
+    expect(decisions().map((d) => d.key)).toEqual(["Alpha", "Beta"]);
   });
 });
 
-describe("the review addresses (AC-19)", () => {
+describe("a task that cannot be read, or that others finish", () => {
+  const broken = () => json({}, 500);
+  it.each([["the task", "/api/inbox/task"], ["the part", "/api/inbox/part"]])("says so for %s, and reads it again", async (_, path) => {
+    server.fail[path] = broken;
+    inbox(`?task=${encodeURIComponent(T)}`);
+    expect(await panel().findByText("This could not be loaded", {}, { timeout: 4000 })).toBeTruthy();
+    server.fail = {};
+    await press("Try again");
+    expect(await panel().findByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  it("does not say that all is done while a second person decides", async () => {
+    server.parts = [{ ...server.parts[0], status: "done", label: "Approved" }, { ...server.parts[1], status: "waiting", label: "Approved" }];
+    inbox(`?task=${encodeURIComponent(T)}`);
+    expect(await panel().findByRole("heading", { name: "Your part is done" })).toBeTruthy();
+    expect([...document.querySelectorAll(".ctx-panel .ibx-facts > div")].map((d) => d.textContent)).toEqual(["Approved1", "Waits for a second person1"]);
+    expect(panel().getByText(/once a second person has decided.*“Waiting for others”/)).toBeTruthy();
+  });
+
+  it("uncovers the list of parts on a phone", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/inbox"]}><AppEntry /></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(row("Heat pumps")).toBeTruthy(), { timeout: 5000 });
+    fireEvent.click(row("Heat pumps"));
+    const over = await screen.findByRole("complementary", { name: "Context" });
+    fireEvent.click(await within(over).findByRole("button", { name: "Show as a list" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Context" })).toBeNull());
+    expect(rows()).toHaveLength(3);
+    fireEvent.click(row("Gamma"));
+    expect(await screen.findByRole("complementary", { name: "Context" })).toBeTruthy();
+  });
+});
+
+describe("Done and Waiting for others", () => {
+  it("opens a decision again (AC-52)", async () => {
+    server.done = [{ task: T, key: "Beta", title: "Beta", workspace: "Theme Lab", label: "Changed", reason: "Belongs. It does", at: NOW.toISOString(), reopen: true, note: null },
+      { task: "V", key: "-", title: "Voting policy", workspace: "StewardIQ", label: "Released", reason: "", at: "2026-12-18T09:00:00Z", reopen: false, note: "Already used elsewhere. Change it in StewardIQ." }];
+    server.parts[1] = { ...server.parts[1], status: "done", label: "Changed" };
+    inbox("?tab=done");
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect([...row("Beta").children].map((c) => c.textContent)).toEqual(["BetaBelongs. It does", "Theme Lab", "Changed", "10:00"]);
+    fireEvent.click(row("Voting policy"));
+    expect(await panel().findByText("Already used elsewhere. Change it in StewardIQ.")).toBeTruthy();
+    expect(panel().queryByRole("button", { name: "Open again" })).toBeNull();
+    fireEvent.click(row("Beta"));
+    expect(await panel().findByText("Belongs. It does")).toBeTruthy();
+    await press("Open again");
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(screen.getByRole("tab", { name: /^For you/ }));
+    await waitFor(() => expect(row("Heat pumps").children[2].textContent).toBe("3 companies"));
+  });
+
+  it("closes the panel that lies over the list on a phone once its task is gone", async () => {
+    server.done = [{ task: T, key: "Beta", title: "Beta", workspace: "Theme Lab", label: "Changed", reason: "", at: NOW.toISOString(), reopen: true, note: null }];
+    vi.stubGlobal("scrollTo", vi.fn());
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={["/inbox?tab=done"]}><AppEntry /></MemoryRouter></QueryClientProvider>);
+    await waitFor(() => expect(rows()).toHaveLength(1), { timeout: 5000 });
+    fireEvent.click(rows()[0]);
+    const over = await screen.findByRole("complementary", { name: "Context" });
+    fireEvent.click(await within(over).findByRole("button", { name: "Open again" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Context" })).toBeNull());
+  });
+
+  it("says why a decision cannot be opened again", async () => {
+    server.done = [{ task: T, key: "Beta", title: "Beta", workspace: "Theme Lab", label: "Approved", reason: "", at: NOW.toISOString(), reopen: true, note: null }];
+    server.fail["/api/inbox/reopen"] = () => json({ detail: "Already used elsewhere. Change it in Theme Lab." }, 409);
+    inbox("?tab=done");
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(rows()[0]);
+    await panel().findByRole("button", { name: "Open again" });
+    await press("Open again");
+    expect((await panel().findByRole("alert")).textContent).toBe("Already used elsewhere. Change it in Theme Lab.");
+  });
+
+  it("withdraws what waits for somebody else (AC-54)", async () => {
+    server.waiting = [task("W", { title: "Capex facts", waits_for: "A second approver", withdraw: true })];
+    server.part = { buttons: [] };
+    inbox("?tab=waiting");
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(rows()[0]);
+    expect(await panel().findByText("Waits for: A second approver")).toBeTruthy();
+    await panel().findByRole("button", { name: "Withdraw" });
+    await press("Withdraw");
+    expect(await screen.findByText("Nothing of yours waits for someone else.")).toBeTruthy();
+    expect(server.posted).toEqual([{ path: "/api/inbox/withdraw", body: { task: "W" } }]);
+  });
+
+  it("offers no button to somebody who only reads (AC-53)", async () => {
+    server.part = { buttons: [], note: "You can read this, but not decide it." };
+    inbox(`?task=${encodeURIComponent(T)}`);
+    expect(await panel().findByText("You can read this, but not decide it.")).toBeTruthy();
+    expect(panel().queryByRole("button", { name: "Approve" })).toBeNull();
+  });
+});
+
+describe("the keys of the Inbox (AC-56)", () => {
+  const key = (k: string) => fireEvent.keyDown(document, { key: k });
+
+  it("moves with J and K and sends one decision with A", async () => {
+    inbox();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    key("j");
+    await waitFor(() => expect(chosen()).toEqual(["Heat pumps"]));
+    key("j");
+    await waitFor(() => expect(chosen()).toEqual(["Task B"]));
+    key("k");
+    await waitFor(() => expect(chosen()).toEqual(["Heat pumps"]));
+    await panel().findByText("Alpha");
+    await ready("Approve");
+    key("a");
+    await panel().findByText("2 of 3");
+    expect(decisions()).toHaveLength(1);
+    expect(decisions()[0]).toMatchObject({ verb: "approve", key: "Alpha" });
+  });
+
+  it("opens the forms with O and R, and sends nothing", async () => {
+    await openHeat();
+    await ready("Change");
+    key("o");
+    expect(panel().getByText("Right answer")).toBeTruthy();
+    await press("Cancel");
+    key("r");
+    expect(panel().getByLabelText("Why do you reject this?")).toBeTruthy();
+    expect(server.posted).toEqual([]);
+  });
+});
+
+describe("how the Inbox writes numbers and days", () => {
+  it("counts in the unit of the task", () => {
+    expect([openText({ open: 1, unit: ["company", "companies"] }), openText({ open: 11, unit: ["company", "companies"] }), openText({ open: 1, unit: null }), openText({ open: 1200, unit: null })]).toEqual(["1 company", "11 companies", "1", "1,200"]);
+  });
+  it("shows a due date as its day", () => {
+    expect([dueText("2026-12-29"), dueText(null)]).toEqual(["29 Dec", ""]);
+  });
+});
+
+describe("the review addresses", () => {
   it("sends #/review and its sub-paths to the Inbox or the run's review", () => {
     expect(["#/review", "#/review/extraction/r1", "#/review/identity/r2", "#/tape", "#/review/theme/r3", "#/review/transition_plan/r4"].map(redirectHash))
       .toEqual(["#/inbox", "#/argus/review/r1", "#/inbox", "#/inbox", "#/theme/r3", "#/argus/review/r4"]);
-  });
-});
-
-// The rail badge counts from the review summary, not from the item list; both must give the same number.
-describe("inboxCount", () => {
-  it("equals the number of inboxRows for the same items", () => {
-    const items = [...ITEMS, item(4, { kind: "conflict", run_id: "R2", payload: { name: "Co 4" } }), item(5, { kind: "value", run_id: "R2", payload: { name: "Co 5" } }),
-      item(6, { kind: "quarantined_document", run_id: "R2" }), item(7, { kind: "identity" })];
-    const by_kind: Record<string, number> = {};
-    for (const i of items) by_kind[i.kind] = (by_kind[i.kind] ?? 0) + 1;
-    const value_runs = [...new Set(items.filter((i) => i.kind === "value" || i.kind === "conflict").map((i) => i.run_id))];
-    const now = new Date("2026-12-15T00:00:00Z").getTime();
-    for (const second of [0, 3]) {
-      const rows = inboxRows(items, RUNS, [], second, now);
-      expect(inboxCount({ by_kind, value_runs }, RUNS, [], second, now)).toBe(rows.length);
-    }
-  });
-});
-
-describe("inboxCountByKind (AC-23, AC-23b)", () => {
-  const second = 4;
-  const now = new Date("2026-12-14T09:00:00Z").getTime() + 24 * 3600 * 1000; // the failed run F1 is dated 2026-12-13T08:00Z
-  const waiting = { by_kind: { sector_code: 2, quarantined_document: 1 }, value_runs: ["r1", "r2", "r3"] };
-  const pending = (id: string) => ({ action_id: id, status: "PENDING_APPROVAL" }) as never;
-
-  it("splits the waiting rows into the six kinds and sums to inboxCount", () => {
-    const by = inboxCountByKind(waiting, [RUNS[1]], [pending("a"), pending("b")], second, now);
-    expect(by).toEqual({ Fields: 3, Classification: 2, Document: 1, Action: 2, Runs: 1, Stewardship: 1 });
-    expect(inboxCount(waiting, [RUNS[1]], [pending("a"), pending("b")], second, now)).toBe(10);
-  });
-
-  it("returns every kind with 0 when nothing waits", () => {
-    const by = inboxCountByKind({ by_kind: {}, value_runs: [] }, [], [], 0, now);
-    expect(by).toEqual({ Fields: 0, Classification: 0, Document: 0, Action: 0, Runs: 0, Stewardship: 0 });
-  });
-});
-
-describe("the Inbox chip in the address (AC-25, AC-25b, AC-25c, AC-25d)", () => {
-  it("presses the chip ?kind= names, and All for an unknown kind", async () => {
-    stub();
-    render(<Harness search="?kind=Runs" />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(1));
-    expect(screen.getByRole("button", { name: /^Runs/ }).getAttribute("aria-pressed")).toBe("true");
-    cleanup();
-    render(<Harness search="?kind=Bogus" />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(4));
-    expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("writes a pressed chip into the address and All removes it", async () => {
-    stub();
-    render(<Harness search="?kind=Classification" />);
-    await waitFor(() => expect(bodyRows()).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: /^Runs/ }));
-    expect(screen.getByTestId("address").textContent).toBe("?kind=Runs");
-    expect(screen.getByRole("button", { name: /^Runs/ }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: /^All/ }));
-    expect(screen.getByTestId("address").textContent).toBe("");
-    expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

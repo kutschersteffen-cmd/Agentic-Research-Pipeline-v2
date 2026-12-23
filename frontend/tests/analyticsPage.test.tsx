@@ -38,7 +38,7 @@ beforeEach(() => {
   saved = [];
   positions = { P0: { data: P0 }, P1: { data: P1 }, P2: { data: P2 } };
   typed.GET.mockImplementation(async (path: string, options: { params: { query: { portfolio_id: string } } }) =>
-    path.includes("workspace") ? { data: saved } : path.includes("history") ? { data: [histories[options.params.query.portfolio_id]] } : path.includes("programmes") ? { data: { programmes: [] } } : positions[options.params.query.portfolio_id]);
+    path.includes("workspace") ? { data: saved } : path.includes("history") ? { data: [histories[options.params.query.portfolio_id]] } : path.includes("programmes") ? { data: { programmes: [] } } : path.includes("data-hub") ? { data: { states: [], values: [] } } : positions[options.params.query.portfolio_id]);
   typed.POST.mockImplementation(async (_: string, { body }: { body: { company_ids: string[] } }) => ({ data: { path: "u.json", company_count: body.company_ids.length, skipped: [] } }));
   typed.PUT.mockImplementation(async (_: string, { params, body }: { params: { path: { document_id: string } }; body: Omit<Saved, "id"> }) => {
     saved = [{ ...body, id: params.path.document_id }];
@@ -76,7 +76,7 @@ describe("the Overview", () => {
     expect(figures).toEqual(["EUR 160.0m", "3", "4.00 of 10", "333.3 tCO2e/EUR m", "12,500 tCO2e", "93.8%"]);
     expect(titles()).toEqual(["Sector allocation", "Regional allocation", "Top holdings", "Largest financed emissions"]);
     for (const widget of screen.getAllByRole("region")) expect(widget.querySelector("svg")).toBeTruthy();
-    expect(screen.getByText("AM Deutschland GmbH · Passive · holdings as of 2026-09-30")).toBeTruthy();
+    expect(screen.getByText("AM Deutschland GmbH · Passive · Holdings of 30 Sep 2026")).toBeTruthy();
     expect(screen.queryByText("ESG and climate values are simulated.")).toBeNull();
   });
 
@@ -116,7 +116,7 @@ describe("the Overview", () => {
     expect(window.location.hash).toBe("#/portfolios/P2/overview");
     rerender(page("P2"));
     expect(await screen.findByText("ESG and climate values are simulated.")).toBeTruthy();
-    expect(screen.getByText("holdings as of 2026-09-30")).toBeTruthy(); // P2 has no legal entity and no style
+    expect(screen.getByText("Holdings of 30 Sep 2026")).toBeTruthy(); // P2 has no legal entity and no style
     expect(titles()[0]).toBe("Every position by weight");
   });
 });
@@ -364,11 +364,11 @@ describe("the Holdings", () => {
     await holdings();
     expect(screen.getByRole("button", { name: "Send 2 companies to …" })).toBeTruthy(); // cash is no company
     choose("Sector", "Materials");
-    press("Send 1 companies to …");
+    press("Send 1 company to …");
     choose("To", "universe", panel());
     choose("Name of the universe", "U 1", panel());
     press("Send", panel());
-    await panel().findByText("Saved 1 companies as a universe.");
+    await panel().findByText("Saved 1 company as a universe.");
     expect(typed.POST.mock.calls).toEqual([["/api/design-studio/universe", { body: { company_ids: [P1.positions[1].company_id], name: "U 1" } }]]);
     expect(sendUniverse).not.toHaveBeenCalled();
     choose("To", "argus", panel());
@@ -516,7 +516,7 @@ describe("the Exclusions view", () => {
     await exclusions("P1", "P2");
     choose("Rule set", "No rules");
     add("coal_above", "5");
-    expect(screen.getByRole("heading", { name: "1 companies out, 62.50% of the portfolio" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "1 company out, 62.50% of the portfolio" })).toBeTruthy();
     expect(effect().slice(0, 4)).toEqual([
       ["Holdings", "3", "2", "−33.3%", "2"],
       ["ESG score", "4.00", "6.00", "+50.0%", "6.00"],
@@ -576,7 +576,7 @@ describe("without figures", () => {
   it("offers to load holdings into an empty portfolio (AC-45)", async () => {
     show("P0");
     expect(await screen.findByText(/This portfolio has no holdings yet\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Load holdings" }).getAttribute("href")).toBe("#/portfolios/load");
+    expect(screen.getByRole("link", { name: "Load holdings" }).getAttribute("href")).toBe("#/feeds/load/holdings");
   });
 
   it("says that holdings access is missing and shows no figure (AC-82)", async () => {

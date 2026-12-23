@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 
 from fastapi import HTTPException
 
-from arp.api.inbox import others, records, review, rfp_answers, steward
+from arp.api.inbox import data_state, others, records, review, rfp_answers, steward
 from arp.api.inbox.model import (
     STALE,
     Context,
@@ -49,6 +49,7 @@ SOURCES: dict[str, Source] = {
     "action": Source(others.action_tasks, others.action_detail, others.action_part, others.decide_action, reopen=others.reopen_action),
     "rfp": Source(rfp_answers.tasks, rfp_answers.detail, rfp_answers.part, rfp_answers.decide, reopen=rfp_answers.reopen),
     "steward": Source(steward.tasks, steward.detail, steward.part, steward.decide, reopen=steward.reopen, withdraw=steward.withdraw),
+    "data_state": Source(data_state.tasks, data_state.detail, data_state.part, data_state.decide, reopen=data_state.reopen),
     _RETURNED: Source(lambda ctx: [others.returned_task(r) for r in _returned(ctx)], lambda ctx, task: _returned_detail(ctx, task),
                       lambda ctx, task, key: others.returned_part(_find_returned(ctx, task)), lambda ctx, req, part: _read(ctx, req)),
 }  # fmt: skip
@@ -138,11 +139,14 @@ def withdraw(ctx: Context, task: str) -> None:
 
 def _returned(ctx: Context) -> list[records.Returned]:
     """The parts that were sent back to the viewer, not read yet and still as they were."""
-    mine = {k: r for k, r in records.returned(ctx).items() if ctx.principal.user_id in r.to and ctx.principal.user_id not in r.read_by}
+    stored = records.returned(ctx)
+    read = {k for k, r in stored.items() if ctx.principal.user_id in r.read_by}
+    states = data_state.still_returned(ctx, read)  # the Data Hub keeps these itself
+    mine = {k: r for k, r in stored.items() if ctx.principal.user_id in r.to and k not in read}
     if not mine:
-        return []
+        return states
     answers = rfp_answers.contents(ctx)
-    return [*steward.still_returned(ctx, mine), *(r for k, r in mine.items() if k in answers and records.is_out(r, answers[k]))]
+    return [*states, *steward.still_returned(ctx, mine), *(r for k, r in mine.items() if k in answers and records.is_out(r, answers[k]))]
 
 
 def _find_returned(ctx: Context, task: str) -> records.Returned:

@@ -1,0 +1,3 @@
+/* Column heads, one form in every table (DESIGN.md, Hierarchy). A row head (tbody th) is a cell and keeps the look of its table. */
+:is(#main, .ctx-panel) table > thead > tr > th { color: var(--arp-ink3); font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+:is(#main, .ctx-panel) table > thead > tr > th :is(button, a) { color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }

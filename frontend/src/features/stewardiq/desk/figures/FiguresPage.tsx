@@ -5,6 +5,7 @@ import { DataTable } from "../../voting/DataTable";
 import { useListYears } from "../api";
 import { Frame, Waiting } from "../DeskPage";
 import { emissions as tonnes, millions, yearOf, yearsToPick } from "../engagementList";
+import { ReportTabs } from "../ReportTabs";
 import { useFigures } from "./api";
 import { FIRST_YEAR, percent, plural, type Figures } from "./content";
 import { FigureBoard } from "./FigureBoard";
@@ -24,10 +25,7 @@ export function FiguresPage({ view }: { view?: string }) {
   const onYear = (next: number) => setParams((now) => { const to = new URLSearchParams(now); to.set("year", String(next)); return to; });
   return (
     <Frame title="Reports">
-      <nav className="dk-tabs" aria-label="Reports">
-        <a href="#/stewardiq/reports/figures" aria-current="page">Figures</a>
-        <a href="#/stewardship/reporting">Standard reports</a>
-      </nav>
+      <ReportTabs current="figures" />
       <FigureBoard place="reports" year={year} years={figureYears(stored.map((y) => y.year), year)} onYear={onYear} />
     </Frame>
   );

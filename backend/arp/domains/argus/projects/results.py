@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from arp.argus.flows import FlowStore, safe_key
-from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided
+from arp.argus.ledger_grid import GridCell, Status, busiest_year, cells_keeping_decided, companies_with_value
 from arp.argus.run_list import run_list
 from arp.config import get_settings
 from arp.core.auth import Principal
@@ -24,6 +24,7 @@ from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
+from arp.normalise.value import base_unit
 from arp.planning.applicability import not_applicable_reason
 from arp.presets.sector_kpis import SECTORS, sector_of
 from arp.review.items import list_open_items
@@ -123,13 +124,18 @@ def _universe(project: Project) -> list[tuple[str, str, str]]:
     return [(str(k), names[k], safe_key(filed[k])) for k in keys if k in names]
 
 
+def _flow_years(flows: FlowStore) -> dict[str, int]:
+    return {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
+
+
 def _cells(ref: SchemaRef | None, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]],
            inputs: dict[str, list[str]] | None = None) -> list[GridCell]:
     """The cells of the schema's fields, in every year, with `company_id` the registry id."""
-    flow_years = {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
     registry_id = {key.lower(): rid for rid, _, key in universe}
-    cells = cells_keeping_decided(run_store, flow_years, fields={f.field_id for f in _fields(ref)}, companies=set(registry_id), inputs=inputs)
-    return [c.model_copy(update={"company_id": registry_id[c.company_id.lower()]}) for c in cells]
+    cells = cells_keeping_decided(run_store, _flow_years(flows), fields={f.field_id for f in _fields(ref)}, companies=set(registry_id), inputs=inputs)
+    for c in cells:  # built for this call; a copy of tens of thousands takes a quarter second
+        c.company_id = registry_id[c.company_id.lower()]
+    return cells
 
 
 def _holds(c: GridCell) -> bool:
@@ -206,7 +212,13 @@ class MatrixCell(BaseModel):
     status: Status
     run_id: str
     item_key: str
+    hidden_scale: bool = Field(description="The report states a scale the unit lacks (1.2 \"€\" for \"€1.2 billion\"): do not compare the value.")
     schema_version: int | None
+
+
+class UnitBase(BaseModel):
+    base: str
+    factor: float
 
 
 class ProjectMatrix(BaseModel):
@@ -214,6 +226,8 @@ class ProjectMatrix(BaseModel):
     default_year: int | None = Field(description="The year of `results`: the one with the most cells, the newer on a tie.")
     companies: list[MatrixCompany]
     fields: list[MatrixField]
+    units: dict[str, UnitBase] = Field(
+        description="A unit as `fields` and `cells` name it -> its base unit: value * factor compares where the base is the same. A unit not listed equals only itself.")
     cells: list[MatrixCell]
 
 
@@ -222,6 +236,10 @@ def _inputs(schema: DataPointSchema) -> dict[str, list[str]]:
     computed = {f.field_id: f.computed_from.inputs for f in schema.fields if f.computed_from}
     derived = {f.field_id: [*f.derived_rule.all_of, *f.derived_rule.any_of] for f in schema.fields if f.derived_rule}
     return computed | derived
+
+
+def _unit_bases(units: set[str | None]) -> dict[str, UnitBase]:
+    return {u: UnitBase(base=known[0], factor=known[1]) for u in units if u and (known := base_unit(u))}
 
 
 def _sector_of_companies(universe: list[tuple[str, str, str]]) -> dict[str, str | None]:
@@ -247,7 +265,8 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
         companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],
-        cells=[MatrixCell(**c.model_dump(), schema_version=_schema_version(run_store, c.run_id, versions))
+        units=_unit_bases({c.unit for c in cells} | {f.unit for f in (schema.fields if schema else [])}),
+        cells=[MatrixCell(**c.model_dump(), hidden_scale=c.hidden_scale, schema_version=_schema_version(run_store, c.run_id, versions))
                for c in sorted(cells, key=lambda c: (row[c.company_id], column[c.field_id], -c.year)) if c.year in shown])
 
 
@@ -276,7 +295,8 @@ def _covered(project: Project, run_store: RunStore, flows: FlowStore, universe: 
     schema, in any year."""
     if not universe or project.schema_ref is None:
         return 0
-    return len({c.company_id for c in _cells(project.schema_ref, run_store, flows, universe) if _holds(c)})
+    return len(companies_with_value(
+        run_store, _flow_years(flows), fields={f.field_id for f in _fields(project.schema_ref)}, companies={key.lower() for _, _, key in universe}))
 
 
 def summary(project: Project, run_store: RunStore, flows: FlowStore, principal: Principal) -> ProjectSummary:
@@ -285,4 +305,4 @@ def summary(project: Project, run_store: RunStore, flows: FlowStore, principal: 
     return ProjectSummary(
         project_id=project.project_id, name=project.name, rev=project.rev, companies=len(project.universe),
         runs=sum(1 for r in rows if not r["workbench_id"]), covered=_covered(project, run_store, flows, universe),
-        open_review=len(list_open_items(run_store, principal, project=project.project_id)))
+        open_review=len(list_open_items(run_store, principal, slim=True, project=project.project_id)))

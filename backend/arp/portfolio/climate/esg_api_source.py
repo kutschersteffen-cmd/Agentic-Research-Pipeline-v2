@@ -21,10 +21,21 @@ def _http_fetch(url: str, headers: dict) -> bytes:
     return r.content
 
 
-def pull_esg(store, settings: Settings, month: str, provider: str = "default", fetcher: Fetcher | None = None) -> EsgIntakeResult:
+def check_pull(month: str, provider: str) -> None:
     load_esg_mapping(provider)  # ValueError for anything but a known [A-Za-z0-9_-]+ mapping: both go into the URL
     if not MONTH.fullmatch(month):
         raise ValueError("month must be YYYY-MM")
+
+
+def fetch_esg(settings: Settings, month: str, provider: str, fetcher: Fetcher | None = None) -> bytes:
+    """The month's file; `month` and `provider` have passed `check_pull`."""
+    # ponytail: the real endpoint shape is unknown; this assumes <base>/<month>?provider=...
+    url = f"{(settings.esg_api_base_url or '').rstrip('/')}/{month}?provider={provider}"
+    return (fetcher or _http_fetch)(url, {"Authorization": f"Bearer {settings.esg_api_token}"})
+
+
+def pull_esg(store, settings: Settings, month: str, provider: str = "default", fetcher: Fetcher | None = None) -> EsgIntakeResult:
+    check_pull(month, provider)
 
     def fail(detail: str) -> None:  # never the token, the URL or str(exc): only a fixed message or the exception type
         record_load(store, LoadRecord(kind="esg", source_id=provider, month=month, status="failed", content_hash="", detail=detail))
@@ -32,10 +43,8 @@ def pull_esg(store, settings: Settings, month: str, provider: str = "default", f
     if not settings.esg_api_base_url or not settings.esg_api_token:
         fail("ESG API URL or token not configured")
         raise ValueError("ESG API is not configured (ARP_ESG_API_URL, ARP_ESG_API_TOKEN)")
-    # ponytail: the real endpoint shape is unknown; this assumes <base>/<month>?provider=...
-    url = f"{settings.esg_api_base_url.rstrip('/')}/{month}?provider={provider}"
     try:
-        data = (fetcher or _http_fetch)(url, {"Authorization": f"Bearer {settings.esg_api_token}"})
+        data = fetch_esg(settings, month, provider, fetcher)
     except Exception as exc:
         fail(f"fetch failed: {type(exc).__name__}")
         raise

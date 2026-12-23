@@ -5,8 +5,9 @@ import { EngagementList } from "./EngagementList";
 import { EngagementPage } from "./EngagementPage";
 import { EngagementTabs } from "./EngagementTabs";
 import { NewEngagement } from "./NewEngagement";
+import { OneLetter } from "./OneLetter";
 import { Prepare } from "./Prepare";
-import type { State } from "./engagements";
+import type { OnePage, State } from "./engagements";
 
 /** `#/engagements` and `#/engagements/closed` (spec engagement-desk, slice 2). */
 export function EngagementsPage({ state }: { state: State }) {
@@ -24,14 +25,20 @@ export function NewEngagementPage({ search }: { search: string }) {
   return <Frame title="Engagements"><NewEngagement companyUuid={new URLSearchParams(search).get("company")} /></Frame>;
 }
 
-/** `#/engagements/<id>[/prepare]`. */
+function View({ page, view, mayChange }: { page: OnePage; view?: string; mayChange: boolean }) {
+  if (view === "prepare") return <Prepare page={page} />;
+  if (view === "letter") return <OneLetter page={page} mayChange={mayChange} />;
+  return <EngagementPage page={page} mayChange={mayChange} />;
+}
+
+/** `#/engagements/<id>[/prepare|/letter]`. */
 export function OneEngagement({ id, view }: { id: string; view?: string }) {
   const engagement = useEngagement(id);
   const mayChange = useMe()?.role !== "viewer"; // the server decides; until it answers nothing is hidden
   return (
     <Frame title={engagement.data?.company ?? "Engagement"}>
       <Waiting query={engagement} />
-      {engagement.data && (view === "prepare" ? <Prepare page={engagement.data} /> : <EngagementPage page={engagement.data} mayChange={mayChange} />)}
+      {engagement.data && <View page={engagement.data} view={view} mayChange={mayChange} />}
     </Frame>
   );
 }

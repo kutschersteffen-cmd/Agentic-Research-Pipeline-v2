@@ -44,7 +44,7 @@ describe("Design Studio sidebar", () => {
 
 describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
-    expect(studio.purpose).toBe("Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.");
+    expect(studio.purpose).toBe("Look up standards and build the schemas ARP reads with.");
     expect(studio.screens).toEqual([
       ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"], ["#/transition/pathways", "Policies & Pathways"], ["#/transition/evidence", "Evidence & Action-Barriers"],

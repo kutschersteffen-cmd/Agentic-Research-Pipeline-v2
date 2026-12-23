@@ -21,6 +21,7 @@ from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.record import records_of
 from arp.domains.stewardiq.desk.themes import INDIVIDUAL
 from arp.domains.stewardiq.war_room import _rows
+from arp.reporting.standard.engagement_brief import value_text
 
 Result = Literal["met", "not_met", "not_checked"]
 FactType = Literal["number", "yes_no", "text"]
@@ -308,6 +309,34 @@ def not_met_by(session: Session, expectations: list[StoredExpectation], company_
     failed = [(e, r) for e, r in results if r.result == "not_met"]
     cited = _primary_citations(session, [r.published.observation_id for _, r in failed if r.published])
     return [NotMet(text=e.text, value=_value(r), unit=r.published and r.published.unit, source=_source(cited, r.published)) for e, r in failed]
+
+
+class Gap(NamedTuple):
+    """An expectation a company does not meet, or where nobody can tell. `looked`: a published value was looked for."""
+
+    expectation: StoredExpectation
+    looked: bool
+    found: str | None = None
+    source: str | None = None
+
+
+def gaps_of(session: Session, expectations: list[StoredExpectation], themes: dict[str, list[str]]) -> dict[str, list[Gap]]:
+    """Per company the gaps on its `themes`, for letters. What is met is left out."""
+    registry, today = registry_rows(session, list(themes)), datetime.now(UTC).date()
+    values = published_values(session, [e.rule for e in expectations], list(registry))
+    results = {
+        company: [(e, result_of(e, company, values.get((e.rule.fact, company)) if e.rule else None, today)) for e in expectations
+                  if e.theme_id in themes[company] and (not e.sectors or sector_name(row["sector"]) in map(sector_name, e.sectors))]
+        for company, row in registry.items()}
+    cited = _primary_citations(session, [r.published.observation_id for found in results.values() for _, r in found if r.published])
+    return {company: [_gap(e, r, cited) for e, r in found if r.result != "met"] for company, found in results.items()}
+
+
+def _gap(expectation: StoredExpectation, r: CompanyResult, cited: dict) -> Gap:
+    if r.result == "not_met":
+        value = value_text(_value(r), r.published and r.published.unit)
+        return Gap(expectation, True, value, _source(cited, r.published) or (r.check and f"Checked on {r.check.checked_on}"))
+    return Gap(expectation, looked=expectation.rule is not None and r.published is None)  # a value in another unit is no gap we can name
 
 
 def checked_with(expectation: ExpectationIn, labels: dict[str, str]) -> str | None:

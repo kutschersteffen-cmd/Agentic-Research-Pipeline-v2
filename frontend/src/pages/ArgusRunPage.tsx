@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { MoreMenu } from "../components/argus/MoreMenu";
+import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FactsByObject } from "../components/argus/FactsByObject";
 import { FileLink } from "../components/FileLink";
@@ -9,6 +11,9 @@ import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useStopRun } from "../lib/useStopRun";
+import { reviewHref } from "../lib/argusFlow";
+import { fieldTitle } from "../lib/fieldNames";
+import { useOpenValues } from "../lib/useOpenValues";
 import { reasonSentence } from "../lib/routeReasons";
 import { EXCLUDED_LABEL, failedChecks, fxSource, ruleNotes, valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
@@ -24,6 +29,7 @@ const EXCLUDED_WHY: Partial<Record<string, string>> = {
 };
 type Filter = "review" | "missing" | "running";
 const FILTERS: [Filter, string][] = [["review", "Needs review"], ["missing", "Not found"], ["running", "Running"]];
+const MANY_FIELDS = 8; // more columns than a screen shows get a search
 /** Companies a page shows: a run page asks for these rows only, never the whole run. */
 const PAGE_SIZE = 50;
 /** What a reviewer's decision on a value is called next to it. */
@@ -85,9 +91,11 @@ function ValueDetails({ field, company, onClose }: { field: ExtractedField; comp
 export function ArgusRunPage({ runId }: { runId: string }) {
   const manifest = useQuery(runListQuery).data?.find((r) => r.run_id === runId);
   const live = isActive(manifest);
+  const openValues = useOpenValues(runId) ?? 0;
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: live ? POLL_MS : false });
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
   const [page, setPage] = useState(0);
+  const [fieldSearch, setFieldSearch] = useState("");
   // undefined: nothing clicked yet, so the first cited value shows (Steffen 2026-12-15: the results page always shows the source); null: closed
   const [picked, setPicked] = useState<Picked | null | undefined>(undefined);
   const [openCompany, setOpenCompany] = useState<string | null>(null); // whose facts by object show below the grid
@@ -127,12 +135,12 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   // The page's records with fields, the field columns (the run's, else the page's), each company's best cell per field.
   const grid = useMemo(() => {
     const records = (results.data?.results ?? []).filter((r) => Array.isArray(r.fields));
-    const names = new Map<string, string>((summary.data?.fields ?? []).map((f) => [f.field_id, f.field_name]));
+    const names = new Map<string, string>((summary.data?.fields ?? []).map((f) => [f.field_id, fieldTitle(f.field_name)]));
     const cells = new Map<string, Map<string, ExtractedField>>();
     for (const r of records) {
       const row = new Map<string, ExtractedField>();
       for (const f of r.fields) {
-        if (!names.has(f.field_id)) names.set(f.field_id, f.field_name);
+        if (!names.has(f.field_id)) names.set(f.field_id, fieldTitle(f.field_name));
         const have = row.get(f.field_id);
         if (!have || (!hasValue(have) && hasValue(f))) row.set(f.field_id, f);
       }
@@ -142,7 +150,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   }, [results.data, summary.data]);
   const { records, fields } = grid;
   const objectFields = summary.data?.object_fields ?? {};
-  const columns = fields.filter(([id]) => !(id in objectFields));
+  const allColumns = fields.filter(([id]) => !(id in objectFields));
+  const wanted = fieldSearch.trim().toLowerCase();
+  const columns = wanted ? allColumns.filter(([, name]) => name.toLowerCase().includes(wanted)) : allColumns;
   const hasObjects = (r: ExtractionRecord) => r.fields.some((f) => f.field_id in objectFields && f.value_state !== "not_applicable");
   const openRecord = records.find((r) => r.company_id === openCompany && hasObjects(r));
   const cell = (r: ExtractionRecord, fieldId: string): ExtractedField | undefined => grid.cells.get(r.company_id)?.get(fieldId);
@@ -175,8 +185,8 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const selection = useMemo<PanelSelection>(() => {
     const log = { id: "log", label: "Log", content: <RunLog runId={runId} live={live} names={new Map((progress.data?.companies ?? []).map((c) => [c.company_id, c.name]))} fieldNames={new Map(fields)} /> };
     return {
-      title: pickedField ? pickedField.field_name : runId,
-      detail: pickedField ? pickedRecord?.name : "Model calls",
+      title: pickedField ? fieldTitle(pickedField.field_name) : "Model calls",
+      detail: pickedField ? pickedRecord?.name : undefined,
       tabs: {},
       panes: pickedField ? [{ id: "value", label: "Value", content: <ValueDetails field={pickedField} company={pickedRecord?.name ?? ""} onClose={() => setPicked(null)} /> }, log] : [log],
     };
@@ -185,11 +195,14 @@ export function ArgusRunPage({ runId }: { runId: string }) {
 
   return (
     <section className="scr run-page">
-      <ScreenHead title="Results" what={<span className="mono scr-run">{runId}</span>}>
-        <a className="button-link" href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
-        <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
-        {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
-        <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
+      <ScreenHead title="Results" what={<RunName runId={runId} />}>
+        {openValues > 0 && <a className="button-link" href={reviewHref(runId)}>Review {openValues.toLocaleString("en-US")} {openValues === 1 ? "value" : "values"}</a>}
+        <a className={openValues > 0 ? "button-link secondary" : "button-link"} href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
+        <MoreMenu>
+          <FileLink url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
+          {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
+          <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export values (CSV)</FileLink>
+        </MoreMenu>
         {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
@@ -199,11 +212,19 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       {results.isSuccess && (
         <>
           <h2 className="run-progress">
-            {fields.length ? <>{done} of {total} values <span className="mono">{percent}%</span></>
+            {fields.length ? <>{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")} values <span className="mono">{percent}%</span></>
               : `${pending.length} ${pending.length === 1 ? "company" : "companies"} in progress`}
           </h2>
-          <div role="group" aria-label="Show" className="show-chips">
-            {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
+          <div className="run-tools">
+            <div role="group" aria-label="Show" className="show-chips">
+              {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
+            </div>
+            {allColumns.length > MANY_FIELDS && (
+              <div className="list-search">
+                <input type="search" aria-label="Find a field" placeholder="Find a field" value={fieldSearch} onChange={(e) => setFieldSearch(e.target.value)} />
+                <span className="muted" role="status">{!wanted ? `${allColumns.length} fields, scroll sideways` : columns.length ? `${columns.length} of ${allColumns.length} fields` : "No field matches."}</span>
+              </div>
+            )}
           </div>
           <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0}>
             <table className="plain-table run-grid">
@@ -223,7 +244,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                       return (
                         <td key={id}>
                           {f ? (
-                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${f.field_name}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
+                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
                               {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : "—"}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
                             </button>
                           ) : "—"}

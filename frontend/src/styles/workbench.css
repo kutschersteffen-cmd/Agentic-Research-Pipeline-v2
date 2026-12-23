@@ -44,42 +44,23 @@
 .wb-rail[data-compact="true"] .wb-count { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
 .wb-rail[data-compact="true"] hr { width: 24px; }
 .wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
+.wb-menu { display: none; } /* phones only, below */
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
-/* The list pane: the area's name, its screens, collapsible linked step trees, and a pinned Done-when footer. */
-.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 12px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; }
+/* The list pane, one form in every area: the area's name, groups of screens, one 30 px row per screen, the open one on --arp-sel. */
+.wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 8px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
 .wb-list:has(.wb-list-body) { padding: 0; overflow: hidden; }
-.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 12px 20px; overflow-y: auto; }
-.wb-list h3 { margin: 16px 0 4px; padding: 0 8px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 8px 20px; overflow-y: auto; }
+.wb-list h3 { margin: 16px 0 6px; padding: 0 8px; color: var(--arp-ink3); font: 500 13px/18px var(--font-sans); letter-spacing: 0; text-transform: none; }
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
 .wb-list-row { display: flex; align-items: center; gap: 2px; }
-.wb-list-row > :is(a, .wb-proc-step) { flex: 1 1 auto; min-width: 0; }
+.wb-list-row > a { flex: 1 1 auto; min-width: 0; }
 .wb-tree-toggle { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--arp-ink3); font-size: 12px; cursor: pointer; }
 .wb-tree-toggle:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: 4px; color: var(--arp-ink2); text-decoration: none; }
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
-.wb-list li a[aria-current="page"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
-.wb-proc-step { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--arp-line); border-radius: 4px; }
-.wb-proc-step:hover { background: var(--arp-hover); }
-.wb-proc-step[data-active="true"] { background: var(--arp-sel); }
-.wb-proc-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--arp-ghostEdge); }
-.wb-proc-dot[data-state="active"], .wb-proc-dot[data-state="run"] { background: var(--arp-run); }
-.wb-proc-dot[data-state="done"] { background: var(--arp-green); }
-.wb-proc-dot[data-state="warn"] { background: var(--arp-amber); }
-.wb-proc-dot[data-state="fail"] { background: var(--arp-red); }
-.wb-proc-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
-.wb-list li a.wb-proc-link { display: block; min-height: 0; padding: 0; border-radius: 0; background: none; font-size: 13px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-list li a.wb-proc-link:hover, .wb-list li a.wb-proc-link[aria-current="page"] { background: none; }
-.wb-list li a.wb-proc-link::after { content: ""; position: absolute; inset: 0; }
-.wb-proc-meta { margin-top: 1px; color: var(--arp-ink3); font: 400 10.5px/1.3 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-step-tree { position: relative; margin: 4px 0 8px 18px; padding: 0 0 0 14px; list-style: none; border-left: 1px solid var(--arp-line); display: grid; gap: 4px; }
-.wb-step-tree li { position: relative; display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--arp-ink3); font-size: 12.5px; }
-.wb-step-tree li[data-state="now"] { color: var(--arp-ink); font-weight: 500; }
-.wb-step-tree li[data-state="done"] { color: var(--arp-ink2); }
-.wb-step-tree li a { height: 24px; min-height: 0; padding: 0 4px; color: inherit; font-size: inherit; }
-.wb-step-dot { position: absolute; left: -20px; display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--arp-ghostEdge); background: var(--arp-rail); font: 700 8px/1 var(--font-mono); color: var(--arp-ground); }
-.wb-step-tree li[data-state="done"] .wb-step-dot { border-color: var(--arp-green); background: var(--arp-green); }
-.wb-step-tree li[data-state="now"] .wb-step-dot { border-color: var(--arp-run); background: var(--arp-run); }
+.wb-list li a[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
+.wb-list ul.wb-list-views { margin-left: 16px; }
 .wb-back { display: none; }
 /* A list-pane row with a trailing chip or note (a thread and its status), and a plain note under a group. */
 .wb-list li.wb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
@@ -109,6 +90,17 @@
 .wb-page .key-figures dd.note { grid-area: 3 / 1 / 4 / 3; color: var(--arp-ink3); font: 12px/16px var(--font-sans); }
 .wb-filter { position: relative; display: inline-block; }
 .wb-filter-menu { max-height: min(560px, 70vh); overflow-y: auto; position: absolute; top: 100%; left: 0; z-index: 30; display: grid; gap: 8px; min-width: 220px; margin-top: 4px; padding: 8px 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; }
+.wb-filter-menu.wb-more { right: 0; left: auto; gap: 0; width: max-content; min-width: 0; padding: 4px; white-space: nowrap; }
+.wb-more a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; }
+.wb-more .error-text { max-width: min(300px, calc(100vw - 48px)); margin: 0; padding: 6px 10px; overflow-wrap: anywhere; white-space: normal; }
+.wb-more a:hover { background: var(--arp-hover); }
+@media (pointer: coarse) { .wb-more a { min-height: 44px; } }
+/* On a phone the button can stand at either edge, so the menu hangs below the whole row of buttons. */
+@media (max-width: 759px) {
+  .scr-actions:has(.wb-more) { position: relative; }
+  .wb-filter:has(> .wb-more) { position: static; }
+  .wb-filter-menu.wb-more { right: auto; left: 0; }
+}
 .wb-filter-menu fieldset { display: grid; gap: 4px; margin: 0; padding: 0; border: 0; }
 .wb-filter-menu legend { padding: 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-filter-menu label { display: flex; align-items: center; gap: 8px; }
@@ -144,8 +136,8 @@
 .co-tabs a { padding: 6px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
 .co-tabs a:is([aria-selected="true"], [aria-current="page"]) { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
 .wb-section { margin: 0 0 16px; }
-.wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 500 16px/1.3 var(--font-display); }
-.wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 500 16px/1.3 var(--font-display); }
+.wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
+.wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-title { display: flex; align-items: baseline; gap: 12px; }
 .wb-title a { margin-left: auto; color: var(--arp-ink2); font-size: 12px; }
 .wb-section h3 { margin: 12px 0 4px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -210,16 +202,26 @@
   .app-shell-linear .app-main:has(> .ag-pd) { overflow: visible; padding-bottom: 56px; }
   .wb-rail { position: fixed; top: auto; right: 0; bottom: 0; left: 0; flex-direction: row; align-items: center; width: auto; height: 56px; padding: 0 6px; overflow: hidden; border-top: 1px solid var(--arp-line); border-right: 0; }
   .wb-rail-top, .wb-rail .wb-label, .wb-rail .wb-collapse { display: none; }
-  .wb-nav-scroll { flex: 1 1 0; flex-direction: row; align-items: center; min-width: 0; overflow: auto hidden; scrollbar-width: none; }
+  .wb-nav-scroll { flex: 1 1 0; flex-direction: row; align-items: center; min-width: 0; overflow: hidden; }
+  .wb-nav-scroll > :is(hr, .wb-nav-item:not([data-area="home"], [data-area="inbox"])), .wb-rail .wb-rail-theme { display: none; } /* in the menu */
+  .wb-menu { display: block; flex: none; }
+  .wb-menu > button[data-here="true"] { background: var(--arp-sel); color: var(--arp-ink); }
   .wb-rail a, .wb-rail button { justify-content: center; width: 44px; height: 44px; padding: 0; }
   .wb-rail .wb-count { position: absolute; top: 2px; right: 2px; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
   .wb-rail hr { width: 0; height: 24px; margin: 0 6px; border-top: 0; border-left: 1px solid var(--arp-line); }
   /* The foot (Search, Account, Ask) is a column of the bar beside the scrolling objects and workspaces, never on top of them (F2-02). */
   .wb-rail-end { flex: none; flex-direction: row; align-items: center; margin: 0; padding: 0 0 0 6px; border-top: 0; background: var(--arp-rail); box-shadow: -1px 0 0 var(--arp-line); }
   .wb-rail-end .wb-rail-panel { display: none; }
-  .wb-account-pop { right: 8px; bottom: 64px; left: 8px; width: auto; }
+  .wb-account-pop, .wb-menu-pop { right: 8px; bottom: 64px; left: 8px; width: auto; }
+  .wb-menu-pop { position: fixed; z-index: 80; display: grid; box-sizing: border-box; max-height: calc(100dvh - 128px); padding: 8px; overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+  .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
+  .wb-rail .wb-menu-pop .wb-label { display: block; }
+  .wb-rail .wb-menu-pop hr { width: 100%; height: 0; margin: 6px 0; border-top: 1px solid var(--arp-line); border-left: 0; }
   .app-shell-linear { align-content: start; } /* the empty rail row takes no share of the free height */
   .wb-list { position: static; width: auto; height: auto; min-height: calc(100vh - 56px); padding-bottom: 72px; border-right: 0; }
+  .wb-tree-toggle { width: 44px; height: 44px; }
+  .wb-list li a, .wb-list.wb-list.ag-pd-left :is(a.ag-nav-link, .ag-nav-off) { min-height: 44px; } /* twice: argusMeridian.css loads later */
+  .wb-list.ag-pd-left { min-height: calc(100vh - 56px); }
   .app-shell-linear[data-phone="list"] .app-main, .app-shell-linear[data-phone="page"] .wb-list-wrap { display: none; }
   .app-shell-list .app-main > .wb-back { position: sticky; top: 0; z-index: 11; display: flex; align-items: center; box-sizing: border-box; height: 36px; margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) var(--pad-y); padding: 0 var(--pad-x); background: var(--arp-ground); font-size: 13px; color: var(--arp-ink2); } /* the page bar sticks right below it (pageBar.css) */
   .app-shell-list .app-main:has(> .ag-pd) > .wb-back { margin: 0; } /* these pages have no padding of their own */
@@ -235,7 +237,7 @@
 .wb-fixed table.plain-table.plain-table th { padding-inline: 8px; }
 .plain-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 14px; }
 .plain-table th, .plain-table td { padding: 10px 12px 10px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: transparent; box-shadow: none; color: var(--arp-ink); text-align: left; vertical-align: top; }
-.plain-table thead th { position: static; color: var(--arp-ink3); font: 500 12px var(--font-mono); letter-spacing: 0.04em; white-space: nowrap; }
+.plain-table thead th { position: static; white-space: nowrap; }
 .plain-table tbody th { font-weight: 400; }
 .plain-table tbody tr, .plain-table tbody tr:hover { background: transparent; }
 .plain-table tr[aria-selected="true"] > *, .plain-table tr[aria-current="true"] > * { background: var(--arp-sel); }
@@ -246,6 +248,8 @@
 .show-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .show-chips button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
 .show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
+.run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.run-tools .list-search { flex: 1 1 320px; margin: 0; }
 .wb-plain { margin: 0; padding: 0; list-style: none; }
 
 /* The run page: progress, fields, the results grid. */
@@ -259,7 +263,7 @@
 
 /* The run page: a company's facts by object, below the grid. */
 .object-facts { margin-top: 32px; }
-.object-facts h2 { margin: 0 0 4px; font: 500 20px/1.2 var(--font-display); }
+.object-facts h2 { margin: 0 0 4px; font: 600 16px/1.3 var(--font-display); }
 .object-block h3 { font-size: 14px; }
 .object-block td button.secondary { height: 24px; margin: 0 0 0 8px; padding: 0 8px; font-size: 12px; }
 .object-block td:nth-child(3) { min-width: 8ch; }
@@ -282,7 +286,7 @@
 .flow-setup h3 { margin: 12px 0 0; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .flow-set-row { display: grid; gap: 4px; color: var(--arp-ink2); font-size: 13px; }
 .flow-set-row select { width: 100%; }
-.argus-docs-head { margin: 32px 0 8px; font: 500 16px var(--font-display); }
+.argus-docs-head { margin: 32px 0 8px; font: 600 16px var(--font-display); }
 .run-log .ctx-trace { padding: 0; }
 .ctx-panel [data-box="decision"] { margin: 0; padding: 12px; border: 1px solid var(--arp-amber); border-radius: 8px; box-shadow: none; background: transparent; }
 
@@ -303,7 +307,6 @@
 
 .wb-page .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow-x: auto; }
 .wb-page .pf-table :is(th, td) { padding: var(--s-2); background: none; border-bottom: 1px solid var(--arp-line); box-shadow: none; white-space: nowrap; }
-.wb-page .pf-table th { color: var(--arp-ink3); font: 400 12px var(--font-mono); letter-spacing: 0; text-transform: none; }
 .pf-table .r { text-align: right; }
 .pf-table tbody tr:has(a) { cursor: pointer; }
 .wb-page .pf-table tbody tr:hover td { background: none; color: var(--arp-ink); }
@@ -336,3 +339,12 @@
 .row-toggle { min-width: 24px; margin-right: 4px; padding: 0 4px; color: var(--arp-ink2); }
 .row-toggle::before { content: "▸"; }
 .row-toggle[aria-expanded="true"]::before { content: "▾"; }
+/* A run's name takes two lines rather than push the time and the links out of the table. */
+.wb-fixed table.plain-table.plain-table td.run-name { min-width: 11rem; max-width: 13rem; line-height: 1.2; white-space: normal; }
+.wb-fixed table.plain-table.plain-table td.run-type { min-width: 9rem; max-width: 10rem; line-height: 1.2; white-space: normal; }
+.wb-fixed table.plain-table.plain-table td.run-id { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; }
+/* The narrowest phones: seven 44 px buttons fit side by side without the bar's margins. */
+@media (max-width: 340px) {
+  .wb-rail, .wb-rail-end { gap: 0; padding: 0; }
+  .wb-nav-scroll { gap: 0; }
+}

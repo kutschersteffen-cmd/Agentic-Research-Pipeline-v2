@@ -7,18 +7,18 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Literal, NamedTuple
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
-from arp.db.postgres_models import StwEngagementModel
+from arp.db.postgres_models import StwEngagementModel, StwObjectiveVoteLinkModel
 from arp.db.session import transaction
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import OPEN_ENGAGEMENT, _day, _is_active
 from arp.domains.stewardiq.desk import lists
 from arp.domains.stewardiq.desk.engagements import (
-    EscalationStep,
     Investor,
     LegalCheck,
     Purpose,
@@ -27,26 +27,19 @@ from arp.domains.stewardiq.desk.engagements import (
     open_on_theme,
     today,
 )
+from arp.domains.stewardiq.desk.escalation import STAGE_LABELS, STAGES, EscalationStep, logs_of, top_stage
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.desk.themes import THEMES, ThemeId
+from arp.domains.stewardiq.vote_store import CONTESTING
 from arp.domains.stewardiq.war_room import _rows, stewardship_company_id
 from arp.schemas.common import now_iso
-from arp.schemas.engagement import ESCALATION_ORDER, OLD_STAGES, EscalationStage, Objective, ObjectiveType, TriggerSource
+from arp.schemas.engagement import EscalationStage, Objective, ObjectiveType, TriggerSource
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 OptionalText = Annotated[str | None, AfterValidator(lambda text: (text or "").strip() or None)]
 
-ESCALATION_STEPS: dict[str, str] = {
-    "letter_to_chair": "Letter to the chair",
-    "call_with_pm": "Call together with the portfolio manager",
-    "join_investors": "Join other investors",
-    "recommend_vote_against": "Recommend a vote against",
-    "propose_reduce": "Propose to reduce or sell",
-}
-_LADDER = list(ESCALATION_STEPS)
-_STAGE_OF_STEP = {"letter_to_chair": EscalationStage.ESCALATION_TO_CHAIR, "recommend_vote_against": EscalationStage.VOTE_AGAINST_MANAGEMENT}
 VIEW_ANSWERS: dict[str, str] = {
     "no_change": "No change", "watching": "It matters, I am watching it", "will_change": "I will change the position"}
 _ALONE = {"collaboration_mode": "Individual", "coalition_name": None, "coalition_role": "N/A (Individual)"}
@@ -89,6 +82,17 @@ class EscalateIn(BaseModel):
     agreed_with: OptionalText = None
     next_step: OptionalText = None
     next_step_due: date | None = None
+    owner: OptionalText = None
+    meeting_id: OptionalText = None
+    against_item_ids: list[Text] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _items_need_a_vote_stage_and_a_meeting(self) -> EscalateIn:
+        if self.against_item_ids and STAGES.index(self.step) < STAGES.index("vote_against_management"):
+            raise ValueError("Items can be named from stage 4 on.")
+        if self.against_item_ids and not self.meeting_id:
+            raise ValueError("Items need a meeting.")
+        return self
 
 
 class InvestorIn(Investor):
@@ -149,6 +153,7 @@ class Editing:
         self.store, self.session, self.by = store, session, by
         self.row = row = session.get(StwEngagementModel, engagement_id)
         self.ids = (row.company_id, row.engagement_id)
+        self.last_title: str | None = None  # of what was logged last
 
     @property
     def details(self) -> dict:
@@ -160,6 +165,7 @@ class Editing:
         self.row.extension_metadata = {k: v for k, v in merged.items() if v is not None}
 
     def log(self, kind: str, title: str, *texts: str | None) -> None:
+        self.last_title = title
         text = " ".join(t if t.endswith((".", "!", "?")) else f"{t}." for t in texts if t)
         self.store.log_desk_event(*self.ids, kind=kind, title=title, text=text or None, by=self.by)
 
@@ -190,7 +196,8 @@ class Desk:
 
     @contextmanager
     def editing(self, engagement_id: str, closed: bool = False) -> Iterator[Editing]:
-        """The engagement, which must be open (`closed`: must be closed), until the end of the block; an error stores nothing."""
+        """The engagement, which must be open (`closed`: must be closed), until the end of the block; an error stores nothing.
+        What changed the case study gets its version afterwards."""
         with transaction(self.store.dsn) as session:
             found = session.get(StwEngagementModel, engagement_id)
             if found is None:
@@ -201,6 +208,7 @@ class Desk:
             if (engagement.row.status in OPEN_ENGAGEMENT) == closed:
                 raise DeskError(409, "This engagement is open." if closed else "This engagement is closed.")
             yield engagement
+        CaseStudies(self.store.dsn, self.store).after_change(engagement_id, engagement.last_title)
 
     @contextmanager
     def company(self, company_uuid: uuid.UUID) -> Iterator[LockedCompany]:
@@ -234,7 +242,9 @@ class Desk:
             else:
                 _add_goal(engagement, body.goal, body.until, body.measured_by)
                 engagement.log("started", "Goal set", body.goal, f"Until {body.until}")
-            return engagement.row.engagement_id
+            engagement_id = engagement.row.engagement_id
+        CaseStudies(self.store.dsn, self.store).after_change(engagement_id, engagement.last_title)
+        return engagement_id
 
     def set_goal(self, engagement_id: str, body: GoalIn) -> None:
         with self.editing(engagement_id) as e:
@@ -256,28 +266,29 @@ class Desk:
             e.log("wait", f"Wait {body.days} days for a reply", f"Until {until}")
 
     def escalate(self, engagement_id: str, body: EscalateIn) -> None:
+        """One more stage of the ladder (spec `company-360`, decisions 1, 2 and 9). The entry, the stage and the links of the named
+        items are stored together or not at all."""
         with self.editing(engagement_id) as e:
-            taken = e.details.get("escalation") or []
-            if taken and _LADDER.index(body.step) <= _LADDER.index(taken[-1]["step"]):
+            items = list(dict.fromkeys(body.against_item_ids))
+            _check_meeting(e, body.meeting_id, items)
+            log = logs_of(e.session, [{"engagement_id": engagement_id, "more": e.details}])[engagement_id]
+            if STAGES.index(body.step) <= STAGES.index(top_stage(e.row.escalation_stage, *(x["step"] for x in log))):
                 raise DeskError(409, "This step is not above the current one.")
-            entry = {"step": body.step, "reason": body.reason, "agreed_with": body.agreed_with, "at": now_iso(), "by": self.by}
-            e.set_details(escalation=[*taken, entry])
-            stage = _STAGE_OF_STEP.get(body.step)
-            if stage and ESCALATION_ORDER.index(stage) > ESCALATION_ORDER.index(_escalation_stage(e)):
-                self.store.set_escalation_stage(*e.ids, stage, self.by, body.reason)
+            if items:
+                _link_items(e, body.reason, items)
+            entry = {
+                "step": body.step, "reason": body.reason, "agreed_with": body.agreed_with, "owner": body.owner or e.row.lead_engager,
+                "meeting_id": body.meeting_id, "against_item_ids": items, "at": now_iso(), "by": self.by}
+            e.set_details(escalation=[*(e.details.get("escalation") or []), entry])
+            self.store.set_escalation_stage(*e.ids, EscalationStage(body.step), self.by, body.reason)
             if body.next_step:
                 self.store.set_next_step(*e.ids, body.next_step, body.next_step_due)
-            e.log("escalation", ESCALATION_STEPS[body.step], body.reason, body.agreed_with and f"Agreed with {body.agreed_with}")
+            e.log("escalation", STAGE_LABELS[body.step], body.reason, body.agreed_with and f"Agreed with {body.agreed_with}")
 
     def set_joint(self, engagement_id: str, body: JointIn) -> None:
-        """Any change of who takes part needs a new check; until then nothing counts as joint. Joining others is also a
-        step of the escalation, unless a stronger one is taken already."""
+        """Any change of who takes part needs a new check; until then nothing counts as joint. It is no step of the ladder."""
         names = ", ".join(i.name for i in body.investors)
         with self.editing(engagement_id) as e:
-            taken = e.details.get("escalation") or []
-            if not taken or _LADDER.index("join_investors") > _LADDER.index(taken[-1]["step"]):
-                entry = {"step": "join_investors", "reason": f"With {names}", "agreed_with": None, "at": now_iso(), "by": self.by}
-                e.set_details(escalation=[*taken, entry])
             e.set_details(joint={**body.model_dump(), "state": "waiting", "check": None})
             _set_columns(e, _ALONE)
             e.log("joint", "Joint engagement, waiting for compliance", f"With {names}", body.our_part)
@@ -312,9 +323,37 @@ class Desk:
             _set_lead(e, body.lead, body.note)
 
 
-def _escalation_stage(e: Editing) -> EscalationStage:
-    stored = e.row.escalation_stage or EscalationStage.PRIVATE_ENGAGEMENT
-    return EscalationStage(OLD_STAGES.get(stored, stored))
+def _check_meeting(e: Editing, meeting_id: str | None, item_ids: list[str]) -> None:
+    """The linked meeting is one of this company, not past, and the items are of it and put by the company (404, then 422)."""
+    if not meeting_id:
+        return
+    company = company_uuid_of(e.session, e.row.engagement_id)
+    found = _rows(e.session, "SELECT company_uuid, meeting_date FROM vote_meetings WHERE meeting_id = :m", m=meeting_id)
+    if not found or not company or found[0]["company_uuid"] != company:
+        raise DeskError(404, "Meeting not found.")
+    if (_day(found[0]["meeting_date"]) or "9999") < today().isoformat():
+        raise DeskError(422, "The meeting is in the past.")
+    if item_ids:
+        items = _rows(e.session, "SELECT item_id, proponent FROM vote_items WHERE meeting_id = :m AND item_id IN :ids", m=meeting_id, ids=item_ids)
+        if len(items) != len(item_ids):
+            raise DeskError(422, "An item is not of this meeting.")
+        if any((i["proponent"] or "").strip().lower() in CONTESTING for i in items):
+            raise DeskError(422, "Only items of the company can be voted against.")
+
+
+def _link_items(e: Editing, reason: str, item_ids: list[str]) -> None:
+    """A warning on each item beside the goal. A link that says the item was reviewed stays; an alignment check is replaced."""
+    goal = next(iter(e.active_objectives()), None)
+    if goal is None:
+        raise DeskError(409, "Set an objective first.")
+    for item_id in item_ids:
+        link = e.session.get(StwObjectiveVoteLinkModel, (goal.objective_id, item_id))
+        if link is None:
+            e.session.add(StwObjectiveVoteLinkModel(
+                objective_id=goal.objective_id, vote_item_id=item_id, link_type="conditional_warning", link_note=reason,
+                created_at=datetime.now(UTC)))
+        elif link.link_type != "historical_context":
+            link.link_type, link.link_note, link.created_at = "conditional_warning", reason, datetime.now(UTC)
 
 
 def _add_goal(e: Editing, goal: str, until: date, measured_by: str | None) -> None:

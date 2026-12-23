@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { FilterButton } from "../../../components/workbench/FilterButton";
@@ -7,26 +7,10 @@ import { NACE_SECTIONS, filterRows, fromIssuer, fromList, type CompanyRow, type 
 import { ledgerHref, pctText, storedText, valueText } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
 import { useDebounced } from "../../../lib/useDebounced";
+import { useNearEnd } from "../../../lib/useNearEnd";
 
 const SEARCH_DELAY_MS = 300;
 const EMPTY: Record<Scope, string> = { coverage: "No companies in your coverage yet.", held: "No portfolio holds a company yet.", all: "No company matches." };
-
-/** Calls `onNear` when the element is on screen (or just below it) and `enabled`. */
-function useNearEnd(onNear: () => void, enabled: boolean) {
-  const end = useRef<HTMLDivElement>(null);
-  const latest = useRef(onNear);
-  latest.current = onNear;
-  useEffect(() => {
-    const el = end.current;
-    if (!enabled || !el || typeof IntersectionObserver === "undefined") return;
-    const box = el.closest(".scroll-box");
-    const root = box && box.scrollHeight > box.clientHeight ? box : null; // on a phone the page scrolls, not the table
-    const watch = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && latest.current(), { root, rootMargin: "200px" });
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [enabled]);
-  return end;
-}
 
 /** `#/companies` (spec research-workbench, slice 3): one table of companies, scoped to My coverage, Held or All companies, with search and
  * one Filter button. All companies reads the server a page at a time as the table is scrolled; the other scopes are loaded whole. */
@@ -71,9 +55,9 @@ export function CompaniesPage() {
 
   const pick = (s: Scope) => setParams((p) => { const next = new URLSearchParams(p); next.set("scope", s); next.delete("group"); return next; });
   const radios: [Scope, string][] = [
-    ["coverage", `My coverage · ${coverageCount}`],
-    ["held", `Held${held.data ? ` · ${heldRows.length}` : ""}`],
-    ["all", `All companies${total != null ? ` · ${total}` : ""}`],
+    ["coverage", `My coverage · ${coverageCount.toLocaleString("en-US")}`],
+    ["held", `Held${held.data ? ` · ${heldRows.length.toLocaleString("en-US")}` : ""}`],
+    ["all", `All companies${total != null ? ` · ${total.toLocaleString("en-US")}` : ""}`],
   ];
   const error = onServer ? list.error : shown === "held" ? held.error : null;
 

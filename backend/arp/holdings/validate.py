@@ -14,6 +14,7 @@ TEMPLATE_COLUMNS = {
 }
 NUMERIC = ("weight", "shares", "free_float", "price", "quantity", "market_value", "fx_rate_to_eur")
 WEIGHT_TOLERANCE = 0.5
+CASH_PREFIX = "_CURRENCY"  # the security of the cash held in one currency is `_CURRENCYUSD`
 
 
 def iso_date(value) -> bool:
@@ -78,6 +79,17 @@ def _blank(v) -> bool:
     return v is None or (isinstance(v, str) and not v.strip())
 
 
+def _cash_security(r: dict) -> str | None:
+    """The security of a cash row: its `isin` starts with `_CURRENCY`, or is blank with the asset class `cash`."""
+    isin = "" if _blank(r.get("isin")) else str(r["isin"]).strip().upper()
+    if len(isin) > len(CASH_PREFIX) and isin.startswith(CASH_PREFIX):
+        return isin
+    is_cash = isin == CASH_PREFIX or (not isin and str(r.get("asset_class") or "").strip().lower() == "cash")
+    if not is_cash or _blank(r.get("currency")):
+        return None
+    return CASH_PREFIX + str(r["currency"]).strip().upper()
+
+
 def _validate_row_numbers(
     r: dict,
     row: dict,
@@ -122,14 +134,15 @@ def _validate_row(
     weight_unit: str,
     seen: set[str],
     errors: list[RowError],
+    cash: str | None,
 ) -> dict:
     n = r.get("_row")
     row: dict = {}
     for col in REQUIRED[kind]:
-        if col in r and _blank(r[col]):
+        if col in r and _blank(r[col]) and not (cash and col == "isin"):
             errors.append(RowError(n, col, "required"))
-    isin = "" if _blank(r.get("isin")) else str(r["isin"]).strip().upper()
-    if isin:
+    isin = cash or ("" if _blank(r.get("isin")) else str(r["isin"]).strip().upper())
+    if isin and not cash:
         if not isin_is_valid(isin):
             errors.append(RowError(n, "isin", "ISIN check digit fails"))
         elif isin in seen:
@@ -158,14 +171,17 @@ def validate(
     decimal: str = ".",
     weight_unit: str = "percent",
     today: date | None = None,
+    cash_rows: bool = False,
 ) -> Validated:
+    """`cash_rows` (the Data Hub sets it): a row that is cash needs no ISIN and may repeat; it gets the security of its currency."""
     errors: list[RowError] = []
     for col in REQUIRED[kind]:
         if not any(col in r for r in raw):
             errors.append(RowError(None, col, "missing required column"))
     seen: set[str] = set()
     rows = [
-        _validate_row(r, kind=kind, decimal=decimal, weight_unit=weight_unit, seen=seen, errors=errors)
+        _validate_row(r, kind=kind, decimal=decimal, weight_unit=weight_unit, seen=seen, errors=errors,
+                      cash=_cash_security(r) if cash_rows else None)
         for r in raw
     ]
     s = sum(r["weight"] for r in rows if r.get("weight") is not None)

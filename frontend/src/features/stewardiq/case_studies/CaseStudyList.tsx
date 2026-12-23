@@ -1,81 +1,90 @@
-import "../../../styles/caseStudies.css";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { dayMonth } from "../../../lib/issuer360";
 import { useListSearch } from "../../../lib/useListSearch";
+import { Waiting } from "../desk/DeskPage";
+import { useEngagements } from "../desk/engagementApi";
+import { goalText, RESULTS } from "../desk/engagements";
+import { StageDots } from "../desk/StageDots";
 import { errorDetail } from "../proxybeacon/votes";
-import { FORMATS, caseStudyApi, caseStudyKeys, collectionBlock, pagePath, type CaseStudyRow, type Format } from "./caseStudies";
+import { Switch } from "../voting/Switch";
+import { FORMATS, caseStudyApi, caseStudyKeys, collectionBlock, collectionOf, newestFirst, pagePath, releasedText, type Format, type ListedCaseStudy } from "./caseStudies";
 
-const theme = (t: string) => t.replace(/_/g, " ");
+type Shown = "all" | "open" | "closed";
+const COLUMNS = ["Company", "Goal", "Theme", "Stage or result", "Updated", "Version", "Released"];
 
-/** `#/engagements/case-studies`: every issue with its released versions and problems; tick some and download them as one file. */
+/** One case study per engagement, the one updated last on top. Ticked ones, or all released ones, download as one file. */
 export function CaseStudyList() {
-  const list = useQuery({ queryKey: caseStudyKeys.list, queryFn: caseStudyApi.list });
-  const [themeFilter, setThemeFilter] = useState("");
-  const [releasedOnly, setReleasedOnly] = useState(false);
+  const studies = useQuery({ queryKey: caseStudyKeys.list, queryFn: caseStudyApi.list });
+  const open = useEngagements("open");
+  const closed = useEngagements("closed");
+  const rows = useMemo(() => newestFirst(studies.data ?? [], [...(open.data ?? []), ...(closed.data ?? [])]), [studies.data, open.data, closed.data]);
+  const failed = [studies, open, closed].find((q) => q.error) ?? [studies, open, closed].find((q) => q.isPending);
+  return failed ? <Waiting query={failed} /> : <Listed rows={rows} />;
+}
+
+function Listed({ rows }: { rows: ListedCaseStudy[] }) {
+  const [state, setState] = useState<Shown>("all");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const [anonymous, setAnonymous] = useState(false);
-  const [format, setFormat] = useState<Format>("pptx");
-  const rows = useMemo(() => list.data ?? [], [list.data]);
-  const themes = useMemo(() => [...new Set(rows.map((r) => r.theme))].sort(), [rows]);
-  const filtered = rows.filter((r) => (!themeFilter || r.theme === themeFilter) && (!releasedOnly || r.released.named || r.released.anonymous));
-  const { shown, search } = useListSearch(filtered, (r) => `${r.company} ${theme(r.theme)} ${r.period}`, "Search case studies");
-  // A ticked row the filter hides is not sent. One the search hides is: people search, tick, and search for the next one.
-  const chosen = new Set(filtered.filter((r) => ticked.has(r.issue_id)).map((r) => r.issue_id));
-  const block = collectionBlock(rows, chosen, anonymous);
-  const download = useMutation({ mutationFn: () => caseStudyApi.collection(rows.filter((r) => chosen.has(r.issue_id)), anonymous, format) });
-  const toggle = (r: CaseStudyRow) => setTicked((old) => { const next = new Set(old); if (!next.delete(r.issue_id)) next.add(r.issue_id); return next; });
+  const navigate = useNavigate();
+  const ended = rows.filter((r) => r.engagement.result !== null);
+  const of: Record<Shown, ListedCaseStudy[]> = { all: rows, open: rows.filter((r) => r.engagement.result === null), closed: ended };
+  const { shown, search } = useListSearch(of[state], ({ engagement: e }) => [e.company, goalText(e), e.theme, e.step].join(" "), "Search case studies");
+  const toggle = (id: string) => setTicked((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
+  // A ticked row the tab hides is not sent. One the search hides is: people search, tick, and search for the next one.
+  const chosen = of[state].filter((r) => ticked.has(r.issue_id));
 
   return (
-    <section aria-labelledby="cs-list" className="cs">
-      <h2 id="cs-list">Case studies</h2>
-      {list.isError && <p className="error-text" role="alert">{errorDetail(list.error)}</p>}
-      {list.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {list.data && (
-        <>
-          <div className="eng-form cs-filters">
-            <label>Theme
-              <select value={themeFilter} onChange={(e) => setThemeFilter(e.target.value)}>
-                <option value="">All themes</option>
-                {themes.map((t) => <option key={t} value={t}>{theme(t)}</option>)}
-              </select>
-            </label>
-            <label className="cs-check"><input type="checkbox" checked={releasedOnly} onChange={(e) => setReleasedOnly(e.target.checked)} />Released only</label>
-          </div>
-          {rows.length === 0 && <p className="muted">No engagement issues yet.</p>}
-          {search}
-          {rows.length > 0 && (
-            <div className="cs-scroll scroll-box">
-              <table className="eng-table cs-table">
-                <thead><tr><th><span className="cs-sr">Tick</span></th><th>Company</th><th>Theme</th><th>Period</th><th>Released</th><th>Problems</th></tr></thead>
-                <tbody>
-                  {shown.map((r) => (
-                    <tr key={r.issue_id}>
-                      <td><input type="checkbox" aria-label={`Tick ${r.company}: ${theme(r.theme)}`} checked={ticked.has(r.issue_id)} onChange={() => toggle(r)} /></td>
-                      <td><a href={pagePath(r.company_id, r.issue_id)}>{r.company}</a></td>
-                      <td>{theme(r.theme)}</td>
-                      <td className="muted">{r.period}</td>
-                      <td>{[r.released.named && "named", r.released.anonymous && "anonymous"].filter(Boolean).join(", ") || <span className="muted">not released</span>}</td>
-                      <td className={r.problems ? "eng-amber" : "muted"}>{r.problems || "–"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {filtered.length === 0 && rows.length > 0 && <p className="muted">No case study matches the filter.</p>}
-          <div className="eng-form cs-collection">
-            <label>Format
-              <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
-                {FORMATS.map(([f, label]) => <option key={f} value={f}>{label}</option>)}
-              </select>
-            </label>
-            <label className="cs-check"><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />Anonymous</label>
-            <button type="button" disabled={block !== null || download.isPending} aria-busy={download.isPending} aria-describedby="cs-reason" onClick={() => download.mutate()}>Download collection</button>
-            <p id="cs-reason" className="muted cs-reason">{block ?? `${chosen.size} ticked.`}</p>
-            {download.isError && <p className="error-text" role="alert">{errorDetail(download.error)}</p>}
-          </div>
-        </>
+    <>
+      <div className="pf-filters dk-bar">
+        <Switch label="Engagements" options={{ all: `All, ${rows.length}`, open: `Open, ${of.open.length}`, closed: `Closed, ${ended.length}` }} value={state} onChange={setState} />
+      </div>
+      {search}
+      {of[state].length === 0 ? <p className="muted">None yet.</p> : (
+        <div className="scroll-box" tabIndex={0} role="region" aria-label="Case studies">
+          <table className="co-table dk-table cs-table">
+            <thead><tr><th scope="col" aria-label="Tick" />{COLUMNS.map((name) => <th key={name} scope="col">{name}</th>)}</tr></thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.issue_id} onClick={(event) => { if (!(event.target as HTMLElement).closest("a, input")) void navigate(pagePath(r.company_id, r.issue_id).slice(1)); }}>
+                  <td><input type="checkbox" aria-label={`Tick ${r.company}: ${goalText(r.engagement)}`} checked={ticked.has(r.issue_id)} onChange={() => toggle(r.issue_id)} /></td>
+                  <td><a href={pagePath(r.company_id, r.issue_id)}>{r.company}</a></td>
+                  <td className="dk-of dk-goal-cell">{goalText(r.engagement)}</td>
+                  <td>{r.engagement.theme}</td>
+                  <td>{r.engagement.result ? RESULTS[r.engagement.result] : r.engagement.step ? <StageDots stage={r.engagement.step} /> : "—"}</td>
+                  <td className="dk-day">{dayMonth(r.updated)}</td>
+                  <td>{r.version}</td>
+                  <td className="dk-day">{releasedText(r)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </section>
+      <DownloadBar rows={shown} ticked={chosen} />
+    </>
+  );
+}
+
+/** The ticked case studies as one file; without a tick every released one in view. */
+function DownloadBar({ rows, ticked }: { rows: ListedCaseStudy[]; ticked: ListedCaseStudy[] }) {
+  const [withoutNames, setWithoutNames] = useState(false);
+  const [format, setFormat] = useState<Format>("pptx");
+  const items = collectionOf(rows, ticked, withoutNames);
+  const block = collectionBlock(items, ticked.length > 0);
+  const download = useMutation({ mutationFn: () => caseStudyApi.collection(items, format) });
+  return (
+    <div className="cs-collection">
+      <label>Format
+        <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
+          {FORMATS.map(([f, label]) => <option key={f} value={f}>{label}</option>)}
+        </select>
+      </label>
+      <label className="cs-check"><input type="checkbox" checked={withoutNames} onChange={(e) => setWithoutNames(e.target.checked)} />Leave out company names</label>
+      <button type="button" className="btn-primary" disabled={block !== null || download.isPending} aria-busy={download.isPending} aria-describedby="cs-reason" onClick={() => download.mutate()}>{ticked.length ? "Download collection" : "Download all"}</button>
+      <p id="cs-reason" className="muted">{block ?? `${items.length} released ${items.length === 1 ? "case study" : "case studies"}.`}</p>
+      {download.isError && <p className="error-text" role="alert">{errorDetail(download.error)}</p>}
+    </div>
   );
 }

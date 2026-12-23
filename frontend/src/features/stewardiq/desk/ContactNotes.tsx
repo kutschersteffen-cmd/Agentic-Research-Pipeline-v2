@@ -6,7 +6,8 @@ import { useMe } from "../../../lib/reviewer";
 import type { S } from "../../../types";
 import { logContact } from "../../data_hub/companies/api";
 import { useStewardshipPage } from "../../data_hub/companies/companyQueries";
-import { byNewestContact, contactPath, dated, KIND_WORDS, type Engagement } from "../../data_hub/companies/stewardshipPage";
+import { byNewestContact, contactPath, dated, KIND_WORDS, wasDue, type Engagement } from "../../data_hub/companies/stewardshipPage";
+import { NewestVersion } from "../case_studies/NewestVersion";
 import { useEngagementList } from "./api";
 import { Choice } from "./Choice";
 import { countsText, KINDS_OF, logPath, stepAfter, withDay, type Group, type Kind } from "./contacts";
@@ -16,7 +17,7 @@ import { THEME_IDS, yearOf, type ThemeId } from "./engagementList";
 import { engagementPath } from "./engagements";
 import type { Company } from "./LogContactPage";
 import { useThemeNames } from "./standardsApi";
-import { ReadOrFill, Stored } from "./Stored";
+import { ChooseFirst, ReadOrFill, Stored } from "./Stored";
 import { readNotes, useModelReady, useStore } from "./todayApi";
 import { useFields } from "./useFields";
 
@@ -43,8 +44,8 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
   const answered = written && ticked;
   const engagement = open.find((e) => e.engagement_id === form.engagement);
   const planned = engagement?.next_step;
-  const [doneTick, setDoneTick] = useState<boolean | null>(null);
-  const done = doneTick ?? (!!planned?.due && planned.due <= date); // a step that was due is what this contact was for
+  const [tick, setTick] = useState<{ engagement: string; done: boolean } | null>(null); // counts for the engagement it was set on
+  const done = tick?.engagement === form.engagement ? tick.done : wasDue(planned, date);
   const step = stepAfter(engagement?.step ?? FIRST_STEP, kind, answered, !!form.promise.trim());
   const start = useStart();
   const [startedId, setStartedId] = useState<string | null>(null); // so that a second try does not start another one
@@ -70,6 +71,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
           ...(form.nextStep.trim() ? [["Next step", withDay(form.nextStep, form.nextStepDue)] as [string, string]] : []),
           ...(planned && done && !form.nextStep.trim() ? [["Done", withDay(planned.text, planned.due ?? "")] as [string, string]] : []),
           ["Engagement list", countsText(kind, answered || !!form.promise.trim(), date)],
+          ["Case study", <NewestVersion engagementId={save.data.id} />],
         ]}
         links={[["Open engagement", engagementPath(save.data.id)], ["Log another contact", logPath({ company: company.id })], ["Back to Today", "#/stewardiq"]]} />
     );
@@ -93,7 +95,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       <Field label="Promise" note={from("promise")}><input required={!!form.promiseDue} placeholder="Leave empty if there is none" {...bind("promise")} /></Field>
       <Field label="Promise due" note={from("promise_due")}><input type="date" {...bind("promiseDue")} /></Field>
       {planned && !form.nextStep.trim() && (
-        <div className="dk-row"><span>Planned step</span><label className="dk-tick"><input type="checkbox" checked={done} onChange={(e) => setDoneTick(e.target.checked)} />{withDay(planned.text, planned.due ?? "")} is done</label></div>
+        <div className="dk-row"><span>Planned step</span><label className="dk-tick"><input type="checkbox" checked={done} onChange={(e) => setTick({ engagement: form.engagement, done: e.target.checked })} />{withDay(planned.text, planned.due ?? "")} is done</label></div>
       )}
       <Field label="Next step" note={from("next_step")}><input required={!!form.nextStepDue} placeholder="Optional" {...bind("nextStep")} /></Field>
       <Field label="Next step due" note={from("next_step_due")}><input type="date" {...bind("nextStepDue")} /></Field>
@@ -131,7 +133,7 @@ export function ContactNotes({ company, date, notes, setNotes, group, engagement
       {read.isError && <p className="error-text" role="alert">{detailOf(read.error)}</p>}
       {proposed && company ? <KnownCompany company={company} date={date} kind={kind} notes={notes} engagementId={engagementId} proposed={proposed} onStored={onStored} />
         : company ? <ReadOrFill read="Read notes" ready={ready} missing={!notes.trim()} pending={read.isPending} onRead={() => read.mutate()} onFill={() => setProposed([])} />
-        : <p className="muted">Choose a company first.</p>}
+        : <ChooseFirst read="Read notes" />}
     </>
   );
 }

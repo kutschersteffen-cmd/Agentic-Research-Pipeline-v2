@@ -42,6 +42,10 @@ from arp.api.routers import (
     company_gaps,
     company_ledger,
     company_stewardship,
+    data_hub,
+    data_hub_changes,
+    data_hub_master,
+    data_library,
     design_studio,
     design_studio_analytics,
     design_studio_send,
@@ -54,8 +58,11 @@ from arp.api.routers import (
     emerging_themes,
     engagement,
     engagement_desk,
+    engagement_desk_case_studies,
     engagement_desk_engagements,
     engagement_desk_figures,
+    engagement_desk_letters,
+    engagement_desk_reports,
     engagement_desk_standards,
     engagement_desk_today,
     extraction,
@@ -111,6 +118,7 @@ from arp.api.routers import (
 )
 from arp.api.security_headers import SecuredStaticFiles
 from arp.core.errors import ClientInputError, NotConfigured
+from arp.db.change_journal import InTheWay
 from arp.db.session import require_cutover, require_postgres
 from arp.domains.argus.projects.store import ProjectError
 from arp.domains.data_hub.public import UnknownPortfolio
@@ -252,8 +260,11 @@ app.include_router(revenue_catalogue.router, dependencies=[Depends(authorize)])
 app.include_router(engagement.router, dependencies=[Depends(authorize)])
 app.include_router(company_stewardship.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_case_studies.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_engagements.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_figures.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_letters.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_reports.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_today.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
@@ -269,6 +280,7 @@ app.include_router(refine.router, dependencies=[Depends(current_user)])  # own r
 app.include_router(desk.router)  # every endpoint requires an analyst
 app.include_router(portfolio.router, dependencies=[Depends(authorize)])
 app.include_router(portfolio_workspace.router, dependencies=[Depends(authorize)])
+app.include_router(data_library.router, dependencies=[Depends(authorize)])
 app.include_router(climate.router, dependencies=[Depends(authorize)])
 app.include_router(search.router, dependencies=[Depends(authorize)])
 app.include_router(emerging_themes.router, dependencies=[Depends(authorize)])
@@ -284,6 +296,10 @@ app.include_router(waiting.router, dependencies=[Depends(authorize)])
 app.include_router(walkthrough.router, dependencies=[Depends(authorize)])
 app.include_router(publish.router, dependencies=[Depends(authorize)])
 app.include_router(holdings.router, dependencies=[Depends(authorize)])
+app.include_router(data_hub.router, dependencies=[Depends(authorize)])
+app.include_router(data_hub.datasets_router, dependencies=[Depends(authorize)])
+app.include_router(data_hub_changes.router, dependencies=[Depends(authorize)])
+app.include_router(data_hub_master.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.router, dependencies=[Depends(authorize)])
 app.include_router(outputs.router, dependencies=[Depends(authorize)])
 app.include_router(security_master.feeds_router, dependencies=[Depends(authorize)])
@@ -331,6 +347,12 @@ async def unknown_portfolio_handler(request: Request, exc: UnknownPortfolio) -> 
 @app.exception_handler(ClientInputError)
 async def client_input_error_handler(request: Request, exc: ClientInputError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(InTheWay)
+async def in_the_way_handler(request: Request, exc: InTheWay) -> JSONResponse:
+    blocked_by = [b.model_dump(mode="json") for b in exc.blocked_by]
+    return JSONResponse(status_code=exc.status_code, content={"detail": {"message": str(exc), "blocked_by": blocked_by}})
 
 
 @app.exception_handler(DataError)

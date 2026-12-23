@@ -8,6 +8,7 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../../l
 import { queryKeys } from "../../../lib/queryClient";
 import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
+import { engagementPath } from "../desk/engagements";
 import { errorDetail } from "../proxybeacon/votes";
 import { KIND_LABELS, VERBS, beaconWaiting, decide, kindLine, mayPress, needsLine, reviewApi, reviewKey, stagedLine, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 
@@ -57,7 +58,7 @@ export function StewardReviewQueue() {
         content: (
           <>
             <p className="muted">{stagedLine(item)}</p>
-            {item.kind === "outreach_draft" && <a className="button-link" href="#/stewardship/drafting">Open in Drafting</a>}
+            {item.engagement_id && <a className="button-link" href={engagementPath(item.engagement_id, "letter")}>Read the letter</a>}
             <div data-box="decision">
               <div className="rq-actions">
                 {verbs.map((v, i) => (
@@ -87,7 +88,7 @@ export function StewardReviewQueue() {
           {items.length === 0 ? (
             <p className="muted">{me?.approves_own ? "Nothing waits for approval." : "Nothing waits for a second person."}</p>
           ) : (
-            <>{search}<div className="scroll-box"><table className="rq-table">
+            <>{search}<div className="scroll-box"><table className="rq-table phone-rows">
               <thead><tr><th>Kind</th><th>Item</th><th>Company</th><th>Staged by</th><th>Needs</th></tr></thead>
               <tbody>
                 {shown.map((it) => {
@@ -95,10 +96,10 @@ export function StewardReviewQueue() {
                   const note = needsLine(it, me);
                   return (
                     <tr key={key} data-row aria-selected={picked === key} onClick={() => pick(picked === key, () => setPicked(key), () => setPicked(null))}>
-                      <td className="rq-kind">{it.category_label ?? KIND_LABELS[it.kind]}</td>
-                      <td><button type="button" className="rq-pick" aria-expanded={picked === key}>{it.title}</button></td>
+                      <td className="rq-kind" data-part>{it.category_label ?? KIND_LABELS[it.kind]}</td>
+                      <td data-name><button type="button" className="rq-pick" aria-expanded={picked === key}>{it.title}</button></td>
                       <td className="muted">{it.company ?? "–"}</td>
-                      <td className="muted">{stagedLine(it)}</td>
+                      <td className="muted" data-wide>{stagedLine(it)}</td>
                       <td className="muted">{note ?? "A decision from you"}</td>
                     </tr>
                   );

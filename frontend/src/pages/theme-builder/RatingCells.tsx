@@ -1,5 +1,4 @@
 import { ConfidenceBadge, VerdictBadge } from "../../components/ConfidenceBadge";
-import { ProposedTag } from "../../components/ProposedTag";
 import { Pill, count } from "./parts";
 import { NOT_READ, type CompanyRating } from "./themeApi";
 
@@ -27,12 +26,12 @@ export const RatingHeads = () => <><th className="tb-w-verdict">Verdict</th><th 
 /** The verdict, the exposure and the confidence of a company, the first and the last in colour. */
 export function RatingCells({ of }: { of: CompanyRating }) {
   const reason = notRead(of);
-  if (reason) return <><td>–</td><td>{reason}</td><td>–</td></>;
+  if (reason) return <><td>–</td><td>{reason}</td><td className="tb-w-confidence">–</td></>;
   return (
     <>
       <td><VerdictBadge verdict={of.verdict ?? (of.rating === "None" ? "exclude" : "include")} /></td>
       <td>{of.rating === "High" ? <strong>{EXPOSURE.High}</strong> : EXPOSURE[of.rating]}</td>
-      <td><ConfidenceBadge value={of.confidence} /></td>
+      <td className="tb-w-confidence"><ConfidenceBadge value={of.confidence} /></td>
     </>
   );
 }
@@ -40,6 +39,6 @@ export function RatingCells({ of }: { of: CompanyRating }) {
 /** What a person did with the rating, or still has to do. */
 export function ReviewTag({ of }: { of: CompanyRating }) {
   if (of.correction) return <Pill tone="warn">Corrected</Pill>;
-  if (of.decision === "open") return <span className="tb-nowrap"><ProposedTag>Awaiting review</ProposedTag></span>;
+  if (of.decision === "open") return <>Awaiting review</>; // plain: amber stands once, in the note above the list
   return of.decision === "belongs" ? <>Decided: belongs</> : of.decision === "left_out" ? <>Left out</> : null;
 }

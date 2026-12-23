@@ -14,14 +14,24 @@ test("valueLabel by state", () => {
 });
 
 test("valueLabel drops the unit from a yes/no value", () => {
-  assert.equal(valueLabel(f({ value_state: "found", value: true, unit: "%" })), "true");
-  assert.equal(valueLabel(f({ value_state: "found", value: false, unit: "€ million; % of total revenue" })), "false");
+  assert.equal(valueLabel(f({ value_state: "found", value: true, unit: "%" })), "Yes");
+  assert.equal(valueLabel(f({ value_state: "found", value: false, unit: "€ million; % of total revenue" })), "No");
 });
 
 test("valueLabel drops the unit from a category value", () => {
   assert.equal(valueLabel(f({ value_state: "found", value: "cash_flow", unit: "USD million" })), "cash_flow");
   assert.equal(valueLabel(f({ value_state: "found", value: "1,596", unit: "EUR million" })), "1,596 EUR million");
   assert.equal(valueLabel(f({ value_state: "zero", value: null, unit: "tCO2e" })), "0 tCO2e");
+});
+
+test("valueLabel separates thousands and keeps years and decimals", () => {
+  const found = (value: unknown, unit?: string) => valueLabel(f({ value_state: "found", value, unit }));
+  assert.equal(found(1596, "million €"), "1,596 million €");
+  assert.equal(found("-1234567.8912", "EUR"), "-1,234,567.8912 EUR");
+  assert.equal(found("0000320193"), "0000320193"); // an identifier keeps its leading zeros
+  assert.equal(found(2038), "2038");
+  assert.equal(found(2038, "tCO2e"), "2,038 tCO2e");
+  assert.equal(found(12000), "12,000");
 });
 
 test("valueLabel legacy field without value_state", () => {

@@ -3,6 +3,7 @@ import { errorDetail } from "../../../../lib/barrier";
 import { matrixQuery, projectHref } from "../../../../lib/argusProjects";
 import { ArgusProjectResults } from "../../../../pages/ArgusProjectResults";
 import type { Project, ProjectMatrix } from "../../../../types";
+import { Missing } from "../Missing";
 import { ResultsActions } from "../ResultsActions";
 import { CompanyValues } from "./CompanyValues";
 import type { ViewProps } from "./IndicatorSelect";
@@ -60,7 +61,7 @@ function Results({ project, page: companyId, search, compares }: PageProps & { c
   return (
     <div className="aprj-body">
       <div className="aprj-results-head">{views}<ResultsActions project={project} hasRows={matrix.data.companies.length > 0} hasValues={hasValues} /></div>
-      {matrix.data.companies.length === 0 && <p className="scr-empty">This project has no companies yet. Choose them in Setup.</p>}
+      {matrix.data.companies.length === 0 && <Missing project={project} what="This project has no companies yet." />}
       {matrix.data.companies.length > 0 && !hasValues && <p className="scr-empty">No values yet. They appear once a run has read them and a person has decided the open ones.</p>}
       {hasValues && shown && (view === "sector" ? <SectorView {...shown} /> : <PriorYear {...shown} />)}
     </div>

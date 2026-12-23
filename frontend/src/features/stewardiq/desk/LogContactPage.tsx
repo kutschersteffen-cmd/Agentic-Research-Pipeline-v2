@@ -14,12 +14,12 @@ import { ContactNotes } from "./ContactNotes";
 
 export type Company = { id: string; name: string };
 
-type Props = { start: Company | null; engagementId?: string; kind: string | null; stored: boolean; onStored: () => void };
+type Props = { start: Company | null; day: string | null; engagementId?: string; kind: string | null; stored: boolean; onStored: () => void };
 
-function Log({ start, engagementId, kind, stored, onStored }: Props) {
+function Log({ start, day, engagementId, kind, stored, onStored }: Props) {
   const [company, setCompany] = useState(start);
   const [group, setGroup] = useState<Group>(groupOf(kind));
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(day ?? today());
   const [notes, setNotes] = useState(""); // both texts outlive another company or kind, what is read from them does not
   const [texts, setTexts] = useState(NO_TEXTS);
   const shared = { company, date, onStored };
@@ -39,7 +39,7 @@ function Log({ start, engagementId, kind, stored, onStored }: Props) {
   );
 }
 
-/** `#/stewardiq/log[?company=<uuid>&engagement=<id>&kind=<kind>]` (spec engagement-desk, slice 5). */
+/** `#/stewardiq/log[?company=<uuid>&engagement=<id>&kind=<kind>&date=<day>]` (spec engagement-desk, slice 5). */
 export function LogContactPage() {
   const { search, key } = useLocation();
   const query = new URLSearchParams(search);
@@ -55,7 +55,7 @@ export function LogContactPage() {
     <Frame title="Log contact">
       {given.isError ? <p className="error-text" role="alert">{detailOf(given.error)}</p>
         : id && !given.data ? <p className="muted loading" role="status">Loading…</p>
-        : <Log key={`${search} ${round}`} stored={!!storedAt} onStored={() => setStoredAt(key)} start={given.data ? { id: given.data.id, name: given.data.name } : null} engagementId={query.get("engagement") ?? undefined} kind={query.get("kind")} />}
+        : <Log key={`${search} ${round}`} stored={!!storedAt} onStored={() => setStoredAt(key)} start={given.data ? { id: given.data.id, name: given.data.name } : null} day={query.get("date")} engagementId={query.get("engagement") ?? undefined} kind={query.get("kind")} />}
     </Frame>
   );
 }

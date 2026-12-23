@@ -1,0 +1,32 @@
+/* The Security Master (spec data-hub, slice 3). Controls and tables come from `.pf-page` in workbench.css and portfolios.css. */
+.sm-page { --scroll-h: max(300px, calc(100dvh - 310px)); }
+.sm-page:has(.pf-filters) { --scroll-h: max(300px, calc(100dvh - 376px)); } /* All companies: the filters stand above the list */
+@media (max-width: 1239px) { .sm-page:has(.pf-filters) { --scroll-h: max(300px, calc(100dvh - 476px)); } } /* there they stand in two or three rows */
+.sm-page .pf-scroll { max-height: var(--scroll-h); }
+.sm-page :is(.sm-aside, h2 ~ *) .pf-scroll, .sm-page h2 ~ .pf-scroll { --scroll-h: 300px; } /* several stand under one another */
+/* What was just done, always at the same place and height, so nothing below moves. */
+.sm-message { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 28px; margin: 0 0 8px; font-size: 13px; }
+.sm-message p { margin: 0; }
+/* A figure in the right panel stays on one line beside a long portfolio name. */
+.sm-figures dd { flex: none; max-width: 60%; }
+/* The main button of a panel stands in one row with the others and has their height. */
+:root:root .sm-actions .wg-done { height: 30px; min-height: 0; padding: 0 12px; font: 500 14px/1.2 var(--font-sans); }
+.sm-cut { display: inline-block; overflow: hidden; max-width: 170px; text-overflow: ellipsis; vertical-align: bottom; }
+.sm-changes .muted { font-size: inherit; }
+.sm-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
+:root:root .sm-page a.wg-button { height: 28px; border-radius: var(--r-sm); font: 500 12px/1 var(--font-sans); }
+@media (pointer: coarse) { :root:root .sm-page a.wg-button { height: 44px; } }
+.sm-page .wb-tabs { margin-bottom: 8px; }
+.sm-aside { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--arp-line); font-size: 13px; }
+.sm-aside summary { cursor: pointer; }
+.sm-count { margin: 0 0 4px; font-size: 13px; }
+.sm-foot { margin: 12px 0 0; font-size: 13px; }
+.page.sm-page .sm-more { margin: 12px 0 0; }
+.sm-facts { max-width: 480px; }
+.wb-page .sm-changes td:first-child { white-space: normal; }
+.sm-changes small, .sm-choices small { display: block; color: var(--arp-ink2); font-size: 12px; }
+.sm-choices { display: grid; gap: 0; max-height: 320px; margin: 0; padding: 0; overflow: auto; border: 0; }
+.sm-choices legend { margin-bottom: 4px; padding: 0; color: var(--arp-ink2); font-size: 13px; }
+.sm-choices label { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; cursor: pointer; }
+.sm-page .pf-filters .pf-field { flex-basis: 120px; } /* `All countries` fits */
+.sm-page .pf-filters .pf-wide { flex-basis: 210px; }
