@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changeRequest, shownRequest, withNumbers } from "../src/lib/rfp.ts";
+import { changeRequest, shownRequest, waitingRfps, withNumbers } from "../src/lib/rfp.ts";
 
 const questions = [{ id: 41 }, { id: 42 }, { id: 2 }];
 
@@ -28,4 +28,12 @@ test("shows a sent request as it was written", () => {
 
 test("a quarter in ARP's words is no question", () => {
   for (const t of ["Q3 2026", "Q3/26", "Q3 '26", "2026 Q3", "2026-Q3", "Q3 results"]) assert.equal(withNumbers(`Q3 now names ${t}.`, [{ id: 9 }, { id: 3 }]), `Q2 now names ${t}.`);
+});
+
+test("an RFP waits for the person while answers are undecided and ARP is not drafting", () => {
+  const p = (id: number, run_status: string, decided_count: number, question_count = 3) => ({ id, investor: `Fund ${id}`, run_status, question_count, decided_count });
+  assert.deepEqual(waitingRfps([p(1, "drafting", 0), p(2, "done", 3), p(3, "done", 1), p(4, "failed", 2), p(5, "done", 0, 0)]), [
+    { key: "refine:rfp/3", title: "Fund 3", what: "Decide 2 RFP answers", href: "#/agent?mode=rfp&project=3" },
+    { key: "refine:rfp/4", title: "Fund 4", what: "Decide 1 RFP answer", href: "#/agent?mode=rfp&project=4" },
+  ]);
 });

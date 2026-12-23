@@ -15,6 +15,11 @@ def _same_kind(doc_type: str, wanted: str) -> bool:
     return doc_type == wanted or (doc_type in _ANNUAL and wanted in _ANNUAL)
 
 
+def with_same_kinds(doc_types: list[DocType]) -> list[DocType]:
+    """The types plus those routing treats as one kind with them: whoever asks for annual reports gets the 10-K too."""
+    return [t for t in DocType if any(_same_kind(t, w) for w in doc_types)]
+
+
 def route_documents(field: FieldDefinition, documents: list[SourceDocument]) -> list[SourceDocument]:
     r = field.document_routing
     if r is None:
