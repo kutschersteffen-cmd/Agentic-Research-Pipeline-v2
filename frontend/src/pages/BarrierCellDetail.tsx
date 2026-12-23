@@ -72,7 +72,7 @@ function ConflictChoice({ code, region, cell, labels, working, onChosen }: {
               Reason
               <input value={reasons[fact] ?? ""} onChange={(e) => setReasons((r) => ({ ...r, [fact]: e.target.value }))} />
             </label>
-            <button type="button" className="secondary" disabled={!picked[fact] || working} onClick={() => void choose(fact)}>Use this value</button>
+            <button type="button" className="secondary" disabled={!picked[fact] || working} aria-busy={working} onClick={() => void choose(fact)}>Use this value</button>
           </div>
         </fieldset>
       ))}
@@ -113,7 +113,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
     </>
   );
   if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;
-  if (!cell) return <div className="page scr-page ds-page">{head}<p className="muted" role="status">Loading the cell…</p></div>;
+  if (!cell) return <div className="page scr-page ds-page">{head}<p className="muted loading" role="status">Loading the cell…</p></div>;
 
   const labels = Object.fromEntries((criterion?.facts ?? []).map((f) => [f.id, f.label]));
   const result = cell.latest_result;
@@ -142,10 +142,10 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
       <div className="card">
         <div className="section-heading">
           <h2>Latest derivation</h2>
-          <button type="button" className="secondary" disabled={outcome === "working"} onClick={() => void derive()} aria-describedby={cell.refresh_enabled ? undefined : "refresh-off-cell"}>Derive this cell</button>
+          <button type="button" className="secondary" disabled={outcome === "working"} aria-busy={outcome === "working"} onClick={() => void derive()} aria-describedby={cell.refresh_enabled ? undefined : "refresh-off-cell"}>Derive this cell</button>
         </div>
         {!cell.refresh_enabled && <p className="muted" id="refresh-off-cell">{REFRESH_OFF_NOTE}</p>}
-        {derived && outcome === "working" && <p role="status">Deriving this cell… <span className="mono tb-wrap">{derived}</span></p>}
+        {derived && outcome === "working" && <p className="loading" role="status">Deriving this cell… <span className="mono tb-wrap">{derived}</span></p>}
         {derived && outcome === "finished" && (
           <p role="status">
             Derivation <span className="mono tb-wrap">{derived}</span> finished. <a href={`#/review/transition_barrier_derivation/${encodeURIComponent(derived)}`}>Review the result</a>
@@ -208,7 +208,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
         ) : criterionError ? (
           <p className="error-text" role="alert">The criterion could not be loaded: {criterionError}</p>
         ) : (
-          <p className="muted">Loading the criterion…</p>
+          <p className="muted loading">Loading the criterion…</p>
         )}
       </div>
 

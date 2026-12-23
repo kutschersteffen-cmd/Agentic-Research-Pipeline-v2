@@ -128,8 +128,8 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
           <p id={outcome} tabIndex={-1}><b>Accept this calculation?</b><br />ARP wrote its own code for it. Nobody has reviewed the result.</p>
           {canAsk && (
             <>
-              <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => void decide(api.discardExploration)}>Discard</button>
-              <button type="button" className="ag-btn" disabled={busy} onClick={() => void decide(api.acceptExploration)}>Accept</button>
+              <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => void decide(api.discardExploration)}>Discard</button>
+              <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void decide(api.acceptExploration)}>Accept</button>
             </>
           )}
         </div>
@@ -146,7 +146,7 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
 function CalculationTurn({ turn, ...actions }: { turn: AgentTurn } & Actions) {
   const { data, error } = useExploration(turn.exploration_id);
   if (error) return <p className="error-text" role="alert">{askErrorText(error)}</p>;
-  if (!data) return <p className="ag-lead" role="status">Loading the calculation…</p>;
+  if (!data) return <p className="ag-lead loading" role="status">Loading the calculation…</p>;
   // The turn's own words where it has some: they answer the question as it was asked.
   return <Calculation exploration={{ ...data, narrative: turn.narrative ?? data.narrative }} turn={turn} {...actions} />;
 }
@@ -184,7 +184,7 @@ function Answer({ turn: t, ...actions }: { turn: AgentTurn } & Actions) {
   if (t.route === "documents") {
     return <><p>ARP reads the documents for this in the Research Desk.</p><div className="ag-next"><a className="button-link secondary ag-btn" href={`#/argus/desk/${t.desk_chat_id}`}>Open the Research Desk</a></div></>;
   }
-  if (t.status === "running") return <p className="ag-work" role="status">{t.route === "plan" ? "ARP is drafting the plan." : "ARP is working. The steps are under Steps."}</p>;
+  if (t.status === "running") return <p className="ag-work loading" role="status">{t.route === "plan" ? "ARP is drafting the plan." : "ARP is working. The steps are under Steps."}</p>;
   if (t.route === "plan") {
     return (
       <>
@@ -214,7 +214,7 @@ export function ChatView({ chat, ...actions }: { chat: AskChatState } & Actions)
           <Question text={asking ?? error!.question} />
           {asking !== null ? (
             <>
-              <p className="ag-work" role="status">{streamStatus ?? "ARP is working."}</p>
+              <p className="ag-work loading" role="status">{streamStatus ?? "ARP is working."}</p>
               {streamText && <RichText text={streamText} />}
               {streamReads.map((r, i) => {
                 const figure = figuresOf(streamReads)[i];

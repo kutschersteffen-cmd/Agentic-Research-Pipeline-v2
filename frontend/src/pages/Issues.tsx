@@ -64,7 +64,7 @@ export function Issues() {
             <tr><th>Severity</th><th>Issue</th><th>Detail</th><th /></tr>
           </thead>
           <tbody>
-            {!issues && !error && <tr><td colSpan={4} className="muted">Loading…</td></tr>}
+            {!issues && !error && <tr><td colSpan={4} className="muted loading">Loading…</td></tr>}
             {issues && shown.length === 0 && <tr><td colSpan={4} className="muted">Nothing open here.</td></tr>}
             {shown.slice(0, SHOWN).map((i) => (
               <tr key={`${i.ref}|${i.title}`}>{/* a feed can be both failed and behind: two issues, one ref */}

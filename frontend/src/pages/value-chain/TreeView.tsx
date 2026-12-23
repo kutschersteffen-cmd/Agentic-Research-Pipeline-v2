@@ -97,7 +97,7 @@ export function TreeView({ id, onTitle }: { id: string; onTitle: (title: string)
           </p>
         )}
         {loading && !tree && (
-          <p className="muted" role="status">
+          <p className="muted loading" role="status">
             Loading…
           </p>
         )}

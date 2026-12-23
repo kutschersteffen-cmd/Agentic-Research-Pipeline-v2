@@ -102,7 +102,7 @@ export function ThemePanel({
 
       <div className="radar-panel-detail">
         {ref && loaded.isError && <p className="error-text" role="alert">Candidates could not be loaded: {errorDetail(loaded.error)}</p>}
-        {ref && loaded.isPending && <p className="muted" role="status">Loading the candidate…</p>}
+        {ref && loaded.isPending && <p className="muted loading" role="status">Loading the candidate…</p>}
         {candidate ? (
           <>
             <h3>Candidate <CandidateStatusBadge status={candidate.status} /></h3>
@@ -184,7 +184,7 @@ export function ThemePanel({
                 Promoted &rarr; taxonomy {candidate.promoted_to_taxonomy_id} v{candidate.promoted_to_taxonomy_version}
                 {candidate.decision_reason && <> — "{candidate.decision_reason}"</>}.{" "}
                 {onNavigate && <button className="link-button" onClick={() => onNavigate("taxonomy")}>View in Taxonomies</button>}{" "}
-                <button onClick={() => runCompanyExposure(candidate)} disabled={busy} title="Runs the full Revenue/Capex/Demand/Enablement exposure pipeline (Tool 1) against this taxonomy.">
+                <button onClick={() => runCompanyExposure(candidate)} disabled={busy} aria-busy={busy} title="Runs the full Revenue/Capex/Demand/Enablement exposure pipeline (Tool 1) against this taxonomy.">
                   Run company exposure
                 </button>
                 {gated && (

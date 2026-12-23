@@ -58,11 +58,11 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
   return (
     <StepPage title="Activities" theme={theme} question={QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("graph", ref)}>Back</a>}
-      {editable && <button type="button" disabled={theme.boxes_open > 0 || step.isPending} onClick={() => step.mutate("submit")}>Submit theme</button>}
-      {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
+      {editable && <button type="button" disabled={theme.boxes_open > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("submit")}>Submit theme</button>}
+      {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
       {reviewing && mayApprove(theme.submitted_by) && <>
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
-        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} onClick={() => accept.mutate(undefined)}>Approve theme</button>
+        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}>Approve theme</button>
       </>}
       {theme.status === "approved" && <a className="button-link" href={stepHref("schema", ref)}>Next: Schema</a>}
     </>}>
@@ -72,7 +72,7 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
       {editable && theme.boxes_open > 0 && <Note>{theme.boxes_open} of {theme.boxes} boxes {theme.boxes_open === 1 ? "is" : "are"} still to check. Click a box to see why ARP proposes it.</Note>}
       {reviewing && mine && !mayApprove(theme.submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own theme: another approver signs in and finds it under Themes &amp; Radar, marked In review. Until then nothing can be changed.</Note>}
       {rejected.length > 0 && editable && (
-        <Note action={<div className="tb-actions">{rejected.map((n) => <button key={n.node_id} type="button" className="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: n.node_id, decision: "reopen" })}>Undo {rejected.length > 1 ? n.name : ""}</button>)}</div>}>
+        <Note action={<div className="tb-actions">{rejected.map((n) => <button key={n.node_id} type="button" className="secondary" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: n.node_id, decision: "reopen" })}>Undo {rejected.length > 1 ? n.name : ""}</button>)}</div>}>
           {rejected.map((n) => n.name).join(", ")} {rejected.length > 1 ? "were rejected and are" : "was rejected and is"} no longer in the graph.
         </Note>
       )}
@@ -89,7 +89,7 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
         <BoxPanel
           of={ref} node={box} nodes={nodes} edges={edges} onPick={(n) => pick({ kind: "box", id: n.node_id })} onClose={close} error={decide.error}
           actions={editable && <>
-            {box.status === "proposed" && <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}>Approve</button>}
+            {box.status === "proposed" && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}>Approve</button>}
             <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}>Reject</button>
           </>}
         />

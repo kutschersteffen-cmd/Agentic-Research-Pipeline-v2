@@ -105,7 +105,7 @@ const NOT_KNOWN = "Not in the data";
 export function MasterData({ company, names }: CompanyProps) {
   const ref = company.isin && `ISIN:${company.isin}`;
   const register = useQuery({ queryKey: ["company", ref], queryFn: () => api.getCompany(ref!), enabled: ref !== null, staleTime: Infinity, retry: false });
-  if (register.isLoading) return <p className="wg-note" role="status">Loading the company…</p>;
+  if (register.isLoading) return <p className="wg-note loading" role="status">Loading the company…</p>;
   const entry = register.data;
   const id = (scheme: string) => entry?.identifiers.find((i) => i.scheme === scheme && !i.valid_to)?.value;
   const failed = register.error && !isNotFound(register.error);
@@ -139,7 +139,7 @@ export function Agenda({ widget, company, names, look, year }: CompanyProps & { 
   const inFile = useInFile();
   const { loading, error, meetings, meeting } = useAgenda(company, year, look);
   if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
-  if (loading) return <p className="wg-note" role="status">Loading votes…</p>;
+  if (loading) return <p className="wg-note loading" role="status">Loading votes…</p>;
   if (!meeting) return <p className="wg-note">No meeting of this company in the selected year.</p>;
   const lines = (inFile ? meetings : [meeting]).flatMap((m) => m.lines).filter((l) => !look.againstOnly || l.against_management);
   if (!lines.length) return <p className="wg-note">{inFile ? "No vote against management." : `No vote against management on ${dateText(meeting.date)}.`}</p>;
@@ -159,6 +159,6 @@ export function VotesAgainst({ widget, company, names, look }: CompanyProps) {
   const { lines, error } = useVotesOf(company);
   const meetings = useMemo(() => meetingsOf(lines ?? []), [lines]);
   if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
-  if (!lines) return <p className="wg-note va-timeline-wait" role="status">Loading votes…</p>;
+  if (!lines) return <p className="wg-note va-timeline-wait loading" role="status">Loading votes…</p>;
   return <Timeline title={widget.title} meetings={meetings} names={names} look={look} table={widget.table} />;
 }

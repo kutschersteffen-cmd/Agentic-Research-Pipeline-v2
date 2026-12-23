@@ -194,7 +194,7 @@ function TaxonomyResearcherPanel() {
               )}
             </div>
           )}
-          <button className="secondary" onClick={saveSchedule} disabled={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}>
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -205,7 +205,7 @@ function TaxonomyResearcherPanel() {
       <section className="card">
         <div className="section-heading">
           <h2>Runs</h2>
-          <button onClick={runNow} disabled={busy}>
+          <button onClick={runNow} disabled={busy} aria-busy={busy}>
             Scan now
           </button>
         </div>
@@ -377,7 +377,7 @@ function CalibrationPanel() {
             />
             {intervalError && <span className="error-text">{intervalError}</span>}
           </label>
-          <button className="secondary" onClick={saveSchedule} disabled={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}>
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -388,7 +388,7 @@ function CalibrationPanel() {
       <section className="card">
         <div className="section-heading">
           <h2>Runs</h2>
-          <button onClick={runNow} disabled={busy}>
+          <button onClick={runNow} disabled={busy} aria-busy={busy}>
             Check now
           </button>
         </div>

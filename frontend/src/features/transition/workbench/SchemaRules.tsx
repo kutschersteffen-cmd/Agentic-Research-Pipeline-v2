@@ -97,7 +97,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
   };
 
   const undo = deleted && deleted.after === JSON.stringify(fields) && (
-    <button type="button" className="link-button" disabled={busy} onClick={() => void save(deleted.before, "The rule is back.")}>Undo</button>
+    <button type="button" className="link-button" disabled={busy} aria-busy={busy} onClick={() => void save(deleted.before, "The rule is back.")}>Undo</button>
   );
   const holds = rules.length ? `${countOf(rules.length, "rule")} on ${countOf(fields.length, "field")}` : "no rules yet";
   const bare = !rules.length && side === "read";
@@ -106,7 +106,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
       <section className="swb-left" aria-label="Schema">
         <SchemaHead latest={latest} row={row} holds={holds} hint={canEdit && rules.length ? "Click a rule to change it." : ""} message={note && <>{note} {undo}</>}>
           {canEdit && <button type="button" disabled={busy} onClick={() => leaveForm(() => show("new"))}>New rule</button>}
-          {canEdit && <button type="button" className="secondary" disabled={busy || suggested.running} onClick={suggested.ask}>Suggest rules</button>}
+          {canEdit && <button type="button" className="secondary" disabled={busy || suggested.running} aria-busy={busy || suggested.running} onClick={suggested.ask}>Suggest rules</button>}
           {mayEdit && !canEdit && <button type="button" className="secondary" onClick={() => setEditing(true)}>Edit</button>}
           <button type="button" className="secondary" onClick={() => void navigate(schemaPath(latest.schema_id))}>Fields</button>
           {canEdit && <NextSteps latest={latest} quiet />}
@@ -159,7 +159,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
             <dl className="swb-details swb-rule"><Entry label="The rule reads" wide>{chosen.sentence}</Entry></dl>
             <p className="muted">The draft then has {rules.length === 1 ? "no rules" : countOf(rules.length - 1, "rule")}. Released versions keep their rules.</p>
             <div className="toolbar">
-              <button type="button" className="danger-outline" disabled={busy} onClick={() => void save(withoutRule(fields, chosen), "Rule deleted.", fields)}>Delete rule</button>
+              <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void save(withoutRule(fields, chosen), "Rule deleted.", fields)}>Delete rule</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => show(formChanged ? "edit" : "read", form)}>Keep it</button>
             </div>
           </>

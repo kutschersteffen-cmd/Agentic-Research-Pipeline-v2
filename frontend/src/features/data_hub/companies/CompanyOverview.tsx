@@ -58,7 +58,7 @@ function Description({ companyId, profile, onFact, onExtract }: { companyId: str
   const row = profileOf(profile)?.description;
   return (
     <Section title="What the company does">
-      {profile.isPending ? <p className="muted" role="status">Loading…</p> : profile.isError ? <p className="error-text">The description could not be loaded.</p> : row ? <><p>{String(row.value)}</p><p className="muted">Source: <button type="button" className="link-button" onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{row.source_label.replace(/ p\.(\d+)$/, ", p. $1")}</button></p></>
+      {profile.isPending ? <p className="muted loading" role="status">Loading…</p> : profile.isError ? <p className="error-text">The description could not be loaded.</p> : row ? <><p>{String(row.value)}</p><p className="muted">Source: <button type="button" className="link-button" onClick={(e) => onFact(row.fact_id, e.currentTarget)}>{row.source_label.replace(/ p\.(\d+)$/, ", p. $1")}</button></p></>
         : <Missing companyId={companyId} id="profile" empty="No description stored yet." onExtract={onExtract} />}
     </Section>
   );
@@ -118,7 +118,7 @@ export function CompanyOverview({ head, onFiling, onExtract }: { head: Head; onF
 
   const error = [trends, finances, segments].find((q) => q.isError)?.error;
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
-  if (!trends.data || !finances.data || !segments.data) return <p className="muted" role="status">Loading…</p>;
+  if (!trends.data || !finances.data || !segments.data) return <p className="muted loading" role="status">Loading…</p>;
 
   const page = `#/companies/${encodeURIComponent(head.id)}`;
   const ledgerHref = `${page}/ledger`;

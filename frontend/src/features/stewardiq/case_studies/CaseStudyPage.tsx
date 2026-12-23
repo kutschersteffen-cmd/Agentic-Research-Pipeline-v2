@@ -39,7 +39,7 @@ function TextPart({ part, label, text, overridden, canEdit, onSave, saving, gapH
           <span className="muted cs-count">{draft.value.length} / {LIMITS[part]}</span>
           {text !== draft.base && <p className="cs-gap" role="note">Someone saved this part first. Their text: {text || "(empty)"}</p>}
           <span className="cs-actions">
-            <button type="submit" disabled={saving}>Save</button>
+            <button type="submit" disabled={saving} aria-busy={saving}>Save</button>
             <button type="button" className="secondary" onClick={() => setDraft(null)}>Cancel</button>
           </span>
         </form>
@@ -86,7 +86,7 @@ function FigureBox({ figure, problems, canEdit, saving, onSave }: {
           <label>Year before<input inputMode="numeric" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></label>
           <label>Year after<input inputMode="numeric" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></label>
           <p className="muted cs-hint">The field id as the ledger has it, for example scope1. A wrong id gives the same "no value" problem as a field without data.</p>
-          <button type="submit" disabled={saving || !form.field.trim() || !/^\d{4}$/.test(form.from) || !/^\d{4}$/.test(form.to)}>Save figure</button>
+          <button type="submit" disabled={saving || !form.field.trim() || !/^\d{4}$/.test(form.from) || !/^\d{4}$/.test(form.to)} aria-busy={saving}>Save figure</button>
           <button type="button" className="secondary" onClick={() => setForm(null)}>Cancel</button>
         </form>
       )}
@@ -125,14 +125,14 @@ function Release({ state, anonymous }: { state: CaseStudyState; anonymous: boole
       {current ? <p className="muted">The released version is the current text.</p> : block ? <p className="muted">{block}</p> : (
         <>
           {anonymous && <label className="cs-check"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I checked that nothing in the text points to the company</label>}
-          <button type="button" disabled={release.isPending || (anonymous && !checked)} onClick={() => release.mutate()}>Release</button>
+          <button type="button" disabled={release.isPending || (anonymous && !checked)} aria-busy={release.isPending} onClick={() => release.mutate()}>Release</button>
         </>
       )}
-      {released && me?.role === "approver" && <button type="button" className="secondary" disabled={withdraw.isPending} onClick={() => withdraw.mutate()}>Withdraw the release</button>}
+      {released && me?.role === "approver" && <button type="button" className="secondary" disabled={withdraw.isPending} aria-busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Withdraw the release</button>}
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
       <span className="cs-actions">
         {FORMATS.map(([f, label]) => (
-          <button key={f} type="button" className="secondary" disabled={!released || download.isPending} title={released ? undefined : "Release it first"} onClick={() => download.mutate(f)}>{label}</button>
+          <button key={f} type="button" className="secondary" disabled={!released || download.isPending} aria-busy={download.isPending} title={released ? undefined : "Release it first"} onClick={() => download.mutate(f)}>{label}</button>
         ))}
       </span>
     </section>
@@ -153,7 +153,7 @@ export function CaseStudyPage({ companyId, issueId }: { companyId: string; issue
     onError: (err) => { if (err instanceof Changed) { qc.setQueryData(key, err.state); setNotice(err.message); } },
   });
   const state = query.data;
-  if (!state) return <section className="cs">{query.isError ? <p className="error-text" role="alert">{errorDetail(query.error)}</p> : <p className="muted" role="status">Loading…</p>}</section>;
+  if (!state) return <section className="cs">{query.isError ? <p className="error-text" role="alert">{errorDetail(query.error)}</p> : <p className="muted loading" role="status">Loading…</p>}</section>;
 
   const slot = anonymous ? state.anonymous : state.named;
   const c: Content = slot.content;

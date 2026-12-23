@@ -304,13 +304,13 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     : refineId !== null ? (refine.doc ? <RefineStream refine={refine} emptyLine={refineCtl.emptyLine} /> : <RefinePicker />)
     : presentId !== null ? <PresentView key={presentId} p={present} canEdit={canAsk} onFix={(t) => { chat.setDraft(t); input.current?.focus(); }} />
     : planId !== null ? (shownPlan ? <PlanView key={shownPlan.id} plan={shownPlan} canAsk={canAsk} busy={busy} act={act} changing={changed !== null ? changing!.how : null}
-        onChanging={(how) => { setChanging(how ? { id: shownPlan.id, how } : null); if (how !== "hand") input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead" role="status">Loading the plan…</p>)
+        onChanging={(how) => { setChanging(how ? { id: shownPlan.id, how } : null); if (how !== "hand") input.current?.focus(); }} onDeck={() => prefill(`Slides on: ${shownPlan.brief}`, "Present", { kind: "plan", id: shownPlan.id })} /> : <p className="ag-lead loading" role="status">Loading the plan…</p>)
     : explorationId !== null ? (shownExploration ? (
       <article className="ag-turn">
         <Question text={shownExploration.question} />
         <Calculation exploration={shownExploration} turn={turnOfExploration(shownExploration)} {...actions} />
       </article>
-    ) : <p className="ag-lead" role="status">Loading the calculation…</p>)
+    ) : <p className="ag-lead loading" role="status">Loading the calculation…</p>)
     : askId !== null ? (
       <>
         <p className="ag-lead">This is a chat from before the shared chat. You can read it; a new question starts a new chat.</p>
@@ -335,7 +335,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
         )}
       </>
     )
-    : chatId !== null && threadId !== chatId ? (chat.loadError ? <p className="error-text" role="alert">{chat.loadError}</p> : <p className="ag-lead" role="status">Loading the chat…</p>)
+    : chatId !== null && threadId !== chatId ? (chat.loadError ? <p className="error-text" role="alert">{chat.loadError}</p> : <p className="ag-lead loading" role="status">Loading the chat…</p>)
     : (
       <>
         <ChatView chat={chat} {...actions} />
@@ -398,7 +398,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       ) : undefined} />
       <section className={`ag-conv${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
         <div ref={scroll.content} className="ag-col">
-          <Suspense fallback={<p className="ag-lead" role="status">Loading…</p>}>{conversation}</Suspense>
+          <Suspense fallback={<p className="ag-lead loading" role="status">Loading…</p>}>{conversation}</Suspense>
           {making !== null && <article className="ag-turn"><Question text={making.brief} /><p className="ag-work" role="status">{making.mode === "Plan" ? "ARP is drafting the plan." : "ARP is drafting the storyline."}</p></article>}
           {error && <p className="error-text" role="alert">{error}</p>}
         </div>
@@ -433,7 +433,7 @@ function CalculationRecord({ id, busy, canAsk, act, onAsk }: {
       <h3>Code</h3>
       <pre className="mono ag-code" aria-label="The code of the calculation" tabIndex={0}>{e.code}</pre>
       {canAsk && (
-        <button id="agent-show-miniapp" type="button" className="secondary ag-btn" disabled={busy}
+        <button id="agent-show-miniapp" type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy}
           onClick={() => void act(async () => queryClient.setQueryData(queryKeys.exploration(id), await api.createMiniapp(id)))}>{miniappAction(e)}</button>
       )}
       {e.miniapp_html != null && <MiniAppFrame key={e.id} title={`Mini-app: ${e.question}`} html={e.miniapp_html} asks={e.miniapp_asks ?? []} onAsk={onAsk} />}

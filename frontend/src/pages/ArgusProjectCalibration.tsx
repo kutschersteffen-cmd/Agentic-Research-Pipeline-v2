@@ -39,7 +39,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
     <div className="aprj-body">
       <p className="muted">The analysis reads the corrections and check results of this project's reviewed runs and proposes rule changes. It changes nothing by itself.</p>
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || busy} onClick={() => start.mutate()}>Run analysis</button>
+        <button type="button" className="primary-button" disabled={!canEdit || busy} aria-busy={busy} onClick={() => start.mutate()}>Run analysis</button>
         {!canEdit && <span className="muted">Only analysts can run the analysis.</span>}
         {start.isError && <span className="error-text" role="alert">{errorDetail(start.error)}</span>}
       </div>

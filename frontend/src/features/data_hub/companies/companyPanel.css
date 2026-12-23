@@ -5,6 +5,7 @@
 .co-form fieldset { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: 0; padding: 0; border: 0; }
 .co-form legend { padding: 0; margin-bottom: var(--s-2); font-size: var(--text-sm); color: var(--muted); }
 .co-form fieldset label { display: inline-flex; align-items: center; gap: var(--s-2); }
+.co-form .co-stack { flex-direction: column; }
 .co-tick { display: inline-flex; align-items: center; gap: var(--s-2); }
 .co-form details[open] > summary { margin-bottom: var(--s-4); }
 .co-form .co-points { display: grid; justify-items: start; gap: var(--s-3); }

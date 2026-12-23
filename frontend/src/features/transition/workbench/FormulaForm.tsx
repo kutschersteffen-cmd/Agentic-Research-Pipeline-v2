@@ -55,7 +55,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
 
   if (!input) return ( // it can be left and deleted all the same
     <RuleFrame {...frame} ready={false} onSubmit={() => {}}>
-      {rule.error ? <p className="error-text" role="alert">{apiMessage(rule.error)}</p> : <p className="muted" role="status">Loading…</p>}
+      {rule.error ? <p className="error-text" role="alert">{apiMessage(rule.error)}</p> : <p className="muted loading" role="status">Loading…</p>}
     </RuleFrame>
   );
   const set = (patch: Partial<FormulaInput>) => change({ ...input, ...patch });
@@ -87,7 +87,7 @@ export function FormulaForm({ schema, old, form, onForm, onRule, ...frame }: {
           </select></label>
       </div>
       <div className="toolbar">
-        <button type="button" className="secondary" disabled={draft.isPending} onClick={() => draft.mutate()}>Write the formula</button>
+        <button type="button" className="secondary" disabled={draft.isPending} aria-busy={draft.isPending} onClick={() => draft.mutate()}>Write the formula</button>
         <span className="swb-line" role="status">
           {draft.isPending && <span data-tone="working">ARP writes the formula…</span>}
           {draft.isError && <span className="error-text">{apiMessage(draft.error)}</span>}

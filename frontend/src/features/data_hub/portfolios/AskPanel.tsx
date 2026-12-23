@@ -31,12 +31,12 @@ export function AskPanel({ portfolio, onClose }: { portfolio: S["PortfolioPositi
           </>
         )}
         {!ask.isIdle && <p className="pf-question">{ask.variables}</p>}
-        {ask.isPending && <p className="muted" role="status">Working on it…</p>}
+        {ask.isPending && <p className="muted loading" role="status">Working on it…</p>}
         {ask.isError && <p className="error-text" role="alert">Ask could not answer this question. Try again.</p>}
         {ask.data && <Answer answer={ask.data} portfolio={portfolio} />}
         <form className="wg-edit" data-box="chat" onSubmit={submit}>
           <label className="wg-field">Question<textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} /></label>
-          <button type="submit" className="wg-done" disabled={ask.isPending || !question.trim()}>Ask</button>
+          <button type="submit" className="wg-done" disabled={ask.isPending || !question.trim()} aria-busy={ask.isPending}>Ask</button>
         </form>
       </div>
     </SidePanel>

@@ -25,7 +25,7 @@ export function MonthlyRun() {
       <h2>Monthly run</h2>
       <div className="pf-filters">
         <label className="pf-field">Month<input type="month" value={month} onChange={(e) => { setMonth(e.target.value); run.reset(); }} /></label>
-        <button type="button" onClick={() => run.mutate()} disabled={run.isPending || !month}>{run.isPending ? "Running…" : "Run now"}</button>
+        <button type="button" onClick={() => run.mutate()} disabled={run.isPending || !month} aria-busy={run.isPending}>Run now</button>
       </div>
       {failure && <p className="error-text" role="alert">{failure.message}</p>}
       {run.data && <p role="status">{run.data}</p>}

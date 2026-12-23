@@ -156,7 +156,7 @@ export function ArgusProjectSettings({ project }: { project: Project }) {
         )}
       </section>
       <div className="row-actions aprj-save">
-        <button type="button" className="primary-button" disabled={!canEdit || !dirty || save.isPending} onClick={() => save.mutate()}>Save</button>
+        <button type="button" className="primary-button" disabled={!canEdit || !dirty || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>Save</button>
         {saved && !dirty && <span className="muted" role="status">Saved.</span>}
         {!canEdit && <span className="muted">Only analysts can change a project.</span>}
         {save.isError && <span className="error-text" role="alert">{errorDetail(save.error)}</span>}

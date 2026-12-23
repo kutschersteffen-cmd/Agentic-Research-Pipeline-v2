@@ -33,7 +33,7 @@ export function SetObjective({ companyId, line, onClose }: Props) {
       <label className="field-label">Due<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </form>

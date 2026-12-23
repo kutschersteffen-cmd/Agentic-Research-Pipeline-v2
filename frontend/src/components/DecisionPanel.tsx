@@ -14,6 +14,7 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
   const context = useQuery({ queryKey: ["review", "context", runId, itemKey], queryFn: () => api.getItemContext(runId, itemKey) });
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const title = itemTitle(item);
   const reviewHref = ARGUS_RUN_TYPES.includes(item.run_type) ? `#/argus/review/${encodeURIComponent(runId)}/${encodeURIComponent(itemKey)}` : "#/review";
 
@@ -42,6 +43,7 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
   async function decide(decision: "approve" | "reject") {
     if (!ctx) return;
     setError(null);
+    setBusy(true);
     try {
       await api.decideItem(runId, itemKey, { decision, reason_code: decision === "approve" ? "confirmed" : "other", corrected_value: null, correction_citation: null, comment: null, context_etag: ctx.etag });
       const text = `${decision === "approve" ? "Approved" : "Sent back"}: ${title}`;
@@ -50,6 +52,8 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
       onDecided?.();
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -73,8 +77,8 @@ export function DecisionPanel({ item, onDecided, onClose }: { item: ReviewItem; 
       <div className="decision-actions">
         {ctx && !note && !OPEN_ONLY.includes(item.kind) && (
           <>
-            <button type="button" onClick={() => void decide("approve")}>Approve</button>
-            <button type="button" className="secondary" onClick={() => void decide("reject")}>Send back</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => void decide("approve")}>Approve</button>
+            <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => void decide("reject")}>Send back</button>
           </>
         )}
         <a href={reviewHref}>Open →</a>

@@ -94,7 +94,7 @@ function ThisChat({ chat }: { chat: AskChatState }) {
             <p className="ask-question">{asking ?? error!.question}</p>
             {asking !== null ? (
               <>
-                <p className="ask-working" role="status">{streamStatus || "Working…"}</p>
+                <p className="ask-working loading" role="status">{streamStatus || "Working…"}</p>
                 {streamReads.map((r, i) => <ReadSection key={`${r.capability}-${i}`} read={r} />)}
                 {streamText && <div className="ask-stream-preview">{streamText}</div>}
               </>
