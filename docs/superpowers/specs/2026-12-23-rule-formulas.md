@@ -126,7 +126,8 @@ Code: parser, sentence and evaluator in `backend/arp/core/rule_formula.py`, whic
 1. **Applies?** A company of which neither the ISIC code nor an activity code starts with one of `sectors`: `Does not apply`, `Other sector.` Without any code the rule applies (as `planning/applicability.py`). Then `only_if`: false means `Does not apply`,
    `The condition is not met.`; undecided means `Not checked`.
 2. **Values.** For the holding field: the row itself. For another field: its found row with the same `period_end`; without one, its found row that has no
-   `period_end`. A value of another year is never used. With several rows left: the one with the row's `basis`, else `Not checked`, `Several values for <F>.`
+   `period_end`. That stand-in is not allowed for a field of which the same formula also reads an earlier year (`year_before`, `falls`, `rises`), since the undated row can be of any year: its value of the row's year is then missing, `Not found: <F>.`
+   The formula and `Only if` count separately here. A value of another year is never used. With several rows left: the one with the row's `basis`, else `Not checked`, `Several values for <F>.`
    Numbers are `canonical_value`. A row with state `zero` and no `canonical_value` is 0 and fits any unit, as `_num` in `arp/checks/rules.py` reads it today; any other row without it counts as missing.
 3. **Units.** Adding, comparing and `about` need equal units. Multiplying and dividing combine them, so `EUR / tCO2e` equals `EUR/tCO2e`. A typed number and a value with an empty unit fit any unit, and as a factor they change nothing. A percentage, and a quotient whose units cancel, have no unit: they
    fit each other, typed numbers and empty units, not EUR. A message then says `is in %` or `has no unit`; in `Units differ:` they read `%` and `no unit`, for example `Units differ: no unit and EUR.` The check endpoint and saving use
@@ -268,6 +269,7 @@ Fields of the fixture schema: numbers in tCO2e: Total emissions, Scope 1, Scope 
 | 1 | Kind `formula`, parser, evaluator, sentence, check endpoint, release refusal, `reason` in checks and tests; formula rules can be read and deleted on every rules screen | workbench slice 4 |
 | 2 | Tab `Formula`, ready-made rules, `Write the formula`, release page | slice 1 |
 | 3 | Questions to the report | slice 2 |
+| 4 | An undated row no longer stands in for the last year of a series ("Values", step 2); a small follow-up | slice 3 |
 
 No database change. Each slice is one PR, `risk:normal`.
 
@@ -336,6 +338,8 @@ Unless a row says otherwise: the app as `backend/scripts/e2e_stack.sh up` starts
 | AC-34 | 1 | as AC-33 with `if_missing` `review` | same | `fail`, `warn`, `reason` `missing`; goes to review | unit |
 | AC-35 | 1 | as AC-31 but `T` only has a row of 2023-12-31 | same | as AC-33 | unit |
 | AC-36 | 1 | as AC-31 but `T` only has a row without `period_end` | same | as AC-31 | unit |
+| AC-36b | 4 | `falls([Scope 1], 3)` on `G`, whose row ends 2024-12-31; Scope 1 has rows of 2022 with 9 and of 2023 with 8, and one row without `period_end` with 7 | the row is checked | `not_applicable`, `reason` `missing`, `Not checked. Not found: Scope 1.` | unit |
+| AC-36c | 4 | as AC-36b with `[Scope 1] <= year_before([Scope 1])` | same | as AC-36b | unit |
 | AC-37 | 1 | as AC-31 but `T` has two rows of the period with bases `x` and `y`, `B` has none | same | `not_applicable`, `reason` `several_values`, `Not checked. Several values for Taxonomy-aligned capex.` | unit |
 | AC-38 | 1 | as AC-31 but `T` is in USD | same | `not_applicable`, `reason` `units_differ`, `Not checked. Units differ: EUR and USD.` | unit |
 | AC-38b | 1 | `total([Scope 1]) = 30` on `G`; S1 rows of the period with bases `x` 10 and `y` 20, one of the year before with 5 | the row is checked | `pass` | unit |
