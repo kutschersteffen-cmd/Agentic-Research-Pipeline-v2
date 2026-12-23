@@ -177,9 +177,12 @@ def _confirm(rows: list[_Row], second: list[Fact]) -> list[Fact]:
 def _agree(a: Fact, b: Fact) -> bool:
     if (a.field.field_id, a.typed.period_end, a.answers) != (b.field.field_id, b.typed.period_end, b.answers) or not _same_value(a, b):
         return False
-    repeats = a.field.data_type not in NUMERIC or a.field.field_id.endswith("_year")  # such values recur between objects
-    same_block = a.citation.grounded and b.citation.grounded and a.citation.passage_id == b.citation.passage_id
-    return not repeats or a.slug == b.slug or same_block
+    return a.slug == b.slug or _same_place(a.citation, b.citation)  # equal values recur between objects: 25 % of two metrics
+
+
+def _same_place(a: Citation, b: Citation) -> bool:
+    """Both quotes were found and overlap in the document."""
+    return a.grounded and b.grounded and a.doc_id == b.doc_id and a.char_start < b.char_end and b.char_start < a.char_end
 
 
 def _same_value(a: Fact, b: Fact) -> bool:

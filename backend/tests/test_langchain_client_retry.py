@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import httpx2
 from anthropic import BadRequestError
@@ -337,6 +339,40 @@ async def test_transient_errors_are_retried_by_the_sdk(tmp_path):
     assert instance.value == 1
     assert usage.attempts == 1  # validation attempts, not network retries
     assert seen == [429, 529, 200]
+
+
+def _streamed(message: Message) -> bytes:
+    """The answer as the API streams it: the tool's input arrives in two pieces."""
+    whole = message.model_dump(mode="json")
+    tool, answer = whole["content"][0], json.dumps(whole["content"][0]["input"])
+    events = [
+        {"type": "message_start", "message": {**whole, "content": [], "stop_reason": None}},
+        {"type": "content_block_start", "index": 0, "content_block": {**tool, "input": {}}},
+        *({"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": part}}
+          for part in (answer[:4], answer[4:])),
+        {"type": "content_block_stop", "index": 0},
+        {"type": "message_delta", "delta": {"stop_reason": "tool_use", "stop_sequence": None}, "usage": {"output_tokens": 5}},
+        {"type": "message_stop"},
+    ]
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events).encode()
+
+
+async def test_a_long_answer_is_streamed_because_the_sdk_refuses_it_otherwise(tmp_path):
+    """Real SDK, fake transport: above its limit the SDK raises before anything is sent."""
+    client = LangChainAnthropicClient(api_key="test", model="test-model", cache_dir=tmp_path, cache_enabled=False)
+    sent: list[dict] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(200, content=_streamed(_message("tu_1", {"value": 42})), headers={"content-type": "text/event-stream"})
+
+    client._client = client._client.with_options(http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)))
+
+    instance, usage = await client.complete_structured(system="sys", prompt="prompt", output_model=_Target, max_tokens=32_768)
+
+    assert instance.value == 42
+    assert (usage.input_tokens, usage.output_tokens, usage.attempts) == (10, 5, 1)
+    assert [(body["max_tokens"], body["stream"]) for body in sent] == [(32_768, True)]
 
 
 async def test_bad_request_is_not_retried_by_the_sdk(tmp_path):
