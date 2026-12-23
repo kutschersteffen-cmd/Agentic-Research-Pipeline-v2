@@ -98,7 +98,7 @@
 .swb-rules :is(th, td):nth-child(n+2) { width: 140px; }
 .swb-suggested { margin-top: 14px; }
 .swb-suggested :is(th, td):nth-child(n+2) { width: 120px; text-align: right; }
-.swb-suggested .link-button { margin-left: 12px; }
+.swb-suggested .link-button { margin-left: 12px; font-size: 13px; }
 .swb-note .link-button { height: auto; min-height: 0; margin: 0; padding: 0; font-size: 14px; line-height: 20px; }
 .swb-rule dd, .swb-reads p { margin: 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
 .swb-reads p, .swb-rule > :first-child dd { font-weight: 500; }
