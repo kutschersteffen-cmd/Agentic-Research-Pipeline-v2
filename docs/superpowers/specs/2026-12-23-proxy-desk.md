@@ -262,6 +262,6 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-71a | F-meeting | open `#/proxybeacon/ballots?meeting=M1` | Verify research with meeting `M1` open | unit |
 | AC-72 | F-meeting, F-facts, F-rules, Evaluated | rate an item that waits for a sign-off, read `GET /api/waiting` and the review queue, withdraw the rating, read them again | `ballots` of both is one less, then as before | unit |
 | AC-72a | an item with a requested override | rate it, read `GET /api/waiting` | `ballots` still counts it | unit |
-| AC-63 | any slice | open Voting Analytics | the four views open; the overview shows the same number of meetings and items as `main` | evaluator |
+| ~~AC-63~~ | ~~any slice~~ | ~~open Voting Analytics~~ | Retired with the new Voting Analytics: replaced by AC-61 of `voting-dashboards` | evaluator |
 
 Must not change: AC-7, AC-44, AC-45, AC-63.

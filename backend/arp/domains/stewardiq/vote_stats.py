@@ -265,7 +265,9 @@ def _agenda_order() -> tuple[ColumnElement, ...]:
 
 
 def _line_query(flt: VoteFilter, sort: str, desc: bool):
-    by = {"date": _M.meeting_date, "company": _company, "item": _I.description, "category": func.array_to_string(_categories, ";"), "vote": _LATEST.c.vote}[sort]
+    by = {
+        "date": _M.meeting_date, "company": func.lower(_company), "item": func.lower(_I.description), "category": func.array_to_string(_categories, ";"), "vote": _LATEST.c.vote,
+    }[sort]  # fmt: skip
     first = (by.desc() if desc else by.asc()).nulls_last()
     return (
         _items(

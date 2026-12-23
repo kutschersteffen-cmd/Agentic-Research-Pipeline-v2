@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from arp.core.auth import Principal
 from arp.core.gics import sector_name
+from arp.core.regions import country_name
 from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import (
     AggregationPolicy,
@@ -747,6 +748,7 @@ class _Result:
         self.warnings: set[str] = set()
         self.missing = 0
         self.covered_mv: float | None = None
+        self.simulated: tuple[int, int] | None = None  # (simulated, all) companies, for a figure without `picked`
 
 
 def _companies(holdings: list[HoldingRow]) -> list[str]:
@@ -860,6 +862,7 @@ def _pcaf(metric: MetricDef, holdings: list[HoldingRow], scope: _Scope) -> _Resu
     res = _Result(out["financed_emissions_tco2e"] if out["covered_market_value_eur"] else None)
     res.missing = int(out["uncovered_holding_count"])
     res.covered_mv = float(out["covered_market_value_eur"])
+    res.simulated = (out["simulated_company_count"], out["covered_company_count"])
     return res
 
 
@@ -929,7 +932,7 @@ def _envelope(res: _Result, holdings: list[HoldingRow], scope: _Scope) -> Proven
     tiers: dict[str, int] = defaultdict(int)
     for sf, _ in res.picked:
         tiers[sf.tier] += 1
-    simulated = tiers.get(TrustTier.SIMULATED.value, 0)
+    simulated, inputs = res.simulated or (tiers.get(TrustTier.SIMULATED.value, 0), len(res.picked))
     dates = sorted({h.as_of_date for h in holdings})
     return ProvenanceEnvelope(
         trust_floor=scope.floor, as_of=scope.as_of or (dates[-1] if dates else None), coverage_by_tier=dict(tiers),
@@ -937,7 +940,7 @@ def _envelope(res: _Result, holdings: list[HoldingRow], scope: _Scope) -> Proven
         covered_weight_pct=round(covered_mv / total_mv * 100, 4) if total_mv and covered_mv is not None else None,
         unresolved_weight_pct=round(unresolved_mv / total_mv * 100, 4) if total_mv else None,
         conflicting_sources_count=sum(p.conflicting for _, p in res.picked), simulated_count=simulated,
-        simulated_note=SIMULATED_NOTE.format(n=simulated, total=len(res.picked)) if simulated else "",
+        simulated_note=SIMULATED_NOTE.format(n=simulated, total=inputs) if simulated else "",
         licences=sorted({sf.licence for sf, _ in res.picked if sf.licence}),
         filtered_unentitled_sources=sorted(res.filtered),
         restricted_issuers=[c for c in _companies(holdings) if c in scope.restricted],
@@ -986,6 +989,8 @@ def aggregate_holdings(req: AggregateHoldingsRequest, principal: Principal) -> A
     wanted = {k: {v} if isinstance(v, str) else set(v) for k, v in req.filters.items()}
     if "sector" in wanted:
         wanted["sector"] = {sector_name(v) for v in wanted["sector"]}  # as the holdings name it: "Tech" is Information Technology
+    if "country" in wanted:
+        wanted["country"] = {country_name(v) for v in wanted["country"]}  # "US" is United States
     holdings = [h for h in everything if all(h.dimensions.get(k) in values for k, values in wanted.items())]
     # A portfolio_id filter narrows the total the way group_by portfolio_id does.
     in_scope = wanted.get("portfolio_id", set(totals))

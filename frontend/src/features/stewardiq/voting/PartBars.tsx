@@ -1,6 +1,7 @@
 import { ChartPlace } from "../../../components/charts/widget/WidgetChart";
 import { Box, Label, Legend, Svg, Value, labelWidth, partArea } from "../../../components/charts/widget/marks";
 import { textWidth } from "../../../components/charts/widget/text";
+import { itemsText } from "./names";
 
 /** Rows of counted items: one bar each, as long as its number, divided into parts. For a single company, whose numbers are small enough
  * to be written on the parts. */
@@ -32,7 +33,7 @@ export function PartBars({ title, parts, rows, values }: { title: string; parts:
                       x += long;
                       return (
                         <g key={parts[j].name}>
-                          <Box x={from} y={y + 7} width={Math.max(long - 2, 2)} height={ROW - 14} fill={partArea(parts[j].color)} tip={`${row.label}, ${parts[j].name}\n${n} ${n === 1 ? "item" : "items"}`} />
+                          <Box x={from} y={y + 7} width={Math.max(long - 2, 2)} height={ROW - 14} fill={partArea(parts[j].color)} tip={`${row.label}, ${parts[j].name}\n${itemsText(n)}`} />
                           {values && long > textWidth(`${n}`) + 10 && <text className="wg-on-color" x={from + long / 2 - 1} y={y + ROW / 2 + 5} textAnchor="middle">{n}</text>}
                         </g>
                       );
