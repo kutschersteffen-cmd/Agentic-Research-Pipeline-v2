@@ -921,23 +921,11 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
 .stat-tile .stat-value { order: 1; margin: 0; font-size: 2rem; font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; display: block; }
 .stat-tile .stat-label { order: 2; color: var(--muted); font-family: var(--font-mono); font-size: var(--text-xs); }
 
-.activity-row {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) 0;
-  border-bottom: 1px solid var(--panel-border);
-}
-.activity-row:last-child { border-bottom: none; }
-.activity-row .activity-main { flex: 1; min-width: 0; }
-.activity-row .progress-bar { margin: var(--s-1_5) 0 0; }
-.activity-meta { color: var(--muted); font-size: var(--text-xs); display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: baseline; margin-top: var(--s-0_5); }
 /* A pending answer from Argus under a watch item: set off from the item, quote in the reading voice. */
 .suggestion { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-1); }
 .suggestion blockquote { margin: 0; font-style: italic; }
 .report-answers { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .report-answers :is(q, .muted) { display: block; margin-top: 4px; }
-.activity-meta .link-button { padding: 0; font-size: inherit; font-weight: 600; }
 
 .section-heading {
   display: flex;
@@ -946,38 +934,6 @@ dialog.modal-panel::backdrop { background: oklch(20% 0.014 58 / 0.55); }
   margin-bottom: var(--s-1);
 }
 .section-heading h2 { margin: 0; letter-spacing: var(--track-title); }
-
-/* --- Engagement --- */
-
-.stage-pill {
-  padding: var(--s-0_5) 9px;
-  border-radius: var(--r-pill);
-  font-size: var(--text-xs);
-  border: 1px solid var(--panel-border);
-  color: var(--text);
-  white-space: nowrap;
-}
-.stage-pill.escalation-low { border-color: var(--panel-border); color: var(--muted); }
-.stage-pill.escalation-mid { border-color: var(--mid); color: var(--mid); }
-.stage-pill.escalation-high { border-color: var(--low); color: var(--low); }
-
-.timeline { list-style: none; padding: 0; margin: var(--s-1_5) 0 0; font-size: var(--text-sm); }
-.timeline li { padding: var(--s-1_5) 0 var(--s-1_5) var(--s-3); border-left: 1px solid var(--panel-border); position: relative; }
-.timeline li:focus { outline: 2px solid var(--accent); outline-offset: 2px; } /* a note focused by "Show the note" */
-.timeline li::before {
-  content: "";
-  position: absolute;
-  left: -5px;
-  top: 12px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.timeline .timeline-meta { color: var(--muted); font-size: var(--text-xs); }
-
-.panel-section { border-top: 1px solid var(--panel-border); padding-top: var(--s-3); margin-top: var(--s-3); }
-.panel-section h3 { margin: 0 0 var(--s-2); }
 
 .banner {
   border-radius: var(--r-md);

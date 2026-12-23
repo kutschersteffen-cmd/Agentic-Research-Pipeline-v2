@@ -11,7 +11,8 @@ import type { Company } from "./company";
 import { AgainstByYear, Agenda, ByCategory, ByPillar, ByYear, FundsHeld, MasterData, Peers, VotesAgainst, type CompanyProps } from "./CompanyWidgets";
 import { narrowed, select, type Selected, type Votes } from "./cube";
 import { DataTable } from "./DataTable";
-import { FILE_FORMATS, type FileFormat } from "./files";
+import { FileItems } from "./FileItems";
+import type { FileFormat } from "./files";
 import { drawingOf, tableOf } from "./figures";
 import { both, type Filters } from "./filters";
 import { KeyFigures } from "./KeyFigures";
@@ -72,11 +73,6 @@ export function PageWidget({ widget: w, grip, editing, votes, selected, filters,
       <Content widget={w} votes={votes} selected={selected} filters={filters} names={names} values={values} company={company} look={look} onLook={onLook} comparing={comparing} onCompared={onCompared} />
     </WidgetFrame>
   );
-}
-
-/** `save`: null while a file is being made. */
-export function FileItems({ save, close }: { save: ((format: FileFormat) => void) | null; close: () => void }) {
-  return (Object.keys(FILE_FORMATS) as FileFormat[]).map((format) => <MenuItem key={format} disabled={!save} onClick={() => { close(); save?.(format); }}>{FILE_FORMATS[format]}</MenuItem>);
 }
 
 type ContentProps = Pick<ShownProps, "widget" | "votes" | "selected" | "filters" | "names" | "values" | "company" | "comparing" | "onCompared" | "look" | "onLook">;

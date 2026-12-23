@@ -37,10 +37,13 @@ export const useRiskFactors = (ref: string) =>
 
 const stewardiqKey = (name: string, companyId: string | undefined) => ["stewardiq", name, companyId];
 
+export const useIssuerMeetings = (companyId: string | undefined) =>
+  useQuery({ queryKey: stewardiqKey("issuer-meetings", companyId), queryFn: () => issuerMeetings(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
+
 /** What the Stewardship page shows: programmes, engagements, contacts, and the shareholder meetings with our votes. */
 export function useStewardshipPage(companyId: string | undefined) {
   const of = <T,>(name: string, queryFn: (id: string) => Promise<T>) => ({ queryKey: stewardiqKey(name, companyId), queryFn: () => queryFn(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
-  return { page: useQuery(of("company-page", companyStewardship)), meetings: useQuery(of("issuer-meetings", issuerMeetings)) };
+  return { page: useQuery(of("company-page", companyStewardship)), meetings: useIssuerMeetings(companyId) };
 }
 
 /** Reads everything again that a stored engagement, objective or contact changes. */
