@@ -10,7 +10,8 @@ import { NewSchema } from "./NewSchema";
 import { useDrafts, useThemeName } from "./queries";
 import { SchemaView } from "./SchemaView";
 import { SchemaWindow } from "./SchemaWindow";
-import { draftKey, draftRow, matching, schemaRow } from "./tables";
+import { draftKey, draftRow, matching, schemaRow, type WindowRow } from "./tables";
+import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit } from "./useSchemaWork";
 import "./workbench.css";
 import { WideSplit } from "./WideSplit";
@@ -25,6 +26,10 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
   const drafts = useDrafts().data ?? [];
   const themeId = query.get("theme");
   const themeName = useThemeName(themeId);
+  const [typed, setTyped] = useState(false);
+  const { ask, question } = useLeaveQuestion(typed, () => setTyped(false));
+  /** The app asks by itself when the path changes; from a new schema to a draft only the query does. */
+  const choose = ({ to }: WindowRow) => (typed && to.startsWith(`${WORKBENCH}/new?`) ? ask(() => void navigate(to)) : void navigate(to));
 
   const all = overview.data ?? [];
   const isNew = address === "new";
@@ -42,7 +47,7 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         {newSchema}
       </div>
       <SchemaWindow
-        rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={(row) => void navigate(row.to)}
+        rows={rows} chosen={draftId ? draftKey(draftId) : schemaId} onChoose={choose}
         empty={overview.isPending ? "Loading…" : search.trim() ? "No match" : "No schemas yet"}
       />
       <div className="swb-below">
@@ -57,12 +62,13 @@ export function WorkbenchScreen({ params: [address, part] }: { params: string[] 
         {/* Hidden, not removed: it may hold changes that are not saved. */}
         <div className="swb-chosen" hidden={noMatch}>
           {isNew && (draftId ? <DraftScreen key={draftId} draftId={draftId} mayEdit={mayEdit} />
-            : mayEdit ? overview.isSuccess && <NewSchema key={String(query)} schemas={all} drafts={drafts} themeName={themeName} />
+            : mayEdit ? overview.isSuccess && <NewSchema schemas={all} drafts={drafts} themeName={themeName} onTyped={setTyped} />
             : <p className="muted">Your role can read schemas, not create them.</p>)}
           {themeId && address && !isNew && <p><a href={`#/taxonomy/theme/${encodeURIComponent(themeId)}/schema`}>Use this schema</a> for {themeName ?? "the theme"} and go back to its steps.</p>}
           {schemaId && <SchemaView key={schemaId} schemaId={schemaId} part={part} row={all.find((r) => r.schema_id === schemaId)} />}
         </div>
       </div>
+      {question}
     </div>
   );
 }

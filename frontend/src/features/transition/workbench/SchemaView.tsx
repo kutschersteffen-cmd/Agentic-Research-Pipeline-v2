@@ -17,6 +17,7 @@ import { SchemaTest } from "./SchemaTest";
 import { countOf } from "./tables";
 import { SchemaVersions } from "./SchemaVersions";
 import { useArrival } from "./useArrival";
+import { useKeepFocus } from "./useKeepFocus";
 import { useLeaveQuestion } from "./useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
@@ -56,6 +57,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const [form, setForm] = useState<FieldForm>(opens ? formOf(asked) : EMPTY_FORM);
   const [missing, setMissing] = useState<string | null>(null);
   const { pane, moved } = useSidePane(error);
+  const left = useKeepFocus(null, !!arrival.made);
   // While something is being edited it keeps the content it started from, so the server can refuse to overwrite a newer one.
   if (stored !== latest && side === "read" && !work) setLatest(stored);
 
@@ -117,7 +119,7 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
   const savable = side !== "delete" && (unsaved || shown.version !== latest.version);
   return (
     <div className="swb-split">
-      <section className="swb-left" aria-label="Schema">
+      <section className="swb-left" aria-label="Schema" ref={left} tabIndex={-1}>
         <SchemaHead latest={latest} row={row} holds={countOf(latest.fields.length, "field")} hint={latest.description} message={message}>
           {mayEdit && (work || !latest.release_flag) && <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("new"))}>Add field</button>}
           {work ? (

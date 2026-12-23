@@ -40465,6 +40465,7 @@ export interface operations {
     register_schema_api_extraction_schemas_post: {
         parameters: {
             query?: {
+                /** @description The version the content was made from; 0 for a new schema, which must not exist yet. */
                 base_version?: number | null;
             };
             header?: never;

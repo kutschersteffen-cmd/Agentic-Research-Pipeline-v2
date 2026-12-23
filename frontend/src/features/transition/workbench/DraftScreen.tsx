@@ -9,6 +9,7 @@ import { useSchemaDraft } from "../../data_hub/definitions/useSchemaDraft";
 import { draftSteps, type StartWith } from "./schemaStart";
 import { openDraft, stopDraft } from "./queries";
 import { keepOrigin } from "./tables";
+import type { Arrival } from "./useArrival";
 import { WideSplit } from "./WideSplit";
 
 /** `#/transition/workbench/new?draft=<id>`: a draft while ARP writes it, when it is ready to open, and when it failed. */
@@ -43,7 +44,7 @@ function WrittenDraft({ draft, mayEdit }: { draft: SchemaDraft; mayEdit: boolean
   const open = () => act(async () => {
     await openDraft(draft);
     const back = returnAddress(new URLSearchParams(search).get("return"), draft.schema_id, draft.draft_id);
-    void navigate(back ?? keepOrigin(schemaPath(draft.schema_id), search));
+    void navigate(back ?? keepOrigin(schemaPath(draft.schema_id), search), { state: { made: true } satisfies Arrival });
   });
 
   return (
