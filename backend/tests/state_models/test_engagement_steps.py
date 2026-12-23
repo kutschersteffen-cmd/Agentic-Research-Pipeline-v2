@@ -116,7 +116,19 @@ class EngagementMachine(RuleBasedStateMachine):
             return
         waiting = [i for i in self.promises if before[i].status == "open"]
         pick = waiting if waiting and n else self.promises  # mostly an open one, now and then one already checked
-        chosen = pick[n % len(pick)]
+        self.check(pick[n % len(pick)], kept)
+
+    @rule()
+    def miss_the_rest_of_a_promise(self):
+        waiting = {p.commitment_id for p in self.seen.promises if p.status == "open"}
+        if waiting:
+            self.check(min(waiting), "partly")
+            self.the_page_keeps_its_word()
+            for rest in {p.commitment_id for p in self.seen.promises if p.status == "open"} - waiting:
+                self.check(rest, "no")
+
+    def check(self, chosen, kept):
+        before = {p.commitment_id: p for p in self.seen.promises}
         body = results.CheckIn(kept=kept, evidence="E", rest="R", rest_due="2027-12-31")
         stored = self.on_desk(lambda: results.check_promise(self.desk, self.engagement, chosen, body))
         after = {p.commitment_id: p for p in self.page().promises}
