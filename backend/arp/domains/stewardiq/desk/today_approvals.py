@@ -24,10 +24,11 @@ def report_lines(dsn: str, actor: Actor, mine: bool, on: date) -> Iterator[Waiti
             report_id=r.id, text="1 point is open" if r.open_points == 1 else f"{r.open_points} points are open", due=r.due, days=late if late > 0 else None)
 
 
-def letter_lines(dsn: str, everyones: list[OpenEngagement], mine: list[OpenEngagement], actor: Actor) -> Iterator[WaitingLine]:
-    """Letters go to who may read them, also when a colleague leads the engagement; a legal check to who leads it."""
+def letter_lines(dsn: str, everyones: list[OpenEngagement], own: set[str], actor: Actor) -> Iterator[WaitingLine]:
+    """Letters go to who may read them, also when a colleague leads the engagement; a legal check to who leads it,
+    so `own` holds the ids of the engagements to show."""
     for w in letters_waiting(dsn, everyones, actor):
-        if w.kind == "letter" or w.about in mine:
+        if w.kind == "letter" or w.about.engagement_id in own:
             yield _letter_line(w)
 
 
