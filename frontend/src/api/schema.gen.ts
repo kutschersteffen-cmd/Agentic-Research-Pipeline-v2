@@ -23598,6 +23598,11 @@ export interface components {
             region: string;
             /** Sector */
             sector: string;
+            /**
+             * Simulated
+             * @default false
+             */
+            simulated: boolean;
             /** Tobacco */
             tobacco?: number | null;
             /** Transition Grade */
@@ -26881,6 +26886,8 @@ export interface components {
             answered_count: number;
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
@@ -26906,6 +26913,8 @@ export interface components {
         RfpProjectSummary: {
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */

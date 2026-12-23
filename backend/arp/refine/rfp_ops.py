@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 REWRITE, LEAVE_BLANK = "rewrite", "leave_blank"
 NO_SUCH_QUESTION, NOT_BACKED, DRAFT_FAILED = "no such question", "not backed by the library", "draft failed"
-USE_AUTOFILL = "no source; use Auto-fill on RFP Answers"
+USE_AUTOFILL = "no source; use Draft open questions under Steps"
 CHANGED_DURING_TURN = "changed during this turn"
 
 

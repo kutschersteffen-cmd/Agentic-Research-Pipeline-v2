@@ -100,6 +100,7 @@ class RfpProjectSummary(BaseModel):
     not_located: int
     question_count: int
     approved_count: int
+    decided_count: int  # approved or left blank
 
 
 class RfpRange(BaseModel):

@@ -139,6 +139,7 @@ def test_item_with_two_decisions_counts_once(client, pg):  # AC-24
     body = client.get(f"{BASE}/stats", params={"group_by": "company", "source": "t"}).json()
     assert body["totals"] == {"meetings": 1, "items": 1, "voted": 1, "against_management": 1, "against_pct": 100.0}
     assert client.get(BASE, params={"source": "t"}).json()["items"][0]["vote"] == "against"
+    assert [client.get(BASE, params={"source": "t", "vote": v}).json()["total"] for v in ("against", "for")] == [1, 0]
 
 
 def test_totals_match_the_ask_summary(client, loaded):  # AC-25
