@@ -160,6 +160,16 @@ def _typed(value: Cell) -> tuple[Any, str]:
     return value, "#,##0.00" if isinstance(value, float) else "#,##0"
 
 
+def _add_picture(sheet: Any, widget: ExportWidget, row: int, width: int | None = None) -> None:
+    """The chart to the right of the table, one column apart. The browser draws at twice the size it is shown in."""
+    if picture := _png(widget):
+        data, (w, h) = picture
+        image = XlImage(io.BytesIO(data))
+        image.width = width or w // 2
+        image.height = round(image.width * h / w)
+        sheet.add_image(image, f"{get_column_letter(len(widget.columns) + 2)}{row}")
+
+
 _REPORT_HEADER_ROW = 3
 _WIDEST = 60  # characters; longer text wraps
 
@@ -185,44 +195,41 @@ def _report_sheet(sheet: Any, widget: ExportWidget, color: str) -> None:
         sheet.column_dimensions[get_column_letter(j + 1)].width = min(longest, _WIDEST) + 3
     sheet.freeze_panes = sheet.cell(_REPORT_HEADER_ROW + 1, 1)
     sheet.sheet_view.showGridLines = False
-    if picture := _png(widget):
-        data, (w, h) = picture
-        image = XlImage(io.BytesIO(data))
-        image.width, image.height = w // 2, h // 2  # the browser draws at twice the size
-        sheet.add_image(image, f"{get_column_letter(len(widget.columns) + 2)}{_REPORT_HEADER_ROW}")
+    _add_picture(sheet, widget, row=_REPORT_HEADER_ROW)
+
+
+def _plain_sheet(sheet: Any, widget: ExportWidget) -> None:
+    """The table from `A1`, the chart picture beside it."""
+    edge = Border(bottom=Side(style="thin", color=LINE))
+    sheet.append([_cell(c) for c in widget.columns])
+    for cell in sheet[1]:
+        cell.font, cell.fill, cell.border = Font(bold=True, color=INK3), PatternFill("solid", fgColor=WASH), edge
+        cell.alignment = Alignment(horizontal="left" if cell.column == 1 else "right")
+    for row in widget.rows:
+        sheet.append([_cell(v) for v in row])
+    for row in sheet.iter_rows(min_row=2):
+        for cell in row:
+            cell.font, cell.border = Font(color=INK), edge
+            if isinstance(cell.value, float):
+                cell.number_format = "#,##0.00"
+            elif isinstance(cell.value, int):
+                cell.number_format = "#,##0"
+    for i in range(len(widget.columns)):
+        sheet.column_dimensions[get_column_letter(i + 1)].width = 30 if i == 0 else 16
+    sheet.sheet_view.showGridLines = False
+    _add_picture(sheet, widget, row=1, width=640)
 
 
 def to_xlsx(body: ExportBody) -> bytes:
-    """One sheet per widget: the table from `A1`, the chart picture beside it. A report: see `_report_sheet`."""
+    """One sheet per widget."""
     book = Workbook()
     book.remove(book.active)
-    edge = Border(bottom=Side(style="thin", color=LINE))
     for widget in body.widgets:
         sheet = book.create_sheet(_sheet_name(widget.title, set(book.sheetnames)))
         if body.layout == "report":
             _report_sheet(sheet, widget, (body.color or f"#{INK2}")[1:])
-            continue
-        sheet.append([_cell(c) for c in widget.columns])
-        for cell in sheet[1]:
-            cell.font, cell.fill, cell.border = Font(bold=True, color=INK3), PatternFill("solid", fgColor=WASH), edge
-            cell.alignment = Alignment(horizontal="left" if cell.column == 1 else "right")
-        for row in widget.rows:
-            sheet.append([_cell(v) for v in row])
-        for row in sheet.iter_rows(min_row=2):
-            for cell in row:
-                cell.font, cell.border = Font(color=INK), edge
-                if isinstance(cell.value, float):
-                    cell.number_format = "#,##0.00"
-                elif isinstance(cell.value, int):
-                    cell.number_format = "#,##0"
-        for i in range(len(widget.columns)):
-            sheet.column_dimensions[chr(65 + i)].width = 30 if i == 0 else 16
-        sheet.sheet_view.showGridLines = False
-        if picture := _png(widget):
-            data, (w, h) = picture
-            image = XlImage(io.BytesIO(data))
-            image.width, image.height = 640, round(640 * h / w)
-            sheet.add_image(image, f"{chr(65 + len(widget.columns) + 1)}1")
+        else:
+            _plain_sheet(sheet, widget)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
@@ -382,7 +389,7 @@ th, td {{ padding: 1.2mm 2mm; border-bottom: 0.3pt solid #{LINE}; }}
 td.n, th.n {{ text-align: right; }}"""
 
 
-def _align(is_number: bool, text: str = "") -> str:
+def _cell_class(is_number: bool, text: str = "") -> str:
     return ' class="n"' if is_number else ' class="s"' if _DAY.fullmatch(text) else ""
 
 
@@ -402,10 +409,10 @@ def to_pdf_html(body: ExportBody, *, title_heading: bool = True) -> str:
             tall = ' class="tall"' if h > w else ""
             parts.append(f"<img{tall} alt=\"{e(widget.title)}\" src=\"data:image/png;base64,{widget.png}\">")
         numbers = _number_columns(widget)
-        header = "".join(f"<th{_align(n)}>{e(c)}</th>" for n, c in zip(numbers, widget.columns, strict=True))
+        header = "".join(f"<th{_cell_class(n)}>{e(c)}</th>" for n, c in zip(numbers, widget.columns, strict=True))
         parts.append(f"<table><thead><tr>{header}</tr></thead><tbody>")
         for row in widget.rows:
-            parts.append("<tr>" + "".join(f"<td{_align(n, _text(v))}>{e(_text(v))}</td>" for n, v in zip(numbers, row, strict=True)) + "</tr>")
+            parts.append("<tr>" + "".join(f"<td{_cell_class(n, _text(v))}>{e(_text(v))}</td>" for n, v in zip(numbers, row, strict=True)) + "</tr>")
         parts.append("</tbody></table></section>")
     parts.append("</body></html>")
     return "".join(parts)

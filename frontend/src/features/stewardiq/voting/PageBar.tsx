@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { PALETTES, type PaletteName } from "../../../components/charts/palettes";
 import { Modal } from "../../../components/Modal";
 import { downloadFile } from "../../../api/client";
+import { apiMessage } from "../../../lib/apiError";
 import { votingApi } from "./api";
 import type { FileFormat } from "./files";
 import type { Filters } from "./filters";
@@ -21,7 +22,7 @@ export function PageBar({ lead, page, layout, draft, filters, style, onStyle, on
   const [leaving, setLeaving] = useState<Asked>(null);
   const [deleting, setDeleting] = useState(false);
   const leave = (go: () => void) => (draft.edited && draft.widgets.length ? setLeaving({ text: `Your changes to “${draft.title}” are not saved yet.`, go }) : go());
-  const failed = (e: Error) => onSay(e.message.replace(/^\d{3}: /, "")); // without the number of the HTTP error
+  const failed = (e: Error) => onSay(apiMessage(e));
   const file = (path: "export" | "report", format: "csv" | "xlsx", name: string) => {
     onSay("The file is being made. All votes take about half a minute.", true);
     downloadFile(votingApi.fileUrl(path, format, filters), name).then(() => onSay("The file is saved."), failed);
@@ -113,7 +114,7 @@ function SaveForm({ page, layout, draft, onSaved }: { page: Page; layout: Layout
       await layout.save(name);
       onSaved();
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
       setSaving(false);
     }
   };

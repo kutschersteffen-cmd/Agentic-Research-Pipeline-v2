@@ -2,12 +2,12 @@ import { ChartPlace, WidgetChart } from "../../../components/charts/widget/Widge
 import { Label, Svg, labelWidth } from "../../../components/charts/widget/marks";
 import { isCut } from "../../../components/charts/widget/text";
 import type { Figure } from "../../../components/charts/widget/figure";
-import type { Votes } from "./cube";
+import { OWN, yearsOfSource, type Votes } from "./cube";
 import { DataTable, VoteDot } from "./DataTable";
 import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
-import { count, type NameOf } from "./names";
-import { breachesByCompany, breachesOf, isFiltered, ownYears, repeatsIn, timesAgainst, yearsOf, type Breach, type Repeats } from "./repeated";
+import { count, itemsText, type NameOf } from "./names";
+import { breachesByCompany, breachesOf, isFiltered, repeatsIn, timesAgainst, yearsOf, type Breach, type Repeats } from "./repeated";
 
 /** The two widgets about votes against that come back. */
 
@@ -28,7 +28,7 @@ export function BreachesView({ widget, votes, filters, names, values }: Props) {
   if (!votes.hasOwn) return <p className="wg-note">{OWN_ONLY}</p>;
   const breaches = breachesOf(votes, filters);
   if (!breaches.length) return <p className="wg-note">No company was voted against under the same guideline in two or more years in this selection.</p>;
-  const years = ownYears(votes);
+  const years = yearsOfSource(votes, OWN);
   const companies = breachesByCompany(breaches);
   const note = <p className="wg-note">The guideline is the one our published reason names; without one it follows from the type of item. Items judged case by case are left out. All years.</p>;
   if (widget.measure === "meetings" && !widget.table) {
@@ -78,7 +78,7 @@ function DotMatrix({ title, width, companies, breaches, years, names }: {
               const breach = own.find((b) => b.area === area);
               if (!breach) return null;
               const x = left + column * (i + 0.5);
-              const tip = [names("company", company), names("area", area), ...years.filter((yr) => breach.years[yr]).map((yr) => `${yr}: ${breach.years[yr]} ${breach.years[yr] === 1 ? "item" : "items"}`)].join("\n");
+              const tip = [names("company", company), names("area", area), ...years.filter((yr) => breach.years[yr]).map((yr) => `${yr}: ${itemsText(breach.years[yr])}`)].join("\n");
               return (
                 <g key={area} role="img" aria-label={tip.replaceAll("\n", ", ")}>
                   <rect className="wg-hit" x={x - column / 2 + 2} y={y - ROW / 2 + 2} width={column - 4} height={ROW - 4} data-tip={tip} />
@@ -100,7 +100,7 @@ export function RepeatsView({ widget, votes, filters, names, values, repeats }: 
   if (!votes.hasOwn) return <p className="wg-note">{OWN_ONLY}</p>;
   const cases = repeatsIn(votes, repeats, filters);
   if (!cases.length) return <p className="wg-note">No repeat case in this selection.</p>;
-  const years = ownYears(votes);
+  const years = yearsOfSource(votes, OWN);
   const byCompany = tally(cases, (r) => r.isin ?? r.company);
   const back = repeats.again + repeats.back;
   const share = (n: number) => `${Math.round((100 * n) / back)}%`;

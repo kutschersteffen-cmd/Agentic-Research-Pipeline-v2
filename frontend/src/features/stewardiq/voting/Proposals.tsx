@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { apiMessage } from "../../../lib/apiError";
 import { votingApi, votingKeys, type Line, type LineSort } from "./api";
 import { totals, type Selected, type Votes } from "./cube";
 import { DataTable, VoteDot, type Column } from "./DataTable";
@@ -7,7 +8,7 @@ import type { Change } from "./FilterBar";
 import { FilterSelects } from "./FiltersPanel";
 import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
-import { count, dateText, percent, type NameOf } from "./names";
+import { categoriesText, count, dayText, percent, type NameOf } from "./names";
 import type { Look } from "./look";
 import { useDetails, useInFile } from "./openDetails";
 
@@ -74,7 +75,7 @@ export function Proposals({ widget, filters, names, sort, onSort }: { widget: Wi
     queryFn: ({ pageParam }) => votingApi.lines(filters, { limit: page, offset: pageParam, ...sort }),
     initialPageParam: 0, getNextPageParam: (last, pages) => (pages.length * page < last.total ? pages.length * page : undefined), placeholderData: keepPreviousData,
   });
-  if (lines.isError) return <p className="error-text" role="alert">{lines.error.message}</p>;
+  if (lines.isError) return <p className="error-text" role="alert">{apiMessage(lines.error)}</p>;
   if (!lines.data) return <p className="wg-note va-lines-wait" role="status">Loading proposals…</p>;
   const items = lines.data.pages.flatMap((p) => p.items);
   if (!items.length) return <p className="wg-note va-lines-wait">No proposal fits these filters. Remove one of them above.</p>;
@@ -96,7 +97,7 @@ export function Proposals({ widget, filters, names, sort, onSort }: { widget: Wi
 
 function cellsOf(line: Line, names: NameOf) {
   return [
-    line.meeting_date ? dateText(line.meeting_date) : "–", line.company, line.description || line.issue, line.categories.map((c) => names("category", c)).join(", ") || "–",
+    dayText(line), line.company, line.description || line.issue, categoriesText(line, names) || "–",
     names("pillar", line.pillar), line.proponent === "shareholder" ? "Shareholder" : "Management", names("country", line.country),
     <span key="vote"><VoteDot against={line.against_management} />{line.vote ? names("vote", line.vote) : "–"}</span>, line.against_management ? "Yes" : "–",
   ];

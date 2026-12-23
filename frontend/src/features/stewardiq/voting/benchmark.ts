@@ -1,5 +1,5 @@
 import { shareOf } from "./company";
-import { FILED, OWN, fold, select, totals, type Counts, type Dimension, type Selected, type Votes } from "./cube";
+import { FILED, OWN, fold, select, totals, yearsOfSource, type Counts, type Dimension, type Selected, type Votes } from "./cube";
 import type { Filters } from "./filters";
 
 /** Our votes beside the filed votes of the index fund at the same meetings, or beside our own average. */
@@ -71,7 +71,7 @@ export function benchmarkOf(votes: Votes, filters: Filters, comparing: Pick<Comp
 export type YearShares = { year: string; items: number; ours: number | null; other: number | null };
 /** Both shares year by year, for the region and sector chosen. */
 export function sharesByYear(votes: Votes, { region, sector }: Filters, comparing: Pick<Comparing, "with" | "by">): YearShares[] {
-  const years = [...new Set(votes.meetings.flatMap((m) => (m.source === OWN && m.date ? [m.date.slice(0, 4)] : [])))].sort();
+  const years = yearsOfSource(votes, OWN);
   return years.map((year) => {
     const { ours, other } = benchmarkOf(votes, { region, sector, year: [year] }, comparing);
     return { year, items: ours.items, ours: shareOf(ours), other };

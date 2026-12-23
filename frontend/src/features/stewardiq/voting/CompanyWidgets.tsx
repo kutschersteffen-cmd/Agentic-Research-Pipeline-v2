@@ -3,13 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { WidgetChart } from "../../../components/charts/widget/WidgetChart";
 import type { Figure } from "../../../components/charts/widget/figure";
-import { averageOf, countsBy, everyYear, meetingsOf, peersOf, sectorOf, shareOf, type Company } from "./company";
-import { fold, select, totals, type Selected, type Votes } from "./cube";
-import { DataTable, VoteDot } from "./DataTable";
+import { apiMessage, isNotFound } from "../../../lib/apiError";
+import { averageOf, countsBy, meetingsOf, peersOf, sectorOf, shareOf, type Company } from "./company";
+import { fold, select, totals, yearsOfSource, type Selected, type Votes } from "./cube";
+import { DataTable, OurVote } from "./DataTable";
 import { useDetails, useInFile } from "./openDetails";
 import type { Widget } from "./layouts";
 import { PEER_CHOICES, type Look } from "./look";
-import { count, dateText, percent, type NameOf } from "./names";
+import { categoriesText, count, dateText, itemsText, percent, shareText, type NameOf } from "./names";
 import { PartBars, type PartRow } from "./PartBars";
 import { ReasonNote, Timeline } from "./Timeline";
 import { useAgenda, useVotesOf } from "./useVotesOf";
@@ -19,13 +20,11 @@ import { Reason } from "./VoteLines";
 
 export type CompanyProps = { widget: Widget; votes: Votes; selected: Selected; company: Company; names: NameOf; values: boolean; look: Look };
 
-const share = (value: number | null) => (value === null ? "–" : percent(value));
-const items = (n: number) => `${count(n)} ${n === 1 ? "item" : "items"}`;
 const placeOf = ({ sector, region }: Company) => [sector, region].filter(Boolean).join(", ");
 
 /** The company, its sector in the region, and all our votes, year by year. */
 export function AgainstByYear({ widget, votes, company, values }: CompanyProps) {
-  const years = everyYear(votes, company);
+  const years = yearsOfSource(votes, company.source);
   const rows = years.map((year) => {
     const sector = sectorOf(votes, company, [year]);
     return { year, own: totals(select(votes, { ...company.filters, year: [year] })), sector: sector && shareOf(totals(sector)), all: averageOf(votes, company, [year]) };
@@ -34,7 +33,7 @@ export function AgainstByYear({ widget, votes, company, values }: CompanyProps) 
   if (widget.table) {
     return (
       <DataTable label={widget.title} columns={[{ name: "Year" }, ...["Items", "Against", "Share against", "Sector in the region", "All our votes"].map((name) => ({ name, number: true }))]}
-        rows={rows.map((r) => ({ key: r.year, cells: [r.year, r.own.items, r.own.against, share(shareOf(r.own)), share(r.sector), share(r.all)] }))} />
+        rows={rows.map((r) => ({ key: r.year, cells: [r.year, r.own.items, r.own.against, shareText(shareOf(r.own)), shareText(r.sector), shareText(r.all)] }))} />
     );
   }
   const figure: Figure = {
@@ -68,7 +67,7 @@ export function ByPillar({ widget, selected, names, values }: CompanyProps) {
   const found = countsBy(selected, "pillar");
   const rows = ["E", "S", "G"].map((key): PartRow => {
     const c = found.find((x) => x.key === key) ?? { against: 0, rest: 0, items: 0 };
-    return { key, label: names("pillar", key), parts: [c.rest, c.against], end: c.items ? items(c.items) : "No item" };
+    return { key, label: names("pillar", key), parts: [c.rest, c.against], end: c.items ? itemsText(c.items) : "No item" };
   });
   return <Counted widget={widget} first="Pillar" parts={[REST, AGAINST]} rows={rows} values={values} />;
 }
@@ -76,12 +75,12 @@ export function ByPillar({ widget, selected, names, values }: CompanyProps) {
 /** All years, whichever is chosen. A vote for that was against management counts as against. */
 export function ByYear({ widget, votes, company, values }: CompanyProps) {
   const found = fold(select(votes, company.filters), ["year", "vote"]);
-  const rows = everyYear(votes, company).map((year): PartRow => {
+  const rows = yearsOfSource(votes, company.source).map((year): PartRow => {
     const own = found.filter((g) => g.keys[0] === year);
     const all = own.reduce((n, g) => n + g.counts.items, 0);
     const against = own.reduce((n, g) => n + g.counts.against, 0);
     const supported = own.filter((g) => g.keys[1] === "for").reduce((n, g) => n + g.counts.items - g.counts.against, 0);
-    return { key: year, label: year, parts: [supported, against, all - against - supported], end: all ? items(all) : "No item" };
+    return { key: year, label: year, parts: [supported, against, all - against - supported], end: all ? itemsText(all) : "No item" };
   });
   return <Counted widget={widget} first="Year" parts={[{ name: "For", color: 0 }, AGAINST, { name: "Other votes", color: 5 }]} rows={rows} values={values} />;
 }
@@ -109,7 +108,7 @@ export function MasterData({ company, names }: CompanyProps) {
   if (register.isLoading) return <p className="wg-note" role="status">Loading the company…</p>;
   const entry = register.data;
   const id = (scheme: string) => entry?.identifiers.find((i) => i.scheme === scheme && !i.valid_to)?.value;
-  const failed = register.error && !/^404/.test(register.error.message);
+  const failed = register.error && !isNotFound(register.error);
   const facts: [string, string | null | undefined][] = [
     ["Name", company.name], ["ISIN", company.isin], ["Ticker", id("TICKER")], ["CIK", id("CIK")], ["Country", company.country && names("country", company.country)], ["Region", company.region],
     ["Sector", company.sector ?? entry?.sector], ["Industry code (ISIC)", entry?.isic_code], ["End of the fiscal year", entry?.fiscal_year_end], ["Legal identifier (LEI)", id("LEI")],
@@ -125,7 +124,7 @@ export function MasterData({ company, names }: CompanyProps) {
 /** In which years each fund voted at a meeting. */
 export function FundsHeld({ widget, votes, company }: CompanyProps) {
   const { meetings } = select(votes, company.filters);
-  const years = everyYear(votes, company);
+  const years = yearsOfSource(votes, company.source);
   const funds = [...new Set(meetings.flatMap((m) => m.funds))].sort((a, b) => a - b);
   if (!funds.length) return <p className="wg-note">The filing names no single fund.</p>;
   const rows = funds.map((f) => {
@@ -139,7 +138,7 @@ export function Agenda({ widget, company, names, look, year }: CompanyProps & { 
   const open = useDetails();
   const inFile = useInFile();
   const { loading, error, meetings, meeting } = useAgenda(company, year, look);
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (loading) return <p className="wg-note" role="status">Loading votes…</p>;
   if (!meeting) return <p className="wg-note">No meeting of this company in the selected year.</p>;
   const lines = (inFile ? meetings : [meeting]).flatMap((m) => m.lines).filter((l) => !look.againstOnly || l.against_management);
@@ -148,8 +147,8 @@ export function Agenda({ widget, company, names, look, year }: CompanyProps & { 
   const rows = lines.map((line) => ({
     key: line.item_id, onOpen: () => open({ kind: "vote", line }),
     cells: [
-      line.item_number ?? "–", line.description || "–", line.categories.map((c) => names("category", c)).join(", ") || "–",
-      <span key="vote"><VoteDot against={line.against_management} name={line.against_management ? "Against management" : undefined} />{line.vote ? names("vote", line.vote) : "–"}</span>, <Reason key="reason" line={line} names={names} />,
+      line.item_number ?? "–", line.description || "–", categoriesText(line, names) || "–",
+      <OurVote key="vote" line={line} names={names} />, <Reason key="reason" line={line} names={names} />,
     ],
   }));
   if (inFile) return <DataTable label={widget.title} columns={[{ name: "Meeting" }, ...columns]} rows={rows.map((r, i) => ({ ...r, cells: [dateText(lines[i].meeting_date ?? ""), ...r.cells] }))} />;
@@ -159,7 +158,7 @@ export function Agenda({ widget, company, names, look, year }: CompanyProps & { 
 export function VotesAgainst({ widget, company, names, look }: CompanyProps) {
   const { lines, error } = useVotesOf(company);
   const meetings = useMemo(() => meetingsOf(lines ?? []), [lines]);
-  if (error) return <p className="error-text" role="alert">{error.message}</p>;
+  if (error) return <p className="error-text" role="alert">{apiMessage(error)}</p>;
   if (!lines) return <p className="wg-note va-timeline-wait" role="status">Loading votes…</p>;
   return <Timeline title={widget.title} meetings={meetings} names={names} look={look} table={widget.table} />;
 }

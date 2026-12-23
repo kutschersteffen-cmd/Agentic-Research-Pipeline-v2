@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { Line } from "./api";
+import type { NameOf } from "./names";
 
 export type Column = { name: string; number?: boolean; /** Long text: cut in the cell, whole on hover. */ long?: boolean; /** Of the table's width, in percent; once given, every column needs one. */ width?: number;
   /** Left out where the table is narrower than all its columns need. */ extra?: boolean;
@@ -36,4 +38,8 @@ export function DataTable({ label, columns, rows }: { label: string; columns: Co
 /** A vote as a dot: filled when it was against management. */
 export function VoteDot({ against, name }: { against: boolean; name?: string }) {
   return <i className="va-dot" data-against={against || undefined} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true} />;
+}
+
+export function OurVote({ line, names }: { line: Line; names: NameOf }) {
+  return <span><VoteDot against={line.against_management} name={line.against_management ? "Against management" : undefined} />{line.vote ? names("vote", line.vote) : "–"}</span>;
 }

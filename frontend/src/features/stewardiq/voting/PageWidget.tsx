@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ShowSwitch, WidgetFrame } from "../../../components/charts/widget/Widget";
 import { WidgetChart } from "../../../components/charts/widget/WidgetChart";
 import { WIDTH_LABEL } from "../../../components/charts/widget/grid";
+import { apiMessage } from "../../../lib/apiError";
 import { votingApi, votingKeys } from "./api";
 import { COMPARE_LABEL, type CompareBy, type Comparing } from "./benchmark";
 import { GapView, HowToRead, OverTheYears } from "./BenchmarkWidgets";
@@ -14,7 +15,7 @@ import { FILE_FORMATS, type FileFormat } from "./files";
 import { drawingOf, tableOf } from "./figures";
 import { both, type Filters } from "./filters";
 import { KeyFigures } from "./KeyFigures";
-import { TITLE, hasChart, subtitle, widthsOf, type Widget } from "./layouts";
+import { KINDS, hasChart, subtitle, widthsOf, type Widget } from "./layouts";
 import type { Look } from "./look";
 import { Menu, MenuItem } from "./Menu";
 import type { NameOf } from "./names";
@@ -30,8 +31,8 @@ type ShownProps = Actions & { widget: Widget; grip: ReactNode; editing: boolean;
 /** The title as it is written, or with what the widget shows right now. */
 export function WidgetTitle({ widget: w, filters, selected, comparing }: Pick<ShownProps, "widget" | "filters" | "selected" | "comparing">) {
   const proposals = useProposalHeading(filters, selected, w.kind === "proposals");
-  if (w.kind === "proposals" && w.title === TITLE.proposals) return proposals === SEARCHING ? <span role="status">{proposals}</span> : proposals;
-  return w.kind === "gap" && w.title === TITLE.gap ? `${w.title} by ${COMPARE_LABEL[comparing.by].toLowerCase()}` : w.title;
+  if (w.kind === "proposals" && w.title === KINDS.proposals.title) return proposals === SEARCHING ? <span role="status">{proposals}</span> : proposals;
+  return w.kind === "gap" && w.title === KINDS.gap.title ? `${w.title} by ${COMPARE_LABEL[comparing.by].toLowerCase()}` : w.title;
 }
 
 /** One widget with its switch and its menu. */
@@ -108,7 +109,7 @@ export const Content = memo(function Content({ widget: w, votes, selected: ofPag
 
 function RepeatsLoaded(props: Omit<Parameters<typeof RepeatsView>[0], "repeats">) {
   const repeats = useQuery({ queryKey: votingKeys.repeats, queryFn: votingApi.repeats, staleTime: Infinity });
-  if (repeats.isError) return <p className="error-text" role="alert">{(repeats.error as Error).message}</p>;
+  if (repeats.isError) return <p className="error-text" role="alert">{apiMessage(repeats.error)}</p>;
   return repeats.data ? <RepeatsView {...props} repeats={repeats.data} /> : <p className="wg-note" role="status">Loading votes…</p>;
 }
 

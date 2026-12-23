@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { companyKey, fold, select, type Dimension, type Votes } from "./cube";
 import type { Change } from "./FilterBar";
-import type { Filters } from "./filters";
+import { cleared, type Filters } from "./filters";
 import type { NameOf } from "./names";
 
 const CHOICES: { key: Exclude<Dimension, "source">; label: string; all: string }[] = [
@@ -39,7 +39,6 @@ export function FilterSelects({ votes, filters, names, onChange, keys }: { votes
 
 /** The filters of the whole page, in the right panel. */
 export function FiltersPanel({ votes, filters, names, onChange, onDone }: { votes: Votes; filters: Filters; names: NameOf; onChange: Change; onDone: () => void }) {
-  const { source } = filters;
   return (
     <div className="va-panel">
       <p>The filters apply to every widget of this page.</p>
@@ -48,7 +47,7 @@ export function FiltersPanel({ votes, filters, names, onChange, onDone }: { vote
       <label className="va-check"><input type="checkbox" checked={!!filters.against_only} onChange={(e) => onChange({ ...filters, against_only: e.target.checked || undefined })} />Against management only</label>
       <div className="va-actions">
         <button type="button" className="va-button va-main" onClick={onDone}>Done</button>
-        <button type="button" className="va-button" onClick={() => onChange({ year: filters.year, fund: filters.fund, legal_entity: filters.legal_entity, source })}>Clear all</button>
+        <button type="button" className="va-button" onClick={() => onChange(cleared(filters))}>Clear all</button>
       </div>
     </div>
   );

@@ -26,7 +26,9 @@ export const INDEX_FUND = "MSCI World index fund";
 
 const sentence = (code: string) => code.charAt(0).toUpperCase() + code.slice(1).toLowerCase().replaceAll("_", " ");
 const regions = new Intl.DisplayNames(["en"], { type: "region" });
-const countryName = (code: string) => (code === "HK" ? "Hong Kong" : /^[A-Z]{2}$/.test(code) ? (regions.of(code) ?? code) : code);
+/** Where the browser has another name than the files of the server. */
+const COUNTRIES: Record<string, string> = { HK: "Hong Kong", TR: "Turkey", CZ: "Czech Republic", CW: "Curacao" };
+const countryName = (code: string) => COUNTRIES[code] ?? (/^[A-Z]{2}$/.test(code) ? (regions.of(code) ?? code) : code);
 
 export type Guidelines = S["Guideline"][];
 export type NameOf = (dimension: Dimension, key: string) => string;
@@ -58,13 +60,18 @@ export const count = (n: number) => Math.round(n).toLocaleString("en-US");
 /** With its sign, for a distance in percentage points. */
 export const points = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n).toFixed(1)}`;
 export const percent = (n: number) => `${n.toFixed(1)}%`;
+export const shareText = (n: number | null) => (n === null ? "–" : percent(n));
+export const itemsText = (n: number) => `${count(n)} ${n === 1 ? "item" : "items"}`;
 export function dateText(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+type Line = S["VoteLine"];
+export const dayText = (line: Line) => (line.meeting_date ? dateText(line.meeting_date) : "–");
+export const categoriesText = (line: Line, names: NameOf) => line.categories.map((c) => names("category", c)).join(", ");
 /** `Against management`, or what we voted where that word alone does not say it. */
-export const voteText = (line: Pick<S["VoteLine"], "vote" | "against_management">, names: NameOf) => {
+export const voteText = (line: Pick<Line, "vote" | "against_management">, names: NameOf) => {
   const vote = line.vote ? names("vote", line.vote) : "No vote";
   return !line.against_management ? vote : line.vote === "against" ? "Against management" : `${vote}, against management`;
 };

@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { apiMessage } from "../../../lib/apiError";
 import { votingApi, votingKeys, type Line } from "./api";
-import { DataTable, VoteDot } from "./DataTable";
+import { DataTable, OurVote } from "./DataTable";
 import type { Filters } from "./filters";
 import type { Widget } from "./layouts";
-import { count, dateText, type NameOf } from "./names";
+import { categoriesText, count, dayText, type NameOf } from "./names";
 import { useDetails, useInFile } from "./openDetails";
 
 /** The published reason as it stands; without one the guideline that follows from the type of item, in italics. */
@@ -23,15 +24,15 @@ export function VoteLines({ widget, filters, names, againstOnly }: { widget: Wid
   const limit = useInFile() ? 500 : 200;
   const asked = { ...filters, against_only: filters.against_only || againstOnly || undefined };
   const lines = useQuery({ queryKey: votingKeys.lines(asked, { limit }), queryFn: () => votingApi.lines(asked, { limit }), placeholderData: keepPreviousData });
-  if (lines.isError) return <p className="error-text" role="alert">{(lines.error as Error).message}</p>;
+  if (lines.isError) return <p className="error-text" role="alert">{apiMessage(lines.error)}</p>;
   if (!lines.data) return <p className="wg-note va-lines-wait" role="status">Loading votes…</p>;
   const { items, total } = lines.data;
   if (!items.length) return <p className="wg-note">No vote in this selection.</p>;
   const rows = items.map((line) => ({
     key: line.item_id, onOpen: () => open({ kind: "vote", line }),
     cells: [
-      line.meeting_date ? dateText(line.meeting_date) : "–", line.company, line.description || "–", line.categories.map((c) => names("category", c)).join(", ") || "–",
-      <span key="vote"><VoteDot against={line.against_management} name={line.against_management ? "Against management" : undefined} />{line.vote ? names("vote", line.vote) : "–"}</span>, <Reason key="reason" line={line} names={names} />,
+      dayText(line), line.company, line.description || "–", categoriesText(line, names) || "–",
+      <OurVote key="vote" line={line} names={names} />, <Reason key="reason" line={line} names={names} />,
     ],
   }));
   return (

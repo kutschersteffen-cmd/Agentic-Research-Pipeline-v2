@@ -1,19 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChartPlace } from "../../../components/charts/widget/WidgetChart";
 import { cut, textWidth, wrapped } from "../../../components/charts/widget/text";
+import { activatable } from "../../../lib/activatable";
 import type { Line } from "./api";
 import { againstAt, linksOf, reasonsOf, shownItems, type MeetingVotes, type Reason } from "./company";
 import { DataTable, VoteDot } from "./DataTable";
 import { useDetails, useInFile } from "./openDetails";
 import type { Look } from "./look";
-import { count, dateText, voteText, type NameOf } from "./names";
+import { dateText, itemsText, voteText, type NameOf } from "./names";
 
 /** Votes against, linked across meetings: one column per meeting, the newest on the right. A line joins an item we voted against with the
  * same item at the next meeting we voted against it, or, by reason, the meetings with votes against for the same reason. */
 
 type Props = { title: string; meetings: MeetingVotes[]; names: NameOf; look: Look; table: boolean };
 
-const items = (n: number) => `${count(n)} ${n === 1 ? "item" : "items"}`;
 const numbered = (line: Line) => [line.item_number, line.issue].filter(Boolean).join("  ");
 
 export function Timeline({ title, meetings, names, look, table }: Props) {
@@ -35,10 +35,15 @@ function columnsIn(place: number, meetings: number, gap: number) {
 type Columns = ReturnType<typeof columnsIn>;
 
 /** Makes a group of marks a button. */
-const opens = (go: () => void) => ({
-  role: "button", tabIndex: 0, onClick: go,
-  onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } },
-});
+const opens = (go: () => void) => ({ role: "button", ...activatable(go) });
+
+/** A place that scrolls sideways and opens at the newest meeting. */
+function usePlaceAtNewest(meetings: MeetingVotes[]) {
+  const place = useRef<HTMLDivElement>(null);
+  const newest = meetings.at(-1)!.id;
+  useEffect(() => { if (place.current) place.current.scrollLeft = place.current.scrollWidth; }, [newest]);
+  return place;
+}
 
 const HEAD = 72;
 /** The line of time with a dot, the date and the result of each meeting. */
@@ -61,11 +66,9 @@ function Dates({ meetings, at, gap }: { meetings: MeetingVotes[]; at: Columns; g
   );
 }
 
-/** The scrolling place of a timeline; it opens at the newest meeting. */
+/** The scrolling place of a timeline. */
 function Scroll({ title, meetings, gap, children }: { title: string; meetings: MeetingVotes[]; gap: number; children: (at: Columns) => ReactNode }) {
-  const place = useRef<HTMLDivElement>(null);
-  const newest = meetings.at(-1)!.id;
-  useEffect(() => { if (place.current) place.current.scrollLeft = place.current.scrollWidth; }, [newest]);
+  const place = usePlaceAtNewest(meetings);
   return (
     <div className="va-timeline" ref={place} tabIndex={0} role="region" aria-label={`${title}, by meeting`}>
       <ChartPlace>
@@ -83,7 +86,21 @@ const TITLE = 30;
 const LINE = 17;
 const MOST_LINES = 6;
 
-type Placed = { line: Line; x: number; y: number; /** Where a line to the next meeting starts. */ end: number; head: string[]; text: string[]; height: number };
+type Placed = { line: Line; x: number; y: number; /** Where a line to the next meeting starts. */ end: number; head: string[]; text: string[]; /** The whole reason, "" where none is shown. */ reason: string; height: number };
+
+/** Each meeting's items below each other in its column. */
+const placeItems = (meetings: MeetingVotes[], shown: (m: MeetingVotes) => Line[], columns: Columns, reasonOf: (line: Line) => string): Placed[][] => meetings.map((m, i) => {
+  let y = 0;
+  return shown(m).map((line): Placed => {
+    const reason = reasonOf(line);
+    const text = reason ? wrapped(reason, columns.column - 26, MOST_LINES) : [];
+    const head = wrapped(numbered(line), columns.column - 34, 3);
+    const x = columns.x(i);
+    const here = { line, x, y, head, text, reason, end: x + 26 + textWidth(head[0]) * 1.04, height: TITLE + (head.length + text.length - 1) * LINE + (text.length ? 8 : 0) };
+    y += here.height;
+    return here;
+  });
+});
 
 function ByItem({ title, meetings, names, look }: Omit<Props, "table">) {
   const [near, setNear] = useState<string | null>(null);
@@ -93,22 +110,21 @@ function ByItem({ title, meetings, names, look }: Omit<Props, "table">) {
   const shown = useMemo(() => shownItems(meetings, look.timeline), [meetings, look.timeline]);
   const years = (line: Line) => at.get(line.issue)!.map((m) => m.date.slice(0, 4)).join(", ");
   const linked = [...at.values()].some((m) => m.length > 1);
+  // Measuring the text takes long, and pointing at an item draws the timeline again.
+  const placedAt = useMemo(() => {
+    const known = new Map<number, Placed[][]>();
+    const reasonOf = (line: Line) => (look.as === "reasons" && line.against_management ? reasonText(line, names) : "");
+    return (columns: Columns) => {
+      const placed = known.get(columns.width) ?? placeItems(meetings, shown, columns, reasonOf);
+      known.set(columns.width, placed);
+      return placed;
+    };
+  }, [meetings, shown, look.as, names]);
   return (
     <>
       <Scroll title={title} meetings={meetings} gap={GAP}>
         {(columns) => {
-          const placed = meetings.map((m, i) => {
-            let y = 0;
-            return shown(m).map((line): Placed => {
-              const reason = look.as === "reasons" && line.against_management ? reasonText(line, names) : "";
-              const text = reason ? wrapped(reason, columns.column - 26, MOST_LINES) : [];
-              const head = wrapped(numbered(line), columns.column - 34, 3);
-              const x = columns.x(i);
-              const here = { line, x, y, head, text, end: x + 26 + textWidth(head[0]) * 1.04, height: TITLE + (head.length + text.length - 1) * LINE + (text.length ? 8 : 0) };
-              y += here.height;
-              return here;
-            });
-          });
+          const placed = placedAt(columns);
           const height = Math.max(TITLE, ...placed.map((column) => column.reduce((sum, p) => sum + p.height, 0)));
           return (
             <svg width={columns.width} height={height} viewBox={`0 0 ${columns.width} ${height}`} role="group" aria-label={title} data-near={near !== null || undefined}>
@@ -117,10 +133,9 @@ function ByItem({ title, meetings, names, look }: Omit<Props, "table">) {
                 const [y1, y2] = [from.y + TITLE / 2 + 4, to.y + TITLE / 2 + 4];
                 return <path key={`${from.line.item_id} ${to.line.item_id}`} className="va-link-line" data-on={near === from.line.issue || undefined} d={`M${Math.min(from.end, x1)} ${y1}H${x1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`} />;
               })}
-              {placed.flat().map(({ line, x, y, head, text, height: tall }) => {
+              {placed.flat().map(({ line, x, y, head, text, reason, height: tall }) => {
                 const back = repeated(line);
                 const vote = voteText(line, names);
-                const reason = look.as === "reasons" && line.against_management && reasonText(line, names);
                 const tip = [[line.item_number, line.description].filter(Boolean).join(" "), vote, reason, back && `Against in ${years(line)}`].filter(Boolean).join("\n");
                 return (
                   <g key={line.item_id} className="va-item" data-on={near === line.issue || undefined} aria-label={tip.replaceAll("\n", ". ")} {...opens(() => open({ kind: "vote", line }))}
@@ -180,13 +195,13 @@ function ByReason({ title, meetings, names, short }: Pick<Props, "title" | "meet
 
 function ReasonBox({ reason, lines, names, x, y, width, height, short, onOpen }: { reason: Reason; lines: Line[]; names: NameOf; x: number; y: number; width: number; height: number; short: boolean; onOpen: () => void }) {
   const name = names("guideline", reason.id);
-  const many = items(lines.length);
+  const many = itemsText(lines.length);
   const numbers = lines.map((l) => l.item_number).filter(Boolean).join(", ");
   return (
     <g {...opens(onOpen)} aria-label={`${name}, ${many}`}>
       <rect className="va-box" x={x} y={y} width={width} height={height} rx={6} data-tip={[name, reason.expects, many].join("\n")} />
       <circle className="va-year" data-against cx={x + 17} cy={y + 19} r={5} />
-      <text className="wg-value va-reason" data-derived={reason.derived || undefined} x={x + 30} y={y + 24}>{cut(name, width - 42)}</text>
+      <text className="wg-value" data-derived={reason.derived || undefined} x={x + 30} y={y + 24}>{cut(name, width - 42)}</text>
       {!short && wrapped(reason.expects, width - 28, 3).map((t, n) => <text key={n} className="va-why" x={x + 14} y={y + 46 + n * LINE}>{t}</text>)}
       <text x={x + 14} y={y + height - 12}>{cut(numbers ? `${many}: ${numbers}` : many, width - 28)}</text>
     </g>
@@ -197,9 +212,7 @@ function Cards({ meetings, names, look }: Pick<Props, "meetings" | "names" | "lo
   const open = useDetails();
   const at = useMemo(() => againstAt(meetings), [meetings]);
   const shown = useMemo(() => shownItems(meetings, look.timeline), [meetings, look.timeline]);
-  const place = useRef<HTMLDivElement>(null);
-  const newest = meetings.at(-1)!.id;
-  useEffect(() => { if (place.current) place.current.scrollLeft = place.current.scrollWidth; }, [newest]);
+  const place = usePlaceAtNewest(meetings);
   return (
     <>
       <div className="va-cards" ref={place} style={{ gridTemplateColumns: `repeat(${meetings.length}, minmax(240px, 1fr))` }}>

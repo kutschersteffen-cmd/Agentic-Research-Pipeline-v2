@@ -2,7 +2,7 @@ import { WIDGET_CHARTS, showsSplit, type WidgetChartType } from "../../../compon
 import type { S } from "../../../types";
 import type { Dimension } from "./cube";
 import { DIMENSIONS, inText } from "./names";
-import { MEASURES, type Measure } from "./measures";
+import { MEASURES, addsUp, type Measure } from "./measures";
 
 /** The widgets of a page and the ready-made layouts. An own layout is a document of the same shape on the server. */
 
@@ -19,6 +19,42 @@ export type Widget = Omit<SavedWidget, "group_by" | "then_by" | "chart" | "filte
   filters?: SavedWidget["filters"];
 };
 
+type KindRules = {
+  /** Its title when it is added. The screen completes that of `proposals` and `gap` with what is shown. */
+  title: string;
+  subtitle: string | ((w: Widget, ofCompany: boolean) => string);
+  /** The subtitle speaks of clicking and scrolling, so a file leaves it out. */
+  forTheScreen?: boolean;
+  narrowest?: Width;
+  /** Can be a chart or a table; whether the person can choose the type of chart. */
+  chart?: "one type" | "any type";
+  /** Shows every year, whichever is chosen. */
+  everyYear?: boolean;
+};
+export const KINDS: Record<Kind, KindRules> = {
+  chart: { title: "", chart: "any type", subtitle: chartSubtitle },
+  key_figures: { title: "Key figures", narrowest: 3, forTheScreen: true, subtitle: (_, ofCompany) => (ofCompany ? "This company in the selected years" : "The votes in the selection above") },
+  vote_lines: { title: "Vote lines", narrowest: 4, forTheScreen: true, subtitle: "Ten rows visible, the rest scrolls inside" },
+  repeats: { title: "Repeat cases", chart: "any type", everyYear: true, subtitle: "The same item, voted against at two or more meetings of a company. All years" },
+  breaches: { title: "Repeated breaches", chart: "any type", everyYear: true,
+    subtitle: (w) => (w.measure === "meetings" && !w.table ? "Number of companies voted against in two or more years" : "Companies we voted against under the same guideline in two or more years") },
+  proposals: { title: "Proposals", narrowest: 4, forTheScreen: true, subtitle: "Click a row for its details, a column name to sort" },
+  timeline: { title: "Votes against, linked across meetings", narrowest: 4, chart: "one type", everyYear: true,
+    subtitle: (w) => (w.table ? "Every item we voted against, with its reason" : "Our votes against management at each meeting, the newest on the right. All years") },
+  against_by_year: { title: "Against management by year", chart: "one type", everyYear: true, subtitle: "This company, its sector in the region, and all our votes" },
+  by_category: { title: "What we voted against", chart: "one type", subtitle: "Items per category, against and not against" },
+  by_year: { title: "How we voted by year", chart: "one type", everyYear: true, subtitle: "Votes for, against management and other votes. All years" },
+  by_pillar: { title: "E, S and G", chart: "one type", subtitle: "Items per pillar, against and not against" },
+  peers: { title: "Comparison with peers", chart: "one type", everyYear: true, subtitle: "Share against management in the same sector and region" },
+  master_data: { title: "Master data", subtitle: "What the data holds about this company" },
+  funds: { title: "Funds that hold the share", everyYear: true, subtitle: "Years in which each fund voted at a meeting" },
+  agenda: { title: "Agenda and votes", narrowest: 4, forTheScreen: true, subtitle: "One meeting at a time, in agenda order. Click a row for the details of an item" },
+  gap: { title: "Share against management", narrowest: 3, chart: "one type", forTheScreen: true, subtitle: "The widest gap first. Click a row to go into it" },
+  how_to_read: { title: "How to read this page", narrowest: 3, subtitle: "What is compared, how to read it and what to do with it" },
+  over_the_years: { title: "Over the years", chart: "one type", everyYear: true, subtitle: "Share against management in this selection. All years" },
+  new_topics: { title: "New topics on the agenda", chart: "one type", everyYear: true, subtitle: "Our own votes, items per topic and year, found by key words. All years" },
+};
+
 let made = 0;
 const newId = () => `w${(made += 1)}`;
 
@@ -26,20 +62,17 @@ const blank = { more: [], hide: [], table: false, measure: "items" as Measure, t
 export function chart(title: string, group_by: Dimension, type: WidgetChartType, more: Partial<Widget> = {}): Widget {
   return { ...blank, id: newId(), kind: "chart", size: 3, title, group_by, chart: type, ...more };
 }
-function special(kind: Kind, title: string, size: Width, more: Partial<Widget> = {}): Widget {
-  return { ...blank, id: newId(), kind, size, title, group_by: "company", chart: "ranking", ...more };
+function special(kind: Kind, size: Width, more: Partial<Widget> = {}): Widget {
+  return { ...blank, id: newId(), kind, size, title: KINDS[kind].title, group_by: "company", chart: "ranking", ...more };
 }
 
-/** Titles the screen completes with what is shown: `2,410 proposals, …`, `Share against management by region`. */
-export const TITLE = { proposals: "Proposals", gap: "Share against management" };
-
-const keyFigures = () => special("key_figures", "Key figures", 6);
-const breaches = () => special("breaches", "Who repeatedly breaches our guidelines", 6);
-const repeats = (more: Partial<Widget> = {}) => special("repeats", "Repeat cases", 3, more);
-const timeline = () => special("timeline", "Votes against, linked across meetings", 6);
-const agenda = () => special("agenda", "Agenda and votes", 6);
-const proposals = () => special("proposals", TITLE.proposals, 6);
-const gap = () => special("gap", TITLE.gap, 6);
+const keyFigures = () => special("key_figures", 6);
+const breaches = () => special("breaches", 6, { title: "Who repeatedly breaches our guidelines" });
+const repeats = (more: Partial<Widget> = {}) => special("repeats", 3, more);
+const timeline = () => special("timeline", 6);
+const agenda = () => special("agenda", 6);
+const proposals = () => special("proposals", 6);
+const gap = () => special("gap", 6);
 
 export const READY_MADE: Record<Page, Record<string, () => Widget[]>> = {
   overview: {
@@ -58,7 +91,7 @@ export const READY_MADE: Record<Page, Record<string, () => Widget[]>> = {
       chart("Our funds compared", "fund", "ranking", { measure: "meetings", more: ["for_pct", "against_pct"] }),
       repeats(),
       breaches(),
-      special("vote_lines", "Vote lines", 6),
+      special("vote_lines", 6),
     ],
     "Governance dissent": () => [
       keyFigures(),
@@ -84,10 +117,10 @@ export const READY_MADE: Record<Page, Record<string, () => Widget[]>> = {
     "Repeated guideline breaches": () => [
       keyFigures(),
       breaches(),
-      special("breaches", "Guidelines with repeated breaches", 3, { measure: "meetings" }),
+      special("breaches", 3, { title: "Guidelines with repeated breaches", measure: "meetings" }),
       chart("Votes against, by policy guideline", "guideline", "ranking", { measure: "against_management" }),
       chart("Share against, by subject", "area", "ranking", { measure: "against_pct" }),
-      special("breaches", "All repeated breaches", 6, { table: true }),
+      special("breaches", 6, { title: "All repeated breaches", table: true }),
     ],
     "E, S and G": () => [
       keyFigures(),
@@ -118,63 +151,51 @@ export const READY_MADE: Record<Page, Record<string, () => Widget[]>> = {
   company: {
     "Company profile": () => [
       keyFigures(),
-      special("against_by_year", "Against management by year", 3),
-      special("by_category", "What we voted against", 3),
-      special("by_year", "How we voted by year", 3),
-      special("by_pillar", "E, S and G", 3),
+      special("against_by_year", 3),
+      special("by_category", 3),
+      special("by_year", 3),
+      special("by_pillar", 3),
       timeline(),
-      special("peers", "Comparison with peers", 6),
-      special("master_data", "Master data", 3),
-      special("funds", "Funds that hold the share", 3),
+      special("peers", 6),
+      special("master_data", 3),
+      special("funds", 3),
       agenda(),
     ],
     "Votes against, linked across meetings": () => [
       timeline(),
       keyFigures(),
       chart("Share against, by subject", "area", "ranking", { measure: "against_pct" }),
-      special("by_category", "What we voted against", 3),
-      special("against_by_year", "Against management by year", 3),
-      special("peers", "Comparison with peers", 3),
+      special("by_category", 3),
+      special("against_by_year", 3),
+      special("peers", 3),
       agenda(),
     ],
   },
   benchmark: {
     "Full comparison": () => [
-      special("how_to_read", "How to read this page", 6),
+      special("how_to_read", 6),
       gap(),
-      special("over_the_years", "Over the years", 3),
-      special("new_topics", "New topics on the agenda", 3),
+      special("over_the_years", 3),
+      special("new_topics", 3),
     ],
-    "Gaps only": () => [gap(), special("over_the_years", "Over the years", 6)],
+    "Gaps only": () => [gap(), special("over_the_years", 6)],
   },
 };
 
 /** The special widgets a page offers beside the charts. */
-export const SPECIAL: Partial<Record<Page, { kind: Kind; title: string }[]>> = {
-  overview: [
-    { kind: "key_figures", title: "Key figures" }, { kind: "repeats", title: "Repeat cases" }, { kind: "breaches", title: "Repeated breaches" },
-    { kind: "vote_lines", title: "Vote lines" },
-  ],
-  proposals: [{ kind: "proposals", title: TITLE.proposals }, { kind: "key_figures", title: "Key figures" }],
-  company: [
-    { kind: "key_figures", title: "Key figures" }, { kind: "timeline", title: "Votes against, linked across meetings" }, { kind: "against_by_year", title: "Against management by year" },
-    { kind: "by_category", title: "What we voted against" }, { kind: "by_year", title: "How we voted by year" }, { kind: "by_pillar", title: "E, S and G" },
-    { kind: "peers", title: "Comparison with peers" }, { kind: "master_data", title: "Master data" }, { kind: "funds", title: "Funds that hold the share" }, { kind: "agenda", title: "Agenda and votes" },
-  ],
-  benchmark: [
-    { kind: "gap", title: TITLE.gap }, { kind: "how_to_read", title: "How to read this page" }, { kind: "over_the_years", title: "Over the years" }, { kind: "new_topics", title: "New topics on the agenda" },
-  ],
+export const SPECIAL: Record<Page, Kind[]> = {
+  overview: ["key_figures", "repeats", "breaches", "vote_lines"],
+  proposals: ["proposals", "key_figures"],
+  company: ["key_figures", "timeline", "against_by_year", "by_category", "by_year", "by_pillar", "peers", "master_data", "funds", "agenda"],
+  benchmark: ["gap", "how_to_read", "over_the_years", "new_topics"],
 };
-const TITLE_OF_KIND = Object.fromEntries(Object.values(SPECIAL).flat().map((s) => [s.kind, s.title])) as Partial<Record<Kind, string>>;
 
 const WIDTHS: Width[] = [2, 3, 4, 6];
-const NARROWEST: Partial<Record<Kind, Width>> = { key_figures: 3, vote_lines: 4, timeline: 4, agenda: 4, proposals: 4, how_to_read: 3, gap: 3 };
-export const widthsOf = (kind: Kind) => WIDTHS.filter((w) => w >= (NARROWEST[kind] ?? 2));
-const CHART_OR_TABLE: Kind[] = ["chart", "repeats", "breaches", "against_by_year", "by_category", "by_year", "by_pillar", "timeline", "peers", "gap", "over_the_years", "new_topics"];
+export const widthsOf = (kind: Kind) => WIDTHS.filter((w) => w >= (KINDS[kind].narrowest ?? 2));
 /** Whether a widget can be a chart or a table. */
-export const hasChart = (kind: Kind) => CHART_OR_TABLE.includes(kind);
+export const hasChart = (kind: Kind) => !!KINDS[kind].chart;
 /** Whether its chart can be drawn as another type. */
-export const hasChartTypes = (kind: Kind) => kind === "chart" || kind === "repeats" || kind === "breaches";
+export const hasChartTypes = (kind: Kind) => KINDS[kind].chart === "any type";
 
 const SPLITS: Dimension[] = ["year", "region", "vote", "pillar", "proponent", "meeting_type"];
 /** What the groups of a dimension can be split by; a ranking of companies is not split. */
@@ -192,6 +213,7 @@ export function whyNotHere(type: WidgetChartType, w: Pick<Widget, "kind" | "grou
 
 const PARTS: WidgetChartType[] = ["donut", "waffle", "treemap", "stacked"];
 const isShare = (m: Measure) => m === "against_pct" || m === "for_pct";
+const partsFit = (w: Widget) => addsUp(w.measure, w.then_by ? [w.group_by, w.then_by] : [w.group_by]);
 
 /** The widget after a change, with everything else fitted to it: a split needs a chart that shows one, a chart of parts needs a measure
  * that adds up, and further measures stand beside a ranking only. */
@@ -212,9 +234,9 @@ export function changed(before: Widget, change: Partial<Widget>): Widget {
   if (w.chart === "diverging" && w.then_by !== "vote") w.chart = "heatmap";
   if (w.chart === "line" && !overTime(w.group_by)) w.chart = "ranking";
 
-  const partsOfAShare = PARTS.includes(w.chart) && isShare(w.measure);
-  if (partsOfAShare && change.chart) w.measure = "items";
-  else if (partsOfAShare) w.chart = w.then_by ? "heatmap" : "ranking";
+  const noParts = PARTS.includes(w.chart) && !partsFit(w);
+  if (noParts && change.chart) w.measure = "items";
+  else if (noParts) w.chart = w.then_by ? "heatmap" : "ranking";
   if (w.then_by === "vote" && isShare(w.measure)) w.measure = "items"; // of the votes against, every one is against
   if (w.then_by || (change.chart && change.chart !== "ranking")) w.more = [];
   return w;
@@ -222,47 +244,26 @@ export function changed(before: Widget, change: Partial<Widget>): Widget {
 
 /** The title of a new widget, until the person writes one. */
 export function suggestedTitle(w: Widget): string {
-  if (w.kind !== "chart") return TITLE_OF_KIND[w.kind] ?? "";
+  if (w.kind !== "chart") return KINDS[w.kind].title;
   const measure = w.measure === "against_pct" ? "Share against" : w.measure === "items" ? "Votes" : MEASURES[w.measure].label;
   return `${measure} by ${inText(w.group_by)}`;
 }
 
-/** One line under the title: what the widget shows. */
-export function subtitle(w: Widget, ofCompany = false): string {
-  switch (w.kind) {
-    case "key_figures": return ofCompany ? "This company in the selected years" : "The votes in the selection above";
-    case "vote_lines": return "Ten rows visible, the rest scrolls inside";
-    case "repeats": return "The same item, voted against at two or more meetings of a company. All years";
-    case "breaches":
-      return w.measure === "meetings" && !w.table
-        ? "Number of companies voted against in two or more years"
-        : "Companies we voted against under the same guideline in two or more years";
-    case "timeline": return w.table ? "Every item we voted against, with its reason" : "Our votes against management at each meeting, the newest on the right. All years";
-    case "against_by_year": return "This company, its sector in the region, and all our votes";
-    case "by_category": return "Items per category, against and not against";
-    case "by_year": return "Votes for, against management and other votes. All years";
-    case "by_pillar": return "Items per pillar, against and not against";
-    case "peers": return "Share against management in the same sector and region";
-    case "master_data": return "What the data holds about this company";
-    case "funds": return "Years in which each fund voted at a meeting";
-    case "proposals": return "Click a row for its details, a column name to sort";
-    case "how_to_read": return "What is compared, how to read it and what to do with it";
-    case "gap": return "The widest gap first. Click a row to go into it";
-    case "over_the_years": return "Share against management in this selection. All years";
-    case "new_topics": return "Our own votes, items per topic and year, found by key words. All years";
-    case "agenda": return "One meeting at a time, in agenda order. Click a row for the details of an item";
-    default:
-  }
+function chartSubtitle(w: Widget): string {
   if (w.more.length) return `Several measures by ${inText(w.group_by)}, each on its own scale`;
   const measure = w.chart === "diverging" ? "Share of votes cast" : w.chart === "scatter" ? "Items voted and share against" : MEASURES[w.measure].label;
   return `${measure} by ${inText(w.group_by)}${w.then_by && w.chart !== "diverging" ? ` and ${inText(w.then_by)}` : ""}`;
 }
 
-const FOR_THE_SCREEN: Kind[] = ["key_figures", "vote_lines", "proposals", "gap", "agenda"];
+/** One line under the title: what the widget shows. */
+export function subtitle(w: Widget, ofCompany = false): string {
+  const text = KINDS[w.kind].subtitle;
+  return typeof text === "string" ? text : text(w, ofCompany);
+}
 /** The same line in a file, where nothing can be clicked; it stands beside the chart and the table at once. */
-export const fileSubtitle = (w: Widget, ofCompany: boolean) => (FOR_THE_SCREEN.includes(w.kind) ? "" : subtitle({ ...w, table: hasChart(w.kind) && w.kind !== "chart" }, ofCompany).replace(/\.? All years$/, ""));
+export const fileSubtitle = (w: Widget, ofCompany: boolean) => (KINDS[w.kind].forTheScreen ? "" : subtitle({ ...w, table: hasChart(w.kind) && w.kind !== "chart" }, ofCompany).replace(/\.? All years$/, ""));
 /** Whether a widget shows every year, whichever is chosen. */
-export const everyYearIn = (kind: Kind) => ["timeline", "against_by_year", "by_year", "peers", "funds", "repeats", "breaches", "over_the_years", "new_topics"].includes(kind);
+export const everyYearIn = (kind: Kind) => !!KINDS[kind].everyYear;
 
 export const newWidget = (page: Page): Widget => (page === "company" ? chart("Votes by proposal category", "category", "ranking") : chart("Votes by sector", "sector", "ranking"));
 export const copyOf = (w: Widget): Widget => ({ ...w, id: newId() });

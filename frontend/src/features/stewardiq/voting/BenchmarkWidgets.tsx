@@ -8,7 +8,7 @@ import { YearSwitch, type Change } from "./FilterBar";
 import type { Filters } from "./filters";
 import { GapChart } from "./GapChart";
 import type { Widget } from "./layouts";
-import { INDEX_FUND, count, percent, points, type NameOf } from "./names";
+import { INDEX_FUND, count, percent, points, shareText, type NameOf } from "./names";
 
 /** What the page `Benchmark` has of its own: its controls, its lead sentence and its widgets. */
 
@@ -112,10 +112,9 @@ export function OverTheYears({ widget, votes, filters, comparing, values }: Benc
   const other = comparing.with === "own" ? OUR_AVERAGE : "Index fund";
   if (!rows.some((r) => r.items)) return <p className="wg-note">No meetings in this selection. Widen the region or sector.</p>;
   if (widget.table) {
-    const share = (v: number | null) => (v === null ? "–" : percent(v));
     return (
       <DataTable label={widget.title} columns={[{ name: "Year" }, ...["Our items", "Our share against", other].map((name) => ({ name, number: true }))]}
-        rows={rows.map((r) => ({ key: r.year, cells: [r.year, count(r.items), share(r.ours), share(r.other)] }))} />
+        rows={rows.map((r) => ({ key: r.year, cells: [r.year, count(r.items), shareText(r.ours), shareText(r.other)] }))} />
     );
   }
   const figure: Figure = {
