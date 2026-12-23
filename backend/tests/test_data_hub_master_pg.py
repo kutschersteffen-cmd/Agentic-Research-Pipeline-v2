@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -229,6 +230,38 @@ def test_kept_apart_with_names_of_ones_own(client, twins):
     _post(client, "/keep-apart", 404, company_ids=[twins["beta_se"], "00000000-0000-0000-0000-000000000001"])
 
 
+def test_kept_apart_twice_keeps_the_names(client, twins):
+    pair = [twins["beta_se"], twins["beta_us"]]
+    _post(client, "/keep-apart", company_ids=pair)
+    assert _post(client, "/keep-apart", 409, company_ids=pair)["detail"] == "These companies are kept apart already."
+    assert _get(client, f"/companies/{pair[0]}")["name"] == "Beta (Sweden)"
+
+
+def test_follow_advice_leaves_out_what_was_decided_meanwhile(db, client, twins, monkeypatch):  # noqa: F811
+    from arp.domains.data_hub.master import twice
+
+    with transaction(db) as s:
+        seen = twice.list_twice(s)
+    twice.follow_advice(db, ANA)
+    monkeypatch.setattr(twice, "list_twice", lambda _: seen)
+    assert _post(client, "/twice/follow", 200) == {"merged": 0, "kept_apart": 0, "failed": []}
+
+
+def test_what_shows_holdings_needs_the_right_to_see_them(client, alpha):
+    app.dependency_overrides[current_user] = lambda: Principal(user_id="bo", name="Bo", role="analyst", roles=[])
+    _post(client, "/match", 403, security_id="right", company_id=alpha)
+    _post(client, "/set-aside", 403, security_ids=["right"])
+    _post(client, "/twice/follow", 403)
+    new = {"name": "Delta", "identifiers": [{"scheme": "ISIN", "value": SAP}]}
+    _post(client, "/companies", 403, **new, security_id="right")
+    _post(client, "/companies", **new)
+
+
+def test_a_merge_says_which_entry_went(client, twins):
+    merged = client.post("/api/data-hub/companies/merge", json={"keep": twins["gamma"], "drop": twins["gamma_2"]}).json()
+    assert (merged["title"], merged["detail"]) == ("Merged Gamma into Gamma", f"Merged entry: ISIN {MICROSOFT}")
+
+
 def test_names_apart_fall_back_to_the_sector():
     from uuid import uuid4
 
@@ -277,6 +310,43 @@ def test_an_added_isin_links_what_is_held_and_undo_unlinks_it(db, client, alpha)
     after = _rows(db)
     changed = {t for t in after if after[t] != before[t]}
     assert _open(client) == ["right"] and changed <= {"legacy_companies", "company_identifiers"}  # the older id stays
+
+
+def _owners(db, isin):  # noqa: F811
+    """The company on the security and on its holdings rows."""
+    with transaction(db) as s:
+        return {*s.scalars(text("SELECT company_uuid FROM securities WHERE isin = :i"), {"i": isin}),
+                *s.scalars(text("SELECT h.company_id FROM holdings h JOIN securities s USING (security_id) WHERE s.isin = :i"), {"i": isin})}
+
+
+def test_a_wrong_isin_corrected_lets_its_securities_go(db, client, alpha, twins):  # noqa: F811
+    _post(client, f"/companies/{alpha}/identifiers", scheme="ISIN", value=KR_RIGHT)
+    before = _rows(db)
+    change = _correct(client, alpha, KR_RIGHT, value="US88160R1014", kind="typo")
+    assert _open(client) == ["right"] and _owners(db, KR_RIGHT) == {None}
+    _undo(client, change)
+    assert _rows(db) == before
+
+
+@pytest.mark.parametrize("kind", ["typo", "changed"])
+def test_an_isin_given_to_its_real_owner_takes_the_holdings_along(db, client, alpha, twins, kind):  # noqa: F811
+    _correct(client, alpha, KR_SHARE, value="US88160R1014", kind=kind)
+    assert _owners(db, KR_SHARE) == ({None} if kind == "typo" else {UUID(alpha)})  # what ended still held it then
+    before = _rows(db)
+    change = _post(client, f"/companies/{twins['gamma']}/identifiers", scheme="ISIN", value=KR_SHARE)
+    assert _owners(db, KR_SHARE) == {UUID(twins["gamma"])}
+    assert [h["security"] for h in _get(client, f"/companies/{twins['gamma']}")["held_in"]] == [KR_SHARE]
+    _undo(client, change)
+    after = _rows(db)
+    assert {t for t in after if after[t] != before[t]} <= {"legacy_companies", "company_identifiers"}  # the older id stays
+
+
+def test_what_a_person_matched_stays_when_an_isin_moves(db, client, alpha, twins):  # noqa: F811
+    _post(client, f"/companies/{alpha}/identifiers", scheme="ISIN", value=KR_RIGHT)
+    _post(client, "/match", security_id="right", company_id=alpha)
+    _correct(client, alpha, KR_RIGHT, value="US88160R1014", kind="typo")
+    _post(client, f"/companies/{twins['gamma']}/identifiers", scheme="ISIN", value=KR_RIGHT)
+    assert _owners(db, KR_RIGHT) == {UUID(alpha)}
 
 
 def _isins(client, company):
@@ -365,6 +435,9 @@ def test_holdings_and_writes_need_their_role(client, alpha):
     assert _get(client, f"/companies/{alpha}")["held_in"] is None
     _post(client, "/match", 403, security_id="right", company_id=alpha)
     _post(client, "/twice/follow", 403)
+    new = {"name": "Delta", "identifiers": [{"scheme": "ISIN", "value": SAP}]}
+    _post(client, "/companies", 403, **new, security_id="right")
+    _post(client, "/companies", **new)
 
 
 def test_a_release_with_a_master_file_says_what_it_changed(db, client):  # noqa: F811

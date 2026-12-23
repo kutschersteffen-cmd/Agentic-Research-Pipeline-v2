@@ -30,13 +30,15 @@ class DataChangeOut(BaseModel):
     undone_at: datetime | None
     undone_by_name: str | None
     can_undo: bool
-    detail: str = ""  # what the change holds in numbers
+    detail: str = ""  # what the title does not say
 
     @classmethod
     def of(cls, change: DataChange) -> DataChangeOut:
         out = cls.model_validate(change)
         if master := change.payload.get("master"):  # a release that brought a Security Master file
             out.detail = f"Security Master: {master['new']} new, {master['changed']} changed, {master['gone']} gone"
+        elif known_by := change.payload.get("drop_known_by"):  # both companies often have the same name
+            out.detail = f"Merged entry: {known_by}"
         return out
 
 

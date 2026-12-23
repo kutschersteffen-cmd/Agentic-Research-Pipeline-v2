@@ -58,14 +58,14 @@ def list_unmatched(dsn: Dsn) -> to_match.ToMatch:
         return to_match.list_to_match(session)
 
 
-@router.post("/match", status_code=201)
+@router.post("/match", status_code=201, dependencies=[sees_holdings])
 def match_security(body: MatchIn, user: Analyst, dsn: Dsn) -> DataChangeOut:
     """The security belongs to the company, in every holding stored and in every later file."""
     with transaction(dsn) as session:
         return DataChangeOut.of(to_match.match(session, body.security_id, body.company_id, user))
 
 
-@router.post("/set-aside", status_code=201)
+@router.post("/set-aside", status_code=201, dependencies=[sees_holdings])
 def set_securities_aside(body: SetAsideIn, user: Analyst, dsn: Dsn) -> DataChangeOut:
     """These securities need no company, also in later files."""
     with transaction(dsn) as session:
@@ -89,7 +89,7 @@ def keep_companies_apart(body: KeepApartIn, user: Analyst, dsn: Dsn) -> DataChan
         return DataChangeOut.of(twice.keep_apart(session, body.company_ids, body.names, user))
 
 
-@router.post("/twice/follow")
+@router.post("/twice/follow", dependencies=[sees_holdings])
 def follow_advice(user: Analyst, dsn: Dsn) -> twice.Followed:
     """Merges or keeps apart every group as ARP advises, each as changes of its own."""
     return twice.follow_advice(dsn, user)
@@ -117,6 +117,8 @@ def export_master_companies(dsn: Dsn, wanted: Annotated[companies.MasterFilter, 
 @router.post("/companies", status_code=201)
 def create_company(body: companies.NewCompany, user: Analyst, dsn: Dsn) -> DataChangeOut:
     """A company with at least one identifier; with `security_id` that security is matched to it, as a change of its own."""
+    if body.security_id:
+        require_holdings_reader(user)
     with transaction(dsn) as session:
         change = companies.create_company(session, body, user)
         if body.security_id:

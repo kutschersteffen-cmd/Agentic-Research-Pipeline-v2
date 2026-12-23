@@ -15,6 +15,7 @@ from arp.db.companies import merge
 from arp.db.company_merge import ENGAGEMENT_LISTS, refuse_unless_mergeable
 from arp.db.models import Company, DataChange
 from arp.domains.data_hub.master import to_match
+from arp.domains.data_hub.master.companies import country_of, identifiers_of
 
 MERGE = "merge"
 OTHER = "Other"
@@ -49,11 +50,18 @@ def merge_companies(session: Session, keep: UUID, drop: UUID, by: Principal) -> 
     payload = {
         "keep": str(keep), "keep_name": kept, "drop": str(drop), "drop_name": dropped,
         "company_ids": [str(keep), str(drop)],
+        "drop_known_by": _known_by(session, drop),
         "apart": _apart(session, keep, drop),  # the undo leaves these where they are
     }  # fmt: skip
     with recording(session, MERGE, f"Merged {dropped} into {kept}", by, payload) as change:
         merge(session, keep, drop)
     return change
+
+
+def _known_by(session: Session, company_id: UUID) -> str:
+    """Tells the company from another of the same name: an identifier, else its country."""
+    current = [i for i in identifiers_of(session, [company_id])[company_id] if i.valid_to is None]
+    return f"{current[0].scheme} {current[0].value}" if current else country_of(session.get_one(Company, company_id)) or ""
 
 
 def merge_preview(session: Session, keep: UUID, drop: UUID) -> dict[str, int]:

@@ -98,11 +98,29 @@ def names_apart(companies: list[Company]) -> dict[UUID, str]:
     return {c.id: f"{c.name} ({mark})" if tell_by and (mark := tell_by(c)) else c.name for c in companies}
 
 
+class AlreadyApart(ClientInputError):
+    status_code = 409
+
+
+def _lock(session: Session, company_ids: list[UUID]) -> None:
+    """Whoever decides about one of these companies at the same time waits, and then sees what was decided."""
+    session.execute(select(Company.id).where(Company.id.in_(company_ids)).order_by(Company.id).with_for_update())
+
+
+def _are_apart(session: Session, company_ids: list[UUID]) -> bool:
+    apart = matching.kept_apart(session)
+    return all(frozenset(pair) in apart for pair in combinations(company_ids, 2))
+
+
 def keep_apart(session: Session, company_ids: list[UUID], names: dict[UUID, str], by: Principal) -> DataChange:
     """Remembers that these are different companies and gives them names that say so."""
-    companies = [session.get(Company, i) for i in dict.fromkeys(company_ids)]
+    ids = list(dict.fromkeys(company_ids))
+    _lock(session, ids)
+    companies = [session.get(Company, i) for i in ids]
     if len(companies) < 2 or any(c is None or merged_into(session, c.id) for c in companies):
         raise matching.UnknownCompany("Name at least two companies that ARP has.")
+    if _are_apart(session, ids):
+        raise AlreadyApart("These companies are kept apart already.")
     new_names = names_apart(companies) | {i: name.strip() for i, name in names.items() if name.strip()}  # type: ignore[arg-type]
     payload = {"company_ids": [str(c.id) for c in companies]}  # type: ignore[union-attr]
     with recording(session, KEEP_APART, f"Kept {companies[0].name} apart", by, payload) as change:  # type: ignore[union-attr]
@@ -121,6 +139,9 @@ def follow_advice(dsn: str, by: Principal) -> Followed:
         kept, *others = [e.company_id for e in group.entries]
         try:
             with transaction(dsn) as session:
+                _lock(session, [kept, *others])
+                if any(merged_into(session, i) for i in (kept, *others)) or _are_apart(session, [kept, *others]):
+                    continue  # somebody else decided it in the meantime
                 if group.advice == "Merge":
                     for other in others:
                         merge_companies(session, kept, other, by)
