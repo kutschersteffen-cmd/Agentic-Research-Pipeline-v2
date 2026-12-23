@@ -18319,6 +18319,15 @@ export interface components {
             /** Text */
             text: string | null;
         };
+        /** CoveredPoint */
+        CoveredPoint: {
+            /** Covered Pct */
+            covered_pct: number | null;
+            /** Date */
+            date: string;
+            /** Target Pct */
+            target_pct: number | null;
+        };
         /** CreateDraftRequest */
         CreateDraftRequest: {
             /** Company Id */
@@ -20415,7 +20424,7 @@ export interface components {
             /** Coverage Pct */
             coverage_pct: number | null;
             /** Points */
-            points: components["schemas"]["arp__domains__stewardiq__desk__figures__EmissionsPoint"][];
+            points: components["schemas"]["CoveredPoint"][];
             /** Total T */
             total_t: number | null;
             /** Without Value */
@@ -20445,9 +20454,16 @@ export interface components {
             /** Name */
             name: string;
             /** Points */
-            points: components["schemas"]["arp__domains__data_hub__portfolios__summary__EmissionsPoint"][];
+            points: components["schemas"]["EmissionsPoint"][];
             /** Portfolio Id */
             portfolio_id: string;
+        };
+        /** EmissionsPoint */
+        EmissionsPoint: {
+            /** As Of */
+            as_of: string;
+            /** Financed Emissions Tco2E */
+            financed_emissions_tco2e: number | null;
         };
         /** Engaged */
         Engaged: {
@@ -20455,6 +20471,23 @@ export interface components {
             last: string | null;
             /** Yes */
             yes: boolean;
+        };
+        /** EngagementFigures */
+        EngagementFigures: {
+            contacts: components["schemas"]["ContactCounts"];
+            emissions: components["schemas"]["Emissions"] | null;
+            /** Engagements */
+            engagements: components["schemas"]["FigureEngagement"][];
+            /** List */
+            list: components["schemas"]["FigureCompany"][];
+            /** Simulated */
+            simulated: boolean;
+            /** Target */
+            target: number[] | null;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
         };
         /** EngagementLine */
         EngagementLine: {
@@ -21812,6 +21845,19 @@ export interface components {
             table: boolean;
             /** Title */
             title: string;
+        };
+        /** Figures */
+        Figures: {
+            /** Against Management */
+            against_management: number;
+            /** Against Pct */
+            against_pct: number;
+            /** Items */
+            items: number;
+            /** Meetings */
+            meetings: number;
+            /** Voted */
+            voted: number;
         };
         /**
          * FileChange
@@ -31570,7 +31616,7 @@ export interface components {
         Stats: {
             /** Rows */
             rows: components["schemas"]["StatsRow"][];
-            totals: components["schemas"]["arp__api__routers__stewardship_voting_stats__Figures"];
+            totals: components["schemas"]["Figures"];
         };
         /** StatsRow */
         StatsRow: {
@@ -35324,19 +35370,6 @@ export interface components {
             /** Title */
             title: string | null;
         };
-        /** Figures */
-        arp__api__routers__stewardship_voting_stats__Figures: {
-            /** Against Management */
-            against_management: number;
-            /** Against Pct */
-            against_pct: number;
-            /** Items */
-            items: number;
-            /** Meetings */
-            meetings: number;
-            /** Voted */
-            voted: number;
-        };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
             /**
@@ -35499,13 +35532,6 @@ export interface components {
             /** Workbench Id */
             workbench_id: string;
         };
-        /** EmissionsPoint */
-        arp__domains__data_hub__portfolios__summary__EmissionsPoint: {
-            /** As Of */
-            as_of: string;
-            /** Financed Emissions Tco2E */
-            financed_emissions_tco2e: number | null;
-        };
         /** TrendPoint */
         arp__domains__rd_lab__drivers__TrendPoint: {
             /** Mention Count */
@@ -35534,32 +35560,6 @@ export interface components {
             due?: string | null;
             /** Text */
             text: string;
-        };
-        /** EmissionsPoint */
-        arp__domains__stewardiq__desk__figures__EmissionsPoint: {
-            /** Covered Pct */
-            covered_pct: number | null;
-            /** Date */
-            date: string;
-            /** Target Pct */
-            target_pct: number | null;
-        };
-        /** Figures */
-        arp__domains__stewardiq__desk__figures__Figures: {
-            contacts: components["schemas"]["ContactCounts"];
-            emissions: components["schemas"]["Emissions"] | null;
-            /** Engagements */
-            engagements: components["schemas"]["FigureEngagement"][];
-            /** List */
-            list: components["schemas"]["FigureCompany"][];
-            /** Simulated */
-            simulated: boolean;
-            /** Target */
-            target: number[] | null;
-            /** Version */
-            version: number;
-            /** Year */
-            year: number;
         };
         /** TrendPoint */
         arp__schemas__portfolio__TrendPoint: {
@@ -43296,7 +43296,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["arp__domains__stewardiq__desk__figures__Figures"];
+                    "application/json": components["schemas"]["EngagementFigures"];
                 };
             };
             /** @description Validation Error */

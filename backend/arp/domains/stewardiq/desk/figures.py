@@ -74,7 +74,7 @@ class ContactCounts(BaseModel):
     other: int  # filings and notes; they count in no other number
 
 
-class EmissionsPoint(BaseModel):
+class CoveredPoint(BaseModel):
     date: str
     covered_pct: float | None  # null without holdings on that day
     target_pct: float | None
@@ -98,11 +98,11 @@ class Emissions(BaseModel):
     coverage_pct: float | None  # how much of the held value has an emission value
     total_t: float | None
     without_value: int
-    points: list[EmissionsPoint]
+    points: list[CoveredPoint]
     companies: list[EmissionsCompany]  # the largest first
 
 
-class Figures(BaseModel):
+class EngagementFigures(BaseModel):
     year: int
     version: int  # of the target path
     list: list[FigureCompany]
@@ -123,7 +123,7 @@ class _Answered(NamedTuple):
     transitions: list[dict]
 
 
-def figures(dsn: str, year: int, sees_holdings: bool) -> Figures:
+def figures(dsn: str, year: int, sees_holdings: bool) -> EngagementFigures:
     path, entries = target_path(dsn, year), EngagementLists(dsn).get(year).entries
     held = held_companies(dsn, days_of(year, today())) if sees_holdings else None
     with transaction(dsn) as session:
@@ -135,7 +135,7 @@ def figures(dsn: str, year: int, sees_holdings: bool) -> Figures:
         last = held[max(held)] if held else HeldOn()
         registry = registry_rows(session, sorted({*listed, *last.companies, *(a.row["company_uuid"] for a in answered)} - {None}))
     listed_rows = [r for u in listed for r in (*records.get(u, NO_RECORD).engagements, *records.get(u, NO_RECORD).contacts)]
-    return Figures(
+    return EngagementFigures(
         year=year, version=path.version, target=path.target,
         list=[_company(e, registry[e.company_uuid], records.get(e.company_uuid, NO_RECORD), year) for e in entries if e.company_uuid in registry],
         engagements=[_engagement(a, registry, year) for a in answered],
@@ -224,7 +224,7 @@ def _transition_since(answered: Iterable[_Answered]) -> dict[str, str]:
 def _emissions(held: dict[str, HeldOn], since: dict[str, str], target: list[float] | None, registry: dict[str, dict]) -> Emissions:
     """`held` by day, the oldest first; empty for a year that has not begun."""
     points = [
-        EmissionsPoint(date=day, covered_pct=_covered(on, {c for c, first in since.items() if first <= day}),
+        CoveredPoint(date=day, covered_pct=_covered(on, {c for c, first in since.items() if first <= day}),
                        target_pct=target and target_on(target, date.fromisoformat(day)))
         for day, on in held.items()]
     last = held[max(held)] if held else HeldOn()

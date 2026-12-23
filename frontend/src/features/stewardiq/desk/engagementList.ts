@@ -16,7 +16,7 @@ export const THEMES: Record<ThemeId, string> = {
   supply_chain_human_rights: "Supply Chain & Human Rights", norm_violations: "Norm Violations", financial_matters: "Financial Matters", individual: "Individual",
 };
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
-const themeName = (id: string): string => THEMES[id as ThemeId] ?? id;
+export const themeName = (id: string): string => THEMES[id as ThemeId] ?? id;
 const namesOf = (ids: string[]): string => ids.map(themeName).join(", ");
 /** The themes of a company; `Individual` is named by its own text. */
 export const themesText = (c: Pick<Listed, "themes" | "individual_theme">): string =>

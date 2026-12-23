@@ -37,7 +37,7 @@ test("StewardIQ screens, row and More are the final ones (AC-3, AC-106b)", () =>
 test("the StewardIQ sidebar has the engagement list and the four consolidated workbench links", () => {
   const groups = sidebarGroupsFor(steward).map((g) => [g.title, g.links.map(([, l]) => l)]);
   assert.deepEqual(groups, [
-    ["StewardIQ", ["Companies", "Engagements", "Proxy Desk", "Review Queue", "Reporting"]],
+    ["StewardIQ", ["Companies", "Engagements", "Reports", "Proxy Desk", "Review Queue"]],
   ]);
 });
 

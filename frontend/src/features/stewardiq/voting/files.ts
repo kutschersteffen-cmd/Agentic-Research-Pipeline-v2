@@ -77,5 +77,5 @@ export function scopeText(filters: Filters, names: NameOf): string {
 }
 
 export type FileBody = { title: string; scope_text: string; widgets: Sheet[]; color: string };
-export const saveFile = (format: FileFormat, body: FileBody) =>
-  downloadFile(`${API_BASE}/api/stewardship/voting/votes/dashboards/export/${format}`, `voting.${format}`, { ...body, scope_text: body.scope_text.slice(0, MOST_SUBTITLE), layout: "report" });
+export const saveFile = (format: FileFormat, body: FileBody, name = "voting") =>
+  downloadFile(`${API_BASE}/api/stewardship/voting/votes/dashboards/export/${format}`, `${name}.${format}`, { ...body, scope_text: body.scope_text.slice(0, MOST_SUBTITLE), layout: "report" });

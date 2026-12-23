@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 from arp.api.routers.engagement_desk import DeskUser, Year
 from arp.domains.stewardiq.desk import dashboards
 from arp.domains.stewardiq.desk.dashboards import ChangedFigureDashboard, FigureDashboard, NewFigureDashboard
-from arp.domains.stewardiq.desk.figures import Figures, figures
+from arp.domains.stewardiq.desk.figures import EngagementFigures, figures
 from arp.domains.stewardiq.desk.target_path import TargetPath, set_target_path
 
 router = APIRouter(prefix="/api/engagement/desk", tags=["engagement"])
@@ -31,7 +31,7 @@ class NewTargetPath(BaseModel):
 
 
 @router.get("/figures/{year}")
-def get_figures(year: Year, user: DeskUser = Depends()) -> Figures:
+def get_figures(year: Year, user: DeskUser = Depends()) -> EngagementFigures:
     return figures(user.dsn, year, user.sees_holdings)
 
 
