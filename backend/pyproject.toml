@@ -32,7 +32,7 @@ dependencies = [
     "openpyxl==3.1.5",
     "google-auth>=2.40,<3.0",  # ID tokens for the Cloud Run compute services
     # House-deck images (arp/storage/report_images.py): checks, EXIF rotation, downscaling.
-    "Pillow>=10.0,<13.0",
+    "Pillow>=13.0,<14.0",
     "python-docx>=1.1,<2.0",
     "jinja2>=3.1,<4.0",
     # Postgres is the system of record (arp/db/): runs, companies, review.
@@ -66,10 +66,11 @@ dev = [
 postgres = []
 # Exact: the cloud parser (arp/compute/) must report the same parser_version() as a local install.
 parsing = [
-    "docling==2.140.0",
-    "docling-core==2.101.1",
-    "docling-ibm-models==4.0.3",
-    "docling-parse==7.22.3",
+    "docling==2.159.1",
+    "docling-core==2.110.0",
+    "docling-ibm-models==4.0.6",
+    "docling-parse==7.29.1",
+    "transformers>=5.25,<6.0",  # docling's; 5.25.0 fixes CVE-2026-145808
     "pymupdf>=1.25,<2.0",
     "pymupdf4llm>=0.2,<2.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
 ]
@@ -83,7 +84,7 @@ reporting = [
 ]
 # Local dense retrieval embeddings (arp/retrieval/).
 embeddings = [
-    "fastembed>=0.9,<1.0",
+    "fastembed>=0.10,<1.0",
     "onnx>=1.19,<2.0",  # converts MiniLM to 32-bit floats when it is loaded: about 15 times faster on a CPU
 ]
 # Theme knowledge graph (arp/domains/rd_lab/theme_graph_turtle.py): Turtle export, and the consistency check's
@@ -120,7 +121,7 @@ replication = [
 ]
 # Shared model layer (arp/models/): NLI zero-shot, fine-tuned taggers, GLiNER spans.
 models = [
-    "transformers>=4.40,<6.0",
+    "transformers>=5.25,<6.0",
     "torch>=2.2,<3.0",
     "gliner>=0.2,<1.0",
 ]
