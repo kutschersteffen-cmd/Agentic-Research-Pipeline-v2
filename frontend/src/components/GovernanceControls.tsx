@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { components } from "../api/schema.gen";
+import { needsOther } from "../lib/reviewKeys";
 import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 
@@ -42,7 +43,7 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
   const state = ws.lifecycle_state ?? "draft";
   const taxVersion = ws.taxonomy_version ?? 1;
   const wsVersion = ws.version ?? 0;
-  const selfSubmitted = Boolean(ws.submitted_by && me?.user_id && ws.submitted_by === me.user_id);
+  const selfSubmitted = needsOther(me, [ws.submitted_by]);
 
   async function runAction(fn: () => Promise<Workspace>) {
     setBusy(true);
@@ -117,7 +118,9 @@ export function GovernanceControls({ taxonomyId, initialWorkspace, companyCount,
     <section aria-label="Workspace governance">
       <h3>Approval and export</h3>
       <p className="muted">
-        {themeRatified
+        {me?.approves_own
+          ? "Submit it for review here, then ratify it."
+          : themeRatified
           ? "The theme's definition is ratified. Its ratings have a review of their own: submit them here; a second person with the approver role then ratifies them."
           : "A theme counts only after a second person has ratified it. Submit it for review here; an approver then ratifies it."}{" "}
         MNPI is non-public,

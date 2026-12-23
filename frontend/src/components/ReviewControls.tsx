@@ -212,11 +212,11 @@ const DECIDED: Record<Decision, string> = { approve: "Accepted", correct: "Corre
 const shown = (v: unknown): string => (v == null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const dated = (iso: string) => when(iso);
 
-function ItemStatus({ item, first }: { item: Pick<ReviewItem, "state" | "escalated" | "decision">; first?: ReviewDecision }) {
+function ItemStatus({ item, first, alone }: { item: Pick<ReviewItem, "state" | "escalated" | "decision">; first?: ReviewDecision; alone?: boolean }) {
   if (item.state === "first_done")
     return (
       <span className="muted">
-        Awaiting a second review{first ? ` · first review: ${decisionLabel(first)}${first.role ? ` by ${first.role}` : ""}${first.mine ? " (you)" : ""}` : ""}
+        {alone ? "Awaiting your decision" : "Awaiting a second review"}{first ? ` · first review: ${decisionLabel(first)}${first.role ? ` by ${first.role}` : ""}${first.mine ? " (you)" : ""}` : ""}
       </span>
     );
   if (item.state === "disagreed") return <span className="muted">Reviewers disagree — approver decides</span>;
@@ -384,7 +384,7 @@ function ItemDecision({
           ? !!correctedValue?.value && comment.trim() !== ""
         : !!correctedValue?.value && (!needsCitation(kind) || quote !== null));
   const canSubmit = !!ctx && !!decision && !!reason && correctionReady && !block && !busy;
-  const agree = ctx && !block ? agreeBody(kind, item.state, ctx) : null;
+  const agree = ctx && !block ? agreeBody(kind, item.state, ctx, me?.approves_own) : null;
   const first = item.state === "first_done" && ctx && !ctx.blind ? ctx.decisions[ctx.decisions.length - 1] : undefined;
 
   /** `agreed`: the first correction resubmitted as is (the Agree action). */
@@ -441,7 +441,7 @@ function ItemDecision({
 
   return (
     <div className={`review-controls${compact ? " review-controls-compact" : ""}`}>
-      {!compact && <ItemStatus item={item} first={first} />}
+      {!compact && <ItemStatus item={item} first={first} alone={me?.approves_own} />}
       <div className="toolbar decision-bar">
         {agree && (
           <button onClick={() => void submit(agree)} disabled={busy}>

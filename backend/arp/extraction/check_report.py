@@ -64,14 +64,6 @@ def totals(report: list[dict]) -> dict[str, int]:
     return {k: sum(f[k] for f in report) for k in COUNTS}
 
 
-def with_baseline(report: list[dict], baseline: list[dict] | None) -> list[dict]:
-    """Each field with the baseline run's `sample` and four counts for the same field; null without a baseline run or
-    for a field the baseline version does not have."""
-    by_id = {f["field_id"]: f for f in baseline or []}
-    return [{**f, "baseline": {k: by_id[f["field_id"]][k] for k in ("sample", *COUNTS)} if f["field_id"] in by_id else None}
-            for f in report]
-
-
 def _first_value(rows: list[dict], case: dict) -> tuple[bool, object]:
     """(found a row, its value) for the case's company and field, and its period when the case names one."""
     for r in rows:

@@ -20,7 +20,7 @@ DSN = os.environ.get("ARP_TEST_POSTGRES_DSN")
 pytestmark = pytest.mark.skipif(not DSN, reason="ARP_TEST_POSTGRES_DSN not set -- opt-in Postgres integration test")
 
 CU1 = "c1c1c1c1-0000-4000-8000-000000000001"
-ROLES = {"analyst1": "analyst", "approver1": "approver", "approver2": "approver", "viewer1": "viewer"}
+ROLES = {"analyst1": "analyst", "approver1": "approver", "approver2": "approver", "viewer1": "viewer", "dev": "approver"}
 BASE = "/api/stewardship/voting"
 ITEMS = [  # (n, description, categories, proponent, management)
     (1, "Elect Director Anna Berg", ["DIRECTOR ELECTIONS"], "issuer", "for"),
@@ -105,7 +105,7 @@ def _as(user: str) -> TestClient:
     from arp.api.auth import authorize, current_user
     from arp.api.main import app
 
-    principal = Principal(user_id=user, name=user, role=ROLES[user])
+    principal = Principal(user_id=user, name=user, role=ROLES[user], approves_own=user == "dev")
     app.dependency_overrides[current_user] = lambda: principal
     app.dependency_overrides[authorize] = lambda: principal
     return TestClient(app)
@@ -326,6 +326,15 @@ def test_override_flow_and_four_eyes(db, evaluated):  # AC-18a, AC-118, AC-19a, 
     assert (done["status"], done["final_direction"]) == ("approved", "against")
     back = act("approver2", 6, "reject-override")
     assert back.status_code == 409
+
+
+def test_the_dev_sign_in_approves_its_own_votes_and_policies(db, evaluated):
+    for action, status in (("reject-override", "evaluated"), ("approve", "approved")):
+        assert act("dev", 1, "override", direction="for", reason="x" * 25).status_code == 200
+        assert act("dev", 1, action).json()["status"] == status
+    content = _as("dev").get("/api/stewardship/policies/priority_weights").json()["active"]
+    assert _as("dev").post("/api/stewardship/policies/priority_weights/versions", json={"content": content}).json() == {"version": 1}
+    assert _as("dev").post("/api/stewardship/policies/priority_weights/activate", json={"version": 1}).status_code == 200
 
 
 def test_reject_override_restores_the_policy_direction(db, evaluated):  # AC-119

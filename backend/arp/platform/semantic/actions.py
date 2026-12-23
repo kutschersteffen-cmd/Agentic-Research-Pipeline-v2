@@ -155,7 +155,7 @@ def decide_action(
         raise ActionNotFoundError(f"unknown action {action_id}")
     if existing.status != ActionStatus.PENDING_APPROVAL:
         raise ActionConflictError(f"action {action_id} is already {existing.status.value}")
-    if decision == "approve" and existing.proposed_by == principal.user_id:
+    if decision == "approve" and existing.proposed_by == principal.user_id and not principal.approves_own:
         raise ActionForbiddenError("proposer cannot self-approve an ontology action")
     target_status = ActionStatus.APPROVED if decision == "approve" else ActionStatus.REJECTED
     receipt = store.decide(action_id, target_status, principal.user_id, note)

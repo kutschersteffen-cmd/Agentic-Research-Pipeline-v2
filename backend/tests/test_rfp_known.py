@@ -463,6 +463,17 @@ def test_approve_unchanged_only_the_shown_ids(env):  # AC-27
     assert r["approved"] == 1 and [q["status"] for q in r["project"]["questions"]] == ["approved", "drafted"]
 
 
+def test_approve_unchanged_own_answers_only_for_the_dev_sign_in(env):
+    eid = add_entry()
+    pid = seed_project([copy_row(eid, question=f"Q {who}") | {"last_editor": who} for who in ("bob", "dev")])
+    with transaction() as s:
+        ids = [q.id for q in store.questions_of(s, pid)]
+    r = approve_all(env, "bob", pid, ids[:1], False).json()
+    assert (r["approved"], r["skipped"]) == (0, 1)
+    r = approve_all(env, "dev", pid, ids, False).json()
+    assert (r["approved"], r["skipped"]) == (2, 0)
+
+
 def test_approve_unchanged_skips_a_model_copy_and_a_retired_base(env):  # AC-28, AC-29
     eid, other = add_entry(), add_entry("Other?", "Other.")
     model = copy_row(eid, question="Different?") | {"sources": [{"entry_id": eid, "quote": E_A}]}

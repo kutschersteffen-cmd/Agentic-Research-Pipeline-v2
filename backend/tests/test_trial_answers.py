@@ -129,15 +129,11 @@ def test_the_state_of_a_test(status, asked, expected):
 BASE = "/api/extraction/schemas/sch_a/versions/1"
 
 
-def _started(api, *, released_before=False):  # noqa: F811
+def _started(api):  # noqa: F811
     c, store, registry, dsn = api
     registry.save(_schema())
-    if released_before:
-        registry.release("sch_a", 1)
-        registry.save(_schema().model_copy(update={"description": "next"}))
     e1 = _seed(dsn, "e1", "Energy", "10-K")
-    base = BASE.replace("/1", "/2") if released_before else BASE
-    return c, store, registry, e1, base, c.post(f"{base}/trials", json={"companies": [e1]}).json()
+    return c, store, registry, e1, BASE, c.post(f"{BASE}/trials", json={"companies": [e1]}).json()
 
 
 def test_answers_over_http_and_none_before_a_test(api):  # noqa: F811 -- AC-71
@@ -157,16 +153,14 @@ def test_answers_over_http_and_none_before_a_test(api):  # noqa: F811 -- AC-71
     assert [o["outcome"] for r in done["rules"] for o in r["outcomes"]] == ["broken"]
 
 
-def test_stop_ends_both_runs_for_good(api):  # noqa: F811 -- AC-75
-    c, store, _, _, base, trial = _started(api, released_before=True)
+def test_stop_ends_the_run_for_good(api):  # noqa: F811 -- AC-75
+    c, store, _, _, base, trial = _started(api)
     ROLE["role"] = "viewer"
     assert c.post(f"{base}/trials/stop").status_code == 403
     ROLE["role"] = "analyst"
     assert c.post(f"{base}/trials/stop").json()["state"] == "stopped"
-    runs = [trial["run_id"], trial["baseline_run_id"]]
-    for run_id in runs:
-        JobManager(store).finish_run(run_id)  # the reading that was in flight ends later
-    assert [store.load_manifest(r).status for r in runs] == ["cancelled", "cancelled"]
+    JobManager(store).finish_run(trial["run_id"])  # the reading that was in flight ends later
+    assert store.load_manifest(trial["run_id"]).status == "cancelled"
     assert c.get(f"{base}/trial-answers").json()["state"] == "stopped"
     assert c.post(f"{base}/trials/stop").json()["state"] == "stopped"  # nothing left to stop
 
