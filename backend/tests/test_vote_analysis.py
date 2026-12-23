@@ -181,6 +181,14 @@ def test_the_excerpt_keeps_a_three_letter_word_such_as_say_on_pay():
     assert "say-on-pay proposal" in vote_analysis._excerpt(" ".join([*filler, vote]), question, 600)
 
 
+def test_short_words_of_a_question_without_a_hyphen_do_not_move_the_excerpt():
+    lorem = "lorem ipsum dolor " * 25
+    filler = [f"The are old new pay set for {n} {lorem}." for n in range(40)]
+    target = f"Our targets come first {lorem}."
+    question = "Are the old new pay set for targets?"
+    assert "Our targets come first" in vote_analysis._excerpt(" ".join([*filler, target]), question, 600)
+
+
 def test_a_document_without_a_word_of_the_question_starts_the_excerpt():
     assert vote_analysis._excerpt("Alpha beta gamma. " * 500, "Zzzz qqqq?", 200).startswith("Alpha beta gamma.")
     assert vote_analysis._excerpt("", "Anything at all?", 200) == ""

@@ -69,10 +69,11 @@ def _pieces(text: str) -> list[str]:
 
 
 def _excerpt(text: str, question: str, limit: int) -> str:
-    """The pieces of a document that fit the question best, in document order, up to `limit` characters. A word of three letters
-    or more counts the less the more pieces hold it, so "proxy" or "statement" do not decide; with no word in common the document starts."""
+    """The pieces of a document that fit the question best, in document order, up to `limit` characters. A word of four letters
+    or more, and a short word inside a hyphenated one ("say-on-pay"), counts the less the more pieces hold it, so "proxy" or
+    "statement" do not decide; with no word in common the document starts."""
     pieces = _pieces(text)
-    words = {_stem(w) for w in re.findall(r"[a-z]{3,}", question.casefold())}
+    words = {_stem(w) for w in re.findall(r"[a-z]{4,}|(?<=-)[a-z]{3,}|[a-z]{3,}(?=-)", question.casefold())}  # "say-on-pay", not "the"
     held = [{_stem(w) for w in re.findall(r"[a-z]{3,}", p.casefold())} & words for p in pieces]
     weight = {w: math.log(1 + len(pieces) / sum(w in h for h in held)) for w in words if any(w in h for h in held)}
     score = [sum(weight[w] for w in h) for h in held]
