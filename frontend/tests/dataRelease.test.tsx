@@ -292,6 +292,13 @@ describe("Earlier states and going back (AC-75)", () => {
     expect(screen.getByRole("button", { name: "Go back" })).toBeTruthy();
   });
 
+  it("still names them after a reload, with the way to undo them", async () => {
+    states = [{ ...RELEASED, error: "Merged Alpha into Beta", going_back: { by: "S. Weber", at: "2026-12-23T10:00:00", reason: "Wrong file" } }];
+    open("states/s2");
+    expect((await screen.findByRole("alert")).textContent).toBe("Later changes are in the way: Merged Alpha into Beta. Open the changes");
+    expect(href("Open the changes")).toBe("#/securityMaster");
+  });
+
   it("says when going back is not possible any more", async () => {
     states = [{ ...RELEASED, going_back: { by: "S. Weber", at: "2026-12-23T10:00:00", reason: "Wrong file" } }];
     refusals["/approve"] = '409: {"message":"1 later changes are in the way.","blocked_by":[{"change_id":null,"kind":null,"title":"Edited in portfolio_positions"}]}';

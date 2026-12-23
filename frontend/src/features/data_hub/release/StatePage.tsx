@@ -66,7 +66,7 @@ function GoingBack({ state, request, before }: { state: HubState; request: S["Re
   const busy = approve.isPending || withdraw.isPending;
   const decides = mayDecide(request.by);
   const refused = approve.error ?? withdraw.error;
-  const inTheWay = state.error ?? (refused && refusalOf(refused));
+  const inTheWay = state.error ? `Later changes are in the way: ${state.error}.` : refused && refusalOf(refused);
   const impossible = !!inTheWay && neverGoesBack(inTheWay);
   return (
     <div className="dr-status" data-box={decides ? "decision" : undefined}>
