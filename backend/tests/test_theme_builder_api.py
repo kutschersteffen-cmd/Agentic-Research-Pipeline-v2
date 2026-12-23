@@ -40,6 +40,7 @@ from tests.job_helpers import run_queued
 
 ANA = Principal(user_id="ana", name="Ana", role="approver")
 BEN = Principal(user_id="ben", name="Ben", role="approver")
+DEV = Principal(user_id="dev", name="dev", role="approver", approves_own=True)  # signed in without a token: works alone
 VIC = Principal(user_id="vic", name="Vic", role="analyst")
 FORM = {
     "name": "Electrolyser makers", "description": "Companies that make machines which split water into hydrogen and oxygen.",
@@ -321,6 +322,19 @@ def test_an_approval_covers_only_the_submit_the_approver_was_shown(env):
     for action, body in (("approve", {}), ("send-back", {"reason": "No"})):
         assert "submitted again" in env.call("POST", f"{at(state)}/{action}", {"submission": shown, **body}, 409)["detail"]
     assert env.judge(state, "approve")["status"] == "approved"
+
+
+def test_the_dev_sign_in_approves_its_own_theme_and_ratings(env):
+    env.user = DEV
+    state = env.new_theme()
+    for name in ("PEM electrolyser", "Iridium", "Green hydrogen"):
+        env.decide(state, name, "approve")
+    assert env.call("POST", f"{at(state)}/submit")["submitted_by"] == "dev"
+    state = env.judge(state, "approve")
+    assert state["status"] == "approved"
+    env.finished_run(state, {"NEL": ("pure_play", False)})
+    env.call("POST", f"{at(state)}/ratings-submit")
+    assert env.judge(state, "ratings-approve")["ratings"]["state"] == "approved"
 
 
 def test_the_old_ratify_route_does_not_skip_the_second_person(env):

@@ -218,13 +218,13 @@ def _require_submission(workspace: ThemeWorkspace, submission: str | None) -> No
         raise GovernanceError(CHANGED, 409)
 
 
-def approve_ratings(workspaces: ThemeWorkspaceStore, snapshots, taxonomy: Taxonomy, user: str, submission: str) -> None:
+def approve_ratings(workspaces: ThemeWorkspaceStore, snapshots, taxonomy: Taxonomy, user: str, submission: str, approves_own: bool = False) -> None:
     workspace = workspace_of(workspaces, taxonomy)
-    if workspace.submitted_by == user:
+    if workspace.submitted_by == user and not approves_own:
         raise GovernanceError("You submitted these ratings. Another person has to approve them.", 403)
     _require_submission(workspace, submission)
     ratify_workspace(workspaces, snapshots, workspace.taxonomy_id, RatifyWorkspaceRequest(
-        expected_version=workspace.version, company_count=sum(r["rating"] != "None" for r in workspace.submitted_ratings or [])), approver_id=user)
+        expected_version=workspace.version, company_count=sum(r["rating"] != "None" for r in workspace.submitted_ratings or [])), approver_id=user, approves_own=approves_own)
 
 
 def return_ratings(workspaces: ThemeWorkspaceStore, builder: BuilderStore, taxonomy: Taxonomy, user: str, submission: str | None = None, reason: str | None = None) -> None:
