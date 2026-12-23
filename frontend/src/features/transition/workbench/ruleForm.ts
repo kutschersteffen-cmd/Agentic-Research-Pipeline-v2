@@ -1,13 +1,14 @@
 import { NUMERIC, ruleIdOf, schemaRules, typedRule, unitOf, type SchemaRule } from "../../../lib/fieldRules";
 import { fractionToPercent, percentToFraction } from "../../../lib/monitoringLabels";
 import type { FieldDefinition, FieldRule, RuleSuggestion } from "../../../types";
+import type { FormulaInput } from "./formulaForm";
 
 // The rule editor of the Schema Workbench without React: what the form holds, which fields it offers, and how a rule is stored
 // (spec schema-workbench-a, "Rules").
 
-export type RuleKind = "compare" | "sum" | "range" | "needs";
+export type RuleKind = "compare" | "sum" | "range" | "needs" | "formula";
 export const KIND_NAMES: Record<RuleKind, string> = {
-  compare: "Compare two fields", sum: "Parts add up", range: "Value in a range", needs: "Needs another field",
+  compare: "Compare two fields", sum: "Parts add up", range: "Value in a range", needs: "Needs another field", formula: "Formula",
 };
 
 export interface RuleForm {
@@ -24,6 +25,8 @@ export interface RuleForm {
   min: string;
   max: string;
   during: boolean;
+  /** Formula: what was changed so far; missing while it still is what it started with (`useFormula`). */
+  formula?: FormulaInput;
 }
 
 export const newRuleForm = (kind: RuleKind): RuleForm =>
@@ -38,6 +41,7 @@ export function formOfRule(rule: SchemaRule, fields: FieldDefinition[]): RuleFor
   if (rule.key === "sum_of") return form("sum", { parts: rule.reads, tolerance: String(fractionToPercent(sum_tolerance)) });
   if (rule.key === "range") return form("range", { min: String(min_value ?? ""), max: String(max_value ?? "") });
   const typed = typedRule(field, rule.key);
+  if (typed?.kind === "formula") return form("formula", {});
   return typed?.kind === "requires" && typed.equals == null && typed.when == null ? form("needs", { other: typed.field }) : null;
 }
 
@@ -92,15 +96,15 @@ function isFilled({ kind, field, other, parts, min, max }: RuleForm): boolean {
   return !!other;
 }
 
-/** The field that holds the rule and the rule's key in it. */
-function placeOf(form: RuleForm, ruleId: string): { holder: string; key: string } {
+/** The field that holds the rule and the rule's key in it, for a typed rule without its id. */
+function placeOf(form: RuleForm): { holder: string; key: string } {
   if (form.kind === "compare") return form.notSmaller ? { holder: form.other, key: `le_of:${form.field}` } : { holder: form.field, key: `le_of:${form.other}` };
-  return { holder: form.field, key: { sum: "sum_of", range: "range", needs: `rule:${ruleId}` }[form.kind] };
+  return { holder: form.field, key: { sum: "sum_of", range: "range", needs: "rule:", formula: "rule:" }[form.kind] };
 }
 
 /** Whether `holder` has such a rule already, other than `old`, the one being changed. */
 function isDouble(form: RuleForm, fields: FieldDefinition[], old: SchemaRule | null): boolean {
-  const { holder, key } = placeOf(form, "");
+  const { holder, key } = placeOf(form);
   const others = schemaRules(fields).filter((r) => r.field_id === holder && !(old?.field_id === holder && old.key === r.key));
   if (form.kind === "needs") return others.some((r) => formOfRule(r, fields)?.other === form.other && r.key.startsWith("rule:"));
   // A sum to a target is stored with the same parts, so a field has one or the other.
@@ -118,7 +122,7 @@ export function checkForm(form: RuleForm, fields: FieldDefinition[], old: Schema
   if (form.kind === "sum" && !(form.tolerance.trim() && Number(form.tolerance) >= 0 && Number(form.tolerance) <= 100)) return { ok: false, problem: "The allowed difference is a number from 0 to 100." };
   const [low, high] = [limit(form.min), limit(form.max)];
   if (form.kind === "range" && low !== null && high !== null && low > high) return { ok: false, problem: "The lowest value is larger than the highest value." };
-  if (isDouble(form, fields, old)) return { ok: false, problem: `${byId(placeOf(form, "").holder)?.name} already has such a rule. Change that one.` };
+  if (isDouble(form, fields, old)) return { ok: false, problem: `${byId(placeOf(form).holder)?.name} already has such a rule. Change that one.` };
   // A field picked before `Must be` or the other field changed may be one this rule cannot use.
   const picked = [...choices(form, "field", fields).filter((c) => c.id === form.field), ...choices(form, "other", fields).filter((c) => c.id === form.other)];
   const barred = picked.find((c) => c.disabled);
@@ -128,7 +132,7 @@ export function checkForm(form: RuleForm, fields: FieldDefinition[], old: Schema
 
 /** A field that is made from other fields is never read, so the rules it holds can only apply afterwards. `rule` is one without a form. */
 export function onlyAfter(form: RuleForm, fields: FieldDefinition[], rule?: SchemaRule | null): boolean {
-  const holder = rule ? rule.field_id : placeOf(form, "").holder;
+  const holder = rule ? rule.field_id : placeOf(form).holder;
   return fields.some((f) => f.field_id === holder && isMade(f));
 }
 
@@ -168,25 +172,37 @@ export function withoutRule(fields: FieldDefinition[], rule: SchemaRule): FieldD
   });
 }
 
+/** The id of a typed rule: a changed one keeps its own. */
+export const typedId = (old: SchemaRule | null, newId: string) => (old?.key.startsWith("rule:") ? old.key.slice("rule:".length) : newId);
+
+/** `fields` with the rule `key` at `holder`, in the place of `old` when it changes that one, and the `ruleIdOf` that rule. `edit` puts
+ * the rule into the field; `oldKey` is the rule it replaces there. */
+function placed(
+  fields: FieldDefinition[], { holder, key }: { holder: string; key: string }, during: boolean, old: SchemaRule | null,
+  edit: (f: FieldDefinition, oldKey: string | undefined) => Partial<FieldDefinition>,
+): { fields: FieldDefinition[]; id: string } {
+  const oldKey = old?.field_id === holder ? old.key : undefined;
+  const next = change(old && !oldKey ? withoutRule(fields, old) : fields, holder, (f) => ({ during_extraction: marks(f, oldKey, key, during), ...edit(f, oldKey) }));
+  return { fields: next, id: ruleIdOf({ field_id: holder, key }) };
+}
+
+/** `fields` with a typed rule at `holder`, in the place of `old` when it changes that one, and the `ruleIdOf` that rule. */
+export function withTyped(fields: FieldDefinition[], holder: string, rule: FieldRule, during: boolean, old: SchemaRule | null) {
+  return placed(fields, { holder, key: `rule:${rule.rule_id}` }, during, old, (f, oldKey) => ({ rules: put(f.rules ?? [], oldKey ? typedRule(f, oldKey) : undefined, rule) }));
+}
+
 /** `fields` with the rule of the form, in the place of `old` when it changes that one, and the `ruleIdOf` that rule.
- * `newId` names a new typed rule. */
+ * `newId` names a new typed rule. A formula goes in with `withTyped`: only the server can read it. */
 export function withRule(fields: FieldDefinition[], form: RuleForm, old: SchemaRule | null, newId: string): { fields: FieldDefinition[]; id: string } {
-  const kept = old?.key.startsWith("rule:") ? old.key.slice("rule:".length) : newId;
-  const { holder, key } = placeOf(form, kept);
-  const stays = old?.field_id === holder;
-  const next = change(old && !stays ? withoutRule(fields, old) : fields, holder, (f) => {
-    const during_extraction = marks(f, stays ? old.key : undefined, key, form.during);
-    if (form.kind === "needs") {
-      const rule: FieldRule = { rule_id: kept, kind: "requires", field: form.other };
-      return { during_extraction, rules: put(f.rules ?? [], stays ? typedRule(f, old.key) : undefined, rule) };
-    }
+  if (form.kind === "needs") return withTyped(fields, form.field, { rule_id: typedId(old, newId), kind: "requires", field: form.other }, form.during, old);
+  const place = placeOf(form);
+  return placed(fields, place, form.during, old, (f, oldKey) => {
     const check = { ...f.check_config } as Check; // the server fills in what a field without checks lacks
-    if (form.kind === "compare") check.le_of = put(check.le_of ?? [], stays ? old.key.slice("le_of:".length) : undefined, key.slice("le_of:".length));
+    if (form.kind === "compare") check.le_of = put(check.le_of ?? [], oldKey?.slice("le_of:".length), place.key.slice("le_of:".length));
     else if (form.kind === "sum") Object.assign(check, { sum_of: form.parts, sum_tolerance: percentToFraction(Number(form.tolerance)) });
     else Object.assign(check, { min_value: limit(form.min), max_value: limit(form.max) });
-    return { during_extraction, check_config: check };
+    return { check_config: check };
   });
-  return { fields: next, id: ruleIdOf({ field_id: holder, key }) };
 }
 
 /** `fields` with a suggested rule and the helper fields it needs that are still missing, and the `ruleIdOf` that rule. */

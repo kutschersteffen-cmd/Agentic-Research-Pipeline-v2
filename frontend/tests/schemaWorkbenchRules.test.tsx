@@ -257,13 +257,13 @@ describe("Schema Workbench: rules", () => {
     expect(stored.fields[1].during_extraction).toEqual(["non_negative"]);
   });
 
-  it("shows a formula, which can be deleted but not changed", async () => { // spec rule-formulas, slice 1
+  it("shows a formula and deletes it", async () => { // spec rule-formulas, slice 1
     const formula = { rule_id: "r1", kind: "formula" as const, test: { left: { field: "b" }, op: "<=", right: { field: "a" } }, if_broken: "note" as const };
     stored = schema({ fields: [A, { ...B, rules: [formula] }] });
     await open("v1 · draft · 1 rule on 2 fields");
     expect(rows()).toEqual(["Green capex is not larger than Total capexAfter extraction"]);
     expect(screen.getByText("The value is kept with a note. It does not go to Review.")).toBeTruthy();
-    expect(screen.getByText("This rule can be read and deleted here, not changed.")).toBeTruthy();
+    expect(screen.queryByText("This rule can be read and deleted here, not changed.")).toBeNull(); // schemaWorkbenchFormula.test.tsx changes one
     click("Edit rule");
     expect(screen.queryByLabelText("Field")).toBeNull();
     click("Delete rule");

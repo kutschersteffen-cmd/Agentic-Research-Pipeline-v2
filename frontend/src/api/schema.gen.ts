@@ -4193,6 +4193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/extraction/rules/formula/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Formula Endpoint
+         * @description A formula a model wrote for a sentence. It is only a proposal: the person sees what it means before adding the rule.
+         */
+        post: operations["draft_formula_endpoint_api_extraction_rules_formula_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/extraction/runs": {
         parameters: {
             query?: never;
@@ -21217,6 +21237,27 @@ export interface components {
             test?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * FormulaDraft
+         * @description What the model answers.
+         */
+        FormulaDraft: {
+            /** Formula */
+            formula: string;
+            /** Only If */
+            only_if?: string | null;
+            /** Sectors */
+            sectors?: string[];
+        };
+        /** FormulaDraftRequest */
+        FormulaDraftRequest: {
+            schema: components["schemas"]["DataPointSchema"];
+            /**
+             * Text
+             * @description What must be true, in plain words; at most 1,000 characters.
+             */
+            text: string;
         };
         /** FormulaExample */
         FormulaExample: {
@@ -42192,6 +42233,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FormulaChecked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_formula_endpoint_api_extraction_rules_formula_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormulaDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaDraft"];
                 };
             };
             /** @description Validation Error */

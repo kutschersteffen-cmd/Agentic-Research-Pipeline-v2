@@ -8,8 +8,8 @@ import { choices, KIND_NAMES, newRuleForm, type Choice, type RuleForm, type Rule
 const TABS = (Object.entries(KIND_NAMES) as [RuleKind, string][]).map(([id, label]) => ({ id, label }));
 
 /** A field picker. Each line names the field's unit, or why the field cannot be chosen. */
-function FieldPicker({ label, value, from, onChange }: {
-  label: string; value: string; from: Choice[]; onChange: (id: string) => void;
+export function FieldPicker({ label, value, from, onChange }: {
+  label: string; value: string; from: (Pick<Choice, "id" | "name"> & Partial<Choice>)[]; onChange: (id: string) => void;
 }) {
   return (
     <label><span className="swb-label">{label}</span>
@@ -26,10 +26,13 @@ const NumberInput = ({ label, unit, value, onChange }: { label: string; unit: st
     <input type="number" step="any" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /></label>
 );
 
-/** The inputs of one kind of rule; with `pickKind` also the four kinds. */
-export function RuleInputs({ form, fields, pickKind, onForm }: {
-  form: RuleForm; fields: FieldDefinition[]; pickKind: boolean; onForm: (form: RuleForm) => void;
-}) {
+/** The kinds a new rule can have. Another kind starts empty; only when it applies is kept. */
+export const KindTabs = ({ form, busy, onForm }: { form: RuleForm; busy: boolean; onForm: (form: RuleForm) => void }) => (
+  <StepTabs label="Kind of rule" tabs={TABS.map((t) => ({ ...t, disabled: busy }))} active={form.kind} onSelect={(kind) => onForm({ ...newRuleForm(kind as RuleKind), during: form.during })} />
+);
+
+/** The inputs of the four kinds of rule that need no formula. */
+export function RuleInputs({ form, fields, onForm }: { form: RuleForm; fields: FieldDefinition[]; onForm: (form: RuleForm) => void }) {
   const set = (patch: Partial<RuleForm>) => onForm({ ...form, ...patch });
   const picker = (label: string, slot: "field" | "other") => (
     <FieldPicker label={label} value={form[slot]} from={choices(form, slot, fields)} onChange={(id) => set({ [slot]: id })} />
@@ -39,7 +42,6 @@ export function RuleInputs({ form, fields, pickKind, onForm }: {
   const nameOf = (id: string) => fields.find((f) => f.field_id === id)?.name ?? id;
   return (
     <>
-      {pickKind && <StepTabs label="Kind of rule" tabs={TABS} active={form.kind} onSelect={(kind) => onForm({ ...newRuleForm(kind as RuleKind), during: form.during })} />}
       {form.kind === "compare" && (
         <>
           <div className="swb-form-pair">
@@ -82,8 +84,8 @@ const APPLIES = [
   [false, "After extraction", "ARP reads without the rule. A broken value is kept and goes to Review."],
 ] as const;
 
-/** When the rule applies; `onlyAfter` for a field that is made from other fields and so never read. */
-export function AppliesChoice({ during, onlyAfter, onChange }: { during: boolean; onlyAfter: boolean; onChange: (during: boolean) => void }) {
+/** When the rule applies; `onlyAfter` for a field that is made from other fields and so never read, `noteOnly` for a rule that never sends to Review. */
+export function AppliesChoice({ during, onlyAfter, noteOnly = false, onChange }: { during: boolean; onlyAfter: boolean; noteOnly?: boolean; onChange: (during: boolean) => void }) {
   const name = useId();
   return (
     <fieldset className="swb-ways swb-applies">
@@ -95,7 +97,7 @@ export function AppliesChoice({ during, onlyAfter, onChange }: { during: boolean
           <label key={title} data-chosen={on || undefined} data-off={off || undefined}>
             <input type="radio" name={name} checked={on} disabled={off} aria-label={title} aria-describedby={`${name}${value}`} onChange={() => onChange(value)} />
             <strong>{title}</strong>
-            <span id={`${name}${value}`}>{off ? "Not for a field that is made from other fields: ARP does not read it." : text}</span>
+            <span id={`${name}${value}`}>{off ? "Not for a field that is made from other fields: ARP does not read it." : !value && noteOnly ? "ARP reads without the rule. A broken value is kept with a note. It does not go to Review." : text}</span>
           </label>
         );
       })}

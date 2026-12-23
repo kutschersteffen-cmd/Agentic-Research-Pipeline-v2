@@ -1,4 +1,4 @@
-import type { FieldDefinition } from "../types";
+import type { FieldDefinition, FormulaRule } from "../types";
 import { ruleInputs, ruleSentence } from "./ruleSentence.ts";
 
 // Mirrors backend/arp/checks/field_rules.py: the rules of a schema as one list; both are tested on
@@ -22,11 +22,14 @@ export const ruleIdOf = (rule: Pick<SchemaRule, "field_id" | "key">) => `${rule.
 /** The typed rule a key names; none for a check. */
 export const typedRule = (field: FieldDefinition | undefined, key: string) => field?.rules?.find((r) => key === `rule:${r.rule_id}`);
 
-/** Whether a broken rule only leaves a note at the value; only a formula rule can. */
-export function isNoteOnly(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): boolean {
+/** The formula rule that `rule` names; undefined for a rule of another kind. */
+export function formulaOf(rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]): FormulaRule | undefined {
   const typed = typedRule(fields.find((f) => f.field_id === rule.field_id), rule.key);
-  return typed?.kind === "formula" && typed.if_broken === "note";
+  return typed?.kind === "formula" ? typed : undefined;
 }
+
+/** Whether a broken rule only leaves a note at the value; only a formula rule can. */
+export const isNoteOnly = (rule: Pick<SchemaRule, "field_id" | "key">, fields: FieldDefinition[]) => formulaOf(rule, fields)?.if_broken === "note";
 
 /** The field types a rule can calculate with. */
 export const NUMERIC = ["number", "currency_amount", "percentage"];
