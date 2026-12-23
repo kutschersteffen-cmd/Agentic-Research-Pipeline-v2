@@ -21,7 +21,7 @@ from arp.domains.argus.projects.documents import companies_with_document
 from arp.domains.argus.projects.model import Project, Source, ThemeRating
 from arp.domains.argus.projects.schema_copy import project_fields
 from arp.domains.argus.projects.sources import counts
-from arp.domains.argus.projects.themes import same_theme, schema_of, taxonomy_of
+from arp.domains.argus.projects.themes import is_a_theme_schema, same_theme, schema_of, taxonomy_of
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.datapoints import FieldDefinition
@@ -96,8 +96,8 @@ def _share_field(work: _Work, theme: Source) -> ShareField | None:
         return None
     addon = project.addon(addon_id) if addon_id else None
     origin = addon.source_schema_ref if addon else project.source_schema_ref
-    made_for = [taxonomy_of(t.id) for t in work.themes if origin and t.schema_ref and same_theme(t.schema_ref.schema_id, origin.schema_id)]
-    if made_for and taxonomy_of(theme.id) not in made_for:
+    made_for = {taxonomy_of(t.id) for t in work.themes if origin and t.schema_ref and same_theme(t.schema_ref.schema_id, origin.schema_id)}
+    if taxonomy_of(theme.id) not in made_for and (made_for or is_a_theme_schema(origin)):  # the other theme may be removed by now
         return None
     return ShareField(field_id=field.field_id, name=field.name, unit=field.unit, addon_id=addon_id)
 

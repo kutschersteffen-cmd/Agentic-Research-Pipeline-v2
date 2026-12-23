@@ -243,11 +243,12 @@ def test_a_theme_never_shows_the_revenue_share_of_another(client, send):
     assert [bool(_views(client)[t]["revenue_share"]) for t in ("hydrogen:1", "grid:1")] == [True, False]
 
 
-def test_a_field_chosen_before_every_theme_had_its_own_stays(client, send):
+def test_a_field_chosen_before_every_theme_had_its_own_stays(client, send, settings):
     a = _company("Alpha")
+    grid = TaxonomyStore(settings.postgres_dsn).create("Grid", ThemeDefinition(name="Grid", description="d"), DerivationMethod.LLM_DRAFT).taxonomy_id
     _take(client, send("hydrogen", 1, {a: "High"}))
-    _take(client, send("grid", 1, {a: "High"}))
-    share = "themes__a1__grid_revenue_pct"
+    _take(client, send(grid, 1, {a: "High"}))
+    share = f"themes__a1__{grid}_revenue_pct"
 
     def as_stored_before(setup: ProjectSetup) -> ProjectSetup:
         old = setup.model_dump(exclude={"revenue_share_fields"}) | {"revenue_share_field": share}
@@ -255,4 +256,7 @@ def test_a_field_chosen_before_every_theme_had_its_own_stays(client, send):
 
     store.update_project("themes", "ben", setup=as_stored_before)
     views = _views(client)
-    assert (views["hydrogen:1"]["revenue_share"], views["grid:1"]["revenue_share"]["field_id"]) == (None, share)
+    assert (views["hydrogen:1"]["revenue_share"], views[f"{grid}:1"]["revenue_share"]["field_id"]) == (None, share)
+    sources = [s for s in client.get(THEMES).json()["setup"]["sources"] if s["id"] != f"{grid}:1"]
+    client.put(f"{THEMES}/setup", json={"sources": sources})
+    assert _views(client)["hydrogen:1"]["revenue_share"] is None  # also once the theme it was made for is gone

@@ -47,7 +47,7 @@ def companies_to_read(project: Project, addon_id: str | None) -> list[str]:
     return [c for c in project.universe if c not in others]
 
 
-def _is_a_theme_schema(ref: SchemaRef | None) -> bool:
+def is_a_theme_schema(ref: SchemaRef | None) -> bool:
     """Whether Theme Lab made the schema: a person may have removed its theme since."""
     if ref is None or "_v" not in ref.schema_id:
         return False
@@ -60,7 +60,7 @@ def schemas_read_by_themselves(project: Project) -> list[str | None]:
     main schema that Theme Lab made is left out unless its version is one of them."""
     taken, main = _taken(project), project.source_schema_ref
     versions = [t.schema_ref.schema_id for t in taken if main and t.schema_ref and same_theme(t.schema_ref.schema_id, main.schema_id)]
-    outdated = main.schema_id not in versions if versions else bool(taken) and project.project_id == THEMES and _is_a_theme_schema(main)
+    outdated = main.schema_id not in versions if versions else bool(taken) and project.project_id == THEMES and is_a_theme_schema(main)
     return [*([] if outdated else [None]), *(a for t in taken if (a := schema_of(project, t)) is not None)]
 
 
