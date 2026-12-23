@@ -4,6 +4,9 @@
     "src/main.tsx!",
     "src/boardDiagram.ts!",
     "src/api/contract.ts!",
+    "src/components/charts/palettes.ts!",
+    "src/components/charts/widget/Widget.tsx!",
+    "src/components/charts/widget/EditWidgetPanel.tsx!",
     "tests/*.test.ts",
     "tests/**/*.test.tsx"
   ],

@@ -26,6 +26,7 @@ from arp.db import models as m
 from arp.db.session import require_dsn, transaction
 from arp.job_runtime.jobs import enqueue, settings_patch
 from arp.research_desk import uploads
+from arp.research_desk.companies import KnownCompany, known_companies, named_companies
 from arp.research_desk.turn import (
     STAGES,
     company_names,
@@ -131,6 +132,30 @@ class DeskCompany(BaseModel):
 class DeskCompanies(BaseModel):
     total: int
     items: list[DeskCompany]
+
+
+class DeskQuestionIn(BaseModel):
+    question: str
+
+
+class DeskNamedCompany(BaseModel):
+    company_id: str
+    name: str
+
+
+class DeskAmbiguousName(BaseModel):
+    term: str
+    companies: list[DeskNamedCompany]
+
+
+class DeskQuestionScope(BaseModel):
+    """The companies a question reads. `named` is false when it names none: `companies` then holds the ones with a
+    report, at most as many as a scope takes, out of `total`."""
+
+    named: bool
+    companies: list[DeskNamedCompany]
+    ambiguous: list[DeskAmbiguousName]
+    total: int
 
 
 class DeskTurnIn(BaseModel):
@@ -346,6 +371,21 @@ def list_companies(q: str = "", limit: int = Query(20, ge=1, le=100), registry: 
             items.append({**c, "name": name})
     items.sort(key=lambda c: c["name"].lower())
     return {"total": len(items), "items": items[:limit]}
+
+
+def _names(companies: list[KnownCompany]) -> list[dict]:
+    return [{"company_id": c.company_id, "name": c.name} for c in companies]
+
+
+@router.post("/question-scope", response_model=DeskQuestionScope)
+def question_scope(body: DeskQuestionIn, user: Principal = Depends(_analyst)) -> dict:
+    """Which companies a question is about; reads only, the caller puts them into a chat's scope."""
+    known = known_companies()
+    found = named_companies(body.question[:MAX_QUESTION_CHARS], known)
+    named = bool(found.companies or found.ambiguous)
+    companies = found.companies if named else [c for c in known if c.reports]
+    return {"named": named, "companies": _names(companies[:MAX_SCOPE]), "total": len(companies),
+            "ambiguous": [{"term": a.term, "companies": _names(a.companies)} for a in found.ambiguous]}
 
 
 @router.post("/chats/{chat_id}/turns", status_code=202, response_model=DeskTurnStarted)
