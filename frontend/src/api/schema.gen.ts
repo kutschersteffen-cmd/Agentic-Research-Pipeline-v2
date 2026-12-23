@@ -1215,6 +1215,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/argus/projects/{project_id}/bonds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bonds
+         * @description The bonds the project follows, what is held of them, and whether their issuer's report is overdue.
+         */
+        get: operations["get_bonds_api_argus_projects__project_id__bonds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/bonds/on-offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bonds On Offer
+         * @description Every corporate and government bond a portfolio holds now, to pick from.
+         */
+        get: operations["get_bonds_on_offer_api_argus_projects__project_id__bonds_on_offer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/argus/projects/{project_id}/bonds/{security_id}/accepted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Accept Missing Report
+         * @description Accepts that no report comes for this fiscal year; the bond is not overdue for it.
+         */
+        put: operations["accept_missing_report_api_argus_projects__project_id__bonds__security_id__accepted_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/argus/projects/{project_id}/calibration": {
         parameters: {
             query?: never;
@@ -13589,6 +13649,11 @@ export interface components {
             /** Taxonomy Id */
             taxonomy_id: string;
         };
+        /** AcceptedYear */
+        AcceptedYear: {
+            /** Fiscal Year */
+            fiscal_year: number;
+        };
         /**
          * AccessPattern
          * @description How a source can actually be retrieved. Only the six values that appear
@@ -16286,6 +16351,65 @@ export interface components {
             title: string;
             /** Url */
             url?: string | null;
+        };
+        /** Bond */
+        Bond: {
+            /**
+             * Company Id
+             * @description Registry id of the issuer; null when the register does not know it.
+             */
+            company_id: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Fiscal Year
+             * @description Calendar year of the issuer's latest fiscal year end; null without a known one.
+             */
+            fiscal_year: number | null;
+            /**
+             * Held Eur
+             * @description Market value in the newest holdings; null when a portfolio states none.
+             */
+            held_eur: number | null;
+            /** Isin */
+            isin: string | null;
+            /** Issuer */
+            issuer: string | null;
+            last_report: components["schemas"]["LastReport"] | null;
+            /** Name */
+            name: string;
+            /** Portfolios */
+            portfolios: components["schemas"]["BondPortfolio"][];
+            /** Report Due */
+            report_due: string | null;
+            /**
+             * Report In
+             * @description A report published after the latest fiscal year end is in ARP.
+             */
+            report_in: boolean;
+            /** Report Overdue */
+            report_overdue: boolean;
+            /** Security Id */
+            security_id: string;
+        };
+        /** BondPortfolio */
+        BondPortfolio: {
+            /** Held Eur */
+            held_eur: number | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** Bonds */
+        Bonds: {
+            /** Bonds */
+            bonds: components["schemas"]["Bond"][];
+        };
+        /** BondsOnOffer */
+        BondsOnOffer: {
+            /** Bonds */
+            bonds: components["schemas"]["HeldBond"][];
         };
         /** BoxDecisionIn */
         BoxDecisionIn: {
@@ -22982,6 +23106,31 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** HeldBond */
+        HeldBond: {
+            /**
+             * Company Id
+             * @description Registry id of the issuer; null when the register does not know it.
+             */
+            company_id: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Held Eur
+             * @description Market value in the newest holdings; null when a portfolio states none.
+             */
+            held_eur: number | null;
+            /** Isin */
+            isin: string | null;
+            /** Issuer */
+            issuer: string | null;
+            /** Name */
+            name: string;
+            /** Portfolios */
+            portfolios: components["schemas"]["BondPortfolio"][];
+            /** Security Id */
+            security_id: string;
+        };
         /** HeldCompany */
         HeldCompany: {
             /** Country */
@@ -23896,6 +24045,13 @@ export interface components {
             refer: number;
             /** Version */
             version: number;
+        };
+        /** LastReport */
+        LastReport: {
+            /** Published At */
+            published_at: string | null;
+            /** Title */
+            title: string;
         };
         /** LatestNote */
         LatestNote: {
@@ -38260,6 +38416,104 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RulesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bonds_api_argus_projects__project_id__bonds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bonds"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_bonds_on_offer_api_argus_projects__project_id__bonds_on_offer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BondsOnOffer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_missing_report_api_argus_projects__project_id__bonds__security_id__accepted_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                security_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptedYear"];
             };
         };
         responses: {

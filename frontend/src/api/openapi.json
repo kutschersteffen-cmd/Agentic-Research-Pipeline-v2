@@ -14,6 +14,22 @@
     "title": "AcceptResponse",
     "type": "object"
    },
+   "AcceptedYear": {
+    "additionalProperties": false,
+    "properties": {
+     "fiscal_year": {
+      "maximum": 2100.0,
+      "minimum": 1990.0,
+      "title": "Fiscal Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "fiscal_year"
+    ],
+    "title": "AcceptedYear",
+    "type": "object"
+   },
    "AccessPattern": {
     "description": "How a source can actually be retrieved. Only the six values that appear\nin source_registry.json -- deliberately not aspirational.",
     "enum": [
@@ -7206,6 +7222,197 @@
      "quote"
     ],
     "title": "BomSource",
+    "type": "object"
+   },
+   "Bond": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Registry id of the issuer; null when the register does not know it.",
+      "title": "Company Id"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Calendar year of the issuer's latest fiscal year end; null without a known one.",
+      "title": "Fiscal Year"
+     },
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Market value in the newest holdings; null when a portfolio states none.",
+      "title": "Held Eur"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "last_report": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LastReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/BondPortfolio"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "report_due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Due"
+     },
+     "report_in": {
+      "description": "A report published after the latest fiscal year end is in ARP.",
+      "title": "Report In",
+      "type": "boolean"
+     },
+     "report_overdue": {
+      "title": "Report Overdue",
+      "type": "boolean"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "name",
+     "isin",
+     "currency",
+     "company_id",
+     "issuer",
+     "held_eur",
+     "portfolios",
+     "last_report",
+     "fiscal_year",
+     "report_due",
+     "report_in",
+     "report_overdue"
+    ],
+    "title": "Bond",
+    "type": "object"
+   },
+   "BondPortfolio": {
+    "properties": {
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Held Eur"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "held_eur"
+    ],
+    "title": "BondPortfolio",
+    "type": "object"
+   },
+   "Bonds": {
+    "properties": {
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/Bond"
+      },
+      "title": "Bonds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bonds"
+    ],
+    "title": "Bonds",
+    "type": "object"
+   },
+   "BondsOnOffer": {
+    "properties": {
+     "bonds": {
+      "items": {
+       "$ref": "#/components/schemas/HeldBond"
+      },
+      "title": "Bonds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bonds"
+    ],
+    "title": "BondsOnOffer",
     "type": "object"
    },
    "BoxDecisionIn": {
@@ -27375,6 +27582,87 @@
     "title": "Happened",
     "type": "object"
    },
+   "HeldBond": {
+    "properties": {
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Registry id of the issuer; null when the register does not know it.",
+      "title": "Company Id"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "held_eur": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Market value in the newest holdings; null when a portfolio states none.",
+      "title": "Held Eur"
+     },
+     "isin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Isin"
+     },
+     "issuer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issuer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "portfolios": {
+      "items": {
+       "$ref": "#/components/schemas/BondPortfolio"
+      },
+      "title": "Portfolios",
+      "type": "array"
+     },
+     "security_id": {
+      "title": "Security Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "security_id",
+     "name",
+     "isin",
+     "currency",
+     "company_id",
+     "issuer",
+     "held_eur",
+     "portfolios"
+    ],
+    "title": "HeldBond",
+    "type": "object"
+   },
    "HeldCompany": {
     "properties": {
      "country": {
@@ -29992,6 +30280,32 @@
      "provider"
     ],
     "title": "LastPolicyNumbers",
+    "type": "object"
+   },
+   "LastReport": {
+    "properties": {
+     "published_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "published_at"
+    ],
+    "title": "LastReport",
     "type": "object"
    },
    "LatestNote": {
@@ -67875,6 +68189,154 @@
      }
     },
     "summary": "Save Addon Rules",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/bonds": {
+   "get": {
+    "description": "The bonds the project follows, what is held of them, and whether their issuer's report is overdue.",
+    "operationId": "get_bonds_api_argus_projects__project_id__bonds_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Bonds"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Bonds",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/bonds/on-offer": {
+   "get": {
+    "description": "Every corporate and government bond a portfolio holds now, to pick from.",
+    "operationId": "get_bonds_on_offer_api_argus_projects__project_id__bonds_on_offer_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BondsOnOffer"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Bonds On Offer",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/{project_id}/bonds/{security_id}/accepted": {
+   "put": {
+    "description": "Accepts that no report comes for this fiscal year; the bond is not overdue for it.",
+    "operationId": "accept_missing_report_api_argus_projects__project_id__bonds__security_id__accepted_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "security_id",
+      "required": true,
+      "schema": {
+       "title": "Security Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AcceptedYear"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Project"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Accept Missing Report",
     "tags": [
      "argus"
     ]
