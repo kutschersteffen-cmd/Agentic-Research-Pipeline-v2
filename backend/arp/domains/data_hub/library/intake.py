@@ -33,7 +33,7 @@ from arp.ingestion.intake import TEXT_CHECK_PAGES, IntakeState, check_intake
 from arp.ingestion.local_files import cached_parse, page_progress, parse_file_to_text, parse_file_with_report
 from arp.job_runtime.jobs import ORPHAN_AFTER_MINUTES, has_active_job
 from arp.net_safety import UnsafeURLError, ssrf_guard_request_hook
-from arp.retrieval.index import index_rows
+from arp.retrieval.index import drop_document, index_rows
 from arp.schemas.common import DocType
 from arp.storage.document_store import DocumentContentStore, derive_doc_id
 
@@ -42,6 +42,7 @@ log = logging.getLogger(__name__)
 SUFFIXES = (".pdf", ".docx", ".xlsx", ".html", ".htm")
 ALREADY_HERE = "Same file is already here"
 READ_STOPPED = "Reading stopped. Add the file again."
+NOT_READ = "ARP could not read this file. If other files fail too, the reader of this installation needs repair."
 READS = "data_hub_document_reads"
 JOB = "library_read"
 FIRST_CHARS = 6000
@@ -297,6 +298,7 @@ def read(doc_id: str, settings: Settings, content: DocumentContentStore) -> None
         index_rows(settings, content, [row], embed=settings.evidence_profile != "fulltext")
         _still_reading(dsn, doc_id)
     except _Ended:
+        _leave_the_index(dsn, doc_id)
         return
     except RefusedFile as exc:
         fail(dsn, doc_id, str(exc))
@@ -304,6 +306,7 @@ def read(doc_id: str, settings: Settings, content: DocumentContentStore) -> None
     except Exception:  # noqa: BLE001 - nobody awaits the job: the record says what happened
         log.exception("Reading library document %s stopped", doc_id)
         fail(dsn, doc_id, READ_STOPPED)
+        _leave_the_index(dsn, doc_id)  # `fail` does nothing when the reading was given up before
         return
     _save(dsn, reading.model_copy(update={"status": "ready", "pages": pages or None, "pages_read": pages}))
 
@@ -315,9 +318,9 @@ def _parse(row: m.Document, reading: _Record, settings: Settings, content: Docum
             parsed = cached_parse(content, Path(row.local_path), lambda path: parse_file_with_report(path, settings=settings), settings)
     except (_Ended, SQLAlchemyError):
         raise
-    except Exception as exc:  # noqa: BLE001 - whatever a parser raises, the person reads one sentence
+    except Exception as exc:  # noqa: BLE001 - the first pages were read before, so the file or the installed reader can be at fault
         log.exception("Library document %s cannot be read", row.doc_id)
-        raise RefusedFile("This file cannot be read.") from exc
+        raise RefusedFile(NOT_READ) from exc
     if not parsed.full_text.strip():
         raise RefusedFile("This file holds no text.")
     return len(parsed.page_breaks)
@@ -337,6 +340,13 @@ def _progress(dsn: str, reading: _Record) -> Callable[[int, int], None]:
     return report
 
 
+def _leave_the_index(dsn: str, doc_id: str) -> None:
+    """A document that was taken out while its thread still worked: what the thread indexed since goes too."""
+    with transaction(dsn) as session:
+        if session.get(m.Document, doc_id) is None:
+            drop_document(session, doc_id)
+
+
 def fail(dsn: str, doc_id: str, reason: str) -> None:
     """Reading ended without a text: the reason stays, the document that was just added goes. One that a run already took
     a value from stays."""
@@ -350,6 +360,8 @@ def fail(dsn: str, doc_id: str, reason: str) -> None:
     with transaction(dsn) as session:
         session.execute(delete(d).where(d.doc_id == doc_id, ~quoted, followed == 0))
         kept = session.get(d, doc_id) is not None
+        if not kept:
+            drop_document(session, doc_id)
     if reading.added_file and not kept:
         Path(reading.added_file).unlink(missing_ok=True)
 

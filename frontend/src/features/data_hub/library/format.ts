@@ -42,7 +42,9 @@ export function listHref(list: Answer["lists"]["rows"][number]): string | null {
 export const shownValue = (value: unknown, unit: string | null): string =>
   value == null ? "Not found" : Array.isArray(value) ? `${value.length} entries` : typeof value === "object" ? "Several details" : valueText(value, unit);
 
-const words = (q: string): string[] => q.toLowerCase().split(/\s+/).filter(Boolean);
+/** One pattern for each word searched for. A figure counts only as a whole one: 3 is not found in 13% or 2030. */
+const words = (q: string): string[] =>
+  q.split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).map((w) => (/^\d/.test(w) ? `(?<![\\w.,])${w}(?!\\d|[.,]\\d)` : w));
 
 /** A passage without the marks of a heading or a table that its text was stored with. */
 export const plain = (text: string): string => text.replace(/^#+\s+/gm, "").replace(/\s*\|[\s|-]*/g, " ").trim();
@@ -50,13 +52,13 @@ export const plain = (text: string): string => text.replace(/^#+\s+/gm, "").repl
 /** The sentence of a passage that holds most of the words searched for: that is what the page marks. */
 export function bestSentence(text: string, q: string): string {
   const sentences = plain(text).split(/(?<=[.!?])\s+(?=[A-Z“"])/);
-  const score = (s: string) => words(q).filter((w) => s.toLowerCase().includes(w)).length;
+  const score = (s: string) => words(q).filter((w) => new RegExp(w, "i").test(s)).length;
   return sentences.reduce((best, s) => (score(s) > score(best) ? s : best)).slice(0, 400);
 }
 
 /** The parts of a passage, with every word searched for marked. */
 export function markedWords(text: string, q: string): { text: string; marked: boolean }[] {
-  const wanted = words(q).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const wanted = words(q);
   if (!wanted.length) return [{ text, marked: false }];
   return text.split(new RegExp(`(${wanted.join("|")})`, "i")).map((part, i) => ({ text: part, marked: i % 2 === 1 })).filter((p) => p.text);
 }

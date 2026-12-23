@@ -205,6 +205,8 @@ describe("the words", () => {
     expect(markedParts("a (b\n c) d", "(B c)").map((p) => p.text)).toEqual(["a ", "(b\n c)", " d"]);
     expect(markedParts("abc", "x")).toEqual([{ text: "abc", marked: false }]);
     expect(markedWords("Scope 3 (scope)", "scope (").filter((p) => p.marked).map((p) => p.text)).toEqual(["Scope", "(", "scope"]);
+    expect(markedWords("Scope 3 fell by 13% to 98.3% by 2030, and 3, too", "scope 3").filter((p) => p.marked).map((p) => p.text)).toEqual(["Scope", "3", "3"]);
+    expect(bestSentence("We cut 13% by 2030 in scope. Scope 3 fell.", "scope 3")).toBe("Scope 3 fell.");
     expect(plain("## Metrics\n| a | b |\nx")).toBe("Metrics a b x");
     expect(bestSentence("One thing. Two things here. Three.", "two here")).toBe("Two things here.");
     expect([shownValue(null, null), shownValue([1, 2], null), shownValue({ a: 1 }, null)]).toEqual(["Not found", "2 entries", "Several details"]);

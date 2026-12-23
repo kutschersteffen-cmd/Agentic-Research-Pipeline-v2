@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from html import unescape
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -19,6 +20,7 @@ from arp.storage.document_store import DocumentContentStore
 MAX_PASSAGES = 10
 CANDIDATES = 50  # read more than are shown, then those with most of the typed words come first
 _DECIMAL = re.compile(r"\d[.,]\d")
+_CUT_SIGN = re.compile(r"^(amp|lt|gt);\s*")  # a passage can start inside a sign stored as `&amp;`
 PAGE_START_CHARS = 40  # enough of a page's first words to recognise where it starts inside a passage
 
 
@@ -40,8 +42,9 @@ def _index_query(q: str) -> str:
 
 
 def _held(text: str, words: list[str]) -> int:
+    """How many of the words the text holds; a figure only as a whole one, so that 3 is not found in 13% or 2030."""
     lowered = text.lower()
-    return sum(w in lowered for w in words)
+    return sum(bool(re.search(rf"(?<![\w.,]){re.escape(w)}(?!\d|[.,]\d)", lowered)) if w[0].isdigit() else w in lowered for w in words)
 
 
 def part_on_one_page(text: str, first_page: int, pages: list[str], words: list[str]) -> tuple[int, str]:
@@ -72,6 +75,6 @@ def passages(session: Session, store: DocumentContentStore, q: str, *, company: 
     out = []
     for h in hits:
         if row := found.get(h.doc_id):
-            page, text = part_on_one_page(h.text, h.page, pages[h.doc_id], words)
+            page, text = part_on_one_page(unescape(_CUT_SIGN.sub("", h.text)), h.page, pages[h.doc_id], words)
             out.append(LibraryPassage(doc_id=h.doc_id, document=row.title, company=names[row.company_id], page=page, text=text))
     return out

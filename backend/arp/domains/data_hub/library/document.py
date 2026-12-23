@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from html import unescape
 from pathlib import Path
 from urllib.parse import quote as url_quote
 from uuid import UUID
@@ -68,14 +69,15 @@ class LibraryValuePage(LibraryValue):
 
 
 def page_texts(session: Session, store: DocumentContentStore, row: m.Document) -> list[str]:
-    """The stored text of each page, numbered as the passages and quotes number them; [] when ARP has not read it."""
+    """The stored text of each page, numbered as the passages and quotes number them; [] when ARP has not read it. The PDF reader
+    stores a few signs as `&amp;`, which a person reads as they stand in the document."""
     cached = store.latest(row.content_key)
     if cached is None:
-        return _indexed_pages(session, row.doc_id)
+        return [unescape(p) for p in _indexed_pages(session, row.doc_id)]
     text, starts = cached[1].full_text, cached[1].page_breaks
     starts = starts or (text_page_breaks(text) if is_html(row) else [0])
     starts = [0, *(s for s in starts if s > 0)]
-    return [text[a:b].strip() for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
+    return [unescape(text[a:b]).strip() for a, b in zip(starts, [*starts[1:], len(text)], strict=True)]
 
 
 def _indexed_pages(session: Session, doc_id: str) -> list[str]:
@@ -170,6 +172,6 @@ def value_page(session: Session, fact_id: int) -> LibraryValuePage | None:
     run = session.get(m.Run, obs.run_id) if obs.run_id else None
     company = names_of(session, [fact.company_id])[fact.company_id]
     return LibraryValuePage(
-        **value_rows(session, [(fact, obs)])[0].model_dump(), quote=cite[0].quote if cite else None, source=_source(session, obs),
+        **value_rows(session, [(fact, obs)])[0].model_dump(), quote=unescape(cite[0].quote) if cite and cite[0].quote else None, source=_source(session, obs),
         current_fact_id=current, withdrawn=fact.valid_to is not None and current is None, review=_review(session, obs.id),
         used_by=[*([_run_use(run)] if run else []), _company_use(fact.company_id, company)])

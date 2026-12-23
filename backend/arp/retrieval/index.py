@@ -17,7 +17,7 @@ from pathlib import Path
 from uuid import UUID
 
 import numpy as np
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -252,6 +252,16 @@ def index_rows(settings: Settings, store: DocumentContentStore, rows: Iterable[D
         else:
             counts.add(index_documents([doc], settings, embed=embed))
     return counts
+
+
+def drop_document(session: Session, doc_id: str) -> None:
+    """Takes a document out of the index: its chunks with their vectors, and the sections no other document shares."""
+    c, s, e = DocumentChunkModel, DocumentSectionModel, ChunkEmbeddingModel
+    keys = session.scalars(select(c.content_key).where(c.doc_id == doc_id).distinct()).all()
+    session.execute(delete(e).where(e.chunk_id.in_(select(c.chunk_id).where(c.doc_id == doc_id))))
+    session.execute(delete(c).where(c.doc_id == doc_id))
+    session.execute(delete(s).where(s.content_key.in_(keys), ~select(c.chunk_id).where(c.section_id == s.section_id).exists()))
+    session.execute(delete(DocumentIndexStateModel).where(DocumentIndexStateModel.doc_id == doc_id))
 
 
 def resolve_company(settings: Settings, ref: str) -> UUID | None:

@@ -389,7 +389,7 @@ def test_a_file_that_fails_while_it_is_read_is_taken_out_again(client, monkeypat
 
     join_in_process_jobs()
     state = get(client, f"/documents/{doc}/reading")
-    assert (state["status"], state["error"], stored()) == ("failed", "This file cannot be read.", 0)
+    assert (state["status"], state["error"], stored()) == ("failed", intake.NOT_READ, 0)
     assert not list((tmp_path / "documents").rglob("*.pdf"))
 
 
@@ -428,6 +428,51 @@ def test_a_reading_that_was_given_up_never_turns_ready(client, monkeypatch):
     doc = add(client, "one.pdf", report("Acme Power.")).json()["doc_id"]
     finish_reading()
     assert get(client, f"/documents/{doc}/reading")["status"] == "failed" and stored() == 0
+
+
+def indexed() -> list[int]:
+    from arp.db import postgres_models as pm
+
+    with transaction(get_settings().postgres_dsn) as session:
+        return [session.scalar(select(func.count()).select_from(t)) for t in (pm.DocumentChunkModel, pm.DocumentSectionModel, pm.DocumentIndexStateModel)]
+
+
+@pytest.mark.parametrize("fault", [False, True], ids=["ended", "error"])
+@pytest.mark.parametrize("late", [False, True], ids=["after", "before"])
+def test_a_document_taken_out_leaves_the_search_index(client, monkeypatch, late, fault):
+    """The reading is given up right after the index was written, or just before it: its thread then still writes."""
+    company("Acme Power", "acme")
+    dsn, real = get_settings().postgres_dsn, intake.index_rows
+
+    def given_up(settings, content, rows, **k):
+        if late:
+            intake.fail(dsn, rows[0].doc_id, intake.READ_STOPPED)
+        real(settings, content, rows, **k)
+        assert min(indexed()) > 0
+        if not late:
+            intake.fail(dsn, rows[0].doc_id, intake.READ_STOPPED)
+        if fault:
+            raise RuntimeError("boom")
+
+    monkeypatch.setattr(intake, "index_rows", given_up)
+    add(client, "one.pdf", report("Acme Power reduced its scope 3 emissions."))
+    finish_reading()
+    assert (stored(), indexed()) == (0, [0, 0, 0])
+
+
+def test_signs_the_pdf_reader_escaped_are_shown_as_they_stand(client):
+    company("Acme Power", "acme")
+    data = report("Polyurethanes &amp; Construction Chemicals grew.")
+    doc = add(client, "one.pdf", data).json()["doc_id"]
+    finish_reading()
+    assert get(client, q="Polyurethanes")["passages"][0]["text"].count("Polyurethanes & Construction") == 1
+    assert "Polyurethanes & Construction" in get(client, f"/documents/{doc}/text", page=1)["text"]
+
+
+def test_a_figure_counts_only_as_a_whole_one():
+    from arp.domains.data_hub.library.passages import _held
+
+    assert [_held(t, ["scope", "3"]) for t in ("Scope 3 fell", "scope 13% by 2030", "scope 98.3%", "scopes 1, 2 and 3.")] == [2, 1, 1, 2]
 
 
 def test_adding_that_breaks_off_leaves_nothing_behind(client, monkeypatch, tmp_path):
