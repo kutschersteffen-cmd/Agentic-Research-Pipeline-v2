@@ -27,7 +27,7 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   const [, tab, ...params] = hash.replace(/^#/, "").split("/").map(safeDecode);
   const page = tab === "agent" ? modeOfSearch(search) : null;
   const selected = tab === "agent" ? agentSelection(params) : null;
-  const current = selected ? agentHref(selected) : null;
+  const current = selected ? agentHref(selected) : page === "rfp" ? `#/agent${search}` : null;
   const waiting = waitingRows(inbox.data ?? [], chats.data);
   const waits = new Set(waiting.map((w) => w.key));
   const rows = threadRows({ chats: chats.data, asks: asks.data, plans: plans.data, explorations: explorations.data, refines: refines.threads, presentations: presentations.rows })
@@ -57,7 +57,8 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
               return <li key={f.at}><a href="#/agent" title={text} aria-current={tab === "agent" && current === null && page === null && chat.at === f.at ? "page" : undefined} onClick={() => chat.openUnanswered(f.at)}><Mark mark={f.error ? "flag" : "run"} /><span>{text}</span></a></li>;
             })}
             {rows.map((r) => {
-              const href = agentHref({ kind: r.kind, id: r.id });
+              const rfp = r.kind === "refine" && r.id.startsWith("rfp/"); // its changes stand on the RFP's own page
+              const href = rfp ? `#/agent?mode=rfp&project=${r.id.slice(4)}` : agentHref({ kind: r.kind, id: r.id });
               const running = chat.working && r.kind === "chat" && r.id === chat.threadId;
               return <li key={`${r.kind}:${r.id}`}><a href={href} title={r.title} aria-current={href === current ? "page" : undefined}><Mark mark={running ? "run" : MARK_OF_ROW[r.state]} /><span>{r.title}</span></a></li>;
             })}

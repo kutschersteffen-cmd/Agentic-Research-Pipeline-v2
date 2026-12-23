@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithQuery as render } from "./withQuery";
 import { api } from "../src/api/client";
+import { setMe } from "../src/lib/auth";
 import { AgentScreen as Screen } from "./AgentScreen";
 
 type Handler = (body: unknown) => unknown;
@@ -36,6 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setMe(null); // the next test signs in with its own role
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -175,6 +177,69 @@ describe("RFP answers: the open project", () => {
     expect(await screen.findByText("I shortened Q2.")).toBeTruthy();
     expect(screen.getByText("Changed: Q2")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo this change" })).toBeTruthy();
+  });
+
+  const me = (role: string) => ({ "GET /api/me": () => ({ user_id: "u1", role, display_name: "Ada" }) });
+  const answerBox = () => screen.getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement;
+  /** Reads the RFP again, as a change by somebody else would show: the stand-in's next answer. */
+  const readAgain = async () => { fireEvent.click(within(await screen.findByRole("tabpanel", { name: "Steps" })).getByRole("button", { name: "Assign to me" })); };
+
+  it("after Discard the page follows the stored answer; a text typed over an older one says so", async () => {
+    let stored = "Answer 1";
+    const now = () => ({ ...project, questions: [q(1, "drafted", { answer: stored })], question_count: 1 });
+    routeFetch({ ...base, ...me("approver"), "GET /api/rfp/projects/1": now, "GET /api/refine/rfp/1/turns": () => [] });
+    vi.spyOn(api, "assignRfp").mockImplementation(async () => now() as never);
+    render(<Screen search="?mode=rfp&project=1" />);
+    await screen.findByRole("heading", { name: "Q1: draft answer" });
+    fireEvent.change(answerBox(), { target: { value: "Typed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    stored = "New text of a colleague.";
+    await readAgain();
+    await waitFor(() => expect(answerBox().value).toBe("New text of a colleague."));
+    expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
+
+    fireEvent.change(answerBox(), { target: { value: "Typed again" } });
+    expect(screen.queryByText(/The answer changed while you typed/)).toBeNull();
+    stored = "A third text.";
+    await readAgain();
+    expect(await screen.findByText(/The answer changed while you typed/)).toBeTruthy();
+    expect(answerBox().value).toBe("Typed again");
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(answerBox().value).toBe("A third text.");
+  });
+
+  it("takes no typing while a save runs", async () => {
+    routeFetch({ ...base, ...me("analyst"), "GET /api/rfp/projects/1": () => project, "GET /api/refine/rfp/1/turns": () => [] });
+    let done = (_: unknown) => {};
+    vi.spyOn(api, "editRfpAnswer").mockReturnValue(new Promise((r) => { done = r; }) as never);
+    render(<Screen search="?mode=rfp&project=1" />);
+    await screen.findByRole("heading", { name: "Q1: draft answer" });
+    fireEvent.change(answerBox(), { target: { value: "First" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save answer" }));
+    await waitFor(() => expect(answerBox().readOnly).toBe(true));
+    done({ ...project, questions: [q(1, "edited", { answer: "First" }), project.questions[1]] });
+    await waitFor(() => expect(answerBox().readOnly).toBe(false));
+    expect(answerBox().value).toBe("First");
+  });
+
+  it("names the open flags to an analyst, and what happened to a question of a stopped run", async () => {
+    routeFetch({ ...base, ...me("analyst"), "GET /api/refine/rfp/1/turns": () => [],
+      "GET /api/rfp/projects/1": () => ({ ...project, run_status: "failed", questions: [q(1, "drafted", { flags: ["check figure", "stale source"] }), q(2, "no source", { answer: "" })] }) });
+    render(<Screen search="?mode=rfp&project=1" />);
+    expect(await screen.findByText(/To check first: the figures, the stale source\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Question 2?" }));
+    expect(screen.getByText("ARP stopped before it had an answer to this question.")).toBeTruthy();
+    expect(screen.queryByText("No source")).toBeNull();
+  });
+
+  it("the list calls an RFP with a blank question done, and its row under Chats opens the RFP page", async () => {
+    const row = { id: 2, investor: "Fjordvik", due_date: null, filename: "a.xlsx", run_status: "done", not_located: 0, question_count: 2, approved_count: 1, decided_count: 2 };
+    routeFetch({ ...base, "GET /api/rfp/projects": () => [row, { ...row, id: 1, investor: "Nordic", approved_count: 2 }],
+      "GET /api/refine/threads": () => [{ kind: "rfp", doc_id: "2", title: "RFP: Fjordvik", status: "done", last_turn_at: "2026-12-20T10:00:00Z" }] });
+    render(<Screen search="?mode=rfp" />);
+    const table = await screen.findByRole("table", { name: "RFPs" });
+    expect(within(table).getAllByRole("row").slice(1).map((r) => r.lastElementChild!.textContent)).toEqual(["Done", "Approved"]);
+    expect((await screen.findByRole("link", { name: /RFP: Fjordvik/ })).getAttribute("href")).toBe("#/agent?mode=rfp&project=2");
   });
 
   it("offers the filled file once every question is decided", async () => {
