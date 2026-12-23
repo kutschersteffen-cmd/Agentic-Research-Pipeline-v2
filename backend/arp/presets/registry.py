@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from arp.db.fields import SchemaRegistry
+from arp.presets.company_profile import build_company_profile_schema
 from arp.presets.eu_taxonomy import SCHEMA_ID as EU_TAXONOMY_SCHEMA_ID
 from arp.presets.eu_taxonomy import build_eu_taxonomy_schema
 from arp.presets.fact_vocabulary import CEMENT_SCHEMA_ID, PAY_SCHEMA_ID, build_cement_facts_schema, build_pay_facts_schema
@@ -25,6 +26,7 @@ from arp.presets.transition_plan import SCHEMA_ID as TRANSITION_PLAN_SCHEMA_ID
 from arp.presets.transition_plan import build_transition_plan_schema
 from arp.presets.transition_plan_actions import SCHEMA_ID as TRANSITION_PLAN_ACTIONS_SCHEMA_ID
 from arp.presets.transition_plan_actions import build_transition_plan_actions_schema
+from arp.schemas.company_profile_fields import SCHEMA_ID as COMPANY_PROFILE_SCHEMA_ID
 from arp.schemas.datapoints import DataPointSchema
 from arp.schemas.segment_fields import SCHEMA_ID as SEGMENT_REVENUE_SCHEMA_ID
 
@@ -39,6 +41,7 @@ PRESETS: dict[str, Callable[[], DataPointSchema]] = {
     SEGMENT_REVENUE_SCHEMA_ID: build_segment_revenue_schema,
     TRANSITION_NUMBERS_SCHEMA_ID: build_transition_numbers_schema,
     NATURE_NUMBERS_SCHEMA_ID: build_nature_numbers_schema,
+    COMPANY_PROFILE_SCHEMA_ID: build_company_profile_schema,
     CEMENT_SCHEMA_ID: build_cement_facts_schema,
     PAY_SCHEMA_ID: build_pay_facts_schema,
 }

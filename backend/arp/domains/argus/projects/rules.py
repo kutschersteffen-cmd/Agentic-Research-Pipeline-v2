@@ -91,7 +91,7 @@ def apply_rules(schema: DataPointSchema, fields: dict[str, Any]) -> DataPointSch
             update["auto_accept_min"] = change.auto_accept_min
         if change.rules is not None:
             update["rules"] = change.rules
-        new = f.model_copy(update=update)
+        new = f.with_rules_replaced(**update)
         if new.model_dump(mode="json") != f.model_dump(mode="json"):
             new = new.model_copy(update={"version": _highest_registered_version(f.field_id, f.version) + 1, "status": FieldStatus.DRAFT, "effective_from": None})
         out.append(new)

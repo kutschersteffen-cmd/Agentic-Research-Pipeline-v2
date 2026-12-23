@@ -104,6 +104,7 @@ function renameReferences(field: FieldDefinition, rename: (id: string) => string
   const { check_config: check, derived_rule: derived } = field;
   const renamed: FieldDefinition = { ...field, field_id: rename(field.field_id) };
   if (field.rules) renamed.rules = field.rules.map((r) => renameRule(r, rename));
+  if (field.during_extraction) renamed.during_extraction = field.during_extraction.map((key) => key.replace(/^le_of:(.*)$/, (_, id: string) => `le_of:${rename(id)}`));
   if (field.planned_field_id) renamed.planned_field_id = rename(field.planned_field_id);
   if (field.computed_from) renamed.computed_from = { ...field.computed_from, inputs: field.computed_from.inputs.map(rename) };
   if (derived) renamed.derived_rule = { ...derived, all_of: derived.all_of?.map(rename), any_of: derived.any_of?.map(rename) };

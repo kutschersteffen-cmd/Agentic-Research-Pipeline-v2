@@ -1,4 +1,6 @@
+import { API_BASE, fetchFile, saveBlob } from "../../../api/client";
 import { typedApi, unwrap } from "../../../api/typedClient";
+import type { S } from "../../../types";
 import type { LedgerTab } from "./ledgerFormat";
 
 const PAGE = 100; // rows per request of the company list
@@ -27,3 +29,16 @@ export const portfolioGroups = async () => unwrap(await typedApi.GET("/api/portf
 
 /** The issuers every portfolio holds, as the monitor ranks them. */
 export const heldIssuers = async () => unwrap(await typedApi.GET("/api/portfolio/monitor", { params: { query: { top_n: 200 } } }));
+
+export const startEngagement = async (ref: string, body: S["StartEngagementRequest"]) =>
+  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/issues", { params: { path: { ref } }, body }));
+
+export const companyGaps = async (ref: string) => unwrap(await typedApi.GET("/api/companies/{ref}/gaps", { params: { path: { ref } } }));
+export const extractGaps = async (ref: string, gaps: S["Gap"]["id"][]) =>
+  unwrap(await typedApi.POST("/api/companies/{ref}/gaps/extract", { params: { path: { ref } }, body: { gaps } }));
+
+/** Builds the one-page fact sheet and saves it under `filename`. */
+export async function factSheet(company: string, format: string, filename: string): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}/api/reports/standard/company`, { format, scope: { company }, one_page: true });
+  saveBlob(blob, filename);
+}

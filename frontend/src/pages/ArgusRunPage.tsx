@@ -8,6 +8,7 @@ import { SourcePanel } from "../components/SourcePanel";
 import { citationSource } from "../lib/citationSource";
 import { useContextSelection, useShowPanel, type PanelSelection } from "../lib/contextPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
+import { useStopRun } from "../lib/useStopRun";
 import { reasonSentence } from "../lib/routeReasons";
 import { EXCLUDED_LABEL, fxSource, valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
@@ -91,20 +92,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const [openCompany, setOpenCompany] = useState<string | null>(null); // whose facts by object show below the grid
   const showPanel = useShowPanel();
   const queryClient = useQueryClient();
-  const [stopping, setStopping] = useState(false);
-  const [stopError, setStopError] = useState("");
-  async function stop() {
-    setStopping(true);
-    setStopError("");
-    try {
-      await api.cancelRun(runId);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.allRuns }); // the button goes with the status
-    } catch (e) {
-      setStopError((e as Error).message);
-    } finally {
-      setStopping(false);
-    }
-  }
+  const { stopping, error: stopError, stop } = useStopRun(manifest);
 
   const running = [...new Set((progress.data?.companies ?? []).filter((c) => companyStatus(c) === "running").map((c) => c.company_id))].sort();
   // The visible page only (the filters narrow the rows, ANDed); a live run refreshes that page, never the whole run.
@@ -201,7 +189,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
         <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
         {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
         <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
-        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>Stop run</button>}
+        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} onClick={() => void stop()}>{stopping ? "Stopping…" : "Stop run"}</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}

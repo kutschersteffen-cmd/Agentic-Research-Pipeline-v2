@@ -5,6 +5,7 @@ import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusP
 import { StartBar } from "./SaveAs";
 import { useAppSettings } from "../../lib/appSettings";
 import { rulesLine } from "../../lib/argusFlowRules";
+import { versioned } from "../../lib/argusStart";
 import { SETTING_ROWS, settingText } from "../../lib/argusProjects";
 import type { ArgusFlow as Flow, ArgusProfile, DataPointSchema } from "../../types";
 
@@ -36,6 +37,10 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
     if (!choice?.schema_id || choice.pinned) return;
     api.listSchemas().then((all) => setNewest(newestVersions(all).find((s) => s.schema_id === choice.schema_id)?.version ?? null), () => undefined);
   }, [choice?.schema_id, choice?.pinned]);
+  const [clicked, setClicked] = useState(false); // Start was pressed: the button says so until the page answers
+  useEffect(() => {
+    if (!busy) setClicked(false);
+  }, [busy]);
   const picked = profiles ? pickedProfile(profiles, flow.settings.profile) : undefined;
   const settings = picked && effectiveSettings(picked.settings, flow.settings.overrides ?? NO_OVERRIDES);
   const appSettings = useAppSettings(settings);
@@ -106,16 +111,16 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
           </div>
           {/* Every row stands from the start, with a dash until its value is there: the Start bar below must not move. */}
           <dl className="flow-check-settings">
-            <div><dt>Schema</dt><dd>{schema ? `${schema.name}${version ? ` v${version}` : ""}` : choice ? "—" : "Not chosen yet"}</dd></div>
+            <div><dt>Schema</dt><dd>{schema ? versioned(schema.name, version) : choice ? "—" : "Not chosen yet"}</dd></div>
             {choice && <div><dt>Fields</dt><dd>{schema ? schema.fields?.length ?? 0 : "—"}</dd></div>}
             {choice && <div><dt>Rules</dt><dd>{rulesLine(flow)}</dd></div>}
             <div><dt>Settings template</dt><dd>{picked?.name ?? flow.settings.profile ?? "Standard"}</dd></div>
             <div><dt>Speed</dt><dd>{flow.settings.batch ? "Batch" : "Live"}</dd></div>
-            {SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{settings ? settingText(row, settings[row.key], appSettings) : "—"}</dd></div>)}
+            {SETTING_ROWS.map((row) => <div key={row.key}><dt>{row.label}{row.key === "cost_limit_usd" && " (USD)"}</dt><dd>{settings ? settingText(row, settings[row.key], appSettings) : "—"}</dd></div>)}
           </dl>
         </div>
       </div>
-      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" disabled={busy || missing.length > 0} onClick={onStart}>Start</button>
+      <StartBar flow={flow} busy={busy} onSaved={onSaved} start={!started ? <button type="button" className="flow-start-go" disabled={busy || missing.length > 0} onClick={() => { setClicked(true); onStart(); }}>{busy && clicked ? "Starting…" : "Start"}</button>
         : flow.run_id && <a className="button-link secondary" href={`#/argus/glasbox/${encodeURIComponent(flow.run_id)}`}>Open progress</a>}>
           {started ? (
             <>

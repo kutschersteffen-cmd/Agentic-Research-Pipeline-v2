@@ -85,8 +85,9 @@ function MeetingFold({ meeting, open }: { meeting: Meeting; open: boolean }) {
   );
 }
 
-/** The Stewardship tab (spec company-page, slice 2): the last contact and the last meeting on top, one click opens an engagement or the single votes. */
-export function CompanyStewardship({ companyId }: { companyId: string }) {
+/** The Stewardship tab (spec company-page, slice 2): the last contact and the last meeting on top, one click opens an engagement or the single votes.
+ * `opened` is the engagement just started here; it starts open, else the one with the newest activity does. */
+export function CompanyStewardship({ companyId, opened }: { companyId: string; opened?: string }) {
   const { room, dialogue, meetings } = useStewardship(companyId);
   const error = [room, dialogue, meetings].find((q) => q.isError)?.error;
   if (error) return <p className="error-text" role="alert">{error.message}</p>;
@@ -105,7 +106,7 @@ export function CompanyStewardship({ companyId }: { companyId: string }) {
       <section className="wb-section">
         <h2>Engagements</h2>
         {engagements.length === 0 && <p className="muted">None yet.</p>}
-        {engagements.map((row, i) => <Engagement key={row.engagement_id} row={row} room={room.data} open={i === 0} />)}
+        {engagements.map((row, i) => <Engagement key={row.engagement_id} row={row} room={room.data} open={opened ? row.engagement_id === opened : i === 0} />)}
       </section>
       <section className="wb-section cs-meetings">
         <div className="wb-title"><h2>Shareholder meetings</h2><a href="#/proxybeacon">Open in Proxy Desk</a></div>

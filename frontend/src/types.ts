@@ -309,7 +309,7 @@ export type FieldDataType = "number" | "currency_amount" | "percentage" | "strin
 export type RuleScalar = boolean | string | number;
 interface FieldRuleBase { rule_id: string; when?: RuleScalar | null }
 export type FieldRule =
-  | (FieldRuleBase & { kind: "requires"; field: string; equals: RuleScalar })
+  | (FieldRuleBase & { kind: "requires"; field: string; equals?: RuleScalar | null })
   | (FieldRuleBase & { kind: "threshold"; conditions: { field: string; op: ">=" | "<=" | ">" | "<" | "="; value: number }[] })
   | (FieldRuleBase & { kind: "series"; field: string; years: number; trend?: "none" | "down" | "up" })
   | (FieldRuleBase & { kind: "label"; field: string; not_in: string[] })
@@ -359,6 +359,8 @@ export interface FieldDefinition {
   document_routing?: S["DocumentRouting"] | null;
   applicability_rules?: S["ApplicabilityRules"] | null;
   check_config?: S["CheckConfig"];
+  /** The keys (`lib/fieldRules.ts`) of the field's rules that already apply while it is extracted. */
+  during_extraction?: string[];
   /** Confidence from which a value that passes every check is accepted without review. */
   auto_accept_min?: number;
   derived_rule?: S["DerivedRule"] | null;

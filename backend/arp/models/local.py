@@ -3,6 +3,7 @@ import threading
 
 import arp.models.device as _device
 from arp.core.model_registry import RegistryEntry
+from arp.models.onnx_float32 import compute_in_float32
 
 _pipes: dict[str, object] = {}
 _lock = threading.Lock()
@@ -47,6 +48,8 @@ def text_embedding(model_name: str):
             cuda = _device.onnx_cuda()
             _device.log_embeddings()
             _pipes[key] = TextEmbedding(model_name=model_name, cuda=cuda)
+            if not cuda:
+                compute_in_float32(_pipes[key])
         return _pipes[key]
 
 
