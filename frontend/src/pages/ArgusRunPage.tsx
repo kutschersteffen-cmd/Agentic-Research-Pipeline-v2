@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import { MoreMenu } from "../components/argus/MoreMenu";
 import { RunName } from "../components/argus/RunName";
 import { ScreenHead } from "../components/argus/ScreenHead";
 import { FactsByObject } from "../components/argus/FactsByObject";
@@ -191,11 +192,13 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   return (
     <section className="scr run-page">
       <ScreenHead title="Results" what={<RunName runId={runId} />}>
-        {openValues > 0 && <a className="button-link" href={reviewHref(runId)}>Review {openValues} {openValues === 1 ? "value" : "values"}</a>}
+        {openValues > 0 && <a className="button-link" href={reviewHref(runId)}>Review {openValues.toLocaleString("en-US")} {openValues === 1 ? "value" : "values"}</a>}
         <a className={openValues > 0 ? "button-link secondary" : "button-link"} href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
-        <FileLink className="button-link secondary" url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
-        {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a className="button-link secondary" href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
-        <FileLink className="button-link secondary" url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export</FileLink>
+        <MoreMenu>
+          <FileLink url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
+          {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
+          <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export values (CSV)</FileLink>
+        </MoreMenu>
         {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
@@ -205,7 +208,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       {results.isSuccess && (
         <>
           <h2 className="run-progress">
-            {fields.length ? <>{done} of {total} values <span className="mono">{percent}%</span></>
+            {fields.length ? <>{done.toLocaleString("en-US")} of {total.toLocaleString("en-US")} values <span className="mono">{percent}%</span></>
               : `${pending.length} ${pending.length === 1 ? "company" : "companies"} in progress`}
           </h2>
           <div role="group" aria-label="Show" className="show-chips">

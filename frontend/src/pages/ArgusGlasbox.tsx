@@ -397,7 +397,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
       {mode === "flow" && (
         <div className="gb-flow-wrap" data-testid="glasbox-flow">
-          <div className="gb-chain">
+          <div className="gb-chain" data-finished={!running && companies.length > 0 && buckets.done.length === companies.length ? "" : undefined}>
             {STAGES.map((stage, idx) => {
               const st = stageNodeState(companies, stage);
               const inStage = buckets.byStage[stage];

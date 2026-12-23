@@ -132,7 +132,7 @@
 .dk-engagement p { margin: 0; overflow-wrap: anywhere; }
 .dk-engagement section { display: grid; justify-items: start; gap: 8px; }
 .dk-engagement section > :is(table, ol, form, .list-search) { width: 100%; }
-.dk-page :is(.dk-engagement section, .dk-brief) h2, .dk-page .dk-add h2 { margin: 0; color: var(--arp-ink); font: 600 15px/1.4 var(--font-sans); }
+.dk-page :is(.dk-engagement section, .dk-brief) h2, .dk-page .dk-add h2 { margin: 0; color: var(--arp-ink); font: 600 16px/1.4 var(--font-sans); }
 .dk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
 .dk-head > div { min-width: 0; }
 .dk-page h2.dk-goal { margin: 0 0 4px; color: var(--arp-ink); font: 500 20px/1.35 var(--font-display); text-wrap: pretty; }

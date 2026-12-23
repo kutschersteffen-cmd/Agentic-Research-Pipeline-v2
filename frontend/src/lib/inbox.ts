@@ -50,7 +50,7 @@ export const reopenPart = async (task: string, key: string, at: string) => unwra
 export const withdrawTask = async (task: string) => unwrap(await typedApi.POST("/api/inbox/withdraw", { body: { task } }));
 
 /** `11 companies`, `1 company`; `1` for a task without a unit. */
-export const openText = ({ open, unit }: Pick<InboxTask, "open" | "unit">): string => (unit ? `${open} ${unit[open === 1 ? 0 : 1]}` : String(open));
+export const openText = ({ open, unit }: Pick<InboxTask, "open" | "unit">): string => (unit ? `${open.toLocaleString("en-US")} ${unit[open === 1 ? 0 : 1]}` : open.toLocaleString("en-US"));
 
 /** A due date (a day without a time) as `29 Dec`, the same day in every time zone. */
 export const dueText = (due: string | null | undefined): string => (due ? dayMonth(`${due}T00:00`) : "");

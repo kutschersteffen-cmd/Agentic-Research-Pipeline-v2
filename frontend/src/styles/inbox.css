@@ -14,7 +14,7 @@
 .inbox-table tr[aria-selected="true"] td, .inbox-table tr[aria-selected="true"]:hover td { background: var(--arp-sel); color: var(--arp-ink); }
 .inbox-table button.inbox-pick, .inbox-table button.inbox-pick:is(:hover, :focus-visible, :active) { display: block; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .home-table td:first-child a { text-decoration: none; }
-.home-table td:last-child a { color: var(--arp-run); text-decoration: none; }
+.home-table td:last-child a { color: var(--arp-teal); text-decoration: none; }
 .home-table td:last-child a:hover, .home-head a:hover { text-decoration: underline; }
 .ibx-due { color: var(--arp-amber); }
 .home-table td.ibx-due { color: var(--arp-amber); }
@@ -69,9 +69,9 @@
 .ibx-steps { display: flex; align-items: center; gap: 8px; }
 .ibx-steps button { width: 32px; padding: 0; }
 .ibx-steps span { min-width: 72px; color: var(--arp-ink2); font: 13px var(--font-mono); text-align: center; }
-.ibx-steps button.link-button { width: auto; margin-left: auto; border: 0; background: none; color: var(--arp-run); font-weight: 400; }
+.ibx-steps button.link-button { width: auto; margin-left: auto; border: 0; background: none; color: var(--arp-teal); font-weight: 400; }
 .ibx-undo { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--arp-line); }
-.ibx-undo .link-button { margin: 0; padding: 0; color: var(--arp-run); font-size: inherit; font-weight: 400; }
+.ibx-undo .link-button { margin: 0; padding: 0; color: var(--arp-teal); font-size: inherit; font-weight: 400; }
 .ibx-facts { border-top: 1px solid var(--arp-line); }
 .ibx-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--arp-line); }
 .ibx-facts dt { flex: none; color: var(--arp-ink2); }
@@ -86,7 +86,7 @@
 .ibx-decided { display: grid; gap: 2px; }
 .ibx-decided b { font-weight: 600; }
 .ibx-decided span { color: var(--arp-ink2); overflow-wrap: anywhere; }
-.ibx-open { justify-self: start; color: var(--arp-run); text-decoration: none; }
+.ibx-open { justify-self: start; color: var(--arp-teal); text-decoration: none; }
 .ibx-open:hover { text-decoration: underline; }
 .ibx-form { display: grid; gap: 12px; margin: 0; }
 .ibx-field { display: grid; gap: 5px; margin: 0; padding: 0; border: 0; color: var(--arp-ink2); }

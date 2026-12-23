@@ -87,7 +87,7 @@ const VIEW_WIDGETS = {
   esg: [
     widget({ id: "e1", title: "Scores, weighted", group: "esg_score", measure: "esg", chart: "bar" }),
     widget({ id: "e2", title: "Exposure to ESG criteria", group: "esg_criterion", measure: "weight", chart: "ranking" }),
-    widget({ id: "e3", title: "Transition grade", group: "transition_grade", measure: "weight", chart: "donut" }),
+    widget({ id: "e3", title: "Transition grade", group: "transition_grade", measure: "weight", chart: "bar" }),
     widget({ id: "e4", title: "Lowest ESG scores", group: "company", measure: "esg", chart: "ranking" }),
   ],
   emissions: [
