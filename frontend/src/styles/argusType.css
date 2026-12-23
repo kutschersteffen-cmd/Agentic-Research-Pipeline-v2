@@ -7,7 +7,6 @@
 #main .ag-pd-main table :is(td, tbody th) { font-size: 14px; }
 #main .ag-pd-main table :is(td, tbody th) :is(a, button, span, small, input, select, .mono) { font-size: inherit; }
 #main .ag-pd-main table td:is(.mono, .rv-num), #main .ag-pd-main table td .mono { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
-#main .ag-pd-main table thead th { font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 #main .ag-pd-main :is(.run-progress, .key-figures dd, .aprj-stats strong) { font: 600 20px/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
 #main .ag-pd-main .run-progress .mono, #main .ag-pd-main .page-bar h1 * { font-family: var(--font-sans); font-size: inherit; }
-#main .ag-pd-main :is(.link-button, .flow-check-head a) { color: var(--arp-run); } /* one link colour */
+#main .ag-pd-main :is(.link-button, .flow-check-head a) { color: var(--arp-teal); } /* one link colour */

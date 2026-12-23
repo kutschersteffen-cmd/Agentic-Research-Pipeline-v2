@@ -12,6 +12,7 @@ from arp.db.postgres_models import SecurityModel
 from arp.domains.data_hub.states import matching
 from arp.domains.data_hub.states.companies import read_finder
 from arp.domains.data_hub.states.held import Line
+from arp.domains.data_hub.states.store import refuse_while_writing
 
 # A meeting before the day the ISIN ended for its company stays with that company.
 _MOVE_MEETINGS = """
@@ -28,6 +29,7 @@ def follow_isin(session: Session, scheme: str, value: str, company: Company, *, 
     session.flush()
     if scheme != IdScheme.ISIN:
         return
+    refuse_while_writing(session)
     _move_securities(session, value, taken_from=company if lost else None)
     _move_meetings(session, value, company, lost)
 

@@ -11,12 +11,15 @@ from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, func, select, text
 from sqlalchemy.orm import Session
 
 from arp.core.auth import Principal
 from arp.core.errors import ClientInputError
+from arp.db.change_journal import RELEASE
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.models import DataChange
+from arp.db.postgres_models import HoldingModel
 from arp.db.session import transaction
 from arp.domains.data_hub.states import views
 from arp.schemas.common import now_iso
@@ -26,6 +29,7 @@ START = "start"  # the data stored before the first release, no document
 SENT = ("waiting", "scheduled", "applying", "failed")  # one of these at most, next to one collecting and one in use
 
 
+BEING_WRITTEN = "A release is being written. Try again in a few minutes."
 LOAD_IT_IN_THE_HUB = "Data counts only after a release now. Load the file in the Data Hub under Feeds, then send it for release."
 
 
@@ -133,6 +137,7 @@ class State(BaseModel):
     refused_to: Person | None = None
     before: str | None = None  # the state in use when this one was released
     change_id: str | None = None  # the release in the change journal
+    newest_day: str | None = None  # once released: the newest day of the holdings people saw from then on, also of portfolios it did not bring
     counts: views.StateCounts | None = None  # as released; the other figures of the release are a document of their own
     step: int = 0  # goes up with every step, so that a decision on an older look at the state is refused
 
@@ -155,6 +160,18 @@ def changing(dsn: str) -> Iterator[Session]:
 
 def lock(session: Session) -> None:
     session.execute(text("SELECT pg_advisory_xact_lock(hashtext('data_hub_states'))"))
+
+
+def start_writing(session: Session) -> None:
+    """Held until the transaction ends. A release reads whose each security is and writes that minutes later: nobody may decide
+    otherwise in between, or the release would overwrite it. Waits for the decisions being saved right now."""
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtext('data_hub_companies'))"))
+
+
+def refuse_while_writing(session: Session) -> None:
+    """Before a match, a merge or the undo of one. Refused instead of kept waiting, because a large release takes minutes."""
+    if not session.scalar(text("SELECT pg_try_advisory_xact_lock_shared(hashtext('data_hub_companies'))")):
+        raise Refused(BEING_WRITTEN)
 
 
 def read_states(session: Session) -> list[State]:
@@ -249,7 +266,7 @@ def collect_again(session: Session, state: State) -> None:
     """`state` was sent or released and collects again. The state that collected meanwhile goes into it: its loads win."""
     newer = state_with(session, "collecting")
     state.status, state.effective_on, state.released_by, state.released_at, state.error = "collecting", None, None, None, None
-    state.before, state.change_id, state.counts, state.going_back, state.going_back_by = None, None, None, None, None
+    state.before, state.change_id, state.counts, state.going_back, state.going_back_by, state.newest_day = None, None, None, None, None, None
     newer_accepted = newer.accepted if newer else accepted_between(session)
     state.accepted = merge_accepted(state.accepted, newer_accepted)
     save_accepted_between(session, [])
@@ -282,13 +299,14 @@ def merge_accepted(old: list[Acceptance], new: list[Acceptance]) -> list[Accepta
 
 def refuse_after_release(dsn: str) -> None:
     """The uploads and commands from before the Data Hub kept states end with the first release (decision 15)."""
-    if is_released(dsn):
+    if ever_released(dsn):
         raise Refused(LOAD_IT_IN_THE_HUB)
 
 
-def is_released(dsn: str) -> bool:
+def ever_released(dsn: str) -> bool:
+    """Also after going back from the first release: what somebody took back must not come in again past the release."""
     with transaction(dsn) as session:
-        return state_with(session, "in_use") is not None
+        return session.scalar(select(DataChange.change_id).where(DataChange.kind == RELEASE).limit(1)) is not None
 
 
 # --- names and dates ---
@@ -305,21 +323,33 @@ def month_end(month: str) -> str:
     return f"{month[:7]}-{calendar.monthrange(year, number)[1]:02d}"
 
 
-def state_date(loads: list[Load] | list[LoadHead]) -> str | None:
-    """The newest date of the holdings, else of the index weights, else of the ESG values."""
+def newest_day(session: Session, state: State | None = None) -> str | None:
+    """The newest day of the portfolios in use; for a released `state` as it was then."""
+    if state and state.status in ("in_use", "earlier"):
+        return state.newest_day
+    newest = session.scalar(select(func.max(HoldingModel.as_of_date)).where(HoldingModel.kind == "portfolio"))
+    return str(newest) if newest else None
+
+
+def state_date(loads: list[Load] | list[LoadHead], newest: str | None) -> str | None:
+    """The newest date of the holdings, else of the index weights, else of the ESG values; never older than `newest`, the day
+    people see anyway."""
     for feed in ("holdings", "index", "esg"):
         if dates := [load.as_of for load in loads if load.feed == feed and load.as_of]:
-            return max(dates)
+            return max([*dates, newest or ""])
     return None
 
 
-def state_name(loads: list[Load] | list[LoadHead], released_at: str | None = None) -> str:
-    """By the date of its data; one that brings none with a date, only an Argus dataset or issuers, by the day of its release."""
-    as_of = state_date(loads) or released_at
-    return f"State of {day(as_of)}" if as_of else "New state"
+def state_name(as_of: str | None, released_at: str | None = None) -> str:
+    """By its date; a state without one, only an Argus dataset or issuers, by the day of its release."""
+    named_after = as_of or released_at
+    return f"State of {day(named_after)}" if named_after else "New state"
 
 
-def name_in_text(loads: list[Load] | list[LoadHead], released_at: str | None = None) -> str:
+def name_of(session: Session, state: State) -> str:
+    return state_name(state_date(heads_of(session, state.state_id), newest_day(session, state)), state.released_at)
+
+
+def name_in_text(name: str) -> str:
     """After `the`: `state of 30 Nov 2026`."""
-    name = state_name(loads, released_at)
     return name[0].lower() + name[1:]

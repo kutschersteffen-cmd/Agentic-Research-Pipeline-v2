@@ -29,7 +29,18 @@ from arp.api.inbox.model import (
 )
 from arp.db.session import transaction
 from arp.domains.data_hub.states import compare, steps, views
-from arp.domains.data_hub.states.store import START, LoadHead, Person, State, day, get_state, heads_of, name_in_text, read_states
+from arp.domains.data_hub.states.store import (
+    START,
+    LoadHead,
+    Person,
+    State,
+    day,
+    get_state,
+    heads_of,
+    name_in_text,
+    name_of,
+    read_states,
+)
 from arp.platform.semantic.query_engine import HOLDINGS_GRANT
 
 PAGE = "#/release"
@@ -59,7 +70,7 @@ def _open(ctx: Context) -> list[tuple[State, str]]:
 
 
 def _name(session: Session, state: State) -> str:
-    return name_in_text(heads_of(session, state.state_id), state.released_at)
+    return name_in_text(name_of(session, state))
 
 
 def _title(session: Session, state: State) -> str:
@@ -146,7 +157,7 @@ def _check_line(check: views.ReleaseCheck) -> str:
 
 def _portfolio_line(portfolio: views.PortfolioChange) -> str:
     change = f", {portfolio.change_pct:+.1f} %" if portfolio.change_pct is not None else ""
-    return f"{portfolio.name}: € {portfolio.value:,.0f}{change}"
+    return f"{portfolio.name}: €\u00a0{portfolio.value:,.0f}{change}"
 
 
 # --- decisions ---

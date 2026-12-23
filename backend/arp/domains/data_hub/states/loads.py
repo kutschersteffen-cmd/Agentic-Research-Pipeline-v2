@@ -37,6 +37,7 @@ from arp.domains.data_hub.states.store import (
     loads_of,
     month_end,
     new_id,
+    newest_day,
     put_load,
     read_states,
     save_load,
@@ -164,7 +165,7 @@ def _load_of_collecting_state(session: Session, load_id: str) -> tuple[Load, Sta
     state = get_state(session, load.state_id)
     if state.status == "collecting":
         return load, state
-    as_of = state_date(heads_of(session, state.state_id))
+    as_of = state_date(heads_of(session, state.state_id), newest_day(session, state))
     name = f"The state of {day(as_of)}" if as_of else "The state"
     if state.status in SENT:
         raise Refused(f"{name} is already sent. Take it back first.")

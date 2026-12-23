@@ -1,6 +1,6 @@
 /* Issuer 360 (spec stewardiq-stewardos, slice 6): companies on the left, one dossier on the right.
    Colours come from the --arp-* palette only. Amber marks only what a person must act on. */
-.i360 h2 { margin: 0; font: 600 20px/1.2 var(--font-display); color: var(--arp-ink); }
+.i360 h2 { margin: 0; font: 600 16px/1.3 var(--font-display); color: var(--arp-ink); }
 .i360 h3 { margin: 0 0 10px; font: 600 16px/1.3 var(--font-display); color: var(--arp-ink); }
 .i360 .stat-value.i360-amber { color: var(--arp-amber); }
 

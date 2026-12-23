@@ -34,10 +34,16 @@ def hub(pg):
         yield hub
 
 
-def release_something(hub) -> None:
+def release_something(hub) -> str:
     rows = [(SIEMENS, "Siemens", 60), (SAP, "SAP", 40)]
     hub.load(holdings_file(P1=rows, P2=rows))
-    hub.release()
+    return hub.release()
+
+
+def go_back(hub, state_id: str) -> None:
+    hub.step(state_id, "go-back", reason="Wrong")
+    hub.step(state_id, "go-back/approve", APPROVER)
+    assert hub.state()["in_use"]["state_id"] == "start"
 
 
 def test_the_old_ways_end_with_the_first_release(hub):
@@ -47,6 +53,16 @@ def test_the_old_ways_end_with_the_first_release(hub):
     rows = [(SIEMENS, "Siemens", 60), (SAP, "SAP", 40)]
     hub.load(holdings_file(P1=rows, P2=rows), as_of="2026-12-01")
     hub.release()
+    before = hub.in_use()
+    hub.act_as(APPROVER)
+    for path, request in {**OLD_WAYS, "/api/feeds/esg/pull": {}, "/api/portfolio/demo/seed": {}}.items():
+        answer = hub.client.post(path, **request)
+        assert (answer.status_code, answer.json()["detail"]) == (409, LOAD_IT_IN_THE_HUB), path
+    assert hub.in_use() == before
+
+
+def test_the_old_ways_stay_closed_after_going_back_from_the_first_release(hub):  # AC-119
+    go_back(hub, release_something(hub))
     before = hub.in_use()
     hub.act_as(APPROVER)
     for path, request in {**OLD_WAYS, "/api/feeds/esg/pull": {}, "/api/portfolio/demo/seed": {}}.items():
@@ -108,16 +124,20 @@ def test_esg_values_are_pulled_into_the_new_state(esg_api, monkeypatch):
     assert hub.client.post("/api/data-hub/feeds/esg/pull").status_code == 503
 
 
-def test_the_scheduled_pull_goes_into_the_new_state_once(esg_api, monkeypatch):
+@pytest.mark.parametrize("gone_back", [False, True])
+def test_the_scheduled_pull_goes_into_the_new_state_once(esg_api, monkeypatch, gone_back):
     hub, at_once = esg_api, []
     monkeypatch.setattr(monitoring, "pull_esg", lambda *a: at_once.append(a))
     monkeypatch.setattr(monitoring, "run_month", lambda *a, **k: pytest.fail("the monthly run waits for the release") if at_once else _Blocked())
     scheduler = PortfolioMonitoringScheduler(hub.settings, PostgresPortfolioStore(hub.dsn), config_store=None, hub_pull=pulls.scheduled_esg_pull)
-    release_something(hub)
+    released = release_something(hub)
+    if gone_back:
+        go_back(hub, released)
     before = hub.in_use()["values"]
     for _ in range(2):
         asyncio.run(scheduler._run(PortfolioMonitoringScheduleConfig(enabled=True, interval_hours=1, news_min_severity="high")))
-    assert [load["feed"] for load in hub.state()["new"]["loads"]] == ["esg"] and hub.state()["new"]["prepared_by"] == "ARP"
+    loads = hub.state()["new"]["loads"]
+    assert [load["loaded_by"] for load in loads if load["feed"] == "esg"] == ["ARP"] and (gone_back or len(loads) == 1)
     assert hub.in_use()["values"] == before and not at_once
     assert not hub.get("/loads", feed="esg")["loads"][1:]
 

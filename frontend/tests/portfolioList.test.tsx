@@ -133,7 +133,7 @@ describe("the left pane", () => {
     await vi.waitFor(() => expect(links()).toEqual([
       ["Portfolios", "#/portfolios", "page"], ["Portfolio Analytics", "#/portfolios/P1/overview", null], ["Alerts & Rules", "#/portfolios/alerts", null],
     ]));
-    expect(screen.getByText("3 portfolios")).toBeTruthy();
+    expect(screen.getByRole("list").textContent).toBe("PortfoliosPortfolio AnalyticsAlerts & Rules"); // names only, no second line
   });
 
   it("opens the portfolio opened last in this tab, unless it is gone", async () => {

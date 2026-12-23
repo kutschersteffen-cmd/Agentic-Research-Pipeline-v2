@@ -18,6 +18,7 @@ from arp.db.postgres_models import CompanyModel
 from arp.db.session import transaction
 from arp.domains.data_hub.master.suggest import issuer_key
 from arp.domains.data_hub.master.twice import names_apart
+from arp.domains.data_hub.states.store import BEING_WRITTEN, start_writing
 from tests.data_hub_helpers import APPROVER, data_hub, holdings_file
 from tests.data_hub_helpers import SIEMENS as HUB_SIEMENS
 from tests.test_change_journal_pg import _rows
@@ -380,6 +381,22 @@ def test_what_a_person_matched_stays_when_an_isin_moves(db, client, alpha, twins
     _correct(client, alpha, KR_RIGHT, value="US88160R1014", kind="typo")
     _post(client, f"/companies/{twins['gamma']}/identifiers", scheme="ISIN", value=KR_RIGHT)
     assert _owners(db, KR_RIGHT) == {UUID(alpha)}
+
+
+def test_nothing_decides_whose_a_security_is_while_a_release_is_written(db, client, alpha, twins):  # noqa: F811
+    match = _post(client, "/match", security_id="right", company_id=alpha)
+    share = _isins(client, alpha)[KR_SHARE]["identifier_id"]
+    isin, typo = {"scheme": "ISIN", "value": KR_RIGHT}, {"value": KR_RIGHT, "kind": "typo"}
+    before = _rows(db)
+    with transaction(db) as release:
+        start_writing(release)
+        refused = [
+            _post(client, "/match", 409, security_id="share", company_id=alpha), _post(client, "/set-aside", 409, security_ids=["share"]),
+            _post(client, "/twice/follow", 409), _post(client, "/companies", 409, name="Delta", identifiers=[isin]),
+            _post(client, f"/companies/{alpha}/identifiers", 409, **isin),
+            _post(client, f"/companies/{alpha}/identifiers/{share}/correct", 409, **typo), _undo(client, match, 409),
+        ]
+    assert {r["detail"] for r in refused} == {BEING_WRITTEN} and _rows(db) == before
 
 
 def _isins(client, company):

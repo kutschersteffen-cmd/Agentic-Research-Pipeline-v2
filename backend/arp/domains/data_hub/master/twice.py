@@ -23,6 +23,7 @@ from arp.domains.data_hub.changes import merge_companies
 from arp.domains.data_hub.master.companies import MasterIdentifier, country_of, held_in_use, identifiers_of, sector_of
 from arp.domains.data_hub.master.to_match import Holder, known_companies
 from arp.domains.data_hub.states import matching
+from arp.domains.data_hub.states.store import refuse_while_writing
 from arp.domains.data_hub.states.twins import twins
 
 KEEP_APART = "keep_apart"
@@ -133,6 +134,7 @@ def keep_apart(session: Session, company_ids: list[UUID], names: dict[UUID, str]
 def follow_advice(dsn: str, by: Principal) -> Followed:
     """Does for every group what ARP advises, each group in its own transaction: one that fails stays in the list."""
     with transaction(dsn) as session:
+        refuse_while_writing(session)
         groups = list_twice(session).groups
     done = Followed(merged=0, kept_apart=0, failed=[])
     for group in groups:

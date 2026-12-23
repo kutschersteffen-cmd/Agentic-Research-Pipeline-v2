@@ -16,6 +16,7 @@ from arp.db.company_merge import ENGAGEMENT_LISTS, refuse_unless_mergeable
 from arp.db.models import Company, DataChange
 from arp.domains.data_hub.master import to_match
 from arp.domains.data_hub.master.companies import country_of, identifiers_of
+from arp.domains.data_hub.states.store import refuse_while_writing
 
 MERGE = "merge"
 OTHER = "Other"
@@ -45,6 +46,7 @@ class GoBackInstead(ClientInputError):
 
 def merge_companies(session: Session, keep: UUID, drop: UUID, by: Principal) -> DataChange:
     """Moves everything of `drop` to `keep` as one change. Raises ValueError when the pair cannot be merged."""
+    refuse_while_writing(session)
     refuse_unless_mergeable(session, keep, drop)
     kept, dropped = session.get_one(Company, keep).name, session.get_one(Company, drop).name
     payload = {
@@ -78,6 +80,7 @@ def merge_preview(session: Session, keep: UUID, drop: UUID) -> dict[str, int]:
 
 
 def undo_change(session: Session, change_id: UUID, by: Principal) -> DataChange:
+    refuse_while_writing(session)
     change = session.get(DataChange, change_id)
     if change is not None and change.kind == RELEASE:
         raise GoBackInstead("Go back on the page Release.")
