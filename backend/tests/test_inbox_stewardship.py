@@ -15,6 +15,7 @@ from arp.api.routers import stewardship_voting_policies as policies
 from arp.config import get_settings
 from arp.core.auth import Principal
 from arp.db.runs import RunStore
+from arp.retrieval.registry_factory import get_document_content_store
 from arp.schemas.common import JobStatus, RunManifest
 from arp.stewardship.drafting import DraftStore
 from tests.test_stewardship_review_queue import _stage_draft_and_version, db, head_db, pytestmark  # noqa: F401  (fixtures)
@@ -37,6 +38,8 @@ def users(db, tmp_path, monkeypatch):  # noqa: F811
         conn.exec_driver_sql("TRUNCATE runs, app_documents CASCADE")
     _stage_draft_and_version()
     _draft(text="Dear board", style_flags=[], interaction_type="engagement")
+    yield
+    get_document_content_store.cache_clear()  # it reads a database that is dropped after this module
 
 
 def _draft(**changes):

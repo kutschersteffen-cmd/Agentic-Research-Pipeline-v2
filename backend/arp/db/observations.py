@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, or_, select, true, tuple_, update
+from sqlalchemy import ColumnElement, case, delete, func, or_, select, true, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
@@ -602,6 +602,25 @@ def _taken_back(session: Session, decision_id: int | None) -> bool:
     return all(r is not decision for r in live_rows([r for _, r in rows]))
 
 
+def _same_key(fact: CompanyFact) -> tuple[ColumnElement[bool], ...]:
+    return (CompanyFact.company_id == fact.company_id, CompanyFact.field_id == fact.field_id, CompanyFact.basis == fact.basis,
+            CompanyFact.period_end.is_not_distinct_from(fact.period_end))
+
+
+def _standing(session: Session, fact: CompanyFact) -> CompanyFact | None:
+    """`fact`, or where the decision behind it was taken back, the version that decision replaced; None when there is none."""
+    seen: set[int | None] = set()
+    found: CompanyFact | None = fact
+    while found is not None and _taken_back(session, found.decision_id):
+        if found.decision_id in seen:
+            return None
+        seen.add(found.decision_id)
+        found = session.scalar(select(CompanyFact).where(
+            CompanyFact.superseded_by.in_(select(CompanyFact.id).where(CompanyFact.decision_id == found.decision_id)), *_same_key(fact),
+        ).order_by(CompanyFact.id.desc()).limit(1))
+    return found
+
+
 def _input_changed(session: Session, obs: FieldObservation) -> bool:
     """Whether `obs` was computed from a value that is rejected or changed for good."""
     for result in session.scalars(select(RunResult.result).where(RunResult.run_id == obs.run_id, RunResult.company_id == obs.company_id)):
@@ -625,9 +644,9 @@ def _rejected(session: Session, obs: FieldObservation) -> bool:
 
 def _undo_decision(session: Session, item: ReviewItem, decision_id: int, effective: dict, decided_at: str, at: datetime | None) -> None:
     """Puts the facts back to where they were before a final decision (`effective`, stored as `decision_id`; `decided_at` is when it
-    became final): the versions it wrote are closed, and those it replaced or closed are current again, as new versions. Three things stay
-    closed: a version that a decision wrote which was taken back itself, a computed value while another of its inputs is rejected or changed,
-    and a key whose fact came from elsewhere since."""
+    became final): the versions it wrote are closed, and those it replaced or closed are current again, as new versions. Where the
+    decision behind such a version was taken back itself, the one before it comes back (`_standing`). A computed value stays closed while
+    another of its inputs is rejected or changed, and a key whose fact came from elsewhere since keeps it."""
     written = session.scalars(select(CompanyFact).where(CompanyFact.decision_id == decision_id).with_for_update()).all()  # an undo before this one wrote it again
     own = select(ReviewItemObservation.observation_id).where(ReviewItemObservation.review_item_id == item.id)
     computed = [o.id for o in _computed_from(session, item, effective) if not _rejected(session, o)]
@@ -641,12 +660,11 @@ def _undo_decision(session: Session, item: ReviewItem, decision_id: int, effecti
         if fact.valid_to is None:
             fact.valid_to = _at(session, at, fact)
     session.flush()
-    for fact in closed:  # newest first: an older version of a key that is current again stays closed
-        taken = session.scalar(select(CompanyFact.id).where(
-            CompanyFact.company_id == fact.company_id, CompanyFact.field_id == fact.field_id, CompanyFact.basis == fact.basis,
-            CompanyFact.period_end.is_not_distinct_from(fact.period_end), CompanyFact.valid_to.is_(None),
-        ))
-        if taken is None and not _taken_back(session, fact.decision_id) and not _input_changed(session, session.get(FieldObservation, fact.observation_id)):
+    for version in closed:  # newest first: an older version of a key that is current again stays closed
+        if session.scalar(select(CompanyFact.id).where(CompanyFact.valid_to.is_(None), *_same_key(version))) is not None:
+            continue
+        fact = _standing(session, version)
+        if fact is not None and not _input_changed(session, session.get(FieldObservation, fact.observation_id)):
             session.add(CompanyFact(
                 company_id=fact.company_id, field_id=fact.field_id, period_end=fact.period_end, basis=fact.basis, value=fact.value,
                 canonical_value=fact.canonical_value, canonical_unit=fact.canonical_unit, status=fact.status, observation_id=fact.observation_id,

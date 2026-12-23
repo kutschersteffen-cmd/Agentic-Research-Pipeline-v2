@@ -73,6 +73,31 @@ def test_two_reopens_in_a_row_lead_back_to_the_open_value(run_store, pg, setting
     assert _current(pg) == [(12.0, A)]
 
 
+def test_two_items_opened_in_the_order_they_were_decided(run_store, pg, settings):
+    """The first reopen leaves the second value; the second one goes past the approval that no longer stands."""
+    _run(run_store, pg, 12.0, run_id="r1", route="review")
+    _decide(run_store, "approve")
+    _run(run_store, pg, 13.0, run_id="r2")
+    _decide(run_store, "approve", run_id="r2")
+    assert _current(pg) == [(13.0, A)]
+    reopen(run_store, "r1", KEY, BOB, settings=settings)
+    assert _current(pg) == [(13.0, A)]
+    reopen(run_store, "r2", KEY, BOB, settings=settings)
+    assert _current(pg) == [(12.0, P)]
+
+
+def test_a_computed_value_comes_back_past_its_own_approval(run_store, pg, settings):
+    cid = computed._write(run_store, pg)
+    a, c = (f"LEI:X:{f}:{computed.D}" for f in ("a", "c"))
+    before = computed._current(pg, cid, "c")
+    _decide(run_store, "approve", key=c)
+    _decide(run_store, "reject", key=a)
+    reopen(run_store, "r1", c, BOB, settings=settings)
+    assert computed._current(pg, cid, "c") == []
+    reopen(run_store, "r1", a, BOB, settings=settings)
+    assert computed._current(pg, cid, "c") == before != []
+
+
 def test_the_history_leaves_out_a_decision_that_was_taken_back(run_store, pg, settings):
     _run(run_store, pg, 12.0, run_id="r1", route="review")
     _decide(run_store, "correct", corrected_value={"value": 13.0})
