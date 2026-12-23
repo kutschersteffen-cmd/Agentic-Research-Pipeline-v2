@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import uuid
 from collections import defaultdict
 
@@ -159,12 +160,21 @@ _COLUMNS = ("company_id", "isin", "cik", "ticker", "name")  # in the order they 
 _SCHEMES = {"isin": IdScheme.ISIN, "cik": IdScheme.CIK, "ticker": IdScheme.TICKER}
 
 
+def _comma_line(cells: list[str]) -> str:
+    out = io.StringIO()
+    csv.writer(out, lineterminator="").writerow(cells)
+    return out.getvalue()
+
+
 def _file_rows(filename: str, data: bytes) -> list[dict[str, str]]:
     """The file's rows by column. A text file, or a CSV without a header it knows, holds one entry per line, and an entry
     may be any of the columns."""
     try:
         text = data.decode("utf-8-sig")
         header = next(csv.reader(text.splitlines()[:1]), [])
+        if len(header) == 1 and ";" in header[0]:  # a CSV as a spreadsheet with a decimal comma writes it
+            text = "\n".join(_comma_line(r) for r in csv.reader(text.splitlines(), delimiter=";"))
+            header, data = next(csv.reader(text.splitlines()[:1]), []), text.encode()
         if filename.lower().endswith(".csv") and {h.strip().lower() for h in header} & set(_COLUMNS):
             return parse_rows(filename, data)
     except (ValueError, csv.Error) as exc:

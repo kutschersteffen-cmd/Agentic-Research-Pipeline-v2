@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import text, update
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_document_content_store
@@ -188,6 +188,8 @@ def test_a_file_names_companies_by_id_isin_ticker_or_name(client):  # decision 3
     assert ([f["company_id"] for f in body["found"]], body["not_found"], body["unclear"]) == ([b, a], ["Ghost"], ["Twin"])
     lines = client.post(f"{ESG}/setup/resolve", files={"file": ("list.txt", f"{a}\ntwn\n\nGhost\n")}).json()
     assert ([f["company_id"] for f in lines["found"]], lines["not_found"]) == ([a, c], ["Ghost"])
+    semicolons = client.post(f"{ESG}/setup/resolve", files={"file": ("list.csv", "Name;ISIN\n\"Whatever, Inc\";DE0007037129\nGhost;\n")}).json()
+    assert ([f["company_id"] for f in semicolons["found"]], semicolons["not_found"]) == ([b], ["Ghost"])
     headless = client.post(f"{ESG}/setup/resolve", files={"file": ("list.csv", "Alpha\nBeta\n")}).json()
     assert [f["name"] for f in headless["found"]] == ["Alpha", "Beta"]
     assert client.post(f"{ESG}/setup/resolve", files={"file": ("list.xlsx", b"\xff\xfe")}).status_code == 422
@@ -276,6 +278,36 @@ def test_two_starts_at_once_give_one_run(client, settings, run_store, starts):  
     assert len(run_store.extraction_runs()) == 1
 
 
+def test_a_resumed_run_waits_for_the_one_that_is_going(client, settings, run_store, starts):  # AC-86
+    [a] = _ready(client, settings, ("Alpha",))
+
+    def end(run_id: str, status: str) -> None:
+        with transaction() as s:
+            s.execute(text("UPDATE jobs SET status = 'done'"))
+            s.execute(update(Run).where(Run.run_id == run_id).values(status=status))
+
+    old = client.post(f"{ESG}/runs", json={"scope": "all"}).json()["run_id"]
+    end(old, "cancelled")
+    started = client.post(f"{ESG}/runs", json={"scope": "all"}).json()["run_id"]
+    refused = client.post(f"/api/runs/{old}/resume")
+    assert (refused.status_code, refused.json()["detail"]) == (409, "A run of this project is still going.")
+    end(started, "completed")
+    assert client.post(f"/api/runs/{old}/resume").status_code < 300
+    # no worker took it yet, so it still reads as cancelled: a start waits for it all the same
+    assert client.post(f"{ESG}/runs", json={"scope": "all"}).status_code == 409
+
+
+def test_a_failed_company_is_not_read_again_for_the_report_its_run_registered(client, settings, run_store, starts):  # AC-103
+    [a] = _ready(client, settings, ("Alpha",))
+    client.put(f"{ESG}/setup", json={"auto_run": True})
+    _run(run_store, "extraction_1", [a], {}, started=NOW - timedelta(hours=1), status="partially_completed")
+    _document(a, seen=NOW - timedelta(minutes=30))
+    run_store.append_error("extraction_1", {"company_id": _key(a), "name": "Alpha", "error": "boom"})
+    assert project_pass(settings, run_store) == []
+    _document(a, seen=datetime.now(UTC) + timedelta(minutes=5))
+    assert len(project_pass(settings, run_store)) == 1
+
+
 def test_the_hourly_turn_follows_the_lists(client, settings, run_store):  # AC-6
     a, b, d = _company("Alpha"), _company("Beta"), _company("Delta")
     _hold("P", "2026-12-01", [a, b])
@@ -294,7 +326,8 @@ def test_the_hourly_turn_reads_new_reports_only_when_asked_to(client, settings, 
     manifest = run_store.load_manifest(run_id)
     assert ([str(c.entity_id) for c in run_store.load_companies(run_id)], manifest.params["started_by_name"]) == ([b], "New report")
     with transaction() as s:
-        s.execute(update(Run).where(Run.run_id == run_id).values(status="failed", created_at=NOW + timedelta(minutes=2)))
+        s.execute(text("UPDATE jobs SET status = 'failed'"))
+        s.execute(update(Run).where(Run.run_id == run_id).values(status="failed", created_at=NOW + timedelta(minutes=2), updated_at=NOW + timedelta(minutes=2)))
     assert _companies(client.get(f"{ESG}/run-plan").json(), "new") == [b]
     assert project_pass(settings, run_store) == []  # b failed and has no newer report: only a person runs it again
     _document(b, seen=NOW + timedelta(minutes=3))
@@ -393,6 +426,38 @@ def test_a_computed_value_stands_only_on_settled_inputs(client, settings, run_st
     assert client.post(f"{ESG}/datasets", json={}).json()["counts"] == {"approved": 3, "not_disclosed": 0, "open": 0}
 
 
+def _used(**inputs) -> dict:
+    return {"computed_used": [{"field_id": f"esg__{k}", "period_end": "2025-12-31", "value": v, "unit": "t"} for k, v in inputs.items()]}
+
+
+def test_a_computed_value_is_made_of_the_values_shown_beside_it(client, settings, run_store):  # AC-84
+    a = _company("Alpha")
+    client.patch(ESG, json={"universe": [a]})
+    ref = client.post(f"{ESG}/schema", json={"from": {"schema_id": _computed_source(settings).schema_id, "version": 1}}).json()["schema_ref"]
+
+    def shown():
+        cell = next(c for c in client.get(f"{ESG}/matrix").json()["cells"] if c["field_id"] == "esg__f3")
+        return cell["value"], cell["status"]
+
+    _run(run_store, "extraction_1", [a], {a: [_field("f1", 1), _field("f2", 2), _field("f3", 3, **_used(f1=1, f2=2))]}, started=NOW - timedelta(hours=1))
+    _decide(run_store, "extraction_1", a, "f1")
+    _decide(run_store, "extraction_1", a, "f2")
+    _run(run_store, "extraction_2", [a], {a: [_field("f1", 200), _field("f2", 2), _field("f3", 202, **_used(f1=200, f2=2))]})
+    for run in ("extraction_1", "extraction_2"):
+        run_store.put_input(run, "schema", SchemaRegistry(settings.postgres_dsn).get(**ref).model_dump(mode="json"))
+    assert shown() == (3, "calculated")  # 202 was made from a 200 nobody approved
+    assert client.get(f"{ESG}/results").json()["rows"][0]["values"]["esg__f3"]["value"] == 3
+    _decide(run_store, "extraction_1", a, "f1", decision="correct", corrected_value={"value": 50}, at=NOW + timedelta(minutes=1), step="resolution")
+    assert shown() == (202, "unreviewed")  # neither fits 50 + 2
+    assert [v["field_id"] for v in client.post(f"{ESG}/datasets", json={}).json()["values"]] == ["esg__f1", "esg__f2"]
+
+
+def test_a_year_of_misses_is_not_the_year_shown(client, settings, run_store):  # AC-87
+    [a] = _ready(client, settings, ("Alpha",))
+    _run(run_store, "extraction_1", [a], {a: [_field("f1", 1, year=2024), _field("f1", None), _field("f2", None)]})
+    assert client.get(f"{ESG}/matrix").json()["default_year"] == client.get(f"{ESG}/results").json()["year"] == 2024
+
+
 # --- datasets --------------------------------------------------------------------------------------------------------
 
 
@@ -482,6 +547,18 @@ def test_a_change_nobody_chose_stays_on_offer(client, settings):  # AC-22
     client.post(f"{ESG}/schema/take", json={"version": 2, "source_field_ids": ["f3"]})
     assert _project_schema(client, settings)["f1"].extraction_instructions == "Look"
     assert [f["source_field_id"] for f in client.get(f"{ESG}/schema/compare").json()["fields"]] == ["f1"]
+
+
+def test_two_people_taking_changes_at_once_give_a_conflict(client, settings, monkeypatch):  # AC-85
+    _copy(client, _source(settings))
+    _version_two(settings, _new_text_and())
+
+    def taken(*_, **__):
+        raise ValueError("version 2 of esg__f1 is released")
+
+    monkeypatch.setattr(SchemaRegistry, "release", taken)
+    answer = client.post(f"{ESG}/schema/take", json={"version": 2, "source_field_ids": ["f1"]})
+    assert (answer.status_code, answer.json()["detail"]) == (409, "The project's schema changed. Reload and take the changes again.")
 
 
 def test_take_refuses_what_would_not_hold_together(client, settings):  # AC-85

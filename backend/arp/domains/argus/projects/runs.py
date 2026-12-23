@@ -10,14 +10,14 @@ from typing import Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, model_validator
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from arp.argus.flows import safe_key
 from arp.argus.profiles import ProfileStore, RunParams, effective, resolve, run_params, step_overrides
 from arp.argus.start_request import StartRequest
 from arp.config import Settings
 from arp.db.companies import universe_keys
-from arp.db.models import Company, RunCompany, RunResult
+from arp.db.models import Company, RunCompany, RunError, RunResult
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.companies import register_refs
@@ -27,6 +27,7 @@ from arp.domains.argus.projects.model import Project
 from arp.domains.argus.projects.readiness import with_not_ready
 from arp.domains.argus.projects.results import schema_ref_of
 from arp.domains.argus.projects.store import Conflict, Invalid
+from arp.job_runtime.jobs import runs_with_active_job
 from arp.planning.doc_routing import with_same_kinds
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.datapoints import SchemaRef
@@ -84,8 +85,10 @@ class _Run(NamedTuple):
     """One run by registry company id: whom it was asked to read, and the documents each completed record was read from."""
 
     started: datetime
+    ended: datetime  # its last change of state
     asked: set[str]
     completed: dict[str, set[str]]
+    failed_at: dict[str, datetime]  # when it gave up on a company
 
 
 class _History(NamedTuple):
@@ -95,10 +98,6 @@ class _History(NamedTuple):
     @property
     def of_schema(self) -> list[RunManifest]:
         return [m for m in self.manifests if (m.params.get("project_addon") or None) == self.addon_id]
-
-    @property
-    def going(self) -> bool:
-        return any(m.status in _GOING for m in self.of_schema)
 
 
 def _history(project_id: str, addon_id: str | None, run_store: RunStore) -> _History:
@@ -113,17 +112,23 @@ def _read_run(manifest: RunManifest, registry_id: dict[str, str]) -> _Run:
             select(RunCompany.ref, RunCompany.company_id).where(RunCompany.run_id == manifest.run_id))}
         rows = session.execute(select(RunResult.result["company_id"].astext, RunResult.result["documents"]).where(
             RunResult.run_id == manifest.run_id)).all()
+        failed = session.execute(select(RunError.company_id, func.max(RunError.created_at)).where(
+            RunError.run_id == manifest.run_id, RunError.company_id.is_not(None)).group_by(RunError.company_id)).all()
     ids = registry_id | asked
     return _Run(
         started=datetime.fromisoformat(manifest.created_at),
+        ended=datetime.fromisoformat(manifest.updated_at),
         asked=set(asked.values()),
-        completed={ids[k.lower()]: {d.get("doc_id") for d in documents or []} for k, documents in rows if k and k.lower() in ids})
+        completed={ids[k.lower()]: {d.get("doc_id") for d in documents or []} for k, documents in rows if k and k.lower() in ids},
+        failed_at={str(i): at for i, at in failed})
 
 
 def _unread(documents: list[ProjectDocument], run: _Run, company_id: str) -> bool:
-    """A document came after the run started, and the run did not read it all the same (a run registers what it finds)."""
+    """A document came after the run started, and the run did not read it all the same: a run registers what it finds. A run
+    that failed on the company stored no list of what it read, so there only a document from after the failure (or the run's end) counts."""
     read = run.completed.get(company_id, set())
-    return any(d.first_seen_at > run.started and d.doc_id not in read for d in documents)
+    since = run.started if company_id in run.completed else run.failed_at.get(company_id, run.ended)
+    return any(d.first_seen_at > since and d.doc_id not in read for d in documents)
 
 
 # --- the plan --------------------------------------------------------------------------------------------------------
@@ -208,6 +213,17 @@ def _one_start_at_a_time(project_id: str) -> Iterator[None]:
         yield
 
 
+@contextmanager
+def only_run(project_id: str, addon_id: str | None, run_store: RunStore, resumed: str | None = None) -> Iterator[None]:
+    """Around whatever starts or resumes (`resumed`) a run of the project: refused while another one over the same schema
+    is going, so no company is read and paid for twice."""
+    with _one_start_at_a_time(project_id):
+        others = [m for m in _history(project_id, addon_id, run_store).of_schema if m.run_id != resumed]
+        if any(m.status in _GOING for m in others) or runs_with_active_job(run_store.dsn, [m.run_id for m in others]):
+            raise Conflict(STILL_GOING)
+        yield
+
+
 def _request(project: Project, ref: SchemaRef, addon_id: str | None, ids: list[str], settings: Settings, run_store: RunStore) -> StartRequest:
     profiles = ProfileStore(settings.postgres_dsn)
     try:
@@ -225,15 +241,12 @@ def _request(project: Project, ref: SchemaRef, addon_id: str | None, ids: list[s
 
 def _start(project_id: str, addon_id: str | None, pick: Callable[[_Work], list[str]], settings: Settings, run_store: RunStore, start: StartRun) -> str:
     """Starts one run over the companies `pick` chooses, on the project's companies as its sources give them now."""
-    with _one_start_at_a_time(project_id):
-        project = store.refresh_universe(project_id)
-        ref = schema_ref_of(project, addon_id)
-        if blocked := _blocked(project):
-            raise Conflict(blocked[0])
-        work = _work(project, addon_id, run_store)
-        if work.history.going:
-            raise Conflict(STILL_GOING)
-        ids = pick(work)
+    project = store.refresh_universe(project_id)
+    ref = schema_ref_of(project, addon_id)
+    if blocked := _blocked(project):
+        raise Conflict(blocked[0])
+    with only_run(project_id, addon_id, run_store):
+        ids = pick(_work(project, addon_id, run_store))
         if not ids:
             raise Conflict("No company to run.")
         return start(_request(project, ref, addon_id, ids, settings, run_store))

@@ -123,12 +123,23 @@ def _universe(project: Project) -> list[tuple[str, str, str]]:
     return [(str(k), names[k], safe_key(filed[k])) for k in keys if k in names]
 
 
-def _cells(ref: SchemaRef | None, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]]) -> list[GridCell]:
+def _cells(ref: SchemaRef | None, run_store: RunStore, flows: FlowStore, universe: list[tuple[str, str, str]],
+           inputs: dict[str, list[str]] | None = None) -> list[GridCell]:
     """The cells of the schema's fields, in every year, with `company_id` the registry id."""
     flow_years = {f.run_id: f.reporting_year for f in flows.list() if f.run_id and f.reporting_year}
     registry_id = {key.lower(): rid for rid, _, key in universe}
-    cells = cells_keeping_decided(run_store, flow_years, fields={f.field_id for f in _fields(ref)}, companies=set(registry_id))
+    cells = cells_keeping_decided(run_store, flow_years, fields={f.field_id for f in _fields(ref)}, companies=set(registry_id), inputs=inputs)
     return [c.model_copy(update={"company_id": registry_id[c.company_id.lower()]}) for c in cells]
+
+
+def _holds(c: GridCell) -> bool:
+    """A value, or a person's word that there is none; a year of misses alone is not worth showing."""
+    return c.value is not None or c.status == "not_disclosed"
+
+
+def _year_shown(cells: list[GridCell]) -> int | None:
+    """The year with the most values, the newer on a tie."""
+    return busiest_year(c.year for c in cells if _holds(c))
 
 
 def _schema_version(run_store: RunStore, run_id: str, cache: dict[str, int | None]) -> int | None:
@@ -152,8 +163,8 @@ def results(project: Project, run_store: RunStore, flows: FlowStore, addon_id: s
         fields = [ResultField(field_id=f.field_id, name=f.name, unit=f.unit) for f in defs]
     if not fields or not universe:
         return ProjectResults(year=None, fields=fields, sectors=sectors, rows=[ResultRow(company_id=i, name=n, values={}) for i, n, _ in universe])
-    cells = _cells(ref, run_store, flows, universe)
-    year = busiest_year(c.year for c in cells)
+    cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
+    year = _year_shown(cells)
     wanted = {f.field_id for f in fields}
     versions: dict[str, int | None] = {}
     values: dict[str, dict[str, ResultCell]] = {rid: {} for rid, _, _ in universe}
@@ -204,19 +215,6 @@ def _inputs(schema: DataPointSchema) -> dict[str, list[str]]:
     return computed | derived
 
 
-def _with_open_inputs_unreviewed(cells: list[GridCell], inputs: dict[str, list[str]]) -> list[GridCell]:
-    """A computed value stands only when every value it was made from does, for the same company and year."""
-    status = {(c.company_id, c.field_id, c.year): c.status for c in cells}
-
-    def stands(company: str, field: str, year: int) -> bool:
-        if field in inputs and status.get((company, field, year)) == "calculated":
-            return all(stands(company, i, year) for i in inputs[field])
-        return status.get((company, field, year)) == "approved"
-
-    return [c.model_copy(update={"status": "unreviewed"}) if c.status == "calculated" and not stands(c.company_id, c.field_id, c.year) else c
-            for c in cells]
-
-
 def _sector_of_companies(universe: list[tuple[str, str, str]]) -> dict[str, str | None]:
     with transaction() as session:
         rows = session.execute(select(Company.id, Company.sector).where(Company.id.in_([uuid.UUID(i) for i, _, _ in universe])))
@@ -229,13 +227,13 @@ def matrix(project: Project, run_store: RunStore, flows: FlowStore, years: int =
     schema = _schema(ref)
     universe = _universe(project)
     sectors = _sector_of_companies(universe)
-    cells = _with_open_inputs_unreviewed(_cells(ref, run_store, flows, universe), _inputs(schema)) if schema else []
-    shown = sorted({c.year for c in cells if c.value is not None or c.status == "not_disclosed"}, reverse=True)[:years]
+    cells = _cells(ref, run_store, flows, universe, _inputs(schema)) if schema else []
+    shown = sorted({c.year for c in cells if _holds(c)}, reverse=True)[:years]
     versions: dict[str, int | None] = {}
     row = {rid: n for n, (rid, _, _) in enumerate(universe)}
     column = {f.field_id: n for n, f in enumerate(schema.fields)} if schema else {}
     return ProjectMatrix(
-        years=shown, default_year=busiest_year(c.year for c in cells),
+        years=shown, default_year=_year_shown(cells),
         companies=[MatrixCompany(company_id=i, name=n, sector=sectors.get(i)) for i, n, _ in universe],
         fields=[MatrixField(field_id=f.field_id, source_field_id=f.source_field_id, name=f.name, unit=f.unit, data_type=f.data_type)
                 for f in (schema.fields if schema else [])],

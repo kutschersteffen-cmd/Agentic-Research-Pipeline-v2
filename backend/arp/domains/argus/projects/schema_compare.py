@@ -17,7 +17,10 @@ from arp.domains.argus.projects.store import Conflict, Invalid, NotFound
 from arp.schemas.datapoints import DataPointSchema, FieldDefinition, FieldStatus, SchemaRef
 
 # What Design Studio owns of a field, in the order a difference is shown; checks, rules and thresholds are the project's.
-PARTS = ("extraction_instructions", "name", "description", "seed_keywords", "unit", "data_type")
+PARTS = ("extraction_instructions", "name", "description", "seed_keywords", "exclusion_keywords", "unit", "data_type")
+
+
+CHANGED_MEANWHILE = "The project's schema changed. Reload and take the changes again."
 
 
 class FieldDifference(BaseModel):
@@ -139,8 +142,11 @@ def _merged(project_id: str, own: DataPointSchema, source: DataPointSchema, chos
 
 def _release(registry: SchemaRegistry, merged: DataPointSchema, source: DataPointSchema, chosen: set[str], by: str) -> DataPointSchema:
     """The merged schema as a released version; a taken field has passed its first audit when the source's field has."""
-    saved = registry.save(merged)
-    released = registry.release(saved.schema_id, saved.version, released_by=by)
+    try:
+        saved = registry.save(merged)
+        released = registry.release(saved.schema_id, saved.version, released_by=by)
+    except ValueError as exc:  # someone released the same next version of a field in between
+        raise Conflict(CHANGED_MEANWHILE) from exc
     source_by = {_source_id(f): f for f in source.fields}
     taken = [(f, source_by[_source_id(f)]) for f in released.fields if _source_id(f) in chosen]
     qualities = registry.qualities({(s.field_id, s.version) for _, s in taken})
@@ -171,7 +177,7 @@ def take(project_id: str, body: TakeChanges, by: str) -> Project:
 
     def unchanged(current: Project) -> None:
         if (current.schema_ref, current.review) != (project.schema_ref, project.review):
-            raise Conflict("The project's schema changed. Reload and take the changes again.")
+            raise Conflict(CHANGED_MEANWHILE)
 
     def without_gone(setup: ProjectSetup) -> ProjectSetup:
         return setup.model_copy(update={"revenue_share_field": None}) if setup.revenue_share_field in gone else setup

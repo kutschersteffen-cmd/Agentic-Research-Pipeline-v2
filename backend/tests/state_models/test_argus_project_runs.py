@@ -18,6 +18,7 @@ from arp.config import Settings
 from arp.db.companies import ensure_universe_company
 from arp.db.fields import SchemaRegistry
 from arp.db.models import Document, Run
+from arp.db.postgres_models import Job
 from arp.db.runs import RunStore
 from arp.db.session import transaction
 from arp.domains.argus.projects import datasets, runs, store
@@ -83,11 +84,27 @@ class RunsMachine(RuleBasedStateMachine):
         assert not (started and going), "R1: the worker started a run while another was going"
         assert auto or started is None, "R1: the worker started a run nobody asked for"
 
+    @rule()
+    def resume(self):
+        """As the resume route does: its job is queued, and the run reads as it ended until a worker takes it."""
+        if not self.ended:
+            return
+        run_id, going = self.ended[-1], bool(self.active)
+        try:
+            with runs.only_run(self.project, None, self.run_store, resumed=run_id), transaction() as s:
+                s.add(Job(kind="run", status="queued", run_id=run_id, params={}))
+        except Conflict:
+            assert going, "a run could not resume though none was going"
+            return
+        assert not going, "R1: a run resumed while another was going"
+        self.active.append(self.ended.pop())
+
     @rule(status=st.sampled_from(["completed", "failed", "cancelled"]))
     def end_run(self, status):
         for run_id in self.active:
             with transaction() as s:
                 s.execute(update(Run).where(Run.run_id == run_id).values(status=status))
+                s.execute(update(Job).where(Job.run_id == run_id).values(status="done"))
         self.ended += self.active
         self.active = []
 
