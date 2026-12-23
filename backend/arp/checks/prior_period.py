@@ -75,7 +75,17 @@ def _differs(prior: PriorValue, field: ExtractedField) -> bool:
     if old is None and isinstance(prior.value, (int, float)) and not isinstance(prior.value, bool):
         old = float(prior.value)
     new = numeric_of(field)
+    if new is not None and old is not None and _same_conversion(prior, field):
+        old, new = old / prior.fx_rate, new / field.fx_rate
     return not math.isclose(new, old, rel_tol=1e-6) if new is not None and old is not None else str(prior.value) != str(field.value)
+
+
+def _same_conversion(prior: PriorValue, field: ExtractedField) -> bool:
+    """Both converted for the same currencies and year, whichever rate table (`fx_v1`, `fx_v2`) each run read:
+    they compare before conversion, so a new table never makes an unchanged value look changed."""
+    if not (prior.fx_rate and prior.fx_rate_ref and field.fx_rate and field.fx_rate_ref):
+        return False
+    return prior.fx_rate_ref.partition(":")[2] == field.fx_rate_ref.partition(":")[2]
 
 
 class RestatementCandidate(BaseModel):

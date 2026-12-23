@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { components } from "../../api/schema.gen";
 import { typedApi, unwrap } from "../../api/typedClient";
 import type { ThemeRef } from "./address";
@@ -20,31 +21,47 @@ export const NOT_READ: Record<NonNullable<CompanyRating["not_read"]>, string> = 
 const POLL_MS = 3000;
 const WAIT_MS = 15_000; // for the decision of another person
 const at = (t: ThemeRef) => ({ path: { taxonomy_id: t.taxonomyId, version: t.version } });
+/** What the theme is about, without a note that only names an internal file. */
+export const aboutOf = (s: ThemeState): string => (s.description.includes("tests/golden/") ? "" : s.description);
 export const refOf = (s: ThemeState): ThemeRef => ({ taxonomyId: s.taxonomy_id, version: s.version });
 
 const inRun = (t?: ThemeState) => t?.run_status === "running" || t?.run_status === "pending";
 const inRunView = (r?: RunView | null) => r?.state === "running" || r?.state === "stopping";
 
-/** Everything else a page shows of a theme changes when its run ends, whichever query sees the end first. */
-const readRestAgain = (qc: QueryClient, seenBy: "state" | "run") =>
-  qc.invalidateQueries({ queryKey: ["theme-builder"], predicate: (q) => q.queryKey[1] !== seenBy });
+/** Reads everything a page shows of a theme, except the query `seenBy` that has just been read. `underWayCounts`: a read that has
+ * started is not started again. */
+const readAgain = (qc: QueryClient, { seenBy, underWayCounts = false }: { seenBy?: "state" | "run"; underWayCounts?: boolean } = {}) =>
+  Promise.all(["theme-builder", "theme-graph", "theme-graph-trace"].map((key) =>
+    qc.invalidateQueries({ queryKey: [key], predicate: (q) => !seenBy || q.queryKey[1] !== seenBy }, { cancelRefetch: !underWayCounts })));
+
+/** The rest of the page changes with these: the run ended, or another person submitted, approved or sent back. */
+const movedOn = (before: ThemeState | undefined, now: ThemeState) =>
+  before !== undefined && ((inRun(before) && !inRun(now)) || before.status !== now.status || before.ratings.state !== now.ratings.state);
 
 export const useThemes = () =>
   useQuery({ queryKey: ["theme-builder", "themes"], queryFn: async () => unwrap(await typedApi.GET("/api/theme-builder/themes")) });
 
-/** The theme of the address, read again every few seconds while the server works on it. */
-export const useThemeState = (t: ThemeRef | null) =>
-  useQuery({
+/** The theme of the address. Everything shown of it is read again on every `page` and when the window is in front again, since another
+ * person may have gone on with it; the theme itself also every few seconds while the server works on it. */
+export function useThemeState(t: ThemeRef | null, page: string) {
+  const qc = useQueryClient();
+  useEffect(() => { void readAgain(qc, { underWayCounts: true }); }, [qc, page]);
+  useEffect(() => {
+    const inFront = () => { void readAgain(qc, { underWayCounts: true }); };
+    window.addEventListener("focus", inFront); // the tab becoming visible is not enough: two windows can stand side by side
+    return () => window.removeEventListener("focus", inFront);
+  }, [qc]);
+  return useQuery({
     queryKey: ["theme-builder", "state", t?.taxonomyId, t?.version],
     enabled: t !== null,
     queryFn: async ({ client, queryKey }) => {
       const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}", { params: at(t!) }));
-      if (inRun(client.getQueryData<ThemeState>(queryKey)) && !inRun(now)) void readRestAgain(client, "state");
+      if (movedOn(client.getQueryData<ThemeState>(queryKey), now)) void readAgain(client, { seenBy: "state" });
       return now;
     },
-    refetchOnMount: "always",
     refetchInterval: ({ state: { data } }) => (data?.build.state === "running" || inRun(data) ? POLL_MS : data?.status === "in_review" || data?.ratings.state === "in_review" ? WAIT_MS : false),
   });
+}
 
 export const useSchema = (t: ThemeRef) =>
   useQuery({
@@ -63,7 +80,7 @@ export const useRunView = (t: ThemeRef) =>
     queryKey: ["theme-builder", "run", t.taxonomyId, t.version],
     queryFn: async ({ client, queryKey }) => {
       const now = unwrap(await typedApi.GET("/api/theme-builder/themes/{taxonomy_id}/{version}/run", { params: at(t) }));
-      if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readRestAgain(client, "run");
+      if (inRunView(client.getQueryData<RunView | null>(queryKey)) && !inRunView(now)) void readAgain(client, { seenBy: "run" });
       return now;
     },
     refetchInterval: ({ state: { data } }) => (inRunView(data) ? POLL_MS : false),
@@ -83,14 +100,14 @@ export const useCompanySources = () =>
 /** Runs `action`, then reads everything of the Theme Builder again before `done`. */
 export function useThemeAction<V, R>(action: (v: V) => Promise<R>, done?: (result: R, v: V) => void) {
   const qc = useQueryClient();
-  const readAgain = () => Promise.all(["theme-builder", "theme-graph", "theme-graph-trace"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+  const readAll = () => readAgain(qc);
   return useMutation({
     mutationFn: action,
     onSuccess: async (result, v) => {
-      await readAgain();
+      await readAll();
       done?.(result, v);
     },
-    onError: readAgain, // a refusal often means that another person was faster
+    onError: readAll, // a refusal often means that another person was faster
   });
 }
 

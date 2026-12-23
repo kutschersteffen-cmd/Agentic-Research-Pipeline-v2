@@ -16,6 +16,8 @@ class PriorValue:
     canonical_value: float | None
     run_id: str
     decided_by: Literal["human", "system"]
+    fx_rate: float | None = None  # the rate behind canonical_value; a reviewer's edit has none
+    fx_rate_ref: str | None = None
 
 
 class RunHistory:
@@ -64,7 +66,7 @@ class RunHistory:
                 key = field_item_key(issuer, f["field_id"], period_key(f))
                 kind = (decisions.get(key) or {}).get("decision")
                 if kind == "reject":
-                    self._rejected[key] = PriorValue(f.get("value"), f.get("canonical_value"), run_id, "human")
+                    self._rejected[key] = _stored_value(f, run_id, "human")
                 elif kind in ("approve", "edit", "correct"):
                     self._rejected.pop(key, None)
                 prior = _decided_value(f, decisions.get(key), key in queued, key in in_review, run_id)
@@ -95,16 +97,20 @@ class RunHistory:
         return set(self._periods.get(issuer_key, ()))
 
 
+def _stored_value(f: dict, run_id: str, decided_by: Literal["human", "system"]) -> PriorValue:
+    return PriorValue(f.get("value"), f.get("canonical_value"), run_id, decided_by, f.get("fx_rate"), f.get("fx_rate_ref"))
+
+
 def _decided_value(f: dict, decision: dict | None, queued: bool, in_review: bool, run_id: str) -> PriorValue | None:
     if decision is not None:
         kind = decision.get("decision")
         if kind == "approve":
-            return PriorValue(f.get("value"), f.get("canonical_value"), run_id, "human")
+            return _stored_value(f, run_id, "human")
         if kind in ("edit", "correct"):
             edit = decision.get("edited_value") or {}
             return PriorValue(edit.get("value", f.get("value")), edit.get("canonical_value"), run_id, "human")
         return None  # reject
     route = f.get("route")
     if (route == "auto_accept" and not in_review) or (route is None and not queued):
-        return PriorValue(f.get("value"), f.get("canonical_value"), run_id, "system")
+        return _stored_value(f, run_id, "system")
     return None
