@@ -42,7 +42,7 @@ a.button-link.secondary:hover { background: var(--arp-hover); }
 .ag-page button.secondary, .ag-pane button.secondary { border-color: var(--arp-ghostEdge); background: var(--arp-ghost); color: var(--arp-ink); }
 .ag-page button.secondary:hover:not(:disabled), .ag-pane button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 .ag-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ag-dec { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--arp-amber); border-radius: 10px; background: none; }
+.ag-dec { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--arp-amber); border-radius: 10px; background: none; }
 .ag-dec > p { flex: 1 1 190px; margin: 0; }
 button.ag-cite { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; min-height: 20px; margin: 0 0 0 3px; padding: 0 5px; border: 1px solid var(--arp-ghostEdge); border-radius: 4px; background: none; color: var(--arp-teal); font: 500 12px var(--font-mono); vertical-align: 1px; }
 button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
