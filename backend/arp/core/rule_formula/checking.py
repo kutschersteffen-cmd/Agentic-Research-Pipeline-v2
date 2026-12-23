@@ -194,7 +194,7 @@ class _Evaluation:
         return _same(a.value, b.value) or _compare("<=", abs(a.value - b.value), within)
 
     def sum_found(self, parts: list[Tree]) -> Fact:
-        """The sum of the parts that have a value; a part that is there but cannot be used still counts against it."""
+        """The sum of the parts that have a value; a missing part is left out, one that is ambiguous leaves the sum open."""
         values, missing = [], []
         for part in parts:
             try:
