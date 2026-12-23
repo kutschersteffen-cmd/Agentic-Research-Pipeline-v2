@@ -13478,11 +13478,18 @@ export interface components {
             adjudicator_model: string;
             /** Model */
             model: string;
+            /** Pages Per Field */
+            pages_per_field: number;
             /**
              * Parser
              * @enum {string}
              */
             parser: "docling" | "hybrid" | "text";
+            /**
+             * Reading
+             * @enum {string}
+             */
+            reading: "passages" | "pages";
             /** Rerank Candidates */
             rerank_candidates: number;
             /**
@@ -24142,10 +24149,14 @@ export interface components {
             model?: string | null;
             /** Ocr */
             ocr?: ("auto" | "always" | "off") | null;
+            /** Pages Per Field */
+            pages_per_field?: number | null;
             /** Parser */
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Reading */
+            reading?: ("passages" | "pages") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -24177,10 +24188,14 @@ export interface components {
              * @enum {string}
              */
             ocr: "auto" | "always" | "off";
+            /** Pages Per Field */
+            pages_per_field?: number | null;
             /** Parser */
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field: number;
+            /** Reading */
+            reading?: ("passages" | "pages") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -24491,10 +24506,14 @@ export interface components {
             model?: string | null;
             /** Ocr */
             ocr?: ("auto" | "always" | "off") | null;
+            /** Pages Per Field */
+            pages_per_field?: number | null;
             /** Parser */
             parser?: ("docling" | "hybrid" | "text") | null;
             /** Passages Per Field */
             passages_per_field?: number | null;
+            /** Reading */
+            reading?: ("passages" | "pages") | null;
             /** Rerank Candidates */
             rerank_candidates?: number | null;
             /** Reranker */
@@ -28797,8 +28816,12 @@ export interface components {
             evidence_gate_model?: string | null;
             /** Evidence Max Chunks */
             evidence_max_chunks?: number | null;
+            /** Evidence Max Pages */
+            evidence_max_pages?: number | null;
             /** Evidence Profile */
             evidence_profile?: ("fulltext" | "lean" | "rerank") | null;
+            /** Evidence Reading */
+            evidence_reading?: ("passages" | "pages") | null;
             /** Evidence Rerank Top */
             evidence_rerank_top?: number | null;
             /** Extraction Group Size */

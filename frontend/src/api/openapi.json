@@ -2801,6 +2801,10 @@
       "title": "Model",
       "type": "string"
      },
+     "pages_per_field": {
+      "title": "Pages Per Field",
+      "type": "integer"
+     },
      "parser": {
       "enum": [
        "docling",
@@ -2808,6 +2812,14 @@
        "text"
       ],
       "title": "Parser",
+      "type": "string"
+     },
+     "reading": {
+      "enum": [
+       "passages",
+       "pages"
+      ],
+      "title": "Reading",
       "type": "string"
      },
      "rerank_candidates": {
@@ -2844,7 +2856,9 @@
      "rerank_candidates",
      "model",
      "verifier_model",
-     "adjudicator_model"
+     "adjudicator_model",
+     "reading",
+     "pages_per_field"
     ],
     "title": "AppSettings",
     "type": "object"
@@ -33657,6 +33671,19 @@
       ],
       "title": "Ocr"
      },
+     "pages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Per Field"
+     },
      "parser": {
       "anyOf": [
        {
@@ -33685,6 +33712,21 @@
        }
       ],
       "title": "Passages Per Field"
+     },
+     "reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading"
      },
      "rerank_candidates": {
       "anyOf": [
@@ -33816,6 +33858,19 @@
       "title": "Ocr",
       "type": "string"
      },
+     "pages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Per Field"
+     },
      "parser": {
       "anyOf": [
        {
@@ -33837,6 +33892,21 @@
       "minimum": 1.0,
       "title": "Passages Per Field",
       "type": "integer"
+     },
+     "reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading"
      },
      "rerank_candidates": {
       "anyOf": [
@@ -34872,6 +34942,19 @@
       ],
       "title": "Ocr"
      },
+     "pages_per_field": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages Per Field"
+     },
      "parser": {
       "anyOf": [
        {
@@ -34900,6 +34983,21 @@
        }
       ],
       "title": "Passages Per Field"
+     },
+     "reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading"
      },
      "rerank_candidates": {
       "anyOf": [
@@ -46529,6 +46627,19 @@
       ],
       "title": "Evidence Max Chunks"
      },
+     "evidence_max_pages": {
+      "anyOf": [
+       {
+        "maximum": 20.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Max Pages"
+     },
      "evidence_profile": {
       "anyOf": [
        {
@@ -46544,6 +46655,21 @@
        }
       ],
       "title": "Evidence Profile"
+     },
+     "evidence_reading": {
+      "anyOf": [
+       {
+        "enum": [
+         "passages",
+         "pages"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Reading"
      },
      "evidence_rerank_top": {
       "anyOf": [
