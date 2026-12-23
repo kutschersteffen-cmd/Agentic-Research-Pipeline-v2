@@ -5029,6 +5029,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Campaigns */
+        get: operations["list_campaigns_api_engagement_desk_campaigns_get"];
+        put?: never;
+        /** Start Campaign */
+        post: operations["start_campaign_api_engagement_desk_campaigns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Campaign */
+        get: operations["get_campaign_api_engagement_desk_campaigns__campaign_id__get"];
+        /** Edit Campaign */
+        put: operations["edit_campaign_api_engagement_desk_campaigns__campaign_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Campaign */
+        post: operations["approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Campaign File */
+        get: operations["get_campaign_file_api_engagement_desk_campaigns__campaign_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/legal-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Campaign Check */
+        post: operations["record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Letter Text
+         * @description The words of one letter; the campaign leaves them out, because there can be thousands.
+         */
+        get: operations["get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tick Texts */
+        post: operations["tick_texts_api_engagement_desk_campaigns__campaign_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remind */
+        post: operations["remind_api_engagement_desk_campaigns__campaign_id__remind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Campaign Reply */
+        post: operations["set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send For Reading */
+        post: operations["send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Campaign Back */
+        post: operations["send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/campaigns/{campaign_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Campaign Sent */
+        post: operations["mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/case-studies/{engagement_id}/naming": {
         parameters: {
             query?: never;
@@ -5773,6 +5982,128 @@ export interface paths {
         put?: never;
         /** Read Notes */
         post: operations["read_notes_api_engagement_desk_notes_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reports */
+        get: operations["list_reports_api_engagement_desk_reports_get"];
+        put?: never;
+        /** Create Report */
+        post: operations["create_report_api_engagement_desk_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_engagement_desk_reports__report_id__get"];
+        /** Change Report */
+        put: operations["change_report_api_engagement_desk_reports__report_id__put"];
+        post?: never;
+        /** Delete Report */
+        delete: operations["delete_report_api_engagement_desk_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Report */
+        post: operations["approve_report_api_engagement_desk_reports__report_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report File */
+        get: operations["get_report_file_api_engagement_desk_reports__report_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/new-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** New Report Version */
+        post: operations["new_report_version_api_engagement_desk_reports__report_id__new_version_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Report For Reading */
+        post: operations["send_report_for_reading_api_engagement_desk_reports__report_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/reports/{report_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Report Back */
+        post: operations["send_report_back_api_engagement_desk_reports__report_id__send_back_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11039,7 +11370,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Drafts */
+        /**
+         * List Drafts
+         * @description With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.
+         */
         get: operations["list_drafts_api_stewardship_drafts_get"];
         put?: never;
         /** Create Draft */
@@ -11087,6 +11421,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/drafts/{draft_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft File
+         * @description The letter to print or attach; ARP sends nothing. Before approval the file says `Draft`.
+         */
+        get: operations["get_draft_file_api_stewardship_drafts__draft_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/drafts/{draft_id}/legal-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Legal Check
+         * @description Legal or Compliance read the letter: who, when and what they said. A later change of the text removes it.
+         */
+        post: operations["record_legal_check_api_stewardship_drafts__draft_id__legal_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/drafts/{draft_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Draft Back */
+        post: operations["send_draft_back_api_stewardship_drafts__draft_id__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/drafts/{draft_id}/sent": {
         parameters: {
             query?: never;
@@ -11098,7 +11489,7 @@ export interface paths {
         put?: never;
         /**
          * Mark Draft Sent
-         * @description Records that an approved draft went out: it is logged as correspondence with its interaction type.
+         * @description Records that a person sent an approved draft: it is logged as correspondence with its interaction type.
          */
         post: operations["mark_draft_sent_api_stewardship_drafts__draft_id__sent_post"];
         delete?: never;
@@ -18319,6 +18710,39 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** CampaignStarted */
+        CampaignStarted: {
+            /** Id */
+            id: string;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Company Uuid */
+            company_uuid: string;
+            /**
+             * Reply
+             * @enum {string}
+             */
+            reply: "address_not_valid" | "waiting";
+        };
+        /** SentOn */
+        SentOn: {
+            /**
+             * Sent On
+             * Format: date
+             */
+            sent_on: string;
+        };
+        /** ReportSendBackIn */
+        ReportSendBackIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** SeenReport */
+        SeenReport: {
+            /** Version */
+            version: number;
+        };
         /** EditExpectation */
         EditExpectation: {
             manual?: components["schemas"]["ManualCheck"] | null;
@@ -19989,6 +20413,8 @@ export interface components {
             note: string;
             /** Seen Text */
             seen_text?: string | null;
+            /** Version */
+            version?: number | null;
         };
         /** CreateDraftRequest */
         CreateDraftRequest: {
@@ -19997,13 +20423,43 @@ export interface components {
             interaction_type?: components["schemas"]["InteractionType"] | null;
             /** Issue Id */
             issue_id: string;
+            /** Kept */
+            kept?: {
+                [key: string]: string;
+            } | null;
+            /** Recipient */
+            recipient?: string | null;
+            /** Subject */
+            subject?: string | null;
             /** Text */
             text: string;
             /** @default letter */
             type: components["schemas"]["CorrespondenceType"];
         };
+        /** LegalCheckRequest */
+        LegalCheckRequest: {
+            /** Checked By */
+            checked_by: string;
+            /**
+             * Checked On
+             * Format: date
+             */
+            checked_on: string;
+            /** Note */
+            note: string;
+            /** Version */
+            version?: number | null;
+        };
+        /** SendBackRequest */
+        SendBackRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** SentRequest */
-        SentRequest: Record<string, never>;
+        SentRequest: {
+            /** Sent On */
+            sent_on?: string | null;
+        };
         /** StyleCheckRequest */
         StyleCheckRequest: {
             /** Text */
@@ -20012,8 +20468,18 @@ export interface components {
         /** UpdateDraftRequest */
         UpdateDraftRequest: {
             interaction_type?: components["schemas"]["InteractionType"] | null;
+            /** Kept */
+            kept?: {
+                [key: string]: string;
+            } | null;
+            /** Recipient */
+            recipient?: string | null;
+            /** Subject */
+            subject?: string | null;
             /** Text */
             text?: string | null;
+            /** Version */
+            version?: number | null;
         };
         /** ActivateRequest */
         ActivateRequest: {
@@ -20199,6 +20665,8 @@ export interface components {
             category_label: string | null;
             /** Company */
             company: string | null;
+            /** Engagement Id */
+            engagement_id?: string | null;
             /**
              * Kind
              * @enum {string}
@@ -29325,6 +29793,260 @@ export interface components {
             /** Question */
             question: string;
         };
+        /** CampaignSendBack */
+        CampaignSendBack: {
+            /** Reason */
+            reason: string;
+        };
+        /** CompanyLegalCheck */
+        CompanyLegalCheck: {
+            /** Checked By */
+            checked_by: string;
+            /**
+             * Checked On
+             * Format: date
+             */
+            checked_on: string;
+            /** Company Uuid */
+            company_uuid: string;
+            /** Note */
+            note: string;
+            /** Version */
+            version: number;
+        };
+        /** EditCampaign */
+        EditCampaign: {
+            /** Common Text */
+            common_text?: string | null;
+            /**
+             * Letters
+             * @default []
+             */
+            letters: components["schemas"]["LetterIn"][];
+            /** Name */
+            name?: string | null;
+            /**
+             * Passages
+             * @default []
+             */
+            passages: components["schemas"]["PassageIn"][];
+            /** Version */
+            version: number;
+        };
+        /**
+         * FindingIn
+         * @description Only the fields that are sent change; null brings the words of the record back.
+         */
+        FindingIn: {
+            /** Found */
+            found?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Left Out
+             * @default false
+             */
+            left_out: boolean;
+            /** Request */
+            request?: string | null;
+        };
+        /**
+         * LetterIn
+         * @description Only the fields that are sent change.
+         */
+        LetterIn: {
+            /** Company Uuid */
+            company_uuid: string;
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["FindingIn"][];
+            /**
+             * Left Out
+             * @default false
+             */
+            left_out: boolean;
+            /** Own Text */
+            own_text?: string | null;
+            /** Recipient */
+            recipient?: string | null;
+            /**
+             * Ticked
+             * @default true
+             */
+            ticked: boolean;
+        };
+        /** NewCampaign */
+        NewCampaign: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "votes" | "themes";
+            /** Name */
+            name: string;
+            /** Year */
+            year: number;
+        };
+        /** PassageIn */
+        PassageIn: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+        };
+        /** ReadIn */
+        ReadIn: {
+            /** Parts */
+            parts: string[];
+            /** Version */
+            version: number;
+        };
+        /** VersionIn */
+        VersionIn: {
+            /** Version */
+            version: number;
+        };
+        /** CampaignOut */
+        CampaignOut: {
+            /** Common Read By */
+            common_read_by: string | null;
+            /** Common Text */
+            common_text: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "votes" | "themes";
+            /** Letters */
+            letters: components["schemas"]["LetterOut"][];
+            /** May Approve */
+            may_approve: boolean;
+            /** Name */
+            name: string;
+            /** Passages */
+            passages: components["schemas"]["PassageOut"][];
+            /** Send Back Reason */
+            send_back_reason: string | null;
+            /** Sent On */
+            sent_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "approved" | "sent";
+            /** Subject */
+            subject: string;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
+        /** CampaignRow */
+        CampaignRow: {
+            /** Answered */
+            answered: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "votes" | "themes";
+            /** Letters */
+            letters: number;
+            /** Name */
+            name: string;
+            /** Sent On */
+            sent_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "approved" | "sent";
+            /** Year */
+            year: number;
+        };
+        /** CampaignsOut */
+        CampaignsOut: {
+            /** Campaigns */
+            campaigns: components["schemas"]["CampaignRow"][];
+        };
+        /** FindingOut */
+        FindingOut: {
+            /** Changed */
+            changed: boolean;
+            /** Expectation */
+            expectation: string;
+            /** Found */
+            found: string | null;
+            /** Key */
+            key: string;
+            /** Left Out */
+            left_out: boolean;
+            /** Passage */
+            passage: string;
+            /** Request */
+            request: string | null;
+            /** Source */
+            source: string | null;
+        };
+        /** LetterOut */
+        LetterOut: {
+            /** Company */
+            company: string;
+            /** Company Uuid */
+            company_uuid: string;
+            /** Findings */
+            findings: components["schemas"]["FindingOut"][];
+            /** Keys */
+            keys: string[];
+            /** Left Out */
+            left_out: boolean;
+            legal_check: components["schemas"]["LegalCheck"] | null;
+            /** Needs Legal */
+            needs_legal: boolean;
+            /** Own Text */
+            own_text: string | null;
+            /** Read By */
+            read_by: string | null;
+            /** Reasons */
+            reasons: string[];
+            /** Recipient */
+            recipient: string | null;
+            /** Replied On */
+            replied_on: string | null;
+            /** Reply */
+            reply: ("waiting" | "answered" | "address_not_valid") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "recipient_missing" | "legal" | "own_text" | "ready";
+            /** Ticked */
+            ticked: boolean;
+            /** To Read */
+            to_read: boolean;
+        };
+        /** LetterText */
+        LetterText: {
+            /** Text */
+            text: string;
+        };
+        /** PassageOut */
+        PassageOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Read By */
+            read_by: string | null;
+            /** Text */
+            text: string;
+        };
         /** ChangedFigureDashboard */
         ChangedFigureDashboard: {
             /** Title */
@@ -30424,6 +31146,193 @@ export interface components {
              */
             theme_id: "corporate_governance" | "nature" | "transition" | "ai" | "supply_chain_human_rights" | "norm_violations" | "financial_matters" | "individual";
         };
+        /** OpenPoint */
+        OpenPoint: {
+            /** Proposal */
+            proposal?: string | null;
+            /** Question */
+            question: string;
+            /** Section */
+            section: string;
+        };
+        /**
+         * ReportCase
+         * @description A case study as the report shows it, in the version its `naming` allows.
+         */
+        ReportCase: {
+            /** Company */
+            company: string;
+            /** Company Id */
+            company_id: string;
+            /** Content */
+            content: {
+                [key: string]: unknown;
+            };
+            /** Engagement Id */
+            engagement_id: string;
+            /** Released */
+            released: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ReportFigures
+         * @description Engagements with an answered contact in the year, as everywhere on the desk.
+         */
+        ReportFigures: {
+            /** By Pillar */
+            by_pillar: {
+                [key: string]: number;
+            };
+            /** Engagements */
+            engagements: number;
+            /** Entities */
+            entities: number;
+            /** Escalated */
+            escalated: number;
+            /** Goals Reached */
+            goals_reached: number;
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
+            with_goal_and_contacts: components["schemas"]["Share"];
+        };
+        /** Share */
+        Share: {
+            /** N */
+            n: number;
+            /** Of */
+            of: number;
+            /** Pct */
+            pct: number | null;
+        };
+        /**
+         * ChangedReport
+         * @description What is left out stays as it is.
+         */
+        ChangedReport: {
+            /** Case Studies */
+            case_studies?: components["schemas"]["PickedCase"][] | null;
+            /** Due */
+            due?: string | null;
+            /**
+             * Sections
+             * @default []
+             */
+            sections: components["schemas"]["SectionText"][];
+            /** Version */
+            version: number;
+        };
+        /** DeskReport */
+        DeskReport: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Audience */
+            audience: string;
+            /** Authors */
+            authors: string[];
+            /** Case Studies */
+            case_studies: components["schemas"]["ReportCase"][];
+            /** Due */
+            due: string | null;
+            figures: components["schemas"]["ReportFigures"];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "uk_code" | "icswg" | "annual";
+            /** Open Points */
+            open_points: components["schemas"]["OpenPoint"][];
+            /** Sections */
+            sections: components["schemas"]["DeskReportSection"][];
+            /** Sent Back */
+            sent_back: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "approved";
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Year */
+            year: number;
+        };
+        /** DeskReportSection */
+        DeskReportSection: {
+            /** From Record */
+            from_record: boolean;
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** NewReport */
+        NewReport: {
+            /** Due */
+            due?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "uk_code" | "icswg" | "annual";
+            /**
+             * Portfolio Ids
+             * @default []
+             */
+            portfolio_ids: string[];
+            /** Title */
+            title?: string | null;
+            /** Year */
+            year: number;
+        };
+        /** PickedCase */
+        PickedCase: {
+            /** Engagement Id */
+            engagement_id: string;
+        };
+        /** ReportLine */
+        ReportLine: {
+            /** Audience */
+            audience: string;
+            /** Authors */
+            authors: string[];
+            /** Due */
+            due: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "client" | "uk_code" | "icswg" | "annual";
+            /** Open Points */
+            open_points: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "approved";
+            /** Title */
+            title: string;
+            /** Year */
+            year: number;
+        };
+        /** SectionText */
+        SectionText: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+        };
         /** CompanyHit */
         CompanyHit: {
             /** Company Uuid */
@@ -30520,6 +31429,8 @@ export interface components {
         WaitingLine: {
             /** Action */
             action: string;
+            /** Campaign Id */
+            campaign_id?: string | null;
             /**
              * Category
              * @enum {string}
@@ -30541,11 +31452,13 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "next_step" | "promise" | "goal" | "no_reply" | "stalled" | "joint_check" | "shareholder_meeting" | "meeting" | "unlogged" | "not_in_tracker";
+            kind: "next_step" | "promise" | "goal" | "no_reply" | "stalled" | "joint_check" | "shareholder_meeting" | "meeting" | "unlogged" | "report" | "letter" | "legal_check" | "not_in_tracker";
             /** Meeting Id */
             meeting_id?: string | null;
             /** Note */
             note?: string | null;
+            /** Report Id */
+            report_id?: string | null;
             /** Text */
             text: string;
         };
@@ -50066,6 +50979,470 @@ export interface operations {
             };
         };
     };
+    list_campaigns_api_engagement_desk_campaigns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignsOut"];
+                };
+            };
+        };
+    };
+    start_campaign_api_engagement_desk_campaigns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCampaign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign_api_engagement_desk_campaigns__campaign_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_campaign_api_engagement_desk_campaigns__campaign_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditCampaign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign_file_api_engagement_desk_campaigns__campaign_id__file_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf" | "xlsx";
+                each?: boolean;
+            };
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                    "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyLegalCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                company_uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterText"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tick_texts_api_engagement_desk_campaigns__campaign_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remind_api_engagement_desk_campaigns__campaign_id__remind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignSendBack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentOn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_naming_api_engagement_desk_case_studies__engagement_id__naming_put: {
         parameters: {
             query?: never;
@@ -51590,6 +52967,325 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotesRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_api_engagement_desk_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportLine"][];
+                };
+            };
+        };
+    };
+    create_report_api_engagement_desk_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_engagement_desk_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_report_api_engagement_desk_reports__report_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_api_engagement_desk_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_report_api_engagement_desk_reports__report_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_file_api_engagement_desk_reports__report_id__file_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_report_version_api_engagement_desk_reports__report_id__new_version_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_report_for_reading_api_engagement_desk_reports__report_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_report_back_api_engagement_desk_reports__report_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSendBackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskReport"];
                 };
             };
             /** @description Validation Error */
@@ -61195,7 +62891,9 @@ export interface operations {
     };
     list_drafts_api_stewardship_drafts_get: {
         parameters: {
-            query?: never;
+            query?: {
+                issue_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -61211,6 +62909,15 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -61319,6 +63026,114 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_draft_file_api_stewardship_drafts__draft_id__file_get: {
+        parameters: {
+            query?: {
+                format?: "docx" | "pdf";
+            };
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_legal_check_api_stewardship_drafts__draft_id__legal_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegalCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_draft_back_api_stewardship_drafts__draft_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendBackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {

@@ -17,6 +17,7 @@ from arp.domains.stewardiq import triage
 from arp.domains.stewardiq.vote_store import ballots_waiting
 from arp.stewardship import voting_policies
 from arp.stewardship.config_store import PolicyStore
+from arp.stewardship.drafting import authors_of, waits_for_approval
 
 GUIDELINES = "voting_guidelines"
 
@@ -36,9 +37,9 @@ def _item(kind: str, ref: str, title: str, company: str | None, staged_by: str |
 def _drafts(drafts: list[dict]) -> list[dict]:
     return [
         _item("outreach_draft", d["draft_id"], f"{d['type']} on {d['theme']}", d.get("company"), d["created_by"], d["created_at"],
-              [h["by"] for h in d["history"] if h["action"] in ("created", "edited")])  # fmt: skip
+              authors_of(d), engagement_id=d.get("issue_id"))  # fmt: skip
         for d in drafts
-        if d["status"] == "draft"
+        if waits_for_approval(d)
     ]
 
 

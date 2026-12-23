@@ -1,6 +1,8 @@
 import type { S } from "../../../types";
 import { logPath } from "./contacts.ts";
 import { engagementPath, newEngagementPath } from "./engagements.ts";
+import { campaignPath } from "./letters.ts";
+import { reportPath } from "./reports/reports.ts";
 import { TRACKER } from "./tracker.ts";
 
 /** What the page Today (spec today-categories) says about a line. Nothing here reads or draws. */
@@ -23,7 +25,7 @@ export const COUNTED = SECTIONS.filter((c) => c !== "approvals");
 /** The lines without what is due later than `days` from now. */
 export const within = (lines: Line[], days: number): Line[] => lines.filter((l) => l.category !== "approaching" || (l.days ?? 0) <= days);
 
-export const lineKey = (l: Line): string => [l.kind, l.engagement_id, l.meeting_id, l.event_id, l.due, l.text].join(" ");
+export const lineKey = (l: Line): string => [l.kind, l.engagement_id, l.meeting_id, l.event_id, l.report_id, l.campaign_id, l.due, l.text].join(" ");
 
 const DAYS: Record<Category, (days: string) => string> = {
   missed: (d) => `${d} late`, approaching: (d) => `in ${d}`, no_reply: (d) => `for ${d}`, stalled: (d) => `for ${d}`,
@@ -40,7 +42,10 @@ export function daysText({ category, kind, days }: Line): string {
 export function actPath(l: Line): string {
   if (l.kind === "shareholder_meeting") return `#/proxybeacon?meeting=${encodeURIComponent(l.meeting_id!)}`;
   if (l.kind === "not_in_tracker") return TRACKER;
+  if (l.report_id) return reportPath(l.report_id);
+  if (l.campaign_id) return campaignPath(l.campaign_id);
   if (l.action === "Log contact") return logPath({ company: l.company_uuid, engagement: l.engagement_id ?? undefined, date: l.kind === "unlogged" ? l.due : undefined });
   if (!l.engagement_id) return newEngagementPath(l.company_uuid ?? undefined);
+  if (l.kind === "letter" || l.kind === "legal_check") return engagementPath(l.engagement_id, "letter");
   return engagementPath(l.engagement_id, l.action === "Prepare" ? "prepare" : undefined);
 }

@@ -8538,6 +8538,82 @@
     "title": "NewTargetPath",
     "type": "object"
    },
+   "CampaignStarted": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "CampaignStarted",
+    "type": "object"
+   },
+   "ReplyIn": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "reply": {
+      "enum": [
+       "address_not_valid",
+       "waiting"
+      ],
+      "title": "Reply",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "reply"
+    ],
+    "title": "ReplyIn",
+    "type": "object"
+   },
+   "SentOn": {
+    "properties": {
+     "sent_on": {
+      "format": "date",
+      "title": "Sent On",
+      "type": "string"
+     }
+    },
+    "required": [
+     "sent_on"
+    ],
+    "title": "SentOn",
+    "type": "object"
+   },
+   "ReportSendBackIn": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "ReportSendBackIn",
+    "type": "object"
+   },
+   "SeenReport": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "SeenReport",
+    "type": "object"
+   },
    "EditExpectation": {
     "properties": {
      "manual": {
@@ -13319,6 +13395,17 @@
        }
       ],
       "title": "Seen Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "ApproveDraftRequest",
@@ -13344,6 +13431,43 @@
       "title": "Issue Id",
       "type": "string"
      },
+     "kept": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kept"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
      "text": {
       "title": "Text",
       "type": "string"
@@ -13361,8 +13485,72 @@
     "title": "CreateDraftRequest",
     "type": "object"
    },
+   "LegalCheckRequest": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note"
+    ],
+    "title": "LegalCheckRequest",
+    "type": "object"
+   },
+   "SendBackRequest": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "SendBackRequest",
+    "type": "object"
+   },
    "SentRequest": {
-    "properties": {},
+    "properties": {
+     "sent_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     }
+    },
     "title": "SentRequest",
     "type": "object"
    },
@@ -13391,6 +13579,43 @@
        }
       ]
      },
+     "kept": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "minLength": 1,
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kept"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
      "text": {
       "anyOf": [
        {
@@ -13401,6 +13626,17 @@
        }
       ],
       "title": "Text"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
      }
     },
     "title": "UpdateDraftRequest",
@@ -13894,6 +14130,17 @@
        }
       ],
       "title": "Company"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
      },
      "kind": {
       "enum": [
@@ -42509,6 +42756,749 @@
     "title": "PointIn",
     "type": "object"
    },
+   "CampaignSendBack": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "CampaignSendBack",
+    "type": "object"
+   },
+   "CompanyLegalCheck": {
+    "properties": {
+     "checked_by": {
+      "minLength": 1,
+      "title": "Checked By",
+      "type": "string"
+     },
+     "checked_on": {
+      "format": "date",
+      "title": "Checked On",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "checked_by",
+     "checked_on",
+     "note",
+     "version",
+     "company_uuid"
+    ],
+    "title": "CompanyLegalCheck",
+    "type": "object"
+   },
+   "EditCampaign": {
+    "properties": {
+     "common_text": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Common Text"
+     },
+     "letters": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/LetterIn"
+      },
+      "title": "Letters",
+      "type": "array"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "passages": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PassageIn"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "EditCampaign",
+    "type": "object"
+   },
+   "FindingIn": {
+    "description": "Only the fields that are sent change; null brings the words of the record back.",
+    "properties": {
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "left_out": {
+      "default": false,
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     }
+    },
+    "required": [
+     "key"
+    ],
+    "title": "FindingIn",
+    "type": "object"
+   },
+   "LetterIn": {
+    "description": "Only the fields that are sent change.",
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "findings": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/FindingIn"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "left_out": {
+      "default": false,
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "own_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Text"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "ticked": {
+      "default": true,
+      "title": "Ticked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_uuid"
+    ],
+    "title": "LetterIn",
+    "type": "object"
+   },
+   "NewCampaign": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "year": {
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "kind",
+     "year"
+    ],
+    "title": "NewCampaign",
+    "type": "object"
+   },
+   "PassageIn": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "text"
+    ],
+    "title": "PassageIn",
+    "type": "object"
+   },
+   "ReadIn": {
+    "properties": {
+     "parts": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "parts"
+    ],
+    "title": "ReadIn",
+    "type": "object"
+   },
+   "VersionIn": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionIn",
+    "type": "object"
+   },
+   "CampaignOut": {
+    "properties": {
+     "common_read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Common Read By"
+     },
+     "common_text": {
+      "title": "Common Text",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "letters": {
+      "items": {
+       "$ref": "#/components/schemas/LetterOut"
+      },
+      "title": "Letters",
+      "type": "array"
+     },
+     "may_approve": {
+      "title": "May Approve",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "passages": {
+      "items": {
+       "$ref": "#/components/schemas/PassageOut"
+      },
+      "title": "Passages",
+      "type": "array"
+     },
+     "send_back_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Send Back Reason"
+     },
+     "sent_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved",
+       "sent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "name",
+     "kind",
+     "year",
+     "state",
+     "subject",
+     "common_text",
+     "common_read_by",
+     "passages",
+     "letters",
+     "may_approve",
+     "send_back_reason",
+     "sent_on"
+    ],
+    "title": "CampaignOut",
+    "type": "object"
+   },
+   "CampaignRow": {
+    "properties": {
+     "answered": {
+      "title": "Answered",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "votes",
+       "themes"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "letters": {
+      "title": "Letters",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sent_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent On"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved",
+       "sent"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "year",
+     "state",
+     "letters",
+     "answered",
+     "sent_on"
+    ],
+    "title": "CampaignRow",
+    "type": "object"
+   },
+   "CampaignsOut": {
+    "properties": {
+     "campaigns": {
+      "items": {
+       "$ref": "#/components/schemas/CampaignRow"
+      },
+      "title": "Campaigns",
+      "type": "array"
+     }
+    },
+    "required": [
+     "campaigns"
+    ],
+    "title": "CampaignsOut",
+    "type": "object"
+   },
+   "FindingOut": {
+    "properties": {
+     "changed": {
+      "title": "Changed",
+      "type": "boolean"
+     },
+     "expectation": {
+      "title": "Expectation",
+      "type": "string"
+     },
+     "found": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Found"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "passage": {
+      "title": "Passage",
+      "type": "string"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "key",
+     "passage",
+     "expectation",
+     "found",
+     "source",
+     "request",
+     "left_out",
+     "changed"
+    ],
+    "title": "FindingOut",
+    "type": "object"
+   },
+   "LetterOut": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "findings": {
+      "items": {
+       "$ref": "#/components/schemas/FindingOut"
+      },
+      "title": "Findings",
+      "type": "array"
+     },
+     "keys": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Keys",
+      "type": "array"
+     },
+     "left_out": {
+      "title": "Left Out",
+      "type": "boolean"
+     },
+     "legal_check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LegalCheck"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "needs_legal": {
+      "title": "Needs Legal",
+      "type": "boolean"
+     },
+     "own_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Own Text"
+     },
+     "read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read By"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "recipient": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recipient"
+     },
+     "replied_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replied On"
+     },
+     "reply": {
+      "anyOf": [
+       {
+        "enum": [
+         "waiting",
+         "answered",
+         "address_not_valid"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reply"
+     },
+     "state": {
+      "enum": [
+       "recipient_missing",
+       "legal",
+       "own_text",
+       "ready"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "ticked": {
+      "title": "Ticked",
+      "type": "boolean"
+     },
+     "to_read": {
+      "title": "To Read",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "company",
+     "ticked",
+     "left_out",
+     "keys",
+     "reasons",
+     "findings",
+     "recipient",
+     "own_text",
+     "state",
+     "needs_legal",
+     "legal_check",
+     "to_read",
+     "read_by",
+     "reply",
+     "replied_on"
+    ],
+    "title": "LetterOut",
+    "type": "object"
+   },
+   "LetterText": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "LetterText",
+    "type": "object"
+   },
+   "PassageOut": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "read_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Read By"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "text",
+     "read_by"
+    ],
+    "title": "PassageOut",
+    "type": "object"
+   },
    "ChangedFigureDashboard": {
     "additionalProperties": false,
     "properties": {
@@ -46142,6 +47132,532 @@
     "title": "QuestionTheme",
     "type": "object"
    },
+   "OpenPoint": {
+    "properties": {
+     "proposal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proposal"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     }
+    },
+    "required": [
+     "section",
+     "question"
+    ],
+    "title": "OpenPoint",
+    "type": "object"
+   },
+   "ReportCase": {
+    "description": "A case study as the report shows it, in the version its `naming` allows.",
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "content": {
+      "additionalProperties": true,
+      "title": "Content",
+      "type": "object"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "released": {
+      "title": "Released",
+      "type": "boolean"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company_id",
+     "version",
+     "company",
+     "released",
+     "content"
+    ],
+    "title": "ReportCase",
+    "type": "object"
+   },
+   "ReportFigures": {
+    "description": "Engagements with an answered contact in the year, as everywhere on the desk.",
+    "properties": {
+     "by_pillar": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "By Pillar",
+      "type": "object"
+     },
+     "engagements": {
+      "title": "Engagements",
+      "type": "integer"
+     },
+     "entities": {
+      "title": "Entities",
+      "type": "integer"
+     },
+     "escalated": {
+      "title": "Escalated",
+      "type": "integer"
+     },
+     "goals_reached": {
+      "title": "Goals Reached",
+      "type": "integer"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Steps",
+      "type": "object"
+     },
+     "with_goal_and_contacts": {
+      "$ref": "#/components/schemas/Share"
+     }
+    },
+    "required": [
+     "entities",
+     "engagements",
+     "by_pillar",
+     "with_goal_and_contacts",
+     "steps",
+     "escalated",
+     "goals_reached"
+    ],
+    "title": "ReportFigures",
+    "type": "object"
+   },
+   "Share": {
+    "properties": {
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "of": {
+      "title": "Of",
+      "type": "integer"
+     },
+     "pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pct"
+     }
+    },
+    "required": [
+     "n",
+     "of",
+     "pct"
+    ],
+    "title": "Share",
+    "type": "object"
+   },
+   "ChangedReport": {
+    "description": "What is left out stays as it is.",
+    "properties": {
+     "case_studies": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/PickedCase"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Studies"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "sections": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/SectionText"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "ChangedReport",
+    "type": "object"
+   },
+   "DeskReport": {
+    "properties": {
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "approved_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By"
+     },
+     "audience": {
+      "title": "Audience",
+      "type": "string"
+     },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "case_studies": {
+      "items": {
+       "$ref": "#/components/schemas/ReportCase"
+      },
+      "title": "Case Studies",
+      "type": "array"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "figures": {
+      "$ref": "#/components/schemas/ReportFigures"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "client",
+       "uk_code",
+       "icswg",
+       "annual"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "open_points": {
+      "items": {
+       "$ref": "#/components/schemas/OpenPoint"
+      },
+      "title": "Open Points",
+      "type": "array"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/DeskReportSection"
+      },
+      "title": "Sections",
+      "type": "array"
+     },
+     "sent_back": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sent Back"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "kind",
+     "year",
+     "title",
+     "audience",
+     "due",
+     "state",
+     "open_points",
+     "sections",
+     "figures",
+     "case_studies",
+     "authors",
+     "sent_back",
+     "approved_by",
+     "approved_at"
+    ],
+    "title": "DeskReport",
+    "type": "object"
+   },
+   "DeskReportSection": {
+    "properties": {
+     "from_record": {
+      "title": "From Record",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "title",
+     "text",
+     "from_record"
+    ],
+    "title": "DeskReportSection",
+    "type": "object"
+   },
+   "NewReport": {
+    "properties": {
+     "due": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "kind": {
+      "enum": [
+       "client",
+       "uk_code",
+       "icswg",
+       "annual"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "portfolio_ids": {
+      "default": [],
+      "items": {
+       "type": "string"
+      },
+      "title": "Portfolio Ids",
+      "type": "array"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "year": {
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "year"
+    ],
+    "title": "NewReport",
+    "type": "object"
+   },
+   "PickedCase": {
+    "properties": {
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "engagement_id"
+    ],
+    "title": "PickedCase",
+    "type": "object"
+   },
+   "ReportLine": {
+    "properties": {
+     "audience": {
+      "title": "Audience",
+      "type": "string"
+     },
+     "authors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Authors",
+      "type": "array"
+     },
+     "due": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "client",
+       "uk_code",
+       "icswg",
+       "annual"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "open_points": {
+      "title": "Open Points",
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "in_review",
+       "approved"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "year",
+     "title",
+     "audience",
+     "due",
+     "state",
+     "open_points",
+     "authors"
+    ],
+    "title": "ReportLine",
+    "type": "object"
+   },
+   "SectionText": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 20000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "text"
+    ],
+    "title": "SectionText",
+    "type": "object"
+   },
    "CompanyHit": {
     "properties": {
      "company_uuid": {
@@ -46418,6 +47934,17 @@
       "title": "Action",
       "type": "string"
      },
+     "campaign_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campaign Id"
+     },
      "category": {
       "enum": [
        "missed",
@@ -46501,6 +48028,9 @@
        "shareholder_meeting",
        "meeting",
        "unlogged",
+       "report",
+       "letter",
+       "legal_check",
        "not_in_tracker"
       ],
       "title": "Kind",
@@ -46527,6 +48057,17 @@
        }
       ],
       "title": "Note"
+     },
+     "report_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Report Id"
      },
      "text": {
       "title": "Text",
@@ -87405,6 +88946,682 @@
     ]
    }
   },
+  "/api/engagement/desk/campaigns": {
+   "get": {
+    "operationId": "list_campaigns_api_engagement_desk_campaigns_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Campaigns",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "start_campaign_api_engagement_desk_campaigns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewCampaign"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}": {
+   "get": {
+    "operationId": "get_campaign_api_engagement_desk_campaigns__campaign_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Campaign",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "edit_campaign_api_engagement_desk_campaigns__campaign_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditCampaign"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Edit Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/approve": {
+   "post": {
+    "operationId": "approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Campaign",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/file": {
+   "get": {
+    "operationId": "get_campaign_file_api_engagement_desk_campaigns__campaign_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf",
+        "xlsx"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "each",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Each",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {},
+       "application/zip": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Campaign File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/legal-check": {
+   "post": {
+    "operationId": "record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompanyLegalCheck"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Campaign Check",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/letters/{company_uuid}": {
+   "get": {
+    "description": "The words of one letter; the campaign leaves them out, because there can be thousands.",
+    "operationId": "get_letter_text_api_engagement_desk_campaigns__campaign_id__letters__company_uuid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LetterText"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Letter Text",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/read": {
+   "post": {
+    "operationId": "tick_texts_api_engagement_desk_campaigns__campaign_id__read_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReadIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Tick Texts",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/remind": {
+   "post": {
+    "operationId": "remind_api_engagement_desk_campaigns__campaign_id__remind_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignStarted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Remind",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/reply": {
+   "post": {
+    "operationId": "set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Campaign Reply",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/review": {
+   "post": {
+    "operationId": "send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send For Reading",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/send-back": {
+   "post": {
+    "operationId": "send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignSendBack"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Campaign Back",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/campaigns/{campaign_id}/sent": {
+   "post": {
+    "operationId": "mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "campaign_id",
+      "required": true,
+      "schema": {
+       "title": "Campaign Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SentOn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CampaignOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Mark Campaign Sent",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/case-studies/{engagement_id}/naming": {
    "put": {
     "operationId": "set_naming_api_engagement_desk_case_studies__engagement_id__naming_put",
@@ -89692,6 +91909,448 @@
      }
     },
     "summary": "Read Notes",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports": {
+   "get": {
+    "operationId": "list_reports_api_engagement_desk_reports_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ReportLine"
+         },
+         "title": "Response List Reports Api Engagement Desk Reports Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Reports",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "post": {
+    "operationId": "create_report_api_engagement_desk_reports_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}": {
+   "delete": {
+    "operationId": "delete_report_api_engagement_desk_reports__report_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Report",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "get": {
+    "operationId": "get_report_api_engagement_desk_reports__report_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "change_report_api_engagement_desk_reports__report_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangedReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/approve": {
+   "post": {
+    "operationId": "approve_report_api_engagement_desk_reports__report_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/file": {
+   "get": {
+    "operationId": "get_report_file_api_engagement_desk_reports__report_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf",
+        "xlsx"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Report File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/new-version": {
+   "post": {
+    "operationId": "new_report_version_api_engagement_desk_reports__report_id__new_version_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "New Report Version",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/review": {
+   "post": {
+    "operationId": "send_report_for_reading_api_engagement_desk_reports__report_id__review_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeenReport"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Report For Reading",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/reports/{report_id}/send-back": {
+   "post": {
+    "operationId": "send_report_back_api_engagement_desk_reports__report_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "report_id",
+      "required": true,
+      "schema": {
+       "title": "Report Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportSendBackIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeskReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Report Back",
     "tags": [
      "engagement"
     ]
@@ -103755,7 +106414,26 @@
   },
   "/api/stewardship/drafts": {
    "get": {
+    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.",
     "operationId": "list_drafts_api_stewardship_drafts_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "issue_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Issue Id"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -103768,6 +106446,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "summary": "List Drafts",
@@ -103929,9 +106617,172 @@
     ]
    }
   },
+  "/api/stewardship/drafts/{draft_id}/file": {
+   "get": {
+    "description": "The letter to print or attach; ARP sends nothing. Before approval the file says `Draft`.",
+    "operationId": "get_draft_file_api_stewardship_drafts__draft_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": false,
+      "schema": {
+       "default": "docx",
+       "enum": [
+        "docx",
+        "pdf"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft File",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/drafts/{draft_id}/legal-check": {
+   "post": {
+    "description": "Legal or Compliance read the letter: who, when and what they said. A later change of the text removes it.",
+    "operationId": "record_legal_check_api_stewardship_drafts__draft_id__legal_check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LegalCheckRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Record Legal Check Api Stewardship Drafts  Draft Id  Legal Check Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Record Legal Check",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/drafts/{draft_id}/send-back": {
+   "post": {
+    "operationId": "send_draft_back_api_stewardship_drafts__draft_id__send_back_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "draft_id",
+      "required": true,
+      "schema": {
+       "title": "Draft Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SendBackRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Send Draft Back Api Stewardship Drafts  Draft Id  Send Back Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Send Draft Back",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/drafts/{draft_id}/sent": {
    "post": {
-    "description": "Records that an approved draft went out: it is logged as correspondence with its interaction type.",
+    "description": "Records that a person sent an approved draft: it is logged as correspondence with its interaction type.",
     "operationId": "mark_draft_sent_api_stewardship_drafts__draft_id__sent_post",
     "parameters": [
      {

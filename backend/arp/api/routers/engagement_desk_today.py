@@ -65,7 +65,7 @@ def model() -> LLMClient:
 
 @router.get("/today")
 def get_today(scope: Literal["mine", "team"] = "team", user: DeskUser = Depends()) -> Today:
-    return today_page(user.dsn, Viewer(user.name, scope == "mine", user.held))
+    return today_page(user.dsn, Viewer(user.actor, scope == "mine", user.held))
 
 
 @router.post("/calendar")

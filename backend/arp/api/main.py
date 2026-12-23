@@ -61,6 +61,8 @@ from arp.api.routers import (
     engagement_desk_case_studies,
     engagement_desk_engagements,
     engagement_desk_figures,
+    engagement_desk_letters,
+    engagement_desk_reports,
     engagement_desk_standards,
     engagement_desk_today,
     engagement_tracker,
@@ -262,6 +264,8 @@ app.include_router(engagement_desk.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_case_studies.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_engagements.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_figures.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_reports.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_letters.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_today.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_tracker.router, dependencies=[Depends(authorize)])

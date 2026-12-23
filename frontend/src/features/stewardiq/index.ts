@@ -16,3 +16,4 @@ export const EngagementFigures = lazy(() => import("./desk/figures/FiguresPage")
 export const DeskStandards = lazy(() => import("./desk/StandardsPage").then((x) => ({ default: x.StandardsPage })));
 export const DeskTracker = lazy(() => import("./desk/TrackerPage").then((x) => ({ default: x.TrackerPage })));
 export const DeskSettings = lazy(() => import("./desk/SettingsPage").then((x) => ({ default: x.SettingsPage })));
+export const DeskReports = lazy(() => import("./desk/reports/ReportsPage").then((x) => ({ default: x.ReportsPage })));
