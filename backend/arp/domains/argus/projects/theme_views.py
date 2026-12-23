@@ -21,7 +21,7 @@ from arp.domains.argus.projects.documents import companies_with_document
 from arp.domains.argus.projects.model import Project, Source, ThemeRating
 from arp.domains.argus.projects.schema_copy import project_fields
 from arp.domains.argus.projects.sources import counts
-from arp.domains.argus.projects.themes import same_theme
+from arp.domains.argus.projects.themes import same_theme, schema_of
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.datapoints import FieldDefinition
@@ -88,12 +88,6 @@ class _Work:
         return Counter((addon.get(i.run_id), registry_id.get(safe_key(str(i.payload.get("company_id"))).lower())) for i in items)
 
 
-def _addon_of(project: Project, theme: Source) -> str | None:
-    if theme.schema_ref is None:
-        return None
-    return next((a.addon_id for a in project.addons if a.source_schema_ref.schema_id == theme.schema_ref.schema_id), None)
-
-
 def _share_field(work: _Work, theme: Source) -> ShareField | None:
     """The chosen field, unless it was made for another theme: its share of revenue would be wrong here."""
     if work.share is None:
@@ -113,7 +107,7 @@ def _schema_fields(theme: Source) -> list[FieldDefinition]:
 
 
 def _view(theme: Source, work: _Work) -> ThemeView:
-    addon_id, taken = _addon_of(work.project, theme), counts(work.project.project_id, work.project.setup, theme)
+    addon_id, taken = schema_of(work.project, theme), counts(work.project.project_id, work.project.setup, theme)
     ids = set(theme.company_ids)
     label, version = theme.label, (theme.id or "").rsplit(":", 1)[-1]
     last = max((m.created_at for m in work.ended

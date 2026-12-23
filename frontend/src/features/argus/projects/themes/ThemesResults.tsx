@@ -40,7 +40,7 @@ function ThemeResults({ project, theme }: { project: Project; theme: ProjectThem
               <th scope="col">Company</th><th scope="col">Rating</th>
               {years.length === 0 && <th scope="col">Revenue share</th>}
               {years.map((y, i) => <th key={y} scope="col" className={i < years.length - 1 ? "ath-num aprj-wide-only" : "ath-num"}><span className="visually-hidden">Revenue share </span>{y}</th>)}
-              {years.length > 0 && <th scope="col" className="aprj-wide-only">Trend</th>}
+              {years.length > 0 && <th scope="col" className="aprj-wide-only ath-trend-col">Trend</th>}
               <th scope="col" className="aprj-wide-only">Evidence from</th><th scope="col">Status</th>
             </tr>
           </thead>
@@ -57,9 +57,9 @@ function ThemeResults({ project, theme }: { project: Project; theme: ProjectThem
                       {cell ? valueText(cell) : i < years.length - 1 ? "–" : <span className="muted">{none}</span>}
                     </td>
                   ))}
-                  {years.length > 0 && <td className="aprj-wide-only"><Trend cells={cells} /></td>}
+                  {years.length > 0 && <td className="aprj-wide-only ath-trend-col"><Trend cells={cells} /></td>}
                   <td className="aprj-wide-only">{dateText(c.rated_at)}</td>
-                  <td><CompanyStatus project={project} company={c} /></td>
+                  <td><CompanyStatus project={project} theme={theme} company={c} /></td>
                 </tr>
               );
             })}
@@ -108,7 +108,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
         </div>
       </div>
       {exportCsv.isError && <p className="error-text" role="alert">The file could not be downloaded: {exportCsv.error.message}.</p>}
-      {!theme.revenue_share && canEdit && <p className="muted">Results has no revenue share for this theme yet. <a href={projectHref(project.project_id, "setup")}>Choose its field in Setup</a>.</p>}
+      {!theme.revenue_share && canEdit && <p className="muted">{project.setup.revenue_share_field ? "The project shows the revenue share of one theme at a time, and another theme is chosen." : "Results has no revenue share for this theme yet."} <a href={projectHref(project.project_id, "setup")}>Choose its field in Setup</a>.</p>}
       <ThemeResults project={project} theme={theme} />
     </div>
   );

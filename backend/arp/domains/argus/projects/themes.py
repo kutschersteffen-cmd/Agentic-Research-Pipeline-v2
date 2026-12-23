@@ -20,6 +20,34 @@ def same_theme(schema_id: str, other: str) -> bool:
     return schema_id.rsplit("_v", 1)[0] == other.rsplit("_v", 1)[0]
 
 
+def schema_of(project: Project, theme: Source) -> str | None:
+    """The add-on that holds the theme's schema; None for the main schema."""
+    if theme.schema_ref is None:
+        return None
+    return next((a.addon_id for a in project.addons if a.source_schema_ref.schema_id == theme.schema_ref.schema_id), None)
+
+
+def _taken(project: Project) -> list[Source]:
+    return [s for s in project.setup.sources if s.kind == "theme" and s.id in project.setup.themes_taken]
+
+
+def companies_to_read(project: Project, addon_id: str | None) -> list[str]:
+    """Whom a run over one schema reads: a theme's companies only with the theme's own schema, all others with every schema."""
+    taken = _taken(project)
+    mine = {c for t in taken if schema_of(project, t) == addon_id for c in t.company_ids}
+    others = {c for t in taken for c in t.company_ids} - mine
+    return [c for c in project.universe if c not in others]
+
+
+def schemas_read_by_themselves(project: Project) -> list[str | None]:
+    """What the worker's automatic runs read: the main schema, unless a newer version of its theme is taken, and those of the
+    taken themes."""
+    taken, main = _taken(project), project.source_schema_ref
+    versions = [t.schema_ref.schema_id for t in taken if main and t.schema_ref and same_theme(t.schema_ref.schema_id, main.schema_id)]
+    replaced = bool(versions) and main.schema_id not in versions
+    return [*([] if replaced else [None]), *(a for t in taken if (a := schema_of(project, t)) is not None)]
+
+
 def _waiting(project_id: str, setup: ProjectSetup, theme_id: str) -> Source:
     theme = next((s for s in setup.sources if s.kind == "theme" and s.id == theme_id), None)
     if theme is None:
@@ -68,9 +96,8 @@ def _moved_field(field_id: str | None, theme: Source, before: Project, after: Pr
     origin = addon.source_schema_ref if addon else before.source_schema_ref
     if origin is None or not same_theme(origin.schema_id, theme.schema_ref.schema_id):
         return field_id
-    new = [a.addon_id for a in after.addons if a.source_schema_ref.schema_id == theme.schema_ref.schema_id]
-    fields = project_fields(after)
-    moved = next((f.field_id for a, f in fields if a in new and f.source_field_id == chosen[1].source_field_id), None)
+    fields, new = project_fields(after), schema_of(after, theme)
+    moved = next((f.field_id for a, f in fields if a == new and f.source_field_id == chosen[1].source_field_id), None)
     return moved or (field_id if any(f.field_id == field_id for _, f in fields) else None)
 
 

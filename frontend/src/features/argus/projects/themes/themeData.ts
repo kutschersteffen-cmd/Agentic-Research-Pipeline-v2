@@ -28,11 +28,14 @@ export function tooOld(company: ThemeCompany, project: Project, now = new Date()
   return new Date(company.rated_at) < oldest;
 }
 
-/** The chosen field's values: the newest three years that have one, oldest first, and the cell of a company in a year. */
+/** The chosen field's values: up to three years that have one, oldest first, and the cell of a company in a year. The last is the
+ * year the project's results stand at, so one early report or a target for 2030 does not hide the others. */
 export function revenueShares(theme: ProjectTheme, matrix: ProjectMatrix | undefined) {
   const companies = new Set(theme.companies.map((c) => c.company_id));
   const cells = (matrix?.cells ?? []).filter((c) => c.field_id === theme.revenue_share?.field_id && companies.has(c.company_id) && typeof c.value === "number");
-  const years = [...new Set(cells.map((c) => c.year))].sort((a, b) => b - a).slice(0, 3).reverse();
+  const held = [...new Set(cells.map((c) => c.year))].sort((a, b) => b - a);
+  const past = held.filter((y) => y <= (matrix?.default_year ?? Infinity));
+  const years = (past.length ? past : held).slice(0, 3).reverse();
   const of = (companyId: string, year: number | undefined) => cells.find((c) => c.company_id === companyId && c.year === year);
   // A share is drawn against the whole; a field in another unit against its largest value.
   const whole = theme.revenue_share?.unit === "%" ? 100 : Math.max(0, ...cells.map((c) => Number(c.value)));

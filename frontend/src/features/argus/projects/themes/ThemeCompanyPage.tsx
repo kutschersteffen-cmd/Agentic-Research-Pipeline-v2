@@ -80,7 +80,7 @@ export function ThemeCompanyPage({ project, theme, companyId }: { project: Proje
   const error = values.error ?? shares.error;
   return (
     <div className="aprj-body">
-      <p className="aprj-back"><a href={themeHref(project, theme)}>← {theme.name}</a> <strong>{company.name}</strong> <span className="muted">{company.rating}</span> <CompanyStatus project={project} company={company} /> <a href={`#/companies/${encodeURIComponent(companyId)}`}>Open company page</a></p>
+      <p className="aprj-back"><a href={themeHref(project, theme)}>← {theme.name}</a> <strong>{company.name}</strong> <span className="muted">{company.rating}</span> <CompanyStatus project={project} theme={theme} company={company} /> <a href={`#/companies/${encodeURIComponent(companyId)}`}>Open company page</a></p>
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
       {values.isPending && <p className="muted" role="status">Loading…</p>}
       {(shares.data || !theme.revenue_share) && <ShareYears theme={theme} matrix={shares.data} companyId={companyId} />}

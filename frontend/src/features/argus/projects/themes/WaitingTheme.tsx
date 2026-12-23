@@ -112,7 +112,7 @@ export function WaitingTheme({ project, theme, themes }: { project: Project; the
           <CompanyTable label="Companies from Theme Lab" theme={theme} />
         </>
       )}
-      {before && <p className="muted">Values read for version {before.version} stay stored. The next run uses version {theme.version}.</p>}
+      {before && <p className="muted">Values read for version {before.version} stay stored. The next run reads version {theme.version}.</p>}
       <div className="row-actions"><Decide project={project} theme={theme} before={before} /></div>
     </div>
   );

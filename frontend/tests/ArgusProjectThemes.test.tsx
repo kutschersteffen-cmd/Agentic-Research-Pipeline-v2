@@ -7,6 +7,7 @@ import { SETUP } from "./projectSetup";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ArgusProject } from "../src/pages/ArgusProject";
+import { runSchemas } from "../src/lib/argusProjects";
 import type { ArgusProfileOverrides, Project, ProjectTheme } from "../src/types";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -56,6 +57,7 @@ describe("the overview", () => {
     const news = await screen.findByRole("group", { name: "New from Theme Lab: Grid equipment" });
     expect(news.textContent).toContain("version 1, 2 companies");
     expect(await row("Grid equipment")).toEqual(["v1", "2", "1 / 0 / 1", "–", "New"]);
+    expect(screen.getByRole("link", { name: "Look at Grid equipment" })).toBeTruthy(); // the first step is to take it
     fireEvent.click(within(news).getByRole("button", { name: "Take over" }));
     await waitFor(() => expect(posts).toEqual([`${P}/themes/grid:1/take`]));
   });
@@ -99,6 +101,11 @@ describe("Results", () => {
     expect((await row("Company B")).slice(1, 5)).toEqual(["–", "–", "Not stated", "–"]);
   });
 
+  it("one early report does not hide the year the others stand at", async () => {
+    open("results", [theme(1, { revenue_share: SHARE })], { cells: [cell("A", 2026, 98), cell("A", 2025, 90), cell("B", 2025, 31)] });
+    expect((await row("Company B"))[1]).toBe("31 %");
+  });
+
   it("AC-71: evidence older than the project allows is marked in its row only", async () => {
     open("results", [theme(1, { companies: [company("A", "High", { rated_at: monthsAgo(14) }), company("B", "Low", { open: 2 })] })]);
     expect((await row("Company A")).at(-1)).toBe("Evidence too old");
@@ -113,6 +120,15 @@ describe("Results", () => {
     fireEvent.click(screen.getByRole("button", { name: "31 %" }));
     expect(await screen.findByText("Revenue share 2025")).toBeTruthy();
   });
+});
+
+it("a run reads the newest version of a theme by default", () => {
+  const source = (version: number) => ({ kind: "theme" as const, id: `grid:${version}`, label: `Grid v${version}`, company_ids: [], ratings: [], schema_ref: { schema_id: `sch_grid_v${version}`, version: 1 }, sent_at: null });
+  const addon = { addon_id: "a1", label: "Grid v2", schema_ref: { schema_id: "themes__a1__sch_grid_v2", version: 1 }, source_schema_ref: { schema_id: "sch_grid_v2", version: 1 } };
+  const taken = (version: number, addons: Project["addons"]) => runSchemas({ ...project, source_schema_ref: { schema_id: "sch_grid_v1", version: 1 }, addons, setup: { ...SETUP, sources: [source(version)], themes_taken: [`grid:${version}`] } });
+  expect(taken(1, [])).toEqual([{ addonId: "", label: "Grid v1" }]);
+  expect(taken(2, [addon])).toEqual([{ addonId: "a1", label: "Grid v2" }]);
+  expect(runSchemas(project)).toEqual([{ addonId: "", label: "Main schema" }]);
 });
 
 it("Setup offers only numeric fields as revenue share", async () => {

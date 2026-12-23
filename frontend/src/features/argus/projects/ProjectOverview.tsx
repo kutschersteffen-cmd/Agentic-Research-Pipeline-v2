@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isProjectRun, missingCompanies, missingSchema, projectHref } from "../../../lib/argusProjects";
 import { when } from "../../../lib/runs";
@@ -19,12 +19,12 @@ export function useProjectRuns(id: string): { runs: RunManifest[]; loaded: boole
   return { runs, loaded: list.isSuccess, error: list.error, tested };
 }
 
-/** The three steps before a project has values: what is done, what comes next, what waits. */
-export function GetStarted({ project, tested, ran }: { project: Project; tested: boolean; ran: boolean }) {
+/** The three steps before a project has values: what is done, what comes next, what waits. `first`: what a project asks for in place of Setup. */
+export function GetStarted({ project, tested, ran, first }: { project: Project; tested: boolean; ran: boolean; first?: { what: string; action: ReactNode } }) {
   const canEdit = useCanEdit();
   const setUp = !missingCompanies(project) && !missingSchema(project);
   const steps = [
-    { name: "Set up", what: "Choose companies, documents and a schema", done: setUp, action: <a href={projectHref(project.project_id, "setup")}>Open Setup</a> },
+    { name: "Set up", what: "Choose companies, documents and a schema", done: setUp, action: <a href={projectHref(project.project_id, "setup")}>Open Setup</a>, ...first },
     { name: "Test on 3 to 5 companies", what: "See cost and quality before the full run", done: tested, action: <a href={projectHref(project.project_id, "workbench")}>Open Workbench</a> },
     { name: "Run all companies", what: "Values appear in Results once they are approved", done: ran, action: canEdit && <StartRun project={project} /> },
   ];

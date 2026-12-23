@@ -136,6 +136,18 @@ export const PHONE_TABS = ["", "runs", "review", "results"];
 export const missingCompanies = (p: Project) => p.universe.length === 0;
 export const missingSchema = (p: Project) => p.schema_ref === null;
 
+/** The schemas a run can read, the first by default. The main schema is not one of them once a newer version of its theme is taken. */
+export function runSchemas(p: Project): { addonId: string; label: string }[] {
+  const themeOf = (schemaId: string) => schemaId.replace(/_v\d+$/, "");
+  const main = p.source_schema_ref?.schema_id ?? "";
+  const versions = p.setup.sources.filter((s) => s.kind === "theme" && s.schema_ref && p.setup.themes_taken.includes(s.id ?? "") && themeOf(s.schema_ref.schema_id) === themeOf(main));
+  const now = versions.find((s) => s.schema_ref!.schema_id === main);
+  const isNewer = (a: Project["addons"][number]) => versions.some((s) => s.schema_ref!.schema_id === a.source_schema_ref.schema_id);
+  const newer = versions.length > 0 && !now ? p.addons.filter(isNewer) : [];
+  const addons = [...newer, ...p.addons.filter((a) => !newer.includes(a))].map((a) => ({ addonId: a.addon_id, label: a.label }));
+  return newer.length ? addons : [{ addonId: "", label: now?.label ?? "Main schema" }, ...addons];
+}
+
 /** A project a request answered with takes the place of the stored one everywhere. */
 export function putProject(queryClient: QueryClient, next: Project) {
   queryClient.setQueryData(projectKeys.one(next.project_id), next);

@@ -9,7 +9,9 @@ import pytest
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
 from arp.db.fields import SchemaRegistry
+from arp.domains.argus.projects import store
 from arp.domains.argus.projects.model import Source, ThemeRating
+from arp.domains.argus.projects.runs import refresh_or_run
 from arp.domains.argus.projects.themes import receive_theme
 from arp.schemas.common import CompanyRef, RunManifest
 from arp.schemas.datapoints import DataPointSchema, SchemaRef
@@ -130,3 +132,43 @@ def test_a_new_version_of_the_theme_with_the_main_schema(client, send, run_store
     views = _views(client)
     assert [views[t]["last_run_at"] is not None for t in ("grid:1", second)] == [True, False]
     assert _take(client, second)["setup"]["revenue_share_field"] == "themes__a1__grid_revenue_pct"
+
+
+def _planned(client, addon: str = "") -> list[str]:
+    return [c["company_id"] for c in client.get(f"{THEMES}/run-plan", params={"addon": addon}).json()["scopes"]["all"]["companies"]]
+
+
+def test_a_run_reads_the_companies_of_its_own_theme(client, send):
+    a, b, own = _company("Alpha"), _company("Beta"), _company("Own")
+    for c in (a, b, own):
+        _document(c)
+    _take(client, send("hydrogen", 1, {a: "High"}))
+    _take(client, send("grid", 1, {b: "High"}))
+    sources = client.get(THEMES).json()["setup"]["sources"]
+    client.put(f"{THEMES}/setup", json={"sources": [*sources, {"kind": "companies", "label": "Own list", "company_ids": [own]}]})
+    assert (_planned(client), _planned(client, "a1")) == ([a, own], [b, own])  # a company of no theme is read with every schema
+
+
+def test_the_worker_reads_the_new_version_of_a_theme(client, send, settings, run_store):
+    a = _company("Alpha")
+    _document(a)
+    _take(client, send("grid", 1, {a: "High"}))
+    client.put(f"{THEMES}/setup", json={"auto_run": True})
+    asked: list[str] = []
+
+    def start(req) -> str:
+        asked.append(req.schema_ref.schema_id)
+        return "r1"
+
+    refresh_or_run(store.get_project("themes"), settings, run_store, start)
+    _take(client, send("grid", 2, {a: "High"}))
+    refresh_or_run(store.get_project("themes"), settings, run_store, start)
+    assert asked == ["themes__sch_grid_v1", "themes__a1__sch_grid_v2"]
+
+
+def test_the_chosen_field_moves_back_with_the_first_version(client, send):
+    a = _company("Alpha")
+    _take(client, send("grid", 1, {a: "High"}))
+    client.put(f"{THEMES}/setup", json={"revenue_share_field": "themes__grid_revenue_pct"})
+    for version, field in ((2, "themes__a1__grid_revenue_pct"), (1, "themes__grid_revenue_pct")):
+        assert _take(client, send("grid", version, {a: "High"}))["setup"]["revenue_share_field"] == field

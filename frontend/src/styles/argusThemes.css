@@ -126,6 +126,17 @@
   color: var(--arp-ink);
 }
 
+@media (max-width: 1200px) {
+  .ag-pd-main .aprj table.plain-table.ath-table :is(th, th[scope="row"], td) {
+    padding-inline: 6px;
+    white-space: normal;
+  }
+
+  .ath-table .ath-trend-col {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .ag-pd-main .aprj table.plain-table.ath-table :is(th, th[scope="row"], td) {
     padding-inline: 0 10px;

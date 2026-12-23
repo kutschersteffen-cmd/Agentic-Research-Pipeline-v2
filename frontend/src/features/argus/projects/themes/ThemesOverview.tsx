@@ -38,7 +38,7 @@ function ShareBars({ project, themes }: { project: Project; themes: ProjectTheme
                     <a href={companyHref(project, theme, c.company_id)}>{c.name}</a>
                     <span className="ath-bar" aria-hidden="true"><i style={{ width: `${width(cell, whole)}%` }} /></span>
                     <span className="mono" data-need={cell?.status === "needs_you" || undefined}>{cell ? valueText(cell) : "Not stated"}</span>
-                    <CompanyStatus project={project} company={c} />
+                    <CompanyStatus project={project} theme={theme} company={c} />
                   </li>
                 );
               })}
@@ -116,7 +116,8 @@ export function ThemesOverview({ project, summary, search }: { project: Project;
       {taken.length > 0 && <Figures project={project} taken={taken} summary={summary} />}
       {withShare.length > 0 && <ShareBars project={project} themes={withShare} />}
       {themes.length > 0 ? <ThemeTable project={project} themes={themes} /> : <p className="scr-empty">No theme yet. <a href="#/rdLab">Send one from Theme Lab</a>.</p>}
-      {read ? <StartRun project={project} /> : <GetStarted project={project} tested={tested} ran={runs.some((r) => ["completed", "partially_completed"].includes(r.status))} />}
+      {read ? <StartRun project={project} /> : <GetStarted project={project} tested={tested} ran={runs.some((r) => ["completed", "partially_completed"].includes(r.status))}
+        first={taken.length === 0 && waiting.length > 0 ? { what: "Take over a theme from Theme Lab", action: <a href={themeHref(project, waiting[0])}>Look at {waiting[0].name}</a> } : undefined} />}
     </div>
   );
 }
