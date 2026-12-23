@@ -229,3 +229,15 @@ def test_the_worker_leaves_the_schema_of_a_removed_theme(client, send, settings)
     sources = [s for s in client.get(THEMES).json()["setup"]["sources"] if s["id"] != f"{made.taxonomy_id}:1"]
     client.put(f"{THEMES}/setup", json={"sources": sources})
     assert schemas_read_by_themselves(store.get_project("themes")) == ["a1"]
+    client.put(f"{THEMES}/setup", json={"sources": [{"kind": "companies", "label": "Own list", "company_ids": [a]}]})
+    assert schemas_read_by_themselves(store.get_project("themes")) == [None]  # without any theme the main schema reads the project
+
+
+def test_a_theme_never_shows_the_revenue_share_of_another(client, send):
+    a = _company("Alpha")
+    _take(client, send("hydrogen", 1, {a: "High"}))
+    _take(client, send("grid", 1, {a: "High"}))
+    client.delete(f"{THEMES}/addons/a1")  # the theme stays taken without its schema
+    share = "themes__hydrogen_revenue_pct"
+    client.put(f"{THEMES}/setup", json={"revenue_share_fields": {"hydrogen": share, "grid": share}})
+    assert [bool(_views(client)[t]["revenue_share"]) for t in ("hydrogen:1", "grid:1")] == [True, False]

@@ -32429,7 +32429,7 @@ export interface components {
             last_run_at: string | null;
             /** Name */
             name: string;
-            /** @description Null without a chosen field. */
+            /** @description Null without a chosen field, and when the field belongs to another theme's schema. */
             revenue_share: components["schemas"]["ShareField"] | null;
             /**
              * Schema Fields

@@ -21,7 +21,7 @@ from arp.domains.argus.projects.documents import companies_with_document
 from arp.domains.argus.projects.model import Project, Source, ThemeRating
 from arp.domains.argus.projects.schema_copy import project_fields
 from arp.domains.argus.projects.sources import counts
-from arp.domains.argus.projects.themes import schema_of, taxonomy_of
+from arp.domains.argus.projects.themes import same_theme, schema_of, taxonomy_of
 from arp.review.items import list_open_items
 from arp.schemas.common import JobStatus, RunManifest
 from arp.schemas.datapoints import FieldDefinition
@@ -50,7 +50,7 @@ class ThemeView(BaseModel):
     sent_at: str | None
     addon_id: str | None = Field(description="The add-on that holds the theme's schema; null for the main schema.")
     schema_fields: list[str] = Field(description="The field names of the theme's schema.")
-    revenue_share: ShareField | None = Field(description="Null without a chosen field.")
+    revenue_share: ShareField | None = Field(description="Null without a chosen field, and when the field belongs to another theme's schema.")
     last_run_at: str | None
     companies: list[ThemeCompany]
 
@@ -88,8 +88,18 @@ class _Work:
 
 
 def _share_field(work: _Work, theme: Source) -> ShareField | None:
-    chosen = work.project.setup.revenue_share_fields.get(taxonomy_of(theme.id))
-    return next((ShareField(field_id=f.field_id, name=f.name, unit=f.unit, addon_id=a) for a, f in work.fields if f.field_id == chosen), None)
+    """The theme's chosen field, unless it comes from another theme's schema: its share of revenue would be wrong here."""
+    project = work.project
+    chosen = project.setup.revenue_share_fields.get(taxonomy_of(theme.id))
+    addon_id, field = next(((a, f) for a, f in work.fields if f.field_id == chosen), (None, None))
+    if field is None:
+        return None
+    addon = project.addon(addon_id) if addon_id else None
+    origin = addon.source_schema_ref if addon else project.source_schema_ref
+    made_for = [taxonomy_of(t.id) for t in work.themes if origin and t.schema_ref and same_theme(t.schema_ref.schema_id, origin.schema_id)]
+    if made_for and taxonomy_of(theme.id) not in made_for:
+        return None
+    return ShareField(field_id=field.field_id, name=field.name, unit=field.unit, addon_id=addon_id)
 
 
 def _schema_fields(theme: Source) -> list[FieldDefinition]:

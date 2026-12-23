@@ -54562,7 +54562,7 @@
         "type": "null"
        }
       ],
-      "description": "Null without a chosen field."
+      "description": "Null without a chosen field, and when the field belongs to another theme's schema."
      },
      "schema_fields": {
       "description": "The field names of the theme's schema.",

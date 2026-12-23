@@ -56,11 +56,11 @@ def _is_a_theme_schema(ref: SchemaRef | None) -> bool:
 
 
 def schemas_read_by_themselves(project: Project) -> list[str | None]:
-    """What the worker's automatic runs read: the schemas of the taken themes, and the main schema unless it is a theme's and
-    that version is not taken."""
+    """What the worker's automatic runs read: the schemas of the taken themes, and the main schema. While themes are taken, a
+    main schema that Theme Lab made is left out unless its version is one of them."""
     taken, main = _taken(project), project.source_schema_ref
     versions = [t.schema_ref.schema_id for t in taken if main and t.schema_ref and same_theme(t.schema_ref.schema_id, main.schema_id)]
-    outdated = main.schema_id not in versions if versions else project.project_id == THEMES and _is_a_theme_schema(main)
+    outdated = main.schema_id not in versions if versions else bool(taken) and project.project_id == THEMES and _is_a_theme_schema(main)
     return [*([] if outdated else [None]), *(a for t in taken if (a := schema_of(project, t)) is not None)]
 
 

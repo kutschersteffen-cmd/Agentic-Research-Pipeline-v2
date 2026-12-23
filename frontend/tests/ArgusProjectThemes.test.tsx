@@ -148,3 +148,10 @@ it("Setup keeps the revenue share of the other themes", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(saved).toContainEqual({ revenue_share_fields: { hydrogen: "f_h2", grid: "f_share" } }));
 });
+
+it("Setup offers no revenue share when the theme's schema left the project", async () => {
+  const source = { kind: "theme" as const, id: "grid:1", label: "Grid v1", company_ids: [], ratings: [], schema_ref: { schema_id: "sch_grid_v1", version: 1 }, sent_at: null };
+  open("setup", [theme(1)], { held: { ...project, setup: { ...SETUP, sources: [source], themes_taken: ["grid:1"] } } });
+  expect(await screen.findByText("Grid equipment has no revenue share: its schema is not in this project.")).toBeTruthy();
+  expect(screen.queryByLabelText("Revenue share of Grid equipment")).toBeNull();
+});

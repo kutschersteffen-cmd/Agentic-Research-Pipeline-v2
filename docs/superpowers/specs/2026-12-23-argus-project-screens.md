@@ -210,8 +210,12 @@ data, the provider's recommendation before a file is loaded, revenue shares with
     `test_theme_builder_api.py` that expect the direct entry change with this slice.
     **Results:** per theme a row per company: rating, revenue share for up to three years with a small bar chart, evidence date (`rated_at`), status.
     The revenue share is the value of the theme's field in `setup.revenue_share_fields`; Setup has a choice per taken theme. A new version keeps the
-    same field of its own schema, and a removed theme takes its choice along. Without it the column reads
+    same field of its own schema, and a removed theme takes its choice along.
+    Without a chosen field the column reads
     `No field chosen`, with a field but no value `Not stated`. Evidence older than `evidence_months` shows `Evidence too old`.
+    A field of another theme's schema never counts as a theme's revenue share; Setup offers none when the theme's own schema is not in the project.
+    **Automatic runs** read the schemas of the taken themes and the main schema. While themes are taken, a main schema that Theme Lab made is left
+    out unless its version is one of them, so a removed theme costs nothing.
 
 ### Slice 6, Green Bonds
 

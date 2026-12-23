@@ -7,16 +7,24 @@ import { takenVersion, taxonomyOf, themeHref } from "./themeData";
 
 const numeric = (schema: DataPointSchema | undefined) => (schema?.fields ?? []).filter((f) => f.data_type === "percentage" || f.data_type === "number");
 
+/** Where the draft holds the theme's own schema; null when someone removed it from the project. */
+function schemaKey({ project }: SetupDraft, theme: ProjectTheme): string | null {
+  const own = project.setup.sources.find((s) => s.kind === "theme" && s.id === theme.id)?.schema_ref;
+  return theme.addon_id ?? (own && own.schema_id !== project.source_schema_ref?.schema_id ? null : MAIN);
+}
+
 /** Which number of the theme's own schema Results shows as its revenue share. */
 function ShareField({ theme, draft, disabled }: { theme: ProjectTheme; draft: SetupDraft; disabled: boolean }) {
   const { own, editOwn, schemas } = draft;
+  const key = schemaKey(draft, theme);
+  if (key === null) return <p className="muted">{theme.name} has no revenue share: its schema is not in this project.</p>;
   const { [taxonomyOf(theme)]: chosen = "", ...others } = own.revenue_share_fields;
   return (
     <label className="field-label aprj-add-kind">
       Revenue share of {theme.name}
       <select value={chosen} disabled={disabled} onChange={(e) => editOwn({ revenue_share_fields: e.target.value ? { ...others, [taxonomyOf(theme)]: e.target.value } : others })}>
         <option value="">No field chosen</option>
-        {numeric(schemas[theme.addon_id ?? MAIN]).map((f) => <option key={f.field_id} value={f.field_id}>{f.name}</option>)}
+        {numeric(schemas[key]).map((f) => <option key={f.field_id} value={f.field_id}>{f.name}</option>)}
       </select>
     </label>
   );
