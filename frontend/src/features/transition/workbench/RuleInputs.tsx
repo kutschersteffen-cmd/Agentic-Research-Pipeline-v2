@@ -26,10 +26,13 @@ const NumberInput = ({ label, unit, value, onChange }: { label: string; unit: st
     <input type="number" step="any" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /></label>
 );
 
-/** The inputs of one kind of rule; with `pickKind` also the four kinds. */
-export function RuleInputs({ form, fields, pickKind, onForm }: {
-  form: RuleForm; fields: FieldDefinition[]; pickKind: boolean; onForm: (form: RuleForm) => void;
-}) {
+/** The kinds a new rule can have. Another kind starts empty; only when it applies is kept. */
+export const KindTabs = ({ form, busy, onForm }: { form: RuleForm; busy: boolean; onForm: (form: RuleForm) => void }) => (
+  <StepTabs label="Kind of rule" tabs={TABS.map((t) => ({ ...t, disabled: busy }))} active={form.kind} onSelect={(kind) => onForm({ ...newRuleForm(kind as RuleKind), during: form.during })} />
+);
+
+/** The inputs of the four kinds of rule that need no formula. */
+export function RuleInputs({ form, fields, onForm }: { form: RuleForm; fields: FieldDefinition[]; onForm: (form: RuleForm) => void }) {
   const set = (patch: Partial<RuleForm>) => onForm({ ...form, ...patch });
   const picker = (label: string, slot: "field" | "other") => (
     <FieldPicker label={label} value={form[slot]} from={choices(form, slot, fields)} onChange={(id) => set({ [slot]: id })} />
@@ -39,7 +42,6 @@ export function RuleInputs({ form, fields, pickKind, onForm }: {
   const nameOf = (id: string) => fields.find((f) => f.field_id === id)?.name ?? id;
   return (
     <>
-      {pickKind && <StepTabs label="Kind of rule" tabs={TABS} active={form.kind} onSelect={(kind) => onForm({ ...newRuleForm(kind as RuleKind), during: form.during })} />}
       {form.kind === "compare" && (
         <>
           <div className="swb-form-pair">

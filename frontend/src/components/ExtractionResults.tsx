@@ -8,7 +8,7 @@ import type { ActiveSource } from "./SourcePanel";
 import type { ExtractedField, ExtractionRecord, ReviewDecision, ReviewStates } from "../types";
 import { fieldItemKey } from "../lib/reviewKeys";
 import { correctionLine, recordFieldNames } from "../lib/corrections";
-import { failedChecks, routeLabel, valueLabel, withEditedValue } from "../lib/fieldValue";
+import { failedChecks, routeLabel, ruleNotes, valueLabel, withEditedValue } from "../lib/fieldValue";
 import { TRIAL_TITLE } from "../lib/runs";
 import { activatable } from "../lib/activatable";
 import { RowToggle } from "./RowToggle";
@@ -38,6 +38,7 @@ export function FieldDetail({ field, fieldNames = {}, walkthroughHref, onOpenSou
       {failedChecks(field).map((c) => (
         <p key={c.check_id}><span className={`badge ${c.severity === "block" ? "badge-low" : "badge-mid"}`}>{c.check_id}: {c.detail}</span></p>
       ))}
+      {ruleNotes(field).map((note) => <p key={note} className="muted">Note: {note}</p>)}
       {field.fx_rate_ref && <p className="muted">FX: {field.fx_rate_ref}</p>}
       {field.corrections?.map((c, i) => <p key={i} className="muted">{correctionLine(c, (id) => fieldNames[id] ?? id)}</p>)}
       {field.verifier_notes && <p className="muted">{notesInWords(field.verifier_notes)}</p>}

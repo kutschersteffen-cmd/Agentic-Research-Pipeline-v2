@@ -1,16 +1,18 @@
 import { useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../../api/client";
 import { apiMessage } from "../../../lib/apiError";
 import { useMe } from "../../../lib/reviewer";
 import type { DataPointSchema, SchemaRun } from "../../../types";
-import { schemaRules } from "../../../lib/fieldRules";
+import { ruleIdOf, schemaRules, typedRule } from "../../../lib/fieldRules";
 import { schemaPath } from "../../../lib/schemaAddress";
-import { answersQuery, keepLatest, latestKey, useRuns } from "./queries";
+import { releaseProblem } from "./formulaForm";
+import { answersQuery, formulaQuery, keepLatest, latestKey, useRuns } from "./queries";
 import { countOf } from "./tables";
 import { brokenCount, type Answers } from "./testTexts";
 import type { Arrival } from "./useArrival";
+import { useMayEdit } from "./useSchemaWork";
 import { WideSplit } from "./WideSplit";
 
 const RUNS_LISTED = 50; // the runs endpoint names no more
@@ -49,6 +51,22 @@ function warning(test: Answers | null): string | null {
   return missing ? `${missing} ${missing === 1 ? "answer was" : "answers were"} not found in the test. You can still release.` : null;
 }
 
+/** The formula rules whose examples do not show yet that they do what was meant; the server refuses a release with one. */
+function useWaitingRules(schema: DataPointSchema) {
+  const formulas = schemaRules(schema.fields).flatMap((r) => {
+    const rule = typedRule(schema.fields.find((f) => f.field_id === r.field_id), r.key);
+    return rule?.kind === "formula" ? [{ id: ruleIdOf(r), sentence: r.sentence, rule }] : [];
+  });
+  const checks = useQueries({ queries: formulas.map(({ rule }) => formulaQuery(schema, { rule })) });
+  return {
+    reading: checks.some((c) => c.isPending),
+    rules: formulas.flatMap(({ id, sentence, rule }, i) => {
+      const problem = checks[i].data && releaseProblem((rule.examples ?? []).map((e) => e.expect), checks[i].data.results);
+      return problem ? [{ id, text: `Rule “${sentence}”${problem}` }] : [];
+    }),
+  };
+}
+
 /** `#/transition/workbench/<schema id>/release`: what is known about the draft, and the button that releases it. */
 export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   const [schema] = useState(latest); // what the page showed first: the server refuses to release anything else
@@ -60,6 +78,8 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
   const test = answers.data ?? null;
   const report = useQuery({ queryKey: ["schema-check-report", id, version, test?.trial_id], queryFn: () => api.checkReport(id, version), enabled: test?.state === "done" });
   const runs = useRuns(id);
+  const waiting = useWaitingRules(schema);
+  const mayEdit = useMayEdit(id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -90,7 +110,7 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
     ["Used by", read(runs, () => usedText(runs.data ?? []))],
   ];
   if (schema.release_flag) return <p>v{version} is released. <a href={`#${schemaPath(id)}`}>Back to the schema</a></p>;
-  const warn = answers.isSuccess ? warning(test) : null;
+  const warn = answers.isSuccess && !waiting.rules.length ? warning(test) : null;
   return (
     <WideSplit label="Release" next="Argus View offers the schema for new runs. Older versions stay available.">
       <h2>Release {schema.name} v{version}?</h2>
@@ -102,10 +122,15 @@ export function SchemaRelease({ latest }: { latest: DataPointSchema }) {
         </table>
       </div>
       {warn && <p className="swb-line" data-tone="ready">{warn}</p>}
+      {waiting.rules.map((r) => (
+        <p key={r.id} className="swb-line" data-tone="ready">{r.text} {mayEdit && (
+          <button type="button" className="link-button" onClick={() => void navigate(`${schemaPath(id)}/rules`, { state: { ruleId: r.id, edit: true, forRelease: true } satisfies Arrival })}>Add examples</button>
+        )}</p>
+      ))}
       {me && me.role !== "approver" && <p className="muted">An approver releases schemas.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="toolbar">
-        {me?.role === "approver" && <button type="button" disabled={busy} onClick={() => void submit()}>Release</button>}
+        {me?.role === "approver" && <button type="button" disabled={busy || waiting.reading || waiting.rules.length > 0} onClick={() => void submit()}>Release</button>}
         <button type="button" className="secondary" disabled={busy} onClick={() => back()}>Back to the draft</button>
       </div>
     </WideSplit>
