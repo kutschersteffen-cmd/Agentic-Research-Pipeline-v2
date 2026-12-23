@@ -3927,6 +3927,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/case-studies/{engagement_id}/naming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Naming */
+        put: operations["set_naming_api_engagement_desk_case_studies__engagement_id__naming_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/case-studies/{engagement_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Versions
+         * @description The oldest first.
+         */
+        get: operations["list_versions_api_engagement_desk_case_studies__engagement_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/case-studies/{engagement_id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Version */
+        get: operations["get_version_api_engagement_desk_case_studies__engagement_id__versions__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/dashboards": {
         parameters: {
             query?: never;
@@ -17588,6 +17642,26 @@ export interface components {
             /** Step Id */
             step_id: string;
         };
+        /** CaseStudyContent */
+        CaseStudyContent: {
+            /** Figure */
+            figure: {
+                [key: string]: unknown;
+            } | null;
+            /** Goal */
+            goal: string;
+            header: components["schemas"]["Header"];
+            /** Next Step */
+            next_step: string;
+            /** Reason */
+            reason: string;
+            /** Result */
+            result: string;
+            /** Timeline */
+            timeline: components["schemas"]["Entry"][];
+            /** Timeline More */
+            timeline_more: string | null;
+        };
         /** CaseStudyEdit */
         CaseStudyEdit: {
             /** @description Left out: unchanged; null: no figure */
@@ -17633,6 +17707,15 @@ export interface components {
              * @default false
              */
             identity_checked: boolean;
+        };
+        /** CaseStudyVersion */
+        CaseStudyVersion: {
+            /** At */
+            at: string;
+            /** Cause */
+            cause: string;
+            /** Version */
+            version: number;
         };
         /** CaseStudyWithdraw */
         CaseStudyWithdraw: {
@@ -21966,6 +22049,15 @@ export interface components {
             /** Workspaces */
             workspaces: string[];
         };
+        /** Entry */
+        Entry: {
+            /** Date */
+            date: string;
+            /** Detail */
+            detail?: string | null;
+            /** Text */
+            text: string;
+        };
         /** EntryIn */
         EntryIn: {
             /** Body */
@@ -24189,6 +24281,21 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** Header */
+        Header: {
+            /** Company */
+            company: string;
+            /** Period */
+            period: string;
+            /** Pillars */
+            pillars: string[];
+            /** Sector */
+            sector: string | null;
+            /** Status */
+            status: string;
+            /** Theme */
+            theme: string;
+        };
         /** HeldBond */
         HeldBond: {
             /**
@@ -26354,6 +26461,14 @@ export interface components {
              * @default 0
              */
             triggers: number;
+        };
+        /** Naming */
+        Naming: {
+            /**
+             * Naming
+             * @enum {string}
+             */
+            naming: "named" | "anonymous";
         };
         /** NewBenchmark */
         NewBenchmark: {
@@ -30887,6 +31002,11 @@ export interface components {
             speaker_notes: string;
             table?: components["schemas"]["TableSpec"] | null;
         };
+        /** ReportSendBackIn */
+        ReportSendBackIn: {
+            /** Reason */
+            reason: string;
+        };
         /** Request */
         Request: {
             /**
@@ -33031,6 +33151,13 @@ export interface components {
             /** Weights Version */
             weights_version: number;
         };
+        /** SendBackIn */
+        SendBackIn: {
+            /** Reason */
+            reason: string;
+            /** Submission */
+            submission: string;
+        };
         /** SentRequest */
         SentRequest: Record<string, never>;
         /**
@@ -33941,6 +34068,17 @@ export interface components {
             steps: components["schemas"]["EngagementStep"][];
             /** Theme */
             theme: string;
+        };
+        /** StoredCaseStudy */
+        StoredCaseStudy: {
+            anonymous: components["schemas"]["CaseStudyContent"];
+            /** At */
+            at: string;
+            /** Cause */
+            cause: string;
+            named: components["schemas"]["CaseStudyContent"];
+            /** Version */
+            version: number;
         };
         /** StoredDocument */
         StoredDocument: {
@@ -37654,11 +37792,6 @@ export interface components {
             /** Engagement Id */
             engagement_id: string;
         };
-        /** SendBackIn */
-        arp__api__routers__engagement_desk_reports__SendBackIn: {
-            /** Reason */
-            reason: string;
-        };
         /** RunRequest */
         arp__api__routers__extraction__RunRequest: {
             /**
@@ -37735,13 +37868,6 @@ export interface components {
         arp__api__routers__stewardship_voting__ReopenIn: {
             /** Reason */
             reason: string;
-        };
-        /** SendBackIn */
-        arp__api__routers__theme_builder__SendBackIn: {
-            /** Reason */
-            reason: string;
-            /** Submission */
-            submission: string;
         };
         /** RunRequest */
         arp__api__routers__themes__RunRequest: {
@@ -45445,6 +45571,104 @@ export interface operations {
             };
         };
     };
+    set_naming_api_engagement_desk_case_studies__engagement_id__naming_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Naming"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Naming"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_engagement_desk_case_studies__engagement_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseStudyVersion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_engagement_desk_case_studies__engagement_id__versions__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredCaseStudy"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_dashboards_api_engagement_desk_dashboards_get: {
         parameters: {
             query?: never;
@@ -47150,7 +47374,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__api__routers__engagement_desk_reports__SendBackIn"];
+                "application/json": components["schemas"]["ReportSendBackIn"];
             };
         };
         responses: {
@@ -61197,7 +61421,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__api__routers__theme_builder__SendBackIn"];
+                "application/json": components["schemas"]["SendBackIn"];
             };
         };
         responses: {
@@ -61498,7 +61722,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__api__routers__theme_builder__SendBackIn"];
+                "application/json": components["schemas"]["SendBackIn"];
             };
         };
         responses: {

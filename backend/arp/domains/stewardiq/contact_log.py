@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from arp.db.postgres_models import StwActivityModel
 from arp.db.session import transaction
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import ANSWERED_KINDS, STEP_OF_STAGE, _kind, find_engagement
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
@@ -134,7 +135,8 @@ def add_objective(store: PostgresEngagementStore, company_id: str, engagement_id
 
 
 def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn, by: str) -> str:
-    """Writes the contact, its promise, the next step and the new stage together or not at all."""
+    """Writes the contact, its promise, the next step and the new stage together or not at all, then the new version of
+    the case study."""
     engagement_id, day = body.engagement_id, body.date.isoformat()
     with store.lock(company_id):
         before = _open_issue(store, company_id, engagement_id).milestone_stage
@@ -161,6 +163,7 @@ def log_contact(store: PostgresEngagementStore, company_id: str, body: ContactIn
             store.finish_next_step(company_id, engagement_id)
         if after != before:
             store.set_milestone_stage(company_id, engagement_id, after, reason=body.title, changed_at=day)
+    CaseStudies(store.dsn, store).keep_version(engagement_id, body.title)
     return entry.entry_id
 
 

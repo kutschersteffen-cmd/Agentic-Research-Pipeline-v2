@@ -49,6 +49,7 @@ import {
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
+  EngagementCaseStudies,
   EngagementFigures,
   DeskStandards,
   DeskSettings,
@@ -422,7 +423,7 @@ function App() {
         {active === "rdLab" && <ThemeLab shown={shown} />}
         {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
-          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? <EngagementFigures view={route.params[2]} /> : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
+          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
         {active === "search" && <Search />}
         {active === "securityMaster" && <SecurityMaster />}
         {active === "feeds" && <Feeds />}

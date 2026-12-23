@@ -52,6 +52,9 @@ class ReportMachine(RuleBasedStateMachine):
 
     @rule(by=PEOPLE, keys=st.just(OPEN) | st.lists(st.sampled_from(OPEN), max_size=5, unique=True), text=st.sampled_from(["Text", "Text", "Text", ""]), stale=STALE)
     def write(self, by, keys, text, stale):
+        self.write_as(by, keys, text, stale)
+
+    def write_as(self, by, keys, text, stale):
         body = ChangedReport(version=self.version(stale), sections=[{"key": k, "text": text} for k in keys])
         if self.attempt(lambda: self.reports.change(self.id, body, by)):
             self.wrote[self.id].add(by)
@@ -59,6 +62,12 @@ class ReportMachine(RuleBasedStateMachine):
     @rule(stale=STALE)
     def send(self, stale):
         self.attempt(lambda: self.reports.send_for_reading(self.id, self.version(stale)))
+
+    @rule(by=PEOPLE)
+    def finish(self, by):
+        """One person writes every section and sends it: the way to an approval that random edits rarely find."""
+        self.write_as(by, OPEN, "Text", 0)
+        self.attempt(lambda: self.reports.send_for_reading(self.id, self.version(0)))
 
     @rule(by=PEOPLE, stale=STALE)
     def approve(self, by, stale):

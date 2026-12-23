@@ -18,6 +18,7 @@ from arp.api.routers.standard_reports import MEDIA, Format, released_file
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import contact_log, war_room
+from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import company_stewardship, find_engagement, open_engagement_on
 from arp.domains.stewardiq.desk.engagements import open_on_named_theme
 from arp.reporting.standard.company_stewardship import contact_content, page_content
@@ -72,6 +73,7 @@ def set_objective(
             objective_id = contact_log.add_objective(store, company_id, engagement_id, body)
         except contact_log.EngagementClosed as e:
             raise HTTPException(409, str(e)) from None
+    CaseStudies(store.dsn, store).keep_version(engagement_id, "Goal set")
     return SetObjective(engagement_id=engagement_id, objective_id=objective_id)
 
 

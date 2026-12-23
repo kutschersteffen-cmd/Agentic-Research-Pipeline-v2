@@ -13,17 +13,19 @@ from sqlalchemy import Text, bindparam, select, text
 from arp.db import models as m
 from arp.db.company_view import _primary_citations
 from arp.db.json_document_repo import JsonDocumentRepo
-from arp.db.postgres_models import StwCompanyModel
+from arp.db.postgres_models import StwCompanyModel, StwEngagementModel
 from arp.db.session import transaction
-from arp.domains.stewardiq.case_studies import document
-from arp.domains.stewardiq.case_studies.content import FactView, Inputs, build, sha256_of
+from arp.domains.stewardiq.case_studies import document, versions
+from arp.domains.stewardiq.case_studies.content import FactView, Inputs, build, record_texts, sha256_of
 from arp.domains.stewardiq.reporting.layer_a import is_held
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import EngagementIssue, EngagementRecord
 from arp.stewardship.config_store import PolicyStore
-from arp.storage.postgres_engagement_store import PostgresEngagementStore
+from arp.storage.postgres_engagement_store import DESK_EVENT, PostgresEngagementStore
 
 NAMESPACE = "case_studies"
+VERSIONS = "engagement_case_versions"
+TEXT_CHANGED = "Text changed"
 SCHEMES = (m.IdScheme.ISIN, m.IdScheme.LEI, m.IdScheme.TICKER)
 SIMULATED_SLUG = "simulated"
 _LEVELS = text(
@@ -31,7 +33,30 @@ _LEVELS = text(
     "FROM v_voice_layer_a_external WHERE case_id IN :ids"
 ).bindparams(bindparam("ids", expanding=True, type_=Text))
 
+# The contacts of an engagement and what a person did on the desk; a closing of the older routes is a contact there.
+_NEWEST_EVENT = text("""
+    SELECT title FROM (
+        SELECT occurred_at AS at, CASE WHEN summary LIKE 'Outcome (%' THEN 'Closed' ELSE COALESCE(
+                   extension_metadata -> 'contact' ->> 'title',
+                   INITCAP(REPLACE(NULLIF(COALESCE(activity_type, type), 'other'), '_', ' ')), 'Contact') END AS title
+        FROM stw_activities WHERE engagement_id = :id
+        UNION ALL
+        SELECT at, detail ->> 'title' FROM stw_events WHERE event_type = :desk AND detail ->> 'issue_id' = :id
+    ) happened ORDER BY at DESC NULLS LAST LIMIT 1""")
+
 Target = tuple[EngagementRecord, EngagementIssue]
+
+
+def newest_event(dsn: str, issue_id: str) -> str:
+    with transaction(dsn) as s:
+        return s.scalar(_NEWEST_EVENT, {"id": issue_id, "desk": DESK_EVENT}) or "Engagement started"
+
+
+def newest_versions(dsn: str) -> dict[str, dict]:
+    """The newest stored version of every engagement that has one, without reading the older ones."""
+    doc = m.AppDocument
+    with transaction(dsn) as s:
+        return dict(s.execute(select(doc.doc_key, doc.payload["versions"][-1]).where(doc.namespace == VERSIONS)).tuples().all())
 
 
 def _fact_views(session, uuids: set[UUID], fields: set[str]) -> dict[tuple[UUID, str, str, int], FactView]:
@@ -131,6 +156,7 @@ class CaseStudies:
     def __init__(self, dsn: str, engagements: PostgresEngagementStore | None = None) -> None:
         self.dsn = dsn
         self.repo = JsonDocumentRepo(dsn, NAMESPACE)
+        self.version_repo = JsonDocumentRepo(dsn, VERSIONS)
         self.engagements = engagements or PostgresEngagementStore(dsn)
 
     # -- reading --
@@ -153,6 +179,7 @@ class CaseStudies:
         out = {
             "company_id": inp.record.company_id, "issue_id": inp.issue.issue_id, "version": doc["version"],
             "linked": inp.linked, "authors": document.authors(doc), "overridden": sorted(doc["texts"]),
+            "naming": doc["naming"], "outdated": document.outdated(doc, record_texts(inp), versions.newest_day(build(inp, doc, False).content)),
         }  # fmt: skip
         for anonymous in (False, True):
             slot, version = document.slot_of(anonymous), build(inp, doc, anonymous)
@@ -183,21 +210,55 @@ class CaseStudies:
     def get(self, company_id: str, issue_id: str) -> dict:
         target = self._target(company_id, issue_id)
         doc = self._stored(issue_id)
-        return self.state(self._inputs(target, doc), doc)
+        inp = self._inputs(target, doc)
+        self._keep_version(target, versions.both_slots(inp, doc))
+        return self.state(inp, doc)
+
+    def _find(self, issue_id: str) -> Target:
+        with transaction(self.dsn) as s:
+            company_id = s.scalar(select(StwEngagementModel.company_id).where(StwEngagementModel.engagement_id == issue_id))
+        if company_id is None:
+            raise LookupError(issue_id)
+        return self._target(company_id, issue_id)
+
+    # -- versions --
+
+    def keep_version(self, issue_id: str, cause: str | None = None) -> list[dict]:
+        """Every version, the oldest first, after storing one if the content changed since the newest. Call it when the
+        change is committed. Without a `cause` it is the title of the newest event."""
+        target = self._find(issue_id)
+        doc = self._stored(issue_id)
+        return self._keep_version(target, versions.both_slots(self._inputs(target, doc), doc), cause)
+
+    def _keep_version(self, target: Target, content: dict, cause: str | None = None) -> list[dict]:
+        record, issue = target
+        stored = (self.version_repo.get(issue.issue_id) or versions.NONE)["versions"]
+        if versions.is_newest(stored, content):
+            return stored
+
+        def step(current: dict | None) -> dict:
+            """Reads the record again: another version may have been stored while this one waited."""
+            doc = self._stored(issue.issue_id)
+            now = versions.both_slots(self._inputs(self._target(record.company_id, issue.issue_id), doc), doc)
+            return versions.add(current or versions.NONE, now, at=now_iso(), cause=cause or newest_event(self.dsn, issue.issue_id))
+
+        return self.version_repo.update(issue.issue_id, step)["versions"]
 
     def list(self) -> list[dict]:
         targets = [(r, i) for r in self.engagements.list_all() for i in r.issues]
         docs = {key: {**document.new_doc(), **payload} for key, payload in self.repo.list_items()}
         choices = {i.issue_id: docs.get(i.issue_id, {}).get("figure") for _, i in targets}
         inputs = load_inputs(self.dsn, targets, choices)
+        newest = newest_versions(self.dsn)
         rows = []
         for record, issue in targets:
             doc = docs.get(issue.issue_id) or document.new_doc()
             named = build(inputs[issue.issue_id], doc, False)
+            number, updated = versions.shown(newest.get(issue.issue_id), versions.both_slots(inputs[issue.issue_id], doc))
             rows.append({
                 "company_id": record.company_id, "issue_id": issue.issue_id, "company": record.name,
                 "theme": named.content["header"]["theme"], "period": named.content["header"]["period"],
-                "problems": len(named.problems),
+                "problems": len(named.problems), "naming": doc["naming"], "version": number, "updated": updated,
                 "released": {slot: doc["released"][slot] is not None for slot in document.SLOTS},
             })  # fmt: skip
         return rows
@@ -207,15 +268,17 @@ class CaseStudies:
     def edit(
         self, company_id: str, issue_id: str, user: str, *, version: int, texts: dict, figure: dict | None, figure_sent: bool
     ) -> dict:
-        target = self._target(company_id, issue_id)
-        if figure and not self._inputs(target, document.new_doc()).linked:
+        inp = self._inputs(self._target(company_id, issue_id), document.new_doc())
+        if figure and not inp.linked:
             raise ValueError("Not linked to the register: no figure can be chosen")
         self.repo.update(
             issue_id,
             lambda cur: document.edit(
-                {**document.new_doc(), **(cur or {})}, user, version=version, texts=texts, figure=figure, figure_sent=figure_sent
+                {**document.new_doc(), **(cur or {})}, user, version=version, texts=texts, figure=figure, figure_sent=figure_sent,
+                record_texts=record_texts(inp), at=now_iso(),
             ),
-        )
+        )  # fmt: skip
+        self.keep_version(issue_id, TEXT_CHANGED)
         return self.get(company_id, issue_id)
 
     def release(
@@ -239,6 +302,10 @@ class CaseStudies:
 
         self.repo.update(issue_id, step)
         return self.get(company_id, issue_id)
+
+    def set_naming(self, issue_id: str, naming: str) -> None:
+        self._find(issue_id)
+        self.repo.update(issue_id, lambda cur: document.set_naming({**document.new_doc(), **(cur or {})}, naming))
 
     def withdraw(self, company_id: str, issue_id: str, *, anonymous: bool) -> dict:
         self._target(company_id, issue_id)
