@@ -1,67 +1,22 @@
-import type { GraphEdge, GraphNode, TraceResponse } from "../../lib/themeGraphView";
+import type { Column, GraphEdge, GraphNode } from "../../lib/themeGraphView";
 
-export const COLUMNS = ["Materials", "Technologies", "Your activity", "Used for"] as const;
+const COLUMNS = ["Materials", "Technologies", "Activities", "Used for"];
 const COLUMN_OF: Record<GraphNode["kind"], number | null> = { Theme: null, InputMaterial: 0, ProductTechnology: 1, SubTheme: 2, BusinessActivity: 2, Application: 3 };
 
-export type Box = { node: GraphNode; column: number; row: number };
-export type Line = { from: Box; to: Box };
-
-/** Links between neighbouring columns. A use hangs on a technology in the graph; it is drawn from the activity that makes the technology,
- * so that no line runs behind the activity column. */
-function links(nodes: GraphNode[], edges: GraphEdge[]): [string, string][] {
-  const column = new Map(nodes.map((n) => [n.node_id, COLUMN_OF[n.kind]]));
-  const pairs = edges.flatMap((e): [string, string][] => {
-    const [a, b] = [column.get(e.from_node_id), column.get(e.to_node_id)];
-    if (a == null || b == null || a === b) return [];
-    return [a < b ? [e.from_node_id, e.to_node_id] : [e.to_node_id, e.from_node_id]];
-  });
-  const makers = (technology: string) => pairs.filter(([a, b]) => a === technology && column.get(b) === 2).map(([, b]) => b);
-  const drawn = pairs.flatMap(([a, b]): [string, string][] => {
-    const via = column.get(a) === 1 && column.get(b) === 3 ? makers(a) : [];
-    return via.length ? via.map((activity) => [activity, b]) : [[a, b]];
-  });
-  return [...new Map(drawn.map((p) => [p.join(" "), p])).values()];
-}
-
-export type Drawing = { columns: string[]; boxes: Box[]; lines: Line[]; rows: number };
-
-/** The boxes in their columns, each near the boxes it is linked to, and the lines between them. `order` names the column that is placed
- * first, as it stands, and then the others from there outwards: a column is ordered by the one already placed beside it. */
-function arrange(columns: string[], nodes: GraphNode[], columnOf: (n: GraphNode) => number, order: number[], pairs: [string, string][]): Drawing {
-  const inColumn = (c: number) => nodes.filter((n) => columnOf(n) === c);
-  const rows = Math.max(1, ...columns.map((_, c) => inColumn(c).length));
-  const boxes = new Map<string, Box>();
-  for (const column of order) {
-    const height = (n: GraphNode) => {
-      const beside = pairs.flatMap(([a, b]) => (a === n.node_id ? [b] : b === n.node_id ? [a] : [])).flatMap((id) => boxes.get(id)?.row ?? []);
-      return beside.length ? beside.reduce((x, y) => x + y, 0) / beside.length : rows;
+/** The whole graph in columns from materials to uses, each box near the boxes it is linked to in the column placed before it. */
+export function wholeColumns(nodes: GraphNode[], edges: GraphEdge[]): Column[] {
+  const placed = new Map<string, number>();
+  const columns = new Map<number, GraphNode[]>();
+  for (const column of [2, 1, 0, 3]) {
+    const near = (n: GraphNode) => {
+      const rows = edges.flatMap((e) => (e.from_node_id === n.node_id ? placed.get(e.to_node_id) : e.to_node_id === n.node_id ? placed.get(e.from_node_id) : undefined) ?? []);
+      return rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length : nodes.length;
     };
-    const ordered = column === order[0] ? inColumn(column) : inColumn(column).map((n) => ({ n, at: height(n) })).sort((x, y) => x.at - y.at).map((x) => x.n);
-    const top = (rows - ordered.length) / 2;
-    ordered.forEach((node, i) => boxes.set(node.node_id, { node, column, row: top + i }));
+    const sorted = nodes.filter((n) => COLUMN_OF[n.kind] === column).map((n) => ({ n, at: near(n) })).sort((a, b) => a.at - b.at).map((x) => x.n);
+    sorted.forEach((n, row) => placed.set(n.node_id, row));
+    columns.set(column, sorted);
   }
-  return { columns, boxes: [...boxes.values()], lines: pairs.map(([a, b]) => ({ from: boxes.get(a)!, to: boxes.get(b)! })), rows };
-}
-
-/** The whole graph in four columns, from materials to uses. Rejected boxes and links are left out. */
-export function layout(allNodes: GraphNode[], allEdges: GraphEdge[]): Drawing {
-  const nodes = allNodes.filter((n) => n.status !== "rejected" && COLUMN_OF[n.kind] !== null);
-  return arrange([...COLUMNS], nodes, (n) => COLUMN_OF[n.kind]!, [2, 1, 0, 3], links(nodes, allEdges.filter((e) => e.status !== "rejected")));
-}
-
-/** What comes before (upstream) and after (downstream) one box, one column per step. */
-export function traceLayout({ nodes, edges }: TraceResponse): Drawing {
-  const step = new Map(nodes.map((n) => [n.node_id, n.step]));
-  const first = Math.min(0, ...step.values());
-  const last = Math.max(0, ...step.values());
-  const columns = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-  const pairs = edges.flatMap((e): [string, string][] => {
-    const [a, b] = [step.get(e.from_node_id)!, step.get(e.to_node_id)!];
-    return a === b ? [] : [a < b ? [e.from_node_id, e.to_node_id] : [e.to_node_id, e.from_node_id]];
-  });
-  const outwards = columns.map((_, i) => i).sort((x, y) => Math.abs(columns[x]) - Math.abs(columns[y]));
-  const title = (s: number) => (s === 0 ? "Chosen box" : `${s < 0 ? "Upstream" : "Downstream"} ${Math.abs(s)}`);
-  return arrange(columns.map(title), nodes, (n) => step.get(n.node_id)! - first, outwards, pairs);
+  return COLUMNS.map((label, step) => ({ step, label, hidden: 0, nodes: columns.get(step)!.map((n) => ({ ...n, step, distance: null, path_to_theme: [] })) })).filter((c) => c.nodes.length > 0);
 }
 
 /** What a link says about the box it starts from and about the box it ends at, and which of the two is upstream, as in
@@ -104,3 +59,6 @@ export function linksOf(node: GraphNode, nodes: GraphNode[], edges: GraphEdge[])
 export const KIND_NAME: Record<GraphNode["kind"], string> = {
   Theme: "Theme", InputMaterial: "Material", ProductTechnology: "Technology", SubTheme: "Part of the theme", BusinessActivity: "Activity", Application: "Use",
 };
+
+/** What stands on the line between two boxes, read from left to right. */
+export const edgeWords = (relation: string, leftToRight: boolean) => RELATION[relation]?.[leftToRight ? 0 : 1] ?? "Linked to";

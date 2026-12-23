@@ -58,14 +58,14 @@ function Stand({ theme }: { theme: ThemeState }) {
 
 function SchemaPart({ theme }: { theme: ThemeState }) {
   const schema = useSchema(refOf(theme));
-  const lower = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
+  const capital = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
   return (
     <Section title="What a run looks for">
       <Failure of={schema.error} />
       {schema.isPending && <Loading />}
       {schema.data === null && <p className="muted">There is no schema yet.</p>}
       {byActivity(schema.data?.fields ?? []).map(([activity, fields]) => (
-        <p key={activity}><strong>{activity}:</strong> {fields.map((f) => lower(splitName(f)[1])).join(", ")}</p>
+        <p key={activity}><strong>{activity}:</strong> {fields.map((f) => capital(splitName(f)[1])).join(", ")}</p>
       ))}
     </Section>
   );
