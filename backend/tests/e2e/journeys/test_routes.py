@@ -18,7 +18,7 @@ ROUTES = (
     "drivers drivers/drv_eu_cbam emergingThemes engagements engagements/universes feeds "
     f"issuer360 issuer360/{OTHER} issues library outputs portfolio-monitoring portfolio-monitoring/analytics "
     "portfolio-monitoring/emissions portfolio-monitoring/holdings portfolio-monitoring/monitoring portfolio-monitoring/profiles "
-    "portfolios portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings "
+    "portfolios portfolios/load portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings "
     "proxybeacon proxybeacon/analytics proxybeacon/ballots proxybeacon/corrections proxybeacon/lab proxybeacon/policy proxybeacon/shadow "
     "rdLab rdLab/graph rdLab/graph/new rdLab/activities rdLab/schema rdLab/companies rdLab/results "
     "rdLab/graph/tax_electrolyser_makers/1 rdLab/graph/extend/tax_electrolyser_makers/1 rdLab/graph/version/tax_electrolyser_makers/1 "

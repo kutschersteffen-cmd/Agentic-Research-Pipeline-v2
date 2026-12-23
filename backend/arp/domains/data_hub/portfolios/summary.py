@@ -38,6 +38,8 @@ class PortfolioSummary(BaseModel):
     financed_emissions_tco2e: float | None
     financed_per_eur_m: float | None
     coverage: float | None
+    esg_coverage: float | None
+    waci_coverage: float | None
     by_sector: dict[str, float]
     by_region: dict[str, float]
     simulated: bool
@@ -62,6 +64,12 @@ def weighted_mean(positions: list[PortfolioPosition], fact: Literal["esg", "inte
     """The market-value-weighted mean over the positions that have the fact."""
     known = [(value, p.market_value_eur) for p in positions if (value := getattr(p, fact)) is not None]
     return _ratio(sum(value * mv for value, mv in known), sum(mv for _, mv in known))
+
+
+def known_share(positions: list[PortfolioPosition], fact: Literal["esg", "intensity"]) -> float | None:
+    """The share of the market value that has the fact: with it the means of several portfolios can be joined into one."""
+    known = sum(p.market_value_eur for p in positions if getattr(p, fact) is not None)
+    return _ratio(known, sum(p.market_value_eur for p in positions))
 
 
 def financed_emissions(positions: list[PortfolioPosition]) -> float | None:
@@ -106,7 +114,8 @@ def portfolio_summaries(dsn: str) -> list[PortfolioSummary]:
         rows.append(PortfolioSummary(
             portfolio_id=head.portfolio_id, name=head.name, legal_entity=legal_entity_of(head.tags),
             style=style_of(head.tags), as_of=head.as_of, simulated=simulated, by_sector=_by(positions, "sector"),
-            by_region=_by(positions, "region"), **totals(positions),
+            by_region=_by(positions, "region"), esg_coverage=known_share(positions, "esg"),
+            waci_coverage=known_share(positions, "intensity"), **totals(positions),
         ))  # fmt: skip
     return sorted(rows, key=lambda r: (-r.market_value_eur, r.portfolio_id))
 

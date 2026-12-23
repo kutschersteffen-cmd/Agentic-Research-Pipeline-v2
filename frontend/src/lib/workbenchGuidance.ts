@@ -25,8 +25,6 @@ const SCREEN_META: Record<string, string> = {
   "#/transition/drivers": "sector drivers",
   "#/definitions": "schemas · rules",
   "#/data": "feeds · security master",
-  "#/portfolios": "holdings · climate",
-  "#/portfolio-monitoring/monitoring": "alerts · thresholds",
 };
 
 export function screenMeta(href: string): string | null {

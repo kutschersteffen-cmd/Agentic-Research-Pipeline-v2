@@ -46,13 +46,15 @@ _BLOCK = {
 }
 _CELL = {"td", "th"}
 _WS = re.compile(r"\s+")
+RAISED_STYLE = r"vertical-align:\s*super|position:\s*relative;\s*top:\s*-"  # filing agents write these instead of <sup>
+_RAISED = re.compile(RAISED_STYLE, re.I)
 # ixt formats, every registry version (v1 names, v2 names, v3+ hyphenated names with the hyphens dropped).
 _DOT_DECIMAL = {"", "numdotdecimal", "numcommadot", "numspacedot"}
 _COMMA_DECIMAL = {"numcommadecimal", "numdotcomma", "numspacecomma"}
 _ZERO = {"fixedzero", "zerodash"}
 
 # Bump whenever parse_ixbrl's text or fact logic changes.
-_ESEF_PARSER_LOGIC_VERSION = 1
+_ESEF_PARSER_LOGIC_VERSION = 2  # 2: a raised digit beside a number is set apart
 
 
 @functools.lru_cache(maxsize=1)
@@ -88,51 +90,73 @@ def _is_skipped_element(el) -> tuple[bool, etree.QName | None]:
     return False, q
 
 
+def _is_raised(el, q: etree.QName) -> bool:
+    return q.localname == "sup" or bool(_RAISED.search(el.get("style") or ""))
+
+
+class _PageText:
+    """Collects page text: whitespace collapsed, and two spaces between a number and a raised digit beside it."""
+
+    def __init__(self) -> None:
+        self.parts: list[str] = []
+        self.length = 0
+        self._raised = False
+
+    def _add(self, s: str) -> None:
+        self.parts.append(s)
+        self.length += len(s)
+
+    def at_line_start(self) -> bool:
+        return not self.parts or self.parts[-1].endswith("\n")
+
+    def emit(self, s: str, raised: bool = False) -> None:
+        s = _WS.sub(" ", s)
+        if s.strip():
+            before = "".join(self.parts[-2:]).rstrip(" ")
+            if raised != self._raised and before[-1:].isdigit() and s.lstrip()[0].isdigit():
+                self._add("  ")
+            self._raised = raised
+        if self.at_line_start():
+            s = s.lstrip()
+        if s:
+            self._add(s)
+
+    def line_break(self) -> None:
+        if not self.at_line_start():
+            self._add("\n")
+
+
 def _visible_text(root) -> tuple[str, dict]:
     """The page text (whitespace collapsed, blocks on their own lines, cells joined by " | ")
     and each ix:nonFraction element's (start, end) in it. ix:header -- with ix:hidden
-    and the contexts -- is not page text, so hidden facts get no span."""
-    out: list[str] = []
-    n = 0
+    and the contexts -- is not page text, so hidden facts get no span. A raised digit
+    (footnote mark) beside a number gets two spaces, as in `arp.core.pdf_text`."""
+    page = _PageText()
     spans: dict = {}
 
-    def emit(s: str) -> None:
-        nonlocal n
-        s = _WS.sub(" ", s)
-        if not out or out[-1].endswith("\n"):
-            s = s.lstrip()
-        if s:
-            out.append(s)
-            n += len(s)
-
-    def brk() -> None:
-        nonlocal n
-        if out and not out[-1].endswith("\n"):
-            out.append("\n")
-            n += 1
-
-    def walk(el) -> None:
+    def walk(el, raised: bool = False) -> None:
         skipped, q = _is_skipped_element(el)
         if skipped or q is None:
             return
         if q.localname in _BLOCK:
-            brk()
-        elif q.localname in _CELL and out and not out[-1].endswith("\n"):
-            emit(" | ")
-        start = n
+            page.line_break()
+        elif q.localname in _CELL and not page.at_line_start():
+            page.emit(" | ")
+        start = page.length
+        raised = raised or _is_raised(el, q)
         if el.text:
-            emit(el.text)
+            page.emit(el.text, raised)
         for child in el:
-            walk(child)
+            walk(child, raised)
             if child.tail:
-                emit(child.tail)
+                page.emit(child.tail, raised)
         if q.namespace == _IX and q.localname == "nonFraction":
-            spans[el] = (start, n)
+            spans[el] = (start, page.length)
         if q.localname in _BLOCK:
-            brk()
+            page.line_break()
 
     walk(root)
-    return "".join(out), spans
+    return "".join(page.parts), spans
 
 
 def _format_name(fmt: str | None) -> str:

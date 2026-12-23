@@ -16,7 +16,7 @@ from arp.domains.argus.projects.store import get_project as _get_project
 from arp.domains.argus.projects.store import update_project
 from arp.extraction import pipeline as _extraction_pipeline
 from arp.extraction.extractor_agent import format_evidence
-from arp.extraction.field_graph import document_evidence, field_evidence
+from arp.extraction.field_graph import document_evidence, field_evidence, merge_evidence
 from arp.extraction.field_requests import request_fields
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.job_runtime.review_queue import queue_for_review
@@ -86,6 +86,7 @@ __all__ = [
     "execute_extraction_run",
     "document_evidence",
     "field_evidence",
+    "merge_evidence",
     "request_fields",
     "format_evidence",
     "project_results",
