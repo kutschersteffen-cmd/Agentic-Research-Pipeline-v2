@@ -34,7 +34,7 @@ function mount(role: "viewer" | "analyst" = "analyst", list: Backtest[] = []) {
   vi.spyOn(votesApi, "policy").mockResolvedValue(POLICY as never);
   vi.spyOn(votesApi, "catalogue").mockResolvedValue({ categories: [], issues: [] });
   vi.spyOn(votesApi, "backtests").mockResolvedValue(list as never);
-  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="" /></WithPanel></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><WithPanel><ProxyBeacon sub="policy" search="?view=guidelines" /></WithPanel></MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
   cleanup();

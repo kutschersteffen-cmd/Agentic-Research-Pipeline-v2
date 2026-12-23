@@ -146,7 +146,7 @@ function App() {
   const location = useLocation();
   const routerNavigate = useNavigate();
   const initialTarget = redirectHash(`#${location.pathname}${location.search}`);
-  const initialPath = initialTarget ? initialTarget.slice(1).split("?")[0] : location.pathname;
+  const [initialPath, initialQuery] = initialTarget ? initialTarget.slice(1).split("?") : [location.pathname, location.search.slice(1)];
   const [route, setRoute] = useState(() => parsePath(initialPath));
   const active = route.tab;
   const queryClient = useQueryClient();
@@ -154,26 +154,26 @@ function App() {
 
   const navigate = (tab: TabId, ...params: string[]) => routerNavigate(buildPath(tab, ...params));
 
-  // The address last shown, so a navigation the open screen refuses can be put back.
+  // The address last shown, so a navigation the open screen refuses can be put back. ProxyDesk has its views in the
+  // query and keeps unsaved work: it gets the query of `shown`, not the router's, and stays mounted until the person has agreed to leave.
   const shownPath = useRef(initialPath);
-  const [shown, setShown] = useState({ pathname: initialPath, search: location.search });
+  const [shown, setShown] = useState({ pathname: initialPath, search: initialQuery ? `?${initialQuery}` : "" });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
-    if (location.pathname === shownPath.current) {
-      setShown((s) => (s.search === location.search ? s : { pathname: location.pathname, search: location.search }));
-      return;
-    }
-    // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
-    if (!canLeave()) {
+    if (location.pathname === shownPath.current && location.search === shown.search) return;
+    // Any change of path remounts a guarded screen (its key is its params), so even a link to the same tab asks. The Schema Workbench
+    // asks by itself before a move inside its query.
+    if ((location.pathname !== shownPath.current || active === "proxybeacon") && !canLeave()) {
       routerNavigate(shownPath.current + shown.search, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
+    setShown({ pathname: location.pathname, search: location.search });
+    if (location.pathname === shownPath.current) return;
     shownPath.current = location.pathname;
     setRoute(parsePath(location.pathname));
-    setShown({ pathname: location.pathname, search: location.search });
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, routerNavigate, shown.search]);
+  }, [location.pathname, location.search, shown.search, active, routerNavigate]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -483,7 +483,7 @@ function App() {
         {active === "library" && <DataLibrary />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
-        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={location.search} />}
+        {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}
         {active === "whatif" && <WhatIf />}
         </Suspense>
         </ErrorBoundary>

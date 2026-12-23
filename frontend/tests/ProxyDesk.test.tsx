@@ -7,6 +7,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { checkReason, factName, factText, itemFacts, mainReason, reviewsApi, subjectName, type Correction, type RatingIn, type Reviews, type VoteRating } from "../src/features/stewardiq/proxybeacon/reviews";
+import { policiesApi } from "../src/features/stewardiq/proxybeacon/policies";
 import { votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
 
@@ -133,6 +134,29 @@ describe("Verify research", () => {
     const frame = await screen.findByTitle("Original filing");
     expect(frame.getAttribute("sandbox")).toBe("allow-same-origin"); // nothing in the filing may run
     expect(screen.getByRole("link", { name: "Open the source on the internet" }).getAttribute("href")).toBe("https://sec.test/d1");
+  });
+
+  it("brings a chosen item into view when it stands below the agenda, and not on opening the meeting", async () => {
+    const show = vi.fn();
+    Element.prototype.scrollIntoView = show;
+    mount({ search: OPEN });
+    await middle();
+    const shown = () => show.mock.contexts.filter((e) => (e as Element).className === "pd-main").length;
+    expect(shown()).toBe(0);
+    fireEvent.click(within(screen.getByRole("region", { name: "Agenda" })).getByRole("button", { name: /Advisory vote on pay/ }));
+    await waitFor(() => expect(shown()).toBe(1));
+  });
+
+  it("loads the voting provider's file and shows its recommendation", async () => { // AC-61b
+    const load = vi.spyOn(policiesApi, "loadProvider").mockResolvedValue("provider Example: rows 1: accepted 1");
+    const state = mount({ search: OPEN });
+    await screen.findByText("No recommendation loaded");
+    state.others = { "M1-1": { own: null, providers: { Example: "against" }, earlier: null } } as unknown as Reviews["others"];
+    const file = new File(["x"], "recs.csv", { type: "text/csv" });
+    fireEvent.change(screen.getByLabelText("Provider file"), { target: { files: [file] } });
+    expect(await screen.findByText("Example")).toBeTruthy();
+    expect(load.mock.calls[0][0]).toBe(file);
+    expect(screen.queryByText("No recommendation loaded")).toBeNull();
   });
 
   it("confirms the recommendation and goes to the next item", async () => {

@@ -8,6 +8,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { checkedByRules, conditionText, usedParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
+import { policiesApi } from "../src/features/stewardiq/proxybeacon/policies";
 import { votesApi, type Guidelines, type Rule } from "../src/features/stewardiq/proxybeacon/votes";
 import { canLeave } from "../src/lib/leaveGuard";
 import { PanelShowContext, PanelShownContext } from "../src/lib/contextPanel";
@@ -63,7 +64,7 @@ function mount(stored: object = NONE, as: { user_id: string; name: string; role:
   vi.spyOn(votesApi, "version").mockResolvedValue(STARTER);
   vi.spyOn(votesApi, "rulesStarter").mockResolvedValue(STARTER);
   vi.spyOn(votesApi, "rulesCheck").mockResolvedValue(CHECK as never);
-  const page = <WithPanel><ProxyBeacon sub="policy" search="" /></WithPanel>;
+  const page = <WithPanel><ProxyBeacon sub="policy" search="?view=guidelines" /></WithPanel>;
   return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter>{shell ? cloneElement(shell, {}, page) : page}</MemoryRouter></QueryClientProvider>);
 }
 afterEach(() => {
@@ -101,6 +102,18 @@ describe("Rules view", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save as version" }));
     await waitFor(() => expect(saveVersion).toHaveBeenCalled());
     expect(saveVersion.mock.calls[0][0].rules![0].on_missing).toBe("against");
+  });
+
+  it("saves the rules of an own policy from the version that is open, so that the server can refuse an outdated one", async () => {
+    const save = vi.spyOn(policiesApi, "save").mockRejectedValue(new Error("409: Version 3 of this policy was saved after you opened version 1"));
+    mount(NONE, ME, true);
+    vi.spyOn(votesApi, "newestWithRules").mockResolvedValue({ version: 1, content: { ...STARTER, name: "Strict board" } });
+    await open();
+    await pickRule("board.attendance");
+    fireEvent.change(within(panel()).getByLabelText("On missing"), { target: { value: "against" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as version" }));
+    expect(await screen.findByText(/Version 3 of this policy was saved/)).toBeTruthy();
+    expect(save.mock.calls[0][0]).toMatchObject({ name: "Strict board", from_version: 1, limits: {} });
   });
 
   it("shows a viewer the newest version with rules, read-only", async () => {
