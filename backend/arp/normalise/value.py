@@ -142,15 +142,26 @@ def base_unit(unit_text: str) -> tuple[str, float] | None:
     return info.canonical, scale * info.factor
 
 
+_AREA_OR_VOLUME = re.compile(r"\b[a-z]{0,2}m[23²³](?!\d)", re.IGNORECASE)  # the "m" of "m3" is no million
+
+
+def _is_currency(text: str) -> bool:
+    info = lookup_unit(text)
+    return info is not None and info.dimension == "currency"
+
+
 def _scale_of(word: str) -> tuple[float, bool] | None:
-    currency = lookup_unit(word[:3])
-    glued = word[3:] if currency and currency.dimension == "currency" else ""  # "SEKm"
-    return lookup_scale(word) or lookup_scale(glued)
+    if _is_currency(word[:3]):
+        word = word[3:]  # "SEKm"
+    elif _is_currency(word[1:]):
+        word = _PREFIX_SCALE.get(word[0], "").strip()  # "MSEK"
+    return lookup_scale(word)
 
 
 def _scales_in(text: str) -> set[float]:
-    """The factors of all scale words, wherever they stand: "1.2 EUR billion", "€bn 1.2". The "m" of "m3" is none."""
-    return {hit[0] for word in re.findall(r"[^\W\d]+(?![\w²³])", _unglued(text)) if (hit := _scale_of(word))}
+    """The factors of all scale words, wherever they stand and with a footnote mark: "1.2 EUR billion", "€bn 1.2", "1.2 million1"."""
+    words = re.findall(r"[^\W\d¹²³]+", _AREA_OR_VOLUME.sub(" ", _unglued(text)))
+    return {hit[0] for word in words if (hit := _scale_of(word))}
 
 
 def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
