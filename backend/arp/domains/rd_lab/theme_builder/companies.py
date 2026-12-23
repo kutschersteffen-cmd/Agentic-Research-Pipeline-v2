@@ -63,6 +63,8 @@ class RunView(BaseModel):
     state: Literal["running", "stopping", "stopped", "failed", "finished"]
     error: str | None
     rows: list[RunRow]
+    earlier: list[RunRow]  # companies of earlier runs that need or had a decision; empty while a run goes
+    has_results: bool  # this run or an earlier one rated a company
 
 
 _MODEL_REFUSAL = re.compile(r"[45]\d\d [\w ]+\. \{")
@@ -142,31 +144,30 @@ def _plain_error(error: str | None) -> str:
     return "The model service did not answer. Try it again later." if _MODEL_REFUSAL.match(error) else error
 
 
+def _rated_row(rating: CompanyRating) -> RunRow:
+    status: RowStatus = {None: "done", "open": "unclear"}.get(rating.decision, rating.decision)
+    return RunRow(company_id=rating.company_id, name=rating.name, status=status, rating=rating.rating, confidence=rating.confidence)
+
+
 def run_view(run_store: RunStore, run: RunManifest, ratings: list[CompanyRating]) -> RunView:
-    """The companies of a run in its order, each with what is known about it now. Once it ended, the companies of earlier
-    runs that need or had a decision follow: this is the only page where a person decides them."""
+    """The companies of a run in its order, each with what is known about it now."""
     state = _run_state(run)
     ended = state not in ("running", "stopping")
-    rated = {r.company_id: r for r in ratings if r.run_id == run.run_id or (ended and r.decision == "open")}
+    rated = {r.company_id: r for r in ratings if r.run_id == run.run_id}
     errors = {e.get("key"): _plain_error(e.get("error")) for e in run_store.read_errors(run.run_id)}
     without = {matches[0]["company_id"] for r in run_store.read_results(run.run_id) if without_report(matches := r.get("company_matches") or [])}
     rows = []
     # A run from before its companies were stored is told by its results.
     companies = run_store.load_companies(run.run_id) or [CompanyRef(company_id=r.company_id, name=r.name) for r in rated.values()]
-    if ended:
-        in_run = {c.company_id for c in companies}
-        earlier = [r for r in ratings if r.decision is not None and r.company_id not in in_run]
-        rated |= {r.company_id: r for r in earlier}
-        companies = [*companies, *(CompanyRef(company_id=r.company_id, name=r.name) for r in earlier)]
     for ref in companies:
         rating = rated.get(ref.company_id)
         if rating is not None:
-            status: RowStatus = {None: "done", "open": "unclear"}.get(rating.decision, rating.decision)
-            rows.append(RunRow(company_id=ref.company_id, name=ref.name, status=status, rating=rating.rating, confidence=rating.confidence))
+            rows.append(_rated_row(rating))
         elif ref.company_id in errors:
             rows.append(RunRow(company_id=ref.company_id, name=ref.name, status="failed", error=errors[ref.company_id]))
         elif ref.company_id in without:
             rows.append(RunRow(company_id=ref.company_id, name=ref.name, status="no_report"))
         else:
             rows.append(RunRow(company_id=ref.company_id, name=ref.name, status="stopped" if ended else "waiting"))
-    return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows)
+    earlier = [_rated_row(r) for r in ratings if ended and r.run_id != run.run_id and r.decision is not None]
+    return RunView(run_id=run.run_id, state=state, error=run.error, rows=rows, earlier=earlier, has_results=bool(ratings))

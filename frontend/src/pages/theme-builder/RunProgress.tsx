@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { stepHref } from "./address";
-import { Failure, Note, Pill, Progress, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { Failure, Note, Pill, Progress, Section, SidePanel, StepPage, count, usePick, useRights } from "./parts";
 import { decideCompany, refOf, startRun, useRatings, useThemeAction, type RunView, type ThemeState } from "./themeApi";
 import { RatingEvidence } from "./RatingEvidence";
 
@@ -23,12 +23,12 @@ const FINISHED = new Set<Row["status"]>(["done", "unclear", "belongs", "left_out
 const ORDER: Row["status"][][] = [["unclear", "belongs", "left_out"], ["failed"], ["no_report"], ["stopped", "waiting"], ["done"]];
 const rank = (r: Row) => ORDER.findIndex((group) => group.includes(r.status));
 
-function introOf(run: RunView, nothingRead: boolean, unclear: number) {
+function introOf(run: RunView, finished: number, unclear: number) {
   if (run.state === "running") return "ARP reads the filings now. You can leave this page, ARP goes on.";
   if (run.state === "stopping") return "The run stops as soon as the filing it reads now is finished.";
   if (run.state === "stopped") return "The run was stopped. What was finished is kept.";
   if (run.state === "failed") return "The run ended before every filing was read. What was finished is kept.";
-  if (nothingRead) return "The run ended, but no company was read. There are no results yet.";
+  if (finished === 0) return `The run ended, but no company was read.${run.has_results ? "" : " There are no results yet."}`;
   return unclear ? "The run is finished." : "The run is finished and every assignment is decided.";
 }
 
@@ -49,19 +49,20 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   });
   const going = run.state === "running" || run.state === "stopping";
   const finished = run.rows.filter((r) => FINISHED.has(r.status)).length;
-  const nothingRead = run.state === "finished" && finished === 0 && theme.ratings.rated === 0;
+  const nothingRead = run.state === "finished" && finished === 0;
   const rows = going ? run.rows : [...run.rows].sort((a, b) => rank(a) - rank(b));
   const failed = run.state === "finished" ? run.rows.filter((r) => r.status === "failed") : [];
   const missing = run.rows.filter((r) => r.status === "no_report").length;
-  const unclear = rows.filter((r) => r.status === "unclear");
+  const unclear = [...rows, ...run.earlier].filter((r) => r.status === "unclear");
   const editable = canEdit && theme.ratings.state !== "in_review" && theme.ratings.state !== "approved";
-  const company = run.rows.find((r) => r.company_id === picked);
+  const company = unclear.find((r) => r.company_id === picked);
+  const table = { picked, onPick: pick, decidable: editable && !going, onUndo: editable ? (id: string) => decide.mutate({ id, decision: "open" }) : undefined, busy: decide.isPending };
   return (
-    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, nothingRead, unclear.length)} actions={<>
+    <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
       {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
       {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>{run.state === "stopping" ? "Stopping…" : "Stop run"}</button>}
       {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
-      {run.state === "finished" && (unclear.length > 0 || nothingRead
+      {run.state === "finished" && (unclear.length > 0 || !run.has_results
         ? <button type="button" disabled>Next: Results</button>
         : <a className="button-link" href={stepHref("results", ref)}>Next: Results</a>)}
     </>}>
@@ -80,26 +81,35 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
         {missing > 0 && ` ${count(missing, "company was", "companies were")} not read because no report was found. Upload reports under Choose companies.`}
       </Note>
       {going && <Progress done={finished + missing} of={run.rows.length} label="Companies done" />}
-      <div className="tb-table-wrap tb-long">
-        <table className="tb-table" aria-label="Run">
-          <thead><tr><th>Company</th><th>Now</th><th className="tb-w-status">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.company_id} aria-selected={picked === r.company_id}>
-                <td>{r.name}</td>
-                <td>{STATUS[r.status].now(r)}</td>
-                <td><Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill></td>
-                <td>
-                  {editable && r.status === "unclear" && !going && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => pick(r.company_id)}>Decide</button>}
-                  {editable && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={decide.isPending} aria-label={`Undo the decision on ${r.name}`} onClick={() => decide.mutate({ id: r.company_id, decision: "open" })}>Undo</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {company?.status === "unclear" && <DecidePanel key={company.company_id} theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
+      <RunTable label="Run" rows={rows} {...table} />
+      {run.earlier.length > 0 && <Section title="From earlier runs"><RunTable label="Checked before" rows={run.earlier} {...table} /></Section>}
+      {company && <DecidePanel key={company.company_id} theme={theme} row={company} busy={decide.isPending} error={decide.error} onClose={close} onDecide={(decision) => decide.mutate({ id: company.company_id, decision })} />}
     </StepPage>
+  );
+}
+
+function RunTable({ label, rows, picked, decidable, busy, onPick, onUndo }: {
+  label: string; rows: Row[]; picked: string | null; decidable: boolean; busy: boolean; onPick: (id: string) => void; onUndo?: (id: string) => void;
+}) {
+  return (
+    <div className="tb-table-wrap tb-long">
+      <table className="tb-table" aria-label={label}>
+        <thead><tr><th>Company</th><th>Now</th><th className="tb-w-status">Status</th><th className="tb-w-action"><span className="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.company_id} aria-selected={picked === r.company_id}>
+              <td>{r.name}</td>
+              <td>{STATUS[r.status].now(r)}</td>
+              <td><Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill></td>
+              <td>
+                {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
+                {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

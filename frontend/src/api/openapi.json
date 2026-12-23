@@ -44010,6 +44010,13 @@
    },
    "RunView": {
     "properties": {
+     "earlier": {
+      "items": {
+       "$ref": "#/components/schemas/RunRow"
+      },
+      "title": "Earlier",
+      "type": "array"
+     },
      "error": {
       "anyOf": [
        {
@@ -44020,6 +44027,10 @@
        }
       ],
       "title": "Error"
+     },
+     "has_results": {
+      "title": "Has Results",
+      "type": "boolean"
      },
      "rows": {
       "items": {
@@ -44048,7 +44059,9 @@
      "run_id",
      "state",
      "error",
-     "rows"
+     "rows",
+     "earlier",
+     "has_results"
     ],
     "title": "RunView",
     "type": "object"

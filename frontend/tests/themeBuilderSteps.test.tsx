@@ -318,7 +318,7 @@ describe("step 3, Schema", () => {
 describe("step 4, Companies", () => {
   const row = (company_id: string, action: "read" | "has_result" | "missing", over = {}) => ({ company_id, name: `Company ${company_id}`, action, filing: action === "missing" ? null : `${company_id}.pdf`, new_filing: false, region: "Europe", sector: "Utilities", ...over });
   const list = (over: Partial<ThemeCompanies> = {}) => ({ scope: { source_id: "p1", regions: [], sectors: [] }, regions: ["Europe"], sectors: ["Utilities"], total: 3, rows: [row("a", "read"), row("b", "has_result"), row("c", "missing")], ...over });
-  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
+  const run = (state: RunView["state"], rows: Partial<RunView["rows"][number]>[], over = {}) => ({ run_id: "r1", state, error: null, earlier: [], has_results: rows.some((r) => !["no_report", "failed", "waiting"].includes(r.status ?? "done")), rows: rows.map((r, i) => ({ company_id: `c${i}`, name: `Company ${i}`, status: "done", rating: "High", confidence: 0.9, error: null, ...r })), ...over });
 
   it("chooses a portfolio, says what a run will do, and starts it for the companies to read", async () => {
     answers[`GET ${T}`] = approved(); answers[`GET ${T}/run`] = null;
@@ -372,6 +372,17 @@ describe("step 4, Companies", () => {
     expect(await screen.findByRole("heading", { name: "Company 3" })).toBeTruthy();
     expect(await names()).toEqual(["Company 2", "Company 3", "Company 1", "Company 0"]);
   });
+  it("shows the companies of earlier runs that are still to decide", async () => {
+    answers[`GET ${T}`] = finished({ ratings: { unclear: 1 } });
+    answers[`GET ${T}/run`] = run("finished", [{}], { earlier: [{ company_id: "e", name: "Earlier SA", status: "unclear", rating: "Low", confidence: 0.4, error: null }] });
+    answers[`GET ${T}/ratings`] = [];
+    answers[`POST ${T}/companies/e/assignment`] = finished();
+    open("#/rdLab/companies/t1/1");
+    expect(within(await screen.findByRole("table", { name: "Run" })).queryByText("Earlier SA")).toBeNull();
+    expect(isOff(await button("Next: Results"))).toBe(true);
+    await press("Decide Earlier SA"); await press("It belongs");
+    expect(await sent(`POST ${T}/companies/e/assignment`)).toEqual({ decision: "belongs" });
+  });
   it("knows on Results that the run ended while the page was open", async () => {
     answers[`GET ${T}`] = finished({ run_status: "running" });
     answers[`GET ${T}/run`] = run("running", [{ status: "waiting" }]);
@@ -418,7 +429,7 @@ const RATING: CompanyRating = {
 describe("step 5, Results", () => {
   const rows = [RATING, { ...RATING, company_id: "b", name: "Beta", rating: "Low" as const, source: null }, { ...RATING, company_id: "c", name: "Gamma", decision: "left_out" as const }];
   beforeEach(() => { answers[`GET ${T}`] = finished({ ratings: { rated: 2 } }); answers[`GET ${T}/ratings`] = rows;
-    answers[`GET ${T}/run`] = { run_id: "r1", state: "finished", error: null, rows: [{ company_id: "d", name: "Delta", status: "no_report" }] };
+    answers[`GET ${T}/run`] = { run_id: "r1", state: "finished", error: null, earlier: [], has_results: true, rows: [{ company_id: "d", name: "Delta", status: "no_report" }] };
   });
 
   it("shows the source, saves a correction with its reason, and undoes it", async () => {
