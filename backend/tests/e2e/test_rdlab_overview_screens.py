@@ -27,16 +27,17 @@ def page():
         browser.close()
 
 
-def test_theme_lab_lists_the_radar_themes_and_opens_one_in_the_panel(page):  # AC-81, AC-82, AC-83 as moved by research-workbench slice 6 (AC-48)
+def test_theme_lab_lists_the_radar_themes_and_starts_a_theme_from_one(page):  # AC-81, AC-82, AC-83; a signal starts a theme (Theme Lab in five steps)
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
-    table = page.get_by_role("table", name="Candidates")
-    page.wait_for_function("document.querySelectorAll(\"table[aria-label='Candidates'] tbody tr\").length === 5")
+    table = page.get_by_role("table", name="Emerging radar signals")
+    page.wait_for_function("document.querySelectorAll(\"table[aria-label='Emerging radar signals'] tbody tr\").length === 5")
     assert table.locator("tbody tr").first.inner_text().split("\t")[0] == "Sodium-ion batteries"  # accelerating first
-    assert page.get_by_role("button", name="New theme").count() == 1
-    table.locator("tbody tr").first.click()
-    page.wait_for_function("location.hash.startsWith('#/rdLab?candidate=')")
-    page.locator("aside.ctx-panel svg").first.wait_for()
+    assert page.get_by_role("link", name="New theme", exact=True).count() == 1  # the rows' own are named after their signal
+    table.get_by_role("link", name="New theme from Sodium-ion batteries").click()
+    page.wait_for_function("location.hash.startsWith('#/rdLab/graph?signal=')")
+    page.get_by_text("Which graph do we start from?").wait_for()
+    assert page.locator(".tb-name").inner_text() == "Sodium-ion batteries"
 
 
 def test_overview_radar_failure_leaves_the_rest(page):  # AC-84
@@ -61,6 +62,6 @@ def test_overview_fits_the_width(page, width):  # AC-88
     page.route("**/api/emerging-themes/radar", lambda r: r.fulfill(json=RADAR))
     page.goto(f"{URL}/#/rdLab")
     if width < 760:  # the phone starts on Theme Lab's own list; its first entry is this page
-        page.locator("aside.wb-list").get_by_role("button", name="Themes & Radar").click()
-    page.get_by_role("table", name="Candidates").wait_for()
+        page.locator(".wb-list").get_by_role("link", name="Themes & Radar").click()
+    page.get_by_role("table", name="Emerging radar signals").wait_for()
     assert page.evaluate("document.scrollingElement.scrollWidth") <= width

@@ -59,15 +59,25 @@ function walkthroughMoved(path: string, query: string): string | null {
   return `#/argus/walkthrough${rest.map((p) => `/${p}`).join("")}${query}`;
 }
 
-/** The company address as it is now (spec research-workbench, slice 3): `#/companies/<ref>` opens its overview, or its ledger when an old
- * `?tab=` came along; `.../facts` and the Argus ledger of one company and `.../data` are the ledger; the Argus ledger list is the company list. */
+/** The ledger block (spec company-page, slice 3) that shows what an old ledger tab did. */
+const BLOCK_OF_TAB: Record<string, string> = {
+  profile: "risks", activities: "themes", trends: "financials", finances: "financials", segments: "segments",
+  relations: "relations", transition: "transition", stewardship: "stewardship", holdings: "portfolios", sources: "documents",
+};
+
+/** The company address as it is now (spec company-page): `#/companies/<ref>` opens the overview; `.../facts`, `.../data`, the Argus ledger
+ * of one company and any address with an old `?tab=` are the ledger, a known tab as `?open=<block>`; the Argus ledger list is the company list. */
 function companiesMoved(path: string, query: string): string | null {
-  const parts = path.replace(/^#\//, "").split("/");
-  const [head, ref, tab, ...rest] = parts;
-  if (head === "argus" && ref === "ledger") return !tab ? "#/companies" : rest.length === 0 ? `#/companies/${tab}/ledger` : null;
-  if (head !== "companies" || !ref || rest.length > 0) return null;
-  if (!tab) return query.includes("tab=") ? `#/companies/${ref}/ledger${query}` : `#/companies/${ref}/overview`;
-  return tab === "facts" ? `#/companies/${ref}/ledger` : tab === "data" ? `#/companies/${ref}/ledger${query}` : null;
+  const [head, first, second, ...rest] = path.replace(/^#\//, "").split("/");
+  if (head === "argus" && first === "ledger" && !second) return "#/companies";
+  if (rest.length > 0) return null;
+  const [ref, tab] = head === "argus" && first === "ledger" ? [second, "data"] : head === "companies" ? [first, second] : [];
+  if (!ref) return null;
+  const oldTab = new URLSearchParams(query).get("tab");
+  if (!tab && oldTab == null) return `#/companies/${ref}/overview`;
+  if (tab && tab !== "data" && tab !== "facts" && (tab !== "ledger" || oldTab == null)) return null;
+  const block = BLOCK_OF_TAB[oldTab ?? ""];
+  return `#/companies/${ref}/ledger${block ? `?open=${block}` : ""}`;
 }
 
 /** The Argus screens spec research-workbench (slice 5) moved: Monitor is the run page, Run History is `#/argus/runs`, the Walkthrough is
@@ -107,14 +117,22 @@ function agentModeMoved(path: string): string | null {
   return `#/agent?mode=${mode}${m[2] ? `&${key}=${m[2]}` : ""}`;
 }
 
-// Holdings Intake is `#/portfolios/load`; bare #/portfolio-monitoring redirects to #/portfolios, while every other named Portfolio Risk
-// Monitoring sub-tab stays reachable.
-const PORTFOLIO_MONITORING_STAYS = new Set(["monitoring", "analytics", "emissions", "profiles", "ask"]);
+const PORTFOLIO_MONITORING: Record<string, string> = {
+  holdings: "#/portfolios/load",
+  monitoring: "#/portfolios/alerts",
+  analytics: "#/portfolios/all/overview",
+  ask: "#/portfolios/all/overview",
+  emissions: "#/portfolios/all/emissions",
+  profiles: "#/companies",
+};
 
-function portfolioMonitoringMoved(path: string): string | null {
-  const [, root, sub] = path.split("/");
-  if (root === "portfolio-monitoring" && sub === "holdings") return "#/portfolios/load";
-  return root === "portfolio-monitoring" && !PORTFOLIO_MONITORING_STAYS.has(sub) ? "#/portfolios" : null;
+/** The old pages of the Portfolios area (spec portfolios-workspace, "Redirects"). `#/portfolios` once filtered by a saved group. */
+function portfoliosMoved(path: string, query: string): string | null {
+  const [, root, first, second] = path.split("/");
+  if (root === "portfolio-monitoring") return PORTFOLIO_MONITORING[first] ?? "#/portfolios";
+  if (root !== "portfolios") return null;
+  if (second === "climate") return `#/portfolios/${first}/emissions${query}`;
+  return !first && query ? "#/portfolios" : null;
 }
 
 /** Where an old link to a removed or moved screen (or any path under it) lands, else null. `hash` may end in `?query`;
@@ -130,7 +148,7 @@ export function redirectHash(full: string): string | null {
   if (company) return company;
   const themeLab = themeLabMoved(hash);
   if (themeLab) return themeLab;
-  const portfolios = portfolioMonitoringMoved(hash);
+  const portfolios = portfoliosMoved(hash, query);
   if (portfolios) return portfolios;
   const review = reviewMoved(hash);
   if (review) return review;

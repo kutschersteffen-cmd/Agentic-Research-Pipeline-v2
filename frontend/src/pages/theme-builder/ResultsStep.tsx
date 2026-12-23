@@ -1,0 +1,196 @@
+import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { saveBlob } from "../../api/client";
+import { stepHref } from "./address";
+import { Failure, Field, Loading, Note, Pill, ReasonPanel, SidePanel, StepPage, count, usePick, useRights } from "./parts";
+import { RatingEvidence } from "./RatingEvidence";
+import { NOT_READ, act, approve, correctRating, exportRatings, refOf, sendBack, useRatings, useRunView, useThemeAction, type CompanyRating, type PlainAction, type ThemeState } from "./themeApi";
+
+const QUESTION = "Is the result right?";
+const TIERS = ["High", "Medium", "Low", "None"] as const;
+type Tier = CompanyRating["rating"];
+type Panel = { kind: "source" | "correct"; id: string } | { kind: "sendBack" | "send" };
+type Correction = { id: string; rating: Tier; reason: string; non_public: boolean };
+
+/** Step 5: the rating of every company is checked, approved by a second person, and handed to the Argus project Themes. */
+export function ResultsStep({ theme }: { theme: ThemeState | null }) {
+  return theme?.status === "approved" ? <ApprovedTheme theme={theme} /> : <NoRun theme={theme} />;
+}
+
+const NoRun = ({ theme }: { theme: ThemeState | null }) => (
+  <StepPage title="Results" theme={theme ?? undefined} question={QUESTION} intro="Here you see one rating per company once a run is finished.">
+    <Note action={<a className="button-link" href={stepHref("companies", theme && refOf(theme))}>Go to Companies</a>}>There is no finished run yet.</Note>
+  </StepPage>
+);
+
+function ApprovedTheme({ theme }: { theme: ThemeState }) {
+  const ratings = useRatings(refOf(theme), theme.ratings.submission);
+  if (!ratings.data) return <StepPage title="Results" theme={theme} question={QUESTION}><Failure of={ratings.error} />{ratings.isPending && <Loading />}</StepPage>;
+  return ratings.data.length === 0 ? <NoRun theme={theme} /> : <CheckRatings theme={theme} rows={ratings.data} old={ratings.isPlaceholderData} />;
+}
+
+const RUN_OPEN = new Set<string>(["pending", "running", "cancelled", "failed"]);
+
+function introOf(theme: ThemeState, complete: boolean, mine: boolean) {
+  const { state, sent_at } = theme.ratings;
+  if (sent_at) return "This theme is done. A new filing shows up under Themes & Radar.";
+  if (state === "approved") return "The ratings are approved and the list is saved. Send it to the project Themes in Argus, which keeps the numbers up to date.";
+  if (state === "in_review") return mine ? "You submitted the ratings. A second person has to approve them." : "Another person submitted these ratings. Corrections are marked. Approve them or send them back.";
+  if (!complete && theme.ratings.unclear > 0) return "Some assignments are still open, so the list is not complete. Decide them before you submit the ratings.";
+  if (!complete) return "The run is not finished, so the list is not complete. Finish the run before you submit the ratings.";
+  if (state === "sent_back") return "The approver sent the ratings back. Change them, then submit them again.";
+  return "Each company has a rating for how much it does in this theme. Open the source to check it, correct it if it is wrong, then submit the ratings.";
+}
+
+/** The reason to show in place of the rating; a correction by a person is a rating again. */
+const notRead = (r: CompanyRating) => (r.not_read && !r.correction ? NOT_READ[r.not_read] : null);
+
+function counts(rows: CompanyRating[]) {
+  const read = rows.filter((r) => !notRead(r));
+  const parts = TIERS.flatMap((t) => { const n = read.filter((r) => r.rating === t).length; return n ? [`${n} ${t}`] : []; });
+  const without = rows.length - read.length;
+  if (without > 0) parts.push(`${without} without a search word or a matching passage, not read by the model`);
+  return `${count(rows.length, "company", "companies")}: ${parts.join(", ")}.`;
+}
+
+/** `old`: the rows are of the submit before, the new ones are on their way. */
+function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRating[]; old: boolean }) {
+  const ref = refOf(theme);
+  const { canEdit, mayApprove, submitted } = useRights();
+  const { picked, pick, close } = usePick<Panel>();
+  const run = useRunView(ref);
+  const unread = run.data?.rows.filter((r) => r.status === "no_report").length ?? 0;
+  const [saved, setSaved] = useState<string | null>(null);
+  const step = useThemeAction((action: PlainAction) => act(ref, action), close);
+  const submission = theme.ratings.submission ?? "";
+  const accept = useThemeAction(() => approve(ref, "ratings-approve", submission), close);
+  const back = useThemeAction((reason: string) => sendBack(ref, "ratings-send-back", submission, reason), close);
+  const correct = useThemeAction(({ id, ...body }: Correction) => correctRating(ref, id, body), (_, c) => { setSaved(c.reason === UNDONE ? null : c.id); close(); });
+
+  const { state, submitted_by, reason, unclear, sent_at, sent_count } = theme.ratings;
+  const leftOut = rows.filter((r) => r.decision === "left_out");
+  const listed = rows.filter((r) => r.decision !== "left_out");
+  const unrated = listed.filter((r) => r.decision === "belongs" && r.rating === "None");
+  const complete = !RUN_OPEN.has(theme.run_status ?? "") && unclear === 0;
+  const mine = submitted(submitted_by);
+  const editable = canEdit && (state === "draft" || state === "sent_back");
+  const row = picked && "id" in picked ? rows.find((r) => r.company_id === picked.id) : undefined;
+  const just = rows.find((r) => r.company_id === saved && r.correction);
+  return (
+    <StepPage title="Results" theme={theme} question={QUESTION} intro={introOf(theme, complete, mine)} actions={<>
+      {editable && <a className="button-link secondary" href={stepHref("companies", ref)}>Back</a>}
+      {editable && <button type="button" disabled={!complete || unrated.length > 0 || step.isPending} onClick={() => step.mutate("ratings-submit")}>Submit ratings</button>}
+      {state === "in_review" && mine && <button type="button" className="secondary" disabled={step.isPending} onClick={() => step.mutate("ratings-take-back")}>Take back</button>}
+      {state === "in_review" && mayApprove(submitted_by) && <>
+        <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>
+        <button type="button" disabled={accept.isPending || old} onClick={() => accept.mutate(undefined)}>Approve ratings</button>
+      </>}
+      {state === "approved" && !sent_at && canEdit && <button type="button" onClick={() => pick({ kind: "send" })}>Send to project Themes</button>}
+      {sent_at && <a className="button-link" href="#/rdLab">All themes</a>}
+    </>}>
+      <Failure of={step.error ?? accept.error} />
+      {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
+      {state === "in_review" && mine && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
+      {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
+      {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
+      {just?.correction && editable && (
+        <Note action={<button type="button" className="secondary" disabled={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}>Undo</button>}>
+          Saved: {just.name} is now {just.rating}, before it was {just.correction.before}. The reason is kept.
+        </Note>
+      )}
+      {sent_at && <Note tone="good" action={<a className="button-link secondary" href="#/argus/projects/themes">Open the project</a>}>Sent: {count(sent_count, "company is", "companies are")} now in the project Themes in Argus.</Note>}
+      {state === "approved" && <Export theme={theme} />}
+      <p className="muted">{counts(listed)}{leftOut.length > 0 && ` Left out: ${leftOut.map((r) => r.name).join(", ")}.`}</p>
+      {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}
+      <div className="tb-table-wrap tb-long">
+        <table className="tb-table" aria-label="Ratings">
+          <thead><tr><th>Company</th><th className="tb-w-rating">Rating</th><th className="tb-w-number">Confidence</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {listed.map((r) => (
+              <tr key={r.company_id} aria-selected={row === r}>
+                <td><strong>{r.name}</strong></td>
+                <td>{notRead(r) ?? r.rating} {r.correction && <Pill tone="warn">Corrected</Pill>}</td>
+                <td className="tb-number">{notRead(r) ? "–" : r.confidence.toFixed(2)}</td>
+                <td>
+                  <div className="tb-actions">
+                    <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
+                    {editable && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {row && picked?.kind === "source" && <SourcePanel row={row} onCorrect={editable ? () => pick({ kind: "correct", id: row.company_id }) : undefined} onClose={close} />}
+      {row && picked?.kind === "correct" && <CorrectPanel key={row.company_id} row={row} busy={correct.isPending} error={correct.error} onSave={(c) => correct.mutate({ id: row.company_id, ...c })} onClose={close} />}
+      {picked?.kind === "sendBack" && <ReasonPanel title="Send back" label="What has to change?" confirm="Send back" busy={back.isPending} error={back.error} onConfirm={(text) => back.mutate(text)} onClose={close} />}
+      {picked?.kind === "send" && (
+        <SidePanel title="Send to project Themes" onClose={close}>
+          <p>The project gets the companies and the schema of this theme. It then keeps revenue shares and evidence up to date. The ratings and their sources stay here.</p>
+          <dl className="tb-facts">
+            <dt>Companies</dt><dd>{theme.ratings.rated} approved {theme.ratings.rated === 1 ? "company" : "companies"}</dd>
+            <dt>Schema</dt><dd>{theme.name}, version {theme.version}</dd>
+          </dl>
+          <Failure of={step.error} />
+          <div className="tb-actions">
+            <button type="button" disabled={step.isPending} onClick={() => step.mutate("send")}>{step.isPending ? "Sending…" : "Send"}</button>
+            <button type="button" className="secondary" onClick={close}>Cancel</button>
+          </div>
+        </SidePanel>
+      )}
+    </StepPage>
+  );
+}
+
+const UNDONE = "Correction undone";
+
+function SourcePanel({ row, onCorrect, onClose }: { row: CompanyRating; onCorrect?: () => void; onClose: () => void }) {
+  return (
+    <SidePanel title={row.name} onClose={onClose}>
+      <h3>{notRead(row) ?? `Rating: ${row.rating}`}</h3>
+      <p>{!notRead(row) && `Confidence ${row.confidence.toFixed(2)}. `}Activity: {row.activity}.</p>
+      {row.correction && <p>Corrected by {row.correction.by}: from {row.correction.before} to {row.rating}. Reason: “{row.correction.reason}”</p>}
+      <RatingEvidence rating={row} reason={notRead(row) ? "What ARP did" : "Why ARP rated it so"} />
+      {onCorrect && <div className="tb-actions"><button type="button" className="secondary" onClick={onCorrect}>Correct rating</button></div>}
+    </SidePanel>
+  );
+}
+
+function CorrectPanel({ row, busy, error, onSave, onClose }: { row: CompanyRating; busy: boolean; error: unknown; onSave: (c: Omit<Correction, "id">) => void; onClose: () => void }) {
+  const [rating, setRating] = useState<Tier>(row.rating);
+  const [reason, setReason] = useState("");
+  const [nonPublic, setNonPublic] = useState(row.correction?.non_public ?? false);
+  return (
+    <SidePanel title={`Correct ${row.name}`} onClose={onClose}>
+      <Field label="New rating"><select value={rating} onChange={(e) => setRating(e.target.value as Tier)}>{TIERS.map((t) => <option key={t}>{t}</option>)}</select></Field>
+      <Field label="Why?"><textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={2000} /></Field>
+      <label className="tb-check"><input type="checkbox" checked={nonPublic} onChange={(e) => setNonPublic(e.target.checked)} />This rests on non-public information. Leave it out of public exports.</label>
+      <Failure of={error} />
+      <div className="tb-actions">
+        <button type="button" disabled={busy || rating === row.rating || !reason.trim()} onClick={() => onSave({ rating, reason: reason.trim(), non_public: nonPublic })}>Save correction</button>
+        <button type="button" className="secondary" onClick={onClose}>Cancel</button>
+      </div>
+    </SidePanel>
+  );
+}
+
+function Export({ theme }: { theme: ThemeState }) {
+  const [audience, setAudience] = useState<"public" | "internal">("public");
+  const save = useMutation({
+    mutationFn: () => exportRatings(refOf(theme), audience),
+    onSuccess: (file) => saveBlob(new Blob([file.csv], { type: "text/csv;charset=utf-8" }), `${theme.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-v${theme.version}-${audience}.csv`),
+  });
+  return (
+    <>
+      <div className="tb-fields">
+        <Field label="Export for"><select value={audience} onChange={(e) => { setAudience(e.target.value as "public" | "internal"); save.reset(); }}><option value="public">Clients (public)</option><option value="internal">Internal use</option></select></Field>
+        <button type="button" className="secondary" disabled={save.isPending} onClick={() => save.mutate()}>Export CSV</button>
+      </div>
+      <Failure of={save.error} />
+      {save.data
+        ? <Note tone="good">Exported: {count(save.data.rows.length, "company", "companies")}, {count(save.data.redacted_count, "rating", "ratings")} left out. The file is in your downloads.</Note>
+        : <p className="muted">Ratings that rest on non-public information are left out of the public export.</p>}
+    </>
+  );
+}

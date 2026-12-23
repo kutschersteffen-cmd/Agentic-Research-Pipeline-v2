@@ -58,7 +58,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/issuer360", "Issuer 360"],
       ["#/engagements", "Engagements"],
       ["#/stewardship/drafting", "Drafting"],
-      ["#/proxybeacon", "ProxyDesk"],
+      ["#/proxybeacon", "Proxy Desk"],
       ["#/whatif", "What-If Simulator"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
@@ -135,36 +135,22 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "transitionIntel",
     name: "Design Studio",
-    purpose: "Identify themes and turn them into frameworks: what to read, what blocks it, how to score, and which portfolios it touches.",
+    purpose: "Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
-    // Frameworks first, then Portfolio analytics, the schema, plan and scoring screens (spec design-studio-redesign slice 1).
     screens: [
-      ["#/transition/frameworks", "Frameworks"],
-      ["#/portfolio-monitoring", "Portfolio analytics"],
+      ["#/transition/reference", "Reference Library"],
+      ["#/portfolios", "Portfolios"],
       ["#/transition/schemas", "Extraction Schemas"],
       ["#/transition/indicators", "Plan Indicators"],
       ["#/transition/plans", "Plan Assessments"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/pathways", "Policies & Pathways"],
       ["#/transition/evidence", "Evidence & Action-Barriers"],
-      ["#/transition/scorecard", "Scoring"],
-      ["#/transition/rules", "Rules"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/frameworks", "#/portfolio-monitoring", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence", "#/transition/scorecard", "#/transition/rules"],
+    row: ["#/transition/reference", "#/portfolios", "#/transition/schemas", "#/transition/indicators", "#/transition/plans", "#/transitionBarrier", "#/transition/pathways", "#/transition/evidence"],
     more: ["#/argus/new/transition_plan"],
     processes: [
-      {
-        id: "framework",
-        title: "Implement a theme",
-        cadence: "When a theme is ready in Theme Lab",
-        outcome: "A ratified framework that ARP can assess companies with.",
-        steps: [
-          { tab: "transition", sub: "frameworks", label: "Frameworks", does: "Pick a Theme Lab theme or start blank, set standards, sectors and unit.", handsOn: "Framework draft" },
-          { tab: "transition", sub: "schemas", label: "Extraction Schemas", does: "Choose or build the schema ARP reads reports with.", handsOn: "Schema" },
-          { tab: "transition", sub: "frameworks", label: "Ratify", does: "A second person ratifies the version; it goes live.", handsOn: "Live framework" },
-        ],
-      },
       {
         id: "monitor",
         title: "Monthly monitoring",
@@ -172,8 +158,8 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Monthly, after the holdings and ESG loads",
         outcome: "Every threshold breach and news controversy on a holding is an alert with an owner.",
         steps: [
-          { tab: "portfolio-monitoring", sub: "holdings", label: "Holdings Intake", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
-          { tab: "portfolio-monitoring", sub: "monitoring", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
+          { tab: "portfolios", sub: "load", label: "Load holdings", does: "Load the month's holdings and ESG data; the monthly run starts once both are in.", handsOn: "Month's snapshot", carried: true },
+          { tab: "portfolios", sub: "alerts", label: "Alerts", does: "Threshold breaches and news controversies on holdings.", handsOn: "Open alerts", carried: true },
           { tab: "engagements", label: "StewardIQ · Engagements", does: "Open alerts raise stewardship triggers; prioritise and open engagements in StewardIQ." },
         ],
       },
@@ -183,7 +169,7 @@ export const WORKSPACES: Workspace[] = [
         cadence: "Annual, plus ad hoc before committees",
         outcome: "A tiered list of issuers to engage, each with a walk-vs-talk verdict and sector context.",
         steps: [
-          { tab: "portfolio-monitoring", sub: "monitoring", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
+          { tab: "portfolios", sub: "all", label: "Portfolio analytics", does: "WACI, financed emissions and data coverage: where the carbon sits.", handsOn: "Holdings in scope", carried: true },
           { tab: "transitionBarrier", label: "Transition Barriers", does: "Sector × jurisdiction barriers: what can a company in this sector realistically commit to?", handsOn: "Sector context", runTypes: ["transition_barrier_refresh"] },
           { tab: "transition", sub: "plans", label: "Transition Plan", does: "64 indicators per issuer, walk vs. talk, each with a grounded citation (run by Argus).", handsOn: "Indicator scores", carried: true, runTypes: ["transition_plan"] },
           { tab: "engagements", label: "StewardIQ · Engagements", does: "Prioritise companies for engagement using transition plan results.", handsOn: "Who to engage next" },
@@ -240,7 +226,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/library", "Data Library"],
       ["#/search", "Search"],
     ],
-    // Search and Smart Search are the top bar's search-or-ask box; Holdings Intake is Risk Monitoring's "Load holdings".
+    // Search and Smart Search are the top bar's search-or-ask box; Load holdings is a page of Portfolios.
     row: ["#/feeds", "#/issues", "#/library", "#/outputs", "#/securityMaster"],
     processes: [
       {
@@ -250,7 +236,7 @@ export const WORKSPACES: Workspace[] = [
         outcome: "Every held security mapped to exactly one internal issuer by the security master, and nothing mapped any other way.",
         steps: [
           { tab: "securityMaster", label: "Load security master", does: "Upload the master: internal issuer id plus ISIN, CUSIP, SEDOL, FIGI, LEI, CIK or PermID. Replaces the golden source whole.", handsOn: "Identifier map", carried: true },
-          { tab: "portfolio-monitoring", sub: "holdings", label: "Map holdings", does: "Each holding's ISIN (or LEI) matched exactly to its internal issuer as it loads.", handsOn: "Mapped holdings", carried: true },
+          { tab: "portfolios", sub: "load", label: "Map holdings", does: "Each holding's ISIN (or LEI) matched exactly to its internal issuer as it loads.", handsOn: "Mapped holdings", carried: true },
           { tab: "securityMaster", label: "Unmatched", does: "Held securities the master does not know: fix the master, not the holding.", handsOn: "Corrections to the master" },
           { tab: "library", label: "Data Library", does: "The issuer view every workspace reads." },
         ],
@@ -273,8 +259,6 @@ const UNLISTED: Record<string, WorkspaceId> = { themes: "rdLab", designStrategy:
 export function workspaceOfRoute(hash: string): WorkspaceId | null {
   const tab = hash.replace(/^#\/?/, "").split("/")[0];
   if (OWN_PLACE.has(tab)) return null;
-  // Portfolio analytics and its tabs are Design Studio's, though StewardIQ links the Financed emissions tab.
-  if (tab === "portfolio-monitoring") return "transitionIntel";
   // A listed screen wins over the tab: #/argus/new/transition_plan is Transition Intel's, though its tab is argus.
   let best: [WorkspaceId, number] | null = null;
   for (const w of WORKSPACES)

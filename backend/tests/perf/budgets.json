@@ -111,14 +111,6 @@
     "flat": true,
     "max_sql": 1
   },
-  "GET /api/design-studio/framework-templates": {
-    "flat": true,
-    "max_sql": 0
-  },
-  "GET /api/design-studio/frameworks": {
-    "flat": true,
-    "max_sql": 3
-  },
   "GET /api/design-studio/reference-library": {
     "flat": true,
     "max_sql": 0
@@ -130,10 +122,6 @@
   "GET /api/design-studio/reference-library/eu-taxonomy": {
     "flat": true,
     "max_sql": 0
-  },
-  "GET /api/design-studio/screen-rules": {
-    "flat": true,
-    "max_sql": 1
   },
   "GET /api/desk/chats": {
     "flat": true,
@@ -493,7 +481,7 @@
   },
   "GET /api/stewardship/review-queue": {
     "flat": true,
-    "max_sql": 11
+    "max_sql": 13
   },
   "GET /api/stewardship/triage": {
     "flat": true,
@@ -527,6 +515,10 @@
     "flat": true,
     "max_sql": 5
   },
+  "GET /api/stewardship/voting/comparisons": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/corrections": {
     "flat": true,
     "max_sql": 1
@@ -548,6 +540,10 @@
   "GET /api/stewardship/voting/npx-coverage": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/stewardship/voting/policies": {
+    "flat": true,
+    "max_sql": 7
   },
   "GET /api/stewardship/voting/providers": {
     "flat": true,
@@ -635,7 +631,7 @@
   "GET /api/stewardship/worklist": {
     "class": "page",
     "flat": true,
-    "max_sql": 14
+    "max_sql": 13
   },
   "GET /api/taxonomies": {
     "flat": true,
@@ -647,6 +643,10 @@
   "GET /api/taxonomy-researcher/schedule": {
     "flat": true,
     "max_sql": 1
+  },
+  "GET /api/theme-builder/themes": {
+    "flat": true,
+    "max_sql": 4
   },
   "GET /api/theme-catalog": {
     "flat": true,

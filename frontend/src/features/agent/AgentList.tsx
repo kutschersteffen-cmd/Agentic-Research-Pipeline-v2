@@ -33,7 +33,6 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
   const rows = threadRows({ chats: chats.data, asks: asks.data, plans: plans.data, explorations: explorations.data, refines: refines.threads, presentations: presentations.rows })
     .filter((r) => !waits.has(`${r.kind}:${r.id}`));
   const failed = [inbox, chats, plans, asks, explorations].some((q) => q.isError) || refines.error || presentations.error;
-  const asked = chat.asking !== null && chat.threadId === undefined ? cleanQuestion(chat.asking).text : null;
   const link = (href: string, text: string, on: boolean) => <li><a href={href} aria-current={on ? "page" : undefined}><span>{text}</span></a></li>;
 
   return (
@@ -51,9 +50,12 @@ export function AgentList({ hash, search, chat, onPick }: { hash: string; search
       )}
       <h3>Chats</h3>
       <div className="ag-chats">
-        {rows.length === 0 && asked === null ? <p className="wb-note">No chats yet.</p> : (
+        {rows.length === 0 && chat.unanswered.length === 0 ? <p className="wb-note">No chats yet.</p> : (
           <ul>
-            {asked !== null && <li><a href="#/agent" aria-current={current === null && page === null ? "page" : undefined}><Mark mark="run" /><span>{asked}</span></a></li>}
+            {chat.unanswered.map((f) => { // the first question of a new chat, until its answer gives the chat an address
+              const text = cleanQuestion(f.question).text;
+              return <li key={f.at}><a href="#/agent" title={text} aria-current={tab === "agent" && current === null && page === null && chat.at === f.at ? "page" : undefined} onClick={() => chat.openUnanswered(f.at)}><Mark mark={f.error ? "flag" : "run"} /><span>{text}</span></a></li>;
+            })}
             {rows.map((r) => {
               const href = agentHref({ kind: r.kind, id: r.id });
               const running = chat.working && r.kind === "chat" && r.id === chat.threadId;

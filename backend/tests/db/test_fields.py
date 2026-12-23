@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from sqlalchemy import func, select
 
@@ -216,6 +218,38 @@ def test_released_field_effective_from_change_requires_new_version(pg):
     with pytest.raises(FieldVersionError):
         reg.save(edited)
     assert _row(pg, rel) == before
+
+
+def _second_schema_with_the_same_field(reg, pg):
+    """Schema `a` released its field a while ago; `b` then releases the same field version."""
+    a = _released_v1(reg)
+    f = a.fields[0]
+    with transaction(pg) as t:
+        t.get(m.FieldDefinition, (f.field_id, 1)).effective_from = date(2026, 11, 29)
+    b = reg.save(a.model_copy(deep=True, update={
+        "schema_id": "sch_b", "fields": [f.model_copy(update={"status": FieldStatus.DRAFT, "effective_from": None})]}))
+    return reg.release(b.schema_id, b.version)
+
+
+def test_release_keeps_the_date_of_a_field_another_schema_released(pg):
+    b = _second_schema_with_the_same_field(SchemaRegistry(pg), pg)
+    assert b.fields[0].effective_from == "2026-11-29"
+
+
+def test_released_schema_with_an_older_release_date_error_saves_unchanged(pg):
+    """Releases used to date a shared field anew. Such a stored schema still starts a run, can be copied and edited."""
+    reg = SchemaRegistry(pg)
+    b = _second_schema_with_the_same_field(reg, pg)
+    with transaction(pg) as t:
+        row = t.get(m.DataSchema, ("sch_b", b.version))
+        row.body = {**row.body, "fields": [{**row.body["fields"][0], "effective_from": "2026-12-13"}]}
+    stored = reg.get("sch_b")
+    assert stored.fields[0].effective_from == "2026-12-13"
+    assert reg.save(stored).version == b.version  # what a run's start does
+    assert reg.save(stored.model_copy(deep=True, update={"schema_id": "proj__sch_b", "name": "Copy"})).version == 1
+    stored.fields[0].effective_from = "2026-12-14"  # a date no release ever wrote is still a change
+    with pytest.raises(FieldVersionError):
+        reg.save(stored)
 
 
 def test_released_field_readded_with_new_content_requires_new_version(pg):

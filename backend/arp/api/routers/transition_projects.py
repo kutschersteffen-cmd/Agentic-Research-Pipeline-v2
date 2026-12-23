@@ -243,17 +243,12 @@ async def draft_indicator(project_id: str, body: DraftBody, user: Principal = De
     return await _draft("indicator", project_id, body, user)
 
 
-# --- evidence audit and handoffs (slice 3) ----------------------------------------------------
+# --- evidence audit (slice 3) ----------------------------------------------------
 
 
 @router.get(P + "/companies/{ref}/evidence-audit")
 def evidence_audit(project_id: str, ref: str) -> dict:
     return transition.evidence_audit(project_id, ref)
-
-
-@router.get(P + "/handoffs/{handoff_id}")
-def get_handoff(project_id: str, handoff_id: str) -> dict:
-    return transition.get_handoff(project_id, handoff_id)
 
 
 @router.get(P + "/schemas/compose")

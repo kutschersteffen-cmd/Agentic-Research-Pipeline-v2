@@ -7,6 +7,7 @@ import { FlowRules, type UnsavedRules } from "../components/argus/FlowRules";
 import { rulesLine } from "../lib/argusFlowRules";
 import { errorDetail } from "../lib/barrier";
 import { docTypeLabel, newestVersions } from "../lib/argusFlow";
+import { versioned } from "../lib/argusStart";
 import { ruleSentence } from "../lib/ruleSentence";
 import { isicName } from "../lib/isicNames";
 import type { ArgusFlow as Flow, DataPointSchema, FieldDefinition } from "../types";
@@ -87,6 +88,7 @@ function FieldRow({ field: f, fields }: { field: FieldDefinition; fields: FieldD
       <td data-label="Search terms">
         <dl>
           <Entry label="Keywords">{f.seed_keywords?.join(", ")}</Entry>
+          <Entry label="Excluded keywords">{f.exclusion_keywords?.join(", ")}</Entry>
           <Entry label="Search queries">{f.search_queries?.join(" · ")}</Entry>
         </dl>
       </td>
@@ -203,7 +205,7 @@ export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; bus
       )}
       <SavedProfiles flow={flow} busy={busy} act={act} />
       <div className="argus-profile">
-        <Part n={1} title="Schema" line={schema ? `${schema.name} v${schema.version} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
+        <Part n={1} title="Schema" line={schema ? `${versioned(schema.name, schema.version)} · ${schema.release_flag ? "released" : "draft"} · ${schema.fields.length} ${schema.fields.length === 1 ? "field" : "fields"}` : "Not chosen yet"} startOpen>
           <div className="argus-schema-cols">
             <section className="card argus-schema-pick" aria-label="What to extract">
               <div className="argus-schema-way">
@@ -222,12 +224,12 @@ export function ArgusSchema({ flow, busy, act, unsavedRules }: { flow: Flow; bus
                       }}
                     >
                       {/* the study keeps the version it was set up with, also when a newer one exists */}
-                      <option value="-1" disabled>{schema && !saved.some(isChosen) ? `${schema.name} v${schema.version} · not the newest version` : "Choose one…"}</option>
+                      <option value="-1" disabled>{schema && !saved.some(isChosen) ? `${versioned(schema.name, schema.version)} · not the newest version` : "Choose one…"}</option>
                       {[true, false].map((rel) => (
                         <optgroup key={String(rel)} label={rel ? "Released" : "Draft"}>
                           {saved.map((s, i) => !!s.release_flag === rel && (
                             <option key={`${s.schema_id}:${s.version}`} value={i}>
-                              {s.name} v{s.version} · {s.field_count} {s.field_count === 1 ? "field" : "fields"}
+                              {versioned(s.name, s.version)} · {s.field_count} {s.field_count === 1 ? "field" : "fields"}
                             </option>
                           ))}
                         </optgroup>

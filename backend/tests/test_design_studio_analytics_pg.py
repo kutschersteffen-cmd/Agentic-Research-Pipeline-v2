@@ -47,7 +47,7 @@ def test_rows_are_labelled_and_sorted_by_the_first_measure(api, world):
     body = _analytics(api).json()
     assert [(r["label"], r["values"]["market_value_eur"]) for r in body["rows"]] == [
         ("A Co", 120.0), ("B Co", 50.0), ("G Co", 30.0)]
-    assert body["rows"][0]["key"] == world["a"] and body["rows_before_filter"] == 3 and body["as_of"] is None
+    assert body["rows"][0]["key"] == world["a"] and body["as_of"] is None
     metric = body["metrics"][0]
     assert (metric["metric_id"], metric["name"], metric["aggregation"]) == ("market_value_eur", "Market value", "sum")
 
@@ -166,48 +166,7 @@ def test_a_security_linked_to_a_company_without_a_universe_alias_still_groups_by
     assert [(r["key"], r["label"], r["values"]["market_value_eur"]) for r in rows] == [(cid, "Iso Co", 7.0)]
 
 
-# --- slice 6: filter by screen rules, save as a universe, hand off to a programme (AC-110..118) ---
-
-RULES = f"{URL}/screen-rules"
-
-
-def _ratified_rule(api, name, metric_id, threshold, comparator="gt") -> str:
-    _as(ANALYST)
-    doc = api.post(RULES, json={"name": name, "metric_id": metric_id, "comparator": comparator, "threshold": threshold}).json()
-    _as(APPROVER)
-    assert api.post(f"{RULES}/{doc['rule_id']}/ratify").status_code == 200
-    _as(DEV)
-    return doc["rule_id"]
-
-
-def test_rules_filter_company_rows_any_or_all(api):
-    a = _ratified_rule(api, "big", "market_value_eur", 40)
-    b = _ratified_rule(api, "many", "holding_count", 1)
-    both = _analytics(api, rule_ids=[a, b], match="all").json()
-    assert [r["label"] for r in both["rows"]] == ["A Co"] and both["rows"][0]["matched_rule_ids"] == [a, b]
-    assert both["rows_before_filter"] == 3 and list(both["rows"][0]["values"]) == ["market_value_eur"]
-    either = _analytics(api, rule_ids=[a, b]).json()
-    assert [(r["label"], r["matched_rule_ids"]) for r in either["rows"]] == [("A Co", [a, b]), ("B Co", [a])]
-    assert [m["metric_id"] for m in either["metrics"]] == ["market_value_eur"]
-
-
-def test_the_unresolved_row_is_never_a_match(pg, engine, api):  # noqa: F811
-    _portfolio(engine, "P3", [("SEC_X", None, 500.0), ("SEC_Y", "comp_a", 100.0)])
-    big = _ratified_rule(api, "big", "market_value_eur", 40)
-    body = _analytics(api, portfolio_ids=["P3"], rule_ids=[big]).json()
-    assert [r["label"] for r in body["rows"]] == ["A Co"] and body["rows_before_filter"] == 2
-
-
-def test_rules_need_company_rows_and_ratified_rules(api):
-    a = _ratified_rule(api, "big", "market_value_eur", 40)
-    res = _analytics(api, rule_ids=[a], group_by="sector")
-    assert (res.status_code, res.json()["detail"]) == (422, "Rules filter company rows only.")
-    _as(ANALYST)
-    draft = api.post(RULES, json={"name": "d", "metric_id": "market_value_eur", "comparator": "gt", "threshold": 1}).json()["rule_id"]
-    for bad in (draft, "srule_nope"):
-        res = _analytics(api, rule_ids=[a, bad])
-        assert (res.status_code, res.json()["detail"]) == (422, f"Only ratified screen rules can be used: {bad}.")
-
+# --- slice 6: save as a universe, hand off to a programme (AC-110..118) ---
 
 def _house(monkeypatch, *universe_ids):
     from arp.api.routers import design_studio_send as send
@@ -222,6 +181,16 @@ def test_universe_maps_registry_ids_and_reports_the_ones_without_a_universe_id(a
     assert (ok.status_code, ok.json()) == (201, {"path": "/u/mine", "company_count": 2, "skipped": [stray]})
     none = api.post(f"{URL}/universe", json={"company_ids": [stray], "name": "mine"})
     assert (none.status_code, none.json()["detail"]) == (422, "None of these companies has a universe id.")
+
+
+def test_a_company_that_the_registry_does_not_know_is_sent_by_its_universe_id(api, world, monkeypatch):
+    _house(monkeypatch, "comp_a", "comp_b")
+    monkeypatch.setattr("arp.api.routers.design_studio_send.save_universe", lambda s, refs, name: {"path": f"/u/{name}", "company_count": len(refs)})
+    ids = [world["a"], "comp_b", "comp_nope"]
+    saved = api.post(f"{URL}/universe", json={"company_ids": ids, "name": "mine"}).json()
+    assert (saved["company_count"], saved["skipped"]) == (2, ["comp_nope"])
+    sent = api.post(f"{URL}/handoff", json={"company_ids": ids, "programme_name": "By universe id"}).json()
+    assert (sent["added"], sent["skipped"]) == (["comp_a", "comp_b"], ["comp_nope"])
 
 
 def test_handoff_proposes_members_once_and_reports_the_rest(api, world, monkeypatch):

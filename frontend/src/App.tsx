@@ -9,7 +9,6 @@ import { WorkbenchOverview } from "./pages/WorkbenchOverview";
 import { singleFlight } from "./lib/argusFlow";
 import { workspaceOfProcess } from "./lib/processes";
 import { STAGE_TABS } from "./pages/steward/common";
-import { SUB_TABS as RISK_TABS } from "./lib/subTabs";
 import { CommandPalette } from "./components/CommandPalette";
 import { KeyShortcuts } from "./components/KeyShortcuts";
 import { paletteItems, runItem, type PaletteItem } from "./lib/commandPalette";
@@ -18,7 +17,6 @@ import { dropRadar } from "./lib/useRadar";
 import { agentParams, agentSelection, ctrlJTarget } from "./lib/agent";
 import { useMe } from "./lib/reviewer";
 import { ListPane } from "./components/workbench/ListPane";
-import { DesignStudioList } from "./components/workbench/DesignStudioList";
 import { StewardIQList } from "./components/workbench/StewardIQList";
 import { ThemeLabList } from "./components/workbench/ThemeLabList";
 import { PortfolioListPane } from "./components/workbench/PortfolioListPane";
@@ -43,7 +41,7 @@ import { runListQuery } from "./lib/sharedQueries";
 import { createQueryClient, queryKeys } from "./lib/queryClient";
 import { entryTab, redirectHash, safeDecode } from "./lib/nav";
 import { Landing } from "./pages/Landing";
-import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, DeskChat, DeskStart, openNewFlow } from "./features/argus";
+import { ArgusFlow, ArgusGlasbox, ArgusInspector, ArgusProject, ArgusReview, ArgusRunPage, ArgusRunSuggestions, ArgusNew, ArgusView, ResearchDesk, openNewFlow } from "./features/argus";
 import {
   Engagements,
   Issuer360,
@@ -53,7 +51,7 @@ import {
   StewardCockpit,
   StewardWorkflow,
 } from "./features/stewardiq";
-import { PortfolioPage, PortfolioRiskMonitoringTool, TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
+import { TransitionBarrierAssessment, TransitionWorkbench } from "./features/transition";
 import {
   AuthorityTaxonomyRun,
   DesignStrategy,
@@ -71,7 +69,7 @@ import {
   ThemeLab,
   ThemeNew,
 } from "./features/rd_lab";
-import { CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, LoadHoldingsPage, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, DataLibrary, companyTabOf, Definitions, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -95,7 +93,6 @@ const TABS = [
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
   { id: "portfolios", label: "Portfolios" },
-  { id: "portfolio-monitoring", label: "Portfolio analytics" },
   { id: "transition", label: "Plan Assessments" },
   { id: "inbox", label: "Inbox" },
   { id: "agent", label: "Agent ARP" },
@@ -109,17 +106,18 @@ const TABS = [
   { id: "companies", label: "Company" },
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
-  { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
-// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and Portfolio analytics tabs.
+// The pages the command palette can jump to besides its actions and old names (lib/commandPalette): every screen, plus the Steward stages and the views of Portfolios.
 const PALETTE_ITEMS: PaletteItem[] = [
   ...TABS.map((t) => ({ label: t.label, href: t.id === "taxonomy" ? "#/taxonomy/library" : `#/${t.id}` })), // `#/taxonomy` itself is New theme
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
-  ...RISK_TABS.map((t) => ({ label: t.label, hint: "Portfolio analytics", href: `#/portfolio-monitoring/${t.id}` })),
+  ...PORTFOLIO_VIEWS.map((v) => ({ label: v.label, hint: "Portfolios", href: `#/portfolios/all/${v.id}` })),
+  { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
   { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
   { label: "Benchmarks", hint: "Definitions", href: "#/definitions/benchmarks" },
@@ -157,24 +155,24 @@ function App() {
 
   // The address last shown, so a navigation the open screen refuses can be put back.
   const shownPath = useRef(initialPath);
-  const shownSearch = useRef(location.search);
+  const [shown, setShown] = useState({ pathname: initialPath, search: location.search });
   useLayoutEffect(() => {
     if (redirectHash(`#${location.pathname}${location.search}`)) return; // moved by the effect below
     if (location.pathname === shownPath.current) {
-      shownSearch.current = location.search;
+      setShown((s) => (s.search === location.search ? s : { pathname: location.pathname, search: location.search }));
       return;
     }
     // Any change of address remounts a guarded screen (its key is its params), so even a link to the same tab asks.
     if (!canLeave()) {
-      routerNavigate(shownPath.current + shownSearch.current, { replace: true });
+      routerNavigate(shownPath.current + shown.search, { replace: true });
       setAgentAsk(null); // a refused move to the Agent screen must not leave its question queued
       return;
     }
     shownPath.current = location.pathname;
-    shownSearch.current = location.search;
     setRoute(parsePath(location.pathname));
+    setShown({ pathname: location.pathname, search: location.search });
     window.scrollTo(0, 0);
-  }, [location.pathname, location.search, routerNavigate]);
+  }, [location.pathname, location.search, routerNavigate, shown.search]);
 
   // An old address is replaced once the router listens: a layout effect on the first render runs before the router's own, and its
   // move would not reach the app (the page would stay on the old address's state, without the query of the new one).
@@ -352,8 +350,7 @@ function App() {
           : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabList hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace === "transitionIntel" && <DesignStudioList hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "transitionIntel" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
     </>
   );
 
@@ -430,10 +427,10 @@ function App() {
             onPick={() => setPicked(true)}
           >
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>
-            {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
+            {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
-            {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}
+            {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
             {route.params[0] === "runs" && <RunHistory search={location.search} />}
@@ -444,7 +441,7 @@ function App() {
             </>}
           </ArgusMeridianShell>
         )}
-        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab canAsk={canAsk} />}
+        {active === "rdLab" && route.params[0] !== "new" && route.params[0] !== "match" && <ThemeLab shown={shown} />}
         {active === "rdLab" && route.params[0] === "new" && <ThemeNew />}
         {active === "rdLab" && route.params[0] === "match" && !route.params[1] && <ThemeBuilder key="start" initialRunId={null} onSendToArgus={(path, schema) => sendToArgus("argus", path, schema)} pendingTaxonomyId={pendingTaxonomyId} onPendingTaxonomyTaken={() => setPendingTaxonomyId(null)} />}
         {active === "rdLab" && route.params[0] === "match" && route.params[1] && !route.params[2] && <MatchRun key={route.params[1]} runId={route.params[1]} />}
@@ -470,8 +467,8 @@ function App() {
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
         {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
-        {active === "portfolios" && route.params[0] && route.params[0] !== "load" && <PortfolioPage key={route.params[0]} portfolioId={route.params[0]} tab={route.params[1]} />}
-        {active === "portfolio-monitoring" && <PortfolioRiskMonitoringTool key={route.params[0]} initialSub={route.params[0]} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
+        {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
+        {active === "portfolios" && route.params[0] && !["load", "alerts"].includes(route.params[0]) && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {active === "agent" && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}

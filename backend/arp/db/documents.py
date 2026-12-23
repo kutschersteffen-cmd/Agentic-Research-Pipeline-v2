@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from arp.core.safe_path import safe_id
-from arp.db.companies import ensure_universe_company, lookup
+from arp.db.companies import company_for, ensure_universe_company, lookup
 from arp.db.models import Document, IdScheme
 from arp.db.session import transaction
 from arp.schemas.common import new_id
@@ -127,6 +127,16 @@ class DocumentRegistry:
                 )
             )
             return doc_id
+
+    def folders_of(self, company_id: str) -> list[str]:
+        """The company ids the stored files of this company are kept under. A portfolio can name a company by its ISIN
+        while its reports are in the folder of its ticker."""
+        with transaction(self._dsn) as session:
+            company = company_for(session, universe_id=company_id)
+            if company is None:
+                return []
+            return list(session.scalars(select(Document.universe_id).distinct().where(
+                Document.company_id == company, Document.local_path.is_not(None)).order_by(Document.universe_id)))
 
     def resolve_document(self, doc_id: str) -> StoredDocumentRef | None:
         with transaction(self._dsn) as session:

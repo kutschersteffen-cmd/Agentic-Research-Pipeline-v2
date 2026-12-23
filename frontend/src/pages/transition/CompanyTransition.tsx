@@ -1,4 +1,3 @@
-import { Crumbs } from "../../components/Crumbs";
 import { ScreenHead } from "../../components/ScreenHead";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -22,7 +21,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle title={d?.company ?? "Company"} />
       <div className="page-sub">
-        <Crumbs links={[["Design Studio", "#/transitionIntel"], ["Plan Assessments", "#/transition/plans"]]} here={d?.company ?? "Company"} />
+        <p className="page-what"><a href="#/transition/plans">Back to Plan Assessments</a></p>
         {d && d.companies.length > 1 && (
           <label className="scr-aside ti-check">
             Company
@@ -235,6 +234,7 @@ const PRESET_TITLE: Record<string, string> = {
 };
 
 function Coverage({ d }: { d: CompanyDetail }) {
+  const company = new URLSearchParams({ name: d.company, ...(d.issuer_ref.startsWith("isin_") && { isin: d.issuer_ref.slice(5) }) });
   return (
     <>
       <p><span className="ti-figure ti-figure-sm">{fmtPct(d.coverage.pct)}</span> <span className="muted">overall coverage{d.coverage.pct < 50 ? " · provisional below 50%" : ""}</span></p>
@@ -245,7 +245,7 @@ function Coverage({ d }: { d: CompanyDetail }) {
             <p className="muted">{fmtPct(p.pct)} covered</p>
             <SegBar lit={segments(p.pct)} />
             {p.missing.length > 0 && <p className="muted ti-sub">{p.missing.length} missing: <span className="mono ti-wrap">{p.missing.slice(0, 6).join(", ")}{p.missing.length > 6 ? " …" : ""}</span></p>}
-            {p.missing.length > 0 && <a href={`#/argus/new/${encodeURIComponent(id)}`}>Extract Missing in Argus →</a>}
+            {p.missing.length > 0 && <a href={`#/argus/new/${encodeURIComponent(id)}?${company}`}>Extract Missing in Argus →</a>}
           </div>
         ))}
       </div>

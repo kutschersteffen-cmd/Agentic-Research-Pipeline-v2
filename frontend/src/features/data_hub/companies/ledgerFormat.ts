@@ -2,23 +2,6 @@ import type { S } from "../../../types";
 
 export type LedgerTab = S["LedgerOut"]["tab"];
 
-/** The ten ledger tabs in display order; `id` is the API tab and the `?tab=` value. */
-export const LEDGER_TABS: { id: LedgerTab; label: string }[] = [
-  { id: "profile", label: "Profile & risks" },
-  { id: "activities", label: "Activities & themes" },
-  { id: "trends", label: "Trends" },
-  { id: "finances", label: "Finances" },
-  { id: "segments", label: "Segments" },
-  { id: "relations", label: "Group & supply chain" },
-  { id: "transition", label: "Transition" },
-  { id: "stewardship", label: "Stewardship" },
-  { id: "holdings", label: "Holdings" },
-  { id: "sources", label: "Sources" },
-];
-
-/** The tab named by `?tab=`; an unknown or missing one is the first. */
-export const ledgerTab = (v: string | null): LedgerTab => LEDGER_TABS.find((t) => t.id === v)?.id ?? "profile";
-
 export const ledgerHref = (id: string): string => `#/companies/${encodeURIComponent(id)}`;
 
 const grouped = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -57,6 +40,7 @@ function billionsText(n: number): string {
 /** A number with its unit, e.g. `716.9 USD bn` or `512 USD m`; a text value as it is. `billions` makes an amount follow its neighbours. */
 export function valueText(value: unknown, unit: string | null, billions = inBillions([value], unit)): string {
   if (value == null) return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value !== "number") return String(value);
   const m = money(unit);
   if (!m) return [grouped(value), unit].filter(Boolean).join(" ");
@@ -86,15 +70,11 @@ export function exposureShareText(r: Pick<S["ExposureRow"], "share" | "share_low
 
 export const sourceCountText = (n: number): string => (n === 0 ? "—" : `${n} ${n === 1 ? "source" : "sources"}`);
 
-/** `10-K FY2025`; the year is left out when the filing has none. */
-export const filingText = (f: S["Filing"]): string => [f.doc_type, f.fiscal_year != null && `FY${f.fiscal_year}`].filter(Boolean).join(" ");
+/** `10-K FY2025`; the year is left out when the filing has none. An uploaded annual report is stored as a 10-K too, so only one from the SEC is called that. */
+export const filingText = (f: S["Filing"]): string => [f.doc_type === "10-K" && !/^https?:\/\/[^/]*\bsec\./i.test(f.source_url ?? "") ? "Annual report" : f.doc_type, f.fiscal_year != null && `FY${f.fiscal_year}`].filter(Boolean).join(" ");
 
 /** The URL when it is http(s), else null: a stored `javascript:` link must not become a href. */
 export const webUrl = (u: string | null | undefined): string | null => (u && /^https?:\/\//i.test(u) ? u : null);
-
-export const SERIES_LABEL: Record<string, string> = {
-  revenue: "Revenue", capex: "Capex", rnd: "R&D", operating_income: "Operating income", free_cash_flow: "Free cash flow", net_debt: "Net debt",
-};
 
 /** The unit of a segment that names none: provider rows. */
 export const SEGMENT_UNIT = "USD million";
@@ -103,6 +83,12 @@ export const SEGMENT_UNIT = "USD million";
 export const AXIS_LABEL: Record<string, string> = {
   segment: "By segment", operating_segment: "By segment", geography: "By region", product_company: "By product line", product_standard: "Products and services",
 };
+
+/** A company's breakdowns in the order of `AXIS_LABEL`, any other after them. */
+export function orderedAxes<T extends { axis: string }>(axes: T[]): T[] {
+  const place = (a: T) => { const i = Object.keys(AXIS_LABEL).indexOf(a.axis); return i < 0 ? Infinity : i; };
+  return [...axes].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b)));
+}
 
 const REGION_CODES = new Set(["EMEA", "APAC", "LATAM", "ASEAN"]);
 
@@ -118,3 +104,22 @@ export function segmentName(name: string, axis: string): string {
 const RELATION_OUT: Record<string, string> = { supplier_of: "Supplies", parent_of: "Parent of", ppa_supplier_of: "PPA supplier of" };
 const RELATION_IN: Record<string, string> = { supplier_of: "Supplied by", parent_of: "Subsidiary of", ppa_supplier_of: "PPA customer of" };
 export const relationText = (kind: string, dir: "out" | "in"): string => (dir === "out" ? RELATION_OUT : RELATION_IN)[kind] ?? kind.replace(/_/g, " ");
+
+/** The name of the company's GICS class, else of its NACE class. */
+export function industryOf(content: Partial<S["ActivitiesContent"]> | undefined): string | undefined {
+  const titled = content?.classifications?.filter((c) => c.title) ?? [];
+  return (titled.find((c) => c.scheme === "GICS") ?? titled.find((c) => c.scheme.startsWith("NACE")))?.title ?? undefined;
+}
+
+const THEME_NAME: Record<string, string> = { cyber: "Cyber security", geopolitical: "Geopolitics" };
+/** `supply_chain` as `Supply chain`. */
+const themeText = (theme: string) => THEME_NAME[theme] ?? theme.charAt(0).toUpperCase() + theme.slice(1).replace(/_/g, " ");
+
+/** Risk factors by theme, the theme with the most first. */
+export function risksByTheme<T extends { theme: string }>(risks: T[]): [theme: string, risks: T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const r of risks) groups.set(themeText(r.theme), [...(groups.get(themeText(r.theme)) ?? []), r]);
+  return [...groups].sort((a, b) => b[1].length - a[1].length);
+}
+
+export const weightText = (pct: number | null | undefined): string => (pct != null ? `${pct.toFixed(2)}%` : "—");

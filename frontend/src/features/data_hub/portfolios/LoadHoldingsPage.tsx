@@ -1,9 +1,10 @@
 import "../../../styles/portfolios.css";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { FileLink } from "../../../components/FileLink";
 import { api } from "../../../api/client";
 import { ageLabel } from "../../../lib/holdings";
 import { when } from "../../../lib/runs";
+import type { HolderStatus, PortfolioSummary as PortfolioRef, S } from "../../../types";
 import { EsgUpload } from "./EsgUpload";
 import { formatCount } from "./format";
 import { HoldingsUpload } from "./HoldingsUpload";
@@ -13,6 +14,9 @@ import { holdersQuery, portfoliosQuery, summaryQuery } from "./queries";
 
 /** `#/portfolios/load` (spec portfolios-workspace): load a holdings or ESG file, see what is loaded, start the monthly run. */
 export function LoadHoldingsPage() {
+  const holders = useQuery(holdersQuery);
+  const portfolios = useQuery(portfoliosQuery);
+  const summary = useQuery(summaryQuery);
   return (
     <div className="page wb-page pf-page">
       <header><div className="page-bar"><h1>Load holdings</h1></div></header>
@@ -24,8 +28,13 @@ export function LoadHoldingsPage() {
           <Templates />
         </div>
       </div>
-      <WhatIsLoaded />
-      <MonthlyRun />
+      {/* Together: a list that fills itself row by row would push the monthly run down. */}
+      {holders.isPending || portfolios.isPending || summary.isPending ? <p className="muted" role="status">Loading the portfolios…</p> : (
+        <>
+          <WhatIsLoaded holders={holders} portfolios={portfolios.data ?? []} summary={summary.data ?? []} />
+          <MonthlyRun />
+        </>
+      )}
     </div>
   );
 }
@@ -48,10 +57,11 @@ function Templates() {
 }
 
 /** Every portfolio and index with its newest holdings. Without holdings access the number of holdings is a dash. */
-function WhatIsLoaded() {
-  const holders = useQuery(holdersQuery);
-  const portfolios = useQuery(portfoliosQuery).data ?? [];
-  const summary = useQuery(summaryQuery).data ?? [];
+function WhatIsLoaded({ holders, portfolios, summary }: {
+  holders: UseQueryResult<HolderStatus[]>;
+  portfolios: PortfolioRef[];
+  summary: S["PortfolioSummary"][];
+}) {
   return (
     <section>
       <h2>What is loaded</h2>

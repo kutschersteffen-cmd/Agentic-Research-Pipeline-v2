@@ -47,14 +47,17 @@ export const ARGUS_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Theme Lab: three consolidated workbenches (Taxonomy Library, Authority, Dossiers, Universe & Drivers live as in-page tabs). */
+/** Theme Lab: the overview and the five steps from a theme graph to approved ratings (Steffen 2026-12-22). */
 export const RD_LAB_GROUPS: SidebarGroup[] = [
+  { title: "Workflow", links: [["#/rdLab", "Themes & Radar"]] },
   {
-    title: "Theme Lab",
+    title: "Theme Builder",
     links: [
-      ["#/rdLab", "Themes & Radar"],
-      ["#/rdLab/match", "Match & Universe"],
-      ["#/valueChain", "Value Chain & Drivers"],
+      ["#/rdLab/graph", "Theme Graph"],
+      ["#/rdLab/activities", "Activities"],
+      ["#/rdLab/schema", "Schema"],
+      ["#/rdLab/companies", "Companies"],
+      ["#/rdLab/results", "Results"],
     ],
   },
 ];
@@ -67,18 +70,16 @@ export const NOTES_GROUPS: SidebarGroup[] = [
   },
 ];
 
-/** Design Studio: its methodology workbenches. */
+/** Design Studio: the reference library, the schemas, and the plans with their barriers. */
 export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
   {
     title: "Design Studio",
     links: [
       ["#/transition/reference", "Reference Library"],
-      ["#/transition/frameworks", "Frameworks"],
       ["#/transition/workbench", "Schema Workbench (new)"],
       ["#/definitions/extraction", "Schemas & Indicators"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/plans", "Plan Assessments"],
-      ["#/transition/scorecard", "Rules & Scoring"],
     ],
   },
 ];
@@ -101,7 +102,7 @@ const STEWARDIQ_GROUPS: SidebarGroup[] = [
     title: "StewardIQ",
     links: [
       ["#/engagements", "Engagements"],
-      ["#/proxybeacon", "ProxyDesk"],
+      ["#/proxybeacon", "Proxy Desk"],
       ["#/stewardship/review", "Review Queue"],
       ["#/stewardship/reporting", "Reporting"],
     ],

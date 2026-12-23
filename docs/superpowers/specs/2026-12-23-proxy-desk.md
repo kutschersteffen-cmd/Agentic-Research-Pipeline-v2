@@ -3,9 +3,9 @@
 Status: Approved by the owner 2026-12-22 (PR 922). Look and wording: the prototype Steffen approved on
 2026-12-22 (https://claude.ai/artifact/6cW6KxzJjVsxpBpQYHH9Sn, 44 screens).
 Slug: `proxy-desk`
-Risk: every slice `risk:normal`. No table, column or Alembic revision, no new dependency.
-Size: `L`, four slices, one PR each: 1 (stored reviews, original document) → 2 (Verify research and Corrections
-screens), 3 (own policies, release, comparison) → 4 (Policies and Backtest screens). Each PR says `Spec: proxy-desk`
+Risk: slice 3 `risk:high` (it changes when a policy may be activated), the others `risk:normal`. No table, column or Alembic revision, no new dependency.
+Size: `L`, five slices, one PR each: 1 (stored reviews, original document) → 2 (Verify research and Corrections
+screens), 3 (own policies, release, comparison) → 4 (Policies and Backtest screens) → 5 (only the four tabs). Each PR says `Spec: proxy-desk`
 and lists its rows in a line `Rows: AC-…`.
 Depends: `voting-rules-engine` slice 5 and its follow-up (dossier with several policy versions and the provider's
 recommendation) before slice 2; the shared page header and scroll bars (PR 908) before slice 2.
@@ -86,7 +86,7 @@ New module `arp/domains/stewardiq/vote_reviews.py`, router `arp/api/routers/stew
 `?meeting=<id>&item=<id>`), Corrections (`/corrections`), Policies (`/policy`), Voting Analytics (`/analytics`, unchanged).
 Until slice 4 Policies shows today's Policy screen. The old screens stay unchanged behind a menu "More" at the end of the
 tabs: Ballots (`/ballots`, with its number strip), SEC lab (`/lab`), Shadow (`/shadow`). Deleting them is a separate change
-once the owner has decided. The links "Open ballot in ProxyBeacon" of the cockpit, the Review queue and the waiting
+once the owner has decided. The links "Open ballot in Proxy Desk" of the cockpit, the Review queue and the waiting
 counter go to `/ballots`, because people sign off there; every other `#/proxybeacon` link opens Verify research.
 
 - **Meetings:** screens `list`, `load`, `err`, `none` of the prototype.
@@ -121,8 +121,9 @@ counter go to `/ballots`, because people sign off there; every other `#/proxybea
   release of a version → 409 `Already sent for release`; **P3** a newer version of the same name does not inherit the release.
 - `POST /corrections/{item_id}/draft` (cause `rule_misfit` or `rule_missing`): saves the own policy `House policy, draft`
   from its newest version if that is newer than the active one, else from the active one, and sets the correction's `status` to `in_draft`. When the rule is a
-  single `<` or `>` comparison of a number with a limit from its position, the limit becomes the value the item had (tests move as above), so the
-  rule no longer fires on it; otherwise the draft is unchanged and the person edits it. Another cause → 422 `Only a rule can go into a draft`.
+  single `<` or `>` comparison of a number with a limit from its position, and it still fires on the item under the limits of that
+  source, the limit becomes the value the item had (tests move as above), so the rule no longer fires on it and one correction never
+  undoes another. Two corrections at the same moment go into the draft one after the other. In every other case the draft is unchanged and the person edits it. Another cause → 422 `Only a rule can go into a draft`.
 - `POST /comparisons` with `{"versions": [1 to 5], "against": "own" | "provider" | "fund", "provider"?, "with_corrections": bool}` → 202,
   job kind `vote_comparison`, document namespace `vote_comparisons` with the statuses of `voting_backtest`.
   `GET /comparisons/{id}` and `GET /comparisons?latest=true`. Result: per version the counts `for`, `against`, `abstain`,
@@ -133,14 +134,38 @@ counter go to `/ballots`, because people sign off there; every other `#/proxybea
   exactly as `would_change` does; two that give one fact opposite values are both left out and counted in `left_out`. Without
   `provider` the only loaded one is used; several loaded and none named → 422 `Name the provider`, none loaded → 422 `No provider file is loaded`.
 - `POST /provider-file` (analyst, multipart, at most 20 MB): the file of `arp voting load-provider`, same checks and
-  message.
+  message. When the meeting is stored twice, from our voting platform and from the research, the row goes to the researched one.
+- Answers (all under `/api/stewardship/voting`): `GET /policies` `{"policies": [{version, name, status, author, created_at,
+  changed_limits: [{issue_id, parameter, house, value}], numbers}]}`; `POST /policies` 201 `{"version"}`; `POST
+  /policies/{version}/release` 202 `{"backtest_id"}`, or 422 when no meeting has finished research; `POST /comparisons` 202
+  `{"comparison_id"}`; `GET /comparisons/{id}` `{comparison_id, status, requested, against, provider, with_corrections, versions:
+  [{version, for, against, abstain, refer, decided, compared, agree}], items: [{item_id, directions: {"<version>": direction},
+  vote, …}], items_total, years: [{year, own_items, researched_items}], left_out, error}`; `GET /comparisons` `{"comparisons": […]}`
+  without items, unless `latest`; `POST /provider-file` (field `file`) `{"message"}`.
 
 ## Slice 4: Policies and Backtest (frontend)
 
 Screens `pol`, `phouse`, `pedit`, `pdraft`, `pnew`, `pnerr`, `prule`, `prel`, `pwait`, `bt`, `btfix`, `btdiff`, `btrun` of the prototype,
 from the slice 3 routes. "Add rule" uses the existing rule form. The rule tests, the position text and the mandates
-of today's Policy screen stay reachable from the policy page. A policy whose rule tests fail shows which ones, with a
+of today's Policy screen stay reachable from the policy page, at `#/proxybeacon/policy?view=guidelines`, `rules`, `seasons` and `whatif`;
+`?version=<n>` opens one policy. A policy whose rule tests fail shows which ones, with a
 link to them, because it cannot be activated. Corrections gets "Add to a policy draft".
+
+## Slice 5: only the four tabs (frontend)
+
+The owner decided on 22 December 2026 that Ballots, SEC lab and Shadow go once "Write the analysis" has a place in Verify research.
+
+- An item in Verify research has a part "Analysis" between the recommendation and the rating: "Write the analysis" starts
+  `POST /items/{item_id}/analysis` of `voting-rules-engine`, then each question stands with its answer, its quote and the document. It
+  never changes a recommendation. A failed or refused analysis shows the server's message; a viewer reads a written analysis and has no button.
+  While "Hide the recommendation until I have rated" is ticked and the item is not rated, the part is hidden too: an answer can give the
+  direction away.
+- The menu "More" and the screens `/ballots`, `/lab` and `/shadow` are removed; their old addresses open Verify research, with
+  `?meeting=<id>` that meeting. The links of
+  the cockpit, the Review queue and the waiting counter go to Verify research.
+- `ballots` of `GET /waiting` and of the review queue no longer counts a recommendation somebody has rated. A requested override still counts.
+- The routes behind the removed screens (approve, override, freeze, dates, SEC lab, N-PX check, exports, audit) stay as they are. SEC lab is
+  the only screen that reads the research of a further meeting; afterwards that is done through its route or the command line.
 
 ## Non-goals
 
@@ -153,7 +178,8 @@ link to them, because it cannot be activated. Corrections gets "Add to a policy 
 
 Rows of `stewardiq-stewardos` and `voting-rules-engine` that open Ballots at `#/proxybeacon` or `#/proxybeacon?meeting=…` keep their
 content and move to `#/proxybeacon/ballots…` (slice 2). Rows that use the Policy screen move with slice 4. The
-test-writer updates them in the same step as the rows of the slice.
+test-writer updates them in the same step as the rows of the slice. Slice 5 retires every row that needs `/ballots`, `/lab` or `/shadow`
+in the browser; rows that call their routes stay.
 
 ## Must not change
 
@@ -214,7 +240,8 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-44b | policy workflow | any sequence of save, release, activate | P1, P2 and P3 hold | unit |
 | AC-45 | a version saved without a `name` | read the review queue | listed as today | holdout |
 | AC-46 | a `rule_misfit` correction on `board.overboarding.executive` of an item whose value is 2 with limit 1 | `POST …/draft` | the own policy `House policy, draft` exists with `max_mandates_executive` 2; `status` `in_draft`; the active version is unchanged; all rule tests of the draft pass | unit |
-| AC-46a | a `rule_misfit` correction on a `>=` rule | `POST …/draft` | the draft has the limits of its source; `status` `in_draft` | unit |
+| AC-46a | a `rule_misfit` correction on a `>=` rule, or on a rule without `fires_if` | `POST …/draft` | the draft has the limits of its source; `status` `in_draft` | unit |
+| AC-46b | a draft whose limit already lets the item pass; two corrections with limits of their own | `POST …/draft`; both at the same moment | the higher limit stays; the newest draft has both limits | unit |
 | AC-47 | F-rules, AC-40 | compare both versions against `own`, wait for `done` | per version `for` + `against` + `abstain` + `refer` equals the number of items of researched meetings, and `agree` ≤ `compared` ≤ `decided` | holdout |
 | AC-48 | AC-47 and `X1`'s correction of AC-11 | the same with `with_corrections` | `refer` of the active version is lower by the `would_change` of that correction | unit |
 | AC-49 | F-provider's file | `POST /provider-file`, then compare against `provider` | the line of `arp voting load-provider`; the compared vote of a matched item is the file's | holdout |
@@ -224,6 +251,14 @@ board chair rule is missing, so that `true` gives `for` and `false` gives `again
 | AC-61a | a `rule_misfit` correction | "Add to a policy draft", then open Policies | "House policy, draft" is listed with 1 changed limit; the correction shows "In policy draft" after a reload | holdout |
 | AC-61b | no provider file | "Load provider file" on an item, choose F-provider's file | the line "Voting provider" shows the file's recommendation, also after a reload | holdout |
 | AC-62 | the prototype | compare the screens named in slice 4 in dark and light | same layout, order and wording, apart from real data | evaluator |
+| AC-70 | F-meeting, F-facts, F-rules, Evaluated; the model cannot be reached | analyst1 opens item 3 in Verify research, chooses "Write the analysis", reloads | "The model could not be reached" stands under "Analysis" and the recommendation is unchanged | holdout |
+| AC-70a | as AC-70, with a stand-in model that answers | "Write the analysis" | each question stands with its answer, its quote and the document; the recommendation is unchanged | unit |
+| AC-70b | an item with a written analysis | viewer1 opens it | the answers stand there, and there is no button "Write the analysis" | unit |
+| AC-70c | an unrated item with a written analysis | tick "Hide the recommendation until I have rated", then rate the item | "Analysis" is not on the page while the tick is set and the item is unrated; after the rating it is | unit |
+| AC-71 | a signed-in user | open `#/proxybeacon/ballots`, `#/proxybeacon/lab` and `#/proxybeacon/shadow` | each shows Verify research; the tabs are Verify research, Corrections, Policies, Voting Analytics; there is no menu "More" | holdout |
+| AC-71a | F-meeting | open `#/proxybeacon/ballots?meeting=M1` | Verify research with meeting `M1` open | unit |
+| AC-72 | F-meeting, F-facts, F-rules, Evaluated | rate an item that waits for a sign-off, read `GET /api/waiting` and the review queue, withdraw the rating, read them again | `ballots` of both is one less, then as before | unit |
+| AC-72a | an item with a requested override | rate it, read `GET /api/waiting` | `ballots` still counts it | unit |
 | AC-63 | any slice | open Voting Analytics | the four views open; the overview shows the same number of meetings and items as `main` | evaluator |
 
 Must not change: AC-7, AC-44, AC-45, AC-63.

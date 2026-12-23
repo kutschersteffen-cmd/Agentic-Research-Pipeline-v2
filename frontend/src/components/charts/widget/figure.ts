@@ -27,6 +27,8 @@ export type FigureRow = {
   values: (number | null)[];
   /** One dot per series, for the scatter chart. */
   dots?: (Dot | null)[];
+  /** The index of a palette colour for this row, as a part of a whole or in a ranking; without it parts take the colours in order. */
+  color?: number;
   /** Makes the row, bar or box a button. */
   onOpen?: () => void;
 };
@@ -34,11 +36,15 @@ export type FigureRow = {
 export type Figure = {
   /** The name of the drawing for screen readers. */
   title: string;
-  /** In the order they are drawn, the largest first unless the labels have an order of their own. */
+  /** In the order they are drawn, the largest first unless `ordered`. */
   rows: FigureRow[];
-  /** `color` is the index of a palette colour. */
-  series: { name: string; color: number }[];
+  /** The labels have an order of their own (grades, months), so parts of a whole are not sorted by size. */
+  ordered?: boolean;
+  /** `color` is the index of a palette colour; `format` is for series that each have their own scale. */
+  series: { name: string; color: number; format?: (value: number) => string }[];
   format: (value: number) => string;
+  /** What stands on a narrow bar instead, for example without the decimal. */
+  short?: (value: number) => string;
   /** The values add up to a whole, so a zero is nothing to draw and small parts become `Other`. */
   additive?: boolean;
   /** The values are shares of one whole already, so a donut has no total to show. */
@@ -49,11 +55,23 @@ export type Figure = {
   limit?: number;
   /** The series are things laid side by side (two portfolios), not a second grouping of the rows. */
   compared?: boolean;
+  /** The series are different measures of the rows (meetings, a share): always drawn side by side, each on its own scale. */
+  ownScales?: boolean;
   /** The rows are points in time. */
   overTime?: boolean;
   scatter?: ScatterText;
 };
-type ScatterText = { across: string; note: string; empty: string; formatY: (v: number) => string; tip: (dot: Dot) => string };
+type ScatterText = {
+  across: string;
+  note: string;
+  empty: string;
+  formatY: (v: number) => string;
+  /** What stands at a whole number of the horizontal axis; the number itself unless given. */
+  formatX?: (v: number) => string;
+  /** The end of the vertical axis; the next full hundred unless given. */
+  top?: number;
+  tip: (dot: Dot) => string;
+};
 
 /** What a widget could show with any of its measures; it decides which chart types can be chosen. */
 export type Offer = {
@@ -96,7 +114,7 @@ export function drawable(type: WidgetChartType, figure: Figure): WidgetChartType
   return overTime ? "line" : "ranking";
 }
 
-const ONE_LINE_PER_ROW: WidgetChartType[] = ["ranking", "lollipop", "bar", "diverging"];
+export const ONE_LINE_PER_ROW: WidgetChartType[] = ["ranking", "lollipop", "bar", "diverging"];
 const MOST_PARTS = 6;
 
 export const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -108,15 +126,16 @@ export function withOther(rows: FigureRow[]): FigureRow[] {
   return [...rows.slice(0, MOST_PARTS - 1), { key: "other", label: `Other (${rest.length})`, values: rows[0].values.map((_, j) => sum(rest.map((r) => r.values[j]))) }];
 }
 
-/** The series of a figure that is split by a second grouping, from the parts of each row: the largest parts first, at most six
- * series, the rest together as `Other`. */
-export function splitSeries(rows: Record<string, number>[]): { names: string[]; values: number[][] } {
+/** The series of a figure that is split by a second grouping, from the parts of each row: at most six, the rest together as
+ * `Other`. The largest come first, by their values, or by `sizes` when the values do not add up; those have no `Other`. */
+export function splitSeries(rows: Record<string, number | null>[], sizes?: Record<string, number>[]): { names: string[]; values: (number | null)[][] } {
   const totals = new Map<string, number>();
-  for (const parts of rows) for (const [name, value] of Object.entries(parts)) totals.set(name, (totals.get(name) ?? 0) + value);
+  for (const parts of sizes ?? rows) for (const [name, value] of Object.entries(parts)) totals.set(name, (totals.get(name) ?? 0) + (value ?? 0));
   const all = [...totals].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   const own = all.length > MOST_PARTS ? all.slice(0, MOST_PARTS - 1) : all;
   const rest = all.slice(own.length);
-  const amount = (parts: Record<string, number>, names: string[]) => sum(names.map((name) => parts[name] ?? 0));
+  if (sizes) return { names: own, values: rows.map((parts) => own.map((name) => parts[name] ?? null)) };
+  const amount = (parts: Record<string, number | null>, names: string[]) => sum(names.map((name) => parts[name] ?? 0));
   return {
     names: rest.length ? [...own, `Other (${rest.length})`] : own,
     values: rows.map((parts) => [...own.map((name) => parts[name] ?? 0), ...(rest.length ? [amount(parts, rest)] : [])]),

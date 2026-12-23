@@ -32,6 +32,7 @@ class PortfolioPosition(BaseModel):
 
     key: str
     company_id: str | None = None
+    universe_keys: list[str] = []  # the ids that alerts name this company by
     name: str
     sector: str
     country: str
@@ -242,7 +243,8 @@ def _company_position(key: str, lines: list[HeldLine], book: FactBook, as_of: st
     facts = _merge([(value, book.of(line.universe_key, as_of)) for value, line in parts])
     largest = parts[0][1]
     position = PortfolioPosition(
-        key=key, company_id=largest.company_id, name=largest.name, sector=_sector(largest),
+        key=key, company_id=largest.company_id, universe_keys=[line.universe_key for _, line in parts if line.universe_key],
+        name=largest.name, sector=_sector(largest),
         country=country_name(largest.country), region=region_of(largest.country), market_value_eur=_value(lines),
         **{name: fact.value for name, fact in facts.items()},
     )  # fmt: skip

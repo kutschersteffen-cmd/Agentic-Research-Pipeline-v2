@@ -199,6 +199,13 @@ def test_a_billion_of_dollars_is_the_tagged_billion(tagged, tmp_path, monkeypatc
     assert "right 1, wrong 0, missed 0" in result.output
 
 
+@pytest.mark.parametrize("reading,pages", [("pages", True), ("passages", False)])
+def test_the_command_chooses_what_the_model_reads(tagged, reading, pages):  # slice 2
+    result, reader = tagged(AC_1, "--reading", reading)
+    assert f"reading {reading}" in result.output
+    assert all(("passage_id=page:" in p) == pages for p in reader.prompts) and reader.prompts
+
+
 def test_a_company_without_tagged_facts_is_skipped_and_not_counted(tagged):  # AC-5
     result, _ = tagged(AC_1, companies={"acme": "1", "private": None})
     assert "private: skipped, no tagged facts" in result.output

@@ -6,6 +6,7 @@ import { Bars, Diverging, Line, Ranking } from "./bars";
 import { asDrawn, drawable, type Figure, type WidgetChartType } from "./figure";
 import { Heatmap, SmallMultiples } from "./grids";
 import type { Drawing } from "./marks";
+import { SideBySide } from "./measures";
 import { Stacked, Wholes } from "./parts";
 import { Scatter } from "./scatter";
 import { Treemap } from "./treemap";
@@ -25,12 +26,13 @@ const DRAW: Record<WidgetChartType, (d: Drawing) => ReactNode> = {
   diverging: (d) => <Diverging {...d} />,
 };
 
-/** Memoised: the tip follows the pointer, the drawing stays. */
-const Picture = memo(function Picture({ type: chosen, figure, width, values }: Drawing & { type: WidgetChartType }) {
-  const type = drawable(chosen, figure);
+/** The drawing alone. Memoised: the tip follows the pointer, the drawing stays. */
+export const Picture = memo(function Picture({ type: chosen, figure, width, values }: Drawing & { type: WidgetChartType }) {
+  const type = figure.ownScales ? "ranking" : drawable(chosen, figure);
   const drawn = asDrawn(type, figure);
   const empty = drawn.rows.every((r) => [...r.values, ...(r.dots ?? [])].every((v) => v === null));
-  return empty ? <p className="wg-note">Nothing to show.</p> : DRAW[type]({ figure: drawn, width, values });
+  if (empty) return <p className="wg-note">Nothing to show.</p>;
+  return figure.ownScales ? <SideBySide figure={drawn} width={width} /> : DRAW[type]({ figure: drawn, width, values });
 });
 
 type Tip = { text: string; x: number; y: number };
@@ -45,9 +47,11 @@ function TipBox({ tip }: { tip: Tip }) {
   );
 }
 
-/** Draws the figure of a widget: hand-drawn SVG at the real width of its place, without a chart library. The voting screens
- * keep their own drawing in `../charts.tsx`. The colours come from the CSS variables of `../palettes.ts`. */
-export function WidgetChart({ type, figure, values = true }: { type: WidgetChartType; figure: Figure; values?: boolean }) {
+/** On a phone a chart is drawn wider and scaled down, which turns 14 px text into 12 px and leaves room for whole labels. */
+const roomy = (width: number) => (window.innerWidth < 600 ? width / 0.857 : width);
+
+/** The place of a hand-drawn SVG: it measures the width and shows the `data-tip` of the mark under the pointer or with the focus. */
+export function ChartPlace({ children }: { children: (width: number) => ReactNode }) {
   const [place, width] = useChartWidth(1600, 240);
   const [tip, setTip] = useState<Tip | null>(null);
   return (
@@ -63,8 +67,13 @@ export function WidgetChart({ type, figure, values = true }: { type: WidgetChart
         setTip(mark && at ? { text: mark.getAttribute("data-tip")!, x: at.left, y: at.bottom - 10 } : null);
       }}
       onBlur={() => setTip(null)}>
-      <Picture type={type} figure={figure} width={width} values={values} />
+      {children(roomy(width))}
       {tip && <TipBox tip={tip} />}
     </div>
   );
+}
+
+/** Draws the figure of a widget: hand-drawn SVG at the real width of its place, without a chart library. The colours come from the CSS variables of `../palettes.ts`. */
+export function WidgetChart({ type, figure, values = true }: { type: WidgetChartType; figure: Figure; values?: boolean }) {
+  return <ChartPlace>{(width) => <Picture type={type} figure={figure} width={width} values={values} />}</ChartPlace>;
 }

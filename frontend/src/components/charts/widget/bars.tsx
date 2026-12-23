@@ -1,19 +1,19 @@
 import type { Figure } from "./figure";
-import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, present, seriesColor, tipOf, type Drawing } from "./marks";
+import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
 import { isCut, textWidth, ticks } from "./text";
 
 /** Charts with one bar, dot or line per value: ranking, lollipop, bars, line and diverging. */
 
-const widestValue = ({ rows, format }: Figure) => Math.max(...rows.flatMap((r) => present(r.values)).map((v) => textWidth(format(v))));
+const widestValue = ({ rows, ...figure }: Figure, format = figure.format) => Math.max(...rows.flatMap((r) => present(r.values)).map((v) => textWidth(format(v))));
 
 export function Ranking({ figure, width, values, dots = false }: Drawing & { dots?: boolean }) {
   const { rows, series, format, title } = figure;
   const many = series.length > 1;
   const rowHeight = many ? 14 + series.length * 15 : rows.length > 9 ? 32 : 36;
   const barHeight = many ? 12 : rowHeight - 14;
-  const left = labelWidth(width);
+  const left = labelWidth(width, rows.map((r) => r.label));
   const max = largest(figure);
-  const plot = width - left - widestValue(figure) - 16;
+  const plot = width - left - widestValue(figure) - 20;
   return (
     <>
       <SeriesLegend figure={figure} />
@@ -26,7 +26,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
               const middle = y + barHeight / 2;
               if (v === null) return <Value key={j} x={left} y={middle + 5}>–</Value>;
               const end = left + Math.max(2, (v / max) * plot);
-              const color = seriesColor(figure, j);
+              const color = many || row.color === undefined ? seriesColor(figure, j) : partColor(row.color);
               return (
                 <g key={j}>
                   {dots ? (
@@ -90,8 +90,9 @@ export function Bars(drawing: Drawing) {
   if (!figure.overTime && (rows.length > 8 || rows.some((r) => isCut(r.label, (width - 70) / rows.length - 8)))) return <Ranking {...drawing} />;
   const at = axes(figure, width);
   const many = series.length > 1;
-  const bar = Math.min(64, at.slot * 0.72) / series.length;
-  const written = values && widestValue(figure) < (many ? bar : at.slot); // all of them or none, so none hides behind the next bar
+  const bar = Math.min(many ? 40 * series.length : 64, at.slot * 0.8) / series.length;
+  const short = figure.short ?? format;
+  const written = values && widestValue(figure, short) < (many ? bar : at.slot); // all of them or none, so none hides behind the next bar
   return (
     <>
       <SeriesLegend figure={figure} />
@@ -105,7 +106,7 @@ export function Bars(drawing: Drawing) {
               return (
                 <g key={j}>
                   <Box x={x} y={at.y(v)} width={bar - (many ? 1 : 0)} height={at.base - at.y(v)} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
-                  {written && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{format(v)}</Value>}
+                  {written && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{short(v)}</Value>}
                 </g>
               );
             })}
@@ -127,14 +128,17 @@ export function Line({ figure, width, values }: Drawing) {
         <AxisMarks figure={figure} width={width} at={at} />
         {series.map((_, j) => {
           const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, v, x: at.x(i), y: at.y(v) }]; });
-          const labelled = (n: number) => values && series.length < 3 && (points.length < 8 || n === points.length - 1);
+          const last = points.length - 1;
+          const peak = points.reduce((best, p, n) => (p.v > points[best].v ? n : best), 0);
+          const written = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
+          const labelled = (n: number) => values && series.length < 3 && (written?.includes(n) ?? true);
           return (
             <g key={j}>
               <polyline fill="none" stroke={seriesColor(figure, j)} strokeWidth={2.5} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />
               {points.map((p, n) => (
                 <g key={p.row.key}>
                   <circle className="wg-dot" cx={p.x} cy={p.y} r={5} fill={seriesColor(figure, j)} data-tip={tipOf(figure, p.row, j)} />
-                  {labelled(n) && <Value x={p.x} y={p.y - 12} anchor="middle">{format(p.v)}</Value>}
+                  {labelled(n) && <Value x={p.x} y={p.y - 12} anchor={p.x + textWidth(format(p.v)) / 2 > width ? "end" : "middle"}>{format(p.v)}</Value>}
                 </g>
               ))}
             </g>
@@ -149,7 +153,7 @@ export function Line({ figure, width, values }: Drawing) {
 export function Diverging({ figure, width, values }: Drawing) {
   const { rows, format, title } = figure;
   const rowHeight = 36;
-  const left = labelWidth(width);
+  const left = labelWidth(width, rows.map((r) => r.label));
   const room = widestValue(figure) + 12;
   const least = largest(figure) * 0.1;
   const [most0, most1] = [0, 1].map((j) => Math.max(...present(rows.map((r) => r.values[j])), least));
