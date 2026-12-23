@@ -243,6 +243,26 @@ describe("RFP answers: the open project", () => {
     expect((await screen.findByRole("link", { name: /RFP: Fjordvik/ })).getAttribute("href")).toBe("#/agent?mode=rfp&project=2");
   });
 
+  it("shows the result of a change above the list, where it is always in view, and never scrolls the page for it", async () => {
+    const turn = { turn_id: 1, user_id: "u1", message: "Q1: make it shorter", reply: "Done.", status: "done", done: 1, total: 1, changed: [1], not_changed: [], check_figures: [], error: null };
+    const turns: unknown[] = [];
+    routeFetch({ ...base, ...me("approver"), "GET /api/rfp/projects/1": () => ({ ...project }), "GET /api/refine/rfp/1/turns": () => [...turns] });
+    vi.spyOn(api, "refineWrite").mockImplementation(async () => { turns.push(turn); return { status: 202, body: {} } as never; });
+    const into = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
+    render(<Screen search="?mode=rfp&project=1" />);
+    fireEvent.change(await screen.findByLabelText("Instruction"), { target: { value: "make it shorter" } });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Change answer" }) as HTMLButtonElement).disabled).toBe(false));
+    into.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Change answer" }));
+    const result = (await screen.findByText("Done.")).closest(".ag-change")!;
+    const list = screen.getByRole("region", { name: "All questions" });
+    expect(list.contains(result)).toBe(false); // outside the part that scrolls
+    expect(result.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // above it
+    expect(within(result as HTMLElement).getByRole("button", { name: "Undo this change" })).toBeTruthy();
+    expect(screen.getByText("Changed: Q1")).toBeTruthy();
+    expect(into).not.toHaveBeenCalled();
+  });
+
   it("offers the filled file once every question is decided", async () => {
     routeFetch({ ...base, "GET /api/rfp/projects/1": () => ({ ...project, questions: [q(1, "approved"), q(2, "left blank", { answer: "" })] }), "GET /api/refine/rfp/1/turns": () => [] });
     render(<Screen search="?mode=rfp&project=1" />);
