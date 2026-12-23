@@ -218,6 +218,9 @@ describe("the form", () => {
     show(field());
     fireEvent.click(more());
     enter("Add a tag", " ifrs-full:Capex ");
+    fireEvent.change(screen.getByLabelText("Add a country"), { target: { value: "Atlantis" } });
+    fireEvent.blur(screen.getByLabelText("Add a country"));
+    expect([screen.queryByRole("alert"), screen.getByLabelText("Add a country").getAttribute("aria-invalid")]).toEqual([null, "true"]); // nothing moves under the pointer
     enter("Add a country", "Atlantis");
     expect(screen.getByRole("alert").textContent).toBe("No country named “Atlantis”.");
     fireEvent.change(screen.getByLabelText("Add a country"), { target: { value: "" } });
