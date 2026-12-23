@@ -31,6 +31,14 @@ describe("voting dashboards client", () => {
     expect((get.mock.calls[1] as unknown as [string, { params: { query: { limit: number } } }])[1].params.query.limit).toBe(50); // a table shows 50 rows
   });
 
+  it("asks for the widget's sources, and for all of them when it names none", async () => {
+    const get = vi.spyOn(typedApi, "GET").mockResolvedValue(ok({ totals: {}, rows: [] }) as never);
+    await widgetRows(widget({ filters: { ...NONE, source: ["vds"] } }));
+    await widgetRows(widget({}));
+    const sources = get.mock.calls.map((c) => (c as unknown as [string, { params: { query: { source: string[] } } }])[1].params.query.source);
+    expect(sources).toEqual([["vds"], ["all"]]);
+  });
+
   it("lists, reads, saves and deletes a dashboard on its own path", async () => {
     const get = vi.spyOn(typedApi, "GET").mockResolvedValue(ok([]) as never);
     const put = vi.spyOn(typedApi, "PUT").mockResolvedValue(ok({ id: "d1", title: "T", widgets: [] }) as never);
