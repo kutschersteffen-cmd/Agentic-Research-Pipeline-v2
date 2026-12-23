@@ -404,6 +404,7 @@ it("Report Builder opens the report named in the address", async () => {
   const calls = routeFetch({
     "GET /api/reports/templates": () => ({ templates: [] }),
     "GET /api/reports": () => ({ reports: [] }),
+    "GET /api/agent/presentations": () => [],
     [`GET /api/reports/${R}`]: () => manifest({ status: "completed", has_deck: true }),
     [`GET /api/reports/${R}/storyline`]: () => STORYLINE,
     [`GET /api/reports/${R}/findings`]: () => ({ findings: [] }),

@@ -101,6 +101,6 @@ def test_rfp_answer_edited_last_by_the_approver_says_a_second_person_is_needed(p
                "not_located": 0, "question_count": 1, "approved_count": 0, "questions": [question]}
     page.route("**/api/rfp/projects/1", lambda r: r.fulfill(json=project))
     page.goto(f"{URL}/#/agent?mode=rfp&project=1")
-    page.get_by_role("row").filter(has_text="Do you vote?").click()  # the card is the panel's Answer tab
+    page.get_by_role("button", name="Do you vote?").click()  # its answer stands below the questions
     page.get_by_text("A second person is needed: you edited this answer last, and another approver must approve it.").wait_for()
     assert page.get_by_role("button", name="Approve", exact=True).count() == 0

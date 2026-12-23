@@ -1,4 +1,3 @@
-import { when } from "../lib/runs";
 import { FileImg, FileLink } from "../components/FileLink";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
@@ -22,7 +21,9 @@ import type {
   Tone,
 } from "../types";
 import { CHART_TYPES } from "../types";
-import { activatable } from "../lib/activatable";
+import { usePresentations } from "../components/PresentThread";
+import { longDate, type StepMark } from "../features/agent/answer";
+import { Mark } from "../features/agent/StepList";
 import { findingText, reviewSlide } from "../lib/findings";
 import { draftingLine } from "../lib/progress";
 
@@ -30,6 +31,11 @@ const AUDIENCE_LEVELS: AudienceLevel[] = ["executive", "technical", "general"];
 const TONES: Tone[] = ["formal", "conversational", "persuasive", "neutral_analytical"];
 const OUTPUT_FORMATS: OutputFormat[] = ["pptx", "pdf", "house_deck"];
 const FORMAT_LABELS: Partial<Record<OutputFormat, string>> = { house_deck: "House deck (PDF + PPTX)" };
+/** How a presentation stands, as the list shows it. */
+const STATUS: Record<string, [StepMark, string]> = {
+  pending: ["run", "Drafting"], planning: ["run", "Drafting"], plan_ready: ["wait", "Your approval"], storyline_ready: ["wait", "Your approval"],
+  rendering: ["run", "Building"], completed: ["ok", "Ready"], failed: ["flag", "Failed"],
+};
 const LAYOUT_HINTS: SectionLayoutHint[] = ["standard", "chart_focus", "text_only", "section_header"];
 
 function narrativeToText(narrative: ContentItem[]): string {
@@ -206,6 +212,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const [drafting, setDrafting] = useState(false);
   const reportsHeading = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null); // of the plan made by hand, next to its button
   const [manifest, setManifest] = useState<ReportManifest | null>(null);
   const [plan, setPlan] = useState<ReportPlan | null>(null);
   const [storyline, setStoryline] = useState<Storyline | null>(null);
@@ -222,6 +229,8 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const [enlargedPage, setEnlargedPage] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null); // the section or slide open in the panel's Slide tab
   const showPanel = useContext(PanelShowContext);
+  const { rows: threads } = usePresentations();
+  const chats = new Set(threads.map((t) => t.report_id)); // these open as a conversation, the others in the builder below
 
   useEffect(() => {
     refreshReports();
@@ -238,34 +247,34 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   }
 
   async function handleDatasetUpload(file: File) {
-    setError(null);
+    setFormError(null);
     try {
       const ds = await api.uploadReportDataset(file);
       setDatasets((prev) => [...prev, ds]);
     } catch (err) {
-      setError((err as Error).message);
+      setFormError((err as Error).message);
     }
   }
 
   async function handleTemplateUpload(file: File) {
-    setError(null);
+    setFormError(null);
     try {
       const style = await api.uploadReportTemplate(file);
       setTemplate(style);
       setTemplates((prev) => [style, ...prev]);
     } catch (err) {
-      setError((err as Error).message);
+      setFormError((err as Error).message);
     }
   }
 
   async function draftPlan() {
     if (!title.trim() || !notes.trim()) {
-      setError("Title and qualitative notes are required.");
+      setFormError("Title and qualitative notes are required.");
       return;
     }
     setBusy(true);
     setDrafting(true);
-    setError(null);
+    setFormError(null);
     setPlan(null);
     setStoryline(null);
     setFindings([]);
@@ -300,7 +309,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       else setPlan(await api.getReportPlan(m.report_id));
       refreshReports();
     } catch (err) {
-      setError((err as Error).message);
+      setFormError((err as Error).message);
     } finally {
       setBusy(false);
       setDrafting(false);
@@ -536,6 +545,42 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
   const listedFindings = groupBySlide(findings);
 
   return (
+    <>
+      <h2 ref={reportsHeading} tabIndex={-1} className="visually-hidden">All presentations</h2>
+      <p className="ag-lead">{reports.length === 0 ? "No presentations yet. Start one in the box below." : "Start a new one in the box below, or open one of these."}</p>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      {reports.length > 0 && (
+        <div className={openId ? "ag-rows ag-picker" : "ag-rows"} tabIndex={0} role="region" aria-label="All presentations">
+          <table aria-label="Presentations">
+            <thead><tr><th>Title</th><th className="ag-wide">Created</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              {reports.map((r) => {
+                const [mark, text] = STATUS[r.status] ?? ["idle", r.status];
+                const title = r.title || "Untitled";
+                return (
+                  <tr key={r.report_id} aria-current={r.report_id === openId ? "true" : undefined}>
+                    <td>{chats.has(r.report_id) ? <a href={`#/agent/presentation/${encodeURIComponent(r.report_id)}`}>{title}</a> : <button type="button" onClick={() => onOpen(r.report_id)}>{title}</button>}</td>
+                    <td className="ag-wide ag-date">{longDate(r.created_at)}</td>
+                    <td><span className="ag-status"><Mark mark={mark} />{text}</span></td>
+                    <td className="ag-num">
+                      {/* a failed row that still has an output was finished once (its re-render failed): not a draft */}
+                      {(r.status === "plan_ready" || r.status === "storyline_ready" || (r.status === "failed" && !r.output_filename)) && (
+                        <button type="button" onClick={() => void discardReport(r.report_id)}>Discard</button>
+                      )}
+                      {r.status === "completed" && (
+                        <>
+                          <button type="button" className="ag-wide" onClick={() => void openPreview(r.report_id, r.title)}>Preview</button>{" "}
+                          <FileLink url={api.reportDownloadUrl(r.report_id)} name={r.report_id}>Download</FileLink>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     <div className="page scr-page scr-flat">
     <div className="page-body">
 
@@ -689,7 +734,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
           {drafting ? "Drafting…" : outputFormat === "house_deck" ? "Draft storyline" : "Draft content plan"}
         </button>
         {drafting && <ElapsedLine text={(seconds) => draftingLine(outputFormat, seconds)} />}
-        {error && <p className="error-text" role="alert">{error}</p>}
+        {formError && <p className="error-text" role="alert">{formError}</p>}
       </section>
       </details>
 
@@ -820,66 +865,6 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
           )}
         </section>
       )}
-
-      <section className="card">
-        <h2 ref={reportsHeading} tabIndex={-1}>Previous reports</h2>
-        {reports.length === 0 && <p className="muted">No reports generated yet.</p>}
-        {reports.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Format</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {reports.map((r) => (
-                  <tr key={r.report_id} className="clickable-row" {...activatable(() => onOpen(r.report_id))}>
-                    <td>{r.title}</td>
-                    <td>{r.output_format}</td>
-                    <td><span className={`status-pill status-${r.status}`}>{r.status}</span></td>
-                    <td className="mono">{when(r.created_at)}</td>
-                    <td>
-                      {(r.status === "plan_ready" || r.status === "storyline_ready") && (
-                        <button className="link-button" style={{ marginRight: 10 }} onClick={(e) => { e.stopPropagation(); onOpen(r.report_id); }}>
-                          Open
-                        </button>
-                      )}
-                      {/* a failed row that still has an output was finished once (its re-render failed): not a draft */}
-                      {(r.status === "plan_ready" || r.status === "storyline_ready" || (r.status === "failed" && !r.output_filename)) && (
-                        <button className="link-button" onClick={(e) => { e.stopPropagation(); discardReport(r.report_id); }}>
-                          Discard
-                        </button>
-                      )}
-                      {r.status === "completed" && (
-                        <>
-                          <button
-                            className="link-button"
-                            style={{ marginRight: 10 }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openPreview(r.report_id, r.title);
-                            }}
-                          >
-                            Preview
-                          </button>
-                          <FileLink url={api.reportDownloadUrl(r.report_id)} name={r.report_id}>
-                            Download
-                          </FileLink>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
 
     {enlargedPage && previewReportId && (
@@ -896,5 +881,6 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
       </Modal>
     )}
     </div>
+    </>
   );
 }

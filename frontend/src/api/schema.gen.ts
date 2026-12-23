@@ -26886,6 +26886,8 @@ export interface components {
             answered_count: number;
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
@@ -26911,6 +26913,8 @@ export interface components {
         RfpProjectSummary: {
             /** Approved Count */
             approved_count: number;
+            /** Decided Count */
+            decided_count: number;
             /** Due Date */
             due_date: string | null;
             /** Filename */
