@@ -22560,6 +22560,19 @@ export interface components {
             /** Theme */
             theme: string;
         };
+        /** OtherVotes */
+        OtherVotes: {
+            /** Earlier */
+            earlier: {
+                [key: string]: string;
+            };
+            /** Own */
+            own: string | null;
+            /** Providers */
+            providers: {
+                [key: string]: string;
+            };
+        };
         /** OutcomeCounts */
         OutcomeCounts: {
             /**
@@ -30644,6 +30657,10 @@ export interface components {
             /** Fact Checks */
             fact_checks: {
                 [key: string]: components["schemas"]["FactCheck"];
+            };
+            /** Others */
+            others: {
+                [key: string]: components["schemas"]["OtherVotes"];
             };
             /** Ratings */
             ratings: {

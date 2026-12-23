@@ -19,7 +19,7 @@ ROUTES = (
     f"issuer360 issuer360/{OTHER} issues library outputs portfolio-monitoring portfolio-monitoring/analytics "
     "portfolio-monitoring/emissions portfolio-monitoring/holdings portfolio-monitoring/monitoring portfolio-monitoring/profiles "
     "portfolios portfolios/portfolio_msci_world portfolios/portfolio_ai_big_data/holdings "
-    "proxybeacon proxybeacon/analytics proxybeacon/lab proxybeacon/policy proxybeacon/shadow "
+    "proxybeacon proxybeacon/analytics proxybeacon/ballots proxybeacon/corrections proxybeacon/lab proxybeacon/policy proxybeacon/shadow "
     f"rdLab rdLab/new rdLab/research rdLab/match rdLab/match/{THEME} rdLab/match/{THEME}/review rdLab/match/{THEME}/results "
     f"review review/extraction/{RUN} review/theme/{THEME} search securityMaster smartSearch stewardiq stewardship "
     "stewardship/reporting stewardship/review taxonomy taxonomy/catalog taxonomy/new theme themes transition "
