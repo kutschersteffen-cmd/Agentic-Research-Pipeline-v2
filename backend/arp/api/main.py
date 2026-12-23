@@ -24,6 +24,7 @@ from arp.api.routers import (
     agent_export,
     argus,
     argus_profiles,
+    argus_project_meetings,
     argus_project_workbench,
     argus_projects,
     argus_saved,
@@ -222,6 +223,7 @@ app.include_router(universe.router, dependencies=[Depends(authorize)])
 app.include_router(universe_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus.router, dependencies=[Depends(authorize)])
 app.include_router(argus_profiles.router, dependencies=[Depends(authorize)])
+app.include_router(argus_project_meetings.router, dependencies=[Depends(authorize)])
 app.include_router(argus_project_workbench.router, dependencies=[Depends(authorize)])
 app.include_router(argus_projects.router, dependencies=[Depends(authorize)])
 app.include_router(argus_saved.router, dependencies=[Depends(authorize)])

@@ -8869,9 +8869,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -15748,6 +15748,44 @@
     "title": "DeskUploadSaveIn",
     "type": "object"
    },
+   "DeviationReason": {
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "by",
+     "at"
+    ],
+    "title": "DeviationReason",
+    "type": "object"
+   },
+   "DeviationReasonIn": {
+    "properties": {
+     "reason": {
+      "maxLength": 5000,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "DeviationReasonIn",
+    "type": "object"
+   },
    "Disagreement": {
     "properties": {
      "class": {
@@ -16509,9 +16547,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -19293,9 +19331,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -19383,9 +19421,9 @@
       "anyOf": [
        {
         "enum": [
-         "high",
+         "low",
          "medium",
-         "low"
+         "high"
         ],
         "type": "string"
        },
@@ -29475,6 +29513,61 @@
     "title": "MeetingFact",
     "type": "object"
    },
+   "MeetingFiling": {
+    "properties": {
+     "document_id": {
+      "title": "Document Id",
+      "type": "string"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Form"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "title",
+     "form",
+     "filed_at",
+     "source_url"
+    ],
+    "title": "MeetingFiling",
+    "type": "object"
+   },
    "MeetingItem": {
     "properties": {
      "description": {
@@ -29558,6 +29651,96 @@
      "filed_votes"
     ],
     "title": "MeetingItem",
+    "type": "object"
+   },
+   "MeetingLine": {
+    "properties": {
+     "differs": {
+      "title": "Differs",
+      "type": "boolean"
+     },
+     "direction": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Direction"
+     },
+     "item": {
+      "$ref": "#/components/schemas/MeetingItem"
+     },
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/MissingFact"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "open": {
+      "title": "Open",
+      "type": "boolean"
+     },
+     "providers": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "object"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeviationReason"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason_missing": {
+      "title": "Reason Missing",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "item",
+     "direction",
+     "open",
+     "providers",
+     "differs",
+     "reason_missing",
+     "reason",
+     "missing"
+    ],
+    "title": "MeetingLine",
+    "type": "object"
+   },
+   "MeetingRelease": {
+    "properties": {
+     "released_at": {
+      "format": "date-time",
+      "title": "Released At",
+      "type": "string"
+     },
+     "released_by": {
+      "title": "Released By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "released_at",
+     "released_by"
+    ],
+    "title": "MeetingRelease",
     "type": "object"
    },
    "MeetingRow": {
@@ -29703,6 +29886,64 @@
      "abstain_items"
     ],
     "title": "MeetingRow",
+    "type": "object"
+   },
+   "MeetingSteps": {
+    "properties": {
+     "compared": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Compared",
+      "type": "string"
+     },
+     "facts": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Facts",
+      "type": "string"
+     },
+     "filing": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Filing",
+      "type": "string"
+     },
+     "recommendation": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Recommendation",
+      "type": "string"
+     },
+     "released": {
+      "enum": [
+       "done",
+       "needs_you",
+       "waiting"
+      ],
+      "title": "Released",
+      "type": "string"
+     }
+    },
+    "required": [
+     "filing",
+     "facts",
+     "recommendation",
+     "compared",
+     "released"
+    ],
+    "title": "MeetingSteps",
     "type": "object"
    },
    "MeetingSummaryRequest": {
@@ -30027,6 +30268,31 @@
      "target"
     ],
     "title": "MetricRelation",
+    "type": "object"
+   },
+   "MissingFact": {
+    "properties": {
+     "director_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Director Name"
+     },
+     "fact_key": {
+      "title": "Fact Key",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fact_key",
+     "director_name"
+    ],
+    "title": "MissingFact",
     "type": "object"
    },
    "ModelRole": {
@@ -36879,6 +37145,278 @@
      "cells"
     ],
     "title": "ProjectMatrix",
+    "type": "object"
+   },
+   "ProjectMeeting": {
+    "properties": {
+     "abstain": {
+      "title": "Abstain",
+      "type": "integer"
+     },
+     "against": {
+      "description": "Withhold included.",
+      "title": "Against",
+      "type": "integer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
+     "differs": {
+      "title": "Differs",
+      "type": "integer"
+     },
+     "facts_missing": {
+      "description": "Facts the rules lack for the open items; 0 until the filing is read.",
+      "title": "Facts Missing",
+      "type": "integer"
+     },
+     "for": {
+      "title": "For",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "open": {
+      "description": "Items without a direction.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "provider_received": {
+      "title": "Provider Received",
+      "type": "boolean"
+     },
+     "reasons_missing": {
+      "title": "Reasons Missing",
+      "type": "integer"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "steps": {
+      "$ref": "#/components/schemas/MeetingSteps"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company",
+     "meeting_date",
+     "cutoff_at",
+     "items",
+     "for",
+     "against",
+     "abstain",
+     "open",
+     "facts_missing",
+     "differs",
+     "reasons_missing",
+     "provider_received",
+     "steps",
+     "released_at"
+    ],
+    "title": "ProjectMeeting",
+    "type": "object"
+   },
+   "ProjectMeetingPage": {
+    "properties": {
+     "abstain": {
+      "title": "Abstain",
+      "type": "integer"
+     },
+     "against": {
+      "description": "Withhold included.",
+      "title": "Against",
+      "type": "integer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "cutoff_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cutoff At"
+     },
+     "differs": {
+      "title": "Differs",
+      "type": "integer"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeetingFiling"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingFact"
+      },
+      "title": "Facts",
+      "type": "array"
+     },
+     "facts_missing": {
+      "description": "Facts the rules lack for the open items; 0 until the filing is read.",
+      "title": "Facts Missing",
+      "type": "integer"
+     },
+     "for": {
+      "title": "For",
+      "type": "integer"
+     },
+     "items": {
+      "title": "Items",
+      "type": "integer"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "open": {
+      "description": "Items without a direction.",
+      "title": "Open",
+      "type": "integer"
+     },
+     "provider_received": {
+      "title": "Provider Received",
+      "type": "boolean"
+     },
+     "reasons_missing": {
+      "title": "Reasons Missing",
+      "type": "integer"
+     },
+     "release": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeetingRelease"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "steps": {
+      "$ref": "#/components/schemas/MeetingSteps"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company",
+     "meeting_date",
+     "cutoff_at",
+     "items",
+     "for",
+     "against",
+     "abstain",
+     "open",
+     "facts_missing",
+     "differs",
+     "reasons_missing",
+     "provider_received",
+     "steps",
+     "released_at",
+     "release",
+     "document",
+     "facts",
+     "lines"
+    ],
+    "title": "ProjectMeetingPage",
+    "type": "object"
+   },
+   "ProjectMeetings": {
+    "properties": {
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/ProjectMeeting"
+      },
+      "title": "Meetings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "meetings"
+    ],
+    "title": "ProjectMeetings",
     "type": "object"
    },
    "ProjectParams": {
@@ -63811,6 +64349,289 @@
      }
     },
     "summary": "Create Project",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/corrections": {
+   "get": {
+    "description": "The proxy team's corrections at the meetings of the project's companies.",
+    "operationId": "get_project_corrections_api_argus_projects_proxy_usa_corrections_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteCorrections"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Project Corrections",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings": {
+   "get": {
+    "description": "The meetings from today to `until` (default: 90 days ahead), or with `past` those of the last 365 days.",
+    "operationId": "list_project_meetings_api_argus_projects_proxy_usa_meetings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "until",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Until"
+      }
+     },
+     {
+      "in": "query",
+      "name": "past",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Past",
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectMeetings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Project Meetings",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}": {
+   "get": {
+    "operationId": "get_project_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectMeetingPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Project Meeting",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}/facts": {
+   "post": {
+    "description": "A missing fact with its passage in the filing; the meeting is evaluated again.",
+    "operationId": "post_meeting_fact_api_argus_projects_proxy_usa_meetings__meeting_id__facts_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Fact"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Meeting Fact",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}/reasons/{item_id}": {
+   "put": {
+    "description": "Why ARP differs from the voting provider on an item.",
+    "operationId": "put_deviation_reason_api_argus_projects_proxy_usa_meetings__meeting_id__reasons__item_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "item_id",
+      "required": true,
+      "schema": {
+       "title": "Item Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviationReasonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviationReason"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Deviation Reason",
+    "tags": [
+     "argus"
+    ]
+   }
+  },
+  "/api/argus/projects/proxy-usa/meetings/{meeting_id}/release": {
+   "post": {
+    "description": "Freeze the meeting's recommendations for Proxy Desk.",
+    "operationId": "release_meeting_api_argus_projects_proxy_usa_meetings__meeting_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FreezeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Meeting",
     "tags": [
      "argus"
     ]

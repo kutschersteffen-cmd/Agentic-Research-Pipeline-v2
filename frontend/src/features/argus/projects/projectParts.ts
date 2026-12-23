@@ -3,6 +3,11 @@ import type { Project, ProjectSummary } from "../../../types";
 import { EsgOverview } from "./esg/EsgOverview";
 import { AddedResults, EsgResults } from "./esg/EsgResults";
 import { PriorYearsPart } from "./esg/PriorYearsPart";
+import { ProxyCorrections } from "./proxy/ProxyCorrections";
+import { ProxyOverview } from "./proxy/ProxyOverview";
+import { ProxyResults } from "./proxy/ProxyResults";
+import { ProxyReview } from "./proxy/ProxyReview";
+import { GuidelinesPart, ProviderPart } from "./proxy/ProxySetup";
 import type { SetupDraft } from "./setupDraft";
 import { ThemesOverview } from "./themes/ThemesOverview";
 import { ThemesResults } from "./themes/ThemesResults";
@@ -33,6 +38,13 @@ const PROJECT_PARTS: Record<string, ProjectParts> = {
     setup: [{ title: "Themes", what: "What Results shows per company", Part: ThemesSetup }],
   },
   esg: { setup: [{ title: "Comparison", what: "What Results compares with", Part: PriorYearsPart }], Overview: EsgOverview, Results: EsgResults },
+  "proxy-usa": {
+    setup: [
+      { title: "Guidelines", what: "Which policy gives the recommendation", Part: GuidelinesPart },
+      { title: "Voting provider", what: "For comparison only", Part: ProviderPart },
+    ],
+    Overview: ProxyOverview, overviewFirst: true, Review: ProxyReview, Results: ProxyResults, Calibration: ProxyCorrections,
+  },
 };
 /** For a project a person added. */
 const ADDED: ProjectParts = { Overview: EsgOverview, Results: AddedResults };

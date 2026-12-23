@@ -12,7 +12,7 @@ import re
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from arp.domains.stewardiq import vote_workflow as wf
+import arp.domains.stewardiq.vote_workflow as wf
 from arp.domains.stewardiq.rbac import check_approval
 from arp.domains.stewardiq.vote_workflow import MIN_REASON_CHARS, VoteRefused
 
