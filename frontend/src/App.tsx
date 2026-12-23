@@ -109,7 +109,7 @@ const TABS = [
   { id: "companies", label: "Company" },
   { id: "definitions", label: "Definitions" },
   { id: "issuer360", label: "Issuer 360" },
-  { id: "proxybeacon", label: "ProxyBeacon" },
+  { id: "proxybeacon", label: "Proxy Desk" },
   { id: "whatif", label: "What-If Simulator" },
 ] as const;
 
@@ -430,7 +430,7 @@ function App() {
             onPick={() => setPicked(true)}
           >
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>
-            {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} />}
+            {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
             {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
             {route.params[0] === "desk" && (route.params[1] ? <DeskChat key={route.params[1]} chatId={route.params[1]} /> : <DeskStart />)}

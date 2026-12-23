@@ -283,7 +283,7 @@ describe("Dashboards tab", () => {
 });
 
 describe("StewardIQList", () => {
-  it("lists the ProxyDesk views and picks Voting Analytics", () => {
+  it("lists the Proxy Desk views and picks Voting Analytics", () => {
     const onPick = vi.fn();
     render(
       <QueryClientProvider client={createQueryClient()}>
@@ -293,8 +293,8 @@ describe("StewardIQList", () => {
     expect(screen.queryByText("Dashboards")).toBeNull();
     fireEvent.click(screen.getByText("Voting Analytics"));
     expect(onPick).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Collapse ProxyDesk views" }));
-    expect(screen.getByRole("button", { name: "Expand ProxyDesk views" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Proxy Desk views" }));
+    expect(screen.getByRole("button", { name: "Expand Proxy Desk views" })).toBeTruthy();
   });
 
   it("opens Overview with the year as bars and the category by year as a heat map, and shows the tables on request", async () => {

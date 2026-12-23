@@ -59,7 +59,7 @@ function DeskTabs({ tab, meeting }: { tab: string; meeting: string | null }) {
   const more = MORE.find((t) => t.id === tab);
   const count = corrections.data?.length;
   return (
-    <nav className="pd-tabs" aria-label="ProxyDesk">
+    <nav className="pd-tabs" aria-label="Proxy Desk">
       {TABS.map((t) => (
         <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}{t.id === "corrections" && count ? ` (${count})` : ""}</a>
       ))}

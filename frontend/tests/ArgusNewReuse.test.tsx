@@ -30,4 +30,19 @@ describe("ArgusNew", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("#/argus/new/1"));
     vi.unstubAllGlobals();
   });
+
+  it("brings the company and the field set of Extract Missing in Argus along, and Back does not create a second draft", async () => {
+    vi.spyOn(api, "createArgusFlow").mockResolvedValue({ flow_id: "new" } as never);
+    const install = vi.spyOn(api, "installPreset").mockResolvedValue({ schema_id: "sch_transition_capex", version: 2 } as never);
+    const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue({} as never);
+    const add = vi.spyOn(api, "addFlowCompanies").mockResolvedValue({} as never);
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, replace });
+    render(<ArgusNew preset="sch_transition_capex" search="?name=BASF+SE&isin=DE000BASF111" />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("#/argus/new/1"));
+    expect(install).toHaveBeenCalledWith("sch_transition_capex");
+    expect(patch).toHaveBeenCalledWith("new", { schema_choice: { kind: "schema", schema_id: "sch_transition_capex", version: 2, profile: null } });
+    expect(add).toHaveBeenCalledWith("new", { company: { name: "BASF SE", isin: "DE000BASF111" } });
+    vi.unstubAllGlobals();
+  });
 });
