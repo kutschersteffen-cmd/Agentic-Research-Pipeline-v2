@@ -99,6 +99,7 @@
   .va-pop:has(> .va-wide) { flex-basis: 100%; max-width: none; }
   .va-menu { max-width: calc(100vw - 32px); }
   .va-menu small { white-space: normal; }
+  .scr-page.st-meridian .va-pages button { min-height: 36px; } /* large enough for a finger */
 }
 
 /* The company page: search, head, timeline, details. */
