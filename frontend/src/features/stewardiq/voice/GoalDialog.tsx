@@ -51,7 +51,7 @@ function Content({ goal, requests, mayChange }: { goal: Detail; requests: S["Req
       <UnlinkedRows change={change} />
       <LinkedRows change={change} />
       <StoredRecords change={change} requests={requests} />
-      {mayChange && <RecordForm key={added} change={change} requests={requests} onAdded={() => setAdded(added + 1)} />}
+      {mayChange && <RecordForm key={added} again={added > 0} change={change} requests={requests} onAdded={() => setAdded(added + 1)} />}
     </div>
   );
 }

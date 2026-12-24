@@ -162,6 +162,32 @@ it("adds a record with its own fields only, and says why one is refused", async 
   expect((await lastSent(2))[2]).toEqual({ version: 4, kind: "recognition", document: "Press release", date: "2026-03-01", quote: "We thank you", source: "Page 2" });
 });
 
+it("keeps what was typed when someone else was faster, and tries again with the version of now", async () => {
+  const dialog = await openGoal();
+  const form = within(dialog.getByRole("region", { name: "Add a record" }));
+  const set = (label: string, value: string) => fireEvent.change(form.getByLabelText(label), { target: { value } });
+  set("Record", "added_value"); set("Kind", "Expert"); set("Source", "Memo");
+  refuse = "Someone else changed this. Reload and try again.";
+  detail = { ...detail, version: 7 };
+  fireEvent.click(form.getByRole("button", { name: "Add" }));
+  expect(await dialog.findByRole("alert")).toBeTruthy();
+  refuse = null;
+  await waitFor(() => {
+    fireEvent.click(form.getByRole("button", { name: "Add" }));
+    expect(sent.at(-1)![2]).toEqual({ version: 7, kind: "added_value", value: "Expert", source: "Memo" });
+  });
+  await waitFor(() => expect(document.activeElement).toBe(dialog.getByLabelText("Record")));
+});
+
+it("asks for terms and names long enough before anything is sent", async () => {
+  const dialog = await openGoal();
+  fireEvent.change(dialog.getByLabelText("Record"), { target: { value: "request" } });
+  const terms = dialog.getByLabelText(/^Key terms/) as HTMLInputElement;
+  const fits = (value: string) => { fireEvent.change(terms, { target: { value } }); return terms.validity.valid; };
+  expect(["Scope 3", "Scope 3, emissions", "one1,two2,three,four,five5,"].map(fits)).toEqual([true, true, true]);
+  expect(["CO2", "Scope 3, ab", "one1,two2,three,four,five5,six66", ","].map(fits)).toEqual([false, false, false, false]);
+});
+
 it("shows a viewer no button that changes anything (AC-48)", async () => {
   signIn("viewer");
   const dialog = await openGoal();
@@ -178,5 +204,7 @@ it("shows the rules: 17 tests, five clues, the limits and the requests (AC-47)",
 
 it("takes colours and corners from the tokens (AC-80)", () => {
   const css = readFileSync("src/features/stewardiq/voice/voice.css", "utf8");
-  expect(css).not.toMatch(/#[0-9a-f]{3,8}\b(?![^{]*\{)|rgba?\(|border-radius:\s*[1-9]\d*px/i);
+  const values = [...css.matchAll(/([a-z-]+):\s*([^;{}]+);/gi)]; // a selector such as `#main` is no value
+  expect(values.length).toBeGreaterThan(100);
+  expect(values.filter(([, name, value]) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(value) || (name === "border-radius" && /[1-9]/.test(value)))).toEqual([]);
 });

@@ -151,6 +151,7 @@ class GoalLinkIn(ContactDetails, Seen):
 
 class StoredContact(ContactDetails):
     type: ChosenType | None = None
+    cleared: list[str] = []  # details a person set to `Not recorded`, over what the contact log says
     by: str
     at: str
 

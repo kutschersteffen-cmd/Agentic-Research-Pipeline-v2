@@ -8,6 +8,8 @@ import { ADDED_VALUES, DOCUMENTS, RECORDS, type RecordKind } from "./records";
 
 const EMPTY = { text: "", request: "", terms: "", proven: "1", total: "1", value: "", document: "", date: "", quote: "", source: "" };
 type Form = typeof EMPTY;
+const TERM = String.raw`\s*[^,\s][^,]{2,}[^,\s]\s*`;
+const TERMS = `${TERM}(,${TERM}){0,4},?\\s*`;
 const NOTES: Partial<Record<RecordKind, string>> = {
   change: "The document shows that the company did it, not only that it plans it.",
   recognition: "Word for word, as the company wrote it.",
@@ -30,8 +32,9 @@ function recordOf(kind: RecordKind, f: Form, version: number): NewRecord {
   return { version, kind, ...fields[kind] } as NewRecord;
 }
 
-/** `Add a record`: a kind that is in use stands no longer in the choice, because one of each counts. */
-export function RecordForm({ change, requests, onAdded }: { change: Change; requests: S["RequestOut"][]; onAdded: () => void }) {
+/** `Add a record`: a kind that is in use stands no longer in the choice, because one of each counts.
+    `again`: one was just stored, so the focus stays here. */
+export function RecordForm({ change, requests, again, onAdded }: { change: Change; requests: S["RequestOut"][]; again: boolean; onAdded: () => void }) {
   const { goal, pending } = change;
   const [kind, setKind] = useState<RecordKind | "">("");
   const [form, setForm] = useState(EMPTY);
@@ -45,11 +48,11 @@ export function RecordForm({ change, requests, onAdded }: { change: Change; requ
     <section aria-label="Add a record">
       <h4>Add a record</h4>
       <form className="dk-add vo-form" onSubmit={save}>
-        <Field label="Record"><select value={kind} onChange={(e) => { setKind(e.target.value as RecordKind | ""); setForm(EMPTY); }}><option value="">Choose a record</option>{free.map((k) => <option key={k} value={k}>{RECORDS[k]}</option>)}</select></Field>
+        <Field label="Record"><select autoFocus={again} value={kind} onChange={(e) => { setKind(e.target.value as RecordKind | ""); setForm(EMPTY); }}><option value="">Choose a record</option>{free.map((k) => <option key={k} value={k}>{RECORDS[k]}</option>)}</select></Field>
         {kind === "request" && (
           <>
             <Field label="Request"><select {...bind("request")}><option value="">Choose a request</option>{requests.map((r) => <option key={r.key} value={r.key}>{r.text} ({r.goal_type})</option>)}</select></Field>
-            <Field label="Key terms" note="1 to 5 words or phrases from the goal, separated by commas. Test 5.3 looks for them in the company’s document."><input {...bind("terms")} /></Field>
+            <Field label="Key terms" note="1 to 5 words or phrases from the goal, separated by commas, each with 4 characters or more. Test 5.3 looks for them in the company’s document."><input pattern={TERMS} title="1 to 5 terms, separated by commas, each with 4 characters or more" {...bind("terms")} /></Field>
           </>
         )}
         {(kind === "reason" || kind === "obstacle") && <Field label={RECORDS[kind].split(" ")[0]}><textarea rows={2} maxLength={2000} {...bind("text")} /></Field>}

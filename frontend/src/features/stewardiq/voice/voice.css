@@ -4,6 +4,7 @@
 .vo-top .muted { font-size: 13px; }
 .page.dk-page h2 > .muted { margin-left: 10px; font-size: 13px; font-weight: 400; }
 .page.dk-page .vo-source { margin: 16px 0 0; font-size: 13px; }
+.page.dk-page .vo-source a:not([class]) { color: var(--arp-teal); }
 
 .vo-table { width: 100%; border-collapse: collapse; }
 .vo-table :is(tbody th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; line-height: 18px; text-align: left; vertical-align: top; }
@@ -23,7 +24,7 @@
 .vo-grid td > button > b { color: var(--arp-ink2); font: 500 12px var(--font-mono); }
 
 /* Yes, no, no data: a filled disc with a tick, a dash, a dashed ring */
-.vo-mark { display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; }
+.vo-mark { display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: 16px; height: 16px; border-radius: var(--r-pill); }
 .vo-mark[data-state="yes"] { background: var(--arp-ink); }
 .vo-mark[data-state="yes"]::before { content: ""; width: 7px; height: 4px; border: solid var(--arp-ground); border-width: 0 0 1.7px 1.7px; transform: translateY(-1px) rotate(-45deg); }
 .vo-mark[data-state="no"]::before { content: ""; width: 8px; height: 1.5px; background: var(--arp-ink2); }
@@ -91,7 +92,14 @@ dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-s
   .vo-top { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 @media (max-width: 900px) {
+  .page.dk-page .list-search:has(.vo-end) { flex-wrap: wrap; }
+  .page.dk-page .list-search:has(.vo-end) > input { flex: 1 0 100%; }
   .vo-pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 800px) {
+  .vo-grid > thead > tr > th:first-child { width: 48px; }
+  .vo-table.vo-grid td > button { padding: 0 2px; font-size: 12px; }
+  .vo-grid td > button > b { display: none; }
 }
 @media (max-width: 720px) {
   .vo-table:not(.vo-grid) { display: block; }
@@ -100,12 +108,7 @@ dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-s
   .vo-table:not(.vo-grid, .vo-list) tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
   .vo-table:not(.vo-grid) tr > :is(th, td) { display: block; width: auto; padding: 0; border: 0; }
   .vo-rule td[data-head]::before { content: attr(data-head) ": "; color: var(--arp-ink2); }
-  .vo-grid > thead > tr > th:first-child { width: 48px; }
-  .vo-table.vo-grid td > button { padding: 0 4px; font-size: 12px; }
-  .vo-grid td > button > b { display: none; }
   .vo-grid > thead > tr > th { letter-spacing: 0; font-size: 10px; }
-  .page.dk-page .list-search:has(.vo-end) { flex-wrap: wrap; }
-  .page.dk-page .list-search:has(.vo-end) > input { flex: 1 0 100%; }
   .vo-list tbody tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 0; padding: 12px 0; border-bottom: 1px solid var(--arp-line); }
   .vo-list tr > td:not(.vo-state) { grid-column: 1 / -1; }
   .vo-list tr > td.vo-state { display: grid; justify-items: center; gap: 2px; padding: 4px 0; }

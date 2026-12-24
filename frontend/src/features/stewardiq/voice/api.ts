@@ -34,12 +34,13 @@ export const changes = {
     unwrap(await typedApi.POST("/api/engagement/desk/voice/{objective_id}/links/{link_id}/restore", { ...link(id, linkId), body })),
 };
 
-/** Runs one of `changes`; its answer is shown and every list asks again. */
+/** Runs one of `changes`; its answer is shown and every list asks again. What was typed stays when it is refused. */
 export function useVoiceChange(id: string) {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: (send: () => Promise<Detail>) => send(),
     onSuccess: (goal) => { cache.setQueryData(goalKey(id), goal); void refreshOthers(cache, goalKey(id)); },
+    onError: () => void cache.invalidateQueries({ queryKey: goalKey(id) }), // someone else may have changed it: the next try carries the version of now
   });
 }
 
