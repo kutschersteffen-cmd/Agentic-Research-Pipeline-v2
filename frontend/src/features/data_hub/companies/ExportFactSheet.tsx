@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { factSheet } from "./api";
 import "./companyPanel.css";
+import { Icon } from "../../../components/Icon";
 
 const FORMATS: [format: string, label: string][] = [["pptx", "PowerPoint"], ["docx", "Word"], ["pdf", "PDF"], ["xlsx", "Excel"]];
 
@@ -18,7 +19,7 @@ export function ExportFactSheet({ companyId, name, onCancel }: { companyId: stri
       </fieldset>
       {download.isError && <p className="error-text" role="alert">{download.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={download.isPending} aria-busy={download.isPending}>Download</button>
+        <button type="submit" disabled={download.isPending} aria-busy={download.isPending}><Icon name="Download" />Download</button>
         <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
       </div>
     </form>

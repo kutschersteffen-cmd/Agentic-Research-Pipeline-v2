@@ -5,6 +5,7 @@ import { useEngagements } from "../engagementApi";
 import { goalText, RESULTS, type Row } from "../engagements";
 import { send, type useReportChange } from "./api";
 import type { Report } from "./reports";
+import { Icon } from "../../../../components/Icon";
 
 type OthersProps = { engagements: Row[]; pending: boolean; onAdd: (id: string) => void; onDone: () => void };
 
@@ -21,7 +22,7 @@ function Others({ engagements, pending, onAdd, onDone }: OthersProps) {
             {shown.map((e) => (
               <tr key={e.engagement_id}>
                 <td>{e.company}</td><td>{e.theme}</td><td className="dk-of">{goalText(e)}</td><td>{e.result ? RESULTS[e.result] : e.step ?? "Open"}</td>
-                <td className="r"><button type="button" className="wg-button" aria-label={`Add the case study of ${e.company}, ${e.theme}`} disabled={pending} onClick={() => onAdd(e.engagement_id)}>Add</button></td>
+                <td className="r"><button type="button" className="wg-button" aria-label={`Add the case study of ${e.company}, ${e.theme}`} disabled={pending} onClick={() => onAdd(e.engagement_id)}><Icon name="Add" />Add</button></td>
               </tr>
             ))}
           </tbody>
@@ -58,14 +59,14 @@ export function CasePicks({ report, change, mayChange }: { report: Report; chang
                 <tr key={c.engagement_id}>
                   <td><a href={pagePath(c.company_id, c.engagement_id)}>{c.company}</a></td><td className="dk-of">{engagement ? goalText(engagement) : "—"}</td><td>{c.version}</td>
                   <td>{c.released ? "Released" : <span className="dk-amber">Not released</span>}</td>
-                  {mayChange && <td className="r"><button type="button" className="wg-button" aria-label={`Remove the case study of ${engagement?.company ?? c.company}`} disabled={change.isPending} onClick={() => store(picked.filter((id) => id !== c.engagement_id))}>Remove</button></td>}
+                  {mayChange && <td className="r"><button type="button" className="wg-button" aria-label={`Remove the case study of ${engagement?.company ?? c.company}`} disabled={change.isPending} onClick={() => store(picked.filter((id) => id !== c.engagement_id))}><Icon name="Remove" />Remove</button></td>}
                 </tr>
               );
             })}
           </tbody>
         </table>
       )}
-      {mayChange && others.length > 0 && !adding && <button type="button" className="wg-button" onClick={() => setAdding(true)}>Add a case study</button>}
+      {mayChange && others.length > 0 && !adding && <button type="button" className="wg-button" onClick={() => setAdding(true)}><Icon name="Add" />Add a case study</button>}
       {mayChange && adding && <Others engagements={others} pending={change.isPending} onAdd={(id) => store([...picked, id])} onDone={() => setAdding(false)} />}
     </section>
   );

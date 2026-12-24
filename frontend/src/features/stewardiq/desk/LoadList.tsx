@@ -8,6 +8,7 @@ import { Switch } from "../voting/Switch";
 import { checkFile, useListChange } from "./api";
 import { loadBody } from "./engagementList";
 import { useThemeNames } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 type FileChange = S["FileChange"];
 const FEW = 2; // choices that stand side by side; more go into a list
@@ -63,7 +64,7 @@ function CheckedFile({ year, check, fileName, onSaved, onCancel }: { year: numbe
         : <Changes changes={check.changes} choices={choices} onChoose={(at, choice) => setChoices(choices.map((c, i) => (i === at ? choice : c)))} />}
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       <div className="dk-actions">
-        <button type="button" className="btn-primary" disabled={save.isPending || body.entries.length + body.removed.length === 0} aria-busy={save.isPending} onClick={() => save.mutate({ kind: "load", body }, { onSuccess: onSaved })}>Save list</button>
+        <button type="button" className="btn-primary" disabled={save.isPending || body.entries.length + body.removed.length === 0} aria-busy={save.isPending} onClick={() => save.mutate({ kind: "load", body }, { onSuccess: onSaved })}><Icon name="Save" />Save list</button>
         <button type="button" className="wg-button" onClick={onCancel}>Cancel</button>
       </div>
     </>

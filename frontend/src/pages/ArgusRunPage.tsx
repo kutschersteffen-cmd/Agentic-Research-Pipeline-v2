@@ -21,6 +21,7 @@ import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, typ
 import { runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
+import { Icon } from "../components/Icon";
 
 const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
 const EXCLUDED_WHY: Partial<Record<string, string>> = {
@@ -203,7 +204,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
           {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
           <FileLink url={api.exportRunCsvUrl(runId)} name={`${runId}.csv`}>Export values (CSV)</FileLink>
         </MoreMenu>
-        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
+        {manifest?.status === "running" && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}><Icon name="Stop" />Stop run</button>}
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}

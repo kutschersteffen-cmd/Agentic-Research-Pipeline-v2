@@ -15,6 +15,7 @@ import { errorDetail } from "../lib/themeLayers";
 import { intervalError, SCHEDULE_SAVED } from "../lib/emergingThemes";
 import { useRadar } from "../lib/useRadar";
 import type { EmergingThemesScheduleConfig, RadarFlag } from "../types";
+import { Icon } from "../components/Icon";
 
 interface Props {
   /** `#/emergingThemes/<radar_id>` opens with that theme selected. */
@@ -111,7 +112,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
         <section className="card radar-card">
           <div className="radar-head">
             <h2>Themes on the radar</h2>
-            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching} aria-busy={radar.isFetching}>Refresh</button>
+            <button className="secondary" onClick={() => radar.refetch()} disabled={radar.isFetching} aria-busy={radar.isFetching}><Icon name="Refresh" />Refresh</button>
           </div>
           {radar.isError ? (
             <p className="error-text" role="alert">The radar could not be loaded: {errorDetail(radar.error)}</p>
@@ -222,7 +223,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
               placeholder={universePath ?? "runs/_universes/your_file.csv"}
             />
           </label>
-          <button onClick={saveSchedule} disabled={busy} aria-busy={busy}>
+          <button onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />
             Save schedule
           </button>
           {scheduleStatus && (

@@ -5,6 +5,7 @@ import { useMe } from "../../../lib/reviewer";
 import { errorDetail } from "../proxybeacon/votes";
 import { Switch } from "../voting/Switch";
 import { FORMATS, caseStudyApi, caseStudyKeys, isEditor, problemLine, releaseBlock, type CaseStudyState, type Format, type Naming, type StoredVersion } from "./caseStudies";
+import { Icon } from "../../../components/Icon";
 
 const NAMINGS: Record<Naming, string> = { named: "Yes", anonymous: "Without name" };
 
@@ -59,7 +60,7 @@ function Release({ state, anonymous }: { state: CaseStudyState; anonymous: boole
       {current ? <p className="muted">The released version is the current text.</p> : block ? <p className="muted">{block}</p> : (
         <>
           {anonymous && <label className="cs-check"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I checked that nothing in the text points to the company</label>}
-          <button type="button" className="btn-primary" disabled={release.isPending || (anonymous && !checked)} aria-busy={release.isPending} onClick={() => release.mutate()}>Release</button>
+          <button type="button" className="btn-primary" disabled={release.isPending || (anonymous && !checked)} aria-busy={release.isPending} onClick={() => release.mutate()}><Icon name="Approve" />Release</button>
         </>
       )}
       {released && me?.role === "approver" && <button type="button" className="wg-button" disabled={withdraw.isPending} aria-busy={withdraw.isPending} onClick={() => withdraw.mutate()}>Withdraw the release</button>}

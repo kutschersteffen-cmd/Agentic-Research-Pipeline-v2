@@ -6,6 +6,7 @@ import type { components } from "../../../api/schema.gen";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { useMe } from "../../../lib/reviewer";
 import { RANK, canRatify, e8Label } from "./reporting";
+import { Icon } from "../../../components/Icon";
 
 type Audience = "external" | "internal_audit";
 type Framework = "fir_voice" | "uksc" | "srd2" | "sfdr";
@@ -85,10 +86,10 @@ function LayerA({ role }: { role: string }) {
             {d.column_count} columns · {d.row_count} rows · {d.masked_l3_count} held · {d.excluded_dialogues_count} {d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} excluded
           </span>
         )}
-        <button className="secondary" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}>
+        <button className="secondary" onClick={() => download(`/layer-a.csv?audience=${audience}`, `voice_layer_a_${audience}.csv`, setError)}><Icon name="Download" />
           Download CSV
         </button>
-        <button className="secondary" onClick={() => download(`/layer-a.pdf?audience=${audience}`, `voice_layer_a_${audience}.pdf`, setError)}>
+        <button className="secondary" onClick={() => download(`/layer-a.pdf?audience=${audience}`, `voice_layer_a_${audience}.pdf`, setError)}><Icon name="Download" />
           Download PDF
         </button>
       </div>
@@ -272,7 +273,7 @@ function LayerB() {
             <input id={`layer-b-${k}`} type="checkbox" checked={!!toggles[k]} onChange={(e) => setToggles((t) => ({ ...t, [k]: e.target.checked }))} /> {label}
           </label>
         ))}
-        <button disabled={!canWrite || generate.isPending} aria-busy={generate.isPending} onClick={() => generate.mutate()}>
+        <button disabled={!canWrite || generate.isPending} aria-busy={generate.isPending} onClick={() => generate.mutate()}><Icon name="Start" />
           Generate
         </button>
       </div>

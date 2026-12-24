@@ -8,6 +8,7 @@ import { saveMapping, setSchema } from "./api";
 import { benchmarkHref } from "./format";
 import { MethodologyDraft } from "./MethodologyDraft";
 import { Labeled } from "./Labeled";
+import { Icon } from "../../../../components/Icon";
 
 type View = components["schemas"]["BenchmarkView"];
 type Row = components["schemas"]["MappingRow"];
@@ -106,10 +107,10 @@ export function SchemaStep({ bm, canEdit, search, onChange }: { bm: View; canEdi
             <a href={schemaHref(bm.schema_id)}>Edit fields and rules in Schema Workbench</a>
             {canEdit && (
               <>
-                <button type="button" className="secondary" disabled={busy} onClick={() => setRows((all) => all.map((r) => (r.field_id ? { ...r, confirmed: true } : r)))}>
+                <button type="button" className="secondary" disabled={busy} onClick={() => setRows((all) => all.map((r) => (r.field_id ? { ...r, confirmed: true } : r)))}><Icon name="Approve" />
                   Confirm all suggestions
                 </button>
-                <button type="button" disabled={busy || incomplete} aria-busy={busy} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}>
+                <button type="button" disabled={busy || incomplete} aria-busy={busy} onClick={() => void run(() => saveMapping(bm.benchmark_id, rows.map((r) => ({ provider_code: r.provider_code, field_id: r.field_id ?? null, tolerance_pct: r.tolerance_pct, scale: r.scale, confirmed: r.confirmed }))))}><Icon name="Save" />
                   Save mapping
                 </button>
               </>

@@ -11,6 +11,8 @@ import { RAIL_WORKSPACES, WORKSPACE_ICON } from "../lib/workbench";
 import { clock } from "../lib/runs";
 import type { RunManifest } from "../types";
 import "../styles/inbox.css";
+import { taskIcon } from "../lib/icons";
+import { Icon } from "../components/Icon";
 
 const TASKS_SHOWN = 5;
 const FIRST_STEPS = [
@@ -32,7 +34,7 @@ function Tasks({ tasks }: { tasks: InboxTask[] }) {
           const href = `#/inbox?task=${encodeURIComponent(t.id)}`;
           return (
             <tr key={t.id} data-href={href} onClick={go(href)}>
-              <td><a href={href}>{t.title}</a><small>{t.why}</small></td><td>{t.workspace}</td><td>{openText(t)}</td>{due && <td className="ibx-due">{dueText(t.due)}</td>}
+              <td><span className="ibx-task"><Icon name={taskIcon(t.id)} /><span><a href={href}>{t.title}</a><small>{t.why}</small></span></span></td><td>{t.workspace}</td><td>{openText(t)}</td>{due && <td className="ibx-due">{dueText(t.due)}</td>}
             </tr>
           );
         })}

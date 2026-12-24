@@ -7,6 +7,7 @@ import { IdentifierPanel } from "./IdentifierPanel";
 import { companyChangesQuery, companyQuery, schemeName, type Identifier } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { ChangeTable, NotRead, euros } from "./Shared";
+import { Icon } from "../../../components/Icon";
 
 /** One company: its master data, identifiers with their validity, where it is held and what was changed. */
 export function OneCompany({ companyId, message, onDone }: { companyId: string; message: ReactNode; onDone: Done }) {
@@ -21,7 +22,7 @@ export function OneCompany({ companyId, message, onDone }: { companyId: string; 
         <div className="page-bar"><h1>{company?.name ?? "Security Master"}</h1></div>
         <div className="page-sub">
           <p className="page-what"><a href="#/securityMaster?tab=companies">Back to all companies</a></p>
-          {company && <div className="scr-actions"><a className="wg-button" href={ledgerHref(company.company_id)}>Open in Companies</a><button type="button" onClick={() => setOpen("new")}>Add identifier</button></div>}
+          {company && <div className="scr-actions"><a className="wg-button" href={ledgerHref(company.company_id)}>Open in Companies</a><button type="button" onClick={() => setOpen("new")}><Icon name="Add" />Add identifier</button></div>}
         </div>
       </header>
       {message}

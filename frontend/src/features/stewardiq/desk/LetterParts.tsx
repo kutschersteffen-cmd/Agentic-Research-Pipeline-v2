@@ -4,6 +4,7 @@ import { detailOf } from "../../../lib/board";
 import { today } from "../../data_hub/companies/stewardshipPage";
 import type { Campaign, Letter } from "./letters";
 import { useLetterText } from "./lettersApi";
+import { Icon } from "../../../components/Icon";
 
 /** The small parts that one letter and the letters to many companies share. */
 
@@ -46,7 +47,7 @@ export function Download({ many = false, onDownload }: { many?: boolean; onDownl
             <option value="each">One file per company</option><option value="one">All in one file</option>
           </select>
         )}
-        <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}>Download</button>
+        <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Download</button>
       </span>
       {file.isError && <p className="error-text" role="alert">{detailOf(file.error)}</p>}
     </>

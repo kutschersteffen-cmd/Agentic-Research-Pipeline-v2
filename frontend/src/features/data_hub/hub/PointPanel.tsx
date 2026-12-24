@@ -9,6 +9,7 @@ import { percent } from "../release/format";
 import { acceptPoint, companiesWithoutEsgQuery, loadQuery, type Accept, type Point } from "./api";
 import { loadHref, sourceOf, wayOf, wizardHref } from "./hubText";
 import { Jumps } from "./Jumps";
+import { Icon } from "../../../components/Icon";
 
 /** What happens while a point stays open. */
 const MEANING: Record<Point["kind"], string> = {
@@ -37,7 +38,7 @@ export function PointPanel({ point, asOf, mayPrepare, onClose }: { point: Point;
             {way && <a className="button-link btn-primary" href={way.href}>{way.label}</a>}
             {point.kind === "sum_off" && <a className="button-link secondary" href={fileAgain(point)}>Load the file again</a>}
             {point.kind === "no_esg" && <a className="button-link secondary" href={wizardHref("esg")}>Load ESG data</a>}
-            {ACCEPTABLE.includes(point.kind) && <button type="button" className="wg-button" onClick={() => setAccepting(true)}>Accept with a reason</button>}
+            {ACCEPTABLE.includes(point.kind) && <button type="button" className="wg-button" onClick={() => setAccepting(true)}><Icon name="Approve" />Accept with a reason</button>}
           </span>
         ))}
       </div>
@@ -117,7 +118,7 @@ function AcceptForm({ point, onCancel }: { point: Point; onCancel: () => void })
       )}
       <p className="muted">The person who releases the state sees your reason.</p>
       <span className="wg-actions">
-        <button type="submit" className="btn-primary" disabled={!reason.trim() || accept.isPending} aria-busy={accept.isPending}>Accept</button>
+        <button type="submit" className="btn-primary" disabled={!reason.trim() || accept.isPending} aria-busy={accept.isPending}><Icon name="Approve" />Accept</button>
         <button type="button" className="wg-button" onClick={onCancel}>Cancel</button>
       </span>
       {accept.isError && <p className="error-text" role="alert">{refusalOf(accept.error)}</p>}

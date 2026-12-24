@@ -5,6 +5,7 @@ import { Failure, ListWindow, Note, Pill, Progress, Section, SidePanel, StepPage
 import { EXPOSURE, RatingCells, RatingHeads, ReviewTag } from "./RatingCells";
 import { NOT_READ, decideCompany, refOf, startRun, useRatings, useThemeAction, type CompanyRating, type RunView, type ThemeState } from "./themeApi";
 import { RatingEvidence } from "./RatingEvidence";
+import { Icon } from "../../components/Icon";
 
 type Row = RunView["rows"][number];
 
@@ -62,7 +63,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
   return (
     <StepPage title="Companies" theme={theme} question={question} intro={introOf(run, finished, unclear.length)} actions={<>
       {!going && canEdit && <button type="button" className={nothingRead ? undefined : "secondary"} onClick={onChoose}>Choose companies</button>}
-      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}>Stop run</button>}
+      {going && canEdit && <button type="button" className="secondary" disabled={run.state === "stopping" || control.isPending} aria-busy={run.state === "stopping" || control.isPending} onClick={() => control.mutate("stop")}><Icon name="Stop" />Stop run</button>}
       {(run.state === "stopped" || run.state === "failed") && canEdit && <button type="button" disabled={control.isPending} aria-busy={control.isPending} onClick={() => control.mutate("continue")}>Continue run</button>}
       {run.state === "finished" && (unclear.length > 0 || !run.has_results
         ? <button type="button" disabled>Next: Results</button>
@@ -76,7 +77,7 @@ export function RunProgress({ theme, run, question, onChoose }: { theme: ThemeSt
         </Note>
       )}
       <Note action={failed.length > 0 && canEdit
-        ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}>Try it again</button>
+        ? <button type="button" className="secondary" disabled={retry.isPending} aria-busy={retry.isPending} onClick={() => retry.mutate(failed.map((r) => r.company_id))}><Icon name="Refresh" />Try it again</button>
         : (run.state === "stopped" || run.state === "failed") && finished > 0 && <a className="button-link secondary" href={stepHref("results", ref)}>See results so far</a>}
       >
         {finished === run.rows.length && unclear.length > 0 ? `${finished} checked, ${unclear.length} to decide.` : <>{finished} of {count(run.rows.length, "company is", "companies are")} done.</>}{failed.length > 0 && ` ${count(failed.length, "filing", "filings")} could not be read.`}
@@ -105,7 +106,7 @@ function RunTable({ label, rows, ratings, picked, decidable, busy, onPick, onUnd
               <td>{r.status === "unclear" && ratings.has(r.company_id) ? <ReviewTag of={ratings.get(r.company_id)!} /> : <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Pill>}</td>
               <td data-do>
                 {decidable && r.status === "unclear" && <button type="button" className="secondary" aria-label={`Decide ${r.name}`} onClick={() => onPick(r.company_id)}>Decide</button>}
-                {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}>Undo</button>}
+                {onUndo && (r.status === "belongs" || r.status === "left_out") && <button type="button" className="secondary" disabled={busy} aria-busy={busy} aria-label={`Undo the decision on ${r.name}`} onClick={() => onUndo(r.company_id)}><Icon name="Undo" />Undo</button>}
               </td>
             </tr>
           ))}

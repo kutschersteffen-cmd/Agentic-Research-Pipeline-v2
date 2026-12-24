@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { addAnswers } from "./api";
 import { useStewardshipChanged } from "./companyQueries";
 import type { Contact } from "./stewardshipPage";
+import { Icon } from "../../../components/Icon";
 
 /** `Add answers later` (spec engagement-desk, slice 5): only the questions of a contact that have no answer yet. */
 export function AddAnswers({ companyId, contact, onDone }: { companyId: string; contact: Contact; onDone: () => void }) {
@@ -17,7 +18,7 @@ export function AddAnswers({ companyId, contact, onDone }: { companyId: string; 
       ))}
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={given.length === 0 || save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="submit" disabled={given.length === 0 || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onDone}>Cancel</button>
       </div>
     </form>

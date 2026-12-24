@@ -5,6 +5,7 @@ import { NO_OVERRIDES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES, effectiveSet
 import { useAppSettings } from "../../lib/appSettings";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
 import { WorkButton } from "../WorkButton";
+import { Icon } from "../Icon";
 
 const PASSAGES = [1, 3, 5, 8, 10, 15, 20, 30, 50];
 const PAGES = [1, 3, 6, 8, 10, 15, 20];
@@ -91,9 +92,9 @@ function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked:
     <div className="flow-set-actions">
       {name === null ? (
         <>
-          <button type="button" className="secondary" disabled={off} onClick={() => setName("")}>Save as template</button>
+          <button type="button" className="secondary" disabled={off} onClick={() => setName("")}><Icon name="Save" />Save as template</button>
           <WorkButton className="secondary" disabled={off || picked.default} onClick={() => run(() => api.makeArgusProfileDefault(picked.name))}>Make default</WorkButton>
-          <button type="button" className="secondary" disabled={off || picked.default} aria-busy={working} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}>Delete</button>
+          <button type="button" className="secondary" disabled={off || picked.default} aria-busy={working} title={picked.default ? "Make another template the default first." : undefined} onClick={remove}><Icon name="Remove" />Delete</button>
         </>
       ) : (
         <form aria-label="Save as template" onSubmit={save} onKeyDown={(e) => e.key === "Escape" && setName(null)}>

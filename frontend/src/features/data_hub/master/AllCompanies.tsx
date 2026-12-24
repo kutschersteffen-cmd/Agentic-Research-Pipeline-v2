@@ -11,6 +11,7 @@ import { CompanyForm } from "./CompanyForm";
 import { SCHEMES, companiesQuery, schemeName } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { NotRead, plural } from "./Shared";
+import { Icon } from "../../../components/Icon";
 
 type Row = Served<S["MasterRow"]> & { key: string; label: string };
 const COLUMNS: Column<Row>[] = [
@@ -43,9 +44,9 @@ export function AllCompanies({ onDone }: { onDone: Done }) {
         {pick("Sector", "All sectors", sector, page?.sectors ?? [], setSector)}
         {pick("Country", "All countries", country, page?.countries ?? [], setCountry)}
         <span className="pf-end wg-actions">
-          <FileLink className="wg-button" name="security-master.csv" url={`${API_BASE}/api/data-hub/master/companies.csv?${file}`}>Export</FileLink>
+          <FileLink className="wg-button" name="security-master.csv" url={`${API_BASE}/api/data-hub/master/companies.csv?${file}`}><Icon name="Download" />Export</FileLink>
           <a className="wg-button" href="#/feeds/load/security_master">Load file</a>
-          <button type="button" onClick={() => setCreating(true)}>Create a company</button>
+          <button type="button" onClick={() => setCreating(true)}><Icon name="Add" />Create a company</button>
         </span>
       </div>
       {!page && <NotRead query={list} what="the companies" />}

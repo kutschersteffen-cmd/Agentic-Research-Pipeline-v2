@@ -7,6 +7,7 @@ import { DIRECTION, FACT, factName, ruleName } from "../../../stewardiq/proxybea
 import { errorDetail, voteKeys, votesApi, type Guidelines, type Rule } from "../../../stewardiq/proxybeacon/votes";
 import { SearchList } from "../SearchList";
 import { useMeetingsChanged } from "./meetings";
+import { Icon } from "../../../../components/Icon";
 
 /** A rule's condition in words, with the limit of the active version in place of the parameter's name. */
 function whenText(rule: Rule, content: Guidelines): string {
@@ -53,7 +54,7 @@ export function ProviderPart({ disabled }: { disabled: boolean }) {
       {providers.data && <p>{providers.data.length ? `Received from ${providers.data.join(", ")}.` : "No file yet. Until one arrives, the comparison shows “Not received”."}</p>}
       {!disabled && <><input ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1}
         onChange={(e) => { const file = e.target.files?.[0]; if (file) load.mutate(file); e.target.value = ""; }} />
-      <div className="row-actions"><button type="button" className="secondary" disabled={load.isPending} aria-busy={load.isPending} onClick={() => input.current?.click()}>Upload a file</button></div>
+      <div className="row-actions"><button type="button" className="secondary" disabled={load.isPending} aria-busy={load.isPending} onClick={() => input.current?.click()}><Icon name="Upload" />Upload a file</button></div>
       <p className="muted">CSV with the columns provider, isin, meeting_date, proposal_text and recommendation. It is stored at once, without Save.</p></>}
       {load.isSuccess && <p role="status">{load.data}</p>}
       {load.isError && <p className="error-text" role="alert">{errorDetail(load.error)}</p>}

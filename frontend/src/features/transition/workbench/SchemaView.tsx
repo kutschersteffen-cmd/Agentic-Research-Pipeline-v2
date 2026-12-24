@@ -22,6 +22,7 @@ import { useKeepFocus } from "./useKeepFocus";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
+import { Icon } from "../../../components/Icon";
 
 /** What the right side shows: the chosen field, its form, the form of a new field, or the question before a field is deleted. */
 type Side = "read" | "edit" | "new" | "delete";
@@ -128,18 +129,18 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
     <div className="swb-split">
       <section className="swb-left" aria-label="Schema" ref={left} tabIndex={-1}>
         <SchemaHead latest={latest} row={row} holds={countOf(latest.fields.length, "field")} hint={latest.description} message={message}>
-          {mayEdit && (work || !latest.release_flag) && <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("new"))}>Add field</button>}
+          {mayEdit && (work || !latest.release_flag) && <button type="button" className="secondary" disabled={busy} onClick={() => leaveForm(() => show("new"))}><Icon name="Add" />Add field</button>}
           {work ? (
             <>
-              <button type="button" disabled={busy || !savable} aria-busy={busy} onClick={() => void saveWork()}>Save draft</button>
+              <button type="button" disabled={busy || !savable} aria-busy={busy} onClick={() => void saveWork()}><Icon name="Save" />Save draft</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => (unsaved ? ask(dropWork) : dropWork())}>Cancel</button>
             </>
           ) : (
             <>
-              {mayEdit && latest.release_flag && <button type="button" className="secondary" onClick={() => startWork(latest)}>Edit</button>}
+              {mayEdit && latest.release_flag && <button type="button" className="secondary" onClick={() => startWork(latest)}><Icon name="Edit" />Edit</button>}
               <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/rules`)}>Rules</button>
               {mayEdit && <NextSteps latest={latest} />}
-              <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/versions`)}>Versions and use</button>
+              <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(latest.schema_id)}/versions`)}><Icon name="History" />Versions and use</button>
             </>
           )}
         </SchemaHead>
@@ -156,14 +157,14 @@ function LoadedSchema({ stored, part, row }: { stored: DataPointSchema; part: st
             <p>{field.name}</p>
             <p className="muted">Released versions keep their fields.</p>
             <div className="toolbar">
-              <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void remove()}>Delete field</button>
+              <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void remove()}><Icon name="Remove" />Delete field</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => (formChanged ? show("edit", form) : show("read"))}>Keep it</button>
             </div>
           </>
         )}
         {side === "read" && field && (
           <>
-            {mayEdit && (work || !latest.release_flag) && <div className="toolbar"><button type="button" className="secondary" onClick={() => show("edit", formOf(field))}>Edit field</button></div>}
+            {mayEdit && (work || !latest.release_flag) && <div className="toolbar"><button type="button" className="secondary" onClick={() => show("edit", formOf(field))}><Icon name="Edit" />Edit field</button></div>}
             <h2>{field.name}</h2>
             <FieldDetails field={field} fields={shown.fields} />
           </>

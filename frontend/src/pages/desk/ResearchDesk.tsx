@@ -12,6 +12,7 @@ import { flowScope, runScope } from "../../lib/deskOrigin";
 import { problem } from "../../lib/deskRows";
 import type { DeskQuestionScope, DeskScopeItem, DeskUpload } from "../../types";
 import "../../styles/rdLabDesk.css";
+import { Icon } from "../../components/Icon";
 
 type Named = DeskQuestionScope["companies"][number];
 type Item = Pick<DeskScopeItem, "kind" | "ref">;
@@ -81,7 +82,7 @@ export function ResearchDesk({ view }: { view: string | null }) {
       <AskBox text={text} onText={setText} canAsk={!busy && !origin?.loading && (attached === null || upload?.status === "ready")} onAsk={() => void ask(text.trim())} onFile={(f) => void attach(f)} />
       <nav className="desk-nav" aria-label="Research Desk">
         <a className="button-link" href="#/argus/desk/recent" aria-current={view === "recent" ? "page" : undefined}>Recent questions</a>
-        <a className="button-link" href="#/argus/desk" onClick={reset}>New question</a>
+        <a className="button-link" href="#/argus/desk" onClick={reset}><Icon name="Add" />New question</a>
       </nav>
       {unclear ? (
         <Below text={`“${unclear.open[0].term}” can mean ${unclear.open[0].companies.length === 2 ? "two" : unclear.open[0].companies.length} companies. Which one?`} tone="act">
@@ -102,7 +103,7 @@ function Below(props: Parameters<typeof ToolRow>[0]) {
 }
 
 function Attached({ upload, onRemove }: { upload: DeskUpload | undefined; onRemove: () => void }) {
-  const remove = <button type="button" className="secondary" onClick={onRemove}>Remove</button>;
+  const remove = <button type="button" className="secondary" onClick={onRemove}><Icon name="Remove" />Remove</button>;
   if (!upload || upload.status === "reading") return <Below text={upload ? `Reading ${upload.filename}` : "Reading the report"} tone="work">{remove}</Below>;
   if (upload.status === "failed") return <Below text={`${upload.filename} could not be used: ${upload.error ?? "it could not be read"}. Attach another file.`} tone="act">{remove}</Below>;
   return <Below text={`${upload.detected_company_name ? `${upload.detected_company_name}, ` : ""}${upload.filename} attached`}>{remove}</Below>;

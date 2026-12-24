@@ -3,6 +3,7 @@ import { blankRule, RuleEditor } from "./RuleEditor";
 import { randomId } from "../lib/randomId";
 import { ruleSentence } from "../lib/ruleSentence";
 import type { DataPointSchema, FieldRule } from "../types";
+import { Icon } from "./Icon";
 
 interface Props {
   schema: DataPointSchema;
@@ -57,7 +58,7 @@ export function RulesList({ schema, onChange, disabled, viewOnly }: Props) {
                   <span className="rules-kind">{x.rule.kind}</span>
                   <span className="rules-actions">
                     <span className="rules-accepted">Accepted</span>
-                    {!viewOnly && x.rule.kind !== "formula" && <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.rule.rule_id)}>Edit</button>}
+                    {!viewOnly && x.rule.kind !== "formula" && <button type="button" className="secondary" disabled={disabled} onClick={() => setEditing(x.rule.rule_id)}><Icon name="Edit" />Edit</button>}
                     {!viewOnly && <button type="button" className="secondary" disabled={disabled} onClick={() => change(x.fieldId, (r) => r.filter((y) => y !== x.rule))}>Drop</button>}
                   </span>
                 </div>

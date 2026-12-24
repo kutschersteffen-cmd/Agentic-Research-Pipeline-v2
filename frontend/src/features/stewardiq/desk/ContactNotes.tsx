@@ -20,6 +20,7 @@ import { useThemeNames } from "./standardsApi";
 import { ChooseFirst, ReadOrFill, Stored } from "./Stored";
 import { readNotes, useModelReady, useStore } from "./todayApi";
 import { useFields } from "./useFields";
+import { Icon } from "../../../components/Icon";
 
 type Proposed = S["ProposedField"][];
 type Shared = { company: Company; date: string; kind: Kind; notes: string; engagementId?: string; onStored: () => void };
@@ -102,7 +103,7 @@ function Fields({ company, date, kind, notes, engagementId, open, proposed, onSt
       <div className="dk-row"><span>Step after this</span><p>{step}</p></div>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <a className="wg-button" href="#/stewardiq">Cancel</a>
       </div>
     </form>

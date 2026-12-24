@@ -13,6 +13,7 @@ import { downloadDraft, drafts, useDraftChange, useDrafts } from "./lettersApi";
 import { RecordCheck } from "./RecordCheck";
 import { valueText } from "./standards";
 import { useFields } from "./useFields";
+import { Icon } from "../../../components/Icon";
 
 type Place = { start: number; end: number };
 type EditorProps = { page: OnePage; draft?: Draft; at?: Place; onSaved?: () => void; onCancel: () => void };
@@ -113,7 +114,7 @@ function NextAction({ draft, mayChange, onSent }: { draft: Draft; mayChange: boo
     <section>
       {flagged && <label className="field-label">Why the marked phrases stay<input value={note} onChange={(e) => setNote(e.target.value)} /></label>}
       <span className="dk-links">
-        <button type="button" className="btn-primary" disabled={change.isPending || waitsForLegal || (flagged && !note.trim())} aria-busy={change.isPending} onClick={() => change.mutate(() => drafts.approve(draft.draft_id, draft.version, note))}>Approve</button>
+        <button type="button" className="btn-primary" disabled={change.isPending || waitsForLegal || (flagged && !note.trim())} aria-busy={change.isPending} onClick={() => change.mutate(() => drafts.approve(draft.draft_id, draft.version, note))}><Icon name="Approve" />Approve</button>
         <AskFirst button="Send back" label="What should change" pending={change.isPending} onSave={(reason) => change.mutate(() => drafts.sendBack(draft.draft_id, reason))} />
       </span>
       {error}
@@ -131,7 +132,7 @@ function Written({ page, draft, mayChange }: { page: OnePage; draft: Draft; mayC
         <a href={engagementPath(page.engagement_id)}>Back to the engagement</a>
         <span className="pf-end wg-actions">
           <Download onDownload={(format) => downloadDraft(draft.draft_id, format)} />
-          {mayChange && <button type="button" className="wg-button" onClick={() => setEditing(true)}>Edit</button>}
+          {mayChange && <button type="button" className="wg-button" onClick={() => setEditing(true)}><Icon name="Edit" />Edit</button>}
         </span>
       </div>
       {draft.sent_back && <p className="dk-lead"><b className="dk-amber">Sent back by {draft.sent_back.by}</b> {draft.sent_back.reason}</p>}

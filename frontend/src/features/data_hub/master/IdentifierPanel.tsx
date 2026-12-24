@@ -4,6 +4,7 @@ import { SidePanel } from "../../../components/workbench/SidePanel";
 import { SCHEMES, addIdentifier, correctIdentifier, readAgain, schemeName, type Identifier, type Scheme } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { Failure } from "./Shared";
+import { Icon } from "../../../components/Icon";
 
 const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10); };
 
@@ -37,7 +38,7 @@ export function IdentifierPanel({ companyId, identifier, onDone, onClose }: { co
         {identifier && kind === "changed" && <label className="wg-field">New value valid from<input type="date" required max={localToday()} value={on} onChange={(e) => setOn(e.target.value)} /></label>}
         <Failure error={save.error} />
         <div className="wg-actions sm-actions">
-          <button type="submit" className="wg-done" disabled={!value.trim() || value.trim() === identifier?.value || save.isPending} aria-busy={save.isPending}>Save</button>
+          <button type="submit" className="wg-done" disabled={!value.trim() || value.trim() === identifier?.value || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
           <button type="button" className="wg-button" onClick={onClose}>Cancel</button>
         </div>
       </form>

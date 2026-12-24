@@ -15,6 +15,7 @@ import { TestResults } from "./TestResults";
 import { companyState, type Answers } from "./testTexts";
 import { useMayEdit } from "./useSchemaWork";
 import { WideSplit } from "./WideSplit";
+import { Icon } from "../../../components/Icon";
 
 const MOST = 25; // companies in one test; the server refuses more
 const AT_FIRST = 3;
@@ -65,7 +66,7 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
         {problem}
         <div className="toolbar">
           <button type="button" onClick={() => setShowsEarly(true)}>Show results</button>
-          {mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={stop}>Stop</button>}
+          {mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={stop}><Icon name="Stop" />Stop</button>}
         </div>
       </RunningTest>
     );
@@ -74,8 +75,8 @@ export function SchemaTest({ schema }: { schema: DataPointSchema }) {
     <TestResults schema={schema} answers={answers} mayEdit={mayEdit}>
       {answers.state === "running"
         ? <button type="button" className="secondary" onClick={() => setShowsEarly(false)}>Progress</button>
-        : mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}>Run again</button>}
-      {mayEdit && !schema.release_flag && <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(schema.schema_id)}/release`)}>Release</button>}
+        : mayEdit && <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => run(answers.companies.map((c) => c.company_id))}><Icon name="Start" />Run again</button>}
+      {mayEdit && !schema.release_flag && <button type="button" className="secondary" onClick={() => void navigate(`${schemaPath(schema.schema_id)}/release`)}><Icon name="Approve" />Release</button>}
       {mayEdit && answers.state !== "running" && <button type="button" className="link-button" disabled={busy} onClick={() => setPicking(true)}>Test other companies</button>}
       {problem}
     </TestResults>
@@ -153,7 +154,7 @@ function PickCompanies({ schema, busy, problem, onRun, onCancel }: {
         )}
         {problem}
         <div className="toolbar">
-          <button type="submit" disabled={busy || !companies.length} aria-busy={busy}>Run test</button>
+          <button type="submit" disabled={busy || !companies.length} aria-busy={busy}><Icon name="Start" />Run test</button>
           <button type="button" className="secondary" disabled={busy} onClick={onCancel}>Cancel</button>
         </div>
       </form>
