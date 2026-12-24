@@ -15,7 +15,7 @@ from arp.domains.stewardiq.company_stewardship import _day, _is_active
 from arp.domains.stewardiq.desk import goal_votes as goal
 from arp.domains.stewardiq.desk.engagements import Topic
 from arp.domains.stewardiq.desk.escalation import STAGE_LABELS, STAGES
-from arp.domains.stewardiq.war_room import OWN_VOTES, _house_vote, _isins, _item_order, _rows, _stw_companies
+from arp.domains.stewardiq.war_room import OWN_VOTES, _house_vote, _item_order, _rows
 from arp.stewardship import voting
 
 GAPS_SINCE = "2024-01-01"
@@ -127,14 +127,40 @@ class Vote(NamedTuple):
 def own_votes(session: Session, cuuid: uuid.UUID, today: str) -> list[Vote]:
     """One vote per item over all funds, at the meetings of our own votes dated up to `today`, newest first, then by item number.
     Items nobody decided are left out."""
-    isins = _isins(session, cuuid)
+    return own_votes_many(session, [cuuid], today).get(str(cuuid), [])
+
+
+def _isins_of(session: Session, cuuids: list[str]) -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {c: [] for c in cuuids}
+    for r in _rows(session, "SELECT company_id, value FROM company_identifiers WHERE company_id IN :u AND scheme = 'ISIN' AND valid_to IS NULL", u=cuuids):
+        found[str(r["company_id"])].append(r["value"])
+    return found
+
+
+def own_votes_many(session: Session, cuuids: list[uuid.UUID], today: str) -> dict[str, list[Vote]]:
+    """`own_votes` of many companies with the same few queries; a company without a vote is left out."""
+    if not cuuids:
+        return {}
+    us = [str(c) for c in cuuids]
+    isins = _isins_of(session, us)
+    keys: dict[str, set[str]] = {}
+    for c, values in isins.items():
+        for v in values:
+            keys.setdefault(f"isin_{v}", set()).add(c)
+    stw = {r["company_id"]: r["company_uuid"] for r in _rows(
+        session, "SELECT company_id, company_uuid FROM stw_companies WHERE company_uuid IN :u OR company_id IN :keys", u=us, keys=list(keys) or [""])}
+    owners = {sid: {str(cu) if cu else None, *keys.get(sid, ())} for sid, cu in stw.items()}  # the registry companies a stewardship company stands for
+    by_isin: dict[str, set[str]] = {}
+    for c, values in isins.items():
+        for v in values:
+            by_isin.setdefault(v, set()).add(c)
     meetings = [m for m in _rows(session, """
-        SELECT meeting_id, meeting_date, meeting_type, isin FROM vote_meetings
-        WHERE source = :own AND (company_uuid = :u OR company_id IN :stw OR isin IN :isins)
-        ORDER BY meeting_date DESC NULLS LAST, meeting_id""", own=OWN_VOTES, u=cuuid, stw=_stw_companies(session, cuuid, isins) or [""], isins=isins or [""])
+        SELECT meeting_id, meeting_date, meeting_type, isin, company_uuid, company_id FROM vote_meetings
+        WHERE source = :own AND (company_uuid IN :u OR company_id IN :stw OR isin IN :isins)
+        ORDER BY meeting_date DESC NULLS LAST, meeting_id""", own=OWN_VOTES, u=us, stw=list(stw) or [""], isins=list(by_isin) or [""])
         if m["meeting_date"] and m["meeting_date"][:10] <= today]
     if not meetings:
-        return []
+        return {}
     items = _rows(session, """
         SELECT item_id, meeting_id, item_number, description, categories, proponent FROM vote_items
         WHERE meeting_id IN :m ORDER BY item_id""", m=[m["meeting_id"] for m in meetings])
@@ -145,9 +171,17 @@ def own_votes(session: Session, cuuid: uuid.UUID, today: str) -> list[Vote]:
         decisions.setdefault(d["item_id"], []).append(d)
     twins = _filed_twins(session, meetings, [i["item_id"] for i in items])
     links = links_of(session, [*(i["item_id"] for i in items), *(f for filed in twins.values() for f in filed)])
+    by_meeting: dict[str, list[dict]] = {}
+    for item in items:
+        by_meeting.setdefault(item["meeting_id"], []).append(item)
+    ours = {c: [m for m in meetings if c in {str(m["company_uuid"]) if m["company_uuid"] else None, *owners.get(m["company_id"], ()), *by_isin.get(m["isin"], ())}] for c in us}
+    return {c: votes for c, found in ours.items() if (votes := _votes_of(found, by_meeting, decisions, twins, links))}
+
+
+def _votes_of(meetings: list[dict], items: dict[str, list[dict]], decisions: dict[str, list[dict]], twins: dict[str, list[str]], links: dict[str, list[dict]]) -> list[Vote]:
     out = []
     for m in meetings:
-        for item in sorted((i for i in items if i["meeting_id"] == m["meeting_id"]), key=_item_order):
+        for item in sorted(items.get(m["meeting_id"], ()), key=_item_order):
             if not (house := _house_vote(decisions.get(item["item_id"], [])))["vote"]:
                 continue
             filed = twins.get(item["item_id"], [])

@@ -5,9 +5,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
 from arp.domains.stewardiq.tracker.outlook import CalendarRead, Event, Person
 from arp.domains.stewardiq.tracker.store import TrackerStore
-from tests.test_company_360 import get, promise, started  # noqa: F401
+from tests.test_company_360 import get, own_meeting, promise, started  # noqa: F401
 from tests.test_desk_engagements import call, one  # noqa: F401
 from tests.test_engagement_list import ANALYST, VIEWER, _add, desk, x, y  # noqa: F401
 from tests.test_stewardiq_war_room import _company, client, db, needs_pg  # noqa: F401
@@ -78,3 +81,42 @@ def test_the_earliest_coming_meeting_is_planned_with_its_people(db, client, desk
 def test_without_a_connection_the_tracker_has_nothing(db, client, desk, one, x):  # noqa: F811  # AC-82
     assert get(client, x)["tracker"] == {"missing": [], "upcoming": None}
     assert needs(client)[0]["missing"] == 0
+
+
+def _statements(client) -> tuple[int, list]:  # noqa: F811
+    """How many SQL statements one call of the pane makes, and what it answered."""
+    seen: list[str] = []
+
+    def count(conn, cursor, statement, *_):
+        seen.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", count)
+    try:
+        answer = needs(client)
+    finally:
+        event.remove(Engine, "before_cursor_execute", count)
+    return len(seen), answer
+
+
+@needs_pg
+def test_more_companies_with_topics_and_votes_do_not_mean_more_queries(db, client, desk, call, x):  # noqa: F811
+    """The pane reads all companies together: the statements of one call are the same for 2 and for 6 companies with an open topic and a vote."""
+    def add(first: int, last: int) -> None:
+        for i in range(first, last):
+            company = _company(db, f"Company {i}", isin=f"DE00TEST{i + 10:04d}")
+            call("POST", status=201, company_uuid=company, purpose="change", goal="Link 20 % of pay to targets", theme_id="corporate_governance",
+                 until=(ON + timedelta(days=300)).isoformat(), lead="S. Lead")
+            own_meeting(db, company, meeting_id=f"V{company[:8]}", when=ON - timedelta(days=30))
+
+    add(0, 2)
+    few, answer = _statements(client)
+    add(2, 6)
+    many, more = _statements(client)
+    assert (len(answer), len(more)) == (2, 6)
+    assert many == few
+
+
+@needs_pg
+def test_listed_companies_without_an_open_topic_have_no_needs_and_no_error(db, client, desk, x, y):  # noqa: F811
+    _add(desk, y)
+    assert [(i["name"], i["engaged"], i["gaps"], i["needs"]) for i in needs(client)] == [("Company Y", False, 0, 0)]

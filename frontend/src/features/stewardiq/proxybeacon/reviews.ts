@@ -165,8 +165,11 @@ export function checkReason(t: TraceEntry): string {
   const keys = keysIn(t.reason);
   if (t.outcome === "missing" && keys.length) return `Missing: ${[...new Set(keys)].map(factName).join(", ")}`;
   const plain = t.reason.replace(/ (true|false) (matches|differs from) (true|false)/g, (_, value) => (value === "true" ? ": Yes" : ": No"));
-  return plain.replace(/[a-z][a-z0-9_]+/g, (w) => FACT[w] ?? w);
+  return withFactNames(plain);
 }
+
+/** A check's reason with the fact keys in it written as the Proxy Desk names them (`auditor_tenure_years 37 is above the limit 20`). */
+export const withFactNames = (reason: string): string => reason.replace(/[a-z][a-z0-9_]+/g, (w) => FACT[w] ?? w);
 
 /** Why the recommendation is what it is, in one line: the rules that decided, else what is missing. */
 export function mainReason(rec: Recommendation): string {

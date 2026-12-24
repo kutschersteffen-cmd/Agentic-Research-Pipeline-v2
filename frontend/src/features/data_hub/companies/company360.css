@@ -93,6 +93,7 @@
 /* The one button a view leads with; the workbench gives every button the same outline, so it needs the page in front */
 .wb-page button.co-primary { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); }
 .wb-page button.co-primary:hover:not(:disabled) { background: var(--arp-btn); opacity: 0.92; }
+.wb-page .co-sub .scr-actions button.co-primary[aria-pressed="true"] { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); }
 
 /* The filters of the timeline wrap on a narrow screen instead of running out of it */
 .cs-page .st-filter { flex-wrap: wrap; gap: 6px; }
