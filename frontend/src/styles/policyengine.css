@@ -8,7 +8,7 @@
 .pe-page .icon { margin-right: 6px; }
 
 /* Policies */
-.pe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .pe-cards-foot { margin-top: 12px; }
 .pe-card { box-sizing: border-box; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); }
 .pe-policy { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 14px; min-width: 0; }
@@ -89,7 +89,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-field > span, .pe-label { color: var(--arp-ink2); font-size: 13px; }
 .pe-field :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
 .pe-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: start; }
-.pe-pair > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pe-stack, .pe-pair > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pe-formula { display: flex; flex-direction: column; gap: 6px; }
 
 /* Conditions: leaf rows separated by lines, a sub-group gets a thin full border (no side stripe) */
@@ -121,9 +121,9 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-line { display: block; }
 
 /* New rule: templates are single cards, a template button is the card itself */
-.pe-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-:root:root button.pe-template { display: flex; justify-content: flex-start; height: auto; min-width: 0; white-space: normal; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 0; padding: 12px 14px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
-:root:root button.pe-template:hover:not(:disabled) { border-color: var(--arp-ink2); background: var(--arp-hover); }
+.pe-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 20px; }
+:root:root button.pe-template { display: flex; justify-content: flex-start; height: auto; min-width: 0; white-space: normal; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 0; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: transparent; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
+:root:root button.pe-template:hover:not(:disabled) { background: var(--arp-hover); }
 .pe-template-head { font-weight: 600; }
 .pe-template .pd-quiet { font-size: 13px; line-height: 1.4; }
 .pe-data { font-size: 13px; color: var(--arp-ink2); }
@@ -160,3 +160,15 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-editor h4 { display: flex; align-items: center; margin: 0 0 8px; color: var(--arp-ink); font-size: 14px; font-weight: 600; }
 .pe-editor h4 .icon, .pe-step > .icon { color: var(--arp-ink2); }
 .pe-editor section + section, .pe-form > section { margin-top: 4px; }
+
+/* New criterion: wide enough for the three sources on one line */
+dialog.modal-panel.modal-compact:has(.pe-sources) { width: min(660px, 100% - 32px); }
+.pe-sources .pe-choice { flex-wrap: nowrap; }
+:root:root .pe-sources .pe-choice > button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .pe-sources .pe-choice { flex-direction: column; width: 100%; }
+  :root:root .pe-sources .pe-choice > button + button { border-left: 0; border-top: 1px solid var(--arp-segEdge); }
+}
+
+/* New rule: the dialog ends below its last row */
+dialog.modal-panel:has(.pe-templates) { height: fit-content; max-height: calc(100% - 48px); }

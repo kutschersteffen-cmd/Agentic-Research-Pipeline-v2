@@ -4,6 +4,7 @@ import { IconButton } from "./ui";
 
 // The policies as small cards: name, status, description, rules on, copy, rename, delete. Choosing a card changes only what a person sees.
 
+const HOUSE_TEXT = "Your house guideline. If a required value is missing, an analyst decides.";
 const statusWord = (p: VotingPolicy): string => (p.status === "active" ? "In force" : p.status === "waiting" ? "Waiting for release" : p.example ? "Example" : "Draft");
 
 type Props = {
@@ -28,7 +29,7 @@ export function PolicyCards({ policies, viewing, canWrite, changed, onChoose, on
                   {on && <span className="pe-viewing">Viewing</span>}
                   {on && changed && <span className="pd-quiet">Unsaved changes</span>}
                 </span>
-                {p.description && <span className="pe-policy-text">{p.description}</span>}
+                {(p.description || (house && HOUSE_TEXT)) && <span className="pe-policy-text">{p.description || HOUSE_TEXT}</span>}
               </button>
               <div className="pe-policy-foot">
                 <span className="pd-quiet">{p.rules_on} of {p.rules_total} rules on</span>

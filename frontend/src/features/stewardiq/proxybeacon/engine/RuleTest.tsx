@@ -92,7 +92,7 @@ export function RuleTest({ rule, positions, rows, meetings, ctx }: Props) {
         <Choice<Committee> label="Committee" value={committee} options={[["as_filed", "As filed"], ["unknown", "Committee not found"], ["not_up", "Not up for election"]]} onChange={setCommittee} />
       )}
       {error && <p className="error-text" role="alert">{errorDetail(error)}</p>}
-      {(result?.meetings ?? []).map((m) => <MeetingResult key={m.meeting_id} m={m} rule={rule} ctx={ctx} assumed={assumed} wasMissing={probe.data?.meetings.find((x) => x.meeting_id === m.meeting_id)?.missing ?? []} company={meetings.find((x) => x.meeting_id === m.meeting_id)?.company_name ?? ""} itemName={itemName} />)}
+      {(result?.meetings ?? []).map((m) => <MeetingResult key={m.meeting_id} m={m} rule={rule} ctx={ctx} assumed={assumed} committee={committee} wasMissing={probe.data?.meetings.find((x) => x.meeting_id === m.meeting_id)?.missing ?? []} company={meetings.find((x) => x.meeting_id === m.meeting_id)?.company_name ?? ""} itemName={itemName} />)}
       {(probe.isPending || (hasAssumed && run.isPending)) && !error && <p className="pd-quiet loading" role="status">Trying the rule…</p>}
     </div>
   );
@@ -107,7 +107,7 @@ function AssumedNumber({ name, value, range, onChange }: { name: string; value: 
   );
 }
 
-function MeetingResult({ m, rule, ctx, assumed, wasMissing, company, itemName }: { m: RuleTrialMeeting; rule: Rule; ctx: Ctx; assumed: Assumed; wasMissing: string[]; company: string; itemName: (meeting: string, item: string) => string }) {
+function MeetingResult({ m, rule, ctx, assumed, committee, wasMissing, company, itemName }: { m: RuleTrialMeeting; rule: Rule; ctx: Ctx; assumed: Assumed; committee: Committee; wasMissing: string[]; company: string; itemName: (meeting: string, item: string) => string }) {
   const [quote, setQuote] = useState(false);
   const resp = m.responsible as { committee?: string | null; persons?: string[]; page?: number | null; quote?: string | null; fallback?: string | null } | null;
   const fired = m.finding === true;
@@ -120,7 +120,7 @@ function MeetingResult({ m, rule, ctx, assumed, wasMissing, company, itemName }:
       {fired && rule.responsible && (
         <>
           <Step icon="Committee" head="Responsible committee" warn={!resp?.committee}>
-            {resp?.committee ? <>{resp.committee}{" "}<button type="button" className="link-button" aria-expanded={quote} onClick={() => setQuote(!quote)}>{resp.page ? `Page ${resp.page}` : "Proxy statement"}</button>{quote && resp.quote && <mark className="pe-mark">{resp.quote}</mark>}</> : "Not named in the proxy statement"}
+            {resp?.committee ? <>{resp.committee}{" "}<button type="button" className="link-button" aria-expanded={quote} onClick={() => setQuote(!quote)}>{resp.page ? `Page ${resp.page}` : "Proxy statement"}</button>{quote && resp.quote && <mark className="pe-mark">{resp.quote}</mark>}</> : committee === "unknown" ? "Not named in the proxy statement" : "No committee entered yet"}
           </Step>
           <Step icon="Person" head={rule.responsible.members === "all" ? "Members" : "Responsible person"} warn={!resp?.persons?.length}>
             {resp?.persons?.length ? resp.persons.join(", ") : "Unknown"}

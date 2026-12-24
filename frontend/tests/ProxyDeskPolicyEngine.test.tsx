@@ -550,7 +550,7 @@ describe("Rule test panel", () => {
     const d = within(await screen.findByRole("dialog", { name: "Edit rule" }));
     expect(await d.findByText("EHS Committee")).toBeTruthy();
     expect(d.getByText("Robert Vagt")).toBeTruthy();
-    expect(d.getByText("Not named in the proxy statement")).toBeTruthy();
+    expect(d.getByText("No committee entered yet")).toBeTruthy();
     expect(d.getByText(/Fallback: Board chair/)).toBeTruthy();
     expect(d.getByText("No ballot item carries this finding.")).toBeTruthy();
     fireEvent.click(d.getByRole("button", { name: "Page 19" }));
@@ -566,6 +566,17 @@ describe("Rule test panel", () => {
     fireEvent.change(d.getByRole("combobox", { name: "Meeting 2" }), { target: { value: "M2" } });
     fireEvent.click(d.getByRole("button", { name: "Not up for election" }));
     await waitFor(() => expect(api.tryRule.mock.calls.some(([b]) => b.assume.committee === "not_up")).toBe(true));
+  });
+
+  it("says 'Not named' only for the assumed case where no committee is found", async () => {
+    responsibleRule();
+    api.tryRule.mockResolvedValue({ meetings: [{ meeting_id: "M1", finding: true, missing: [], excepted: false, responsible: { committee: null, persons: [], fallback: "board_chair" }, items: [], unplaced: [] }] });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Controversy" }));
+    const d = within(await screen.findByRole("dialog", { name: "Edit rule" }));
+    expect(await d.findByText("No committee entered yet")).toBeTruthy();
+    fireEvent.click(d.getByRole("button", { name: "Committee not found" }));
+    expect(await d.findByText("Not named in the proxy statement")).toBeTruthy();
   });
 
   it("assumes a number at the limit and moves it with a slider", async () => {

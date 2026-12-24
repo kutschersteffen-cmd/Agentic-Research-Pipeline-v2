@@ -49,7 +49,7 @@ export function CriterionDialog({ rows, onClose, onDone, offerRule }: Props) {
         )}
         {x.source === "filing" && (
           <>
-            <div><span className="pe-label">Filing</span><Choice label="Filing" value={x.form ?? "DEF 14A"} options={[["DEF 14A", "DEF 14A"], ["10-K", "10-K"]]} onChange={(form) => up({ form })} /></div>
+            <div className="pe-stack"><span className="pe-label">Filing</span><Choice label="Filing" value={x.form ?? "DEF 14A"} options={[["DEF 14A", "DEF 14A"], ["10-K", "10-K"]]} onChange={(form) => up({ form })} /></div>
             <Labelled label="Question to the filing" wide>
               <textarea aria-label="Question to the filing" rows={2} maxLength={500} value={x.question ?? ""} placeholder="For example: How many directors have climate expertise?" onChange={(e) => up({ question: e.target.value })} />
             </Labelled>
