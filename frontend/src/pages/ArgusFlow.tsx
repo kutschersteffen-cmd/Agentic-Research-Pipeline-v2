@@ -18,6 +18,7 @@ import { ArgusSource } from "./ArgusSource";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
 import type { ArgusDraft, ArgusFlow as Flow, DataPointSchema, RunManifest } from "../types";
+import { Icon } from "../components/Icon";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
 function EditCompanyRow({ company, busy, onSave, onCancel }: {
@@ -45,7 +46,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
             <legend>Edit {company.name}</legend>
             <CompanyFields value={form} onChange={setForm} />
             {/* aria-disabled, not disabled: a disabled button loses the keyboard's focus, and a Save that fails never gets it back */}
-            <button type="submit" aria-disabled={busy} aria-busy={busy}>Save</button>
+            <button type="submit" aria-disabled={busy} aria-busy={busy}><Icon name="Save" />Save</button>
             <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
           </fieldset>
         </form>
@@ -250,10 +251,6 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         <>
         <div className="stp">
           <aside className="stp-rail" aria-label="Companies of this study">
-            <div className="stp-rail-head">
-              <h2>Companies</h2>
-              <span className="mono">{n}</span>
-            </div>
             {!confirmed && savedStudies.length > 0 && (
               <div className="argus-study-loader">
                 <label className="field-label" htmlFor="argus-saved-study">

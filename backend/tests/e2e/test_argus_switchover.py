@@ -158,7 +158,7 @@ def old_runs():
 def test_stored_runs_open_from_run_history_with_the_same_counts(page, old_runs):  # AC-69
     for run_type, run_id, results, reviews in old_runs:
         page.goto(f"{URL}/#/argus/runs?run={run_id}")
-        row = page.get_by_role("row").filter(has_text=run_id)
+        row = page.locator(f'tr[data-run="{run_id}"]')
         row.wait_for()
         cells = row.inner_text()
         assert f"{results}/{results}" in cells, (run_type, cells)

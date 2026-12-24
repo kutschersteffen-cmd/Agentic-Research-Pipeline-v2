@@ -6,6 +6,7 @@ import { useStewardshipChanged } from "./companyQueries";
 import { dateText } from "./companyStewardship";
 import { Details } from "./Details";
 import "./companyPanel.css";
+import { Icon } from "../../../components/Icon";
 
 type Props = { companyRef: string; companyId: string; vote: Vote; topics: { id: string; theme: string }[]; next: NextMeeting | null; onClose: () => void };
 
@@ -38,7 +39,7 @@ export function AcknowledgeGap({ companyRef, companyId, vote, topics, next, onCl
       <label className="field-label">Reason<textarea required rows={4} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </form>

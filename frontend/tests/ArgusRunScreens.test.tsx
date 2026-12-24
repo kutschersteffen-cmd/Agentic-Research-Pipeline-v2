@@ -334,7 +334,7 @@ describe("Run History (AC-44)", () => {
     expect((screen.getByLabelText("Run type") as HTMLSelectElement).selectedOptions[0].textContent).toBe("All");
     const table = screen.getByRole("table");
     expect(table.querySelectorAll("tbody tr")).toHaveLength(14);
-    expect(table.querySelector('tbody tr[aria-selected="true"]')?.textContent).toContain("rA");
+    expect(table.querySelectorAll("tbody tr")[0].getAttribute("aria-selected")).toBe("true");
   });
 });
 

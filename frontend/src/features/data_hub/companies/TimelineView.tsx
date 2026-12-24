@@ -1,5 +1,5 @@
-import { AtSign, CalendarClock, ChevronsUp, Landmark, Mail, MessagesSquare, Phone, Vote as VoteIcon, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ICONS as SHARED } from "../../../lib/icons";
 import { dayMonth } from "../../../lib/issuer360";
 import { useListSearch } from "../../../lib/useListSearch";
 import { stageText } from "../../stewardiq/desk/engagements";
@@ -8,10 +8,10 @@ import { meetingTypeName } from "./companyStewardship";
 import { Details } from "./Details";
 import { contactPath, kindText, type Page } from "./stewardshipPage";
 
-const ICONS: Record<Icon, LucideIcon> = {
-  call: Phone, meeting: MessagesSquare, letter: Mail, email: AtSign, shareholder_meeting: Landmark,
-  escalation: ChevronsUp, vote: VoteIcon, planned: CalendarClock,
-};
+const ICONS = {
+  call: SHARED.Call, meeting: SHARED.Meeting, letter: SHARED.Letter, email: SHARED["E-mail"], shareholder_meeting: SHARED["Shareholder meeting"],
+  escalation: SHARED.Escalation, vote: SHARED.Vote, planned: SHARED.Planned,
+} satisfies Record<Icon, unknown>;
 const Glyph = ({ icon }: { icon: Icon }) => {
   const Svg = ICONS[icon];
   return <Svg className="c3-icon" size={18} aria-hidden="true" />;

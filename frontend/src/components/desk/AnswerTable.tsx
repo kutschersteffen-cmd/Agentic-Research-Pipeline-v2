@@ -1,6 +1,7 @@
 import { ROW_TEXT, sourceText } from "../../lib/deskRows";
 import type { DeskRow, DeskSource } from "../../types";
 import { ReportPicker } from "./AskBox";
+import { Icon } from "../Icon";
 
 const CAN_OPEN = new Set<DeskRow["status"]>(["answered", "not_found"]);
 
@@ -21,7 +22,7 @@ export function AnswerTable({ rows, sources, picked, onPick, onRetry, onReport }
                 : <span className="desk-name">{r.company_name}</span>}</td>
               <td data-status={r.status}>
                 {r.status === "answered" ? <span className="desk-two" title={r.answer ?? undefined}>{r.answer}</span> : <span>{ROW_TEXT[r.status]}</span>}
-                {(r.status === "failed" || r.status === "unreadable") && <button type="button" className="secondary" onClick={onRetry}>Try again</button>}
+                {(r.status === "failed" || r.status === "unreadable") && <button type="button" className="secondary" onClick={onRetry}><Icon name="Refresh" />Try again</button>}
                 {r.status === "no_report" && r.company_id && <ReportPicker label="Upload a report" onFile={(file) => onReport(r, file)} />}
               </td>
               <td>{r.status === "answered" && (r.to_check ? <span className="desk-check">Check</span> : sourceText(r, sources))}</td>

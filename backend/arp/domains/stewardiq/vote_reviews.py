@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import VoteGovernanceFactModel, VoteItemModel, VoteRecommendationModel
+from arp.domains.stewardiq.vote_builder import entries
 from arp.domains.stewardiq.vote_store import NotFound, _meeting
 from arp.domains.stewardiq.vote_workflow import VoteRefused
-from arp.stewardship import voting
 
 RATINGS = "vote_reviews"
 FACT_CHECKS = "vote_fact_checks"
@@ -73,7 +73,7 @@ def _named_fact(s: Session, rec: VoteRecommendationModel, given: dict) -> dict:
         fact = s.get_one(VoteGovernanceFactModel, given["fact_id"])
         return {"fact_key": fact.fact_key, "director_name": fact.director_name}
     if given["cause"] == "fact_missing":
-        if voting.CATALOGUE[given["fact_key"]]["level"] != "director":
+        if entries(s)[given["fact_key"]]["level"] != "director":
             return {"director_name": None}
         director = given["director_name"] or rec.director_name
         if not director:
@@ -88,10 +88,40 @@ def _known_subject(s: Session, rec: VoteRecommendationModel, cause: str, subject
         return False
     if cause == "fact_wrong":
         fact = s.get(VoteGovernanceFactModel, subject)
-        return fact is not None and fact.meeting_id == rec.meeting_id and fact.fact_key in voting.CATALOGUE
+        return fact is not None and fact.meeting_id == rec.meeting_id and fact.fact_key in entries(s)
     if cause == "fact_missing":
-        return subject in voting.CATALOGUE
+        return subject in entries(s)
     return any(subject in (t.get("rule_id"), t["issue_id"]) for t in rec.trace)
+
+
+def _wrong_analyst_fact(s: Session, rating: dict | None) -> VoteGovernanceFactModel | None:
+    """The fact a `fact_wrong` rating names when an analyst entered it: such a fact has no filing to search again, so the rating itself stops it."""
+    fact = s.get(VoteGovernanceFactModel, rating["fact_id"]) if rating and rating.get("cause") == "fact_wrong" else None
+    return fact if fact is not None and fact.source == "analyst" else None
+
+
+def _release(s: Session, dsn: str, rating: dict | None, item_id: str) -> None:
+    """The entered fact a withdrawn or replaced rating called wrong counts again, unless another item's rating still calls it wrong."""
+    fact = _wrong_analyst_fact(s, rating)
+    if fact is not None and not any(doc["current"] and doc["current"].get("fact_id") == fact.fact_id and doc["current"].get("cause") == "fact_wrong" for key, doc in ratings(dsn).list_items() if key != item_id):
+        fact.grounded = True
+
+
+def rate(s: Session, dsn: str, item_id: str, given: dict, actor: str) -> dict:
+    """Save a rating. A value an analyst entered stops counting while a rating calls it wrong, and counts again when that rating goes."""
+    before = (ratings(dsn).get(item_id) or {}).get("current")
+    rating = new_rating(s, item_id, given, actor)
+    keep(dsn, rating)
+    _release(s, dsn, before, item_id)
+    if new := _wrong_analyst_fact(s, rating):
+        new.grounded = False
+    return rating
+
+
+def unrate(s: Session, dsn: str, item_id: str) -> None:
+    before = (ratings(dsn).get(item_id) or {}).get("current")
+    withdraw(dsn, item_id)
+    _release(s, dsn, before, item_id)
 
 
 def keep(dsn: str, rating: dict) -> None:

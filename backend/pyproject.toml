@@ -54,11 +54,11 @@ dev = [
     "pytest-asyncio>=0.23,<2.0",
     "pytest-cov>=5.0,<8.0",
     "pytest-timeout>=2.3,<3.0",
-    "pytest-xdist>=3.6,<4.0",
+    "pytest-xdist>=3.9.0,<4.0",
     "diff-cover>=10.0,<11.0",
     "ruff>=0.8,<1.0",
     "vulture>=2.14,<3.0",
-    "hypothesis>=6.100,<7",
+    "hypothesis>=6.177.1,<7",
     "pre-commit>=3.7,<5.0",
 ]
 # Empty: Postgres is required now and its packages are in `dependencies`.
@@ -90,7 +90,7 @@ embeddings = [
 # Theme knowledge graph (arp/domains/rd_lab/theme_graph_turtle.py): Turtle export, and the consistency check's
 # OWL RL + SHACL validation (pyshacl brings owlrl).
 rdf = [
-    "rdflib>=7.3,<8",
+    "rdflib>=7.6.0,<8",
     "pyshacl>=0.40,<0.41",
 ]
 # Convenience bundle installing all standard optional feature stacks (excluding GPU/PyTorch models).

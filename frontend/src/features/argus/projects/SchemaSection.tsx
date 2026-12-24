@@ -6,6 +6,7 @@ import { MAX_ADDONS, projectApi, projectHref } from "../../../lib/argusProjects"
 import { ReleasedSelect, refOf } from "../../../pages/ArgusProjectRules";
 import type { Addon, Project, SchemaRef } from "../../../types";
 import { MAIN, type SetupDraft } from "./setupDraft";
+import { Icon } from "../../../components/Icon";
 
 /** Without a schema of its own: pick a released version and copy it; the copy is the project's, with its own rules. */
 function CopySchema({ project, disabled, onCopied }: { project: Project; disabled: boolean; onCopied: (p: Project) => void }) {
@@ -19,7 +20,7 @@ function CopySchema({ project, disabled, onCopied }: { project: Project; disable
       {!disabled && (
         <div className="aprj-copy">
           <ReleasedSelect pick={pick} onPick={setPick} disabled={copy.isPending} />
-          <button type="button" className="secondary" disabled={!chosen || copy.isPending} aria-busy={copy.isPending} onClick={() => chosen && copy.mutate(chosen)}>Copy schema</button>
+          <button type="button" className="secondary" disabled={!chosen || copy.isPending} aria-busy={copy.isPending} onClick={() => chosen && copy.mutate(chosen)}><Icon name="Copy" />Copy schema</button>
         </div>
       )}
       {copy.isError && <p className="error-text" role="alert">{errorDetail(copy.error)}</p>}
@@ -36,12 +37,12 @@ function AddonRow({ project, addon, fields, disabled, onRemoved }: { project: Pr
       <td>{addon.label}{remove.isError && <span className="error-text" role="alert"> {errorDetail(remove.error)}</span>}</td>
       <td>Version <span className="mono">{addon.schema_ref.version}</span></td>
       <td className="mono">{fields ?? ""}</td>
-      <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => setAsking(true)}>Remove</button>}
+      <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${addon.label}`} disabled={remove.isPending} aria-busy={remove.isPending} onClick={() => setAsking(true)}><Icon name="Remove" />Remove</button>}
         {asking && (
           <Modal title={`Remove ${addon.label}?`} compact noClose onClose={() => setAsking(false)}>
             <p className="muted">This project no longer runs this schema or shows its values. Its runs stay stored.</p>
             <div className="toolbar">
-              <button type="button" onClick={() => { setAsking(false); remove.mutate(); }}>Remove</button>
+              <button type="button" onClick={() => { setAsking(false); remove.mutate(); }}><Icon name="Remove" />Remove</button>
               <button type="button" className="secondary" onClick={() => setAsking(false)}>Keep</button>
             </div>
           </Modal>
@@ -62,7 +63,7 @@ function AddSchema({ project, onAdded }: { project: Project; onAdded: (p: Projec
     onSuccess: (next) => { onAdded(next); setAdding(false); setPick(""); setLabel(""); },
   });
   if (project.addons.length >= MAX_ADDONS) return <p className="muted">The project has {MAX_ADDONS} add-on schemas, the most it can hold.</p>;
-  if (!adding) return <p><button type="button" className="btn-ghost" onClick={() => setAdding(true)}>Add schema</button></p>;
+  if (!adding) return <p><button type="button" className="btn-ghost" onClick={() => setAdding(true)}><Icon name="Add" />Add schema</button></p>;
   return (
     <>
       <div className="aprj-copy">
@@ -71,7 +72,7 @@ function AddSchema({ project, onAdded }: { project: Project; onAdded: (p: Projec
           Label
           <input type="text" maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
         </label>
-        <button type="button" className="secondary" disabled={!chosen || !label.trim() || add.isPending} aria-busy={add.isPending} onClick={() => chosen && add.mutate(chosen)}>Confirm</button>
+        <button type="button" className="secondary" disabled={!chosen || !label.trim() || add.isPending} aria-busy={add.isPending} onClick={() => chosen && add.mutate(chosen)}><Icon name="Approve" />Confirm</button>
         <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
       </div>
       {add.isError && <p className="error-text" role="alert">{errorDetail(add.error)}</p>}

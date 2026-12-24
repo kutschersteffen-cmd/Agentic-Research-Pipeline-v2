@@ -98,7 +98,7 @@ describe("Meetings", () => {
   it("says what the house policy decides and opens a meeting", async () => {
     vi.spyOn(reviewsApi, "meetings").mockResolvedValue({ meetings: [M, { ...M, meeting_id: "M2", company_name: null, meeting_date: null, rated: 3 }], total_meetings: 9988 });
     mount();
-    expect(await screen.findByText("Argus finished the research for 2 meetings with 6 items. The house policy decides 2, 2 need an analyst.")).toBeTruthy();
+    expect(await screen.findByText("2 of 4 items need an analyst.")).toBeTruthy();
     expect(screen.getByText(/We voted at 9,988 meetings/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open M2" })).toBeTruthy();
     click("Check Test Corp");

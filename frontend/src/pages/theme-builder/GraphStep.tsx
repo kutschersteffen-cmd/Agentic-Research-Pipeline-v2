@@ -10,6 +10,7 @@ import { DescribeTheme, DescriptionView } from "./DescribeTheme";
 import { GraphDrawing } from "./GraphDrawing";
 import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, isLong, usePick, useRights } from "./parts";
 import { aboutOf, extendTheme, refOf, startVersion, useThemeAction, useThemes, type ThemeState } from "./themeApi";
+import { Icon } from "../../components/Icon";
 
 const TITLE = "Theme Graph";
 
@@ -120,7 +121,7 @@ function ExtendGraph({ base, signalName = "" }: { base: ThemeState; signalName?:
     <StepPage
       title={TITLE} name={name || undefined} question="What should the graph add?" intro="You work on a copy. The original graph stays as it is."
       actions={<>
-        <a className="button-link secondary" href={graphHref("choose")}>Back</a>
+        <a className="button-link secondary" href={graphHref("choose")}><Icon name="Back" />Back</a>
         <button type="button" disabled={!name.trim() || !instruction.trim() || extend.isPending} aria-busy={extend.isPending} onClick={() => extend.mutate(undefined)}>Propose new boxes</button>
       </>}
     >
@@ -143,7 +144,7 @@ function NewVersion({ base }: { base: ThemeState }) {
     <StepPage
       title={TITLE} theme={base} question="What should the graph add?" intro={`You work on version ${next}. Version ${base.version} and its results stay as they are.`}
       actions={<>
-        <a className="button-link secondary" href={stepHref("graph", refOf(base))}>Back</a>
+        <a className="button-link secondary" href={stepHref("graph", refOf(base))}><Icon name="Back" />Back</a>
         <button type="button" disabled={!instruction.trim() || start.isPending} aria-busy={start.isPending} onClick={() => start.mutate(undefined)}>Propose new boxes</button>
       </>}
     >
@@ -172,11 +173,11 @@ function Fixed({ theme }: { theme: ThemeState }) {
   const { canEdit } = useRights();
   const newer = useThemes().data?.find((t) => t.taxonomy_id === theme.taxonomy_id && t.version > theme.version);
   return (
-    <StepPage title={TITLE} theme={theme} intro="This theme is approved, so its graph is fixed." actions={<a className="button-link" href={stepHref("activities", refOf(theme))}>Next: Activities</a>}>
+    <StepPage title={TITLE} theme={theme} actions={<a className="button-link" href={stepHref("activities", refOf(theme))}>Next: Activities</a>}>
       {newer
         ? <Note action={<a className="button-link secondary" href={stepHref(newer.next_step, refOf(newer))}>Open version {newer.version}</a>}>Version {newer.version} has been started. Version {theme.version} and its results stay as they are.</Note>
         : <Note action={canEdit && <a className="button-link secondary" href={graphHref("version", { theme: refOf(theme) })}>Start version {theme.version + 1}</a>}>
-            To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
+            This theme is approved, so its graph is fixed. To change it, start version {theme.version + 1}. Version {theme.version} and its results stay as they are.
           </Note>}
       <GraphWithPanel of={refOf(theme)} />
       <DescriptionView theme={theme} />

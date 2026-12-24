@@ -104,10 +104,10 @@ def statements_item(db):
 def log_cleared(db):
     """The `db` fixture does not clear the logs of the searches."""
     with db.begin() as conn:
-        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_gaps'"))
+        conn.execute(text("DELETE FROM app_documents WHERE namespace IN ('vote_gaps', 'vote_criteria', 'vote_policy_releases')"))
     yield
     with db.begin() as conn:
-        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_gaps'"))
+        conn.execute(text("DELETE FROM app_documents WHERE namespace IN ('vote_gaps', 'vote_criteria', 'vote_policy_releases')"))
 
 
 @pytest.fixture
@@ -496,3 +496,31 @@ def test_each_form_is_read_with_its_own_schema(ready, db, monkeypatch):
     for form, fields in fields_of(asked).items():
         assert fields and fields <= {f.field_id for f in vote_facts.voting_schema(form).fields}, form
     assert "qualified_opinion" in fields_of(asked)["10-K"]
+
+
+def test_an_own_criterion_of_a_filing_joins_the_search_when_a_shown_policy_reads_it(ready, db, monkeypatch):  # AC-35
+    from tests.test_voting_builder_api import ENV_RULE, criterion, own_policy
+
+    key = criterion("Climate expertise", source="filing", form="10-K", question="Does the board have climate expertise?").json()["key"]
+    own_policy({**ENV_RULE, "fires_if": {"fact": key, "op": "==", "value": True}})  # an own policy that is shown, not the active one
+    asked = []
+
+    def answer(quote):
+        async def fake(text, title, company_name, settings, form="DEF 14A", only=None, own=None):
+            asked.append((form, only, sorted(own or ())))
+            return {key: Read(True, quote)} if form == "10-K" and key in (only or ()) else {}
+
+        monkeypatch.setattr(vote_facts, "read_document", fake)
+
+    body = "The board has climate expertise."
+    answer(body)
+    log = search(db, Filings([filing(DocType.ANNUAL_REPORT_10K, body=body)]))
+    assert results(log)[(key, None)] == "found" and asked[0][2] == [key]
+    assert any(f["fact_key"] == key and f["grounded"] and f["source"] == "extraction" for f in _as("viewer1").get(f"{BASE}/meetings/M1").json()["facts"])
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM vote_governance_facts WHERE fact_key = :k"), {"k": key})
+        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_gaps'"))
+    answer("The board has no such expertise.")  # a quote that the filing does not contain
+    log = search(db, Filings([filing(DocType.ANNUAL_REPORT_10K, body=body)]))
+    assert log["status"] == "done" and results(log)[(key, None)] == "error"
+    assert not any(f["fact_key"] == key and f["grounded"] for f in _as("viewer1").get(f"{BASE}/meetings/M1").json()["facts"])

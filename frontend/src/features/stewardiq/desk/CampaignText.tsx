@@ -3,6 +3,7 @@ import type { StepProps } from "./CampaignPage";
 import { counts } from "./letters";
 import { PaperOf, SavedText } from "./LetterParts";
 import { campaigns, useCampaignChange } from "./lettersApi";
+import { Icon } from "../../../components/Icon";
 
 /** Step 2: what is the same in every letter and one passage per reason or theme, beside one letter as an example. */
 export function CampaignText({ campaign, mayEdit, onStep }: StepProps) {
@@ -30,7 +31,7 @@ export function CampaignText({ campaign, mayEdit, onStep }: StepProps) {
         </div>
         {example && <div><p className="muted dk-example">Example</p><PaperOf campaign={campaign} letter={example} /></div>}
       </div>
-      <div className="dk-actions"><button type="button" className="btn-primary" onClick={() => onStep("check")}>Next: check</button><button type="button" className="wg-button" onClick={() => onStep("companies")}>Back</button></div>
+      <div className="dk-actions"><button type="button" className="btn-primary" onClick={() => onStep("check")}>Next: check</button><button type="button" className="wg-button" onClick={() => onStep("companies")}><Icon name="Back" />Back</button></div>
     </>
   );
 }

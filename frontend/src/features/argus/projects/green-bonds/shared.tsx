@@ -9,6 +9,7 @@ import { usePhone } from "../Missing";
 import { useCanEdit } from "../useCanEdit";
 import { percent, statusOf, type Followed, type Use } from "./figures";
 import { PRESET, usePresetState } from "./useGreenBonds";
+import { Icon } from "../../../../components/Icon";
 
 export const bondHref = (project: Project, securityId: string) => `${projectHref(project.project_id, "results")}?bond=${encodeURIComponent(securityId)}`;
 
@@ -55,7 +56,7 @@ export function SchemaNeeded({ project, link = true }: { project: Project; link?
         <p>
           <span className="aprj-need">The schema Green bond report is not released yet.</span>{" "}
           <a href={preset.saved ? schemaHref(PRESET) : `#${WORKBENCH}`}>Open Design Studio</a>
-          {!preset.saved && canEdit && <> <button type="button" className="btn-ghost" disabled={install.isPending} aria-busy={install.isPending} onClick={() => install.mutate()}>Add it as a draft</button></>}
+          {!preset.saved && canEdit && <> <button type="button" className="btn-ghost" disabled={install.isPending} aria-busy={install.isPending} onClick={() => install.mutate()}><Icon name="Add" />Add it as a draft</button></>}
         </p>
       )}
       {install.isError && <p className="error-text" role="alert">{errorDetail(install.error)}</p>}

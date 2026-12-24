@@ -3,6 +3,7 @@ import { apiMessage } from "../../../../lib/apiError";
 import type { components } from "../../../../api/schema.gen";
 import { downloadTemplate, TEMPLATE_URL, uploadSource } from "./api";
 import { Labeled } from "./Labeled";
+import { Icon } from "../../../../components/Icon";
 
 type View = components["schemas"]["BenchmarkView"];
 const PROVIDERS = [["msci", "MSCI"], ["iss", "ISS"], ["tpi", "TPI"], ["other", "Other"]] as const;
@@ -58,7 +59,7 @@ export function SourceStep({ bm, canEdit, onChange }: { bm: View; canEdit: boole
             <input id={id} type="date" value={periodEnd} disabled={!canEdit || busy} onChange={(e) => setPeriodEnd(e.target.value)} />
           )}
         </Labeled>
-        {canEdit && <button type="submit" disabled={busy || !file} aria-busy={busy}>Upload</button>}
+        {canEdit && <button type="submit" disabled={busy || !file} aria-busy={busy}><Icon name="Upload" />Upload</button>}
         <a href={TEMPLATE_URL} onClick={(e) => { e.preventDefault(); void downloadTemplate().catch((err: Error) => setError(err.message)); }}>
           Download the template
         </a>

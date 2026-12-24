@@ -4,6 +4,7 @@ import { BoxPanel } from "./BoxPanel";
 import { GraphDrawing } from "./GraphDrawing";
 import { Failure, Note, ReasonPanel, StepPage, usePick, useRights } from "./parts";
 import { act, approve, decideBox, refOf, sendBack, useThemeAction, type PlainAction, type ThemeState } from "./themeApi";
+import { Icon } from "../../components/Icon";
 
 const QUESTION = "How does it all fit together?";
 const HANDED_OVER = [
@@ -37,6 +38,15 @@ function introOf(theme: ThemeState, mine: boolean, approvesOwn: boolean) {
   return "Every box is checked. Submit the theme: a second person approves it, then ARP builds the schema from the graph.";
 }
 
+const SchemaGets = () => (
+  <div className="tb-table-wrap">
+    <table className="tb-table" aria-label="What the schema gets for each activity">
+      <thead><tr><th colSpan={2}>What the schema gets for each activity</th></tr></thead>
+      <tbody>{HANDED_OVER.map(([what, text]) => <tr key={what}><td className="tb-nowrap"><strong>{what}</strong></td><td>{text}</td></tr>)}</tbody>
+    </table>
+  </div>
+);
+
 function CheckGraph({ theme }: { theme: ThemeState }) {
   const ref = refOf(theme);
   const graph = useThemeGraph(theme.taxonomy_id, theme.version, theme.submission);
@@ -56,13 +66,13 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
   const reviewing = theme.status === "in_review";
   const editable = canEdit && !reviewing && theme.status !== "approved";
   return (
-    <StepPage title="Activities" theme={theme} question={QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
-      {editable && <a className="button-link secondary" href={stepHref("graph", ref)}>Back</a>}
+    <StepPage title="Activities" theme={theme} question={theme.status === "approved" ? undefined : QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
+      {editable && <a className="button-link secondary" href={stepHref("graph", ref)}><Icon name="Back" />Back</a>}
       {editable && <button type="button" disabled={theme.boxes_open > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("submit")}>Submit theme</button>}
       {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
       {reviewing && mayApprove(theme.submitted_by) && <>
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
-        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}>Approve theme</button>
+        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}><Icon name="Approve" />Approve theme</button>
       </>}
       {theme.status === "approved" && <a className="button-link" href={stepHref("schema", ref)}>Next: Schema</a>}
     </>}>
@@ -76,21 +86,15 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
           {rejected.map((n) => n.name).join(", ")} {rejected.length > 1 ? "were rejected and are" : "was rejected and is"} no longer in the graph.
         </Note>
       )}
-      {graph.data && <GraphDrawing of={ref} nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
-      {theme.boxes_open === 0 && (
-        <div className="tb-table-wrap">
-          <table className="tb-table" aria-label="What the schema gets for each activity">
-            <thead><tr><th colSpan={2}>What the schema gets for each activity</th></tr></thead>
-            <tbody>{HANDED_OVER.map(([what, text]) => <tr key={what}><td className="tb-nowrap"><strong>{what}</strong></td><td>{text}</td></tr>)}</tbody>
-          </table>
-        </div>
-      )}
+      {theme.boxes_open === 0 && <SchemaGets />}
+      {theme.status === "approved" && <p><a href={stepHref("graph", ref)}>See the {theme.boxes} boxes in the Theme Graph</a></p>}
+      {graph.data && theme.status !== "approved" && <GraphDrawing of={ref} nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
       {box && picked?.kind === "box" && (
         <BoxPanel
           of={ref} node={box} nodes={nodes} edges={edges} onPick={(n) => pick({ kind: "box", id: n.node_id })} onClose={close} error={decide.error}
           actions={editable && <>
-            {box.status === "proposed" && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}>Approve</button>}
-            <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}>Reject</button>
+            {box.status === "proposed" && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}><Icon name="Approve" />Approve</button>}
+            <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}><Icon name="Reject" />Reject</button>
           </>}
         />
       )}

@@ -24,6 +24,7 @@ import { AskPanelContext } from "../lib/useAskChat";
 import { useListSearch } from "../lib/useListSearch";
 import { alsoWaiting } from "../lib/workspaceCard";
 import type { FlowAssist, Project, ReviewItem, ReviewableRunKind, WaitingCounts } from "../types";
+import { Icon } from "../components/Icon";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
@@ -52,7 +53,7 @@ function RunAskCard({ card, quickOnly, onToggle, onAsk }: { card: FlowAssist; qu
       <p>{card.message}</p>
       <div className="row-actions">
         <button type="button" className="secondary" onClick={onToggle}>{quickOnly ? "Show all" : `Show the ${card.issues}`}</button>
-        <button type="button" className="secondary" onClick={onAsk}>Ask about these results</button>
+        <button type="button" className="secondary" onClick={onAsk}><Icon name="Send" />Ask about these results</button>
       </div>
     </section>
   );
@@ -175,7 +176,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     if (!chosenKey) return;
     const onLoad = !focusedOnLoad.current && (!document.activeElement || document.activeElement === document.body);
     focusedOnLoad.current = true;
-    if (focusChosen.current || onLoad) table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus({ focusVisible: !onLoad }); // no frame that nobody asked for
+    if (focusChosen.current || onLoad) table.current?.querySelector<HTMLElement>('.rv-row[aria-current="true"]')?.focus(onLoad ? { focusVisible: false } : undefined); // no frame that nobody asked for
     focusChosen.current = false;
   }, [chosenKey]);
 
@@ -238,14 +239,14 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     <section className="rv" aria-label="Review">
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
-        <div className="rv-main">
-          <div className="page-sub">
+        <div className="rv-main" aria-busy={list.isPending}>
+          {(all || runId) && <div className="page-sub">
             <p className="page-what rv-what">
               <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
               {runId && <RunName runId={runId} />}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
-          </div>
+          </div>}
           {all && (
             <>
               <p className="help-text">Low-confidence verdicts, ungrounded citations and uncertain calls wait here, lowest confidence first. Nothing flagged reaches an export until a named person approves it.</p>
@@ -261,7 +262,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                     ))}
                   </select>
                 </label>
-                <button type="button" className="secondary" onClick={() => void list.refetch()} disabled={list.isFetching} aria-busy={list.isFetching}>Refresh</button>
+                <button type="button" className="secondary" onClick={() => void list.refetch()} disabled={list.isFetching} aria-busy={list.isFetching}><Icon name="Refresh" />Refresh</button>
                 {!reviewer.trim() && <SignedInAs compact />}
               </div>
               {barrierRuns.map((id) => (

@@ -11,6 +11,7 @@ import { Question } from "./ChatView";
 import { Fold } from "./PlanRecord";
 import { StepList } from "./StepList";
 import { WorkButton } from "../../components/WorkButton";
+import { Icon } from "../../components/Icon";
 
 const slideCount = (n: number): string => (n === 1 ? "1 slide" : `${n} slides`);
 
@@ -86,7 +87,7 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
                 onFocus={() => { editing.current = { i, before: s.headline }; }} onBlur={leave}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
             ) : <b>{s.headline}</b>}
-            {canEdit && <button type="button" className="secondary ag-btn" aria-label={`Remove slide ${i + 1}`} disabled={closed || lines.length === 1} onClick={() => remove(i)}>Remove</button>}
+            {canEdit && <button type="button" className="secondary ag-btn" aria-label={`Remove slide ${i + 1}`} disabled={closed || lines.length === 1} onClick={() => remove(i)}><Icon name="Remove" />Remove</button>}
             {s.purpose && <small>{s.purpose}</small>}
           </li>
         ))}
@@ -95,8 +96,8 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
         <div className="ag-dec" data-box="decision">
           <p><b>Build {count === 1 ? "this slide" : `these ${count} slides`}?</b><br />Click a line to change it.</p>
           {p.turns.some((t) => t.kind === "storyline" && t.status === "done") && <UndoButton p={p} />}
-          <button type="button" className="secondary ag-btn" disabled={closed} onClick={add}>Add a slide</button>
-          <WorkButton className="ag-btn" disabled={closed || count === 0} onClick={() => p.approve()}>Approve and build</WorkButton>
+          <button type="button" className="secondary ag-btn" disabled={closed} onClick={add}><Icon name="Add" />Add a slide</button>
+          <WorkButton className="ag-btn" disabled={closed || count === 0} onClick={() => p.approve()}><Icon name="Approve" />Approve and build</WorkButton>
         </div>
       )}
     </>
@@ -104,7 +105,7 @@ function StorylineLines({ p, storyline, canEdit }: { p: Present; storyline: Stor
 }
 
 const UndoButton = ({ p }: { p: Present }) => (
-  <button type="button" className="secondary ag-btn" disabled={p.busy} aria-busy={p.busy} onClick={() => void p.undo()}>Undo last change</button>
+  <button type="button" className="secondary ag-btn" disabled={p.busy} aria-busy={p.busy} onClick={() => void p.undo()}><Icon name="Undo" />Undo last change</button>
 );
 
 /** The slides as they are now, with their files. A slide the automatic check flagged blocks a file until a person accepts it. */
@@ -144,8 +145,8 @@ function Slides({ p, canEdit, onFix }: { p: Present; canEdit: boolean; onFix: (t
         </div>
       )}
       <div className="ag-next">
-        <WorkButton className={`ag-btn${m.deck_edited_since_render ? " secondary" : ""}`} onClick={() => download("output.pptx")}>Download PowerPoint</WorkButton>
-        <WorkButton className="secondary ag-btn" onClick={() => download("output.pdf")}>Download PDF</WorkButton>
+        <WorkButton className={`ag-btn${m.deck_edited_since_render ? " secondary" : ""}`} onClick={() => download("output.pptx")}><Icon name="Download" />Download PowerPoint</WorkButton>
+        <WorkButton className="secondary ag-btn" onClick={() => download("output.pdf")}><Icon name="Download" />Download PDF</WorkButton>
         {canEdit && p.turns.some((t) => t.kind === "deck" && t.status === "done") && <UndoButton p={p} />}
       </div>
     </>

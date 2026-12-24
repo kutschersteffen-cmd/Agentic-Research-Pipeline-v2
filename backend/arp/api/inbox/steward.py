@@ -3,6 +3,7 @@ function that decides it there."""
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 
 from fastapi import HTTPException
@@ -75,7 +76,10 @@ def _content(ctx: Context, item: dict) -> str:
         return drafting.DraftStore(ctx.dsn).get(ref)["text"]
     if kind == "guideline_version":
         return (voting_policies.release_of(ctx.dsn, int(ref)) or {}).get("at", "")
-    return f"{item['title']}\n{_triage_text(ctx, ref)}" if kind == "triage_item" else ""
+    if kind != "triage_item":
+        return ""
+    text = _triage_text(ctx, ref)
+    return f"{item['title'].split(': ', 1)[0]}: {text[:100]}\n{text}"  # the form stored before the titles were shown in full
 
 
 def _triage_text(ctx: Context, ref: str) -> str:
@@ -111,12 +115,20 @@ def _title(item: dict) -> str:
         return f"Vote recommendation for {item['company'] or 'an unknown company'}"
     if item["kind"] == "outreach_draft":
         return f"{words(item['title'].split(' on ', 1)[0])} to {item['company']}"
+    if item["kind"] == "triage_item":  # its kind stands below the title
+        return item["title"].split(": ", 1)[-1].removeprefix("PM note: ") or item["title"]
     return words(item["title"])
+
+
+def _kind_label(item: dict) -> str:
+    """The kind of a triage item, with the level that a second person confirms for an influence claim."""
+    level = re.match(r"VOICE L(\d)", item["title"])
+    return f"{item['category_label']}, level {level[1]}" if level else item["category_label"]
 
 
 def _task(ctx: Context, item: dict, due: date | None = None) -> OpenTask:
     kind, place = item["kind"], place_for(ctx.principal, authors=item["authors"])
-    why = item["category_label"] if kind == "triage_item" else ALONE if ctx.principal.approves_own else WHY[kind].format(**item)
+    why = _kind_label(item) if kind == "triage_item" else ALONE if ctx.principal.approves_own else WHY[kind].format(**item)
     return OpenTask(id=_id(item), title=_title(item), why=why, workspace=WORKSPACE, href=PAGE, due=due, since=item["staged_at"], places=[place],
                     withdraw=_may_withdraw(ctx, item))  # fmt: skip
 
@@ -209,7 +221,7 @@ def _exception(ctx: Context, item: dict) -> Part:
 
 
 def _triage(ctx: Context, item: dict) -> Part:
-    facts = [("Company", item["company"]), ("Entered by", item["staged_by"])]
+    facts = [("Kind", _kind_label(item)), ("Company", item["company"]), ("Entered by", item["staged_by"])]
     return Part(title=_title(item), facts=_facts(facts), sections=[Section(title="Text", lines=_triage_text(ctx, item["ref"]).splitlines())], href=PAGE,
                 buttons=[APPROVE, SEND_BACK])  # fmt: skip
 

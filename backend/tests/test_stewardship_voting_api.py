@@ -492,7 +492,7 @@ def test_load_demo_names_the_meeting_it_cannot_find(db, tmp_path):
     with db.begin() as conn:
         conn.execute(text("DELETE FROM vote_meetings WHERE meeting_id = 'M2'"))
     r = runner.invoke(cli.app, ["voting", "load-demo", str(folder)])
-    assert (r.exit_code, r.output.strip()) == (0, "documents 1, facts 2 created")
+    assert (r.exit_code, r.output.strip()) == (0, "documents 1, facts 2 created\nExample policies skipped: the active guidelines have no rules")  # AC-39a: load-demo also adds the examples
 
 
 def test_load_demo_reports_a_bad_fact_and_a_missing_field(db, tmp_path):

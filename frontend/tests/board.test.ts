@@ -172,7 +172,7 @@ test("the frame draws with ARP's group colours and no classDef or config from th
   assert.ok(out.includes("classDef Ops fill:#e1ecfa,stroke:#2a78d6,color:#1f4f8e,stroke-width:1.5px"));
   assert.ok(out.includes("classDef emphasis stroke-width:3px,font-weight:600"));
   assert.ok(themedSource("---\nconfig:\n  theme: dark\n---\nflowchart LR\n  a --> b", THEME).startsWith("flowchart LR"));
-  assert.equal(themedSource(MIND_M, THEME), MIND_M);
+  assert.equal(themedSource(MIND_M, THEME), `---\nconfig:\n  layout: cose-bilkent\n---\n${MIND_M}`);
   assert.equal(firstLine("\nParse error on line 2:\n...a -->\n"), "Parse error on line 2:");
 });
 

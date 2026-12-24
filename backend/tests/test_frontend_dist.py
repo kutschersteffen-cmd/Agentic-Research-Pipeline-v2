@@ -42,6 +42,15 @@ def test_frontend_has_isolation_headers(served, path):
     assert "cross-origin-embedder-policy" not in r.headers
 
 
+def test_the_diagram_frame_may_load_the_scripts(served):
+    # The board draws diagrams in a sandboxed frame without an origin of its own; the browser asks for its scripts with `Origin: null`.
+    first = served.get("/assets/app.js", headers={"Origin": "null"})
+    again = served.get("/assets/app.js", headers={"Origin": "null", "If-None-Match": first.headers["etag"]})
+    assert (first.status_code, again.status_code) == (200, 304)
+    assert {r.headers["access-control-allow-origin"] for r in (first, again)} == {"*"}
+    assert "access-control-allow-origin" not in served.get("/api/health", headers={"Origin": "null"}).headers
+
+
 def test_health_still_wins(served):
     r = served.get("/api/health")
     assert (r.status_code, r.json()) == (200, {"status": "ok"})

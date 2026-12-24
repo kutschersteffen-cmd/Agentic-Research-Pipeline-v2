@@ -7,6 +7,7 @@ import type { SetupDraft } from "../setupDraft";
 import { heldText } from "./figures";
 import { useBonds } from "./useGreenBonds";
 import "./greenBonds.css";
+import { Icon } from "../../../../components/Icon";
 
 const ROWS = 200; // a portfolio of government bonds holds thousands; the search finds the others
 const issuerOf = (b: HeldBond) => b.issuer ?? "Issuer not in the register";
@@ -23,7 +24,7 @@ function PickedBonds({ picked, disabled, onRemove }: { picked: { id: string; bon
                 <td>{bond?.name ?? id}</td>
                 <td className="aprj-wide-only">{bond && issuerOf(bond)}</td>
                 <td className="mono gbo-num">{bond && heldText(bond.held_eur)}</td>
-                <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${bond?.name ?? id}`} onClick={() => onRemove(id)}>Remove</button>}</td>
+                <td>{!disabled && <button type="button" className="btn-ghost" aria-label={`Remove ${bond?.name ?? id}`} onClick={() => onRemove(id)}><Icon name="Remove" />Remove</button>}</td>
               </tr>
             ))}
           </tbody>

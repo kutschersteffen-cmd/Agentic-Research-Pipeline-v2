@@ -150,13 +150,13 @@ it("drafts open questions again from the Steps pane and downloads the file from 
   fold.open = true;
   fireEvent(fold, new Event("toggle"));
   expect(steps.queryByText("File")).toBeNull(); // the file is downloaded from the bar
-  fireEvent.click(await steps.findByLabelText(/Live StewardIQ evidence/));
+  expect(steps.queryByLabelText(/Live StewardIQ evidence/)).toBeNull(); // figures are offered by the words of the question, with no tick
   fireEvent.click(button("Download Word"));
   expect((await screen.findByRole("alert")).textContent).toBe("The file is gone");
   expect(download).toHaveBeenCalledWith(api.rfpExportUrl(7), "rfp.docx");
   fireEvent.click(steps.getByRole("button", { name: "Draft open questions" }));
   expect(await screen.findByRole("textbox", { name: "Answer" })).toBeTruthy();
-  expect(again).toHaveBeenCalledWith(7, expect.any(Boolean));
+  expect(again).toHaveBeenCalledWith(7);
 });
 
 const entry = { id: 3, question: "Do you vote?", answer: "Yes.", source: "RFP 2025", review_by: "2027-01-01", status: "active" };

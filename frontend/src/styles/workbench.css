@@ -110,15 +110,24 @@
 /* Companies and the company page (slice 3): a head, plain lines and tables with horizontal hairlines only, tabs that are routes. */
 .wb-list-note { margin: 0 0 8px; padding: 0 8px; color: var(--arp-ink3); font-size: 13px; }
 .wb-list-sub { margin: 10px 0 2px; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
-.wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
+.wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; font-size: 13px; }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
-.wb-list li a { gap: 6px; }
+.wb-list li a { gap: 8px; }
+.wb-list a > .icon { margin-right: 0; }
+.wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
-.co-scope { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; border: 0; }
-.co-scope label { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-size: 14px; }
+/* The scope is one switch like the others (.wg-switch); the radios stay under it for the keyboard. */
+.co-scope { display: inline-flex; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); overflow: hidden; }
+.co-scope label { position: relative; display: inline-flex; gap: 4px; align-items: center; justify-content: center; height: 28px; margin: 0; padding: 0 10px; color: var(--arp-ink2); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.co-scope label + label { border-left: 1px solid var(--arp-ghostEdge); }
+.co-scope label:hover { background: var(--arp-hover); }
+.co-scope label:has(:checked) { background: var(--arp-sel); color: var(--arp-ink); }
+.co-scope label:has(:focus-visible) { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
+.co-scope input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .wb-toolbar .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
 .app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
+.co-caption { padding: 0 0 8px; color: var(--arp-ink3); font-size: 13px; text-align: left; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
 /* The counts arrive after the page: their room is kept, so nothing beside them moves. */
 .co-scope label:nth-of-type(2) { min-width: 104px; }
@@ -127,7 +136,15 @@
 :is(.co-scroll, .scroll-box) .co-table th { top: 0; }
 .co-table tbody tr { cursor: pointer; }
 .co-table tbody tr:hover { background: var(--arp-hover); }
-.co-table a { color: var(--arp-ink); text-decoration: none; }
+.co-table a { color: var(--arp-teal); text-decoration: none; }
+@media (min-width: 760px) {
+  .co-list { table-layout: fixed; }
+  .co-list th { width: 110px; }
+  .co-list th:nth-child(1) { width: 32%; }
+  .co-list th:nth-child(2) { width: 24%; }
+  .co-list th:nth-child(3) { width: 90px; }
+  .co-list th:last-child { width: auto; }
+}
 .co-table a:hover { text-decoration: underline; }
 .co-scroll { overflow-x: auto; }
 .co-table td.mono { font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -135,11 +152,12 @@
 .co-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 12px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
 .co-tabs a { padding: 6px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
 .co-tabs a:is([aria-selected="true"], [aria-current="page"]) { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
+@media (max-width: 759px) { :is(.co-tabs, .wb-tabs, .scr-actions, .swb-line + .toolbar) .icon { display: none; } } /* the tabs and the buttons over a page keep their lines */
 .wb-section { margin: 0 0 16px; }
 .wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-title { display: flex; align-items: baseline; gap: 12px; }
-.wb-title a { margin-left: auto; color: var(--arp-ink2); font-size: 12px; }
+.wb-title a { margin-left: auto; color: var(--arp-teal); font-size: 12px; }
 .wb-section h3 { margin: 12px 0 4px; color: var(--arp-ink3); font: 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .wb-lines { margin: 0; padding: 0; list-style: none; }
 .wb-lines li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); }
@@ -239,6 +257,7 @@
 .plain-table th, .plain-table td { padding: 10px 12px 10px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: transparent; box-shadow: none; color: var(--arp-ink); text-align: left; vertical-align: top; }
 .plain-table thead th { position: static; white-space: nowrap; }
 .plain-table tbody th { font-weight: 400; }
+.plain-table :is(th, td).r { text-align: right; font-variant-numeric: tabular-nums; }
 .plain-table tbody tr, .plain-table tbody tr:hover { background: transparent; }
 .plain-table tr[aria-selected="true"] > *, .plain-table tr[aria-current="true"] > * { background: var(--arp-sel); }
 .plain-table tr[aria-selected="true"] > :first-child, .plain-table tr[aria-current="true"] > :first-child { font-weight: 600; }
@@ -343,7 +362,6 @@
 /* A run's name takes two lines rather than push the time and the links out of the table. */
 .wb-fixed table.plain-table.plain-table td.run-name { min-width: 11rem; max-width: 13rem; line-height: 1.2; white-space: normal; }
 .wb-fixed table.plain-table.plain-table td.run-type { min-width: 9rem; max-width: 10rem; line-height: 1.2; white-space: normal; }
-.wb-fixed table.plain-table.plain-table td.run-id { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; }
 /* The narrowest phones: seven 44 px buttons fit side by side without the bar's margins. */
 @media (max-width: 340px) {
   .wb-rail, .wb-rail-end { gap: 0; padding: 0; }

@@ -392,6 +392,12 @@ Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of 
 
 Five elements make an ARP screen recognisable. Use them as specified; don't invent variants.
 
+### Icons
+One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own ten drawings (`lineIcons.ts`).
+- **Where:** in front of a page's name in the left panes and tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
+- **Not:** on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads, in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
+- **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
+
 ### Status markers
 Status markers may be circles or icons. Bar charts and progress tracks are drawn as 8px segments with 2px gaps.
 
@@ -425,7 +431,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 
 ### Chips and Badges
 - **Rating badge:** the word with an 8px square (see Signal and status), no fill and no border.
-- **Status pill:** an 8px square in the status colour, then the status word; no border (running is `--run` agent blue).
+- **Status pill:** the status icon (an 8px square where a status has none) in the status colour, then the status word; no border (running is `--run` agent blue).
 - **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
 - **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
@@ -435,7 +441,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
 - **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), not one tile per number.
-- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of six kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
+- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of six kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
@@ -457,6 +463,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Do** give anything that waits on a person the needs-you shape as well as the colour.
 - **Do** keep text at 13px or larger and at ≥4.5:1 contrast.
 - **Do** let wide tables scroll inside their fixed frame.
+- **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says.
 
 ### Don't:
 - **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar.

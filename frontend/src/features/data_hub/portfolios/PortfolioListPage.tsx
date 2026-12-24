@@ -21,6 +21,7 @@ import { LoadingFigures } from "./LoadingFigures";
 import { StylePanel } from "./StylePanel";
 import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess, portfoliosQuery, summaryQuery } from "./queries";
 import { WorkButton } from "../../../components/WorkButton";
+import { Icon } from "../../../components/Icon";
 
 /** `#/portfolios` (spec portfolios-workspace): every portfolio with its legal entity, style and figures, as a table or a chart. */
 export function PortfolioListPage() {
@@ -35,7 +36,7 @@ export function PortfolioListPage() {
       {summary.isError && (lacksHoldingsAccess(summary.error) ? <NamesOnly /> : (
         <>
           <p className="error-text" role="alert">The figures could not be loaded.</p>
-          <WorkButton onClick={() => summary.refetch()}>Try again</WorkButton>
+          <WorkButton onClick={() => summary.refetch()}><Icon name="Refresh" />Try again</WorkButton>
         </>
       ))}
     </div>
@@ -127,13 +128,13 @@ function PortfolioList({ portfolios, style, onStyle }: { portfolios: Portfolio[]
 }
 
 function keyFigures(portfolios: Portfolio[]) {
+  const entities = new Set(portfolios.flatMap((p) => p.legal_entity ?? []));
   const count = (test: (p: Portfolio) => boolean) => String(portfolios.filter(test).length);
   return [
     { label: "Portfolios", value: String(portfolios.length) },
     { label: "Volume", value: formatVolume(joined(portfolios).market_value_eur) },
-    { label: "Active", value: count((p) => p.style === "active") },
-    { label: "Passive", value: count((p) => p.style === "passive") },
-    { label: "Legal entities", value: String(new Set(portfolios.flatMap((p) => p.legal_entity ?? [])).size) },
+    ...(portfolios.some((p) => p.style) ? [{ label: "Active", value: count((p) => p.style === "active") }, { label: "Passive", value: count((p) => p.style === "passive") }] : []),
+    ...(entities.size ? [{ label: "Legal entities", value: String(entities.size) }] : []),
   ];
 }
 
@@ -151,8 +152,8 @@ function ListFilters({ portfolios, filters, onChange }: { portfolios: Portfolio[
       <label className="pf-field">Search
         <input type="search" placeholder="Name" value={filters.search} onChange={(e) => onChange({ ...filters, search: e.target.value })} />
       </label>
-      {choice("Legal entity", filters.legalEntity, filterValues(portfolios, "legal_entity"), (legalEntity) => onChange({ ...filters, legalEntity }))}
-      {choice("Style", filters.style, filterValues(portfolios, "style"), (style) => onChange({ ...filters, style }))}
+      {portfolios.some((p) => p.legal_entity) && choice("Legal entity", filters.legalEntity, filterValues(portfolios, "legal_entity"), (legalEntity) => onChange({ ...filters, legalEntity }))}
+      {portfolios.some((p) => p.style) && choice("Style", filters.style, filterValues(portfolios, "style"), (style) => onChange({ ...filters, style }))}
     </>
   );
 }
@@ -188,7 +189,7 @@ function ListWidget({ portfolios, groupBy, settings, onChange, style, panel, onP
   const split = showsSplit(settings.chart) ? SPLITS.find((s) => s.id === settings.splitBy) ?? SPLITS[0] : null;
   const rows = listRows(portfolios, groupBy);
   const drawn = listFigure(rows, measure, split?.id ?? null, byPortfolio ? (row) => { window.location.hash = hrefOf(row); } : undefined);
-  const columns = byPortfolio ? PORTFOLIO_COLUMNS : GROUP_COLUMNS;
+  const columns = byPortfolio ? PORTFOLIO_COLUMNS.filter((c) => c.figure || rows.some((r) => c.value(r))) : GROUP_COLUMNS; // a label nobody set has no column
   const subtitle = settings.show === "table" ? `Key figures by ${name.toLowerCase()}`
     : settings.chart === "scatter" ? "ESG score against WACI"
       : `${measure.label} by ${name.toLowerCase()}${split ? ` and ${split.label.toLowerCase()}` : ""}`;

@@ -36,6 +36,12 @@ export const campaignPath = (id: string): string => `${LETTERS}/${encodeURICompo
 /** Only these are checked, read, sent and counted. */
 export const counts = (letter: Letter): boolean => letter.ticked && !letter.left_out;
 
+/** The campaign after a change, whose `answer` holds only the letters that can have changed. */
+export function withChanged(seen: Campaign, answer: Campaign): Campaign {
+  const changed = new Map(answer.letters.map((l) => [l.company_uuid, l]));
+  return { ...answer, letters: seen.letters.map((l) => changed.get(l.company_uuid) ?? l) };
+}
+
 /** An approver who wrote nothing of the letter; without a sign-in one person does both. */
 export function mayApprove(draft: Draft, me: Me | null): boolean {
   const authors = draft.history.filter((h) => h.action === "created" || h.action === "edited").map((h) => h.by);

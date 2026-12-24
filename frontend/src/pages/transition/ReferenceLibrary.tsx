@@ -14,6 +14,7 @@ import {
   type StandardGuide,
 } from "../../lib/referenceLibrary";
 import "../../styles/referenceLibrary.css";
+import { Icon } from "../../components/Icon";
 
 type TabId = "standards" | "indicators" | "activities" | "crosswalk";
 type Guide = Omit<StandardGuide, "concepts"> & { concepts: string[][] };
@@ -111,7 +112,7 @@ function ActivityInspector({ activity }: { activity: EuTaxonomyActivity }) {
       <div className="rl-actions">
         {add.data
           ? <a href={schemaHref(add.data.schema_id ?? "")}>Open the schema</a>
-          : <button type="button" disabled={add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}>Create schema</button>}
+          : <button type="button" disabled={add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}><Icon name="Add" />Create schema</button>}
         <span className="muted" role="status">
           {add.data ? "Saved as a draft in the Schema Workbench." : "Turns the criteria below into questions Argus can answer from company reports."}
         </span>
@@ -257,7 +258,7 @@ export function ReferenceLibrary() {
 
   return (
     <div className="page ti-page scr-page ds-page rl-page">
-      <ScreenHead reportTitle title="Reference Library" lead="Look up a standard, what it asks for, and how the standards fit together." />
+      <ScreenHead reportTitle title="Reference Library" />
       <PanelPortal id="rl-inspector">{inspector}</PanelPortal>
       <div className="rl-tabs" role="tablist" aria-label="Reference Library sections">
         {TABS.map((t) => (
@@ -284,7 +285,7 @@ export function ReferenceLibrary() {
             <input type="search" aria-label="Search activities" placeholder="Search" value={activitySearch} onChange={(e) => setActivitySearch(e.target.value)} />
           </>
         )}
-        <span className="muted rl-count" role="status">{active.data ? `${count} shown` : active.isPending ? <span className="loading">Loading…</span> : ""}</span>
+        <span className="muted rl-count" role="status">{active.data ? <span className="visually-hidden">{`${count} shown`}</span> : active.isPending ? <span className="loading">Loading…</span> : ""}</span>
       </div>
       {active.isError && <p className="error-text" role="alert">This list could not be loaded: {(active.error as Error).message}</p>}
 

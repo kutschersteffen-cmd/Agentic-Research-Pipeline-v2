@@ -17,6 +17,7 @@ import { useArrival } from "./useArrival";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { useMayEdit, useSchemaWork } from "./useSchemaWork";
 import { useSidePane } from "./useSidePane";
+import { Icon } from "../../../components/Icon";
 
 /** What the right side shows: the chosen rule, its form, the form of a new rule, or the question before a rule is deleted. */
 type Side = "read" | "edit" | "new" | "delete";
@@ -105,9 +106,9 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
     <div className={bare ? "swb-split swb-split-wide" : "swb-split"}>
       <section className="swb-left" aria-label="Schema">
         <SchemaHead latest={latest} row={row} holds={holds} hint={canEdit && rules.length ? "Click a rule to change it." : ""} message={note && <>{note} {undo}</>}>
-          {canEdit && <button type="button" disabled={busy} onClick={() => leaveForm(() => show("new"))}>New rule</button>}
+          {canEdit && <button type="button" disabled={busy} onClick={() => leaveForm(() => show("new"))}><Icon name="Add" />New rule</button>}
           {canEdit && <button type="button" className="secondary" disabled={busy || suggested.running} aria-busy={busy || suggested.running} onClick={suggested.ask}>Suggest rules</button>}
-          {mayEdit && !canEdit && <button type="button" className="secondary" onClick={() => setEditing(true)}>Edit</button>}
+          {mayEdit && !canEdit && <button type="button" className="secondary" onClick={() => setEditing(true)}><Icon name="Edit" />Edit</button>}
           <button type="button" className="secondary" onClick={() => void navigate(schemaPath(latest.schema_id))}>Fields</button>
           {canEdit && <NextSteps latest={latest} quiet />}
         </SchemaHead>
@@ -150,7 +151,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
               <Entry label="If it is broken" wide>{ifBroken(chosen, fields)}</Entry>
             </dl>
             {canEdit && fixed && <p className="muted">{FIXED}</p>}
-            {canEdit && <div className="toolbar"><button type="button" className="secondary" onClick={() => show("edit", startForm)}>Edit rule</button></div>}
+            {canEdit && <div className="toolbar"><button type="button" className="secondary" onClick={() => show("edit", startForm)}><Icon name="Edit" />Edit rule</button></div>}
           </>
         )}
         {side === "delete" && chosen && (
@@ -159,7 +160,7 @@ export function SchemaRules({ stored, row }: { stored: DataPointSchema; row: Sch
             <dl className="swb-details swb-rule"><Entry label="The rule reads" wide>{chosen.sentence}</Entry></dl>
             <p className="muted">The draft then has {rules.length === 1 ? "no rules" : countOf(rules.length - 1, "rule")}. Released versions keep their rules.</p>
             <div className="toolbar">
-              <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void save(withoutRule(fields, chosen), "Rule deleted.", fields)}>Delete rule</button>
+              <button type="button" className="danger-outline" disabled={busy} aria-busy={busy} onClick={() => void save(withoutRule(fields, chosen), "Rule deleted.", fields)}><Icon name="Remove" />Delete rule</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => show(formChanged ? "edit" : "read", form)}>Keep it</button>
             </div>
           </>

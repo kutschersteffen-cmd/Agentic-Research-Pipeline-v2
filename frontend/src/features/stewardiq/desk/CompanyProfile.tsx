@@ -10,6 +10,7 @@ import { emissions, historyText, isPastYear, millions, themesText, type List, ty
 import { newEngagementPath } from "./engagements";
 import { StageDots } from "./StageDots";
 import { useThemeNames } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 type Meeting = S["IssuerMeeting"];
 const MEETINGS_SHOWN = 3;
@@ -157,7 +158,7 @@ export function CompanyProfile({ company: c, list, mayChange, onClose, onChangeT
           {c.why && <p className="muted">{c.why}</p>}
           {editable && (listed
             ? <button type="button" className="secondary" onClick={onChangeThemes}>Change themes</button>
-            : <button type="button" className="secondary" onClick={onAdd}>Add to list</button>)}
+            : <button type="button" className="secondary" onClick={onAdd}><Icon name="Add" />Add to list</button>)}
         </section>
         {history.length > 0 && <Changes history={history} />}
         {editable && listed && takeOff}

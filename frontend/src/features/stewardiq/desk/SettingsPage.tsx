@@ -14,6 +14,7 @@ import { ESCALATIONS, type EscalationStep } from "./engagements";
 import { RemindersTab } from "./RemindersTab";
 import { teamOf } from "./standards";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 import { TargetsTab } from "./TargetsTab";
 
 const PAGE = "#/stewardiq/settings";
@@ -45,7 +46,7 @@ function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
       </div>
       <div className="dk-row"><span>US companies</span><p>Legal reads every letter, always</p></div>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
-      {role !== "viewer" && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={!changed || save.isPending} aria-busy={save.isPending}>Save</button>{save.isSuccess && !changed && <span className="muted" role="status">Saved</span>}</div>}
+      {role !== "viewer" && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={!changed || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>{save.isSuccess && !changed && <span className="muted" role="status">Saved</span>}</div>}
     </form>
   );
 }

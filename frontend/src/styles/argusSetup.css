@@ -10,9 +10,6 @@
 .stp-main { display: grid; gap: 14px; min-width: 0; }
 .stp-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; align-items: start; min-width: 0; padding-bottom: 6px; }
 .stp-rail > * { grid-column: 1 / -1; }
-.stp-rail-head { display: flex; align-items: baseline; gap: 8px; }
-.stp-rail-head h2 { margin: 0; color: var(--arp-ink); font-size: 15px; font-weight: 500; }
-.stp-rail-head .mono { color: var(--arp-ink); font-size: 15px; }
 .stp-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 .stp-strip b { color: var(--arp-ink); font: 500 13px var(--font-mono); }
 .stp-strip .stp-strip-end { margin-left: auto; color: var(--arp-ink3); font-family: var(--font-mono); }
@@ -218,8 +215,8 @@
 .flow-save { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 8px; min-width: 0; margin: 0; }
 .flow-save > span { flex: 1 1 100%; overflow: hidden; font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
 .flow-save button { min-height: 32px; padding-block: 4px; }
-.flow-save label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
-.flow-save input { width: 220px; min-width: 0; height: 32px; min-height: 0; padding-block: 0; margin: 0; font-size: 13px; }
+.flow-save label { display: flex; flex: 1 1 240px; max-width: 350px; align-items: center; gap: 8px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
+.flow-save input { flex: 1 1 0; width: 0; min-width: 0; height: 32px; min-height: 0; padding-block: 0; margin: 0; font-size: 13px; }
 /* The saved profiles, above the three parts. */
 .argus-saved-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: -16px calc(-1 * var(--pad-x)) 16px; padding: 10px var(--pad-x); border-bottom: 1px solid var(--arp-line); font-size: 13px; }
 .argus-saved-profile select { width: auto; min-width: 200px; max-width: 320px; min-height: 32px; margin: 0; }

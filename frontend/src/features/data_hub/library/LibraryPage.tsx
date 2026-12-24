@@ -8,6 +8,7 @@ import { searchLibrary, type Answer, type Kind } from "./api";
 import { counted } from "./format";
 import { DocumentTable, ListTable, Passages, ResultTable, ValueTable } from "./LibraryTables";
 import "./library.css";
+import { Icon } from "../../../components/Icon";
 
 const SEARCH_DELAY_MS = 300;
 const KINDS: [Kind, string][] = [["documents", "Documents"], ["values", "Values"], ["results", "Results"], ["lists", "Lists"]];
@@ -90,7 +91,7 @@ export function LibraryPage() {
           {kind && STATUSES[kind].length > 0 && (
             <FilterButton groups={[{ name: "Status", options: STATUSES[kind].map((s) => ({ value: s, label: s })), value: status, onChange: (s) => change({ status: s }) }]} />
           )}
-          <a className="button-link secondary lib-add" href="#/library/add">Add document</a>
+          <a className="button-link secondary lib-add" href="#/library/add"><Icon name="Add" />Add document</a>
         </div>
       </header>
       {values && (
@@ -100,7 +101,7 @@ export function LibraryPage() {
       )}
       {read.isError && (
         <p className="error-text" role="alert">
-          The Data Library could not be read. Nothing in it changed. <button type="button" className="secondary" onClick={() => void (kind && one.isFetchNextPageError ? one.fetchNextPage() : read.refetch())}>Try again</button>
+          The Data Library could not be read. Nothing in it changed. <button type="button" className="secondary" onClick={() => void (kind && one.isFetchNextPageError ? one.fetchNextPage() : read.refetch())}><Icon name="Refresh" />Try again</button>
         </p>
       )}
       {read.isPending && !read.isError && <p className="muted loading" role="status">Loading…</p>}

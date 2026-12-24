@@ -13,6 +13,7 @@ import { useResume } from "../lib/useResume";
 import { useStopRun } from "../lib/useStopRun";
 import { useStableCallback } from "../lib/useStableCallback";
 import "../styles/argusGlasbox.css";
+import { Icon } from "../components/Icon";
 
 export type GlasboxMode = "flow" | "matrix";
 
@@ -249,7 +250,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         actions: (
           <div className="gb-panel-actions">
             {failedStage && (
-              <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+              <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}><Icon name="Refresh" />
                 Restart run
               </button>
             )}
@@ -300,7 +301,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         detail: `${here.length} active · ${companies.filter((c) => c.stages[stage]?.status === "done").length} done of ${companies.length}`,
         clearOnEscape: () => setSelected(null),
         actions: st === "failed" ? (
-          <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+          <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}><Icon name="Refresh" />
             Restart run
           </button>
         ) : undefined,
@@ -376,9 +377,9 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
         </div>
 
         <div className="gb-actions">
-          {running && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}>Stop run</button>}
+          {running && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}><Icon name="Stop" />Stop run</button>}
           {currentRunId && (hasFailure || activeRun?.status === "cancelled") && (
-            <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}>
+            <button type="button" className="btn-primary" disabled={busyId === currentRunId} aria-busy={busyId === currentRunId} onClick={onRestart}><Icon name="Refresh" />
               Restart run
             </button>
           )}
@@ -520,7 +521,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
       <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
         <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
-          <span>Engine room log</span>
+          <span>Log</span>
           <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
         </button>
         {streamOpen && (

@@ -12,6 +12,7 @@ import { engagementPath } from "./engagements";
 import { StageDots } from "./StageDots";
 import { guidelinePath, RESULTS, valueText, type CompanyResult, type Expectation, type Result } from "./standards";
 import { standards, useExpectationCompanies, useStandardsChange } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 const ROWS_DRAWN = 300; // of the many held companies; the search brings up the rest
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -34,7 +35,7 @@ function RecordResult({ expectation, company, onClose }: { expectation: Expectat
         <label className="field-label">Checked on<input type="date" required max={today()} value={checked_on} onChange={(e) => setDay(e.target.value)} /></label>
         {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
         <div className="row-actions">
-          <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}>Save</button>
+          <button type="submit" className="btn-primary" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
           <button type="button" className="secondary" onClick={onClose}>Cancel</button>
         </div>
       </form>

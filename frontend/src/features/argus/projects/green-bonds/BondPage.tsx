@@ -14,6 +14,7 @@ import { useCanEdit } from "../useCanEdit";
 import { heldText, percent, tonnesText, type Cell, type Followed, type Report } from "./figures";
 import { SchemaNeeded, Status, UseBar } from "./shared";
 import type { GreenBonds } from "./useGreenBonds";
+import { Icon } from "../../../../components/Icon";
 
 const KINDS = [["annual_report", "Annual report"], ["sustainability_report", "Sustainability report"]] as const;
 
@@ -56,7 +57,7 @@ function ReportMissing({ project, bond }: { project: Project; bond: Bond }) {
           {canEdit && (
             <tr>
               <td><strong>Go on without a report for {bond.fiscal_year}</strong><small className="muted gbo-under">The bond stays marked as accepted without a report</small></td>
-              <td><button type="button" className="btn-ghost" disabled={accept.isPending} aria-busy={accept.isPending} onClick={() => accept.mutate()}>Accept for this year</button></td>
+              <td><button type="button" className="btn-ghost" disabled={accept.isPending} aria-busy={accept.isPending} onClick={() => accept.mutate()}><Icon name="Approve" />Accept for this year</button></td>
             </tr>
           )}
         </tbody>

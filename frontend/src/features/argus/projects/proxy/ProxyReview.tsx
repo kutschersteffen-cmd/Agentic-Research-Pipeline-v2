@@ -13,6 +13,7 @@ import { errorDetail, votesApi } from "../../../stewardiq/proxybeacon/votes";
 import { SearchList } from "../SearchList";
 import { useCanEdit } from "../useCanEdit";
 import { PROXY, count, factsHref, itemName, meetingApi, meetingHref, meetingQuery, meetingsQuery, missingOf, useMeetingsChanged, type MeetingPage } from "./meetings";
+import { Icon } from "../../../../components/Icon";
 
 type Missing = ReturnType<typeof missingOf>[number];
 type Entry = S["FactEntry"];
@@ -59,7 +60,7 @@ function FactForm({ page, row, entry }: { page: MeetingPage; row: Missing; entry
       <label className="field-label">Passage<textarea rows={4} value={quote} onChange={(e) => setQuote(e.target.value)} /></label>
       <p className="muted">Copy the passage word for word from the filing.</p>
       {save.isError && <p className="error-text" role="alert">{errorDetail(save.error)}</p>}
-      <div className="row-actions"><button type="submit" className="primary-button" disabled={!complete || save.isPending} aria-busy={save.isPending}>Save</button></div>
+      <div className="row-actions"><button type="submit" className="primary-button" disabled={!complete || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button></div>
     </form>
   );
 }

@@ -29,7 +29,8 @@ export function PlanAnalysis() {
       {t && (
         <div className="stat-tile-grid">
           <Tile value={String(t.in_scope)} label="In-scope issuers" />
-          <Tile value={t.avg_walk_pct == null ? "—" : `${Math.round(t.avg_walk_pct)} · ${Math.round(t.avg_talk_pct ?? 0)}`} label="Avg walk · talk %" />
+          <Tile value={fmtPct(t.avg_walk_pct)} label="Walk, on average" />
+          <Tile value={fmtPct(t.avg_talk_pct)} label="Talk, on average" />
           <Tile value={String(t.redline_breaches)} label="Active redline breaches" />
           <Tile value={fmtPct(t.avg_coverage_pct)} label="Avg preset coverage" />
         </div>
@@ -116,7 +117,7 @@ function IssuerRow({ r }: { r: CompanyRow }) {
         <span>{fmtPct(walk)} · {fmtPct(talk)}</span>
       </>)}
       {cell("capex", "capex and pathway", capex, gap == null ? gapText : <span className={gap < 0 ? "ti-gap-neg" : undefined}>{gapText}</span>)}
-      {cell("redlines", "redlines, flags and barriers", redlines, r.redlines.breached > 0 ? <span className="ti-breach">{r.redlines.breached} breached</span> : r.redlines.flags > 0 ? flags : "None breached")}
+      {cell("redlines", "redlines, flags and barriers", redlines, r.redlines.breached > 0 ? <span className="ti-breach">{r.redlines.breached} breached</span> : r.redlines.flags > 0 ? flags : <span className="muted">none</span>)}
       {cell("actions", "abatement on technology with low or moderate feasibility", abatement, abatement)}
       {cell("coverage", "coverage", [fmtPct(r.coverage.pct), presets].filter(Boolean).join(": "), fmtPct(r.coverage.pct))}
     </tr>

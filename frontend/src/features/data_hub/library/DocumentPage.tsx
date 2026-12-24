@@ -14,6 +14,7 @@ import { Marked } from "./LibraryTables";
 import { DetailsButton, DocumentPane } from "./panes";
 import { PageReader } from "./PageReader";
 import "./library.css";
+import { Icon } from "../../../components/Icon";
 
 type Doc = S["LibraryDocumentPage"];
 
@@ -43,7 +44,7 @@ export function DocumentPage({ docId }: { docId: string }) {
       </div>
       {read.isPending && <p className="muted loading" role="status">Loading…</p>}
       {read.isError && (
-        <p className="error-text" role="alert">This document could not be opened. The library itself still works. <button type="button" className="secondary" onClick={() => void read.refetch()}>Try again</button></p>
+        <p className="error-text" role="alert">This document could not be opened. The library itself still works. <button type="button" className="secondary" onClick={() => void read.refetch()}><Icon name="Refresh" />Try again</button></p>
       )}
       {doc?.hidden && <p className="muted">This document is hidden from search. It stays readable behind its values.</p>}
       {doc && doc.read && <FindInDocument docId={docId} onPick={goTo} />}
@@ -72,7 +73,7 @@ function Actions({ doc }: { doc: Doc }) {
       {error && <span className="error-text" role="alert">{error}</span>}
       {doc.file_url ? <FileLink url={API_BASE + doc.file_url} name={doc.title} open className="button-link secondary">Original file</FileLink>
         : source && <a className="button-link secondary" href={source} target="_blank" rel="noreferrer">Original file</a>}
-      {doc.value_rows.length > 0 && <button type="button" className="secondary" onClick={() => exportValues(doc)}>Export values</button>}
+      {doc.value_rows.length > 0 && <button type="button" className="secondary" onClick={() => exportValues(doc)}><Icon name="Download" />Export values</button>}
       {doc.hidden ? <button type="button" className="secondary" onClick={() => void change(false)}>Show in search</button>
         : <button type="button" className="secondary" onClick={() => setAsking(true)}>Hide from search</button>}
       {asking && (
@@ -99,7 +100,7 @@ function FindInDocument({ docId, onPick }: { docId: string; onPick: (page: numbe
       <form className="wb-toolbar" role="search" onSubmit={(e) => { e.preventDefault(); setAsked(typed.trim()); }}>
         <input className="wb-search" type="search" aria-label="Search in this document" placeholder="Search in this document" maxLength={200} value={typed}
           onChange={(e) => { setTyped(e.target.value); if (!e.target.value) setAsked(""); }} />
-        <button type="submit" className="secondary">Search</button>
+        <button type="submit" className="secondary"><Icon name="Search" />Search</button>
         <span className="muted" role="status">
           {asked && (found.isError ? "The document could not be searched." : found.data && (found.data.length === 0 ? "Nothing found in this document." : `${found.data.length === 200 ? "First 200" : found.data.length} ${found.data.length === 1 ? "place" : "places"}`))}
         </span>

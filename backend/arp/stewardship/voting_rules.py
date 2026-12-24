@@ -19,7 +19,7 @@ from arp.stewardship.style import load
 from arp.stewardship.voting_kinds import classify, covers
 from arp.stewardship.voting_rules_check import EU_MEMBERS, check, criteria_of, is_number, param_value
 
-__all__ = ["Item", "MeetingContext", "Result", "check", "classify", "deciding_issue_ids", "evaluate_item", "starter", "unplaced"]
+__all__ = ["Item", "MeetingContext", "Result", "check", "classify", "deciding_issue_ids", "evaluate_item", "rule_entry", "starter", "unplaced"]
 
 _BASIS = ("proxy statement", "other document", "analyst", "computed", "context", "not disclosed")  # the later, the weaker
 _LIVE = ("fired", "undisclosed")
@@ -690,12 +690,21 @@ def missing_facts(content: dict, item: Item, facts: list[dict], context: Meeting
     if "rules" not in content:
         return []
     kind, director, values = _values_of(content, item, facts, context)
-    keys = _unique(e.missing for e in _rule_entries(content, kind, values))
-    return [
-        (k, director if voting.CATALOGUE.get(k, {}).get("level") == "director" else None)
-        for k in keys
-        if k not in ("market", "sector")
-    ]
+    known = values.entries
+    keys = _unique(_parts(k, known) for e in _rule_entries(content, kind, values) for k in e.missing)
+    return [(k, director if known.get(k, {}).get("level") == "director" else None) for k in keys if k not in ("market", "sector")]
+
+
+def _parts(key: str, known: dict[str, dict]) -> tuple[str, ...]:
+    """The keys a search can look for to give `key`: a calculated criterion is looked for by its two parts."""
+    entry = known.get(key, {})
+    return (entry["a"], entry["b"]) if entry.get("source") == "calculated" else (key,)
+
+
+def rule_entry(content: dict, item: Item, facts: list[dict], context: MeetingContext, rule_id: str) -> Entry | None:
+    """What one rule gives on one item; None when it does not apply to the item. For trying a rule."""
+    kind, _director, values = _values_of(content, item, facts, context)
+    return next((e for e in _rule_entries(content, kind, values) if e.rule_id == rule_id), None)
 
 
 def unplaced(content: dict, facts: list[dict], context: MeetingContext) -> list[dict]:

@@ -1,4 +1,5 @@
 import "./pane.css";
+import { PageIcon } from "../../../components/Icon";
 import { currentHref, DATA_HUB_GROUPS } from "../../../lib/sidebar";
 import type { Overview } from "./api";
 import { dayText } from "../release/format";
@@ -23,7 +24,7 @@ export function DataHubPane({ hash, onPick }: { hash: string; onPick: () => void
         <ul>
           {links.map(([href, label]) => {
             const waits = overview ? waitsOn(href, overview) : 0;
-            return <li key={href}><a href={href} aria-current={here === href ? (href === hash ? "page" : "true") : undefined}>{label}{waits > 0 && <> <span className="dh-count">{waits}</span></>}</a></li>;
+            return <li key={href}><a href={href} aria-current={here === href ? (href === hash ? "page" : "true") : undefined}><PageIcon page={label} />{label}{waits > 0 && <> <span className="dh-count">{waits}</span></>}</a></li>;
           })}
         </ul>
         {overview?.in_use && <p className="dh-in-use">In use now: <span>State of {dayText(overview.in_use.as_of)}</span></p>}

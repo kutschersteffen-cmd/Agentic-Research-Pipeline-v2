@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Icon } from "../Icon";
 
 const TRY = [
   "By which year do RWE, E.ON, BASF, ENGIE, thyssenkrupp and Heidelberg Materials plan to stop using coal?",
@@ -16,7 +17,7 @@ export function AskBox({ text, onText, canAsk, onAsk, onFile }: {
         <input ref={input} type="text" aria-label="Question" maxLength={2000} value={text} onChange={(e) => onText(e.target.value)}
           placeholder="Name the companies and ask, for example about a target or a figure" />
         <ReportPicker label="Attach a report" onFile={onFile} />
-        <button type="submit" disabled={!canAsk || !text.trim()}>Ask</button>
+        <button type="submit" disabled={!canAsk || !text.trim()}><Icon name="Send" />Ask</button>
       </form>
       <div className="desk-try">
         <span>Try</span>

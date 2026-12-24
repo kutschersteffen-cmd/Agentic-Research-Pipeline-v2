@@ -5,6 +5,7 @@ import { ScreenHead } from "../../components/ScreenHead";
 import { graphHref, overviewHref, stepHref } from "./address";
 import { Failure, ListWindow, Loading, Section, StatusPill } from "./parts";
 import { refOf, useThemes, type ThemeState } from "./themeApi";
+import { Icon } from "../../components/Icon";
 
 /** A theme's name with its version, where the list holds more than one of it. */
 const nameIn = (themes: ThemeState[], t: ThemeState) => (themes.filter((x) => x.taxonomy_id === t.taxonomy_id).length > 1 ? `${t.name}, version ${t.version}` : t.name);
@@ -18,8 +19,7 @@ export function ThemesRadar() {
     <div className="tb-page">
       <ScreenHead
         title="Themes & Radar"
-        lead="A theme's name opens its overview. The next step takes you on with the work."
-        aside={<a className="button-link" href={graphHref("choose")}>New theme</a>}
+        aside={<a className="button-link" href={graphHref("choose")}><Icon name="Add" />New theme</a>}
       />
       <Section title="Themes">
         <Failure of={themes.error} />
@@ -54,7 +54,7 @@ export function ThemesRadar() {
                   <tr key={s.radar_id}>
                     <td>{s.label}</td>
                     <td className="tb-number">{Number.isFinite(s.burst) ? `+${s.burst.toFixed(1)}σ` : "new"}</td>
-                    <td><a className="button-link secondary" href={graphHref("choose", { signal: s.radar_id })} aria-label={`New theme from ${s.label}`}>New theme</a></td>
+                    <td><a href={graphHref("choose", { signal: s.radar_id })} aria-label={`Start, new theme from ${s.label}`}>Start</a></td>
                   </tr>
                 ))}
               </tbody>

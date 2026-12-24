@@ -1,17 +1,28 @@
 import "../../styles/stewardMeridian.css";
+import { useQuery } from "@tanstack/react-query";
+import { Icon, PageIcon } from "../Icon";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { reviewKeys, reviewsApi } from "../../features/stewardiq/proxybeacon/reviews";
 import { WORKSPACES } from "../../lib/processes";
 import { useMe } from "../../lib/reviewer";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 
 const PROXY_DESK = "#/proxybeacon";
+const CORRECTIONS = "#/proxybeacon/corrections";
 const PROXY_DESK_VIEWS = [
   [PROXY_DESK, "Verify research"],
-  ["#/proxybeacon/corrections", "Corrections"],
+  [CORRECTIONS, "Corrections"],
   ["#/proxybeacon/policy", "Policies"],
+  ["#/whatif", "What-If Simulator"],
   ["#/proxybeacon/analytics", "Voting Analytics"],
 ] as const;
+
+/** How many corrections there are, as on the tab the phone shows; only asked for inside Proxy Desk. */
+function OpenCorrections() {
+  const count = useQuery({ queryKey: reviewKeys.corrections, queryFn: reviewsApi.corrections, staleTime: 60_000 }).data?.length;
+  return count ? <>{` (${count})`}</> : null;
+}
 
 /** StewardIQ's left pane: logging a contact, its screens, and the views of Proxy Desk under their own row, which folds. */
 export function StewardIQList({ hash, onPick }: { hash: string; search?: string; onPick: () => void }) {
@@ -27,7 +38,7 @@ export function StewardIQList({ hash, onPick }: { hash: string; search?: string;
     <aside className="wb-list" aria-label="StewardIQ" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <div className="wb-list-body">
         <h2><a href="#/stewardiq">StewardIQ</a></h2>
-        {me && me.role !== "viewer" && <button type="button" className="btn-primary st-nav-log" onClick={() => { navigate("/stewardiq/log"); onPick(); }}>Log contact</button>}
+        {me && me.role !== "viewer" && <button type="button" className="secondary st-nav-log" aria-current={hash.startsWith("#/stewardiq/log") ? "page" : undefined} onClick={() => { navigate("/stewardiq/log"); onPick(); }}><Icon name="Note" />Log contact</button>}
         {groups.map((g) => (
           <div key={g.title}>
             {g.title !== w.name && g.title !== w.short && <h3>{g.title}</h3>}
@@ -35,18 +46,18 @@ export function StewardIQList({ hash, onPick }: { hash: string; search?: string;
               {g.links.map(([href, label]) => href === PROXY_DESK ? (
                 <li key={href}>
                   <div className="wb-list-row">
-                    <a href={href} aria-current={here === href && !open ? "page" : undefined}>{label}</a>
+                    <a href={href} aria-current={here === href && !open ? "page" : undefined}><PageIcon page={label} />{label}</a>
                     <button type="button" className="wb-tree-toggle" aria-label={`${open ? "Collapse" : "Expand"} Proxy Desk views`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
                       {open ? "▾" : "▸"}
                     </button>
                   </div>
                   {open && (
                     <ul className="wb-list-views" aria-label="Proxy Desk views">
-                      {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}>{name}</a></li>)}
+                      {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}><PageIcon page={name} />{name}{to === CORRECTIONS && view && <OpenCorrections />}</a></li>)}
                     </ul>
                   )}
                 </li>
-              ) : <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{label}</a></li>)}
+              ) : <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}><PageIcon page={label} />{label}</a></li>)}
             </ul>
           </div>
         ))}
