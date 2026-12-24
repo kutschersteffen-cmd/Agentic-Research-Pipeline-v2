@@ -133,7 +133,7 @@ def keep(dsn: str, rating: dict) -> None:
     ratings(dsn).update(rating["item_id"], update)
 
 
-def withdraw(dsn: str, item_id: str, actor: str) -> None:
+def withdraw(dsn: str, item_id: str, actor: str = "unknown") -> None:
     def update(doc: dict | None) -> dict:
         if doc is None or doc["current"] is None:
             raise NotFound(f"Item {item_id} has no rating")

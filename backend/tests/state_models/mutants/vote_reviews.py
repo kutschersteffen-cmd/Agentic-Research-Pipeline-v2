@@ -6,6 +6,6 @@ MUTANTS = [
     {"id": "VR1-1", "file": "arp/domains/stewardiq/vote_reviews.py", "find": "    confirmed = given[\"cause\"] is None and given[\"direction\"] == rec.policy_direction\n", "replace": "    confirmed = given[\"cause\"] is None and given[\"direction\"] == rec.policy_direction\n    rec.policy_direction = given[\"direction\"]\n"},
     {"id": "VR2-1", "file": "arp/domains/stewardiq/vote_reviews.py", "find": "if current[\"status\"] != expected:", "replace": "if False:"},
     {"id": "VR2-2", "file": "arp/domains/stewardiq/vote_reviews.py", "find": "        _set_status(dsn, item_id, status, \"new\")\n", "replace": ""},
-    {"id": "VR3-1", "file": "arp/domains/stewardiq/vote_reviews.py", "find": "\"current\": rating, \"history\": _all(doc)}", "replace": "\"current\": rating, \"history\": []}"},
+    {"id": "VR3-1", "file": "arp/domains/stewardiq/vote_reviews.py", "find": "\"current\": rating, \"history\": _all(doc),", "replace": "\"current\": rating, \"history\": [],"},
 ]
 # fmt: on
