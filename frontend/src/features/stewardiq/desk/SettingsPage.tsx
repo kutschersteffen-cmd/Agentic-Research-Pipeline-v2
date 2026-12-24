@@ -11,11 +11,12 @@ import { Field } from "./DeskForm";
 import { useEngagements } from "./engagementApi";
 import { yearOf } from "./engagementList";
 import { ESCALATIONS, type EscalationStep } from "./engagements";
+import { RemindersTab } from "./RemindersTab";
 import { teamOf } from "./standards";
 import { standards, useDeskSettings, useStandardsChange } from "./standardsApi";
 
 const PAGE = "#/stewardiq/settings";
-const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["data", `${PAGE}/data`, "Data"]];
+const TABS = [["checks", PAGE, "Escalation and checks"], ["team", `${PAGE}/team`, "Team"], ["reminders", `${PAGE}/reminders`, "Reminders"], ["data", `${PAGE}/data`, "Data"]];
 
 const WHO: Partial<Record<EscalationStep, string>> = {
   private_engagement: "Lead", written_escalation_to_board: "Lead", escalation_to_chair: "Lead", vote_against_management: "Head of stewardship",
@@ -106,14 +107,14 @@ function Data() {
   );
 }
 
-/** `#/stewardiq/settings[/team|/data]` (spec engagement-desk, slice 4). */
+/** `#/stewardiq/settings[/team|/reminders|/data]` (spec engagement-desk, slice 4). */
 export function SettingsPage({ tab = "checks" }: { tab?: string }) {
   return (
     <Frame title="Settings">
       <nav className="dk-tabs" aria-label="Settings">
         {TABS.map(([name, href, label]) => <a key={name} href={href} aria-current={name === tab ? "page" : undefined}>{label}</a>)}
       </nav>
-      {tab === "team" ? <Team /> : tab === "data" ? <Data /> : <Checks />}
+      {tab === "team" ? <Team /> : tab === "reminders" ? <RemindersTab /> : tab === "data" ? <Data /> : <Checks />}
     </Frame>
   );
 }

@@ -80,20 +80,22 @@ it("approves an answer with its checked flags, leaves one blank and reopens it",
   const blank = vi.spyOn(api, "leaveRfpBlank").mockResolvedValue(project([q(1, { status: "approved" }), q(2, { status: "left blank" })]) as never);
   const edit = vi.spyOn(api, "editRfpAnswer").mockResolvedValue(project([q(1, { status: "approved" }), q(2, { status: "edited" })]) as never);
   render(<Page />);
-  await screen.findByRole("heading", { name: "Q1: draft answer" });
+  await screen.findByRole("textbox", { name: "Answer" });
   fireEvent.click(screen.getByLabelText("Figures checked"));
   fireEvent.click(screen.getByLabelText("Figures checked"));
   expect(button("Approve").disabled).toBe(true); // unticked again
   fireEvent.click(screen.getByLabelText("Figures checked"));
   fireEvent.click(button("Approve"));
-  expect(await screen.findByRole("heading", { name: "Q1: approved answer" })).toBeTruthy();
   expect(approve).toHaveBeenCalledWith(7, 1, ["check figure"]);
-  fireEvent.click(button("Question 2?"));
+  await waitFor(() => expect(within(screen.getByRole("region", { name: "Question A1" })).getByText("Approved")).toBeTruthy());
+  expect((screen.getByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement).value).toBe("Answer 2"); // the next open question opened
   fireEvent.click(button("Leave blank"));
   expect(await screen.findByRole("heading", { name: "All 2 questions are done" })).toBeTruthy();
   expect(blank).toHaveBeenCalledWith(7, 2);
+  expect(screen.queryByRole("textbox", { name: "Answer" })).toBeNull(); // none is open
+  fireEvent.click(button("Question 2?"));
   fireEvent.click(button("Reopen"));
-  expect(await screen.findByRole("heading", { name: "Q2: draft answer" })).toBeTruthy();
+  expect((await screen.findByRole("textbox", { name: "Answer" }) as HTMLTextAreaElement).value).toBe("Answer 2");
   expect(edit).toHaveBeenCalledWith(7, 2, "Answer 2");
 });
 
@@ -102,7 +104,7 @@ it("names the reason when an action is refused, and shows only my questions on r
   vi.spyOn(api, "getRfpProject").mockResolvedValue(project([q(1), q(2, { assignee: "ada" })]) as never);
   vi.spyOn(api, "approveRfp").mockRejectedValue(new Error("Somebody else approved it"));
   render(<Page />);
-  await screen.findByRole("heading", { name: "Q1: draft answer" });
+  await screen.findByRole("textbox", { name: "Answer" });
   fireEvent.click(button("Approve"));
   expect((await screen.findByRole("alert")).textContent).toBe("Somebody else approved it");
   fireEvent.click(screen.getByLabelText("Assigned to me"));
@@ -136,7 +138,7 @@ it("compares an answer with the approved one it comes from, and warns of prohibi
   expect(screen.getByText(/disclosure wording/i)).toBeTruthy();
 });
 
-it("drafts open questions again and downloads the file from the Steps pane", async () => {
+it("drafts open questions again from the Steps pane and downloads the file from the bar", async () => {
   signIn("analyst");
   vi.spyOn(api, "getRfpProject").mockResolvedValue(project([q(1, { status: "no source", answer: "" })]) as never);
   const again = vi.spyOn(api, "autofillRfp").mockResolvedValue(project([q(1)]) as never);
@@ -144,13 +146,16 @@ it("drafts open questions again and downloads the file from the Steps pane", asy
   render(<Page />);
   expect(await screen.findByText(/do not cover the whole question, so ARP left it blank/)).toBeTruthy();
   const steps = pane("steps");
-  for (const fold of steps.getAllByText(/^(Draft again|File)$/).map((s) => s.closest("details")!)) { fold.open = true; fireEvent(fold, new Event("toggle")); }
+  const fold = steps.getByText("Draft again").closest("details")!;
+  fold.open = true;
+  fireEvent(fold, new Event("toggle"));
+  expect(steps.queryByText("File")).toBeNull(); // the file is downloaded from the bar
   fireEvent.click(await steps.findByLabelText(/Live StewardIQ evidence/));
-  fireEvent.click(steps.getByRole("button", { name: "Download the file as it is" }));
+  fireEvent.click(button("Download Word"));
   expect((await screen.findByRole("alert")).textContent).toBe("The file is gone");
   expect(download).toHaveBeenCalledWith(api.rfpExportUrl(7), "rfp.docx");
   fireEvent.click(steps.getByRole("button", { name: "Draft open questions" }));
-  expect(await screen.findByRole("heading", { name: "Q1: draft answer" })).toBeTruthy();
+  expect(await screen.findByRole("textbox", { name: "Answer" })).toBeTruthy();
   expect(again).toHaveBeenCalledWith(7, expect.any(Boolean));
 });
 

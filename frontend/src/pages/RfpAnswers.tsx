@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api, downloadFile } from "../api/client";
 import { typedApi, unwrap } from "../api/typedClient";
 import type { Refine } from "../components/RefineThread";
@@ -31,14 +31,23 @@ const FLAG_OPEN: Record<string, string> = {
   "several answers": "which of several approved answers fits",
 };
 const settled = (q: RfpQuestion) => q.status === "approved" || q.status === "left blank";
-/** Scrolls as little as it takes, and not at all while the first `enough` pixels (or the whole) are in view. */
-function bringIntoView(el: HTMLElement | null, enough = Infinity) {
-  const view = el?.closest(".ag-conv")?.getBoundingClientRect();
-  if (!el || !view) return;
-  const { top, height } = el.getBoundingClientRect();
-  if (top < view.top || top + Math.min(height, enough) > view.bottom) el.scrollIntoView({ block: "nearest" });
+/** Scrolls the list just far enough that `el` is in view: its top when it is taller than the list. The page itself never moves. */
+function reveal(box: HTMLElement | null, el: HTMLElement | null) {
+  if (!box || !el) return;
+  const view = box.getBoundingClientRect();
+  const { top, bottom } = el.getBoundingClientRect();
+  if (top < view.top) box.scrollTop += top - view.top;
+  else if (bottom > view.bottom) box.scrollTop += Math.min(bottom - view.bottom, top - view.top);
+}
+/** The next question below `from` that is shown and not settled; after the last one, the first. Null when none is left. */
+function nextOpen(questions: RfpQuestion[], from: number, shown: (q: RfpQuestion) => boolean): number | null {
+  const at = questions.findIndex((q) => q.id === from);
+  return [...questions.slice(at + 1), ...questions.slice(0, at + 1)].find((q) => shown(q) && !settled(q))?.id ?? null;
 }
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const WRONG_TYPE = "Only Excel (.xlsx) and Word (.docx) files can be read.";
+const UNSAVED = "Save or discard your text first.";
+const hasFiles = (e: DragEvent) => e.dataTransfer?.types?.includes("Files") ?? false;
 
 type Panel = Pick<PanelSelection, "panes">["panes"];
 interface Props {
@@ -51,12 +60,20 @@ interface Props {
   refine?: Refine;
   /** The question on screen, which the chat box talks about. */
   onQuestion?: (id: number | null) => void;
+  /** The question in the address (`&question=12`): it is the one open, when the RFP has it. */
+  focusQuestion?: number | null;
 }
 
-/** RFP answers, a document page of Agent ARP (`#/agent?mode=rfp`): every RFP, or the questions of one with the picked answer below them. The
- * steps and sources stand in the side panel, next to the library the answers are written from. */
-export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion }: Props) {
+/** RFP answers, a document page of Agent ARP (`#/agent?mode=rfp`): every RFP, or all questions of one below each other. The sources stand in the
+ * side panel, next to the library the answers are written from. A questionnaire dropped anywhere on the page starts a new RFP. */
+export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion, focusQuestion }: Props) {
+  const me = useMe();
+  const canEdit = !!me && rank[me.role] >= rank.analyst;
   const [panes, setPanes] = useState<Panel>(undefined); // of the open RFP, from ProjectView
+  const [dropped, setDropped] = useState<File | null>(null); // a questionnaire waiting on the list for its investor
+  const [dragging, setDragging] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const unsaved = useRef(false); // the open RFP holds text that was typed and not saved
   const library = useMemo(() => <RfpLibrary />, []);
   const selection = useMemo<PanelSelection>(() => ({
     title: "Steps and sources", tabs: { library },
@@ -66,7 +83,46 @@ export function RfpAnswers({ projectId, onOpen, onSelection, refine, onQuestion 
     onSelection(selection);
     return () => onSelection(null);
   }, [onSelection, selection]);
-  return projectId === null ? <ProjectList onOpen={onOpen} /> : <ProjectView key={projectId} id={projectId} onPanes={setPanes} refine={refine} onQuestion={onQuestion} />;
+
+  useEffect(() => {
+    if (!notice) return;
+    const gone = window.setTimeout(() => setNotice(null), 6000); // its own effect: the drop listeners below are set again whenever `onOpen` changes
+    return () => window.clearTimeout(gone);
+  }, [notice]);
+  useEffect(() => {
+    const refuse = (text: string) => setNotice(text);
+    const over = (e: DragEvent) => { if (hasFiles(e)) { e.preventDefault(); setDragging(canEdit); } };
+    const leave = (e: DragEvent) => { if (e.relatedTarget === null) setDragging(false); };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e) || (e.target as Element | null)?.closest?.('input[type="file"]')) return;
+      e.preventDefault(); // else the browser opens the file
+      setDragging(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (!canEdit || !file || (e.target as Element | null)?.closest?.(".ctx-panel")) return; // the panel has its own drop places (Library)
+      if (unsaved.current) return refuse(UNSAVED);
+      if (!/\.(xlsx|docx)$/i.test(file.name)) return refuse(WRONG_TYPE);
+      setNotice(null);
+      setDropped(file);
+      if (projectId !== null) onOpen(null);
+    };
+    document.addEventListener("dragover", over);
+    document.addEventListener("dragleave", leave);
+    document.addEventListener("drop", drop);
+    return () => {
+      document.removeEventListener("dragover", over);
+      document.removeEventListener("dragleave", leave);
+      document.removeEventListener("drop", drop);
+    };
+  }, [canEdit, projectId, onOpen]);
+
+  return (
+    <div className="rfp-drop" data-dragging={dragging || undefined}>
+      {dragging && <p className="rfp-drop-hint" role="status">Drop the questionnaire to start an RFP</p>}
+      {notice && <p className="error-text" role="alert">{notice}</p>}
+      {projectId === null ? <ProjectList onOpen={onOpen} dropped={dropped} onTaken={() => setDropped(null)} />
+        : <ProjectView key={projectId} id={projectId} onPanes={setPanes} refine={refine} onQuestion={onQuestion} focusQuestion={focusQuestion} unsaved={unsaved} />}
+    </div>
+  );
 }
 
 const Status = ({ mark, children }: { mark: StepMark; children: ReactNode }) => <span className="ag-status"><Mark mark={mark} />{children}</span>;
@@ -78,13 +134,16 @@ function projectStatus(p: RfpProjectSummary): [StepMark, string] {
 }
 
 /** Every RFP, newest first, and the upload of a new questionnaire. */
-function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
+function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => void; dropped: File | null; onTaken: () => void }) {
   const me = useMe();
   const [projects, setProjects] = useState<RfpProjectSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (dropped) { setFile(dropped); onTaken(); }
+  }, [dropped, onTaken]);
   useEffect(() => {
     api.listRfpProjects().then((all) => setProjects([...all].sort((a, b) => b.id - a.id)), (e: Error) => setError(e.message));
   }, []);
@@ -101,7 +160,7 @@ function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
       setBusy(false);
     }
   }
-  const drop = () => { setFile(null); input.current!.value = ""; };
+  const discard = () => { setFile(null); input.current!.value = ""; };
 
   return (
     <>
@@ -118,7 +177,7 @@ function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
               <p className="ag-drop-file">{file.name}</p>
               <label>Investor<input name="investor" required autoFocus autoComplete="off" /></label>
               <label>Due date (optional)<input name="due_date" type="date" /></label>
-              <button type="button" className="secondary ag-btn" disabled={busy} onClick={drop}>Cancel</button>
+              <button type="button" className="secondary ag-btn" disabled={busy} onClick={discard}>Cancel</button>
               <button className="ag-btn" disabled={busy} aria-busy={busy}>Draft the answers</button>
             </>
           )}
@@ -127,7 +186,7 @@ function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
       {error && <p className="error-text" role="alert">{error}</p>}
       {projects?.length === 0 && <p className="ag-lead">No RFPs yet.</p>}
       {projects !== null && projects.length > 0 && (
-        <div className="ag-rows" tabIndex={0} role="region" aria-label="All RFPs">
+        <div className="ag-rows rfp-rows" tabIndex={0} role="region" aria-label="All RFPs">
           <table aria-label="RFPs">
             <thead><tr><th>Investor</th><th>Due</th><th className="ag-num ag-mid">Questions</th><th className="ag-num ag-wide">Approved</th><th>Status</th></tr></thead>
             <tbody>
@@ -151,19 +210,26 @@ function ProjectList({ onOpen }: { onOpen: (id: number) => void }) {
   );
 }
 
-function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes: (p: Panel) => void; refine?: Refine; onQuestion?: (id: number | null) => void }) {
+function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }: {
+  id: number; onPanes: (p: Panel) => void; refine?: Refine; onQuestion?: (id: number | null) => void; focusQuestion?: number | null; unsaved: { current: boolean };
+}) {
   const me = useMe();
   const showPanel = useContext(PanelShowContext);
   const [project, setProject] = useState<RfpProject | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState(false);
+  const [filter, setFilter] = useState<"all" | "open">("all");
   const [liveStewardship, setLiveStewardship] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
-  const [source, setSource] = useState(0);
+  const [shown, setShown] = useState<{ qid: number; i: number } | null>(null); // the source in the panel; none: the first of the open question
   const [drafts, setDrafts] = useState<Record<number, { text: string; over: string }>>({}); // typed and not saved, per question, and the answer it was typed over
   const [ticked, setTicked] = useState<string | null>(null); // the answers with figures the approver has checked, as ids
   const canEdit = !!me && rank[me.role] >= rank.analyst;
+  useEffect(() => {
+    unsaved.current = Object.keys(drafts).length > 0;
+    return () => { unsaved.current = false; };
+  }, [drafts, unsaved]);
 
   const running = project !== null && RFP_RUNNING.has(project.run_status);
   // Bumped by every action, so a read that started before it never overwrites its newer result.
@@ -182,7 +248,7 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
     return () => clearInterval(timer);
   }, [read, running]);
 
-  const act = useCallback(async (fn: () => Promise<RfpProject>): Promise<boolean> => {
+  const act = useCallback(async (fn: () => Promise<RfpProject>): Promise<RfpProject | null> => {
     setError(null);
     setBusy(true);
     actions.current += 1;
@@ -190,51 +256,44 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
       const result = await fn();
       actions.current += 1; // also drops a poll that started while this request was in flight
       setProject(result);
-      return true;
+      return result;
     } catch (e) {
       setError((e as Error).message);
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
   }, []);
 
-  // The page opens on the first answer that waits for a person; from then on it stays on the question the person picks.
-  const frame = useRef<HTMLDivElement>(null);
+  // The page opens on the question in the address, else on the first answer that waits for a person; from then on it stays on the question the person picks.
+  const list = useRef<HTMLDivElement>(null);
   const first = project && !running ? (project.questions.find((q) => q.answer && !settled(q)) ?? project.questions.find((q) => !settled(q)))?.id ?? null : null;
   const started = useRef(false);
+  const focused = useRef<number | null>(null);
   useEffect(() => {
-    if (started.current || first === null) return;
-    started.current = true;
-    setPicked((p) => p ?? first);
-  }, [first]);
-  useEffect(() => {
-    const row = frame.current?.querySelector<HTMLElement>('[aria-current="true"]');
-    const box = frame.current;
-    if (row && box && (row.offsetTop < box.scrollTop + 32 || row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight)) box.scrollTop = row.offsetTop - 32;
-  }, [picked]);
-  const open = project?.questions.find((q) => q.id === picked) ?? null;
-  const openId = open?.id ?? null;
-  // A picked question's answer and the result of a change come into view when they stand below it; what is in view stays where it is.
-  const [showAnswer, setShowAnswer] = useState(0);
-  const answer = useRef<HTMLElement>(null);
-  const change = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (showAnswer > 0) bringIntoView(answer.current, 120); }, [showAnswer]);
-  const newest = refine?.turns?.at(-1);
-  const state = refine?.turns ? `${newest?.turn_id ?? ""}${newest?.status ?? ""}` : null;
-  const seen = useRef(state);
-  const bring = useRef<RfpProject | null>(null); // the RFP as it was when the change's state changed
-  useEffect(() => {
-    if (seen.current !== state) {
-      if (seen.current !== null) bring.current = project; // null: the change was there when the page opened
-      seen.current = state;
+    if (focusQuestion != null && focused.current !== focusQuestion && project?.questions.some((q) => q.id === focusQuestion)) {
+      focused.current = focusQuestion;
+      started.current = true;
+      setPicked(focusQuestion);
+    } else if (!started.current && first !== null) {
+      started.current = true;
+      setPicked((p) => p ?? first);
     }
-    if (bring.current === null) return;
-    bringIntoView(change.current);
-    if (bring.current !== project) bring.current = null; // once more after the changed answer was read: it can push the result down
-  }, [state, project]);
+  }, [first, focusQuestion, project]);
+  const inView = (q: RfpQuestion) => (!mine || q.assignee === me?.user_id) && (filter === "all" || !settled(q)); // the questions the list shows
+  const open = project?.questions.find((q) => q.id === picked && inView(q)) ?? null; // a question the list does not show is not open
+  const openId = open?.id ?? null;
+  const advanced = useRef(false); // an approval moved the open question: the keyboard follows it
+  useEffect(() => {
+    reveal(list.current, list.current?.querySelector<HTMLElement>("[data-open]") ?? null);
+    if (advanced.current) {
+      advanced.current = false;
+      if (document.activeElement === document.body) document.getElementById(`rfp-answer-${openId}`)?.focus();
+    }
+  }, [openId]);
   useEffect(() => { onQuestion?.(openId); return () => onQuestion?.(null); }, [openId, onQuestion]);
 
+  const at = shown && project?.questions.some((q) => q.id === shown.qid) ? shown : openId !== null ? { qid: openId, i: 0 } : null;
   const panes = useMemo<Panel>(() => project ? [
     { id: "steps", label: "Steps", content: (
       <div className="ag-pane">
@@ -254,42 +313,42 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
             )}
           </Fold>
         )}
-        <Fold title="File">
-          {() => (
-            <>
-              <p>{project.filename}</p>
-              <p>Only approved answers are written into the file; the rest stay empty.</p>
-              <WorkButton className="secondary ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>Download the file as it is</WorkButton>
-            </>
-          )}
-        </Fold>
       </div>
     ) },
-    { id: "sources", label: "Sources", content: (
-      <div className="ag-pane">
-        {open && open.sources.length > 0 ? <SourceList sources={rfpSources(open)} picked={source} onPick={setSource} onOpen={() => undefined} />
-          : <p className="ag-lead">{open ? "This answer has no source yet." : "Pick a question to see its sources here."}</p>}
-      </div>
-    ) },
-  ] : undefined, [project, open, me, canEdit, busy, act, id, liveStewardship, source]);
+    { id: "sources", label: "Sources", content: (() => {
+      const q = project.questions.find((x) => x.id === at?.qid);
+      return (
+        <div className="ag-pane">
+          {q && q.sources.length > 0 ? <SourceList sources={rfpSources(q)} picked={at!.i} onPick={(i) => setShown({ qid: q.id, i })} onOpen={() => undefined} />
+            : <p className="ag-lead">{q ? "This answer has no source yet." : "Pick a question to see its sources here."}</p>}
+        </div>
+      );
+    })() },
+  ] : undefined, [project, open, me, canEdit, busy, act, id, liveStewardship, at?.qid, at?.i]);
   useLayoutEffect(() => { onPanes(panes); }, [panes, onPanes]);
   useLayoutEffect(() => () => onPanes(undefined), [onPanes]);
 
   if (!project) return error ? <p className="error-text" role="alert">{error}</p> : <p className="ag-lead loading" role="status">Loading the questionnaire…</p>;
 
   const number = (q: RfpQuestion) => project.questions.indexOf(q) + 1;
-  const shown = mine ? project.questions.filter((q) => q.assignee === me?.user_id) : project.questions;
-  // "Approve unchanged" sends the questions the table shows, so an answer that arrived later is never approved unseen
-  const unchanged = shown.filter((q) => q.unchanged);
+  const shownQuestions = project.questions.filter(inView);
+  // "Approve unchanged" sends the questions the list shows, so an answer that arrived later is never approved unseen
+  const unchanged = shownQuestions.filter((q) => q.unchanged);
   const notRead = project.not_checked ?? [];
   const done = !running && project.questions.length > 0 && project.questions.every(settled);
+  const approved = project.questions.filter((q) => q.status === "approved").length;
   const dropDraft = (qid: number) => setDrafts(({ [qid]: _, ...rest }) => rest);
+  const openQuestion = (qid: number | null) => { setPicked(qid); setShown(null); };
   const pick = (q: RfpQuestion) => {
-    bring.current = null;
-    setPicked(q.id);
-    setShowAnswer((n) => n + 1);
-    setSource(0);
+    openQuestion(q.id);
     if (q.sources.length > 0 && window.matchMedia(PANEL_DOCKED).matches) showPanel("sources");
+  };
+  /** After a decision the next open question below opens, after the last one the first. */
+  const moveOn = (from: number) => (p: RfpProject | null) => {
+    if (!p) return false;
+    advanced.current = true;
+    openQuestion(nextOpen(p.questions, from, inView));
+    return true;
   };
   const status = (q: RfpQuestion): [StepMark, string] =>
     q.status === "approved" ? ["ok", "Approved"] : q.status === "left blank" ? ["ok", "Left blank"]
@@ -298,13 +357,27 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
   const readTheRest = () => act(async () => unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/autofill", {
     params: { path: { project_id: id } }, body: { include_live_stewardship: liveStewardship, only_not_checked: true },
   })) as RfpProject); // the typed client's optional fields read as the served type
+  const excel = !project.filename.toLowerCase().endsWith(".docx");
+  const empty = shownQuestions.length === 0;
 
   return (
-    <article className="ag-turn">
-      <p className="ag-lead">
-        {project.filename}{project.due_date ? `, due ${longDate(project.due_date)}` : ""}. {project.answered_count ?? 0} of {project.question_count} answered, {project.approved_count} approved.
-        {project.not_located > 0 && ` ${plural(project.not_located, "question")} could not be placed in the file.`}
-      </p>
+    <article className="rfp-page">
+      <div className="rfp-bar">
+        <span className="rfp-file">{project.filename}</span>
+        {project.due_date && <span className="rfp-due">Due {longDate(project.due_date)}</span>}
+        <span className="rfp-count">
+          <span className="rfp-track" aria-hidden="true">{project.questions.map((q) => <i key={q.id} data-settled={settled(q) || undefined} />)}</span>
+          <b>{running ? `${project.answered_count ?? 0} of ${project.question_count} answered` : `${approved} of ${project.question_count} approved`}</b>
+        </span>
+        <span className="ag-seg" role="group" aria-label="Filter">
+          <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All</button>
+          <button type="button" aria-pressed={filter === "open"} onClick={() => setFilter("open")}>Open</button>
+        </span>
+        <WorkButton className="secondary ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>
+          Download {excel ? "Excel" : "Word"}
+        </WorkButton>
+      </div>
+      {project.not_located > 0 && <p className="ag-lead">{plural(project.not_located, "question")} could not be placed in the file.</p>}
       {notRead.length > 0 && (
         <div className="ag-dec">
           <p>{notRead.map((r) => `Part of the file was not read: ${r.first} to ${r.last}.`).join(" ")}</p>
@@ -314,27 +387,6 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
       {project.questions.some((q) => q.assignee) && (
         <label className="checkbox-label ag-filter"><input id="rfp-mine" type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Assigned to me</label>
       )}
-      {shown.length === 0 ? <p className="ag-lead">{mine ? "No questions are assigned to you." : running ? "ARP is reading the questionnaire." : "No questions found yet."}</p> : (
-        <div className="ag-rows ag-picker" ref={frame} tabIndex={0} role="region" aria-label="All questions">
-          <table aria-label="Questions">
-            <thead><tr><th>No.</th><th>Question</th><th>Status</th></tr></thead>
-            <tbody>
-              {shown.map((q) => {
-                const [mark, text] = status(q);
-                return (
-                  <tr key={q.id} aria-current={q.id === openId ? "true" : undefined}>
-                    <td className="mono">Q{number(q)}</td>
-                    <td><button type="button" id={`rfp-q-${q.id}`} onClick={() => pick(q)}>{q.question}</button></td>
-                    <td><Status mark={mark}>{text}</Status></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {running && <p className="ag-work" role="status">{project.run_status === "detecting" ? "ARP is looking for the questions." : "ARP is drafting the answers. You can review the first ones now."}</p>}
-      {project.run_status === "failed" && <p className="error-text">ARP stopped before every question was drafted. Start it again under Steps, Draft again.</p>}
       {me?.role === "approver" && unchanged.length > 0 && (
         <ApproveUnchanged questions={unchanged} busy={busy} ticked={ticked} onTick={setTicked} onApprove={(confirm) => void act(async () => {
           const r = unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/approve-unchanged", {
@@ -345,43 +397,85 @@ function ProjectView({ id, onPanes, refine, onQuestion }: { id: number; onPanes:
           return r.project as RfpProject; // the typed client's optional fields read as the served type
         })} />
       )}
-      {done && (
-        <>
-          <h3>{project.question_count === 1 ? "The question is done" : `All ${project.question_count} questions are done`}</h3>
-          <p>The file keeps the layout of the questionnaire you uploaded.</p>
-          <div className="ag-next">
-            <WorkButton className="ag-btn" onClick={() => downloadFile(api.rfpExportUrl(id), project.filename).catch((e: Error) => setError(e.message))}>
-              Download {project.filename.toLowerCase().endsWith(".docx") ? "Word" : "Excel"}
-            </WorkButton>
-          </div>
-        </>
-      )}
-      {open && (
-        <QuestionView ref={answer} key={open.id} q={open} number={number(open)} busy={busy} text={settled(open) ? open.answer : drafts[open.id]?.text ?? open.answer} run={project.run_status}
-          newer={drafts[open.id] !== undefined && drafts[open.id].over !== open.answer}
-          onText={(t) => t === open.answer ? dropDraft(open.id) : setDrafts((d) => ({ ...d, [open.id]: { text: t, over: d[open.id]?.over ?? open.answer } }))}
-          onSave={() => void act(() => api.editRfpAnswer(id, open.id, drafts[open.id].text)).then((ok) => ok && dropDraft(open.id))}
-          onReopen={() => void act(() => api.editRfpAnswer(id, open.id, open.answer))}
-          onBlank={() => void act(() => api.leaveRfpBlank(id, open.id)).then((ok) => ok && dropDraft(open.id))}
-          onApprove={(flags) => void act(() => api.approveRfp(id, open.id, flags))} onLibrary={() => showPanel("library")} />
-      )}
+      {running && <p className="ag-work" role="status">{project.run_status === "detecting" ? "ARP is looking for the questions." : "ARP is drafting the answers. You can review the first ones now."}</p>}
+      {project.run_status === "failed" && <p className="error-text">ARP stopped before every question was drafted. Start it again under Steps, Draft again.</p>}
       {error && <p className="error-text" role="alert">{error}</p>}
-      {refine && newest && (
-        <div className="ag-change" ref={change}>
-          <p className="ag-q">{shownRequest(newest.message, project.questions)}</p>
-          {newest.status === "running" ? <p className="ag-work" role="status">ARP is changing the answers. {newest.total > 0 && `${newest.done} of ${newest.total}`}</p>
-            : newest.status === "failed" ? <p className="error-text">{newest.error || "The change failed."}</p>
-            : newest.status === "undone" ? <p className="ag-lead">You undid this change.</p>
-            : <p>{withNumbers(newest.reply ?? "", project.questions)}</p>}
-          {(newest.status === "done" || newest.status === "failed") && refineResultLines("rfp", newest).map((l, i) => <p key={i} className="ag-lead">{withNumbers(l, project.questions)}</p>)}
-          {newest.status === "done" && canEdit && newest.changed.length > 0 && (
-            <button type="button" className="secondary ag-btn" disabled={refine.undoing || refine.running !== null} aria-busy={refine.undoing || refine.running !== null} onClick={() => void refine.undo()}>Undo this change</button>
-          )}
-          {refine.undoError && <p className="error-text" role="alert">{refine.undoError}</p>}
-        </div>
-      )}
+      {refine && newest(refine) && <ChangeResult refine={refine} canEdit={canEdit} questions={project.questions} />}
+      <div className="rfp-list" ref={list} tabIndex={0} role="region" aria-label="All questions">
+        {done && (
+          <>
+            <h3>{project.question_count === 1 ? "The question is done" : `All ${project.question_count} questions are done`}</h3>
+            <p className="ag-lead">The file keeps the layout of the questionnaire you uploaded.</p>
+          </>
+        )}
+        {empty && !done && <p className="ag-lead">{mine ? "No questions are assigned to you." : filter === "open" && project.questions.length > 0 ? "No question is open." : running ? "ARP is reading the questionnaire." : "No questions found yet."}</p>}
+        {shownQuestions.map((q) => {
+          const [mark, text] = status(q);
+          const isOpen = q.id === openId;
+          return (
+            <section key={q.id} className="rfp-q" aria-label={`Question ${q.location}`} data-open={isOpen || undefined} aria-current={isOpen ? "true" : undefined}>
+              <span className="mono rfp-n">Q{number(q)}</span>
+              <button type="button" id={`rfp-q-${q.id}`} className="rfp-t" aria-expanded={isOpen} onClick={() => pick(q)}>{q.question}</button>
+              <Status mark={mark}>{text}</Status>
+              <div className="rfp-b">
+                {isOpen ? (
+                  <QuestionView q={q} busy={busy} text={settled(q) ? q.answer : drafts[q.id]?.text ?? q.answer} run={project.run_status}
+                    newer={drafts[q.id] !== undefined && drafts[q.id].over !== q.answer}
+                    onText={(t) => t === q.answer ? dropDraft(q.id) : setDrafts((d) => ({ ...d, [q.id]: { text: t, over: d[q.id]?.over ?? q.answer } }))}
+                    onSave={() => void act(() => api.editRfpAnswer(id, q.id, drafts[q.id].text)).then((p) => p && dropDraft(q.id))}
+                    onReopen={() => void act(() => api.editRfpAnswer(id, q.id, q.answer))}
+                    onBlank={() => void act(() => api.leaveRfpBlank(id, q.id)).then((p) => { if (moveOn(q.id)(p)) dropDraft(q.id); })}
+                    onApprove={(flags) => void act(() => api.approveRfp(id, q.id, flags)).then(moveOn(q.id))} onLibrary={() => showPanel("library")} />
+                ) : (
+                  <p className="rfp-a">{settled(q) && !q.answer.trim() ? "The field stays empty in the investor’s file." : q.answer.trim() ? q.answer : emptyNote(project.run_status)}</p>
+                )}
+                {q.sources.length > 0 && (
+                  <div className="rfp-chips">
+                    {q.sources.map((s, i) => (
+                      <button key={i} type="button" aria-pressed={at?.qid === q.id && at.i === i}
+                        onClick={() => { setShown({ qid: q.id, i }); showPanel("sources"); }}>{chip(q, s)}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </article>
   );
+}
+
+const newest = (refine: Refine) => refine.turns?.at(-1);
+
+/** What the last change asked for in the chat box did, with its undo. */
+function ChangeResult({ refine, canEdit, questions }: { refine: Refine; canEdit: boolean; questions: RfpQuestion[] }) {
+  const turn = newest(refine)!;
+  return (
+    <div className="ag-change">
+      <p className="ag-q">{shownRequest(turn.message, questions)}</p>
+      {turn.status === "running" ? <p className="ag-work" role="status">ARP is changing the answers. {turn.total > 0 && `${turn.done} of ${turn.total}`}</p>
+        : turn.status === "failed" ? <p className="error-text">{turn.error || "The change failed."}</p>
+        : turn.status === "undone" ? <p className="ag-lead">You undid this change.</p>
+        : <p>{withNumbers(turn.reply ?? "", questions)}</p>}
+      {(turn.status === "done" || turn.status === "failed") && refineResultLines("rfp", turn).map((l, i) => <p key={i} className="ag-lead">{withNumbers(l, questions)}</p>)}
+      {turn.status === "done" && canEdit && turn.changed.length > 0 && (
+        <button type="button" className="secondary ag-btn" disabled={refine.undoing || refine.running !== null} aria-busy={refine.undoing || refine.running !== null} onClick={() => void refine.undo()}>Undo this change</button>
+      )}
+      {refine.undoError && <p className="error-text" role="alert">{refine.undoError}</p>}
+    </div>
+  );
+}
+
+const emptyNote = (run: string) => RFP_RUNNING.has(run) ? "ARP has not drafted this answer yet." : run === "failed" ? "ARP stopped before it had an answer to this question."
+  : "The approved answers and the documents do not cover the whole question, so ARP left it blank.";
+
+/** The label of a source chip. */
+function chip(q: RfpQuestion, s: RfpQuestion["sources"][number]): string {
+  if (s.kind === "document") return `Document ${s.title ?? s.file ?? ""}`.trim();
+  if (q.base_entry_id == null || s.entry_id !== q.base_entry_id) return "Approved answer";
+  const same = q.segments?.length ? q.segments.every((x) => x.change === "kept") : q.kept_share === 100;
+  return same ? "Approved answer Unchanged" : q.kept_share != null ? `Approved answer ${q.kept_share}% unchanged` : "Approved answer";
 }
 
 /** One decision for every answer that is a word-for-word copy of an approved one. */
@@ -408,9 +502,9 @@ function ApproveUnchanged({ questions, busy, ticked, onTick, onApprove }: {
   );
 }
 
-/** The picked question: its answer, edited in place, and the decision about it. */
-function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, onReopen, onBlank, onApprove, onLibrary }: {
-  ref: Ref<HTMLElement>; q: RfpQuestion; number: number; busy: boolean; text: string; newer: boolean; run: string; onText: (t: string) => void; onSave: () => void; onReopen: () => void;
+/** The open question: its answer, edited in place, and the decision about it. */
+function QuestionView({ q, busy, text, newer, run, onText, onSave, onReopen, onBlank, onApprove, onLibrary }: {
+  q: RfpQuestion; busy: boolean; text: string; newer: boolean; run: string; onText: (t: string) => void; onSave: () => void; onReopen: () => void;
   onBlank: () => void; onApprove: (confirmedFlags: string[]) => void; onLibrary: () => void;
 }) {
   const me = useMe();
@@ -429,15 +523,16 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
   const same = segments.every((s) => s.change === "kept");
   const baseQuestion = q.sources.find((s) => s.entry_id === q.base_entry_id)?.entry_question;
   const scan = scanDisclosureText(text);
-  const state = over ? (q.status === "approved" ? "approved answer" : "left blank") : empty ? "no draft" : "draft answer";
   const blank = <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={onBlank}>Leave blank</button>;
 
   return (
-    <section ref={ref} className="ag-answer" aria-label={`Question ${q.location}`}>
-      <h3>Q{number}: {state}</h3>
-      <p className="ag-lead">{q.question}</p>
-      {empty && !over && !dirty && <p>{RFP_RUNNING.has(run) ? "ARP has not drafted this answer yet." : run === "failed" ? "ARP stopped before it had an answer to this question." : "The approved answers and the documents do not cover the whole question, so ARP left it blank."}</p>}
-      <textarea id={`rfp-answer-${q.id}`} aria-label="Answer" rows={2} value={text} readOnly={!canEdit || over || busy} placeholder={over ? "Left blank" : "Write the answer"} onChange={(e) => onText(e.target.value)} />
+    <div className="ag-answer">
+      {over ? <p className="rfp-a">{q.answer.trim() ? q.answer : "The field stays empty in the investor’s file."}</p> : (
+        <>
+          {empty && !dirty && <p className="rfp-a">{emptyNote(run)}</p>}
+          <textarea id={`rfp-answer-${q.id}`} aria-label="Answer" rows={2} value={text} readOnly={!canEdit || busy} placeholder="Write the answer" onChange={(e) => onText(e.target.value)} />
+        </>
+      )}
       {compared && (
         <>
           <p className="ag-lead">
@@ -486,7 +581,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
           <button type="button" className="ag-btn" disabled>Save answer</button>
         </div>
       ) : (
-        <div className="ag-dec" data-box="decision">
+        <div className="rfp-decision">
           <p>
             <b>{canApprove ? "Approve this answer?" : "This answer waits for a second person."}</b><br />
             {canApprove ? `It then goes into the investor’s file${live ? "" : " and into the library"}.`
@@ -504,7 +599,7 @@ function QuestionView({ ref, q, number, busy, text, newer, run, onText, onSave, 
           {canApprove && <button type="button" className="ag-btn" disabled={busy || q.flags.some((f) => !confirmed.includes(f))} aria-busy={busy} onClick={() => onApprove(confirmed)}>Approve</button>}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

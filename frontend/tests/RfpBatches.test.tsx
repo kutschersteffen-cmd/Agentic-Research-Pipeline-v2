@@ -85,7 +85,7 @@ describe("RFP answers: progress and the part of the file not read", () => {
     signIn("analyst");
     vi.spyOn(api, "getRfpProject").mockResolvedValue(project([question(1)]));
     render(<Harness />);
-    await screen.findByText(/1 of 1 answered/);
+    await screen.findByText("0 of 1 approved");
     expect(screen.queryByRole("button", { name: "Read the rest" })).toBeNull();
     expect(screen.queryByText(/was not read/)).toBeNull();
   });
