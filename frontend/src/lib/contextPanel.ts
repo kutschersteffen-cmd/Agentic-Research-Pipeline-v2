@@ -37,6 +37,8 @@ export type PanelSelection = {
   /** Tabs named for what the selection is (`Item`, `Position`, `Run` …; spec research-workbench, decision 9). They come before
    * `Source`, `Checks` and `Trace`, and the first one is open when the person has chosen no tab. */
   panes?: { id: string; label: string; content: ReactNode }[];
+  /** The pane a new selection (or a change of this field) opens on instead of the first one. */
+  opensOn?: string;
   /** Opt-in: `Escape` (focus outside input, select and textarea, on the page or in the panel) calls this; the page clears its
    * selection. Selections without it ignore `Escape` (spec design-studio-linear decision 6). */
   clearOnEscape?: () => void;
@@ -90,7 +92,8 @@ export function useContextPanel(workspace = "app") {
   const shown = docked ? prefs.open || byPage : overlay;
   // A new selection with named tabs opens on its first one, whatever tab the last selection had open.
   const paneKey = selection?.panes?.length ? selection.title : null;
-  useEffect(() => { if (paneKey !== null) setChosen(null); }, [paneKey]);
+  const opensOn = selection?.opensOn ?? null;
+  useEffect(() => { if (paneKey !== null) setChosen(opensOn); }, [paneKey, opensOn]);
   const returnTo = useRef<HTMLElement | null>(null);
   const pageOpened = useRef(false); // the overlay was opened by a page's pick, not by a person
 

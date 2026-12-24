@@ -1194,5 +1194,16 @@
    "computed"
   ],
   "prompt": "Consecutive years, ending with the latest earlier meeting, in which our own votes went against management at least once under the same guideline; the highest over all guidelines."
+ },
+ {
+  "key": "auditor_name",
+  "type": "text",
+  "level": "company",
+  "unit": null,
+  "period_field": null,
+  "sources": [
+   "DEF 14A"
+  ],
+  "prompt": "The name of the independent registered public accounting firm the statement asks the shareholders to ratify, as written (for example PricewaterhouseCoopers LLP)."
  }
 ]

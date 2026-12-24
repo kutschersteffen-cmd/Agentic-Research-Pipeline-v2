@@ -14,7 +14,7 @@ data/voting/proxy_2026/` attaches the facts below to our own meetings, or to the
 The files are as downloaded from EDGAR on 2026-12-13, unchanged.
 
 - `documents.json`: company, ISIN, CIK, title, form, filing date and URL of each file.
-- `facts.json`: the governance facts the voting checks use (83), each with its document, page and a verbatim quote.
+- `facts.json`: the governance facts the voting checks use (89), each with its document, page and a verbatim quote.
   They were read from the two statements by hand, not by the extraction pipeline (no model was available when the
   file was made). A value that is computed says so in its fact key's definition: `board_independence_pct` is
   independent directors over all nominees, `auditor_tenure_years` is 2026 minus the year since which the firm has

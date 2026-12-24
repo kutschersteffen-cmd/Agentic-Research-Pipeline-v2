@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import type { S } from "../../../types";
 import { positions, type MeetingDetail, type MeetingFact, type MeetingItem, type Recommendation, type TraceEntry } from "./votes";
@@ -63,7 +64,7 @@ export const STATUS: Record<string, string> = { new: "New", sent_to_argus: "Sent
 export const FACT: Record<string, string> = {
   attendance_pct: "Meeting attendance", independent: "Independent", mandates: "Board seats, this company included", roles: "Roles on the board",
   is_executive: "Holds an executive role", audit_committee_independence_pct: "Independent members of the audit committee", audit_fees: "Audit fees",
-  auditor_tenure_years: "Years with the same auditor", board_independence_pct: "Independent directors on the board", non_audit_fees: "Fees for other services",
+  auditor_name: "Audit firm", auditor_tenure_years: "Years with the same auditor", board_independence_pct: "Independent directors on the board", non_audit_fees: "Fees for other services",
   non_audit_to_audit_fee_ratio: "Other fees compared with audit fees", prior_say_on_pay_support_pct: "Support for executive pay last year",
   women_on_board_pct: "Women on the board", controlled_company: "Controlled company", average_tenure_years: "Average years on the board",
   staggered_board: "Board elected in stages", majority_voting: "Majority voting for directors", majority_proposal_ignored: "Majority proposal ignored",
@@ -87,7 +88,7 @@ export const FACT: Record<string, string> = {
   malus_in_place: "Unpaid awards can be cut", incentive_caps_in_place: "Bonus is capped", individual_pay_disclosed: "Pay disclosed per person", pay_peer_group_disclosed: "Pay peer group disclosed",
   performance_period_years: "Performance period", bonus_exceeds_long_term: "Bonus is higher than long-term pay", fixed_pay_share_pct: "Fixed share of pay",
   long_term_share_price_only: "Long-term pay follows the share price only", ownership_guideline_in_place: "Share ownership guideline", ceo_total_pay: "Total pay of the CEO",
-  tsr_company_value: "Shareholder return, value for the company", tsr_peer_value: "Shareholder return, value for the peers", prior_say_on_pay_dissent_pct: "Votes against executive pay last year",
+  tsr_company_value: "Shareholder return, value for the company", tsr_peer_value: "Shareholder return, value for the peers", prior_say_on_pay_dissent_pct: "Votes against pay last year",
   plan_allows_repricing: "Plan allows repricing", plan_new_shares: "New shares in the plan", plan_available_shares: "Shares still available in the plan", plan_dilution_pct: "Dilution by the plan",
   awards_outstanding: "Awards outstanding", shares_outstanding: "Shares outstanding", auditor_retention_explained: "Reason for keeping the auditor given", audit_fees_itemised: "Audit fees itemised",
   auditor_change_unexplained: "Change of auditor not explained", lead_partner_disclosed: "Lead audit partner disclosed", lead_partner_years: "Years with the same lead partner",
@@ -195,6 +196,12 @@ const BLIND = "arp.proxydesk.blind";
 export function readBlind(): boolean {
   try { return localStorage.getItem(BLIND) === "1"; } catch { return false; }
 }
+const blindListeners = new Set<() => void>();
 export function writeBlind(on: boolean): void {
   try { localStorage.setItem(BLIND, on ? "1" : "0"); } catch { /* storage blocked: it holds for this visit */ }
+  blindListeners.forEach((l) => l());
+}
+/** The same choice as `readBlind`, for a component that shows what the choice hides (the counts in the left pane). */
+export function useBlind(): boolean {
+  return useSyncExternalStore((listener) => { blindListeners.add(listener); return () => { blindListeners.delete(listener); }; }, readBlind);
 }

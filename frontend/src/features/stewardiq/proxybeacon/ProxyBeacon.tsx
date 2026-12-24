@@ -3,38 +3,50 @@ import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
 import "../../../styles/proxydesk.css";
 import "../../../styles/policyengine.css";
-import { useQuery } from "@tanstack/react-query";
+import "../../../styles/deskpages.css";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
-import { Corrections } from "./Corrections";
+import { Audit } from "./desk/Audit";
+import { Overview } from "./desk/Overview";
+import { Research } from "./desk/Research";
 import { POLICY_VIEWS } from "./guidelines";
 import { Policies } from "./Policies";
 import { policyPath } from "./policies";
 import { Policy } from "./Policy";
-import { reviewKeys, reviewsApi } from "./reviews";
-import { VerifyResearch } from "./VerifyResearch";
 import { VotingAnalytics } from "../voting/VotingAnalytics";
 
 const TABS = [
-  { id: "verify", label: "Verify research", path: "" },
-  { id: "corrections", label: "Corrections", path: "/corrections" },
+  { id: "overview", label: "Overview & Ingestion", path: "" },
+  { id: "research", label: "Research & Ballot", path: "/research" },
   { id: "policy", label: "Voting Policy Engine", path: "/policy" },
+  { id: "audit", label: "Audit Trail & Export", path: "/audit" },
   { id: "analytics", label: "Voting Analytics", path: "/analytics" },
 ] as const;
+type TabId = (typeof TABS)[number]["id"];
 
-/** `#/proxybeacon` (Verify research; `?meeting=<id>&item=<id>` opens a meeting), `/corrections`, `/policy` and `/analytics`. */
+/** The view an address opens: `?meeting=` opens Research & Ballot, `/corrections` the corrections of Audit Trail & Export, and the older
+ * `/ballots`, `/lab` and `/shadow` the Overview (or Research with their meeting). */
+function viewOf(sub: string | undefined, meeting: string | null): TabId {
+  if (sub === "research" || ((sub === undefined || ["ballots", "lab", "shadow"].includes(sub)) && meeting)) return "research";
+  if (sub === "audit" || sub === "corrections") return "audit";
+  if (sub === "policy" || sub === "analytics") return sub;
+  return "overview";
+}
+
+/** `#/proxybeacon` (Overview & Ingestion), `/research?meeting=<id>&item=<id>`, `/policy`, `/audit` (`?view=corrections`) and `/analytics`. */
 export function ProxyBeacon({ sub, search }: { sub: string | undefined; search: string }) {
-  const active = TABS.find((t) => t.id === sub) ?? TABS[0];
-  const tab = active.id;
   const params = new URLSearchParams(search);
   const meeting = params.get("meeting");
+  const tab = viewOf(sub, meeting);
+  const active = TABS.find((t) => t.id === tab)!;
 
   return (
     <section className="page scr scr-page pb-page st-meridian pb-argus">
       <ArgusScreenHead title={active.label} />
       <DeskTabs tab={tab} />
-      {tab === "verify" && <div className="pd-page"><VerifyResearch meetingId={meeting} itemId={params.get("item")} /></div>}
-      {tab === "corrections" && <div className="pd-page"><Corrections /></div>}
+      {tab === "overview" && <div className="pd-page"><Overview /></div>}
+      {tab === "research" && <div className="pd-page"><Research meetingId={meeting} itemId={params.get("item")} /></div>}
+      {tab === "audit" && <div className="pd-page"><Audit view={sub === "corrections" ? "corrections" : params.get("view")} /></div>}
       {tab === "policy" && <PolicyTab params={params} meeting={meeting} />}
       {tab === "analytics" && <VotingAnalytics />}
     </section>
@@ -56,12 +68,10 @@ function PolicyTab({ params, meeting }: { params: URLSearchParams; meeting: stri
 }
 
 function DeskTabs({ tab }: { tab: string }) {
-  const corrections = useQuery({ queryKey: reviewKeys.corrections, queryFn: reviewsApi.corrections, staleTime: 60_000 });
-  const count = corrections.data?.length;
   return (
     <nav className="pd-tabs" aria-label="Proxy Desk">
       {TABS.map((t) => (
-        <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}{t.id === "corrections" && count ? ` (${count})` : ""}</a>
+        <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
       ))}
       <a className="pd-whatif" href="#/whatif">What-If Simulator</a>
     </nav>

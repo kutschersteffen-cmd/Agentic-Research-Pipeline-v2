@@ -152,6 +152,16 @@ def test_only_researched_meetings_are_listed(db):  # AC-16
     assert row["for_items"] + row["against_items"] + row["abstain_items"] + row["refer_items"] == 7
 
 
+def test_the_counts_of_a_meeting_are_those_of_the_final_direction_a_rating_included(db):
+    seed_facts()
+    evaluate()
+    before = _as("viewer1").get(f"{BASE}/researched-meetings").json()["meetings"][0]
+    rate(2, "abstain", cause="judgement", reason=REASON)  # the engine does not abstain on item 2
+    after = _as("viewer1").get(f"{BASE}/researched-meetings").json()["meetings"][0]
+    assert after["abstain_items"] == before["abstain_items"] + 1
+    assert after["for_items"] + after["against_items"] + after["abstain_items"] + after["refer_items"] == before["for_items"] + before["against_items"] + before["abstain_items"] + before["refer_items"]
+
+
 def test_a_meeting_without_research_can_be_loaded(db, with_cik):  # AC-73
     def loadable(company="") -> list[tuple[str, int]]:
         r = _as("viewer1").get(f"{BASE}/loadable-meetings", params={"company": company})
