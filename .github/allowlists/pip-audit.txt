@@ -1,7 +1,2 @@
-# orjson 3.13.0 (constraints.txt), no fixed release yet; review by 2027-01-31
-PYSEC-2026-4403
-PYSEC-2026-4404
-PYSEC-2026-4405
-PYSEC-2026-4406
 # Pillow 13.0.0: ImageMath integer division/modulo can crash the process; no fixed release yet. ARP does not use ImageMath. review by 2027-01-31
 CVE-2026-137940

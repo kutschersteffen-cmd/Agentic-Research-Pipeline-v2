@@ -161,6 +161,28 @@ def test_the_target_path_can_be_changed(db, call):  # noqa: F811  # AC-57, 58, 1
 
 
 @needs_pg
+def test_the_number_of_engagements_can_have_targets(db, call):  # noqa: F811  # spec engagement-votes-targets, AC-19, 27 to 30
+    def path():
+        return {k: call("GET", "/figures/2026")[k] for k in ("target", "version")}
+
+    before = path()
+    assert call("GET", "/figures/2026")["targets"] == {"version": 0, "total": None, "themes": {}}
+    call("PUT", "/figures/2026/targets", 403, VIEWER, version=0, total=15)
+    for wrong in ({"total": -1}, {"total": 1000}, {"total": 1.5}, {"themes": {"transition": 1000}}, {"themes": {"weather": 3}}):
+        call("PUT", "/figures/2026/targets", 422, version=0, **wrong)
+    body = {"version": 0, "total": 15, "themes": {"transition": 8, "ai": None}}
+    stored = {"version": 1, "total": 15, "themes": {"transition": 8}}
+    assert call("PUT", "/figures/2026/targets", **body) == stored
+    assert call("PUT", "/figures/2026/targets", 409, **{**body, "total": 3})["detail"] == STALE
+    assert path() == before
+    call("PUT", "/figures/2026/target", target=[1, 2, 3, 4], version=0)
+    settings = call("GET", "/settings")
+    call("PUT", "/settings", **{**settings, "no_reply_days": 30})
+    assert (call("GET", "/figures/2026")["targets"], call("GET", "/figures/2025")["targets"]["version"]) == (stored, 0)
+    assert call("PUT", "/figures/2026/targets", version=1, total=None, themes={}) == {"version": 2, "total": None, "themes": {}}
+
+
+@needs_pg
 def test_own_dashboards(db, call):  # noqa: F811  # the backend of AC-62
     assert call("GET", "/dashboards") == []
     mine = call("POST", "/dashboards", 201, title="Mine", widgets=[WIDGET])

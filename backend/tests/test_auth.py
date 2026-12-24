@@ -348,3 +348,12 @@ def test_e2e_users_file_maps_the_test_tokens():
     }
     # The demo presenter signs in as an approver and opens the portfolio screens; analyst1 stays without the grant (AC-56, AC-73).
     assert {t for t, u in users.items() if u.roles == ["holdings_reader"]} == {"t_approver1", "t_approver2", "t_monitor1"}
+
+
+def test_viewer_cannot_record_a_review_decision(real_client_at):  # B3 follow-up from the #785 review
+    local = real_client_at("127.0.0.1", auth_mode="local")
+    body = {"item_key": "k1", "decision": "approve"}
+    for path in ("/api/themes/runs/r1/review", "/api/transition-plan/runs/r1/review"):
+        r = local.post(path, json=body, headers=bearer("tv"))
+        assert (r.status_code, r.json()["detail"]) == (403, "Requires role 'analyst' or higher"), path
+        assert local.post(path, json=body, headers=bearer("ta")).status_code != 403, path

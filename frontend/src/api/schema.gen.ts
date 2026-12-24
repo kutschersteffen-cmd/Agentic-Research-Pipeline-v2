@@ -4995,6 +4995,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/companies/{ref}/vote-gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge Gap
+         * @description Explains a vote that went with management although a topic said otherwise (spec `company-360`, decision 10).
+         */
+        post: operations["acknowledge_gap_api_engagement_companies__ref__vote_gaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/calendar": {
         parameters: {
             query?: never;
@@ -5537,6 +5557,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/engagements/{engagement_id}/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Votes */
+        get: operations["get_votes_api_engagement_desk_engagements__engagement_id__votes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/against-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vote Against Board */
+        post: operations["vote_against_board_api_engagement_desk_engagements__engagement_id__votes__meeting_id__against_board_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep Vote Note */
+        put: operations["keep_vote_note_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_put"];
+        post?: never;
+        /** Take Vote Note Back */
+        delete: operations["take_vote_note_back_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/engagements/{engagement_id}/wait": {
         parameters: {
             query?: never;
@@ -5703,6 +5775,23 @@ export interface paths {
         get?: never;
         /** Put Target */
         put: operations["put_target_api_engagement_desk_figures__year__target_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/figures/{year}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Engagement Targets */
+        put: operations["put_engagement_targets_api_engagement_desk_figures__year__targets_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6188,6 +6277,26 @@ export interface paths {
         };
         /** Get Today */
         get: operations["get_today_api_engagement_desk_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/votes-to-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Votes To Check
+         * @description The open engagements where we vote with the board while the goal is open, without a reason.
+         */
+        get: operations["list_votes_to_check_api_engagement_desk_votes_to_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11372,7 +11481,8 @@ export interface paths {
         };
         /**
          * List Drafts
-         * @description With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.
+         * @description With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today,
+         *     and `sent_back` also says what was sent back in the Inbox.
          */
         get: operations["list_drafts_api_stewardship_drafts_get"];
         put?: never;
@@ -17861,6 +17971,11 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** AcknowledgedGap */
+        AcknowledgedGap: {
+            /** Item Id */
+            item_id: string;
+        };
         /**
          * ExportRequest
          * @description `names` adds the names of contact persons to either kind of file; without it they are left out.
@@ -18911,6 +19026,23 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * NewTargets
+         * @description All targets of the year; without a number, or left out, there is none.
+         */
+        NewTargets: {
+            /**
+             * Themes
+             * @default {}
+             */
+            themes: {
+                [key: string]: number | null;
+            };
+            /** Total */
+            total?: number | null;
+            /** Version */
+            version: number;
+        };
         /** CampaignStarted */
         CampaignStarted: {
             /** Id */
@@ -19098,6 +19230,11 @@ export interface components {
         SavedMeeting: {
             /** Contacts */
             contacts: components["schemas"]["StoredTheme"][];
+        };
+        /** VotesToCheck */
+        VotesToCheck: {
+            /** Engagement Ids */
+            engagement_ids: string[];
         };
         /** AssignIn */
         AssignIn: {
@@ -31280,6 +31417,7 @@ export interface components {
             simulated: boolean;
             /** Target */
             target: number[] | null;
+            targets: components["schemas"]["EngagementTargets"];
             /** Version */
             version: number;
             /** Year */
@@ -31334,6 +31472,78 @@ export interface components {
             step: string | null;
             /** Theme Id */
             theme_id: string;
+        };
+        /** AgainstBoardIn */
+        AgainstBoardIn: {
+            /** Item Ids */
+            item_ids: string[];
+            /** Reason */
+            reason: string;
+        };
+        /** GoalVoteItem */
+        GoalVoteItem: {
+            /** Against Board */
+            against_board: boolean;
+            /** Board */
+            board: string;
+            /** Item Id */
+            item_id: string;
+            /** Number */
+            number: string | null;
+            /** Status */
+            status: string | null;
+            /** Text */
+            text: string;
+            /** Vote */
+            vote: string | null;
+        };
+        /** GoalVoteLine */
+        GoalVoteLine: {
+            /** Ahead */
+            ahead: boolean;
+            /** Day */
+            day: string;
+            /** Items */
+            items: components["schemas"]["GoalVoteItem"][];
+            /** Meeting Id */
+            meeting_id: string;
+            note: components["schemas"]["GoalVoteNote"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_recommended" | "before_goal" | "fits" | "explained" | "other_topic" | "with_board" | "to_check";
+        };
+        /** GoalVoteNote */
+        GoalVoteNote: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "reason" | "other_topic";
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string | null;
+        };
+        /** GoalVoteNoteIn */
+        GoalVoteNoteIn: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "reason" | "other_topic";
+            /** Text */
+            text?: string | null;
+        };
+        /** GoalVotes */
+        GoalVotes: {
+            /** Lines */
+            lines: components["schemas"]["GoalVoteLine"][];
+            /** Topics */
+            topics: ("pay" | "board" | "audit" | "climate" | "people" | "capital")[];
         };
         /**
          * FileChange
@@ -31881,6 +32091,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** EngagementTargets */
+        EngagementTargets: {
+            /** Themes */
+            themes: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number | null;
+            /** Version */
+            version: number;
+        };
         /** TargetPath */
         TargetPath: {
             /** Target */
@@ -31971,6 +32192,17 @@ export interface components {
             report_id?: string | null;
             /** Text */
             text: string;
+        };
+        /** GapIn */
+        GapIn: {
+            /** Engagement Id */
+            engagement_id: string;
+            /** Item Id */
+            item_id: string;
+            /** Next Item Id */
+            next_item_id?: string | null;
+            /** Reason */
+            reason: string;
         };
         /** HousePolicy */
         HousePolicy: {
@@ -51591,6 +51823,41 @@ export interface operations {
             };
         };
     };
+    acknowledge_gap_api_engagement_companies__ref__vote_gaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GapIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcknowledgedGap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_calendar_api_engagement_desk_calendar_post: {
         parameters: {
             query?: never;
@@ -51739,7 +52006,9 @@ export interface operations {
     };
     edit_campaign_api_engagement_desk_campaigns__campaign_id__put: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -51774,7 +52043,9 @@ export interface operations {
     };
     approve_campaign_api_engagement_desk_campaigns__campaign_id__approve_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -51846,7 +52117,9 @@ export interface operations {
     };
     record_campaign_check_api_engagement_desk_campaigns__campaign_id__legal_check_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -51913,7 +52186,9 @@ export interface operations {
     };
     tick_texts_api_engagement_desk_campaigns__campaign_id__read_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -51979,7 +52254,9 @@ export interface operations {
     };
     set_campaign_reply_api_engagement_desk_campaigns__campaign_id__reply_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -52014,7 +52291,9 @@ export interface operations {
     };
     send_for_reading_api_engagement_desk_campaigns__campaign_id__review_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -52049,7 +52328,9 @@ export interface operations {
     };
     send_campaign_back_api_engagement_desk_campaigns__campaign_id__send_back_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -52084,7 +52365,9 @@ export interface operations {
     };
     mark_campaign_sent_api_engagement_desk_campaigns__campaign_id__sent_post: {
         parameters: {
-            query?: never;
+            query?: {
+                changed_only?: boolean;
+            };
             header?: never;
             path: {
                 campaign_id: string;
@@ -52821,6 +53104,141 @@ export interface operations {
             };
         };
     };
+    get_votes_api_engagement_desk_engagements__engagement_id__votes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_against_board_api_engagement_desk_engagements__engagement_id__votes__meeting_id__against_board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgainstBoardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_vote_note_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalVoteNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_vote_note_back_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     wait_api_engagement_desk_engagements__engagement_id__wait_post: {
         parameters: {
             query?: never;
@@ -53129,6 +53547,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TargetPath"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_engagement_targets_api_engagement_desk_figures__year__targets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTargets"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementTargets"];
                 };
             };
             /** @description Validation Error */
@@ -54139,6 +54592,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_votes_to_check_api_engagement_desk_votes_to_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VotesToCheck"];
                 };
             };
         };

@@ -1,4 +1,4 @@
-import type { Figure, FigureRow } from "./figure";
+import { written, type Figure, type FigureRow } from "./figure";
 import { Box, Label, RowMarks, SeriesLegend, Svg, Value, labelWidth, largest, partColor, present, seriesColor, tipOf, type Drawing } from "./marks";
 import { isCut, textWidth, ticks } from "./text";
 
@@ -7,13 +7,13 @@ import { isCut, textWidth, ticks } from "./text";
 const widestValue = ({ rows, ...figure }: Figure, format = figure.format) => Math.max(...rows.flatMap((r) => present(r.values)).map((v) => textWidth(format(v))));
 
 export function Ranking({ figure, width, values, dots = false }: Drawing & { dots?: boolean }) {
-  const { rows, series, format, title } = figure;
+  const { rows, series, title } = figure;
   const many = series.length > 1;
   const rowHeight = many ? 14 + series.length * 15 : rows.length > 9 ? 32 : 36;
   const barHeight = many ? 12 : rowHeight - 14;
   const left = labelWidth(width, rows.map((r) => r.label));
   const max = largest(figure);
-  const plot = width - left - widestValue(figure) - 20;
+  const plot = width - left - Math.max(...rows.flatMap((r) => r.values.map((_, j) => textWidth(written(figure, r, j))))) - 20;
   return (
     <>
       <SeriesLegend figure={figure} />
@@ -26,6 +26,7 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
               const middle = y + barHeight / 2;
               if (v === null) return <Value key={j} x={left} y={middle + 5}>–</Value>;
               const end = left + Math.max(2, (v / max) * plot);
+              const mark = j === 0 && row.target !== undefined ? left + (row.target / max) * plot : null;
               const color = many || row.color === undefined ? seriesColor(figure, j) : partColor(row.color);
               return (
                 <g key={j}>
@@ -35,7 +36,8 @@ export function Ranking({ figure, width, values, dots = false }: Drawing & { dot
                       <circle cx={end} cy={middle} r={many ? 5 : 6} fill={color} data-tip={tipOf(figure, row, j)} />
                     </>
                   ) : <Box x={left} y={y} width={end - left} height={barHeight} fill={color} tip={tipOf(figure, row, j)} />}
-                  {values && <Value x={end + (dots ? 12 : 8)} y={middle + 5}>{format(v)}</Value>}
+                  {mark && <line x1={mark} x2={mark} y1={y - 4} y2={y + barHeight + 4} stroke="var(--arp-ink)" strokeWidth={2} />}
+                  {values && <Value x={Math.max(end, mark ?? 0) + (dots ? 12 : 8)} y={middle + 5}>{written(figure, row, j)}</Value>}
                 </g>
               );
             })}
@@ -87,12 +89,12 @@ function AxisMarks({ figure, width, at }: { figure: Figure; width: number; at: A
 export function Bars(drawing: Drawing) {
   const { figure, width, values } = drawing;
   const { rows, series, format, title } = figure;
-  if (!figure.overTime && (rows.length > 8 || rows.some((r) => isCut(r.label, (width - 70) / rows.length - 8)))) return <Ranking {...drawing} />;
+  if (!figure.overTime && (rows.length > 8 || rows.some((r) => r.target !== undefined) || rows.some((r) => isCut(r.label, (width - 70) / rows.length - 8)))) return <Ranking {...drawing} />;
   const at = axes(figure, width);
   const many = series.length > 1;
   const bar = Math.min(many ? 40 * series.length : 64, at.slot * 0.8) / series.length;
   const short = figure.short ?? format;
-  const written = values && widestValue(figure, short) < (many ? bar : at.slot); // all of them or none, so none hides behind the next bar
+  const numbered = values && widestValue(figure, short) < (many ? bar : at.slot); // all of them or none, so none hides behind the next bar
   return (
     <>
       <SeriesLegend figure={figure} />
@@ -106,7 +108,7 @@ export function Bars(drawing: Drawing) {
               return (
                 <g key={j}>
                   <Box x={x} y={at.y(v)} width={bar - (many ? 1 : 0)} height={at.base - at.y(v)} fill={seriesColor(figure, j)} tip={tipOf(figure, row, j)} />
-                  {written && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{short(v)}</Value>}
+                  {numbered && <Value x={x + bar / 2} y={at.y(v) - 8} anchor="middle">{short(v)}</Value>}
                 </g>
               );
             })}
@@ -119,6 +121,7 @@ export function Bars(drawing: Drawing) {
 
 export function Line({ figure, width, values }: Drawing) {
   const { rows, series, format, title } = figure;
+  const solid = series.filter((s) => !s.dashed).length;
   const smallest = Math.min(...rows.flatMap((r) => present(r.values)));
   const at = axes(figure, width, smallest > largest(figure) / 2 && smallest < largest(figure) ? smallest : 0);
   return (
@@ -130,10 +133,10 @@ export function Line({ figure, width, values }: Drawing) {
           const points = rows.flatMap((row, i) => { const v = row.values[j]; return v === null ? [] : [{ row, v, x: at.x(i), y: at.y(v) }]; });
           const last = points.length - 1;
           const peak = points.reduce((best, p, n) => (p.v > points[best].v ? n : best), 0);
-          const written = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
+          const labels = points.length < 8 ? null : [last, ...(series.length === 1 && last - peak > 2 ? [peak] : [])];
           /** The number of the lower of two lines stands below it, so the two do not overprint. */
-          const below = (p: { row: FigureRow; v: number; y: number }) => series.length === 2 && (p.row.values[1 - j] ?? p.v) > p.v && p.y + 26 < at.base;
-          const labelled = (n: number) => values && series.length < 3 && (written?.includes(n) ?? true);
+          const below = (p: { row: FigureRow; v: number; y: number }) => p.row.values.some((v, k) => k !== j && !(solid > 1 && series[k].dashed) && v !== null && v > p.v) && p.y + 26 < at.base;
+          const labelled = (n: number) => values && solid < 3 && (labels?.includes(n) ?? true);
           return (
             <g key={j}>
               <polyline fill="none" stroke={seriesColor(figure, j)} strokeWidth={2.5} strokeDasharray={dashed ? "6 5" : undefined} points={points.map((p) => `${p.x},${p.y}`).join(" ")} />

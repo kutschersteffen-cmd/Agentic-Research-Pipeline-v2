@@ -37,11 +37,12 @@ const CAMPAIGN = {
 let page: Record<string, unknown>;
 let drafts: Record<string, unknown>[];
 let campaign: Record<string, unknown>;
+let changedOnly: () => unknown = () => null; // the answer to a change, when it is not the whole campaign
 let sent: [method: string, path: string, body: unknown][];
 const signIn = (user_id: string, role: string) => setMe({ user_id, name: user_id, role, roles: [], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
 
 beforeEach(() => {
-  [page, drafts, campaign, sent] = [PAGE, [DRAFT], CAMPAIGN, []];
+  [page, drafts, campaign, sent, changedOnly] = [PAGE, [DRAFT], CAMPAIGN, [], () => null];
   signIn("ana", "analyst");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
@@ -49,6 +50,8 @@ beforeEach(() => {
     if (request.method !== "GET") {
       sent.push([request.method, pathname.replace(/.*\/(campaigns|drafts)/, ""), await request.json().catch(() => null)]);
       if (pathname.endsWith("/campaigns") || pathname.endsWith("/remind")) return json({ id: "g1" }, 201);
+      const some = request.url.includes("changed_only=true") && changedOnly();
+      if (some) return json(some);
       return json(pathname.includes("/campaigns") ? (campaign = { ...campaign, version: (campaign.version as number) + 1 }) : {});
     }
     if (pathname.endsWith("/desk/engagements/e1")) return json(page);
@@ -198,6 +201,22 @@ describe("letters to many companies", () => {
     await waitFor(() => expect(sent).toEqual([["PUT", "/g1", { version: 7, letters: [{ company_uuid: "c-b", recipient: "Chair of the board" }] }]]));
   });
 
+  it("takes in the changed letters and keeps the others", async () => {
+    campaign = { ...CAMPAIGN, letters: [letter("c-a", "Alpha Steel"), letter("c-b", "Beta Power", { recipient: null, state: "recipient_missing" })] };
+    const beta = (recipient: string) => letter("c-b", "Beta Power", { recipient });
+    open("/letters/g1");
+    await press("3 Check");
+    changedOnly = () => ({ ...campaign, version: 8, letters: [beta("Chair")] });
+    leave("Recipient at Beta Power", "Chair");
+    expect(await screen.findByText("2 letters, 2 ready")).toBeTruthy();
+    // a later version than the next one: somebody else changed letters too, so the page asks for all of them
+    changedOnly = () => ({ ...campaign, version: 10, letters: [beta("Board")] });
+    campaign = { ...campaign, version: 10, letters: [letter("c-a", "Alpha Steel", { left_out: true }), beta("Board")] };
+    leave("Recipient at Beta Power", "Board");
+    expect(await screen.findByText("1 letters, 1 ready")).toBeTruthy();
+    expect((screen.getByLabelText("Recipient at Beta Power") as HTMLInputElement).value).toBe("Board");
+  });
+
   it("changes a finding in one letter alone", async () => {
     open("/letters/g1");
     await press("3 Check"); await press("Alpha Steel");
@@ -232,6 +251,28 @@ describe("letters to many companies", () => {
     expect((await find("Approve all")).disabled).toBe(true);
     await press("Mark as read: Changed by hand: Alpha Steel");
     await waitFor(() => expect(sent).toEqual([["POST", "/g1/read", { version: 7, parts: ["c-a"] }]]));
+  });
+
+  it("goes the whole way: legal check, reading, back or approved, and sent", async () => {
+    campaign = { ...CAMPAIGN, letters: [letter("c-a", "Alpha Steel", { needs_legal: true, state: "legal_check" })] };
+    const next = (more: object) => { const answer = { ...campaign, version: (campaign.version as number) + 1, ...more }; changedOnly = () => (campaign = answer); };
+    open("/letters/g1");
+    await press("3 Check"); await press("Alpha Steel"); await find("Record check");
+    type("Checked by", "L. Counsel"); type("Note", "Fine");
+    next({ letters: [letter("c-a", "Alpha Steel", { needs_legal: true, legal_check: { checked_by: "L. Counsel", checked_on: "2026-12-01", note: "Fine" } })] });
+    await press("Record check");
+    expect(await screen.findByText(/Checked by L. Counsel/)).toBeTruthy();
+    await press("All letters");
+    next({ state: "in_review", may_approve: true, common_read_by: "ben", passages: [{ ...CAMPAIGN.passages[0], read_by: "ben" }] });
+    await press("Send for reading");
+    await press("Send back"); type("What should change", "Shorter");
+    next({});
+    await press("Send back");
+    await waitFor(() => expect(sent.at(-1)).toEqual(["POST", "/g1/send-back", { reason: "Shorter" }]));
+    next({ state: "approved" });
+    await press("Approve all");
+    await press("Mark as sent");
+    await waitFor(() => expect(sent.map(([, path]) => path)).toEqual(["/g1/legal-check", "/g1/review", "/g1/send-back", "/g1/approve", "/g1/sent"]));
   });
 
   it("collects the replies and reminds who is still waiting (AC-99, 146)", async () => {

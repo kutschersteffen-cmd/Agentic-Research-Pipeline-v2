@@ -162,9 +162,13 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
     active, activated = store.active_version(POLICY), {a["version"] for a in store.activations(POLICY)}
     house, sent = store.active(POLICY), voting_policies.released(dsn)
     done = [d for d in vote_compare.listed(dsn) if d["status"] == "done"]
-    meta = next(v for v in store.versions(POLICY) if v["version"] == active)
-    rows = [{**meta, "name": voting_policies.HOUSE, "status": "active", "content": house}]
-    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in voting_policies.shown(dsn, store.named(POLICY), activated)]
+    meta, away = {v["version"]: v for v in store.versions(POLICY)}, voting_policies.hidden(dsn)
+    rows = [{**meta[active], "name": voting_policies.HOUSE, "status": "active", "content": house}]
+    own = voting_policies.shown(dsn, store.named(POLICY), activated, away)
+    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in own]
+    names = store.names(POLICY)
+    rows += [{**meta[v], "name": names[v], "status": "waiting", "content": store.content(POLICY, v)}
+             for v in voting_policies.waiting_versions(sent, names, activated, {p["version"] for p in own}, away)]  # fmt: skip
     made = voting_policies.examples(dsn)
     return {"policies": [
         {**row, "author": row["created_by"], "changed_limits": voting_policies.changed_limits(row["content"], house),
@@ -202,6 +206,7 @@ def _save(settings: Settings, principal: Principal, name: str, source: int, limi
         if options and options.empty:
             changed = voting_policies.empty(base, name, options.description)
         else:
+            voting_policies.check_shape(content or base)
             changed = voting_policies.with_limits(content or base, limits)
         described = options.description if options and options.description else changed.get("description")
         changed = voting_policies.with_criteria({**changed, "name": name, **({"description": described} if described else {})}, vote_builder.all_definitions(dsn))
@@ -223,7 +228,7 @@ def post_release(version: int, settings: Settings = Depends(settings_dep), princ
     names = store.names(POLICY)
     if version not in names:
         raise HTTPException(404, f"Unknown own policy {version}")
-    if names[version].casefold() in voting_policies.hidden(dsn):
+    if (store.content(POLICY, version).get("name") or "").casefold() in voting_policies.hidden(dsn):
         raise HTTPException(409, voting_policies.RESTORE_FIRST)
     seasons = _run(settings, vote_reviews.researched_years)
     if not seasons:

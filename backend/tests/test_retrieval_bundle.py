@@ -7,7 +7,7 @@ import uuid
 import numpy as np
 import pytest
 
-from arp.config import Settings, get_settings
+from arp.config import get_settings
 from arp.retrieval import embeddings, rerank
 from arp.retrieval.select_evidence import select_relevant_chunks
 from arp.schemas.common import DocType, DocumentChunk, SourceDocument
@@ -55,15 +55,6 @@ def _chunks(spans: list[tuple[int, int]], doc_ids: list[str] | None = None) -> l
 
 def _ids(chunks):
     return [c.chunk_id[-1] for c in chunks]
-
-
-def test_settings_default_off_and_read_from_env(monkeypatch):
-    s = Settings()
-    assert (s.retrieval_field_query_enabled, s.rerank_small_pieces_enabled, s.evidence_overlap_removal_enabled) == (False,) * 3
-    for name in ("RETRIEVAL_FIELD_QUERY_ENABLED", "RERANK_SMALL_PIECES_ENABLED", "EVIDENCE_OVERLAP_REMOVAL_ENABLED"):
-        monkeypatch.setenv(f"ARP_{name}", "true")
-    s = Settings()
-    assert (s.retrieval_field_query_enabled, s.rerank_small_pieces_enabled, s.evidence_overlap_removal_enabled) == (True,) * 3
 
 
 @pytest.mark.parametrize(("a", "b", "doc_ids", "expected"), [

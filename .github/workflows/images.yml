@@ -163,7 +163,7 @@ jobs:
           - { key: compute, image: arp-compute, suffix: "" }
           - { key: compute-cuda, image: arp-compute, suffix: "-cuda" }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: digests-${{ matrix.key }}__*
           path: ${{ runner.temp }}/digests

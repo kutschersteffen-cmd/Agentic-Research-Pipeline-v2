@@ -109,4 +109,4 @@ def set_reply(campaigns: Campaigns, campaign_id: str, company: str, reply: Liter
             raise DeskError(422, f"Unknown company {company}")
         letters.campaign.letters[company].address_not_valid = reply == "address_not_valid"
 
-    campaigns.change(campaign_id, None, apply)
+    campaigns.change(campaign_id, None, apply, {company})

@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date as Day
+from functools import partial
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
 
 from arp.api.deps import get_llm_client, read_capped, settings_dep
+from arp.api.inbox.records import drafts_sent_back
 from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.engagement_desk_engagements import Engagements
 from arp.config import Settings
@@ -19,6 +21,7 @@ from arp.domains.stewardiq.desk import meetings, proposals
 from arp.domains.stewardiq.desk.calendars import Calendars
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.desk.engagements import today
+from arp.domains.stewardiq.desk.goal_votes import votes_to_check
 from arp.domains.stewardiq.desk.search import Found, search
 from arp.domains.stewardiq.desk.today import LoadedCalendar, Today, Viewer, load_calendar, today_page
 from arp.platform.llm.base import LLMClient
@@ -29,6 +32,10 @@ MAX_TEXT = 200_000  # characters; far more than the notes or the statement of on
 
 class ModelState(BaseModel):
     ready: bool
+
+
+class VotesToCheck(BaseModel):
+    engagement_ids: list[str]
 
 
 class NotesIn(BaseModel):
@@ -63,9 +70,15 @@ def model() -> LLMClient:
         raise NotConfigured("No model is set up.") from None
 
 
+@router.get("/votes-to-check")
+def list_votes_to_check(user: DeskUser = Depends()) -> VotesToCheck:
+    """The open engagements where we vote with the board while the goal is open, without a reason."""
+    return VotesToCheck(engagement_ids=votes_to_check(user.dsn))
+
+
 @router.get("/today")
 def get_today(scope: Literal["mine", "team"] = "team", user: DeskUser = Depends()) -> Today:
-    return today_page(user.dsn, Viewer(user.actor, scope == "mine", user.held))
+    return today_page(user.dsn, Viewer(user.actor, scope == "mine", user.held, partial(drafts_sent_back, user.dsn)))
 
 
 @router.post("/calendar")

@@ -30,4 +30,6 @@ class SecuredStaticFiles(StaticFiles):
         response = await super().get_response(path, scope)
         for name, value in HEADERS.items():
             response.headers.setdefault(name, value)
+        if path.startswith("assets/"):  # the board's diagram frame has an opaque origin, so its scripts load cross-origin
+            response.headers["Access-Control-Allow-Origin"] = "*"
         return response
