@@ -901,6 +901,14 @@ describe("the four tabs (AC-27)", () => {
     expect(within(planned).getByText("Open in Outlook").getAttribute("href")).toBe("https://outlook.example/item");
   });
 
+  it("financed emissions below 1 kt are shown in tonnes, not as 0 kt", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, holding: { financed_t: 196, financed_share_pct: 0.1 } };
+    renderPage("stewardship");
+    await screen.findByText("Planned engagement");
+    expect(within(document.querySelector<HTMLElement>(".key-figures")!).getByText("Financed emissions", { selector: "dt" }).parentElement!.textContent).toBe("Financed emissions196 t CO₂e0.1 % of total");
+  });
+
   it("the facts, the planned engagement and the next shareholder meeting say what is expected and why", async () => {
     stewardship = { programmes: [], engagements: [engagement({})], contacts: [contactRow("a1", { date: "2024-03-01" }), contactRow("a2", {})] };
     company360 = {

@@ -246,10 +246,19 @@ class Topic(NamedTuple):
 
 def topics_of(session: Session, company_uuid: str) -> list[Topic]:
     """The open engagements of a registry company, oldest first."""
-    rows = _rows(session, f"{ENGAGEMENTS} WHERE c.id = :c AND e.status IN :open ORDER BY e.started_at NULLS LAST, e.engagement_id",
-                 c=company_uuid, open=OPEN_ENGAGEMENT)
-    found, words = _children(session, rows), _words(session)
-    return [Topic(r, DeskEngagement(**_shown(r, found[r["engagement_id"]], words)), found[r["engagement_id"]]) for r in rows]
+    return topics_of_many(session, [company_uuid]).get(company_uuid, [])
+
+
+def topics_of_many(session: Session, company_uuids: list[str]) -> dict[str, list[Topic]]:
+    """`topics_of` for many companies with the same few queries; a company without an open engagement is left out."""
+    if not company_uuids:
+        return {}
+    rows = _rows(session, f"{ENGAGEMENTS} WHERE c.id IN :c AND e.status IN :open ORDER BY e.started_at NULLS LAST, e.engagement_id",
+                 c=list(company_uuids), open=OPEN_ENGAGEMENT)
+    found, words, out = _children(session, rows), _words(session), defaultdict(list)
+    for r in rows:
+        out[str(r["company_uuid"])].append(Topic(r, DeskEngagement(**_shown(r, found[r["engagement_id"]], words)), found[r["engagement_id"]]))
+    return dict(out)
 
 
 def _children(session: Session, engagements: list[dict]) -> dict[str, dict[str, list[dict]]]:

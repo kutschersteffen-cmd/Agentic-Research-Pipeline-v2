@@ -45,8 +45,8 @@ export function commitmentText(c: Commitment): string {
 }
 export const missedBy = (date: string): string => `Missed by ${plural(daysBetween(date, today()), "day")}`;
 
-/** `1.2 Mt CO₂e`; below 0.1 Mt in kt. */
-export const emissionsText = (t: number): string => (t >= 100_000 ? `${(t / 1e6).toFixed(1)} Mt CO₂e` : `${Math.round(t / 1e3)} kt CO₂e`);
+/** `1.2 Mt CO₂e`; below 0.1 Mt in kt, below 1 kt in t. */
+export const emissionsText = (t: number): string => (t >= 100_000 ? `${(t / 1e6).toFixed(1)} Mt CO₂e` : t >= 1_000 ? `${Math.round(t / 1e3)} kt CO₂e` : `${Math.round(t)} t CO₂e`);
 
 export const EXPECTED_WORDS: Record<NonNullable<ExpectedItem["expected"]>, string> = { for: "For", against: "Against", abstain: "Abstain", withhold: "Withhold", refer: "Refer" };
 
