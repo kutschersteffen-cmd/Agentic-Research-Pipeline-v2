@@ -39,6 +39,7 @@
 .ask-composer textarea:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
 .ask-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--arp-ink3); font-size: 12px; }
 .ask-composer-foot button { height: 32px; padding: 0 16px; border-radius: 5px; background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; font-weight: 500; }
+.ask-composer-foot button:hover:not(:disabled) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 .ask-composer-foot button:disabled { opacity: 0.5; cursor: default; }
 
 .ask-chats { flex: 1; min-height: 0; padding: 16px; overflow-y: auto; }
