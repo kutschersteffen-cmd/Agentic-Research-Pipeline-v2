@@ -952,6 +952,15 @@ describe("the four tabs (AC-27)", () => {
     expect(next.textContent).not.toContain("auditor_tenure");
   });
 
+  it("a check's reason with an ordinary-word key is named as in the Proxy Desk", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
+      items: [meetingItem("i1", { expected: "against", because: "guidelines", reason: "mandates 6 is above the limit 5", rule: "board.overboarding.non_executive", recommendation: "against" })] } };
+    renderPage("stewardship");
+    const next = (await screen.findByRole("heading", { name: "Next shareholder meeting" })).parentElement!;
+    expect(next.textContent).toContain("Board seats, this company included 6 is above the limit 5");
+  });
+
   it("a person's own reason of an escalation is shown as written, also when it uses a word that is a fact key", async () => {
     stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
     company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
