@@ -1524,7 +1524,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-stage { display: grid; place-items: center; padding: 40px 0; }
 /* The workspaces: each link greyed out, full on hover and keyboard focus. */
 .landing-ws { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 var(--col); border-top: 1px solid var(--arp-line); }
-.landing-ws a { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 22px 16px 24px; border-left: 1px solid var(--arp-line); color: var(--arp-ink); text-decoration: none; opacity: 0.8; filter: grayscale(1); transition: opacity var(--dur-slow) var(--ease-out); }
+.landing-ws a { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding: 22px 16px 24px; border-left: 1px solid var(--arp-line); color: var(--arp-ink); text-decoration: none; opacity: 0.9; filter: grayscale(1); transition: opacity var(--dur-slow) var(--ease-out); }
 .landing-ws a:first-child { border-left: 0; padding-left: 0; }
 .landing-ws a:hover, .landing-ws a:focus-visible { opacity: 1; filter: none; }
 .landing-ws svg { flex: none; }
