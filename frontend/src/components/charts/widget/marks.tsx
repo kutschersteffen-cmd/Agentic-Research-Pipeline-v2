@@ -19,10 +19,10 @@ export function labelWidth(width: number, labels: string[]): number {
   return rooms.find((room) => !labels.some((label) => isCut(label, room - 14))) ?? rooms[0];
 }
 export const present = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
-export const largest = (figure: Figure) => figure.max ?? Math.max(...figure.rows.flatMap((r) => present(r.values)), 1e-9);
+export const largest = (figure: Figure) => figure.max ?? Math.max(...figure.rows.flatMap((r) => [...present(r.values), r.target ?? 0]), 1e-9);
 
 export const tipOf = ({ series, format }: Figure, row: FigureRow, j: number) =>
-  `${row.label}${series.length > 1 ? `, ${series[j].name}` : ""}\n${format(row.values[j] ?? 0)}`;
+  `${row.label}${series.length > 1 ? `, ${series[j].name}` : ""}\n${format(row.values[j] ?? 0)}${j === 0 && row.target !== undefined ? `, target ${format(row.target)}` : ""}`;
 
 export function Svg({ title, width, height, children }: { title: string; width: number; height: number; children: ReactNode }) {
   return <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="group" aria-label={title}>{children}</svg>;

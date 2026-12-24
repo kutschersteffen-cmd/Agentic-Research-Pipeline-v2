@@ -29,6 +29,8 @@ export type FigureRow = {
   dots?: (Dot | null)[];
   /** The index of a palette colour for this row, as a part of a whole or in a ranking; without it parts take the colours in order. */
   color?: number;
+  /** What the first value should reach: a line across the bar and "6 of 8". Only a ranking draws it. */
+  target?: number;
   /** Makes the row, bar or box a button. */
   onOpen?: () => void;
 };
@@ -150,6 +152,12 @@ export function turned({ rows, series }: Pick<Figure, "rows" | "series">): Pick<
   };
 }
 
+/** A value as it is written, with its target. */
+export const written = (figure: Figure, row: FigureRow, j: number): string => {
+  const v = row.values[j];
+  return v === null ? "–" : figure.format(v) + (j === 0 && row.target !== undefined ? ` of ${figure.format(row.target)}` : "");
+};
+
 /** The figure as the chart type needs it: without empty rows, not too many of them, and turned where time runs across. */
 export function asDrawn(type: WidgetChartType, figure: Figure): Figure {
   if (type === "scatter") return figure;
@@ -159,6 +167,7 @@ export function asDrawn(type: WidgetChartType, figure: Figure): Figure {
     const byFirst = turned(figure).rows.sort((a, b) => (b.values[0] ?? 0) - (a.values[0] ?? 0));
     return { ...figure, ...turned({ rows: withOther(byFirst), series: figure.rows.map((r) => ({ name: r.label, color: 0 })) }) };
   }
-  const filled = figure.rows.filter((r) => r.values.some((v) => v !== null && (v !== 0 || !figure.additive)));
-  return { ...figure, rows: ONE_LINE_PER_ROW.includes(type) ? filled.slice(0, figure.limit ?? 12) : filled };
+  const lines = ONE_LINE_PER_ROW.includes(type);
+  const filled = figure.rows.filter((r) => (lines && r.target !== undefined) || r.values.some((v) => v !== null && (v !== 0 || !figure.additive)));
+  return { ...figure, rows: lines ? filled.slice(0, figure.limit ?? 12) : filled };
 }

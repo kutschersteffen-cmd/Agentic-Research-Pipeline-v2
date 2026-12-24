@@ -33,6 +33,14 @@ export function useTargetChange(year: number) {
   });
 }
 
+export function useTargetsChange(year: number) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: S["NewTargets"]) => unwrap(await typedApi.PUT("/api/engagement/desk/figures/{year}/targets", { params: { path: { year } }, body })),
+    onSettled: () => cache.invalidateQueries({ queryKey: figuresKey(year) }),
+  });
+}
+
 const DASHBOARDS = [...DESK, "dashboards"];
 export const useDashboards = () => useQuery({ queryKey: DASHBOARDS, queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/dashboards")) });
 

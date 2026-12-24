@@ -5762,6 +5762,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/figures/{year}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Engagement Targets */
+        put: operations["put_engagement_targets_api_engagement_desk_figures__year__targets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/guidelines": {
         parameters: {
             query?: never;
@@ -18782,6 +18799,23 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * NewTargets
+         * @description All targets of the year; without a number, or left out, there is none.
+         */
+        NewTargets: {
+            /**
+             * Themes
+             * @default {}
+             */
+            themes: {
+                [key: string]: number | null;
+            };
+            /** Total */
+            total?: number | null;
+            /** Version */
+            version: number;
+        };
         /** CampaignStarted */
         CampaignStarted: {
             /** Id */
@@ -30888,6 +30922,7 @@ export interface components {
             simulated: boolean;
             /** Target */
             target: number[] | null;
+            targets: components["schemas"]["EngagementTargets"];
             /** Version */
             version: number;
             /** Year */
@@ -31558,6 +31593,17 @@ export interface components {
             company_uuid: string;
             /** Name */
             name: string;
+        };
+        /** EngagementTargets */
+        EngagementTargets: {
+            /** Themes */
+            themes: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number | null;
+            /** Version */
+            version: number;
         };
         /** TargetPath */
         TargetPath: {
@@ -52782,6 +52828,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TargetPath"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_engagement_targets_api_engagement_desk_figures__year__targets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTargets"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementTargets"];
                 };
             };
             /** @description Validation Error */

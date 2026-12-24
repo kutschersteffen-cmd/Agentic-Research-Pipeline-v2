@@ -8538,6 +8538,62 @@
     "title": "NewTargetPath",
     "type": "object"
    },
+   "NewTargets": {
+    "description": "All targets of the year; without a number, or left out, there is none.",
+    "properties": {
+     "themes": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "maximum": 999.0,
+         "minimum": 0.0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "default": {},
+      "propertyNames": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ]
+      },
+      "title": "Themes",
+      "type": "object"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "maximum": 999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "NewTargets",
+    "type": "object"
+   },
    "CampaignStarted": {
     "properties": {
      "id": {
@@ -46135,6 +46191,9 @@
       ],
       "title": "Target"
      },
+     "targets": {
+      "$ref": "#/components/schemas/EngagementTargets"
+     },
      "version": {
       "title": "Version",
       "type": "integer"
@@ -46152,6 +46211,7 @@
      "contacts",
      "emissions",
      "target",
+     "targets",
      "simulated"
     ],
     "title": "EngagementFigures",
@@ -48186,6 +48246,55 @@
      "company"
     ],
     "title": "PersonHit",
+    "type": "object"
+   },
+   "EngagementTargets": {
+    "properties": {
+     "themes": {
+      "additionalProperties": {
+       "maximum": 999.0,
+       "minimum": 0.0,
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ]
+      },
+      "title": "Themes",
+      "type": "object"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "maximum": 999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "total",
+     "themes"
+    ],
+    "title": "EngagementTargets",
     "type": "object"
    },
    "TargetPath": {
@@ -91735,6 +91844,60 @@
      }
     },
     "summary": "Put Target",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/figures/{year}/targets": {
+   "put": {
+    "operationId": "put_engagement_targets_api_engagement_desk_figures__year__targets_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewTargets"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementTargets"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Engagement Targets",
     "tags": [
      "engagement"
     ]

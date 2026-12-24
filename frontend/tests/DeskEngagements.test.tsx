@@ -200,6 +200,18 @@ describe("the page of an engagement", () => {
   });
 });
 
+  // spec engagement-votes-targets, AC-37: the list has the company on Nature
+  it("takes the theme of the address before the one of the list", async () => {
+    open("/new?company=c-a&theme=transition");
+    const theme = await screen.findByLabelText<HTMLSelectElement>(/^Theme/);
+    await screen.findByText("On the list for");
+    expect(theme.value).toBe("transition");
+    cleanup();
+    open("/new?company=c-a&theme=weather");
+    await screen.findByText("On the list for");
+    expect(screen.getByLabelText<HTMLSelectElement>(/^Theme/).value).toBe("nature");
+  });
+
 describe("a new engagement", () => {
   it("starts on a theme of the list, notes another one and links the one that is open already", async () => {
     refuse = [{ detail: "There is already an open engagement on Transition.", engagement_id: "e1" }, 409];

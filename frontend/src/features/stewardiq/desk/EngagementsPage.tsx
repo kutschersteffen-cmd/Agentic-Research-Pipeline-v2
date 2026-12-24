@@ -22,7 +22,8 @@ export function EngagementsPage({ state }: { state: State }) {
 }
 
 export function NewEngagementPage({ search }: { search: string }) {
-  return <Frame title="Engagements"><NewEngagement companyUuid={new URLSearchParams(search).get("company")} /></Frame>;
+  const asked = new URLSearchParams(search);
+  return <Frame title="Engagements"><NewEngagement companyUuid={asked.get("company")} theme={asked.get("theme")} /></Frame>;
 }
 
 function View({ page, view, mayChange }: { page: OnePage; view?: string; mayChange: boolean }) {
