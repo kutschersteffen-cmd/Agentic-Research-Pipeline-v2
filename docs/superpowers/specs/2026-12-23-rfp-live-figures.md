@@ -98,9 +98,9 @@ the figures ARP holds today, with the day they are from, and questions for an ex
 ## Slice 4: Use in RFP Q&A
 
 - **Button** `Use in RFP Q&A` in the head of a company's Stewardship tab, beside `Log engagement`, `Start engagement` and `Export`; not shown to a viewer.
-- It opens a dialog. **No released case study** of this company: `No case study of this company is released yet.` with a link per engagement to its case study page. **No open RFP:** `No RFP has an open question.` with a link to the RFPs.
+- It opens the pane `RFP` in the context panel, like `Export`; the app has no dialogs. **No released case study** of this company: `No case study of this company is released yet.` with a link per engagement to its case study page. **No open RFP:** `No RFP has an open question.` with a link to the RFPs.
 - Else: the case study (only the version the rule of slice 3 picks; preselected when there is one), the RFP (those with an open question, newest first), the question (search and a list that scrolls in itself, open questions only, `Has a draft` where there is an answer) and a preview of the text. Picking a question with a draft shows `This replaces the draft.`
-  `Insert as draft` stores it, then the dialog reads `Inserted in Q<n> of <investor>.` with a link to that question (`&question=<id>`).
+  `Insert as draft` stores it, then the pane reads `Inserted in Q<n> of <investor>.` with a link to that question (`&question=<id>`).
 - `GET /api/rfp/case-studies?company_uuid=<uuid>` (analyst) → `{"released": [{issue_id, title, slot, released_at, content_sha256, text}], "engagements": [{company_id, issue_id, theme}]}`; 404 for an unknown company.
   `POST /api/rfp/projects/{id}/questions/{qid}/case-study` (analyst) with `{issue_id, content_sha256, seen_answer}` → the RFP. 409 `The answer has changed. Load the RFP again.` when the stored answer is not `seen_answer`; 409 `This question is already settled.`; 409 `The case study is no longer released.` when the version picked now has another hash; 404 for an unknown RFP, question or engagement.
 - **The text** is put together by the code without a model: `<title>, <period>`, then the parts Reason, Goal, Result and Next step of the released version, each as its own paragraph `<name of the part>: <text>`, joined by one blank line; an empty part is left out. No timeline.
@@ -184,11 +184,11 @@ The stand-in returns the text given in the row as its draft and finds nothing in
 | AC-54 | 4 | a released case study, an RFP with an open question without an answer | `POST …/case-study` as analyst | the answer begins with `<title>, <period>`, status `edited`, last editor is the analyst, one source of kind `case_study` whose `quote` is the answer after its first line, trimmed | holdout |
 | AC-55 | 4 | same, `seen_answer` `x` | same | 409 `The answer has changed. Load the RFP again.`; the answer is unchanged | holdout |
 | AC-56 | 4 | an approved question | same | 409 `This question is already settled.` | holdout |
-| AC-57 | 4 | the release was withdrawn after the dialog was opened | same | 409 `The case study is no longer released.` | holdout |
+| AC-57 | 4 | the release was withdrawn after the pane was opened | same | 409 `The case study is no longer released.` | holdout |
 | AC-58 | 4 | a viewer | same; open the Stewardship tab | 403; no button `Use in RFP Q&A` | holdout |
 | AC-59 | 4 | a company with an engagement and no released case study | press the button | `No case study of this company is released yet.` and a link to `#/stewardiq/reports/case-studies/<company>/<issue>` | holdout |
 | AC-60 | 4 | no RFP has an open question | press the button | `No RFP has an open question.` | unit |
-| AC-61 | 4 | an RFP with 60 open questions, 1440 and 390 px | open the dialog | the list of questions scrolls in itself; the dialog fits the window | evaluator |
+| AC-61 | 4 | an RFP with 60 open questions, 1440 and 390 px | open the pane | the list of questions scrolls in itself; the pane fits the window | evaluator |
 | AC-62 | 1 | journey: approver, T with 3 drafted answers, one with a figure | open the RFP, tick `Figures checked`, approve the three one after the other without choosing a question, reload | `3 of 3 approved`; the downloaded file contains the 3 answers | holdout |
 | AC-63 | 2 | journey: approver, E3, target 400 set on Settings → `Targets` | upload a file with AC-20's question, open the RFP, click the chip, tick, approve, reload | `1 of 1 approved`; the downloaded file contains `We held 3 engagements; our target is 400.` | holdout |
 | AC-64 | 4 | journey: analyst on the Stewardship tab of a company with a released case study | `Use in RFP Q&A`, choose RFP and question, `Insert as draft`, follow the link, reload | the question is open and holds the inserted text; another approver can approve it | holdout |

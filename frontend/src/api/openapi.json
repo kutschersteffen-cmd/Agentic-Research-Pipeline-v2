@@ -61536,6 +61536,9 @@
       "title": "Planned",
       "type": "array"
      },
+     "tracker": {
+      "$ref": "#/components/schemas/TrackerView"
+     },
      "votes": {
       "items": {
        "$ref": "#/components/schemas/OwnVote"
@@ -61549,7 +61552,8 @@
      "holding",
      "next_meeting",
      "votes",
-     "planned"
+     "planned",
+     "tracker"
     ],
     "title": "Company360",
     "type": "object"
@@ -61719,6 +61723,82 @@
      "financed_share_pct"
     ],
     "title": "Holding360",
+    "type": "object"
+   },
+   "IssuerNeed": {
+    "properties": {
+     "company_uuid": {
+      "title": "Company Uuid",
+      "type": "string"
+     },
+     "engaged": {
+      "title": "Engaged",
+      "type": "boolean"
+     },
+     "financed_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Financed T"
+     },
+     "gaps": {
+      "title": "Gaps",
+      "type": "integer"
+     },
+     "missing": {
+      "title": "Missing",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needs": {
+      "title": "Needs",
+      "type": "integer"
+     },
+     "overdue": {
+      "title": "Overdue",
+      "type": "integer"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "company_uuid",
+     "name",
+     "overdue",
+     "gaps",
+     "missing",
+     "needs",
+     "stage",
+     "engaged",
+     "financed_t"
+    ],
+    "title": "IssuerNeed",
+    "type": "object"
+   },
+   "IssuerNeeds": {
+    "properties": {
+     "issuers": {
+      "items": {
+       "$ref": "#/components/schemas/IssuerNeed"
+      },
+      "title": "Issuers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "issuers"
+    ],
+    "title": "IssuerNeeds",
     "type": "object"
    },
    "OwnVote": {
@@ -61902,6 +61982,95 @@
      "on"
     ],
     "title": "ReviewedVote",
+    "type": "object"
+   },
+   "TrackerMissing": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "date",
+     "title"
+    ],
+    "title": "TrackerMissing",
+    "type": "object"
+   },
+   "TrackerUpcoming": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "people": {
+      "items": {
+       "type": "string"
+      },
+      "title": "People",
+      "type": "array"
+     },
+     "time": {
+      "title": "Time",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "web_link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Web Link"
+     }
+    },
+    "required": [
+     "date",
+     "time",
+     "title",
+     "people",
+     "web_link"
+    ],
+    "title": "TrackerUpcoming",
+    "type": "object"
+   },
+   "TrackerView": {
+    "description": "What the Engagement Tracker holds of the company (spec `company-360`, slice 4); nothing without a connection.",
+    "properties": {
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/TrackerMissing"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "upcoming": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TrackerUpcoming"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "missing",
+     "upcoming"
+    ],
+    "title": "TrackerView",
     "type": "object"
    },
    "arp__schemas__company_360__NextMeeting": {
@@ -110734,6 +110903,28 @@
      }
     },
     "summary": "Mark Draft Sent",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/issuer-needs": {
+   "get": {
+    "description": "The issuers of the Stewardship pane with what needs a person, most needs first.",
+    "operationId": "get_issuer_needs_api_stewardship_issuer_needs_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IssuerNeeds"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Issuer Needs",
     "tags": [
      "stewardship"
     ]

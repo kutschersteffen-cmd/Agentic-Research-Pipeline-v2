@@ -3,7 +3,7 @@ import { api } from "../../../api/client";
 import { issuerRef } from "../../../lib/transitionWorkbench";
 import { portfoliosQuery } from "../portfolios/queries";
 import type { CompanyDocumentRow, S } from "../../../types";
-import { company360, companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, warRoom } from "./api";
+import { company360, companyGaps, companyLedger, companyRiskFactors, companyStewardship, issuerDialogue, issuerMeetings, issuerNeeds, warRoom } from "./api";
 import type { LedgerTab } from "./ledgerFormat";
 
 const FRESH_MS = 60_000; // a ledger is point-in-time data (the ledger view uses the same)
@@ -49,6 +49,9 @@ export function useStewardshipPage(companyId: string | undefined) {
 /** The holding, the next shareholder meeting, our votes with their links to topics, and the planned engagements. */
 export const useCompany360 = (companyId: string | undefined) =>
   useQuery({ queryKey: stewardiqKey("company-360", companyId), queryFn: () => company360(companyId!), staleTime: FRESH_MS, enabled: !!companyId });
+
+/** The issuers of the Stewardship pane. A stored engagement, objective or contact asks for them again with the rest. */
+export const useIssuerNeeds = () => useQuery({ queryKey: ["stewardiq", "issuer-needs"], queryFn: issuerNeeds, staleTime: FRESH_MS });
 
 /** Reads everything again that a stored engagement, objective or contact changes. */
 export function useStewardshipChanged(companyId: string) {

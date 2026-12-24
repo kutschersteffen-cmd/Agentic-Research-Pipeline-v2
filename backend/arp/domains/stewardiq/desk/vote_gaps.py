@@ -14,8 +14,10 @@ from arp.domains.stewardiq import company_360_votes as votes
 from arp.domains.stewardiq.company_stewardship import find_engagement
 from arp.domains.stewardiq.desk.engagement_actions import Desk, OptionalText, Text
 from arp.domains.stewardiq.desk.engagements import _rows, today, topics_of
+from arp.domains.stewardiq.desk.goal_votes import GoalVoteNote, store_note
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.project_meetings import next_meeting
+from arp.schemas.common import now_iso
 
 
 class GapIn(BaseModel):
@@ -36,16 +38,20 @@ def acknowledge(desk: Desk, company_uuid: uuid.UUID, body: GapIn, policy_version
         coming = next_meeting(session, desk.store.dsn, str(company_uuid), today(), policy_version)
         if body.next_item_id and body.next_item_id not in {line.item.item_id for line in (coming.lines if coming else [])}:
             raise DeskError(422, "That item is not of the next meeting.")
-        line = votes.vote_lines([vote], [votes.facts_of(t) for t in topics_of(session, str(company_uuid))])[0]
-        if body.engagement_id not in line["gap_engagement_ids"]:
+        facts = votes.facts_for(session, topics_of(session, str(company_uuid)))
+        if body.engagement_id not in votes.vote_lines([vote], facts)[0]["gap_engagement_ids"]:
             raise DeskError(409, "This vote is not a gap.")
+        in_line = vote.item_id in next(f for f in facts if f.engagement_id == body.engagement_id).checks.get(vote.meeting_id, ())
     with desk.editing(body.engagement_id) as e:
         goal = next(iter(e.active_objectives()), None)
         objective_id = _linking(e.session, body.engagement_id, vote.item_id) or (goal.objective_id if goal else _oldest_objective(e.session, body.engagement_id))
-        if objective_id is None:
+        if objective_id is None and (body.next_item_id or not in_line):
             raise DeskError(409, "Set an objective first.")
         now = datetime.now(UTC)
-        _link(e.session, objective_id, vote.item_id, "historical_context", body.reason, now, replace=True)
+        if in_line:  # decision 11: the engagement page asks about this vote, so the reason is the note of its line
+            store_note(e, vote.meeting_id, GoalVoteNote(answer="reason", text=body.reason, by=desk.by, at=now_iso()))
+        else:
+            _link(e.session, objective_id, vote.item_id, "historical_context", body.reason, now, replace=True)
         if body.next_item_id:
             _link(e.session, objective_id, body.next_item_id, "alignment_check", body.reason, now, replace=False)
         e.log("vote_gap", "Vote gap reviewed", body.reason)

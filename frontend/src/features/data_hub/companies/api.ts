@@ -24,6 +24,8 @@ export const issuerMeetings = async (id: string) => unwrap(await typedApi.GET("/
 export const companyStewardship = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/stewardship", issuer(id)));
 /** What the page says beyond the stewardship rows: the holding, the next meeting, our votes and the planned engagements (spec company-360). */
 export const company360 = async (id: string) => unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/company-360", issuer(id)));
+/** The issuers of the Stewardship pane with what needs a person, most needs first (spec company-360, slice 4). */
+export const issuerNeeds = async () => unwrap(await typedApi.GET("/api/stewardship/issuer-needs")).issuers;
 /** The logged contacts of every engagement with the company. */
 export const issuerDialogue = async (id: string) =>
   unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/history", { params: { path: { company_uuid: id }, query: { kind: "dialogue" } } })).items;

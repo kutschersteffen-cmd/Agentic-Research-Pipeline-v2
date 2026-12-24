@@ -12,10 +12,12 @@ from arp.api.auth import Principal, current_user
 from arp.api.deps import settings_dep
 from arp.config import Settings
 from arp.db.session import require_dsn, transaction
-from arp.domains.stewardiq import company_360, company_stewardship, war_room
+from arp.domains.stewardiq import company_360, company_stewardship, issuer_needs, war_room
 from arp.domains.stewardiq.desk.list_view import held_today
+from arp.domains.stewardiq.tracker.by_company import meetings_by_company
+from arp.domains.stewardiq.tracker.store import TrackerStore
 from arp.domains.transition.public import barrier_scores, barrier_sectors
-from arp.schemas.company_360 import Company360
+from arp.schemas.company_360 import Company360, IssuerNeeds
 from arp.schemas.war_room import CompanyStewardship, IssuerMeetings, WarRoom, WarRoomIssuerHistory, WarRoomIssuerList
 from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.programmes import ProgrammeLog
@@ -77,7 +79,16 @@ def get_company_360(company_uuid: str, settings: Settings = Depends(settings_dep
     cuuid, dsn = _uuid(company_uuid), require_dsn(settings)
     held = held_today(dsn) if "holdings_reader" in user.roles else None
     policies = PolicyStore(dsn)
-    return _run(settings, company_360.company_360, dsn, cuuid, held, policies.active_version(POLICY))
+    meetings = meetings_by_company(TrackerStore(dsn)).get(str(cuuid), [])
+    return _run(settings, company_360.company_360, dsn, cuuid, held, policies.active_version(POLICY), meetings)
+
+
+@router.get("/issuer-needs", response_model=IssuerNeeds)
+def get_issuer_needs(settings: Settings = Depends(settings_dep), user: Principal = Depends(current_user)) -> dict:
+    """The issuers of the Stewardship pane with what needs a person, most needs first."""
+    dsn = require_dsn(settings)
+    held = held_today(dsn) if "holdings_reader" in user.roles else None
+    return _run(settings, issuer_needs.issuer_needs, dsn, held, meetings_by_company(TrackerStore(dsn)))
 
 
 @router.get("/issuers/{company_uuid}/brief", response_class=Response,

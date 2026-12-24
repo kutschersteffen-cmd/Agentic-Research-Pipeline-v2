@@ -11648,6 +11648,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/issuer-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Issuer Needs
+         * @description The issuers of the Stewardship pane with what needs a person, most needs first.
+         */
+        get: operations["get_issuer_needs_api_stewardship_issuer_needs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/issuers": {
         parameters: {
             query?: never;
@@ -36728,6 +36748,7 @@ export interface components {
             next_meeting: components["schemas"]["arp__schemas__company_360__NextMeeting"] | null;
             /** Planned */
             planned: components["schemas"]["PlannedEngagement"][];
+            tracker: components["schemas"]["TrackerView"];
             /** Votes */
             votes: components["schemas"]["OwnVote"][];
         };
@@ -36760,6 +36781,32 @@ export interface components {
             financed_share_pct: number | null;
             /** Financed T */
             financed_t: number | null;
+        };
+        /** IssuerNeed */
+        IssuerNeed: {
+            /** Company Uuid */
+            company_uuid: string;
+            /** Engaged */
+            engaged: boolean;
+            /** Financed T */
+            financed_t: number | null;
+            /** Gaps */
+            gaps: number;
+            /** Missing */
+            missing: number;
+            /** Name */
+            name: string;
+            /** Needs */
+            needs: number;
+            /** Overdue */
+            overdue: number;
+            /** Stage */
+            stage: number;
+        };
+        /** IssuerNeeds */
+        IssuerNeeds: {
+            /** Issuers */
+            issuers: components["schemas"]["IssuerNeed"][];
         };
         /** OwnVote */
         OwnVote: {
@@ -36811,6 +36858,35 @@ export interface components {
             on: string;
             /** Reason */
             reason: string;
+        };
+        /** TrackerMissing */
+        TrackerMissing: {
+            /** Date */
+            date: string;
+            /** Title */
+            title: string;
+        };
+        /** TrackerUpcoming */
+        TrackerUpcoming: {
+            /** Date */
+            date: string;
+            /** People */
+            people: string[];
+            /** Time */
+            time: string;
+            /** Title */
+            title: string;
+            /** Web Link */
+            web_link: string | null;
+        };
+        /**
+         * TrackerView
+         * @description What the Engagement Tracker holds of the company (spec `company-360`, slice 4); nothing without a connection.
+         */
+        TrackerView: {
+            /** Missing */
+            missing: components["schemas"]["TrackerMissing"][];
+            upcoming: components["schemas"]["TrackerUpcoming"] | null;
         };
         /** NextMeeting */
         arp__schemas__company_360__NextMeeting: {
@@ -64919,6 +64995,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_issuer_needs_api_stewardship_issuer_needs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuerNeeds"];
                 };
             };
         };
