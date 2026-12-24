@@ -4,7 +4,9 @@ and which vote does not fit what we asked for. Reads only; acknowledging a gap i
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import date
+from types import MappingProxyType
 from typing import NamedTuple
 
 from sqlalchemy.orm import Session
@@ -28,6 +30,9 @@ KINDS_OF_THEME = {
 }
 
 
+_NONE: Mapping = MappingProxyType({})  # one empty mapping nobody can change
+
+
 class Facts(NamedTuple):
     """What decisions 7 and 8 need to know of one open engagement."""
 
@@ -39,9 +44,9 @@ class Facts(NamedTuple):
     promises: list[dict]  # `commitment_id`, `due`, `kept`
     targets: list[str]  # of the active objectives
     delivered: bool
-    notes: dict = {}  # meeting id: the note this engagement holds on that meeting's vote (`reason` or `other_topic`)
+    notes: Mapping = _NONE  # meeting id: the note this engagement holds on that meeting's vote (`reason` or `other_topic`)
     topics: tuple = ()  # the topics of its goal
-    checks: dict = {}  # meeting id: item ids of its past lines that wait for a person, by item number
+    checks: Mapping = _NONE  # meeting id: item ids of its past lines that wait for a person, by item number
 
 
 def facts_for(session: Session, topics: list[Topic]) -> list[Facts]:
