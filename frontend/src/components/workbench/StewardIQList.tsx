@@ -4,17 +4,19 @@ import { useNavigate } from "react-router-dom";
 import { WORKSPACES } from "../../lib/processes";
 import { useMe } from "../../lib/reviewer";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
+import { FilingsList } from "../../features/stewardiq/proxybeacon/desk/FilingsList";
 
 const PROXY_DESK = "#/proxybeacon";
 const PROXY_DESK_VIEWS = [
-  [PROXY_DESK, "Verify research"],
-  ["#/proxybeacon/corrections", "Corrections"],
+  [PROXY_DESK, "Overview & Ingestion"],
+  ["#/proxybeacon/research", "Research & Ballot"],
   ["#/proxybeacon/policy", "Voting Policy Engine"],
+  ["#/proxybeacon/audit", "Audit Trail & Export"],
   ["#/proxybeacon/analytics", "Voting Analytics"],
 ] as const;
 
 /** StewardIQ's left pane: logging a contact, its screens, and the views of Proxy Desk under their own row, which folds. */
-export function StewardIQList({ hash, onPick }: { hash: string; search?: string; onPick: () => void }) {
+export function StewardIQList({ hash, search, onPick }: { hash: string; search?: string; onPick: () => void }) {
   const me = useMe();
   const navigate = useNavigate();
   const [open, setOpen] = useState(true);
@@ -45,6 +47,7 @@ export function StewardIQList({ hash, onPick }: { hash: string; search?: string;
                       {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}>{name}</a></li>)}
                     </ul>
                   )}
+                  {open && <FilingsList open={new URLSearchParams(search).get("meeting")} />}
                 </li>
               ) : <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}>{label}</a></li>)}
             </ul>
