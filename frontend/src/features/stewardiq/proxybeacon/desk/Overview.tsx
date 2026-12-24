@@ -6,8 +6,8 @@ import { WorkButton } from "../../../../components/WorkButton";
 import { useListSearch } from "../../../../lib/useListSearch";
 import { deskApi, deskKeys, type FilingsLog } from "../deskApi";
 import { reviewKeys, reviewsApi, type ResearchedMeeting } from "../reviews";
-import { dateText, errorDetail } from "../votes";
-import { billions, millions, pct, STEP } from "./format";
+import { dateText, errorDetail, IN_FLIGHT } from "../votes";
+import { billions, isAgainst, millions, pct, STEP } from "./format";
 import { LoadFilings } from "./LoadFilings";
 import { Metric } from "./Metric";
 import { useViewed, useViewedJudgements, type Judged } from "./viewed";
@@ -41,7 +41,7 @@ type Counts = { items: number; against: number; open: number };
 function countOf(m: ResearchedMeeting, judged: Map<string, Judged> | null): Counts {
   if (!judged) return { items: m.items, against: m.against_items + m.abstain_items, open: m.refer_items };
   const mine = [...judged.values()].filter((j) => j.meeting_id === m.meeting_id);
-  return { items: m.items, against: mine.filter((j) => ["against", "withhold", "abstain"].includes(j.direction)).length, open: mine.filter((j) => j.direction === "refer").length };
+  return { items: m.items, against: mine.filter((j) => isAgainst(j.direction)).length, open: mine.filter((j) => j.direction === "refer").length };
 }
 
 function MeetingTable({ meetings, counts, pending, error, onRetry }: { meetings: ResearchedMeeting[]; counts: Counts[]; pending: boolean; error: string | null; onRetry: () => void }) {
@@ -97,9 +97,9 @@ function useActiveLoads(): FilingsLog[] {
   const qc = useQueryClient();
   const active = useQuery({
     queryKey: deskKeys.filings, queryFn: deskApi.activeFilings,
-    refetchInterval: (q) => (q.state.data?.some((l) => l.status === "queued" || l.status === "running") ? 3000 : false),
+    refetchInterval: (q) => (q.state.data?.some((l) => IN_FLIGHT.includes(l.status)) ? 3000 : false),
   });
-  const running = (active.data ?? []).filter((l) => l.status === "queued" || l.status === "running").length;
+  const running = (active.data ?? []).filter((l) => IN_FLIGHT.includes(l.status)).length;
   const before = useRef(0);
   useEffect(() => {
     if (running < before.current) void qc.invalidateQueries({ queryKey: reviewKeys.all });

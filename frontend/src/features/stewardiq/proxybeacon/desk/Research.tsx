@@ -13,6 +13,7 @@ import { factName, itemFacts, missingFacts, readBlind, reviewKeys, reviewsApi, w
 import { SourceDocument } from "../SourceDocument";
 import { errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
 import { BallotItems, type Judgement } from "./BallotItems";
+import { isAgainst } from "./format";
 import { Committees } from "./Committees";
 import { FactTable, Sources } from "./Facts";
 import { CorrectionForm, DIFFERS, newDraft, ratingOf, sentence, subjects, type Draft } from "./Rating";
@@ -152,7 +153,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const rated = data.items.filter((i) => ratings[i.item_id]).length;
   const allVisible = !blind || rated === data.items.length;
   const counts = data.items.map((i) => ({ i, final: ratings[i.item_id]?.direction ?? judgement(i)?.direction ?? null }));
-  const against = counts.filter((c) => c.final && ["against", "withhold", "abstain"].includes(c.final)).length;
+  const against = counts.filter((c) => isAgainst(c.final)).length;
   const open = counts.filter((c) => c.final === "refer" || c.final === null).length;
   const openItem = (i: MeetingItem) => { setPanel({ kind: "item", itemId: i.item_id }); setFactId(null); showPanel("facts"); };
 

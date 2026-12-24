@@ -11,7 +11,6 @@ export type Committee = S["Committee"];
 export type CommitteeIn = S["CommitteeIn"];
 
 export const deskKeys = {
-  all: ["stewardiq", "vote", "profile"] as const,
   profile: (id: string) => ["stewardiq", "vote", "profile", id] as const,
   memo: (id: string, version: number | null) => ["stewardiq", "vote", "profile", id, "memo", version] as const,
   filings: ["stewardiq", "vote", "filings"] as const,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../../../../components/Icon";
 import { deskApi } from "../deskApi";
-import { errorDetail } from "../votes";
+import { errorDetail, saveText } from "../votes";
 
 /** `Copy CSV` and `Download CSV`: the recommendations of every researched meeting, as the server writes them. */
 export function CsvButtons({ only }: { only?: "copy" }) {
@@ -19,14 +19,7 @@ export function CsvButtons({ only }: { only?: "copy" }) {
     }
   };
   const copy = () => run((csv) => navigator.clipboard.writeText(csv.replace(/^\uFEFF/, "")), "copied");
-  const download = () => run((csv) => {
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "recommendations.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  }, "idle");
+  const download = () => run((csv) => saveText(csv, "text/csv;charset=utf-8", "recommendations.csv"), "idle");
   return (
     <div className="dk-csv">
       <button type="button" className="secondary" disabled={state === "busy"} onClick={() => void copy()}><Icon name="Copy" />{state === "copied" ? "Copied" : "Copy CSV"}</button>

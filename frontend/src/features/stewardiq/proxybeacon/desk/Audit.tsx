@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useDeferredValue, useState } from "react";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "../../../../components/Icon";
 import type { IconName } from "../../../../lib/icons";
 import { Corrections } from "../Corrections";
 import { deskApi, deskKeys, type VoteLogEntry } from "../deskApi";
 import { reviewKeys, reviewsApi } from "../reviews";
-import { errorDetail } from "../votes";
+import { dateTimeText, errorDetail } from "../votes";
 import { CsvButtons } from "./CsvButtons";
 
 const ACTION: Record<VoteLogEntry["action"], [word: string, icon: IconName]> = {
@@ -41,12 +41,13 @@ export function Audit({ view }: { view: string | null }) {
 
 function Log() {
   const [typed, setTyped] = useState("");
-  const company = typed.trim();
+  const company = useDeferredValue(typed.trim());
   const log = useInfiniteQuery({
     queryKey: deskKeys.log(company),
     queryFn: ({ pageParam }) => deskApi.log(company, pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next,
+    placeholderData: keepPreviousData,
   });
   const entries = log.data?.pages.flatMap((p) => p.entries) ?? [];
   return (
@@ -63,7 +64,7 @@ function Log() {
               <span className="dk-action"><Icon name={icon} />{word}</span>
               <span className="dk-detail">{e.company && <b>[{e.company}]</b>} {e.detail}</span>
               <span className="dk-by pd-quiet">{e.by}</span>
-              <time className="dk-at pd-quiet" dateTime={e.at}>{new Date(e.at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</time>
+              <time className="dk-at pd-quiet" dateTime={e.at}>{dateTimeText(e.at)}</time>
             </li>
           );
         })}

@@ -58,7 +58,7 @@ export function StewardIQList({ hash, search, onPick }: { hash: string; search?:
                       {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}><PageIcon page={name} />{name}{to === AUDIT && view && <OpenCorrections />}</a></li>)}
                     </ul>
                   )}
-                  {open && <FilingsList open={new URLSearchParams(search).get("meeting")} />}
+                  {open && view && <FilingsList open={new URLSearchParams(search).get("meeting")} />}
                 </li>
               ) : <li key={href}><a href={href} aria-current={here === href ? "page" : undefined}><PageIcon page={label} />{label}</a></li>)}
             </ul>

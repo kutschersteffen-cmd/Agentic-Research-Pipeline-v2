@@ -8,7 +8,7 @@ export const newDraft = (blind: boolean): Draft => ({ direction: "for", cause: b
 type Subject = [id: string, name: string];
 
 export const DIFFERS = "Say what was wrong"; // the server's answer to a rating without a cause that is not the recommendation
-export const NO_VOTE = "Saved in ARP only. No vote is sent.";
+const NO_VOTE = "Saved in ARP only. No vote is sent.";
 
 /** What a cause can point to on this item; empty for a cause that names nothing. */
 export function subjects(cause: Cause | null, item: MeetingItem, facts: MeetingFact[], missing: string[]): Subject[] {

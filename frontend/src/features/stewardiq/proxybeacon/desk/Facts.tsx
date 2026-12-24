@@ -79,7 +79,7 @@ export function Sources({ meeting, item, others, hidden, canWrite }: { meeting: 
           <tr><td>Our vote</td><td><VoteWord direction={others?.own} /></td><td className="pd-quiet">{others?.own ? "Cast in the voting platform." : "No own vote on this item."} {earlier}</td></tr>
         </tbody>
       </table>
-          </>
+    </>
   );
 }
 

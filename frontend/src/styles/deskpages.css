@@ -105,7 +105,6 @@
 .dk-later-row a, .dk-meta a { display: inline-flex; align-items: center; gap: 4px; }
 .dk-later-look { font-size: 13px; }
 .dk-strip { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; padding: 10px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); font-size: 14px; }
-.dk-strip-head { display: inline-flex; align-items: center; gap: 6px; color: var(--arp-ink2); font-weight: 600; }
 .dk-strip > div { display: flex; flex-direction: column; gap: 2px; }
 .dk-strip strong { font-variant-numeric: tabular-nums; }
 .dk-memo { display: flex; flex-direction: column; gap: 10px; }
@@ -183,5 +182,5 @@ dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px
 .dk-committee-list blockquote > span { display: block; }
 :root:root .dk-committee-actions button, :root:root .dk-committee-form button { height: auto; min-height: 32px; }
 :root:root .dk-committee-actions button .icon, :root:root .dk-committee-form button .icon { margin-right: 6px; }
-.dk-strip-head { flex: 1 0 100%; margin-right: 0; }
+.dk-strip-head { display: inline-flex; flex: 1 0 100%; align-items: center; gap: 6px; margin-right: 0; color: var(--arp-ink2); font-weight: 600; }
 .dk-rule .link-button, .dk-quote .link-button { font-size: inherit; }
