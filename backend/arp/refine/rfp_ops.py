@@ -12,6 +12,7 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.platform.llm.base import LLMClient
 from arp.refine.turns import save_progress
+from arp.rfp import case_studies as cases
 from arp.rfp import figures as figs
 from arp.rfp import store
 from arp.rfp.documents import active as active_documents
@@ -60,6 +61,12 @@ def _skip(q: m.RfpQuestion | None, op: dict, project_id: int) -> str | None:
     return None
 
 
+def _case_studies(question: str, sources: list[dict]) -> list[cases.CaseStudy]:
+    """What a rewrite may use: the case studies the question calls for, and those the answer cites that are still released."""
+    found = {c.issue_id: c for c in cases.offer(question)}
+    return list({**found, **{c.issue_id: c for c in cases.of_answer(sources)}}.values())
+
+
 async def _apply(turn_id: int, qid: int, op: dict, project_id: int, entries, docs, llm: LLMClient, verifier: LLMClient,
                  today: date, settings, offer: figs.Offer):
     """`(before, after)` when the question changed, else the reason it did not."""
@@ -74,12 +81,13 @@ async def _apply(turn_id: int, qid: int, op: dict, project_id: int, entries, doc
             q.status = LEFT_BLANK
             return _record(t, qid, before, question_state(q), origin)
         question, current, read = q.question, q.answer, (q.answer, q.status, q.last_editor)
-        used = figs.groups_used(q.sources)
+        used, sources = figs.groups_used(q.sources), q.sources
     try:
         # the figures of today, and those the answer already uses: a rewrite brings today's numbers and today's day
         d = await draft_answer(question, entries, llm, verifier, today=today, settings=settings, documents=docs,
                                instruction=op.get("instruction"), current=current,
-                               figures=await asyncio.to_thread(offer, question, used))
+                               figures=await asyncio.to_thread(offer, question, used),
+                               case_studies=await asyncio.to_thread(_case_studies, question, sources))
     except Exception:
         log.exception("refine: drafting question %s failed", qid)
         return DRAFT_FAILED

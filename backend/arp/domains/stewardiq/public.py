@@ -11,6 +11,7 @@ from arp.domains.stewardiq.engagement_report import issue_lines
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval, normalize_actor_id
 from arp.domains.stewardiq.reporting import layer_a, layer_b, runs
 from arp.domains.stewardiq.reporting.voice_demo import voice_demo_seed
+from arp.domains.stewardiq.rfp_case_studies import access as rfp_case_studies
 from arp.domains.stewardiq.rfp_figures import provider as rfp_figures
 from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from arp.domains.stewardiq.triage import AlreadyRatified, UnknownTriageItem
@@ -58,6 +59,7 @@ __all__ = [
     "project_out",
     "project_summaries",
     "questions_of",
+    "rfp_case_studies",
     "rfp_figures",
     "start_fill",
     "layer_a",
