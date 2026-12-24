@@ -216,6 +216,7 @@ async def create_project(
     run_store=Depends(get_run_store),
 ) -> RfpProjectOut:
     """Stores the investor's file unchanged and starts finding and auto-filling its questions in the background."""
+    del include_live_stewardship  # deprecated and ignored
     _suffix(file.filename)  # 400 for a file that is not .docx or .xlsx
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
