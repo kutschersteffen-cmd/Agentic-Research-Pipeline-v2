@@ -5,6 +5,7 @@ import { effectiveSettings } from "../lib/argusProfiles";
 import { useAppSettings, type AppSettings } from "../lib/appSettings";
 import { SETTING_ROWS, deviates, settingText, withSetting, type SettingRow } from "../lib/argusProjects";
 import type { ArgusProfileOverrides, ArgusProfileSettings } from "../types";
+import { LoadError } from "../components/LoadError";
 
 /** The cell of one setting in the project's column: a control, empty meaning "as the default profile". */
 export function SettingControl({ row, value, profile, app, disabled, onChange, label = `${row.label} for this project`, blank }: { app?: AppSettings; row: SettingRow; value: unknown; profile: ArgusProfileSettings; disabled: boolean; onChange: (v: unknown) => void; label?: string; blank?: string }) {
@@ -48,7 +49,7 @@ export function SettingsTable({ settings, disabled, onChange }: { settings: Argu
   const profiles = useQuery({ queryKey: ["argus", "profiles"], queryFn: () => api.listArgusProfiles(), staleTime: 60_000 });
   const profile = profiles.data?.find((p) => p.default) ?? profiles.data?.[0];
   const appSettings = useAppSettings(profile && effectiveSettings(profile.settings, settings));
-  if (profiles.isError) return <p className="error-text" role="alert">The default profile could not be loaded: {profiles.error.message}.</p>;
+  if (profiles.isError) return <LoadError what="The default profile" error={profiles.error} />;
   if (!profile) return <p className="muted loading" role="status">Loading…</p>;
   return (
     <div className="wb-scroll" role="region" aria-label="Extraction settings" tabIndex={0}>

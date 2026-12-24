@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dateText, errorDetail, IN_FLIGHT, voteKeys, votesApi } from "./votes";
+import { LoadError } from "../../../components/LoadError";
 
 /** The questions of an item's kind, answered from the company's documents; every answer has a quote. It never changes a recommendation. */
 export function Analysis({ itemId, canWrite }: { itemId: string; canWrite: boolean }) {
@@ -31,7 +32,7 @@ export function Analysis({ itemId, canWrite }: { itemId: string; canWrite: boole
         </dl>
       )}
       {status === "failed" && <p className="error-text" role="alert">{answers.length > 0 ? "The new analysis" : "The analysis"} failed: {analysis.data?.error ?? "unknown reason"}</p>}
-      {analysis.isError && <p className="error-text" role="alert">The analysis could not be loaded: {errorDetail(analysis.error)}</p>}
+      {analysis.isError && <LoadError what="The analysis" error={analysis.error} />}
       {canWrite && !none && <button type="button" className="secondary" disabled={going} aria-busy={going} onClick={() => write.mutate()}>{answers.length > 0 ? "Write the analysis again" : "Write the analysis"}</button>}
       {!canWrite && !none && status === null && analysis.isSuccess && <p className="pd-quiet">No analysis yet.</p>}
       {write.isError && <p className="error-text" role="alert">{errorDetail(write.error)}</p>}

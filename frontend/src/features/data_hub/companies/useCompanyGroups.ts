@@ -18,7 +18,7 @@ export function useCompanyGroups() {
     mutationFn: () => api.createPortfolioGroup({ name: GROUP_NAME, kind: "companies", members: [] }),
     onSuccess: () => qc.invalidateQueries({ queryKey: GROUPS_KEY }),
   });
-  return { loaded: groups.isSuccess, settled: groups.isSuccess || groups.isError, coverage, saved: mine.filter((g) => g !== coverage), all, create };
+  return { loaded: groups.isSuccess, error: groups.isError ? groups.error : null, settled: groups.isSuccess || groups.isError, coverage, saved: mine.filter((g) => g !== coverage), all, create };
 }
 
 /** The rows of a group's members: one ledger head each (the same query as the company page's), at most 50. */

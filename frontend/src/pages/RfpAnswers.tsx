@@ -18,6 +18,7 @@ import type { RfpProject, RfpProjectSummary, RfpQuestion } from "../types";
 import { RfpLibrary } from "./RfpLibrary";
 import { WorkButton } from "../components/WorkButton";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const rank = { viewer: 0, analyst: 1, approver: 2 } as const;
 /** What the tick box of each flag says. */
@@ -143,15 +144,15 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
   const me = useMe();
   const [projects, setProjects] = useState<RfpProjectSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unread, setUnread] = useState<Error | null>(null); // why the list could not be read
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (dropped) { setFile(dropped); onTaken(); }
   }, [dropped, onTaken]);
-  useEffect(() => {
-    api.listRfpProjects().then((all) => setProjects([...all].sort((a, b) => b.id - a.id)), (e: Error) => setError(e.message));
-  }, []);
+  const load = useCallback(() => api.listRfpProjects().then((all) => { setProjects([...all].sort((a, b) => b.id - a.id)); setUnread(null); }, setUnread), []);
+  useEffect(() => void load(), [load]);
 
   async function upload(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -189,6 +190,7 @@ function ProjectList({ onOpen, dropped, onTaken }: { onOpen: (id: number) => voi
         </form>
       )}
       {error && <p className="error-text" role="alert">{error}</p>}
+      {unread && <LoadError what="The questionnaires" error={unread} onRetry={load} />}
       {projects?.length === 0 && <EmptyCard title="No RFPs yet." text="A questionnaire you upload stands here with its open and approved answers." />}
       {projects !== null && projects.length > 0 && (
         <div className="ag-rows rfp-rows" tabIndex={0} role="region" aria-label="All RFPs">

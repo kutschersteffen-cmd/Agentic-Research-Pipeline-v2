@@ -1,3 +1,4 @@
+import { apiMessage } from "../lib/apiError";
 import { useQuery } from "@tanstack/react-query";
 import { LoadFailed, RowsLoading } from "../components/inbox/States";
 import { LineIcon } from "../components/LineIcon";
@@ -126,7 +127,7 @@ export function HomePage() {
       {!firstDay && (
         <>
           <h2>Runs today</h2>
-          {error && <LoadFailed title="Runs could not be loaded" text={error} onRetry={() => void retry()} />}
+          {error && <LoadFailed title="Runs could not be loaded" text={apiMessage(error)} onRetry={() => void retry()} />}
           {today.length > 0 && (
             <div className="scroll-box home-runs">
               <table className="home-table">

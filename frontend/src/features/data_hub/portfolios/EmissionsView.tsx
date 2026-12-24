@@ -4,6 +4,7 @@ import { formatCount, formatIntensity } from "./format";
 import { withLine } from "./viewWidgets";
 import { WidgetBoard, type SharedBoard } from "./WidgetBoard";
 import type { PortfolioWidget, Side } from "./widgets";
+import { LoadError } from "../../../components/LoadError";
 
 type History = { data: S["EmissionsHistory"][]; isPending: boolean; isError: boolean };
 /** The figures over time of one or two portfolios as one read. */
@@ -61,7 +62,7 @@ function Scopes({ sides, scope3, onChange }: { sides: Side[]; scope3: boolean; o
 
 /** Why there is no line over time. */
 function WhyNoLine({ history }: { history: History }) {
-  if (history.isError) return <p className="error-text" role="alert">The figures over time could not be loaded.</p>;
+  if (history.isError) return <LoadError what="The figures over time" />;
   if (history.isPending) return <p className="muted pf-line-to-come loading" role="status">Loading the figures over time…</p>;
   return <p className="muted">Only one month is loaded. The line appears from the second month on.</p>;
 }

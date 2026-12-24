@@ -101,9 +101,27 @@ function Banner({ rating }: { rating: VoteRating }) {
   );
 }
 
-function Unevaluated({ meetingId, canWrite }: { meetingId: string; canWrite: boolean }) {
+function useEvaluate(meetingId: string) {
   const qc = useQueryClient();
-  const evaluate = useMutation({ mutationFn: () => votesApi.evaluate(meetingId), onSuccess: () => qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] }) });
+  return useMutation({ mutationFn: () => votesApi.evaluate(meetingId), onSuccess: () => qc.invalidateQueries({ queryKey: ["stewardiq", "vote"] }) });
+}
+
+/** The open recommendations an earlier version of the house policy gave: they stay until a person evaluates the meeting again. */
+export function EarlierVersion({ items, version, meetingId, canWrite }: { items: MeetingItem[]; version: number; meetingId: string; canWrite: boolean }) {
+  const evaluate = useEvaluate(meetingId);
+  const old = items.filter(({ recommendation: r }) => r && (r.status === "evaluated" || r.status === "refer") && r.policy_version !== version).length;
+  if (old === 0) return null;
+  return (
+    <div className="pd-note" role="status">
+      <p>{old === 1 ? "1 recommendation comes" : `${old} recommendations come`} from an earlier version of the house policy.</p>
+      {canWrite && <button type="button" className="secondary" disabled={evaluate.isPending} aria-busy={evaluate.isPending} onClick={() => evaluate.mutate()}>Evaluate again</button>}
+      {evaluate.isError && <p className="error-text" role="alert">{errorDetail(evaluate.error)}</p>}
+    </div>
+  );
+}
+
+function Unevaluated({ meetingId, canWrite }: { meetingId: string; canWrite: boolean }) {
+  const evaluate = useEvaluate(meetingId);
   return (
     <span className="dk-do">
       <span className="pd-quiet">Not evaluated</span>

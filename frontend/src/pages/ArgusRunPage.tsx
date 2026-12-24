@@ -22,6 +22,7 @@ import { reviewSummaryQuery, runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
 const EXCLUDED_WHY: Partial<Record<string, string>> = {
@@ -215,7 +216,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
       </ScreenHead>
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {manifest && runEndLine(manifest) && <p className="muted" role="status">{runEndLine(manifest)}</p>}
-      {results.isError && <p className="error-text" role="alert">The results could not be loaded: {results.error.message}.</p>}
+      {results.isError && <LoadError what="The results" error={results.error} />}
       {results.isPending && <p className="muted loading" role="status">Loading…</p>}
       {results.isSuccess && (
         <>

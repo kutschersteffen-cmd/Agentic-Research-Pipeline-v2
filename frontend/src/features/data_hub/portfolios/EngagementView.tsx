@@ -9,7 +9,7 @@ import { FigureTable, type Column } from "./FigureTable";
 import { formatCount, formatIntensity } from "./format";
 import { engagementQuery } from "./queries";
 import type { useAlerts } from "./useAlerts";
-import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 type Portfolio = S["PortfolioPositions"];
 type Gap = S["ProgrammeGap"] & { key: string };
@@ -32,12 +32,7 @@ export function EngagementView({ portfolios, alerts, onOpen, note }: {
   const reads = useQueries({ queries: portfolios.map((p) => engagementQuery(p.portfolio_id)) });
   if (alerts.loading || reads.some((r) => r.isPending)) return <p className="muted loading" role="status">Loading the engagement figures…</p>;
   if (alerts.failed || reads.some((r) => r.isError)) {
-    return (
-      <>
-        <p className="error-text" role="alert">The engagement figures could not be loaded.</p>
-        <button type="button" onClick={() => { alerts.retry(); reads.forEach((r) => void r.refetch()); }}><Icon name="Refresh" />Try again</button>
-      </>
-    );
+    return <LoadError what="The engagement figures" error={reads.find((r) => r.isError)?.error ?? alerts.error} />;
   }
   const compared = portfolios.length > 1;
   const own = portfolios.map((p) => alertsOfPortfolio(alerts.rows, alerts.rules, p.portfolio_id, p.positions));

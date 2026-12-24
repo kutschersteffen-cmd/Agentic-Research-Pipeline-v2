@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import random
 
-from arp.grounding import ground_citations
+from arp.grounding import ESCAPED_SIGN, ground_citations
 from arp.publish.facts import Fact
 from arp.schemas.common import Citation, DocumentChunk, SourceDocument
 from arp.storage.document_store import DocumentContentStore
@@ -84,7 +84,9 @@ def reground_match(
                 text=text[lo:hi], char_start=lo, char_end=hi,
             )
             [g] = ground_citations(probe, {c.doc_id: doc}, fuzzy_threshold, passages={span.chunk_id: span})
-            if g.grounded and g.char_start == c.char_start:
+            # A quote with "&" once matched an "&amp;" text only from behind the sign: found from its start now, it is the same passage.
+            longer = g.grounded and c.char_end <= g.char_end and ESCAPED_SIGN.search(text, g.char_start, c.char_start)
+            if g.grounded and (g.char_start == c.char_start or longer):
                 return "ok", g
         [g] = ground_citations(probe, {c.doc_id: doc}, fuzzy_threshold)
     except Exception:

@@ -12,7 +12,7 @@ import { policyKeys } from "../policies";
 import { factName, itemFacts, missingFacts, readBlind, reviewKeys, reviewsApi, writeBlind, type RatingIn } from "../reviews";
 import { SourceDocument } from "../SourceDocument";
 import { errorDetail, voteKeys, votesApi, type MeetingDetail, type MeetingFact, type MeetingItem, type TraceEntry } from "../votes";
-import { BallotItems, type Judgement } from "./BallotItems";
+import { BallotItems, EarlierVersion, type Judgement } from "./BallotItems";
 import { isAgainst } from "./format";
 import { Committees } from "./Committees";
 import { FactTable, Sources } from "./Facts";
@@ -181,6 +181,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
           {!viewed.isHouse && <> Switch to the house policy to decide.</>} ARP sends no votes; a rating only improves the research and the policy.
         </p>
         {failed && <p className="error-text" role="alert">{sentence(failed)}</p>}
+        {viewed.isHouse && viewed.policy && !data.frozen_at && <EarlierVersion items={data.items} version={viewed.policy.version} meetingId={meetingId} canWrite={canWrite} />}
         <BallotItems
           ticker={p.ticker ?? ""} items={data.items} judged={judgement} ratings={ratings} facts={data.facts} names={names} blind={blind} meetingId={meetingId}
           canWrite={canWrite} decidable={viewed.isHouse} busy={busy}

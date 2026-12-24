@@ -3,6 +3,7 @@ import "../styles/stewardMeridian.css";
 import { useState, useEffect } from "react";
 import { api } from "../api/client";
 import { ScreenHead as ArgusScreenHead } from "../components/argus/ScreenHead";
+import { apiMessage } from "../lib/apiError";
 import { useMe } from "../lib/reviewer";
 import { STAGE_TABS } from "./steward/common";
 import { DraftingStudio } from "./steward/drafting";
@@ -17,7 +18,7 @@ function useHouseUniverse(onChanged: () => void) {
   const [error, setError] = useState<string | null>(null);
   const reviewer = useMe()?.name ?? "";
   useEffect(() => {
-    api.getHouseUniverse().then(setInfo, (e: Error) => setError(e.message));
+    api.getHouseUniverse().then(setInfo, (e: unknown) => setError(apiMessage(e)));
   }, []);
   async function choose(source: "sample" | "portfolio") {
     setError(null);
@@ -26,7 +27,7 @@ function useHouseUniverse(onChanged: () => void) {
       setInfo(await api.getHouseUniverse());
       onChanged();
     } catch (e) {
-      setError((e as Error).message);
+      setError(apiMessage(e));
     }
   }
   const buttons = info && (

@@ -48,6 +48,7 @@ SENTENCE_END_RE = re.compile(r"(?<=[.!?])(?<!\b[A-Z]\.)(?<!\b(?:Dr|Mr|Ms|No|St)\
 WORD_RE = re.compile(r"[^\W\d_]+")
 CHANGE_UNKNOWN = "n/a"
 THE_COMPANY = "the company"
+DOUBLE_ARTICLE_RE = re.compile(rf"\b([Tt]he) {THE_COMPANY}\b")  # "the RWE board" becomes "the company board"
 
 
 @dataclass(frozen=True)
@@ -384,7 +385,7 @@ def _anonymiser(inp: Inputs):
     def anonymise(text: str) -> str:
         for pattern in patterns:
             text = pattern.sub(THE_COMPANY, text)
-        return text
+        return DOUBLE_ARTICLE_RE.sub(r"\1 company", text)
 
     return anonymise
 

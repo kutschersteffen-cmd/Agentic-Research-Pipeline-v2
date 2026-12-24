@@ -10,6 +10,7 @@ import { byPortfolio, heldText, percent, tonnesText, type Followed } from "./fig
 import { BondName, SchemaNeeded, Status } from "./shared";
 import { useGreenBonds } from "./useGreenBonds";
 import "./greenBonds.css";
+import { LoadError } from "../../../../components/LoadError";
 
 type View = "bond" | "portfolio" | "all";
 const VIEWS: [View, string][] = [["bond", "By bond"], ["portfolio", "By portfolio"], ["all", "All values"]];
@@ -101,7 +102,7 @@ function BondResults({ project, view, bond }: { project: Project; view: View; bo
   const data = useGreenBonds(project);
   const { rows, hasFields, loading, error } = data;
   if (loading) return <p className="muted loading" role="status">Loading…</p>;
-  if (error) return <p className="error-text" role="alert">The bonds could not be loaded: {error.message}.</p>;
+  if (error) return <LoadError what="The bonds" error={error} />;
   if (bond) return <BondPage key={bond} project={project} data={data} securityId={bond} />;
   if (rows.length === 0) return <Missing project={project} what="No bond picked yet." />;
   return <>{!hasFields && <SchemaNeeded project={project} />}{view === "portfolio" ? <ByPortfolio rows={rows} /> : <ByBond project={project} rows={rows} />}</>;

@@ -5,9 +5,9 @@ import { api } from "../api/client";
 import { RulesList } from "../components/RulesList";
 import { SearchList } from "../features/argus/projects/SearchList";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
-import { errorDetail } from "../lib/barrier";
 import { CHECK_KEYS, PROJECT_IDS, projectApi, projectKeys, projectResultsQuery, projectsQuery, type CheckKey } from "../lib/argusProjects";
 import type { DataPointSchema, FieldDefinition, Project, ReviewRules, SchemaRef } from "../types";
+import { LoadError } from "../components/LoadError";
 
 /** A number typed freely: it is taken once it parses, the text is put back when the box is left. An empty box is `null` where the key may be empty. */
 function NumCell({ label, value, nullable, min, max, step, disabled, onChange }: {
@@ -146,7 +146,7 @@ export function ReadinessSection({ project, review, disabled, onChange }: { proj
         </label>
       )}
       {ready.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {ready.isError && <p className="error-text" role="alert">The readiness could not be loaded: {errorDetail(ready.error)}</p>}
+      {ready.isError && <LoadError what="The readiness" error={ready.error} />}
       {ready.data && !all.some((f) => f.decided > 0) && <p className="scr-empty">No decided values yet</p>}
       {ready.data && all.some((f) => f.decided > 0) && (
         <>
@@ -202,7 +202,7 @@ export function ReleasedSelect({ pick, onPick, disabled }: { pick: string; onPic
           {released.map((s) => <option key={`${s.schema_id}@${s.version}`} value={`${s.schema_id}@${s.version}`}>{s.name} · version {s.version} · {s.field_count} fields</option>)}
         </select>
       </label>
-      {list.isError && <p className="error-text" role="alert">The schemas could not be loaded: {list.error.message}.</p>}
+      {list.isError && <LoadError what="The schemas" error={list.error} />}
       {list.isSuccess && released.length === 0 && <p className="muted">There is no released schema to copy yet.</p>}
     </>
   );

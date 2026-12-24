@@ -9,6 +9,7 @@ import { heldText, type Followed } from "./figures";
 import { BondName, MissingReports, SchemaNeeded, Status, UseBar, UseWords } from "./shared";
 import { useGreenBonds } from "./useGreenBonds";
 import "./greenBonds.css";
+import { LoadError } from "../../../../components/LoadError";
 
 function heldTotal(rows: Followed[]): string {
   const held = rows.map((r) => r.bond.held_eur);
@@ -77,7 +78,7 @@ export function GreenBondsOverview({ project }: { project: Project }) {
   const { rows, hasFields, loading, error } = useGreenBonds(project);
   const { runs } = useProjectRuns(project.project_id);
   if (loading) return <p className="muted loading" role="status">Loading…</p>;
-  if (error) return <p className="error-text" role="alert">The bonds could not be loaded: {error.message}.</p>;
+  if (error) return <LoadError what="The bonds" error={error} />;
   const open = [...new Map(rows.map((r) => [r.bond.company_id, r.open])).values()].reduce((sum, n) => sum + n, 0); // two bonds can share an issuer
   const missing = rows.filter((r) => r.bond.report_overdue).length;
   return (

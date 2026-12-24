@@ -4,10 +4,13 @@ import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenH
 import { useMe } from "../../../lib/reviewer";
 import { DeskTabs } from "./DeskTabs";
 import { withParameters } from "./guidelines";
+import { DIRECTION } from "./engine/labels";
+import { ruleName } from "./reviews";
 import { errorDetail, voteKeys, votesApi, type Guidelines } from "./votes";
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
+import { LoadError } from "../../../components/LoadError";
 import "../../../styles/proxydesk.css";
 
 type Slider = { label: string; issue: string; parameter: string; min: number; max: number; step: number };
@@ -22,6 +25,9 @@ const SLIDERS: Slider[] = [
 
 /** A value with the decimals of the slider's step: 1.0 for 0.1 steps, 50 for 5. */
 const shown = (v: number, step: number): string => v.toFixed(String(step).split(".")[1]?.length ?? 0);
+
+/** A recommendation as the ballot shows it: AGAINST, OPEN. */
+const vote = (key: string): string => DIRECTION[key] ?? key;
 
 const activeValue = (g: Guidelines, s: Slider): number | null => {
   const v = g.positions.find((p) => p.issue_id === s.issue)?.parameters[s.parameter];
@@ -51,7 +57,8 @@ export function WhatIfBody() {
   const result = preview.data;
   return (
     <>
-      {policy.isError && <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p>}
+      {policy.isPending && <p className="muted loading" role="status">Loading the guidelines…</p>}
+      {policy.isError && <LoadError what="The guidelines" error={policy.error} />}
       {!canSimulate && me != null && <p className="muted">Simulation needs role analyst</p>}
       {active && (
         <div className="pb-whatif">
@@ -80,10 +87,10 @@ export function WhatIfBody() {
                   {result.changed.length === 0 ? <p>No recommendation changes with these thresholds.</p> : (
                     <div className="table-wrap">
                       <table className="pb-table">
-                        <thead><tr><th>Company</th><th>Item</th><th>Active</th><th>Simulated</th><th>Positions</th></tr></thead>
+                        <thead><tr><th>Company</th><th>Item</th><th>Active</th><th>Simulated</th><th>Because of</th></tr></thead>
                         <tbody>
                           {result.changed.map((c) => (
-                            <tr key={c.item_id}><td>{c.company_name}</td><td>{c.item_number} · {c.description}</td><td>{c.from}</td><td>{c.to}</td><td className="pb-key">{c.issue_ids.join(", ")}</td></tr>
+                            <tr key={c.item_id}><td>{c.company_name}</td><td>{c.item_number} · {c.description}</td><td>{vote(c.from)}</td><td>{vote(c.to)}</td><td>{c.issue_ids.map(ruleName).join(", ")}</td></tr>
                           ))}
                         </tbody>
                       </table>

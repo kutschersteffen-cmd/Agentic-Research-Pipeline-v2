@@ -8,6 +8,7 @@ import { errorDetail, voteKeys, votesApi, type Guidelines, type Rule } from "../
 import { SearchList } from "../SearchList";
 import { useMeetingsChanged } from "./meetings";
 import { Icon } from "../../../../components/Icon";
+import { LoadError } from "../../../../components/LoadError";
 
 /** A rule's condition in words, with the limit of the active version in place of the parameter's name. */
 function whenText(rule: Rule, content: Guidelines): string {
@@ -21,7 +22,7 @@ function whenText(rule: Rule, content: Guidelines): string {
 /** Setup, `Guidelines`: the active voting policy with its rules. Proxy Desk changes it, this page only shows it. */
 export function GuidelinesPart() {
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
-  if (policy.isError) return <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p>;
+  if (policy.isError) return <LoadError what="The guidelines" error={policy.error} />;
   if (!policy.data) return <p className="muted loading" role="status">Loading…</p>;
   const { active, active_version: version } = policy.data;
   return (
@@ -50,7 +51,7 @@ export function ProviderPart({ disabled }: { disabled: boolean }) {
   const load = useMutation({ mutationFn: policiesApi.loadProvider, onSuccess: () => changed() });
   return (
     <>
-      {providers.isError && <p className="error-text" role="alert">The providers could not be loaded: {errorDetail(providers.error)}</p>}
+      {providers.isError && <LoadError what="The providers" error={providers.error} />}
       {providers.data && <p>{providers.data.length ? `Received from ${providers.data.join(", ")}.` : "No file yet. Until one arrives, the comparison shows “Not received”."}</p>}
       {!disabled && <><input ref={input} type="file" accept=".csv" className="visually-hidden" aria-label="Provider file" tabIndex={-1}
         onChange={(e) => { const file = e.target.files?.[0]; if (file) load.mutate(file); e.target.value = ""; }} />

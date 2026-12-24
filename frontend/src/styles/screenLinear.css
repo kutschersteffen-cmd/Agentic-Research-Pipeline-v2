@@ -41,7 +41,7 @@
 .scr-page .data-table button:not(.link-button, .danger, .danger-outline) { background: transparent; color: var(--arp-teal); border-color: var(--arp-ghostEdge); height: auto; min-height: 28px; }
 
 /* Fields */
-.scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { background: var(--arp-ground); border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; }
+.scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { background: var(--arp-ground); border: 1px solid var(--field-border); border-radius: var(--r-sm); color: var(--arp-ink); font-family: var(--font-display); font-size: 14px; }
 .scr-page :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="number"]), select) { height: 32px; padding-top: 0; padding-bottom: 0; }
 .scr-page :is(input[type="number"]) { height: 32px; }
 .scr-page :is(input, select, textarea):focus { border-color: var(--arp-navy); box-shadow: none; }

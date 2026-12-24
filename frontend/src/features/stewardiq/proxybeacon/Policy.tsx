@@ -3,12 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useContextSelection, useRowPick, type PanelSelection } from "../../../lib/contextPanel";
 import { needsOther } from "../../../lib/reviewKeys";
 import { useMe } from "../../../lib/reviewer";
-import { actionText, CHECKED, LEAVE, checkedByRules, NUMERIC, parameterText, usedParameters, voteText, withParameters, type PolicyView } from "./guidelines";
+import { DISCARD, useConfirm } from "../../../lib/useConfirm";
+import { actionText, CHECKED, checkedByRules, NUMERIC, parameterText, usedParameters, voteText, withParameters, type PolicyView } from "./guidelines";
 import { Mandates } from "./Mandates";
 import { BacktestView } from "./Backtest";
 import { RulesView } from "./Rules";
 import { WhatIfBody } from "./WhatIf";
 import { errorDetail, voteKeys, votesApi, type Guidelines, type PolicyState, type Position } from "./votes";
+import { LoadError } from "../../../components/LoadError";
 
 /** Whether a rule reads the parameter, or one inside it (`markets_with_higher_threshold.EU`). */
 const isUsed = (used: Set<string>, issue: string, name: string) => [...used].some((u) => u === `${issue}.${name}` || u.startsWith(`${issue}.${name}.`));
@@ -30,10 +32,11 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
   const [view, setView] = useState<PolicyView>(initialView);
   const [rulesSelection, setRulesSelection] = useState<PanelSelection | null>(null);
   const [rulesDirty, setRulesDirty] = useState(false);
+  const { ask, dialog } = useConfirm();
   const setSubView = (next: PolicyView) => {
-    if (view === "rules" && rulesDirty && !window.confirm(LEAVE)) return;
-    setRulesDirty(false);
-    setView(next);
+    const go = () => { setRulesDirty(false); setView(next); };
+    if (view === "rules" && rulesDirty) ask(DISCARD, go);
+    else go();
   };
   const policy = useQuery({ queryKey: voteKeys.policy, queryFn: votesApi.policy });
   const catalogue = useQuery({ queryKey: [...voteKeys.policy, "catalogue"], queryFn: votesApi.catalogue });
@@ -91,6 +94,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
     return (
       <div className="pb-policy">
         <ViewToggle view="rules" onPick={setSubView} />
+        {dialog}
         <RulesView
           policy={p} initialVersion={rulesVersion} canWrite={canWrite} categories={catalogue.data?.categories ?? []} categoryOf={(id) => titles.get(id)?.category}
           onSelection={setRulesSelection} onDirty={setRulesDirty} dirty={rulesDirty}
@@ -98,7 +102,7 @@ export function Policy({ meetingParam, initialView, rulesVersion }: { meetingPar
       </div>
     );
   }
-  if (!p || !draft) return policy.isError ? <p className="error-text" role="alert">The guidelines could not be loaded: {errorDetail(policy.error)}</p> : <p className="muted loading">Loading the guidelines…</p>;
+  if (!p || !draft) return policy.isError ? <LoadError what="The guidelines" error={policy.error} /> : <p className="muted loading">Loading the guidelines…</p>;
 
   const rules = p.active.rules;
   const used = rules ? usedParameters(rules) : null;

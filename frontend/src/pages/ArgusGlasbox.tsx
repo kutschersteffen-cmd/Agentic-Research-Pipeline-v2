@@ -14,6 +14,7 @@ import { useStopRun } from "../lib/useStopRun";
 import { useStableCallback } from "../lib/useStableCallback";
 import "../styles/argusGlasbox.css";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 export type GlasboxMode = "flow" | "matrix";
 
@@ -357,7 +358,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
               if (id) window.location.hash = `#/argus/glasbox/${encodeURIComponent(id)}`;
             }}
           >
-            {argusRuns.length === 0 && <option value="">No extraction runs</option>}
+            {argusRuns.length === 0 && <option value="">{runsQuery.data ? "No extraction runs" : runsQuery.isError ? "Runs not loaded" : "Loading runs…"}</option>}
             {argusRuns.map((r) => (
               <option key={r.run_id} value={r.run_id}>{label(r)} ({r.status})</option>
             ))}
@@ -369,13 +370,13 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           <button type="button" className="wb-chip-button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
         </div>
 
-        <div className="gb-summary mono muted">
+        {currentRunId && <div className="gb-summary mono muted">
           <span>{companies.length} {companies.length === 1 ? "company" : "companies"}</span>
           <span>· {buckets.done.length} done</span>
           {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
           {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
           {activeRun?.status === "cancelled" && buckets.waiting.length > 0 && <span>· {buckets.waiting.length} not read</span>}
-        </div>
+        </div>}
 
         <div className="gb-actions">
           {running && <button type="button" className="secondary" disabled={stopping} aria-busy={stopping} onClick={() => void stop()}><Icon name="Stop" />Stop run</button>}
@@ -390,14 +391,15 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {resumeError && <p className="error-text" role="alert">{resumeError.message}</p>}
-      {runsQuery.isError && <p className="error-text" role="alert">Runs could not be loaded: {runsQuery.error.message}.</p>}
+      {runsQuery.isError && <LoadError what="Runs" error={runsQuery.error} />}
       {progressQuery.isError && <p className="error-text" role="alert">Could not load run progress.</p>}
 
-      {!currentRunId && !runsQuery.isError && (
+      {!currentRunId && runsQuery.isPending && <p className="muted loading" role="status">Loading the runs…</p>}
+      {!currentRunId && runsQuery.data && (
         <p className="scr-empty">No extraction runs yet. <a href="#/argus/new">Start extraction</a> to watch live companies flow through the 5 stages below.</p>
       )}
 
-      {mode === "flow" && (
+      {mode === "flow" && (currentRunId || runsQuery.data) && (
         <div className="gb-flow-wrap" data-testid="glasbox-flow">
           <div className="gb-chain" data-finished={!running && companies.length > 0 && buckets.done.length === companies.length ? "" : undefined}>
             {STAGES.map((stage, idx) => {

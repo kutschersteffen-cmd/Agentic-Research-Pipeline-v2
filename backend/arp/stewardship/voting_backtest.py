@@ -15,6 +15,7 @@ from arp.schemas.common import new_id
 NAMESPACE = "vote_backtests"
 FINAL = ("done", "failed")
 NOT_FINISHED = "Rules need a finished backtest without conflicts"
+STILL_RUNNING = "The backtest of these rules is still running. Try again when it is done."
 
 
 def repo(dsn: str, namespace: str = NAMESPACE) -> JsonDocumentRepo:
@@ -70,8 +71,9 @@ def listed(dsn: str, version: int | None) -> list[dict]:
 
 def gate_message(dsn: str, version: int) -> str | None:
     """None when a `done` backtest of exactly this version has at least one item and no conflict, else the refusal."""
-    for doc in listed(dsn, version):
+    docs = listed(dsn, version)
+    for doc in docs:
         total = (doc.get("result") or {}).get("total") or {}
         if doc["status"] == "done" and total.get("items", 0) >= 1 and not total.get("conflicts"):
             return None
-    return NOT_FINISHED
+    return STILL_RUNNING if docs and docs[0]["status"] in ("queued", "running") else NOT_FINISHED

@@ -14,6 +14,8 @@ import { canLeave } from "../src/lib/leaveGuard";
 import { PanelShowContext, PanelShownContext } from "../src/lib/contextPanel";
 import { WithPanel } from "./panelHarness";
 
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute("open", ""); }; // jsdom has none
+
 const ATTENDANCE: Rule = {
   rule_id: "board.attendance", issue_id: "board.attendance", level: "house", kinds: ["director_election"], roles: [],
   fires_if: { fact: "attendance_pct", op: "<", value: { param: "min_attendance_pct" } }, result: "against", on_missing: "refer", rationale: "Attend.",
@@ -182,12 +184,14 @@ describe("Rules view", () => {
     mount(WITH, ME, true);
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: "Rules" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(await screen.findByText("Thresholds")).toBeTruthy();
-    expect(confirm).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -367,10 +371,10 @@ describe("Rules view, editing", () => {
     expect(canLeave()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));
     fireEvent.change(within(panel()).getByLabelText("On missing"), { target: { value: "against" } });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     expect(canLeave()).toBe(false);
-    expect(canLeave()).toBe(true);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(await screen.findByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(canLeave()).toBe(false);
     finish(CHECK);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryAllByText(/tests pass/)).toHaveLength(0);

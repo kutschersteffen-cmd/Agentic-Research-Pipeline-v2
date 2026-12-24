@@ -9,6 +9,7 @@ import { StepList } from "../../agent/StepList";
 import { companyListPage, companyLedger } from "../../data_hub/companies/api";
 import { votingApi } from "../voting/api";
 import { Icon } from "../../../components/Icon";
+import { LoadError } from "../../../components/LoadError";
 
 const FORMATS = [["pptx", "PowerPoint"], ["docx", "Word"], ["pdf", "PDF"], ["xlsx", "Excel"]] as const;
 type Format = (typeof FORMATS)[number][0];
@@ -94,7 +95,7 @@ export function StandardReports({ onSelection }: { onSelection?: (selection: Pan
     return () => onSelection?.(null);
   }, [onSelection, selection]);
 
-  if (reports.isError) return <p className="error-text" role="alert">The reports could not be loaded: {reports.error.message}</p>;
+  if (reports.isError) return <LoadError what="The reports" error={reports.error} />;
   if (!reports.data) return <p className="ag-lead loading" role="status">Loading the reports…</p>;
   return (
     <>

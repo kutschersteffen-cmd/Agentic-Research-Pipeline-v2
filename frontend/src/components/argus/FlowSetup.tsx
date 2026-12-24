@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { errorDetail } from "../../lib/barrier";
 import { NO_OVERRIDES, OCR, PARSERS, READINGS, RERANKERS, SEARCHES, effectiveSettings, modePatch, nextOverrides, pickedProfile, sameOverrides } from "../../lib/argusProfiles";
 import { useAppSettings } from "../../lib/appSettings";
+import { useConfirm } from "../../lib/useConfirm";
 import type { ArgusFlow as Flow, ArgusProfile, ArgusProfileOverrides, ArgusProfileSettings, ArgusProfileTemplate, StepSettings } from "../../types";
 import { WorkButton } from "../WorkButton";
 import { Icon } from "../Icon";
@@ -85,11 +86,13 @@ function TemplateActions({ picked, taken, settings, busy, onChanged }: { picked:
     e.preventDefault();
     if (clean) void run(() => (taken.includes(clean) ? api.updateArgusProfile(clean, settings) : api.createArgusProfile(clean, settings)), clean);
   };
+  const { ask, dialog } = useConfirm();
   const remove = () => {
-    if (window.confirm(`Delete the template ${picked.name}? Runs that used it keep their settings.`)) void run(() => api.deleteArgusProfile(picked.name), null);
+    ask({ title: `Delete the template ${picked.name}?`, text: "Runs that used it keep their settings.", yes: "Delete", no: "Cancel" }, () => void run(() => api.deleteArgusProfile(picked.name), null));
   };
   return (
     <div className="flow-set-actions">
+      {dialog}
       {name === null ? (
         <>
           <button type="button" className="secondary" disabled={off} onClick={() => setName("")}><Icon name="Save" />Save as template</button>

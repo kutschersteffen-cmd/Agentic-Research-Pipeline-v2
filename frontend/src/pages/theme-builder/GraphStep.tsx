@@ -11,6 +11,7 @@ import { GraphDrawing } from "./GraphDrawing";
 import { Failure, Field, Loading, Note, Pill, Section, SidePanel, StepPage, isLong, usePick, useRights } from "./parts";
 import { aboutOf, extendTheme, refOf, startVersion, useThemeAction, useThemes, type ThemeState } from "./themeApi";
 import { Icon } from "../../components/Icon";
+import { LoadError } from "../../components/LoadError";
 
 const TITLE = "Theme Graph";
 
@@ -69,7 +70,7 @@ function ChooseGraph({ signal }: { signal?: { radar_id: string; label: string } 
   const found = approved.filter(matches);
   return (
     <StepPage title={TITLE} name={signal?.label} question="Which graph do we start from?" intro="Every theme starts from a theme graph. Use one that exists, extend one, or build a new one.">
-      <Failure of={themes.error} />
+      {themes.isError && <LoadError what="The themes" error={themes.error} />}
       {approved.length > 0 && <Field label="Find a graph"><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Name, activity or material" /></Field>}
       {themes.data && approved.length === 0 && <p className="muted">There is no approved graph yet. Build the first one.</p>}
       {approved.length > 0 && found.length === 0 && <p className="muted">No graph has “{text.trim()}”.</p>}

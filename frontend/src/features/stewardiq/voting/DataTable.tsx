@@ -23,7 +23,7 @@ export function DataTable({ label, columns, rows, total }: { label: string; colu
           {rows.map((r) => (
             <tr key={r.key} data-opens={r.onOpen ? true : undefined} onClick={r.onOpen}>
               {r.cells.map((cell, i) => (
-                <td key={columns[i].name} data-extra={columns[i].extra || undefined} data-number={columns[i].number || undefined} data-long={columns[i].long || undefined} title={columns[i].long && typeof cell === "string" ? cell : undefined}>
+                <td key={columns[i].name} data-extra={columns[i].extra || undefined} data-number={columns[i].number || undefined} data-long={columns[i].long || undefined} title={typeof cell === "string" && !columns[i].number ? cell : undefined}>
                   {r.onOpen && i === main ? <button type="button">{cell}</button> : cell}
                 </td>
               ))}

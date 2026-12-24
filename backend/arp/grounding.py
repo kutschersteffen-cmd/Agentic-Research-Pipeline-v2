@@ -6,6 +6,7 @@ import unicodedata
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
+from html import unescape
 from pathlib import Path
 
 from arp.core.whole_numbers import widen_to_whole_numbers
@@ -33,6 +34,12 @@ _DOUBLE_QUOTES = dict.fromkeys(map(ord, "\u201c\u201d\u201e"), '"')
 _MAP = {**_DASHES, **_SINGLE_QUOTES, **_DOUBLE_QUOTES}
 _DROPPED = frozenset("\u00ad\u200b\u200c\u200d\ufeff")
 _LIGATURES = frozenset("\ufb00\ufb01\ufb02\ufb03\ufb04\ufb05\ufb06")
+# Reports read before parser logic 4 hold these signs as Docling wrote them ("R&amp;D", "first\\_name"); a quote says "R&D".
+ESCAPED_SIGN = re.compile(r"&(?:amp|lt|gt);|\\_")
+
+
+def _printed(sign: re.Match[str]) -> str:
+    return "_" if sign.group() == r"\_" else unescape(sign.group())
 
 
 def _normalize(text: str) -> str:
@@ -57,7 +64,7 @@ def _hyphen_break_end(text: str, i: int, prev: str) -> int | None:
 
 @lru_cache(maxsize=_NORMALIZE_CACHE_SIZE)
 def _normalize_with_offsets(text: str) -> tuple[str, list[int]]:
-    """Normalization (dashes, quotes, ligatures, PDF hyphenation, collapse whitespace runs to a
+    """Normalization (dashes, quotes, ligatures, escaped signs, PDF hyphenation, collapse whitespace runs to a
     single space, lowercase) but also returns, for each output char, the
     offset of the corresponding character in the original text -- lets a
     match position found in normalized text be mapped back to a real
@@ -97,6 +104,11 @@ def _normalize_with_offsets(text: str) -> tuple[str, list[int]]:
             i += 1
             continue
         in_ws_run = False
+        if ch in "&\\" and (sign := ESCAPED_SIGN.match(text, i)):
+            chars.append(_printed(sign))
+            offsets.append(i)
+            i = sign.end()
+            continue
         out = unicodedata.normalize("NFKC", ch) if ch in _LIGATURES else ch.translate(_MAP)
         # lower() can expand (U+0130 -> 2 chars): every output char keeps offset i
         for oc in out.lower():
@@ -298,6 +310,7 @@ def ground_citations(
         # Fields start cleared, not inherited: Citation is also the LLM-facing
         # draft schema, so the model can fill them itself.
         update: dict = {
+            "quote": ESCAPED_SIGN.sub(_printed, c.quote),
             "grounded": match is not None, "page": None, "sheet": None, "company_id": None,
             "source_filename": None, "source_url": None, "content_key": None, "parser_version": None, "span_text": None,
             "char_start": None, "char_end": None, "match_method": None, "match_score": None, "table_ref": None,

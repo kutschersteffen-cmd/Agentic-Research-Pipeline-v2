@@ -8,10 +8,10 @@ import { DecisionBar } from "./DecisionBar";
 import { MentionCitationList } from "./MentionCitationList";
 import { useWatched } from "../lib/watchedThemes";
 import { SignalChart } from "./workbench/SignalChart";
-import { errorDetail } from "../lib/themeLayers";
 import { one, percent } from "../lib/radar";
 import type { EmergingThemeCandidate, RadarTheme } from "../types";
 import { Icon } from "./Icon";
+import { LoadError } from "./LoadError";
 
 type Decision = "promote" | "reject" | "disconfirm";
 
@@ -76,7 +76,7 @@ export function ThemePanel({
       </table>
 
       <div className="radar-panel-detail">
-        {ref && loaded.isError && <p className="error-text" role="alert">Candidates could not be loaded: {errorDetail(loaded.error)}</p>}
+        {ref && loaded.isError && <LoadError what="Candidates" error={loaded.error} />}
         {ref && loaded.isPending && <p className="muted loading" role="status">Loading the candidate…</p>}
         {candidate ? (
           <>
