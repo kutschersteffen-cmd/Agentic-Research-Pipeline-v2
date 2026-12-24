@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { typedApi, unwrap } from "../api/typedClient";
 import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
-import { KINDS, STAGES, driverHash, linksText } from "../lib/drivers";
+import { KINDS, STAGES, driverHash, linksText, stageText } from "../lib/drivers";
 import { errorDetail } from "../lib/themeLayers";
 import { useMe } from "../lib/reviewer";
 import { Icon } from "../components/Icon";
@@ -42,7 +42,7 @@ export function Drivers() {
             <Field label="Stage">
               <select value={stage} onChange={(e) => setStage(e.target.value)}>
                 <option value="">All</option>
-                {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {STAGES.map((s) => <option key={s} value={s}>{stageText(s)}</option>)}
               </select>
             </Field>
           </div>
@@ -59,7 +59,7 @@ export function Drivers() {
                       <td data-label="Title"><a href={driverHash(d.driver_id)}>{d.title}</a></td>
                       <td data-label="Kind">{d.kind}</td>
                       <td data-label="Jurisdiction">{d.jurisdiction}</td>
-                      <td data-label="Stage">{d.stage}</td>
+                      <td data-label="Stage">{stageText(d.stage)}</td>
                       <td data-label="Links">{linksText(d.links_approved, d.links_proposed)}</td>
                       <td data-label="Trend">{d.trend?.flag ?? "—"}</td>
                     </tr>
@@ -107,7 +107,7 @@ function NewDriver({ onCancel }: { onCancel: () => void }) {
       <Field wide label="Title"><input name="title" required maxLength={200} /></Field>
       <Field wide label="Summary"><textarea name="summary" rows={2} /></Field>
       <Field label="Jurisdiction"><input name="jurisdiction" required placeholder="EU, DE, US or global" /></Field>
-      <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{s}</option>)}</select></Field>
+      <Field label="Stage"><select name="stage" defaultValue="proposed">{STAGES.map((s) => <option key={s} value={s}>{stageText(s)}</option>)}</select></Field>
       <Field label="As of"><input name="stage_date" type="date" /></Field>
       <Field wide label="Source URL"><input name="url" type="url" required placeholder="https://" /></Field>
       <Field wide label="Quote"><textarea name="quote" required rows={2} /></Field>

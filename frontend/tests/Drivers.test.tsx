@@ -95,7 +95,7 @@ describe("the Drivers list (AC-30, AC-31b, AC-34)", () => {
     renderIn(<Drivers />);
     const table = await screen.findByRole("table");
     expect(rowsOf(table)).toEqual([
-      ["CBAM", "regulation", "EU", "in_effect", "1 approved · 1 proposed", "new"],
+      ["CBAM", "regulation", "EU", "in force", "1 approved · 1 proposed", "new"],
       ["IRA", "policy", "EU", "adopted", "2 approved", "—"],
     ]);
     expect(within(table).getByRole("link", { name: "CBAM" }).getAttribute("href")).toBe("#/drivers/drv_cbam");

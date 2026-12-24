@@ -25,7 +25,7 @@
 .tb-page button.tb-link { margin: 0; min-height: 24px; padding: 0; border: 0; background: none; color: var(--arp-teal); font-weight: 400; font-size: 14px; text-align: left; white-space: normal; }
 .tb-page button.tb-link:hover:not(:disabled) { background: none; filter: none; text-decoration: underline; }
 
-.tb-pill { color: var(--arp-ink2); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.tb-pill { color: var(--arp-ink2); font-size: 13px; line-height: 18px; white-space: nowrap; }
 .tb-pill[data-tone="good"] { color: color-mix(in srgb, var(--arp-green) 75%, var(--arp-ink)); }
 .tb-pill[data-tone="warn"] { color: color-mix(in srgb, var(--arp-amber) 80%, var(--arp-ink)); }
 .tb-pill[data-tone="bad"] { color: color-mix(in srgb, var(--arp-red) 80%, var(--arp-ink)); }
@@ -124,7 +124,7 @@
 .tb-links { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tb-pane button.tb-link { margin: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-teal); font: inherit; text-align: left; white-space: normal; }
 .tb-pane button.tb-link:hover { background: none; filter: none; text-decoration: underline; }
-.tb-pane small { display: block; color: var(--arp-ink2); font-size: 12px; }
+.tb-pane small { display: block; color: var(--arp-ink2); font-size: 13px; }
 .tb-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
 .tb-facts dt { color: var(--arp-ink2); }
 .tb-facts dd { margin: 0; }

@@ -302,6 +302,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Browser surfaces follow the palette: bare links, file pickers. :where keeps
    these at zero specificity so any component rule still wins. */
 :where(a) { color: var(--accent); text-decoration: none; }
+:where(#main p a, .ctx-body p a, dialog p a) { text-decoration: underline; text-underline-offset: 2px; } /* a link in a sentence is told apart by more than its colour */
 ::file-selector-button { margin-right: var(--s-2); padding: var(--s-1) var(--s-3); border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: transparent; color: var(--arp-ink); font: inherit; font-weight: 500; cursor: pointer; }
 ::file-selector-button:hover { background: var(--hover-fill); }
 input[type="file"] { color: var(--muted); font-size: var(--text-sm); }
@@ -413,6 +414,8 @@ input[type="text"], input[type="search"], input[type="password"], input:not([typ
   font-size: var(--text-base);
   font-family: inherit;
 }
+/* One height for every field, like the buttons; a text area grows with its text. */
+input:is([type="text"], [type="search"], [type="password"], [type="number"], [type="date"], [type="month"], [type="url"], :not([type])), select:not([multiple]) { box-sizing: border-box; height: 32px; padding-block: 0; }
 input[type="text"]:focus, input[type="search"]:focus, input[type="password"]:focus, input:not([type]):focus, input[type="number"]:focus, input[type="date"]:focus, textarea:focus, select:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -493,6 +496,7 @@ button.secondary { background: transparent; color: var(--arp-ink); border: 1px s
 button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-2) 0; }
+.toolbar > button { margin-top: 0; } /* on one line with the fields beside it */
 
 /* Touch: every action meets the 44px target (WCAG 2.5.8 / HIG). Text-style
    link buttons keep their line height and grow an invisible hit area instead. */

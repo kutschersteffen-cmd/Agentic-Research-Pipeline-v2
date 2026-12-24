@@ -88,7 +88,8 @@
 }
 .ag-pd-left.wb-list .ag-nav-label a {
   min-height: 0;
-  padding: 0;
+  margin: -3px -6px; /* 24px to click, the row keeps its height */
+  padding: 3px 6px;
   background: none;
   font: inherit;
   color: var(--arp-teal);

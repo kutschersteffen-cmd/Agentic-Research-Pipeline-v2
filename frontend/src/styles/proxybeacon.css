@@ -71,8 +71,8 @@
   background-repeat: no-repeat; background-position: center;
 }
 .scr-page.pb-argus :is(select, input[type="text"], input[type="search"]) {
-  height: 28px; min-height: 28px; padding: 0 9px; margin: 0; font-size: 12px;
-  border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink);
+  height: 32px; min-height: 32px; padding: 0 9px; margin: 0; font-size: 13px;
+  border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink);
 }
 @media (prefers-reduced-motion: reduce) {
   .pb-argus *, .pb-argus *::before, .pb-argus *::after {

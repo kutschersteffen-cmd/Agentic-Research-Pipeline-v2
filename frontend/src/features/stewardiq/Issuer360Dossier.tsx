@@ -7,6 +7,10 @@ import type { components } from "../../api/schema.gen";
 import { useListSearch } from "../../lib/useListSearch";
 import { briefFileName, dayMonth, recommendationMark, tableMeeting, type MeetingItem } from "../../lib/issuer360";
 import { LoadError } from "../../components/LoadError";
+import { dateText } from "../../lib/runs";
+
+/** A day without a time, read in local time so that it never moves. */
+const dayText = (day: string) => dateText(`${day.slice(0, 10)}T00:00`);
 
 type WarRoom = components["schemas"]["WarRoom"];
 
@@ -89,7 +93,7 @@ function Commitments({ w }: { w: WarRoom }) {
   const n = w.watchdog.counts;
   return (
     <Section title="Commitments">
-      <Table head={["Commitment", "Status", "Target date"]} rows={w.watchdog.commitments.map((c) => [c.text, c.status, c.target_date ?? "—"])} />
+      <Table head={["Commitment", "Status", "Target date"]} rows={w.watchdog.commitments.map((c) => [c.text, c.status, c.target_date ? dayText(c.target_date) : "—"])} />
       <p className="muted">{n.open} open · {n.fulfilled} fulfilled · {n.broken} broken</p>
     </Section>
   );
@@ -184,7 +188,7 @@ export function Dossier({ cuuid }: { cuuid: string }) {
       <Commitments w={w} />
       <Section title="VOICE assessments">
         <Table head={["Level", "Validation", "Date", "Assessed by"]}
-          rows={w.voice_assessments.map((v) => [`L${v.influence_level}`, v.validation_status, v.assessment_date, v.assessed_by])} />
+          rows={w.voice_assessments.map((v) => [`L${v.influence_level}`, v.validation_status, dayText(v.assessment_date), v.assessed_by])} />
       </Section>
       <Section title="Sector barriers">
         <Table head={["Region", "Category", "Criterion", "Rating"]} rows={w.sector_barriers.barriers.map((b) => [b.region, b.category, b.criterion, b.rating])} />

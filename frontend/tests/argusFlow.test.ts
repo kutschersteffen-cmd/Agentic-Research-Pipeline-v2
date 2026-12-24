@@ -12,7 +12,7 @@ test("flow href", () => {
 });
 
 test("extracted before and documents read as the spec writes them", () => {
-  assert.equal(extractedBeforeText({ label: "S v2", date: "2026-10-01", approved: 3, waiting: 1 }), "S v2 · 2026-10-01 · 3 approved · 1 waiting");
+  assert.equal(extractedBeforeText({ label: "S v2", date: "2026-10-01", approved: 3, waiting: 1 }), "S v2 · 1 Oct 2026 · 3 approved · 1 waiting");
   assert.equal(extractedBeforeText(null), "Never");
   assert.equal(documentsText(2, ["annual", "sustainability"]), "2 (annual, sustainability)");
   assert.equal(documentsText(0, []), "None");

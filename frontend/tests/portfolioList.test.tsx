@@ -67,7 +67,7 @@ describe("the list", () => {
     expect(["Portfolios", "Volume", "Active", "Passive", "Legal entities"].map(figureOf)).toEqual(["3", "EUR 210.0m", "0", "1", "1"]);
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
       ["Portfolio", "Legal entity", "Style", "Volume", "Holdings", "ESG score", "WACI", "Financed emissions", "Data as of"]);
-    expect(cells("Fund One")).toEqual(["Fund One", "AM Deutschland GmbH", "Passive", "EUR 160.0m", "3", "4.00", "333.3", "12,500 t", "2026-09-30"]);
+    expect(cells("Fund One")).toEqual(["Fund One", "AM Deutschland GmbH", "Passive", "EUR 160.0m", "3", "4.00", "333.3", "12,500 t", "30 Sep 2026"]);
     expect(cells("Empty Fund")).toEqual(["Empty Fund", "–", "–", "EUR 0.0m", "0", "–", "–", "–", "–"]);
     expect(screen.queryByText("ESG and climate values are simulated.")).toBeNull();
     fireEvent.click(screen.getByText("EUR 160.0m"));
