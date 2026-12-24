@@ -667,6 +667,8 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .status-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-1_5); background: var(--neutral); }
 .status-dot[data-state="ratified"]::before { background: var(--high); }
 
+.icon { flex: none; margin-right: 6px; vertical-align: -3px; }
+.status-pill > .icon { margin-right: 0; }
 /* Run status: an 8px square in the status colour, then the word (the Pixel mark language). */
 .status-pill {
   display: inline-flex;
@@ -676,6 +678,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
   font-size: var(--text-xs);
 }
 .status-pill::before { content: ""; width: 8px; height: 8px; background: currentColor; flex: none; }
+.status-pill:has(> .icon)::before { content: none; }
 /* The square says what the start page's marks say: pending is idle (outlined), stalled and not built are dashed. */
 .status-pending::before { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
 .status-stalled::before { background: transparent; box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
