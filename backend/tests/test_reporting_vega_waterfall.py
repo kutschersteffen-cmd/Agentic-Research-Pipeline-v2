@@ -128,3 +128,9 @@ async def test_ac41_waterfall_slide_fills(fake_llm):
     slide, findings, _ = await fill_slide(story, 1, ReportRequest(title="T", qualitative_notes="n", datasets=[_ds(ROWS)]), llm)
     assert slide.visual.type == "chart" and slide.visual.kind == "waterfall"
     assert findings == []
+
+
+def test_an_exact_total_with_three_decimals_is_accepted():
+    rows = [("Start", 13.861), ("A", 1.358), ("B", -0.289), ("C", -0.935), ("End", 13.995)]
+    visual = W.model_copy(update={"highlight": None})
+    render_slide(_deck(visual).slides[0], 0, _deck(visual), T, {"w": _ds(rows)})

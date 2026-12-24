@@ -50,6 +50,8 @@ export const RUN_TYPE_LABEL: Record<string, string> = {
   identity: "Identity resolution",
   emerging_themes: "Emerging themes",
   rfp: "RFP answers",
+  presentation: "Presentation",
+  refine: "Change to a document",
   authority_taxonomy: "Taxonomy from official sources",
 };
 

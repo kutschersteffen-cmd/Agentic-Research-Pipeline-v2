@@ -23,7 +23,7 @@ from arp.reporting.primitives import (
     Text,
     VisualDataError,
     bar_label_width,
-    decimals,
+    carried_places,
     line_point,
     palette,
 )
@@ -62,7 +62,7 @@ def _check_waterfall(cats: list[str], values: list[float]) -> None:
     """Row count, then end total, then every running total at or above 0 (a stacked column cannot cross zero)."""
     if not 3 <= len(values) <= 10:
         raise VisualDataError(f"a waterfall has 3 to 10 rows (got {len(values)})")
-    dec = decimals(values)
+    dec = carried_places(values)
     fmt = lambda v: f"{v:.{dec}f}".replace("-", "−")  # noqa: E731
     total = round(sum(values[:-1]), dec)
     if round(values[-1], dec) != total:
