@@ -79,7 +79,7 @@ Order of the tab:
 5. `Interactions`: every stored contact, also before 2024, newest first, grouped by year (without a date: last, under `No date`), filter `All, <n>`, `Calls and meetings` (call, meeting, shareholder meeting), `Letters and e-mails` (letter, e-mail). A row: day, kind and with whom, title, summary, step reached. Without a title the
    summary is the title and is not repeated. A click opens the contact. None: `None yet.`
 6. Beside them `People` (with whom, last contact; one row per distinct text of `With`, not split, with the newest date) and `Holding` (portfolio, weight). Each is left out when empty.
-7. `Shareholder meetings` as today (rows, order, which one is open), plus the column `Our reason` in the table of votes against management and one small square per item in the closed row (up to 40 items). A click on an item opens the vote in the
+7. `Shareholder meetings` as today (rows, order, which one is open), plus the column `Our reason` in the table of votes against management (left out on a phone, where a click on the row shows it) and one small square per item in the closed row (up to 40 items). A click on an item opens the vote in the
    right panel: meeting, management, our vote, our reason (none: `No reason stored`), proponent when it is a shareholder. Below, `ARP shows votes only. They are cast in the voting system.`
 
 `Programmes: …`, `Our influence (VOICE)` and the folded engagements leave the tab; the link `Open in Issuer 360`, which has them, stays at the end.
