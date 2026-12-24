@@ -64,9 +64,46 @@ class PlannedEngagement(BaseModel):
     with_whom: str | None
 
 
+class TrackerMissing(BaseModel):
+    date: str
+    title: str
+
+
+class TrackerUpcoming(BaseModel):
+    date: str
+    time: str  # the start of the meeting, UTC, ISO 8601
+    title: str
+    people: list[str]
+    web_link: str | None
+
+
+class TrackerView(BaseModel):
+    """What the Engagement Tracker holds of the company (spec `company-360`, slice 4); nothing without a connection."""
+
+    missing: list[TrackerMissing]  # newest first
+    upcoming: TrackerUpcoming | None  # the earliest
+
+
 class Company360(BaseModel):
     isin: str | None
     holding: Holding360 | None  # null only for a user without the right to read holdings
     next_meeting: NextMeeting | None
     votes: list[OwnVote]
     planned: list[PlannedEngagement]
+    tracker: TrackerView
+
+
+class IssuerNeed(BaseModel):
+    company_uuid: str
+    name: str
+    overdue: int
+    gaps: int
+    missing: int
+    needs: int
+    stage: int  # 1 to 6, the highest of its topics; 1 without a topic
+    engaged: bool
+    financed_t: float | None  # null without the right to read holdings
+
+
+class IssuerNeeds(BaseModel):
+    issuers: list[IssuerNeed]
