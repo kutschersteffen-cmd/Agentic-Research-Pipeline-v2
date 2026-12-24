@@ -14,6 +14,7 @@ from arp.db.postgres_models import StwActivityModel
 from arp.db.session import transaction
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import ANSWERED_KINDS, STEP_OF_STAGE, _kind, find_engagement
+from arp.domains.stewardiq.voice.words import CounterpartLevel
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import (
     MILESTONE_ORDER,
@@ -77,6 +78,9 @@ class ContactIn(BaseModel):
     place: OptionalText = None
     minutes: Annotated[int, Field(ge=1)] | None = None
     our_side: OptionalText = None
+    level: CounterpartLevel | None = None
+    answer_requested: bool | None = None
+    started_by: Literal["us", "company"] | None = None
     shared_id: Annotated[str, StringConstraints(pattern=r"^[\w-]{1,64}$")] | None = None  # the same on every row of one letter or meeting
 
 
@@ -102,6 +106,7 @@ class EngagementClosed(ValueError):
 
 
 ANSWERS_ADDED = "Answers added"
+_DETAILS = {"title", "notes", "points", "sent_text", "place", "minutes", "our_side", "shared_id", "level", "answer_requested", "started_by"}
 _ACTIVITY_TYPE = {"shareholder_meeting": ActivityType.AGM_INTERVENTION}
 
 
@@ -156,7 +161,7 @@ def store_contact(store: PostgresEngagementStore, company_id: str, body: Contact
             date=day, summary=body.summary, logged_by=by, activity_type=activity_type,
             type=CorrespondenceType.OTHER if body.kind == "shareholder_meeting" else CorrespondenceType(body.kind))
         details = {
-            **body.model_dump(include={"title", "notes", "points", "sent_text", "place", "minutes", "our_side", "shared_id"}, exclude_none=True),
+            **body.model_dump(include=_DETAILS, exclude_none=True),
             "answered": body.answered or body.promise is not None,
             **({"step_before": steps[0], "step_after": steps[1]} if moved else {}),
         }
