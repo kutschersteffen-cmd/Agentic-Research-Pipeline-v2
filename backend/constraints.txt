@@ -121,7 +121,7 @@ llama-index-instrumentation==0.6.0
 llama-index-workflows==2.26.1
 llvmlite==0.50.0
 loguru==0.8.0
-lxml-html-clean==0.4.7
+lxml-html-clean==0.4.8
 lxml==6.2.0
 mail-parser==4.17.0
 mako==1.4.3
