@@ -6,14 +6,15 @@ import { STAGES, STAGE_LABEL, type CompanyProgress, type StageStatus } from "./r
 
 const idle = (labels: string[]): DotStep[] => labels.map((label) => ({ label, state: "wait" }));
 
-/** Queued, Running, Review, Done from the manifest alone: what the runs list can show without one request per run. */
-export function runSteps(run: Pick<RunManifest, "status" | "review_count">): DotStep[] {
+/** Queued, Running, Review, Done from the manifest alone: what the runs list can show without one request per run.
+ * `open`: the items that still wait; until they are counted, every item the run ever sent to review stands in. */
+export function runSteps(run: Pick<RunManifest, "status" | "review_count">, open: number | null = null): DotStep[] {
   const steps = idle(["Queued", "Running", "Review", "Done"]);
   const mark = (done: number, now?: number) => steps.forEach((s, i) => (s.state = i < done ? "done" : i === now ? "now" : "wait"));
   if (run.status === "pending") mark(0, 0);
   else if (run.status === "running") mark(1, 1);
   else if (run.status === "completed" || run.status === "partially_completed") {
-    if (run.review_count > 0) mark(2, 2);
+    if ((open ?? run.review_count) > 0) mark(2, 2);
     else mark(4);
   } else {
     mark(1, 1); // failed or cancelled: it stopped while running, and the step says so

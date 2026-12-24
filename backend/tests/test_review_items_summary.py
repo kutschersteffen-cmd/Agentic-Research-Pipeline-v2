@@ -70,8 +70,11 @@ def test_the_summary_counts_the_values_that_wait_for_a_second_person_only_for_wh
                                                    user_id="u_alice", role="analyst", snapshot_id="s1", step="first", second_required=True))
     summary = open_item_summary(seeded, ALICE)
     assert (summary["values_waiting"], summary["by_kind"]["value"]) == (1, 2)
+    listed = Counter(i.run_id for i in list_open_items(seeded, ALICE))["ext1"]
+    assert summary["by_run"]["ext1"] == listed - 1  # nothing left for Alice to do there
     bob = Principal(user_id="u_bob", name="Bob", role="approver")
     assert open_item_summary(seeded, bob)["values_waiting"] == 0
+    assert open_item_summary(seeded, bob)["by_run"]["ext1"] == listed
 
 
 def test_the_waiting_count_is_the_summary_total(seeded):

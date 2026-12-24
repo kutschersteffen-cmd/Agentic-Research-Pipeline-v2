@@ -32,7 +32,7 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
   const retry = () => resume(run.run_id, () => queryClient.invalidateQueries({ queryKey: queryKeys.allRuns }));
   return (
     <div className="run-tab">
-      <DotStepper steps={stages.length > 0 ? stageSteps(stages) : runSteps(run)} />
+      <DotStepper steps={stages.length > 0 ? stageSteps(stages) : runSteps(run, open)} />
       <dl className="run-facts">
         <div><dt>Run</dt><dd className="mono">{run.run_id}</dd></div>
         <div><dt>Type</dt><dd>{runTypeLabel(run.run_type)}{isTrialRun(run) && <> <span title={TRIAL_TITLE}>(trial)</span></>}</dd></div>
