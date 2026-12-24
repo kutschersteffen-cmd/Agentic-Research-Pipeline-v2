@@ -1,6 +1,10 @@
 /* The Data Library (spec data-hub, slice 4): hairlines only, one window that scrolls, amber only where a person must look. */
 .app-main .lib-page input.wb-search { max-width: 460px; }
 .lib-page .lib-kinds label { min-width: 0; }
+@media (max-width: 640px) {
+  .lib-page .lib-kinds { min-width: 0; max-width: 100%; overflow-x: auto; }
+  .lib-page .lib-kinds label { flex: none; padding: 0 6px; }
+}
 .app-main .lib-page a.lib-add { display: inline-flex; align-items: center; box-sizing: border-box; height: 32px; margin: 0 0 0 auto; padding: 0 12px; font-size: 14px; }
 .lib-page .lib-counts { margin: 0 0 8px; color: var(--arp-ink3); font-size: 13px; }
 #main .lib-below-counts { --scroll-h: max(360px, calc(100dvh - 224px)); }

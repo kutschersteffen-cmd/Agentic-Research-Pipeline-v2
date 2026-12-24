@@ -167,6 +167,19 @@ describe("Feeds", () => {
     expect(last.queryByRole("link", { name: "Fund Old" })).toBeNull(); // recorded before the Data Hub kept states
   });
 
+  it("shows the monthly run only once the last loads are there, so they cannot push it down", async () => {
+    const answer = typed.GET.getMockImplementation()!;
+    let arrive = () => {};
+    const wait = new Promise<void>((done) => { arrive = done; });
+    typed.GET.mockImplementation(async (path: string, ...rest: unknown[]) => { if (path.endsWith("/loads")) await wait; return answer(path, ...rest); });
+    feeds();
+    await region("Last loads");
+    expect(screen.queryByRole("heading", { name: "Monthly run" })).toBeNull();
+    arrive();
+    expect(await screen.findByRole("heading", { name: "Monthly run" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Fund One" })).toBeTruthy();
+  });
+
   it("offers to replace a month that was pulled before", async () => {
     typed.POST.mockResolvedValueOnce({ error: "409: ESG data already has ESG values for 30 Nov 2026." }).mockResolvedValueOnce({ data: { loads: [load("l3", { rows: 1200 })] } });
     feeds();

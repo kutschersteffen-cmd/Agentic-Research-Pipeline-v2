@@ -296,6 +296,30 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(await screen.findByText(/51–100 of 120 companies/)).toBeTruthy();
   });
 
+  it("the action buttons keep their room until the open values are counted, then the review comes first", async () => {
+    stub([run("rA")]);
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let count = (_: Response) => {};
+    const items = new Promise<Response>((done) => { count = done; });
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/api/review/items") ? items : answer(input, init))));
+    mount(<ArgusRunPage runId="rA" />);
+    const inspector = await screen.findByText("Continue to inspector");
+    expect(inspector.className).toContain("run-count-room");
+    count(json({ items: [{ key: "k", run_id: "rA", item: {} }] }));
+    const review = await screen.findByRole("link", { name: "Review 1 value" });
+    expect(review.nextElementSibling).toBe(screen.getByText("Continue to inspector"));
+    expect(document.querySelector(".run-count-room")).toBeNull();
+  });
+
+  it("the way to the inspector shows when the open values cannot be read", async () => {
+    stub([run("rA")]);
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => (String(input instanceof Request ? input.url : input).includes("/api/review/items") ? Promise.resolve(json({ detail: "no" }, 500)) : answer(input, init))));
+    mount(<ArgusRunPage runId="rA" />);
+    await waitFor(() => expect(screen.getByText("Continue to inspector").className).toBe("button-link"));
+    expect(screen.queryByText(/^Review /)).toBeNull();
+  });
+
   it("AC-42: the Log tab lists the run's model calls", async () => {
     const call = (id: number) => ({ call_id: id, attempt_no: 1, company_id: "c1", field_id: "f0", field_ids: ["f0"], stage: "extract", role: "extractor", provider: "p", model: "m", prompt_version: "v", input_tokens: 1,
       output_tokens: 1, cache_read_tokens: 0, cache_creation_tokens: 0, cost_usd: 0, seconds: 1, error: null, fallback_from: null, retry_no: 0, created_at: `2026-12-14T10:0${id}:00Z`, chunks: [] });
