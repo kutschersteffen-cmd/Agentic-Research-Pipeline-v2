@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { RunProgress } from "../components/RunProgress";
-import { RATING_CLASS, RATING_LABEL, REFRESH_OFF_NOTE, cellHash, errorDetail } from "../lib/barrier";
+import { RATING_CLASS, RATING_LABEL, RATING_WORD, REFRESH_OFF_NOTE, cellHash, errorDetail } from "../lib/barrier";
 import { useRunOutcome } from "../lib/poll";
 import { BarrierCellDetail } from "./BarrierCellDetail";
 import type { BarrierCriterionDetail, BarrierMatrix, BarrierRating } from "../types";
@@ -87,7 +87,7 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
             {RATINGS.map((r) => (
               <tr key={r}>
                 <td>
-                  <span className={RATING_CLASS[r]}>{r}</span>
+                  <span className={RATING_CLASS[r]}>{RATING_WORD[r]}</span>
                 </td>
                 <td>{criterion.rating_rubric[r]}</td>
               </tr>
@@ -178,7 +178,7 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
                   <a href={cellHash(s.code, s.region)}>{s.region}</a>
                 </td>
                 <td>
-                  <span className={RATING_CLASS[s.rating]}>{s.rating}</span>
+                  <span className={RATING_CLASS[s.rating]}>{RATING_WORD[s.rating]}</span>
                 </td>
                 <td>{s.confidence}</td>
                 <td>{s.evidence}</td>
@@ -249,9 +249,8 @@ function BarrierMatrixPage() {
         reportTitle
         title="Transition Barriers"
         lead={m && <>
-          How feasible decarbonisation is for {m.sectors.length} hard-to-abate sectors across {m.regions.length} regions — {m.criteria.length} criteria x{" "}
-          {m.regions.length} regions = {m.criteria.length * m.regions.length} rated cells. <strong>H means transition is more feasible</strong> (fewer
-          barriers), not that the barrier is high.
+          How feasible decarbonisation is for {m.sectors.length} hard-to-abate sectors in {m.regions.length} regions, by {m.criteria.length} criteria.{" "}
+          <strong>High means few barriers</strong>, so the transition is more feasible.
         </>}
       />
       {matrix.isPending && <p className="muted loading" role="status">Loading…</p>}
@@ -294,9 +293,9 @@ function RatingsByRegion({ matrix }: { matrix: BarrierMatrix }) {
           return (
             <li key={region}>
               <span>{region}</span>
-              <span className="tb-dist-bar" role="img" aria-label={`${region}: ${parts.map((p) => `${p.n} ${p.r}`).join(", ")}`}>
+              <span className="tb-dist-bar" role="img" aria-label={`${region}: ${parts.map((p) => `${p.n} ${RATING_WORD[p.r].toLowerCase()}`).join(", ")}`}>
                 {parts.filter((p) => p.n > 0).map((p) => (
-                  <span key={p.r} className={`tb-dist-seg ${RATING_CLASS[p.r]}`} style={{ flexGrow: p.n }}>{p.r} {p.n}</span>
+                  <span key={p.r} className={`tb-dist-seg ${RATING_CLASS[p.r]}`} style={{ flexGrow: p.n }}>{RATING_WORD[p.r]} {p.n}</span>
                 ))}
               </span>
             </li>
@@ -326,9 +325,8 @@ function Matrix({ matrix, onOpen }: { matrix: BarrierMatrix; onOpen: (code: stri
         <table className="data-table tb-matrix">
           <thead>
             <tr>
-              <th>Code</th>
-              {matrix.regions.map((r) => <th key={r}>{r}</th>)}
               <th>Criterion</th>
+              {matrix.regions.map((r) => <th key={r}>{r}</th>)}
               <th>Sector</th>
               <th>Pillar</th>
             </tr>
@@ -336,9 +334,8 @@ function Matrix({ matrix, onOpen }: { matrix: BarrierMatrix; onOpen: (code: stri
           <tbody>
             {rows.map((c) => (
               <tr key={c.code}>
-                <td><button type="button" className="link-button" onClick={() => onOpen(c.code)}>{c.code}</button></td>
+                <td><button type="button" className="link-button" title={c.code} onClick={() => onOpen(c.code)}>{c.criterion}</button></td>
                 {matrix.regions.map((r) => <RatingCell key={r} code={c.code} region={r} cell={matrix.cells[c.code]?.[r]} />)}
-                <td>{c.criterion}</td>
                 <td>{c.sector}</td>
                 <td>{c.category}</td>
               </tr>
@@ -356,7 +353,7 @@ function RatingCell({ code, region, cell }: { code: string; region: string; cell
   return (
     <td>
       <a href={cellHash(code, region)} title={title} aria-label={`${code}, ${region}: ${title}`}>
-        <span className={RATING_CLASS[cell.rating]}>{cell.rating}</span>
+        <span className={RATING_CLASS[cell.rating]}>{RATING_WORD[cell.rating]}</span>
         {cell.stale && <span className="badge badge-neutral">stale</span>}
       </a>
     </td>

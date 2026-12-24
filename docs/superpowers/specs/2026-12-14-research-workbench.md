@@ -283,7 +283,7 @@ first. Until the slice in the last column is on `main`, the entry goes to the "U
   - "Filter" opens a menu with two radio groups: Sector (the 21 NACE sections, label shown, letter sent as `nace`) and
     Country (`countries` of the last answer, sent as `country`). A chosen value is a chip "<Group>: <label> ×" in the head;
     `×` removes it.
-  - Table: Company, Ticker, Sector, Country, Revenue, Capex %, R&D % (the fields of `CompanyListRow`).
+  - Table: Company, Sector, Country, Ticker, Revenue, Capex %, R&D % (the fields of `CompanyListRow`). Ticker, Revenue, Capex % and R&D % are left out when no company of the list has a value.
 - **Company page** (`#/companies/<ref>/<tab>`; `#/companies/<ref>` opens `overview`; proto `#company-rwe-*`).
   - Head: name (the page `h1`, the only place the name appears in `main#main`), ticker, sector, country.
   - Key figures (`.key-figures`, decision: key figures open the page): `Revenue`, `Capex`, `Capex %`, `R&D %` from the

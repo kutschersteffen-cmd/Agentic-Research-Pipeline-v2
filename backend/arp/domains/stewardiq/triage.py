@@ -48,7 +48,7 @@ _ACTIVITY_COLS = (
 
 CATEGORIES: tuple[_Category, ...] = (
     _Category(
-        "voice_l3_validation", "VOICE L3+ validation", "voice", "VOICE L3+ validation", "VOICE L{level} validation",
+        "voice_l3_validation", "Influence claim", "voice", "VOICE L3+ validation", "VOICE L{level} validation",
         "x.assessment_id AS raw_id, x.engagement_id, x.investor_described_outputs AS detail, x.influence_level AS level, "
         "x.assessed_by AS proposed_by, x.validator_name AS ratified_by, "
         "x.validation_status IN ('Pending Review', 'Revision Requested') AS pending, "
@@ -56,7 +56,7 @@ CATEGORIES: tuple[_Category, ...] = (
         "x.influence_level >= 3 AND x.validation_status IN ('Pending Review', 'Revision Requested', 'Approved')",
     ),
     _Category(
-        "e6_outreach_advocacy", "E6 advocacy outreach", "e6", "advocacy outreach approval", "Advocacy outreach",
+        "e6_outreach_advocacy", "Advocacy outreach", "e6", "advocacy outreach approval", "Advocacy outreach",
         _ACTIVITY_COLS + _ISSUER.format(table="stw_activities"),
         "x.e6_interaction_type = 'advocacy_pressure'",
     ),
@@ -77,6 +77,11 @@ _BY_PREFIX = {c.prefix: c for c in CATEGORIES}
 _ID_COLUMN = {"voice": "assessment_id", "e6": "activity_id", "capture": "activity_id", "commitment": "commitment_id"}
 
 
+def _short(detail: str, limit: int = 300) -> str:
+    """The text in full; a very long one ends at a word, with an ellipsis."""
+    return detail if len(detail) <= limit else detail[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def _item(cat: _Category, row) -> dict:
     title = cat.title.format(level=row.get("level")) if cat.prefix == "voice" else cat.title
     return {
@@ -84,7 +89,7 @@ def _item(cat: _Category, row) -> dict:
         "category": cat.key,
         "category_label": cat.label,
         "status": "pending" if row["pending"] else "ratified",
-        "title": f"{title}: {(row['detail'] or '')[:100]}",
+        "title": f"{title}: {_short(row['detail'] or '')}",
         "issuer_name": row["issuer_name"],
         "engagement_id": row["engagement_id"],
         "proposed_by": row["proposed_by"],

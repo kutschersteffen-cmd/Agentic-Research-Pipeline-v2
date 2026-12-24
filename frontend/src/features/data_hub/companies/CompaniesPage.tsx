@@ -6,6 +6,7 @@ import { companyListPage, heldIssuers } from "./api";
 import { NACE_SECTIONS, filterRows, fromIssuer, fromList, type CompanyRow, type Scope } from "./companyRows";
 import { ledgerHref, pctText, storedText, valueText } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
+import { filled } from "../../../lib/columns";
 import { useDebounced } from "../../../lib/useDebounced";
 import { useNearEnd } from "../../../lib/useNearEnd";
 
@@ -59,6 +60,8 @@ export function CompaniesPage() {
     ["held", `Held${held.data ? ` · ${heldRows.length.toLocaleString("en-US")}` : ""}`],
     ["all", `All companies${total != null ? ` · ${total.toLocaleString("en-US")}` : ""}`],
   ];
+  // Figures nobody has stand in no column. Company, sector and country have fixed widths, so a figure that arrives with a later page moves nothing.
+  const has = filled(rows, { ticker: (r) => r.ticker, revenue: (r) => r.revenue, capex: (r) => r.capexPct, rnd: (r) => r.rndPct });
   const error = onServer ? list.error : shown === "held" ? held.error : null;
 
   return (
@@ -87,22 +90,25 @@ export function CompaniesPage() {
       {!error && rows.length === 0 && (onServer ? list.isSuccess : true) && <p className="muted">{typed || nace || country ? "No company matches." : EMPTY[shown ?? "all"]}</p>}
       {rows.length > 0 && (
         <div className="scroll-box scroll-page">
-          <table className="co-table">
+          <table className="co-table co-list">
             <caption className="visually-hidden">Companies</caption>
             <thead>
-              <tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Sector</th><th scope="col">Country</th><th scope="col">Revenue</th><th scope="col">Capex %</th><th scope="col">R&amp;D %</th></tr>
+              <tr>
+                <th scope="col">Company</th><th scope="col">Sector</th><th scope="col">Country</th>
+                {has.has("ticker") && <th scope="col">Ticker</th>}{has.has("revenue") && <th scope="col">Revenue</th>}{has.has("capex") && <th scope="col">Capex %</th>}{has.has("rnd") && <th scope="col">R&amp;D %</th>}
+              </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) window.location.hash = ledgerHref(r.id).slice(1); }}>
                   <td><a href={ledgerHref(r.id)}>{r.name}</a></td>
-                  <td className="mono">{r.ticker ?? "—"}</td>
                   <td>{r.sector ?? "—"}</td>
                   <td>{r.country ?? "—"}</td>
+                  {has.has("ticker") && <td className="mono">{r.ticker ?? "—"}</td>}
                   {/* always billions: rows load as the list scrolls, and a column that mixes m and bn is easily misread */}
-                  <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>
-                  <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>
-                  <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>
+                  {has.has("revenue") && <td className="mono" title={r.revenue ? storedText(r.revenue.value, r.revenue.unit) : undefined}>{r.revenue ? valueText(r.revenue.value, r.revenue.unit, true) : "—"}</td>}
+                  {has.has("capex") && <td className="mono">{r.capexPct != null ? pctText(r.capexPct) : "—"}</td>}
+                  {has.has("rnd") && <td className="mono">{r.rndPct != null ? pctText(r.rndPct) : "—"}</td>}
                 </tr>
               ))}
             </tbody>

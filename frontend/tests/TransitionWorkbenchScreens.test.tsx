@@ -141,7 +141,7 @@ describe("Plan Assessments", () => {
   it("filters by sector, breach, talk-heavy gap and search", async () => {
     renderAt("/transition/plans");
     await screen.findByText("Volt Power AG");
-    expect(screen.getByText("Avg walk · talk %")).toBeTruthy();
+    expect(screen.getByText("Walk, on average")).toBeTruthy();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "Steel" } });
     expect(screen.queryByText("Volt Power AG")).toBeNull();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });

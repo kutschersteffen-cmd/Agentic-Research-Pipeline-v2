@@ -250,10 +250,6 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
         <>
         <div className="stp">
           <aside className="stp-rail" aria-label="Companies of this study">
-            <div className="stp-rail-head">
-              <h2>Companies</h2>
-              <span className="mono">{n}</span>
-            </div>
             {!confirmed && savedStudies.length > 0 && (
               <div className="argus-study-loader">
                 <label className="field-label" htmlFor="argus-saved-study">

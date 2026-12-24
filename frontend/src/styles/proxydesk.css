@@ -155,3 +155,6 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 .pd-answers dt { font-weight: 500; }
 .pd-answers dd { margin: 2px 0 0; }
 .pd-answers q { color: var(--arp-ink2); }
+
+/* Beside the left pane, which lists the same views, the tabs would say it twice; they stay on phones and while the pane is hidden. */
+@media (min-width: 760px) { body:has(.wb-list) .pd-tabs { display: none; } }

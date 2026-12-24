@@ -96,5 +96,5 @@ def test_step_3_starts_a_trial(page, tmp_path):
     assert page.console_errors == []
     run_id = _ok(api.get(f"{API}/api/argus/flows/{fid}"))["run_id"]
     page.goto(f"{URL}/#/argus/runs?run={run_id}")  # AC-70: a run started from step 3 is listed in Run History
-    page.get_by_role("row").filter(has_text=run_id).wait_for()
-    assert page.get_by_role("row").filter(has_text=run_id).count() == 1
+    page.locator(f'tr[data-run="{run_id}"]').wait_for()
+    assert page.locator(f'tr[data-run="{run_id}"]').count() == 1

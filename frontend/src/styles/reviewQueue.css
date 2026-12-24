@@ -7,7 +7,7 @@
 .rq-table tr[data-row] { cursor: pointer; }
 .rq-table tr[aria-selected="true"] td { font-weight: 500; }
 .rq-table tr[aria-selected="true"] td { background: var(--arp-sel); }
-.rq.scr-page .rq-table button.rq-pick { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }
+.rq.scr-page .rq-table button.rq-pick { display: inline; height: auto; min-height: 0; margin: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; font-size: 14px; }
 .rq-kind { color: var(--arp-ink2); font-size: 13px; }
 .rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rq.scr-page .rq-actions a.button-link { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }

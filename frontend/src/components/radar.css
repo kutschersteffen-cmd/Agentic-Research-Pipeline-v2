@@ -30,7 +30,7 @@
 .radar-dot { fill: var(--radar-colour); fill-opacity: 0.85; stroke: var(--bg); stroke-width: 1.5; cursor: pointer; }
 .radar-dot:hover { stroke: var(--text); }
 .radar-dot[data-selected] { stroke: var(--text); stroke-width: 2; }
-@media (max-width: 640px) { .radar-label { display: none; } .radar-table .radar-flag { white-space: nowrap; } }
+@media (max-width: 640px) { .radar-table .radar-flag { white-space: nowrap; } }
 
 /* A fixed window onto the themes: a long scan scrolls inside it, the header stays put. */
 .radar-table-wrap { overflow: auto; max-height: 440px; margin: var(--s-3) 20px 0; overscroll-behavior: contain; }

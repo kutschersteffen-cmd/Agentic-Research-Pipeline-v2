@@ -29,14 +29,16 @@ function Card({ node, focusId, onPick, style }: { node: TraceNode; focusId: stri
       data-proposed={proposed || undefined}
       aria-current={node.node_id === focusId ? "true" : undefined}
       style={style}
-      title={node.name}
+      title={`${node.name}, ${KIND_LABEL[node.kind].toLowerCase()}`}
       onClick={() => onPick(node.node_id)}
     >
-      <span className="tg-card-meta">
-        <span className="tg-dot" data-proposed={proposed || undefined} aria-hidden="true" />
-        <span className="tg-card-kind" title={`${proposed ? "Proposed · " : ""}${KIND_LABEL[node.kind]}`}>{proposed ? "Proposed · " : ""}{KIND_LABEL[node.kind]}</span>
-        {node.distance != null && <span className="tg-dist" title="Steps to the theme">d{node.distance}</span>}
-      </span>
+      {/* The column names the kind; a box says only what differs: that it still waits, and how far it is from the theme. */}
+      {(proposed || node.distance != null) && (
+        <span className="tg-card-meta">
+          {proposed && <><span className="tg-dot" data-proposed aria-hidden="true" /><span className="tg-card-kind">Proposed</span></>}
+          {node.distance != null && <span className="tg-dist" title="Steps to the theme">d{node.distance}</span>}
+        </span>
+      )}
       <span className="tg-card-title">{node.name}</span>
     </button>
   );

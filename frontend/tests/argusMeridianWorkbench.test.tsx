@@ -238,7 +238,7 @@ describe("Prototype B interactive sub-trees, resizers, and MiniOrb", () => {
 
     wrap(<ArgusGlasbox runId={null} />);
     const drawer = await screen.findByTestId("glasbox-engine-drawer");
-    expect(drawer.textContent).toContain("Engine room log");
+    expect(drawer.textContent).toContain("Log");
     expect(within(drawer).getByRole("list")).toBeTruthy();
     fireEvent.click(within(drawer).getByRole("button"));
     expect(drawer.textContent).not.toContain("launch an extraction");
