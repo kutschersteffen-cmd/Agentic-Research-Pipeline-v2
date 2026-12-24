@@ -2860,6 +2860,48 @@
    "planned_field_id": null
   },
   {
+   "field_id": "ceo_pay_ratio",
+   "name": "ceo_pay_ratio",
+   "description": "The CEO's total pay divided by the median employee's pay, as the proxy statement states it (420:1 is 420).",
+   "data_type": "number",
+   "unit": "x",
+   "extraction_instructions": "The CEO's total pay divided by the median employee's pay, as the proxy statement states it (420:1 is 420). Read only the company's current proxy statement. Quote the sentence or table row the value comes from; never estimate or infer a value the statement does not give, leave it empty instead.",
+   "allowed_values": null,
+   "required": false,
+   "source_doc_types": [],
+   "seed_keywords": [
+    "ceo pay ratio"
+   ],
+   "graph_keywords": [],
+   "search_queries": [],
+   "esrs_refs": [],
+   "indicator_kind": null,
+   "version": 1,
+   "effective_from": null,
+   "status": "released",
+   "check_config": {
+    "min_value": null,
+    "max_value": null,
+    "non_negative": false,
+    "part_of": null,
+    "sum_of": [],
+    "sum_tolerance": 0.01,
+    "le_of": [],
+    "sum_target": null,
+    "sum_target_field": null,
+    "prior_change_max": 0.5,
+    "cross_source_tolerance": 0.01
+   },
+   "applicability_rules": null,
+   "document_routing": null,
+   "auto_accept_min": 0.9,
+   "high_risk": false,
+   "xbrl_tags": [],
+   "derived_rule": null,
+   "rules": [],
+   "planned_field_id": null
+  },
+  {
    "field_id": "fees_fiscal_period",
    "name": "fees_fiscal_period",
    "description": "The fiscal year of the audit and non-audit fees, written 'FY' and the four-digit year of the fiscal year's end, for example 'FY2025'.",
