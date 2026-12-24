@@ -2,40 +2,27 @@
 
 Colours, type and components live in [`DESIGN.md`](../DESIGN.md). This file covers the mark only.
 
-## Mark: Pixel A
+## Mark: the flat Orb
 
-A letter A built from ten squares. The apex is the brand colour: orange (`#ff6a2b` on the app's black ground; `#ea4c14` only when printed or placed on external light grounds). It marks where a person ratifies what the agents proposed. Brand orange lives in the logo apex and in the square of the landing caption; the interface's "needs a person" signal is amber (see `DESIGN.md`, The Brand Colour Rule).
+Two broken rings and a core, drawn in flat lines (spec `linear-a-brand`, 2026-12-21). It is the small form of the Orb that
+stands for ARP's agents. It replaced the Pixel A with its orange apex.
 
 | File | Use |
 |------|-----|
-| `docs/brand/arp-mark-night.svg` | App / dark grounds (ink + brand orange `#ff6a2b`) |
-| `docs/brand/arp-lockup-night.svg` | Lockup for app / dark grounds: "ARP" spelled on the mark's grid |
-| `docs/brand/arp-mark.svg` | External / print light grounds (ink + `#ea4c14`) |
-| `docs/brand/arp-lockup.svg` | Lockup for external / print light grounds |
-| `frontend/public/favicon.svg` | Favicon, switches with system theme |
+| `frontend/src/components/OrbMark.tsx` | The mark in the app, in 16, 24 and 56 px |
+| `frontend/src/components/ArpLockup.tsx` | The lockup: the mark and `ARP` in Geist, in 16 and 24 px |
+| `frontend/public/favicon.svg` | Favicon, switches with the system theme |
+| `docs/superpowers/specs/assets/linear-a-brand/marks.json` | The geometry |
 
-## Lockup sizes
-
-- **Landing page:** the large animated lockup.
-- **App top bar:** the lockup at 28px high on the left edge of the top bar (there is no app sidebar).
-- **Favicon and small uses:** the mark alone, never below 16px high.
-
-## Lockup
-
-The lockup spells "ARP" in the mark's own style: each letter is a 5 × 5 grid of 10-unit squares
-with 2-unit gaps, letters one empty column apart (206 × 62 units). The A is the mark itself, so
-its apex is the lockup's one coloured pixel; R and P are all ink. Use the SVG files; never set
-"ARP" as live text next to the mark, and never colour a second pixel. Below 24px high, use the
-mark alone.
+`docs/brand/*.svg` hold the former Pixel A. Don't use them for anything new.
 
 ## Rules
 
-- Ink everywhere except the apex square. Never recolour the other squares or change the grid.
-- Square geometry, no rounding, no shadows, no gradients on the mark itself. Its square is the
-  marker of the interface (`DESIGN.md`, Pixel Mark Language).
-- Clear space: one square (10 units) on all sides. Minimum size 16px high; the grid stays legible down to 16px.
-- On a coloured or photo ground use the single-colour version: all ink or all white, apex included.
-- Do not use brand orange anywhere else: only the logo apex and the square of the landing caption (never in the app interface).
+- The mark is ink: `--arp-ink` for the outer ring and the core, `--arp-ink2` for the inner ring. No brand colour.
+- While an agent works, the core and the agent dot take the run colour and the inner ring turns. The mark is never amber.
+- No glow, shadow or gradient. Where it may and may not appear: `DESIGN.md`, "The agent mark".
+- Never below 16 px high; keep a clear space of a sixth of its height on all sides.
+- On a photo or a coloured ground draw it in one colour, all ink or all white.
 
 ## Voice
 

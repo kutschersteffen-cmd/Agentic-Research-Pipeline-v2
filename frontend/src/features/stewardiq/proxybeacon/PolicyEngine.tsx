@@ -209,7 +209,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
         {base.isError && <LoadError what="The rules" error={base.error} />}
         {base.isPending && <p className="pd-state loading">Loading the rules…</p>}
         {noRules ? (
-          <div className="pe-empty">
+          <div className="pe-empty" data-box="card">
             <p className="pd-say">The house policy has no rules yet</p>
             <p className="pd-lead">Until it has, the positions of the bundled draft give the recommendations, and what they do not cover waits for an analyst. Start from the draft rules, change them as you like and save them as a version.</p>
             {canWrite && <button type="button" disabled={starter.isPending} aria-busy={starter.isPending} onClick={() => starter.mutate()}>Start from the draft rules</button>}

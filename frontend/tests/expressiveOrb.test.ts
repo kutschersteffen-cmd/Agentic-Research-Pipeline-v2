@@ -15,17 +15,17 @@ const SENTENCES = [
   "**Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page",
   "The serif is for text quoted from a source document (the evidence paper). Nothing else uses it.",
   "Mono is for IDs, labels, counts and state. Never set a sentence of prose in mono for a \"technical\" feel.",
-  "Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.",
-  "Five elements",
+  "Glows are status light, not elevation: only the node that is working on Argus Progress glows, in the run colour. Nothing else glows.",
+  "These elements make an ARP screen recognisable.",
   "The visual for ARP's agents: a flat SVG Orb of concentric broken rings and a tick ring in the inks, assembling from the centre when the page opens. It appears on the landing page only. Under reduced motion it is still. Never draw streams into or out of it.",
-  "Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.",
-  "The lit element is out of place while lit (lifted or taller) and moves once, in 850ms, when the status changes. Nothing else in a drawing moves.",
+  "Solid ink = done, blue = now, amber = waiting on you, outlined = not started. Nothing in it moves.",
+  "The run colour is never used on an icon; the current row shows only its selection fill.",
   "the theme depends on it",
   "Don't use the run colour on the Orb or its mark except while an agent works.",
   "Don't animate a drawing while its status is unchanged.",
   "# Design System: Agentic Research Platform",
   "### The Orb",
-  "### Status Rail",
+  "### Step squares",
 ];
 test("ac30_design_md_amendment", () => {
   for (const t of SENTENCES) assert.ok(design.includes(flat(t)), t);

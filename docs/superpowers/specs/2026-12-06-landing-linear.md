@@ -28,6 +28,7 @@ landing page has no toggle; it follows the stored choice.
 1. **Tokens.** `frontend/src/index.css` gets the 28 `--arp-*` tokens below. The Marine values go into the
    `:root` block. The Schneeweiß values go into the `:root[data-theme="light"]` block. No existing token
    line changes. Only the landing page uses the new tokens in this spec.
+   (Values as decided on 2026-12-06. Many have changed since; today's are in `DESIGN.md`.)
 
    | Token | Marine (`:root`) | Schneeweiß (`:root[data-theme="light"]`) |
    |---|---|---|

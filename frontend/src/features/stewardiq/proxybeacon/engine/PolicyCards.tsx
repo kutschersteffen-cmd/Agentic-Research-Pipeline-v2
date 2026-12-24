@@ -25,7 +25,7 @@ export function PolicyCards({ policies, viewing, canWrite, changed, onChoose, on
           const on = p.version === viewing.version;
           const house = p.name === HOUSE;
           return (
-            <article key={p.version} className="pe-card pe-policy" data-viewing={on || undefined}>
+            <article key={p.version} className="pe-card pe-policy" data-box="card" data-viewing={on || undefined}>
               <button type="button" className="pe-policy-pick" aria-pressed={on} onClick={() => onChoose(p)}>
                 <span className="pe-policy-name"><Icon name="Policy" />{p.name}</span>
                 <span className="pe-policy-status">
