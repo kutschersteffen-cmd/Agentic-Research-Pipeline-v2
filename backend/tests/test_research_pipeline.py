@@ -680,7 +680,7 @@ async def test_a_company_whose_only_report_cannot_be_read_fails_with_the_reason(
     from tests.pdf_fixtures import make_pdf
 
     def broken(path):
-        raise RuntimeError("layout model missing")
+        raise RuntimeError(f"layout model missing for '{path}'")
 
     monkeypatch.setattr(local_files, "_extract_pdf_text", broken)
     folder = tmp_path / "docs" / "c1" / DocType.ANNUAL_REPORT_10K.value
@@ -693,7 +693,7 @@ async def test_a_company_whose_only_report_cannot_be_read_fails_with_the_reason(
         return await _match_company(
             CompanyRef(company_id=company_id, name="Acme"), theme, registry=registry, llm=fake_llm({}), settings=_settings(tmp_path))
 
-    with pytest.raises(UnreadableDocument, match=r"^No text could be read from report\.pdf \(RuntimeError: layout model missing\)\.$"):
+    with pytest.raises(UnreadableDocument, match=r"^No text could be read from report\.pdf \(RuntimeError: layout model missing for 'report\.pdf'\)\.$"):
         await match("c1")
     (folder / "empty.pdf").write_bytes(b"")  # refused before the parser
     with pytest.raises(UnreadableDocument, match=r"^No text could be read from empty\.pdf \(empty\)\. The same goes for 1 more of its files\.$"):

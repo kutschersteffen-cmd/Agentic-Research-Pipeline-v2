@@ -54,7 +54,7 @@ class DocumentSourceRegistry:
             return None
         name, why = next(iter(unread.items()))
         more = f" The same goes for {len(unread) - 1} more of its files." if len(unread) > 1 else ""
-        return UnreadableDocument(f"No text could be read from {name} ({why}).{more}")
+        return UnreadableDocument(f"No text could be read from {name} ({_FOLDERS.sub('', why)}).{more}")
 
     async def with_trees(self, docs: list[SourceDocument]) -> list[SourceDocument]:
         if self.settings is not None and (self.settings.doc_tree_enabled or self.settings.tree_context_enabled):
@@ -155,6 +155,7 @@ class DocumentsOfKinds:
 
 
 LOCAL_SOURCE = "local_files"  # LocalFileDocumentSource.name: where step 2's kept files live
+_FOLDERS = re.compile(r"(?<![\w:/])/(?:[^/\s'\"]+/)+")  # the folders of a server path: people see the error, so only the file name stays
 _IMAGE = re.compile(r"<!--\s*image\s*-->")  # Docling's markdown for a picture: no text the run could read
 KEPT_NAMES = "kept_names.json"  # in a run's folder: content key -> file name of the kept files
 
