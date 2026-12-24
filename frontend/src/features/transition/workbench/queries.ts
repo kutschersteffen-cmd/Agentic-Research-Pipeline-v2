@@ -60,7 +60,7 @@ export const answersQuery = (schemaId: string, version: number) =>
         throw err;
       }
     },
-    // After `Stop` the company that is being read still finishes, and its answers count.
+    // `Stop` takes a few seconds to reach a company that is being read; one that finishes in that time still counts.
     retry: false, refetchInterval: ({ state: { data } }) => (data?.state === "running" || (data?.state === "stopped" && data.companies.some((c) => c.state === "reading")) ? 2000 : false),
   });
 

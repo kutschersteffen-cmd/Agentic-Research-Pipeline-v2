@@ -374,6 +374,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           <span>· {buckets.done.length} done</span>
           {activeCompanies.length > 0 && <span className="gb-st-running">· {activeCompanies.length} running</span>}
           {failedCompanies.length > 0 && <span className="gb-st-failed">· {failedCompanies.length} failed</span>}
+          {activeRun?.status === "cancelled" && buckets.waiting.length > 0 && <span>· {buckets.waiting.length} not read</span>}
         </div>
 
         <div className="gb-actions">
@@ -529,7 +530,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
             {streamEntries.length === 0 ? (
               <li className="muted">
                 {currentRunId
-                  ? "Waiting for pipeline events…"
+                  ? activeRun?.status === "cancelled" ? "The run was stopped before a company was finished." : "Waiting for pipeline events…"
                   : "Ready — launch an extraction to stream parser, retrieval, model, and verifier events."}
               </li>
             ) : (

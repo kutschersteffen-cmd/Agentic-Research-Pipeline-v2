@@ -16,11 +16,11 @@ from arp.db.session import transaction
 from arp.discovery.site_finder import build_web_search_client
 from arp.ingestion.edgar import without_stale_filings
 from arp.ingestion.registry import DocumentSourceRegistry
-from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch
+from arp.job_runtime.batch_runner import BatchSinks, run_batch, run_company_batch, until_stopped
 from arp.job_runtime.job_manager import JobManager
-from arp.job_runtime.step_tally import tally_run
+from arp.job_runtime.step_tally import cancel_requested, tally_run
 from arp.platform.cost_tracker import combine_usage, estimate_cost_usd
-from arp.platform.llm.base import LLMClient, LLMUsage
+from arp.platform.llm.base import BatchRequestFailed, LLMClient, LLMUsage
 from arp.research.field_budget import request_budgeted_fields
 from arp.research.funnel import FunnelQuery, funnel_query
 from arp.research.funnel_thresholds import thresholds_for
@@ -391,7 +391,7 @@ async def _screen_companies(
         _save_screening(run_store, run_id, sc)
 
     async def worker(company: CompanyRef) -> Screening:
-        return Screening.of(company.company_id, await screen(company))
+        return Screening.of(company.company_id, await until_stopped(screen(company), run_store, run_id))
 
     sinks = BatchSinks(
         done=lambda: set(done), append_result=keep, append_error=lambda row: failed.update({row["key"]: row["error"]}))
@@ -477,11 +477,14 @@ async def execute_theme_run(
             requests_done = run_store.get_input(run_id, "field_requests")  # the pairs they resolved: a resume never asks twice
             if requests_done is not None:
                 resolved = {tuple(p) for p in requests_done}
-            elif field_budget and schema is not None:
-                resolved = await request_budgeted_fields(
-                    theme, screenings, schema, field_budget, {c.company_id: c for c in companies}, registry=registry, llm=llm,
-                    verifier_llm=verifier_llm, settings=settings, save=lambda sc: _save_screening(run_store, run_id, sc))
-                run_store.put_input(run_id, "field_requests", sorted(resolved))
+            elif field_budget and schema is not None and not cancel_requested():
+                try:
+                    resolved = await until_stopped(request_budgeted_fields(
+                        theme, screenings, schema, field_budget, {c.company_id: c for c in companies}, registry=registry, llm=llm,
+                        verifier_llm=verifier_llm, settings=settings, save=lambda sc: _save_screening(run_store, run_id, sc)), run_store, run_id)
+                    run_store.put_input(run_id, "field_requests", sorted(resolved))
+                except BatchRequestFailed:  # stopped: nothing is stored, a resume asks for all of them
+                    logger.info("run %s was stopped during its field requests", run_id)
             deep = deep_check_pairs(theme, screenings, budget, resolved) | resolved
         await run_company_batch(
             run_id,

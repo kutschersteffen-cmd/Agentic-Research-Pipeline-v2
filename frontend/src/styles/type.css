@@ -1,3 +1,5 @@
 /* Column heads, one form in every table (DESIGN.md, Hierarchy). A row head (tbody th) is a cell and keeps the look of its table. */
 :is(#main, .ctx-panel) table > thead > tr > th { color: var(--arp-ink3); font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 :is(#main, .ctx-panel) table > thead > tr > th :is(button, a) { color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+/* Below 16px iOS Safari zooms the page when a field gets the focus. The :not() names no element; it only outranks the size each page sets. */
+@media (pointer: coarse) { :is(input, select, textarea):not(#none#none) { font-size: 16px; } }

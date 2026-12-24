@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import type { RunManifest } from "../types";
 import { queryKeys } from "./queryClient";
 
-/** Stops a running run. The companies being read finish first, so `stopping` holds until the run has ended. */
+/** Stops a running run. That takes a few seconds, so `stopping` holds until the run has ended. */
 export function useStopRun(run: RunManifest | null | undefined) {
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState(false);

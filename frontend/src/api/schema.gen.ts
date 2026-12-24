@@ -10607,9 +10607,9 @@ export interface paths {
         put?: never;
         /**
          * Cancel Run
-         * @description Requests a cooperative stop: no further items start once the
-         *     currently in-flight ones finish and checkpoint. Works for any run type
-         *     (theme, extraction) since both run through the same batch runner.
+         * @description Stops the run: no further item starts, and an extraction or theme run
+         *     drops the companies it is reading within a few seconds. Finished ones
+         *     keep their results; a resume reads the others.
          */
         post: operations["cancel_run_api_runs__run_id__cancel_post"];
         delete?: never;

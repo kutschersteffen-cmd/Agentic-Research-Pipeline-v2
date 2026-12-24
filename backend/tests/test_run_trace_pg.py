@@ -3,20 +3,22 @@ extraction run executes, read back through the API, masked and redacted; a store
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
 from arp.api.auth import Principal, current_user
 from arp.api.deps import get_run_store
 from arp.api.main import app
 from arp.config import Settings
 from arp.db import trace_store
+from arp.db.models import Run, RunResult
 from arp.db.postgres_models import DocumentChunkModel, DocumentSectionModel
 from arp.db.session import transaction
-from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt
+from arp.db.trace_models import ModelCall, ModelCallChunk, RunAttempt, StageEvent
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
 from arp.extraction.pipeline import create_extraction_run, execute_extraction_run
 from arp.extraction.verifier_agent import VerifierOutput
@@ -302,3 +304,39 @@ async def test_a_store_that_cannot_open_the_attempt_never_fails_the_run(run_stor
     run_id = await _run_extraction(run_store, settings, llm, companies=("c1",))
     assert run_store.load_manifest(run_id).status == JobStatus.COMPLETED
     assert step_counts(run_store, run_id)[0]["counts"]["trace_write_failed"] >= 1
+
+
+async def _cancelled(work) -> None:
+    task = asyncio.create_task(work)
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_stopped_field_and_a_stopped_read_store_no_end(run_store, recorder):
+    run_id = _manifest(run_store)
+
+    async def read():
+        async with run_trace.company_stage("read"):
+            await asyncio.sleep(5)
+
+    async def field():
+        async with run_trace.field_scope(["f1"], seen={"seconds": {"retrieve": 0.1}}):
+            await asyncio.sleep(5)
+
+    with run_trace.attempt(run_store, run_id), on_company("c1"):
+        await _cancelled(read())
+        await _cancelled(field())
+    with transaction() as s:
+        assert [(e.stage, e.status) for e in s.scalars(select(StageEvent))] == [("read", "running")]
+
+
+async def test_a_company_the_stop_dropped_shows_as_not_read_even_with_a_failed_field(api, finished_run, run_store):
+    with transaction() as s:
+        s.execute(update(Run).where(Run.run_id == finished_run).values(status="cancelled"))
+        s.execute(delete(RunResult).where(RunResult.run_id == finished_run, RunResult.result_key == "c2"))
+        s.execute(update(StageEvent).where(StageEvent.company_key == "c2", StageEvent.stage == "extract").values(status="failed"))
+    c1, c2 = api.get(f"/api/runs/{finished_run}/progress").json()["companies"]
+    assert c1["percent"] == 100.0
+    assert c2["percent"] is None and {s["status"] for s in c2["stages"].values()} == {"not_reached"}

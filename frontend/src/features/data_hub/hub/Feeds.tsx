@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { WorkButton } from "../../../components/WorkButton";
 import { isConflict } from "../../../lib/runReview";
 import { MonthlyRun } from "../portfolios/MonthlyRun";
@@ -6,7 +7,7 @@ import { useHubAccess } from "../release/access";
 import { refusalOf, useStep } from "../release/api";
 import { dayText } from "../release/format";
 import { Section } from "../release/parts";
-import { pullEsg, pullNews, type Feed, type Overview } from "./api";
+import { loadsQuery, pullEsg, pullNews, type Feed, type Overview } from "./api";
 import { CHANNEL, feedHref, isFileFeed, wizardHref } from "./hubText";
 import { LoadPage } from "./LoadPage";
 import { Loads } from "./Loads";
@@ -24,6 +25,7 @@ export function Feeds({ params: [first, second] }: { params: string[] }) {
 
 function AllFeeds({ overview }: { overview: Overview }) {
   const { mayPrepare } = useHubAccess();
+  const loadsRead = !useInfiniteQuery(loadsQuery()).isPending;
   return (
     <>
       {!mayPrepare && <NoRole />}
@@ -45,7 +47,8 @@ function AllFeeds({ overview }: { overview: Overview }) {
         </tbody>
       </table>
       <Section title="Last loads"><Loads /></Section>
-      {mayPrepare && <div className="dh-monthly"><MonthlyRun /></div>}
+      {/* after the loads, or they would push it down when they arrive */}
+      {mayPrepare && loadsRead && <div className="dh-monthly"><MonthlyRun /></div>}
     </>
   );
 }

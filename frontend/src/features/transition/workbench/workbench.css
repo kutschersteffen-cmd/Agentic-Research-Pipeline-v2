@@ -156,6 +156,8 @@
 .swb-reads .muted { font-weight: 400; }
 .swb-form .swb-formula > * { grid-area: 1 / 1; box-sizing: border-box; min-height: 0; margin: 0; padding: 5px 10px; border-width: 1px; border-style: solid; font: 13px/21px var(--font-mono); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .swb-form .swb-formula > textarea { height: 100%; max-height: none; overflow: hidden; resize: none; color: transparent; caret-color: var(--arp-ink); }
+.swb-formula > textarea:not(#none) { font: 13px/21px var(--font-mono); } /* the copy's own font, whatever the page sets for its fields: the caret stands in the visible text */
+@media (pointer: coarse) { .swb-form .swb-formula > pre { font-size: 16px; } } /* as the field on it (type.css) */
 .swb-formula > textarea::placeholder { color: var(--arp-ink3); }
 .swb-formula > pre { z-index: 1; overflow: visible; border-color: transparent; background: none; color: var(--arp-ink); pointer-events: none; }
 .swb-form .swb-formula > textarea[rows="3"] + pre { min-height: 75px; }
