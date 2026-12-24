@@ -38962,6 +38962,8 @@ export interface components {
         RfpSourceOut: {
             /** As Of */
             as_of?: string | null;
+            /** Company Id */
+            company_id?: string | null;
             /** Document Id */
             document_id?: number | null;
             /** Entry Id */
@@ -38972,11 +38974,13 @@ export interface components {
             figure?: string | null;
             /** File */
             file: string | null;
+            /** Issue Id */
+            issue_id?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "entry" | "document" | "figure";
+            kind: "entry" | "document" | "figure" | "case_study";
             /** Label */
             label?: string | null;
             /** Location */
@@ -38989,16 +38993,22 @@ export interface components {
             priority?: number | null;
             /** Quote */
             quote: string;
+            /** Released At */
+            released_at?: string | null;
             /** Rows */
             rows?: components["schemas"]["RfpFigureRow"][] | null;
             /** Simulated */
             simulated?: boolean | null;
+            /** Slot */
+            slot?: string | null;
             /** Source */
             source?: string | null;
             /** Title */
             title?: string | null;
             /** Value */
             value?: string | null;
+            /** Withdrawn */
+            withdrawn?: boolean | null;
             /** Written By */
             written_by?: string | null;
             /** Year */

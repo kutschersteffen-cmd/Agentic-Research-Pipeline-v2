@@ -39,7 +39,7 @@ from arp.schemas.rfp import RfpApproveIn, RfpProjectOut, RfpQuestionOut, RfpSour
 FLAG = {
     "check figure": "Check the figures", "stale source": "The source is past its review date", "disclosure wording": "Check the disclosure wording",
     "similar question": "Check that the similar question means the same", "several answers": "Several approved answers fit. Check that this is the right one",
-    "simulated figures": "Simulated figures seen",
+    "simulated figures": "Simulated figures seen", "withdrawn case study": "Withdrawn case study: text checked",
 }
 
 
@@ -121,7 +121,9 @@ def _question(task: str, key: str) -> tuple[int, RfpQuestionOut]:
 
 
 def _name(s: RfpSourceOut) -> str:
-    """What a source is called: a figure by its chip text and its day."""
+    """What a source is called: a figure by its chip text and its day, a case study by its title."""
+    if s.kind == "case_study":
+        return f"Case study {s.title}"
     return figs.inbox_text(s.model_dump(), rfp_store.today()) if s.kind == "figure" else s.title or s.source or s.file or ""
 
 
