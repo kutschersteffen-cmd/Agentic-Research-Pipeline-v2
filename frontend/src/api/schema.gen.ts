@@ -6285,6 +6285,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Goals */
+        get: operations["list_goals_api_engagement_desk_voice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["get_file_api_engagement_desk_voice_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Goal */
+        get: operations["get_goal_api_engagement_desk_voice__objective_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Link */
+        put: operations["set_link_api_engagement_desk_voice__objective_id__links__link_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}/links/{link_id}/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclude Link */
+        post: operations["exclude_link_api_engagement_desk_voice__objective_id__links__link_id__exclude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}/links/{link_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Link */
+        post: operations["restore_link_api_engagement_desk_voice__objective_id__links__link_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Record */
+        post: operations["add_record_api_engagement_desk_voice__objective_id__records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}/records/{record_id}/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclude Record */
+        post: operations["exclude_record_api_engagement_desk_voice__objective_id__records__record_id__exclude_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/voice/{objective_id}/records/{record_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Record */
+        post: operations["restore_record_api_engagement_desk_voice__objective_id__records__record_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/votes-to-check": {
         parameters: {
             query?: never;
@@ -19472,17 +19625,19 @@ export interface components {
             /** Engagement Ids */
             engagement_ids: string[];
         };
+        /** WhyExcluded */
+        WhyExcluded: {
+            /** Reason */
+            reason: string;
+            /** Version */
+            version: number;
+        };
         /** AssignIn */
         AssignIn: {
             /** Company Uuid */
             company_uuid?: string | null;
             /** Lead */
             lead?: string | null;
-        };
-        /** LinkIn */
-        LinkIn: {
-            /** Entry Id */
-            entry_id: string;
         };
         /** MemberIn */
         MemberIn: {
@@ -19540,6 +19695,11 @@ export interface components {
             subject: string;
             /** Text */
             text: string;
+        };
+        /** LinkIn */
+        arp__api__routers__engagement_tracker__LinkIn: {
+            /** Entry Id */
+            entry_id: string;
         };
         /** BatchStartRequest */
         BatchStartRequest: {
@@ -22604,11 +22764,6 @@ export interface components {
             /** Committees */
             committees: components["schemas"]["CommitteeIn"][];
         };
-        /** Criteria */
-        Criteria: {
-            /** Criteria */
-            criteria: components["schemas"]["CriterionRow"][];
-        };
         /** CriterionDefinition */
         CriterionDefinition: {
             /** A */
@@ -22818,6 +22973,11 @@ export interface components {
             key: string;
             /** Value */
             value: boolean | number | null;
+        };
+        /** Criteria */
+        arp__api__routers__stewardship_voting_builder__Criteria: {
+            /** Criteria */
+            criteria: components["schemas"]["CriterionRow"][];
         };
         /** FilingDocument */
         FilingDocument: {
@@ -30849,6 +31009,8 @@ export interface components {
         };
         /** ContactIn */
         ContactIn: {
+            /** Answer Requested */
+            answer_requested?: boolean | null;
             /**
              * Answered
              * @default false
@@ -30866,6 +31028,8 @@ export interface components {
              * @enum {string}
              */
             kind: "call" | "meeting" | "letter" | "email" | "shareholder_meeting";
+            /** Level */
+            level?: ("Board / Chair" | "Lead Independent Director" | "C-Suite / Executive" | "Operational Management" | "Sustainability / ESG Team" | "Investor Relations" | "Other") | null;
             /** Minutes */
             minutes?: number | null;
             next_step?: components["schemas"]["DatedText"] | null;
@@ -30890,6 +31054,8 @@ export interface components {
             sent_text?: string | null;
             /** Shared Id */
             shared_id?: string | null;
+            /** Started By */
+            started_by?: ("us" | "company") | null;
             /** Summary */
             summary: string;
             /** Title */
@@ -31246,6 +31412,11 @@ export interface components {
              * @default 60
              */
             no_reply_days: number;
+            /**
+             * Our Names
+             * @default []
+             */
+            our_names: string[];
             /**
              * Second Reader Reports
              * @default true
@@ -33086,6 +33257,540 @@ export interface components {
             at?: string | null;
             /** Error */
             error?: string | null;
+        };
+        /** AddedValueRecord */
+        AddedValueRecord: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "added_value";
+            /** Source */
+            source: string;
+            /**
+             * Value
+             * @enum {string}
+             */
+            value: "Benchmark" | "Expert" | "Method" | "Argument paper" | "Proposed milestones";
+            /** Version */
+            version: number;
+        };
+        /** ChangeRecord */
+        ChangeRecord: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Document
+             * @enum {string}
+             */
+            document: "Annual or sustainability report" | "Company web page" | "Press release" | "Stock exchange notice" | "AGM minutes" | "Policy or charter" | "Register entry";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "change";
+            /** Proven */
+            proven: number;
+            /** Source */
+            source: string;
+            /** Total */
+            total: number;
+            /** Version */
+            version: number;
+        };
+        /** Excluded */
+        Excluded: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ObstacleRecord */
+        ObstacleRecord: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Document */
+            document: ("Letter from the company" | "Email from the company" | "Meeting minutes") | ("Annual or sustainability report" | "Company web page" | "Press release" | "Stock exchange notice" | "AGM minutes" | "Policy or charter" | "Register entry");
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "obstacle";
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+        };
+        /** ObstacleRemovedRecord */
+        ObstacleRemovedRecord: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Document */
+            document: ("Letter from the company" | "Email from the company" | "Meeting minutes") | ("Annual or sustainability report" | "Company web page" | "Press release" | "Stock exchange notice" | "AGM minutes" | "Policy or charter" | "Register entry");
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "obstacle_removed";
+            /** Source */
+            source: string;
+            /** Version */
+            version: number;
+        };
+        /** ReasonRecord */
+        ReasonRecord: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reason";
+            /** Source */
+            source: string;
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+        };
+        /** RecognitionRecord */
+        RecognitionRecord: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Document
+             * @enum {string}
+             */
+            document: "Email from the company" | "Letter from the company" | "Joint statement" | "Annual or sustainability report" | "Press release" | "AGM transcript";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "recognition";
+            /** Quote */
+            quote: string;
+            /** Source */
+            source: string;
+            /** Version */
+            version: number;
+        };
+        /** RequestRecord */
+        RequestRecord: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "request";
+            /**
+             * Request
+             * @enum {string}
+             */
+            request: "publish_figure" | "publish_report" | "publish_method" | "publish_skills_matrix" | "set_target" | "change_strategy" | "capex_plan" | "phase_out_date" | "pay_policy" | "board_or_committee" | "join_initiative" | "change_process" | "change_site" | "change_product" | "change_supplier";
+            /** Terms */
+            terms: string[];
+            /** Version */
+            version: number;
+        };
+        /** RoleRecord */
+        RoleRecord: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Document
+             * @enum {string}
+             */
+            document: "Coalition list" | "Coalition letter";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "role";
+            /** Source */
+            source: string;
+            /** Version */
+            version: number;
+        };
+        /** Seen */
+        Seen: {
+            /** Version */
+            version: number;
+        };
+        /** LinkIn */
+        arp__domains__stewardiq__voice__facts__LinkIn: {
+            /** About Obstacle */
+            about_obstacle?: boolean | null;
+            /** Answer Requested */
+            answer_requested?: boolean | null;
+            /** Level */
+            level?: ("Board / Chair" | "Lead Independent Director" | "C-Suite / Executive" | "Operational Management" | "Sustainability / ESG Team" | "Investor Relations" | "Other") | null;
+            /** Linked */
+            linked: boolean;
+            /** Our Side */
+            our_side?: string | null;
+            /** Started By */
+            started_by?: ("us" | "company") | null;
+            /** Type */
+            type?: ("1-on-1 Meeting" | "Group / Coalition Meeting" | "Board Call" | "AGM Question") | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * LinkRow
+         * @description A contact, a promise or an escalation stage of the engagement, seen from one goal.
+         */
+        LinkRow: {
+            /** About Obstacle */
+            about_obstacle?: boolean | null;
+            /** Answer Requested */
+            answer_requested?: boolean | null;
+            /** By Itself */
+            by_itself: boolean;
+            /** Day */
+            day: string | null;
+            excluded?: components["schemas"]["Excluded"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "contact" | "promise" | "escalation";
+            /** Level */
+            level?: ("Board / Chair" | "Lead Independent Director" | "C-Suite / Executive" | "Operational Management" | "Sustainability / ESG Team" | "Investor Relations" | "Other") | null;
+            /** Our Side */
+            our_side?: string | null;
+            /** Started By */
+            started_by?: ("us" | "company") | null;
+            /** Title */
+            title: string;
+            /** Type */
+            type?: string | null;
+            /** Why Not */
+            why_not?: string | null;
+        };
+        /** RequestOut */
+        RequestOut: {
+            /**
+             * Goal Type
+             * @enum {string}
+             */
+            goal_type: "Transparency" | "Operational" | "Strategic";
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "publish_figure" | "publish_report" | "publish_method" | "publish_skills_matrix" | "set_target" | "change_strategy" | "capex_plan" | "phase_out_date" | "pay_policy" | "board_or_committee" | "join_initiative" | "change_process" | "change_site" | "change_product" | "change_supplier";
+            /** Text */
+            text: string;
+        };
+        /** RuleLimits */
+        RuleLimits: {
+            /**
+             * Clues Needed
+             * @default 3
+             */
+            clues_needed: number;
+            /**
+             * Company Clues Needed
+             * @default 1
+             */
+            company_clues_needed: number;
+            /**
+             * Max Days
+             * @default 730
+             */
+            max_days: number;
+            /**
+             * Min Days
+             * @default 30
+             */
+            min_days: number;
+        };
+        /** VoiceClue */
+        VoiceClue: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "yes" | "no" | "no_data";
+            /** Text */
+            text: string;
+        };
+        /** VoiceDetail */
+        VoiceDetail: {
+            /** Closed On */
+            closed_on: string | null;
+            /** Clues */
+            clues: components["schemas"]["VoiceClue"][];
+            /** Company */
+            company: string;
+            /** Company Uuid */
+            company_uuid: string | null;
+            criteria: components["schemas"]["arp__domains__stewardiq__voice__views__Criteria"];
+            /** Engagement Id */
+            engagement_id: string;
+            /** Goal */
+            goal: string;
+            /** Goal Type */
+            goal_type: ("Transparency" | "Operational" | "Strategic") | null;
+            /** Level */
+            level: ("1" | "2" | "3" | "4A" | "4B" | "5") | null;
+            /** Level Name */
+            level_name: string | null;
+            /** Linked */
+            linked: components["schemas"]["LinkRow"][];
+            /** Missing */
+            missing: string | null;
+            /** Not Linked */
+            not_linked: components["schemas"]["LinkRow"][];
+            /** Objective Id */
+            objective_id: string;
+            /** Open */
+            open: boolean;
+            /** Records */
+            records: components["schemas"]["VoiceRecord"][];
+            /** Reportable */
+            reportable: boolean;
+            /** Request */
+            request: ("publish_figure" | "publish_report" | "publish_method" | "publish_skills_matrix" | "set_target" | "change_strategy" | "capex_plan" | "phase_out_date" | "pay_policy" | "board_or_committee" | "join_initiative" | "change_process" | "change_site" | "change_product" | "change_supplier") | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bilateral" | "lead" | "active" | "passive";
+            /** Simulated */
+            simulated: boolean;
+            /** Tests */
+            tests: components["schemas"]["VoiceTest"][];
+            /** Theme */
+            theme: string;
+            /** Version */
+            version: number;
+            /** Voice Class */
+            voice_class: string | null;
+        };
+        /** VoiceGoal */
+        VoiceGoal: {
+            /** Closed On */
+            closed_on: string | null;
+            /** Company */
+            company: string;
+            /** Company Uuid */
+            company_uuid: string | null;
+            criteria: components["schemas"]["arp__domains__stewardiq__voice__views__Criteria"];
+            /** Engagement Id */
+            engagement_id: string;
+            /** Goal */
+            goal: string;
+            /** Goal Type */
+            goal_type: ("Transparency" | "Operational" | "Strategic") | null;
+            /** Level */
+            level: ("1" | "2" | "3" | "4A" | "4B" | "5") | null;
+            /** Level Name */
+            level_name: string | null;
+            /** Missing */
+            missing: string | null;
+            /** Objective Id */
+            objective_id: string;
+            /** Open */
+            open: boolean;
+            /** Reportable */
+            reportable: boolean;
+            /** Request */
+            request: ("publish_figure" | "publish_report" | "publish_method" | "publish_skills_matrix" | "set_target" | "change_strategy" | "capex_plan" | "phase_out_date" | "pay_policy" | "board_or_committee" | "join_initiative" | "change_process" | "change_site" | "change_product" | "change_supplier") | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bilateral" | "lead" | "active" | "passive";
+            /** Simulated */
+            simulated: boolean;
+            /** Theme */
+            theme: string;
+            /** Voice Class */
+            voice_class: string | null;
+        };
+        /** VoiceOut */
+        VoiceOut: {
+            /** Goals */
+            goals: components["schemas"]["VoiceGoal"][];
+            /**
+             * Requests
+             * @default [
+             *       {
+             *         "goal_type": "Transparency",
+             *         "key": "publish_figure",
+             *         "text": "Publish a figure"
+             *       },
+             *       {
+             *         "goal_type": "Transparency",
+             *         "key": "publish_report",
+             *         "text": "Publish a report"
+             *       },
+             *       {
+             *         "goal_type": "Transparency",
+             *         "key": "publish_method",
+             *         "text": "Publish a method"
+             *       },
+             *       {
+             *         "goal_type": "Transparency",
+             *         "key": "publish_skills_matrix",
+             *         "text": "Publish a skills matrix"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "set_target",
+             *         "text": "Set a target"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "change_strategy",
+             *         "text": "Change a strategy"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "capex_plan",
+             *         "text": "Change the capex plan"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "phase_out_date",
+             *         "text": "Set a phase-out date"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "pay_policy",
+             *         "text": "Change the pay policy"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "board_or_committee",
+             *         "text": "Change the board or a committee"
+             *       },
+             *       {
+             *         "goal_type": "Strategic",
+             *         "key": "join_initiative",
+             *         "text": "Join an initiative"
+             *       },
+             *       {
+             *         "goal_type": "Operational",
+             *         "key": "change_process",
+             *         "text": "Change a process"
+             *       },
+             *       {
+             *         "goal_type": "Operational",
+             *         "key": "change_site",
+             *         "text": "Change a site"
+             *       },
+             *       {
+             *         "goal_type": "Operational",
+             *         "key": "change_product",
+             *         "text": "Change a product"
+             *       },
+             *       {
+             *         "goal_type": "Operational",
+             *         "key": "change_supplier",
+             *         "text": "Change a supplier"
+             *       }
+             *     ]
+             */
+            requests: components["schemas"]["RequestOut"][];
+            /**
+             * @default {
+             *       "clues_needed": 3,
+             *       "company_clues_needed": 1,
+             *       "max_days": 730,
+             *       "min_days": 30
+             *     }
+             */
+            rule: components["schemas"]["RuleLimits"];
+        };
+        /**
+         * VoiceRecord
+         * @description The fields of its kind (decision 7) beside these.
+         */
+        VoiceRecord: {
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            excluded: components["schemas"]["Excluded"] | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** VoiceTest */
+        VoiceTest: {
+            /** Criterion */
+            criterion: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "yes" | "no" | "no_data";
+            /** Text */
+            text: string;
+        };
+        /** Criteria */
+        arp__domains__stewardiq__voice__views__Criteria: {
+            /**
+             * Clues
+             * @enum {string}
+             */
+            clues: "yes" | "no" | "no_data";
+            /**
+             * Follow Up
+             * @enum {string}
+             */
+            follow_up: "yes" | "no" | "no_data";
+            /**
+             * Obstacle
+             * @enum {string}
+             */
+            obstacle: "yes" | "no" | "no_data";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "yes" | "no" | "no_data";
+            /**
+             * Recognised
+             * @enum {string}
+             */
+            recognised: "yes" | "no" | "no_data";
+            /**
+             * Request
+             * @enum {string}
+             */
+            request: "yes" | "no" | "no_data";
         };
         /** Dashboard */
         Dashboard: {
@@ -55229,6 +55934,292 @@ export interface operations {
             };
         };
     };
+    list_goals_api_engagement_desk_voice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceOut"];
+                };
+            };
+        };
+    };
+    get_file_api_engagement_desk_voice_file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+        };
+    };
+    get_goal_api_engagement_desk_voice__objective_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_link_api_engagement_desk_voice__objective_id__links__link_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["arp__domains__stewardiq__voice__facts__LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exclude_link_api_engagement_desk_voice__objective_id__links__link_id__exclude_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhyExcluded"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_link_api_engagement_desk_voice__objective_id__links__link_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Seen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_record_api_engagement_desk_voice__objective_id__records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRecord"] | components["schemas"]["RequestRecord"] | components["schemas"]["ChangeRecord"] | components["schemas"]["AddedValueRecord"] | components["schemas"]["ObstacleRecord"] | components["schemas"]["ObstacleRemovedRecord"] | components["schemas"]["RecognitionRecord"] | components["schemas"]["RoleRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exclude_record_api_engagement_desk_voice__objective_id__records__record_id__exclude_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhyExcluded"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_record_api_engagement_desk_voice__objective_id__records__record_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                objective_id: string;
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Seen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_votes_to_check_api_engagement_desk_votes_to_check_get: {
         parameters: {
             query?: never;
@@ -55973,7 +56964,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LinkIn"];
+                "application/json": components["schemas"]["arp__api__routers__engagement_tracker__LinkIn"];
             };
         };
         responses: {
@@ -66776,7 +67767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Criteria"];
+                    "application/json": components["schemas"]["arp__api__routers__stewardship_voting_builder__Criteria"];
                 };
             };
         };

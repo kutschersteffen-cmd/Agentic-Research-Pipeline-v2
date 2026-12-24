@@ -36,6 +36,7 @@ break: it is not a proof.
 | `test_engagement_list.py` | the engagement list of a year: companies added, changed, taken off, loaded from a file and put back, with old versions and refused values | L1..L3 |
 | `test_engagement_campaigns.py` | letters to many companies: texts changed by three people, new facts, legal checks, reading, approval, send-back, sending | C0..C4 |
 | `test_engagement_letters.py` | one letter that Legal has to check first: edits, checks, approval, send-back, sending | D1, D2 |
+| `test_voice_facts.py` | the VOICE facts of a goal: records and links added, excluded and restored in any order, with old versions | VF1..VF3 |
 | `test_calibration.py` | a project's calibration analyses: start, worker runs or loses the job, time passes, sweep | K1, K2 |
 | `test_project_readiness.py` | a run with `require_ready`: values of not-ready fields never auto-accepted, any mix of lists, routes and values | R1 |
 | `test_rfp_project.py` | an RFP project's answers: copies by code, the check of similar answers, drafting, people editing, approving or leaving blank meanwhile; an answer with a figure or a case study that never changes the library, and never approved while its case study version is gone | F1, F2, F4, F5 |

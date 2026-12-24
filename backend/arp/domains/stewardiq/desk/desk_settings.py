@@ -3,7 +3,9 @@ figures, which have their own version: a change here leaves every other key as i
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -12,12 +14,15 @@ from arp.domains.stewardiq.desk.lists import STALE, DeskError
 
 NAMESPACE, KEY = "engagement_settings", "settings"
 
+OurName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3)]
+
 
 class DeskSettings(BaseModel):
     version: int = 0
     no_reply_days: int = Field(60, ge=7, le=365)
     stalled_days: int = Field(180, ge=30, le=730)
     second_reader_reports: bool = True
+    our_names: Annotated[list[OurName], Field(max_length=10)] = []  # as company documents write them (spec `voice-influence`)
 
 
 def desk_settings(session: Session) -> DeskSettings:
@@ -34,6 +39,6 @@ def change_settings(dsn: str, new: DeskSettings, may_approve: bool) -> DeskSetti
             raise DeskError(403, "Only an approver changes who reads reports.")
         if stored.version != new.version:
             raise DeskError(409, STALE)
-        return {**(doc or {}), **new.model_dump(), "version": stored.version + 1}
+        return {**(doc or {}), **new.model_dump(exclude_unset=True), "version": stored.version + 1}
 
     return DeskSettings.model_validate(JsonDocumentRepo(dsn, NAMESPACE).update(KEY, updated))

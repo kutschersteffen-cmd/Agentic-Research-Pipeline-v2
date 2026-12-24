@@ -9263,6 +9263,25 @@
     "title": "VotesToCheck",
     "type": "object"
    },
+   "WhyExcluded": {
+    "properties": {
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "reason"
+    ],
+    "title": "WhyExcluded",
+    "type": "object"
+   },
    "AssignIn": {
     "properties": {
      "company_uuid": {
@@ -9289,21 +9308,6 @@
      }
     },
     "title": "AssignIn",
-    "type": "object"
-   },
-   "LinkIn": {
-    "properties": {
-     "entry_id": {
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "Entry Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "entry_id"
-    ],
-    "title": "LinkIn",
     "type": "object"
    },
    "MemberIn": {
@@ -9410,6 +9414,21 @@
      "text"
     ],
     "title": "TrackerEntryIn",
+    "type": "object"
+   },
+   "arp__api__routers__engagement_tracker__LinkIn": {
+    "properties": {
+     "entry_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Entry Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "entry_id"
+    ],
+    "title": "LinkIn",
     "type": "object"
    },
    "BatchStartRequest": {
@@ -18984,22 +19003,6 @@
     "title": "CommitteesIn",
     "type": "object"
    },
-   "Criteria": {
-    "properties": {
-     "criteria": {
-      "items": {
-       "$ref": "#/components/schemas/CriterionRow"
-      },
-      "title": "Criteria",
-      "type": "array"
-     }
-    },
-    "required": [
-     "criteria"
-    ],
-    "title": "Criteria",
-    "type": "object"
-   },
    "CriterionDefinition": {
     "properties": {
      "a": {
@@ -19718,6 +19721,22 @@
      "director_name"
     ],
     "title": "ValueSaved",
+    "type": "object"
+   },
+   "arp__api__routers__stewardship_voting_builder__Criteria": {
+    "properties": {
+     "criteria": {
+      "items": {
+       "$ref": "#/components/schemas/CriterionRow"
+      },
+      "title": "Criteria",
+      "type": "array"
+     }
+    },
+    "required": [
+     "criteria"
+    ],
+    "title": "Criteria",
     "type": "object"
    },
    "FilingDocument": {
@@ -44596,6 +44615,17 @@
    },
    "ContactIn": {
     "properties": {
+     "answer_requested": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Requested"
+     },
      "answered": {
       "default": false,
       "title": "Answered",
@@ -44620,6 +44650,26 @@
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "Board / Chair",
+         "Lead Independent Director",
+         "C-Suite / Executive",
+         "Operational Management",
+         "Sustainability / ESG Team",
+         "Investor Relations",
+         "Other"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
      },
      "minutes": {
       "anyOf": [
@@ -44721,6 +44771,21 @@
        }
       ],
       "title": "Shared Id"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "us",
+         "company"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
      },
      "summary": {
       "minLength": 1,
@@ -45788,6 +45853,16 @@
       "minimum": 7.0,
       "title": "No Reply Days",
       "type": "integer"
+     },
+     "our_names": {
+      "default": [],
+      "items": {
+       "minLength": 3,
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Our Names",
+      "type": "array"
      },
      "second_reader_reports": {
       "default": true,
@@ -51767,6 +51842,1473 @@
      }
     },
     "title": "LastReading",
+    "type": "object"
+   },
+   "AddedValueRecord": {
+    "properties": {
+     "kind": {
+      "const": "added_value",
+      "title": "Kind",
+      "type": "string"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "value": {
+      "enum": [
+       "Benchmark",
+       "Expert",
+       "Method",
+       "Argument paper",
+       "Proposed milestones"
+      ],
+      "title": "Value",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "value"
+    ],
+    "title": "AddedValueRecord",
+    "type": "object"
+   },
+   "ChangeRecord": {
+    "properties": {
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "document": {
+      "enum": [
+       "Annual or sustainability report",
+       "Company web page",
+       "Press release",
+       "Stock exchange notice",
+       "AGM minutes",
+       "Policy or charter",
+       "Register entry"
+      ],
+      "title": "Document",
+      "type": "string"
+     },
+     "kind": {
+      "const": "change",
+      "title": "Kind",
+      "type": "string"
+     },
+     "proven": {
+      "minimum": 1.0,
+      "title": "Proven",
+      "type": "integer"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "total": {
+      "maximum": 20.0,
+      "title": "Total",
+      "type": "integer"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "proven",
+     "total",
+     "document",
+     "date"
+    ],
+    "title": "ChangeRecord",
+    "type": "object"
+   },
+   "Excluded": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason",
+     "by",
+     "at"
+    ],
+    "title": "Excluded",
+    "type": "object"
+   },
+   "ObstacleRecord": {
+    "properties": {
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "enum": [
+         "Letter from the company",
+         "Email from the company",
+         "Meeting minutes"
+        ],
+        "type": "string"
+       },
+       {
+        "enum": [
+         "Annual or sustainability report",
+         "Company web page",
+         "Press release",
+         "Stock exchange notice",
+         "AGM minutes",
+         "Policy or charter",
+         "Register entry"
+        ],
+        "type": "string"
+       }
+      ],
+      "title": "Document"
+     },
+     "kind": {
+      "const": "obstacle",
+      "title": "Kind",
+      "type": "string"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "text",
+     "document",
+     "date"
+    ],
+    "title": "ObstacleRecord",
+    "type": "object"
+   },
+   "ObstacleRemovedRecord": {
+    "properties": {
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "enum": [
+         "Letter from the company",
+         "Email from the company",
+         "Meeting minutes"
+        ],
+        "type": "string"
+       },
+       {
+        "enum": [
+         "Annual or sustainability report",
+         "Company web page",
+         "Press release",
+         "Stock exchange notice",
+         "AGM minutes",
+         "Policy or charter",
+         "Register entry"
+        ],
+        "type": "string"
+       }
+      ],
+      "title": "Document"
+     },
+     "kind": {
+      "const": "obstacle_removed",
+      "title": "Kind",
+      "type": "string"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "document",
+     "date"
+    ],
+    "title": "ObstacleRemovedRecord",
+    "type": "object"
+   },
+   "ReasonRecord": {
+    "properties": {
+     "kind": {
+      "const": "reason",
+      "title": "Kind",
+      "type": "string"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "text"
+    ],
+    "title": "ReasonRecord",
+    "type": "object"
+   },
+   "RecognitionRecord": {
+    "properties": {
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "document": {
+      "enum": [
+       "Email from the company",
+       "Letter from the company",
+       "Joint statement",
+       "Annual or sustainability report",
+       "Press release",
+       "AGM transcript"
+      ],
+      "title": "Document",
+      "type": "string"
+     },
+     "kind": {
+      "const": "recognition",
+      "title": "Kind",
+      "type": "string"
+     },
+     "quote": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Quote",
+      "type": "string"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "document",
+     "date",
+     "quote"
+    ],
+    "title": "RecognitionRecord",
+    "type": "object"
+   },
+   "RequestRecord": {
+    "properties": {
+     "kind": {
+      "const": "request",
+      "title": "Kind",
+      "type": "string"
+     },
+     "request": {
+      "enum": [
+       "publish_figure",
+       "publish_report",
+       "publish_method",
+       "publish_skills_matrix",
+       "set_target",
+       "change_strategy",
+       "capex_plan",
+       "phase_out_date",
+       "pay_policy",
+       "board_or_committee",
+       "join_initiative",
+       "change_process",
+       "change_site",
+       "change_product",
+       "change_supplier"
+      ],
+      "title": "Request",
+      "type": "string"
+     },
+     "terms": {
+      "items": {
+       "minLength": 4,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Terms",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "kind",
+     "request",
+     "terms"
+    ],
+    "title": "RequestRecord",
+    "type": "object"
+   },
+   "RoleRecord": {
+    "properties": {
+     "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+     },
+     "document": {
+      "enum": [
+       "Coalition list",
+       "Coalition letter"
+      ],
+      "title": "Document",
+      "type": "string"
+     },
+     "kind": {
+      "const": "role",
+      "title": "Kind",
+      "type": "string"
+     },
+     "source": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "source",
+     "kind",
+     "document",
+     "date"
+    ],
+    "title": "RoleRecord",
+    "type": "object"
+   },
+   "Seen": {
+    "properties": {
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "Seen",
+    "type": "object"
+   },
+   "arp__domains__stewardiq__voice__facts__LinkIn": {
+    "properties": {
+     "about_obstacle": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "About Obstacle"
+     },
+     "answer_requested": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Requested"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "Board / Chair",
+         "Lead Independent Director",
+         "C-Suite / Executive",
+         "Operational Management",
+         "Sustainability / ESG Team",
+         "Investor Relations",
+         "Other"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "linked": {
+      "title": "Linked",
+      "type": "boolean"
+     },
+     "our_side": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Side"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "us",
+         "company"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "enum": [
+         "1-on-1 Meeting",
+         "Group / Coalition Meeting",
+         "Board Call",
+         "AGM Question"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "linked"
+    ],
+    "title": "LinkIn",
+    "type": "object"
+   },
+   "LinkRow": {
+    "description": "A contact, a promise or an escalation stage of the engagement, seen from one goal.",
+    "properties": {
+     "about_obstacle": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "About Obstacle"
+     },
+     "answer_requested": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Requested"
+     },
+     "by_itself": {
+      "title": "By Itself",
+      "type": "boolean"
+     },
+     "day": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Day"
+     },
+     "excluded": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Excluded"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "contact",
+       "promise",
+       "escalation"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "Board / Chair",
+         "Lead Independent Director",
+         "C-Suite / Executive",
+         "Operational Management",
+         "Sustainability / ESG Team",
+         "Investor Relations",
+         "Other"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "our_side": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Side"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "us",
+         "company"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "why_not": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why Not"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "day",
+     "title",
+     "by_itself"
+    ],
+    "title": "LinkRow",
+    "type": "object"
+   },
+   "RequestOut": {
+    "properties": {
+     "goal_type": {
+      "enum": [
+       "Transparency",
+       "Operational",
+       "Strategic"
+      ],
+      "title": "Goal Type",
+      "type": "string"
+     },
+     "key": {
+      "enum": [
+       "publish_figure",
+       "publish_report",
+       "publish_method",
+       "publish_skills_matrix",
+       "set_target",
+       "change_strategy",
+       "capex_plan",
+       "phase_out_date",
+       "pay_policy",
+       "board_or_committee",
+       "join_initiative",
+       "change_process",
+       "change_site",
+       "change_product",
+       "change_supplier"
+      ],
+      "title": "Key",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "text",
+     "goal_type"
+    ],
+    "title": "RequestOut",
+    "type": "object"
+   },
+   "RuleLimits": {
+    "properties": {
+     "clues_needed": {
+      "default": 3,
+      "title": "Clues Needed",
+      "type": "integer"
+     },
+     "company_clues_needed": {
+      "default": 1,
+      "title": "Company Clues Needed",
+      "type": "integer"
+     },
+     "max_days": {
+      "default": 730,
+      "title": "Max Days",
+      "type": "integer"
+     },
+     "min_days": {
+      "default": 30,
+      "title": "Min Days",
+      "type": "integer"
+     }
+    },
+    "title": "RuleLimits",
+    "type": "object"
+   },
+   "VoiceClue": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "state",
+     "text"
+    ],
+    "title": "VoiceClue",
+    "type": "object"
+   },
+   "VoiceDetail": {
+    "properties": {
+     "closed_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed On"
+     },
+     "clues": {
+      "items": {
+       "$ref": "#/components/schemas/VoiceClue"
+      },
+      "title": "Clues",
+      "type": "array"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "criteria": {
+      "$ref": "#/components/schemas/arp__domains__stewardiq__voice__views__Criteria"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "goal": {
+      "title": "Goal",
+      "type": "string"
+     },
+     "goal_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "Transparency",
+         "Operational",
+         "Strategic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Type"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "1",
+         "2",
+         "3",
+         "4A",
+         "4B",
+         "5"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "level_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level Name"
+     },
+     "linked": {
+      "items": {
+       "$ref": "#/components/schemas/LinkRow"
+      },
+      "title": "Linked",
+      "type": "array"
+     },
+     "missing": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missing"
+     },
+     "not_linked": {
+      "items": {
+       "$ref": "#/components/schemas/LinkRow"
+      },
+      "title": "Not Linked",
+      "type": "array"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "open": {
+      "title": "Open",
+      "type": "boolean"
+     },
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/VoiceRecord"
+      },
+      "title": "Records",
+      "type": "array"
+     },
+     "reportable": {
+      "title": "Reportable",
+      "type": "boolean"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "enum": [
+         "publish_figure",
+         "publish_report",
+         "publish_method",
+         "publish_skills_matrix",
+         "set_target",
+         "change_strategy",
+         "capex_plan",
+         "phase_out_date",
+         "pay_policy",
+         "board_or_committee",
+         "join_initiative",
+         "change_process",
+         "change_site",
+         "change_product",
+         "change_supplier"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     },
+     "role": {
+      "enum": [
+       "bilateral",
+       "lead",
+       "active",
+       "passive"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "tests": {
+      "items": {
+       "$ref": "#/components/schemas/VoiceTest"
+      },
+      "title": "Tests",
+      "type": "array"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "voice_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voice Class"
+     }
+    },
+    "required": [
+     "objective_id",
+     "engagement_id",
+     "company_uuid",
+     "company",
+     "goal",
+     "theme",
+     "request",
+     "goal_type",
+     "role",
+     "open",
+     "closed_on",
+     "level",
+     "level_name",
+     "voice_class",
+     "criteria",
+     "missing",
+     "reportable",
+     "simulated",
+     "version",
+     "tests",
+     "clues",
+     "records",
+     "linked",
+     "not_linked"
+    ],
+    "title": "VoiceDetail",
+    "type": "object"
+   },
+   "VoiceGoal": {
+    "properties": {
+     "closed_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed On"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "criteria": {
+      "$ref": "#/components/schemas/arp__domains__stewardiq__voice__views__Criteria"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "goal": {
+      "title": "Goal",
+      "type": "string"
+     },
+     "goal_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "Transparency",
+         "Operational",
+         "Strategic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Type"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "1",
+         "2",
+         "3",
+         "4A",
+         "4B",
+         "5"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "level_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level Name"
+     },
+     "missing": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missing"
+     },
+     "objective_id": {
+      "title": "Objective Id",
+      "type": "string"
+     },
+     "open": {
+      "title": "Open",
+      "type": "boolean"
+     },
+     "reportable": {
+      "title": "Reportable",
+      "type": "boolean"
+     },
+     "request": {
+      "anyOf": [
+       {
+        "enum": [
+         "publish_figure",
+         "publish_report",
+         "publish_method",
+         "publish_skills_matrix",
+         "set_target",
+         "change_strategy",
+         "capex_plan",
+         "phase_out_date",
+         "pay_policy",
+         "board_or_committee",
+         "join_initiative",
+         "change_process",
+         "change_site",
+         "change_product",
+         "change_supplier"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request"
+     },
+     "role": {
+      "enum": [
+       "bilateral",
+       "lead",
+       "active",
+       "passive"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     },
+     "voice_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voice Class"
+     }
+    },
+    "required": [
+     "objective_id",
+     "engagement_id",
+     "company_uuid",
+     "company",
+     "goal",
+     "theme",
+     "request",
+     "goal_type",
+     "role",
+     "open",
+     "closed_on",
+     "level",
+     "level_name",
+     "voice_class",
+     "criteria",
+     "missing",
+     "reportable",
+     "simulated"
+    ],
+    "title": "VoiceGoal",
+    "type": "object"
+   },
+   "VoiceOut": {
+    "properties": {
+     "goals": {
+      "items": {
+       "$ref": "#/components/schemas/VoiceGoal"
+      },
+      "title": "Goals",
+      "type": "array"
+     },
+     "requests": {
+      "default": [
+       {
+        "goal_type": "Transparency",
+        "key": "publish_figure",
+        "text": "Publish a figure"
+       },
+       {
+        "goal_type": "Transparency",
+        "key": "publish_report",
+        "text": "Publish a report"
+       },
+       {
+        "goal_type": "Transparency",
+        "key": "publish_method",
+        "text": "Publish a method"
+       },
+       {
+        "goal_type": "Transparency",
+        "key": "publish_skills_matrix",
+        "text": "Publish a skills matrix"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "set_target",
+        "text": "Set a target"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "change_strategy",
+        "text": "Change a strategy"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "capex_plan",
+        "text": "Change the capex plan"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "phase_out_date",
+        "text": "Set a phase-out date"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "pay_policy",
+        "text": "Change the pay policy"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "board_or_committee",
+        "text": "Change the board or a committee"
+       },
+       {
+        "goal_type": "Strategic",
+        "key": "join_initiative",
+        "text": "Join an initiative"
+       },
+       {
+        "goal_type": "Operational",
+        "key": "change_process",
+        "text": "Change a process"
+       },
+       {
+        "goal_type": "Operational",
+        "key": "change_site",
+        "text": "Change a site"
+       },
+       {
+        "goal_type": "Operational",
+        "key": "change_product",
+        "text": "Change a product"
+       },
+       {
+        "goal_type": "Operational",
+        "key": "change_supplier",
+        "text": "Change a supplier"
+       }
+      ],
+      "items": {
+       "$ref": "#/components/schemas/RequestOut"
+      },
+      "title": "Requests",
+      "type": "array"
+     },
+     "rule": {
+      "$ref": "#/components/schemas/RuleLimits",
+      "default": {
+       "clues_needed": 3,
+       "company_clues_needed": 1,
+       "max_days": 730,
+       "min_days": 30
+      }
+     }
+    },
+    "required": [
+     "goals"
+    ],
+    "title": "VoiceOut",
+    "type": "object"
+   },
+   "VoiceRecord": {
+    "additionalProperties": true,
+    "description": "The fields of its kind (decision 7) beside these.",
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "excluded": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Excluded"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "by",
+     "at",
+     "excluded"
+    ],
+    "title": "VoiceRecord",
+    "type": "object"
+   },
+   "VoiceTest": {
+    "properties": {
+     "criterion": {
+      "title": "Criterion",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "criterion",
+     "state",
+     "text"
+    ],
+    "title": "VoiceTest",
+    "type": "object"
+   },
+   "arp__domains__stewardiq__voice__views__Criteria": {
+    "properties": {
+     "clues": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "Clues",
+      "type": "string"
+     },
+     "follow_up": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "Follow Up",
+      "type": "string"
+     },
+     "obstacle": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "Obstacle",
+      "type": "string"
+     },
+     "outcome": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "recognised": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "Recognised",
+      "type": "string"
+     },
+     "request": {
+      "enum": [
+       "yes",
+       "no",
+       "no_data"
+      ],
+      "title": "Request",
+      "type": "string"
+     }
+    },
+    "required": [
+     "request",
+     "follow_up",
+     "outcome",
+     "clues",
+     "obstacle",
+     "recognised"
+    ],
+    "title": "Criteria",
     "type": "object"
    },
    "Dashboard": {
@@ -96594,6 +98136,482 @@
     ]
    }
   },
+  "/api/engagement/desk/voice": {
+   "get": {
+    "operationId": "list_goals_api_engagement_desk_voice_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Goals",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/file": {
+   "get": {
+    "operationId": "get_file_api_engagement_desk_voice_file_get",
+    "responses": {
+     "200": {
+      "content": {
+       "text/csv": {}
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get File",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}": {
+   "get": {
+    "operationId": "get_goal_api_engagement_desk_voice__objective_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Goal",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}/links/{link_id}": {
+   "put": {
+    "operationId": "set_link_api_engagement_desk_voice__objective_id__links__link_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "link_id",
+      "required": true,
+      "schema": {
+       "title": "Link Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/arp__domains__stewardiq__voice__facts__LinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Link",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}/links/{link_id}/exclude": {
+   "post": {
+    "operationId": "exclude_link_api_engagement_desk_voice__objective_id__links__link_id__exclude_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "link_id",
+      "required": true,
+      "schema": {
+       "title": "Link Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhyExcluded"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Exclude Link",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}/links/{link_id}/restore": {
+   "post": {
+    "operationId": "restore_link_api_engagement_desk_voice__objective_id__links__link_id__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "link_id",
+      "required": true,
+      "schema": {
+       "title": "Link Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Seen"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Link",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}/records": {
+   "post": {
+    "operationId": "add_record_api_engagement_desk_voice__objective_id__records_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "discriminator": {
+         "mapping": {
+          "added_value": "#/components/schemas/AddedValueRecord",
+          "change": "#/components/schemas/ChangeRecord",
+          "obstacle": "#/components/schemas/ObstacleRecord",
+          "obstacle_removed": "#/components/schemas/ObstacleRemovedRecord",
+          "reason": "#/components/schemas/ReasonRecord",
+          "recognition": "#/components/schemas/RecognitionRecord",
+          "request": "#/components/schemas/RequestRecord",
+          "role": "#/components/schemas/RoleRecord"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/ReasonRecord"
+         },
+         {
+          "$ref": "#/components/schemas/RequestRecord"
+         },
+         {
+          "$ref": "#/components/schemas/ChangeRecord"
+         },
+         {
+          "$ref": "#/components/schemas/AddedValueRecord"
+         },
+         {
+          "$ref": "#/components/schemas/ObstacleRecord"
+         },
+         {
+          "$ref": "#/components/schemas/ObstacleRemovedRecord"
+         },
+         {
+          "$ref": "#/components/schemas/RecognitionRecord"
+         },
+         {
+          "$ref": "#/components/schemas/RoleRecord"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Record",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}/records/{record_id}/exclude": {
+   "post": {
+    "operationId": "exclude_record_api_engagement_desk_voice__objective_id__records__record_id__exclude_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "record_id",
+      "required": true,
+      "schema": {
+       "title": "Record Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhyExcluded"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Exclude Record",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/voice/{objective_id}/records/{record_id}/restore": {
+   "post": {
+    "operationId": "restore_record_api_engagement_desk_voice__objective_id__records__record_id__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "objective_id",
+      "required": true,
+      "schema": {
+       "title": "Objective Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "record_id",
+      "required": true,
+      "schema": {
+       "title": "Record Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Seen"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Record",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/votes-to-check": {
    "get": {
     "description": "The open engagements where we vote with the board while the goal is open, without a reason.",
@@ -97704,7 +99722,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/LinkIn"
+        "$ref": "#/components/schemas/arp__api__routers__engagement_tracker__LinkIn"
        }
       }
      },
@@ -113332,7 +115350,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Criteria"
+         "$ref": "#/components/schemas/arp__api__routers__stewardship_voting_builder__Criteria"
         }
        }
       },

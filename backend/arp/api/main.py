@@ -65,6 +65,7 @@ from arp.api.routers import (
     engagement_desk_reports,
     engagement_desk_standards,
     engagement_desk_today,
+    engagement_desk_voice,
     engagement_tracker,
     extraction,
     holdings,
@@ -269,6 +270,7 @@ app.include_router(engagement_desk_letters.router, dependencies=[Depends(authori
 app.include_router(engagement_desk_reports.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_standards.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_desk_today.router, dependencies=[Depends(authorize)])
+app.include_router(engagement_desk_voice.router, dependencies=[Depends(authorize)])
 app.include_router(engagement_tracker.router, dependencies=[Depends(authorize)])
 app.include_router(stewardship_case_studies.collection_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(stewardship_voting_builder.trial_router, dependencies=[Depends(require_role("viewer"))])  # POST evaluates without storing, viewer+
