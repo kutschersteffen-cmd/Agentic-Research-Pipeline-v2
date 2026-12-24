@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from arp.core.gics import sector_name
 from arp.db.company_merge import move_rows, refuse_unless_mergeable
 from arp.db.models import Company, CompanyIdentifier, IdScheme
 from arp.schemas.common import CompanyRef
@@ -162,11 +163,14 @@ def ensure_universe_company(session: Session, universe_id: str, *, name: str | N
 
 def merge(session: Session, keep: UUID, drop: UUID) -> Counter:
     """Re-points every row that references `drop` at `keep` (see `company_merge.move_rows`), then records `keep`
-    MERGED_INTO-aliased by `drop`'s id. Returns the row counts of `move_rows`. Raises ValueError, changing nothing, when the pair cannot be merged."""
+    MERGED_INTO-aliased by `drop`'s id. `keep` takes over a country or sector it does not have. Returns the row counts of `move_rows`. Raises ValueError, changing nothing, when the pair cannot be merged."""
     refuse_unless_mergeable(session, keep, drop)
     moved = move_rows(session, keep, drop)
     kept, dropped = session.get_one(Company, keep), session.get_one(Company, drop)
     kept.is_restricted = kept.is_restricted or dropped.is_restricted  # the guard on proposals must not get lost
+    kept.country = kept.country or dropped.country
+    if sector_name(kept.sector) == sector_name(None):  # `Unknown` counts as none
+        kept.sector = dropped.sector or kept.sector
     session.add(
         CompanyIdentifier(
             company_id=keep, scheme=IdScheme.MERGED_INTO, value=normalise_identifier(IdScheme.MERGED_INTO, str(drop))

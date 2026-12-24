@@ -182,6 +182,29 @@ class Settings(BaseSettings):
     news_api_url: str = "https://api.refinitiv.com"  # Refinitiv Data Platform; ARP_NEWS_API_URL (portfolio/news/api_source.py)
     news_api_client_id: str | None = None  # RDP service account, ARP_NEWS_API_CLIENT_ID
     news_api_client_secret: str | None = None  # ARP_NEWS_API_CLIENT_SECRET: never logged or stored in a load detail
+    # The engagement tracker control (spec outlook-tracker-control, docs/OUTLOOK_ALADDIN.md). Outlook: an app sign-in at Microsoft Graph.
+    outlook_tenant_id: str | None = None
+    outlook_client_id: str | None = None
+    outlook_client_secret: str | None = None
+    outlook_mailbox: str | None = Field(default=None, description="The mailbox whose calendar holds the engagement meetings.")
+    outlook_sender: str | None = Field(default=None, description="The mailbox that sends the reminders; unset: outlook_mailbox.")
+    outlook_graph_url: str = "https://graph.microsoft.com/v1.0"
+    outlook_login_url: str = "https://login.microsoftonline.com"
+    aladdin_url: str | None = Field(default=None, description="Our Aladdin address, https://<client>.blackrock.com. Keep the real one in .env only.")
+    aladdin_api: Literal["research_notes", "engagements"] = Field(default="research_notes", description="Which Investment Research API holds the entries.")
+    aladdin_api_key: str | None = None
+    aladdin_client_id: str | None = Field(default=None, description="Sign-in by OAuth client credentials; else aladdin_username.")
+    aladdin_client_secret: str | None = None
+    aladdin_token_url: str | None = Field(default=None, description="Unset: <aladdin_url>/api/oauth2/default/v1/token.")
+    aladdin_username: str | None = None
+    aladdin_password: str | None = None
+    aladdin_filter: list[str] = Field(default=[], description="Which entries are engagements, in Aladdin's filter language, as a JSON list.")
+    aladdin_date_field: str | None = Field(default=None, description="The custom field of a research note that holds the day of the meeting.")
+    aladdin_template_id: str | None = Field(default=None, description="Template of a new entry: an id for research notes, a name for engagements.")
+    aladdin_template_version: int = 1
+    aladdin_category: str | None = None
+    aladdin_permission_groups: list[str] = Field(default=[], description="Who may read a new entry, as a JSON list.")
+    app_url: str | None = Field(default=None, description="Where people open ARP; the reminders link to it.")
     publishing_schedule_enabled: bool = Field(default=False)  # daily re-ground sample
     publish_state_dir: Path = REPO_ROOT / "data" / "publish"
     reground_sample_size: int = Field(default=20, ge=0)

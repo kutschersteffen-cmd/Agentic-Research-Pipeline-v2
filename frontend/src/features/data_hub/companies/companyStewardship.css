@@ -9,7 +9,7 @@
 
 .st-programmes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
 .st-programmes b { margin-right: 4px; font-weight: 500; }
-.st-tag { padding: 2px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); font-size: 12px; }
+.st-tag:not(:last-child)::after { content: ","; }
 .st-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
 .st-head h2 { margin: 0; }
 
