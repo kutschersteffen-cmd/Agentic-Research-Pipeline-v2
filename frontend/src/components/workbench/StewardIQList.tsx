@@ -13,7 +13,7 @@ const CORRECTIONS = "#/proxybeacon/corrections";
 const PROXY_DESK_VIEWS = [
   [PROXY_DESK, "Verify research"],
   [CORRECTIONS, "Corrections"],
-  ["#/proxybeacon/policy", "Policies"],
+  ["#/proxybeacon/policy", "Voting Policy Engine"],
   ["#/whatif", "What-If Simulator"],
   ["#/proxybeacon/analytics", "Voting Analytics"],
 ] as const;
