@@ -93,7 +93,7 @@ export function TimelineView({ page, data, companyRef, onAcknowledge }: Props) {
         {countLine(counts.gaps, "engagement–vote gap", "engagement–vote gaps", true)}
         {countLine(counts.standalone, "standalone vote", "standalone votes")}
       </p>
-      <div className="st-filter" role="group" aria-label="Show">
+      <div className="chips" role="group" aria-label="Show">
         {FILTERS.map(([id, text]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label(id, text)}</button>)}
       </div>
       {search}

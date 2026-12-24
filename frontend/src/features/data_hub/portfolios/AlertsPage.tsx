@@ -75,7 +75,7 @@ export function AlertsPage() {
       {all.failed && <LoadError what="The alerts" error={all.error} />}
       {!all.loading && !all.failed && (
         <>
-          <div className="pf-chips" role="group" aria-label="Which alerts">
+          <div className="chips" role="group" aria-label="Which alerts">
             {[...STATUSES, { id: "all" as const, label: "All" }].map(({ id, label }) => (
               <button key={id} type="button" className="wg-button" aria-pressed={id === status} onClick={() => setStatus(id)}>
                 {`${label} ${id === "all" ? rows.length : rows.filter((row) => row.alert.status === id).length}`}

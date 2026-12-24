@@ -1,9 +1,5 @@
 /* Proxy Desk (spec proxy-desk): Verify research, Corrections and Policies. Colours only through the --arp-* tokens; amber only where a person must act. */
-.pd-tabs { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0 0 4px; border-bottom: 1px solid var(--arp-line); }
 .pd-tabs > a.pd-whatif { margin-left: auto; }
-.pd-tabs > a { flex: none; padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--arp-ink2); font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; }
-.pd-tabs > a:hover { color: var(--arp-ink); }
-.pd-tabs > a[aria-current] { border-color: var(--arp-ink); color: var(--arp-ink); font-weight: 500; }
 
 .pd-page { container-type: inline-size; font-size: 15px; line-height: 1.45; }
 .scr-page.st-meridian .pd-page :is(h2, h3, p, dl, dd) { margin: 0; }
@@ -43,7 +39,7 @@
 .pd-page .pd-verdict button { min-height: 28px; height: 28px; padding: 0 8px; font-size: 13px; }
 .pd-page .pd-verdict button + button { margin-left: 4px; }
 .pd-page button[aria-pressed="true"] { border-color: var(--arp-ink2); background: var(--arp-sel); color: var(--arp-ink); }
-.pd-page .pd-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pd-page .chips { margin-bottom: 14px; }
 
 .pd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--arp-line); }
 .pd-company { font-size: 18px; font-weight: 600; }
@@ -86,7 +82,7 @@
 .pd-pages > span { white-space: nowrap; }
 .pd-page .pd-pages button { min-height: 30px; height: 30px; margin: 0; padding: 0 7px; font-size: 13px; }
 .pd-pages .pd-end { margin-left: auto; }
-.pd-paper { box-sizing: border-box; width: 100%; height: 620px; max-height: calc(100vh - 300px); min-height: 320px; border: 1px solid var(--arp-line); border-radius: 4px; background: #fff; }
+.pd-paper { box-sizing: border-box; width: 100%; height: 620px; max-height: calc(100vh - 300px); min-height: 320px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); background: #fff; }
 div.pd-paper { padding-top: 120px; background: var(--arp-band); }
 .pd-large { display: flex; flex: 1; flex-direction: column; min-height: 0; padding-top: 12px; }
 .pd-large .pd-paper { flex: 1; min-height: 0; max-height: none; }
@@ -148,7 +144,6 @@ div.pd-paper { padding-top: 120px; background: var(--arp-band); }
   .pd-page .pd-verdict button + button { margin: 4px 0 0; }
 }
 @media (max-width: 760px) { .pd-dock { bottom: 56px; } } /* above the navigation bar */
-@media (max-width: 700px) { .pd-tabs { gap: 0 20px; } }
 
 /* The analysis: a question, its answer and the quote behind it. */
 .scr-page.st-meridian .pd-page .pd-answers { display: grid; gap: 12px; margin: 0 0 12px; }

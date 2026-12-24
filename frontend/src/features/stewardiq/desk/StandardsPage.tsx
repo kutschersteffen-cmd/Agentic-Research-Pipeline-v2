@@ -31,7 +31,7 @@ function Themes({ id, view }: { id?: string; view?: string }) {
 export function StandardsPage({ params: [tab = "guidelines", id, view] }: { params: string[] }) {
   return (
     <Frame title="Standards">
-      <nav className="dk-tabs" aria-label="Standards">
+      <nav className="tabs" aria-label="Standards">
         {TABS.map(([name, href, label]) => <a key={name} href={href} aria-current={name === tab ? "page" : undefined}>{label}</a>)}
       </nav>
       {tab === "themes" ? <Themes id={id} view={view} /> : <Guidelines id={id} view={view} />}

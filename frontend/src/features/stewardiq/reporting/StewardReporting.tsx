@@ -74,14 +74,16 @@ function LayerA({ role }: { role: string }) {
     <section aria-label="Layer A ledger">
       <div className="toolbar">
         <span className="muted">Audience:</span>
-        <button className={audience === "external" ? "nav-tab active" : "nav-tab"} aria-pressed={audience === "external"} onClick={() => setAudience("external")}>
-          External
-        </button>
-        {RANK[role] >= 1 && (
-          <button className={audience === "internal_audit" ? "nav-tab active" : "nav-tab"} aria-pressed={audience === "internal_audit"} onClick={() => setAudience("internal_audit")}>
-            Internal audit
+        <div className="seg" role="group" aria-label="Audience">
+          <button aria-pressed={audience === "external"} onClick={() => setAudience("external")}>
+            External
           </button>
-        )}
+          {RANK[role] >= 1 && (
+            <button aria-pressed={audience === "internal_audit"} onClick={() => setAudience("internal_audit")}>
+              Internal audit
+            </button>
+          )}
+        </div>
         {d && (
           <span className="muted" role="status">
             {d.column_count} columns · {d.row_count} rows · {d.masked_l3_count} held · {d.excluded_dialogues_count} {d.excluded_dialogues_count === 1 ? "dialogue" : "dialogues"} excluded
@@ -364,11 +366,11 @@ export function StewardReporting() {
   const [layer, setLayer] = useState<"a" | "b">("a");
   return (
     <div>
-      <nav className="toolbar" aria-label="Reporting layers">
-        <button className={layer === "a" ? "nav-tab active" : "nav-tab"} aria-pressed={layer === "a"} onClick={() => setLayer("a")}>
+      <nav className="tabs" aria-label="Reporting layers">
+        <button aria-current={layer === "a" ? "page" : undefined} onClick={() => setLayer("a")}>
           Layer A ledger
         </button>
-        <button className={layer === "b" ? "nav-tab active" : "nav-tab"} aria-pressed={layer === "b"} onClick={() => setLayer("b")}>
+        <button aria-current={layer === "b" ? "page" : undefined} onClick={() => setLayer("b")}>
           Layer B narrative
         </button>
       </nav>

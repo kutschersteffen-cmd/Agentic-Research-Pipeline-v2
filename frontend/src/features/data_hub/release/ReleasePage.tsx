@@ -17,7 +17,7 @@ export function ReleasePage({ params: [page, id], search }: { params: string[]; 
   const earlier = page === "states";
   return (
     <HubPage title="Release">
-      <nav className="wb-tabs" aria-label="Release">
+      <nav className="tabs" aria-label="Release">
         <a href="#/release" aria-current={earlier ? undefined : "page"}>New state</a>
         <a href="#/release/states" aria-current={earlier ? "page" : undefined}>Earlier states</a>
       </nav>

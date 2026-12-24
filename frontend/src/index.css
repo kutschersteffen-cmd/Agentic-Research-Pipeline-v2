@@ -120,14 +120,14 @@
 
   --topbar-h: 0px; /* the phone bar's height (52px at 640px and less); sticky page parts sit below it */
 
-  /* Graphite radii: 4px for buttons, chips and fields, 6px for panels, 2px for tags. Rules that
-     use these tokens round their corners; rules that set border-radius: 0 stay square. There is
-     no pill: --r-pill is kept as a name and equals the chip radius. */
+  /* Radii by role (DESIGN.md, "Shapes"): --r-sm for what a person presses or fills in and for rows, --r-lg for what
+     holds other things (cards, dialogs, menus), --r-pill for toggle bars, chips and counts, --r-xs for marks and
+     bars in charts. Tables stay square. */
   --r-xs: 2px;
-  --r-sm: 4px;
-  --r-md: 4px;
-  --r-lg: 6px;
-  --r-pill: 4px;
+  --r-sm: 8px;
+  --r-md: 8px;
+  --r-lg: 14px;
+  --r-pill: 999px;
 
   /* Elevation is for things that genuinely float. Flat surfaces keep
      hairline borders -- this direction earns its depth from rules, not
@@ -320,7 +320,7 @@ td,
   gap: var(--s-2);
   background: transparent;
   border: none;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   color: var(--text);
   padding: 7px var(--s-2);
   cursor: pointer;
@@ -370,10 +370,8 @@ a.nav-tab { text-decoration: none; }
 @media (min-width: 761px) {
   :where(.page, .page-body) > h1 + :is(.help-text, .muted):not(.meta) { font-size: 1.0625rem; line-height: 1.5; max-width: 62ch; text-wrap: pretty; }
 }
-:where(.page, .page-body) > h1 + :is(.help-text, .muted):has(+ :is(.sub-nav, .view-toggle)) {
-  margin-bottom: var(--s-4);
-}
-:where(.page, .page-body) > :is(.sub-nav, .view-toggle) { margin: 0 0 var(--s-8); }
+:where(.page, .page-body) > h1 + :is(.help-text, .muted):has(+ .seg) { margin-bottom: var(--s-4); }
+:where(.page, .page-body) > .seg { margin: 0 0 var(--s-8); }
 /* A page-level failure is page status, not a stray red line between the
    header and the content. Errors inside a card stay inline. */
 /* :is, not :where: this must outrank the plain .error-text colour below, or
@@ -410,7 +408,7 @@ input[type="text"], input[type="search"], input[type="password"], input:not([typ
   background: var(--panel);
   border: 1px solid var(--field-border);
   color: var(--text);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   padding: var(--s-2) var(--s-2);
   font-size: var(--text-base);
   font-family: inherit;
@@ -430,7 +428,7 @@ input[type="text"]:focus, input[type="search"]:focus, input[type="password"]:foc
   border-radius: var(--r-sm);
 }
 
-:where(button, .nav-tab, .clickable-row, .issue-row, .preview-thumb, .view-toggle button) {
+:where(button, .nav-tab, .clickable-row, .issue-row, .preview-thumb) {
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
@@ -438,7 +436,7 @@ input[type="text"]:focus, input[type="search"]:focus, input[type="password"]:foc
    misaligns it against its siblings inside any flex row. Clear it there
    rather than dropping the default and reflowing every form. */
 :where(.toolbar, .inline-fields, .section-heading, .modal-header, .run-progress-header,
-       .chip-row, .sub-nav, .decision-context, .decision-dimension-head, .decision-gate,
+       .chip-row, .seg, .decision-context, .decision-dimension-head, .decision-gate,
        .decision-dims, .split-review, .source-panel-header) button {
   margin-top: 0;
 }
@@ -458,7 +456,7 @@ button {
   background: var(--arp-btn);
   color: var(--arp-onBtn);
   border: none;
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   padding: 9px var(--s-4);
   font-size: var(--text-base);
   font-weight: 500;
@@ -478,7 +476,7 @@ button:disabled { background: var(--well); color: var(--muted); cursor: not-allo
 button:is(.link-button, .nav-tab, .secondary, .danger-outline):disabled { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; }
 button.danger { background: var(--low); color: var(--arp-ground); }
 button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--low) 90%, var(--arp-ink)); }
-a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-md); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
+a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-sm); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
 a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* Reject in a decision bar: clearly dangerous, but not a second solid button
    competing with Approve. */
@@ -499,13 +497,13 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
 @media (pointer: coarse) {
   button:not(.link-button), a.button-link { min-height: 44px; }
   /* Also where a screen makes its controls smaller for the mouse. Links inside a sentence keep the height of the line. */
-  #main :is(button:not(.link-button, .wg-grip, .wb-chip *, .va *), a.button-link, .co-tabs a, td > .link-button:first-child, .pf-details > .link-button, select:not(.va *), input:not(.va *, [type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
+  #main :is(button:not(.link-button, .wg-grip, .wb-chip *, .seg *, .va *), a.button-link, td > .link-button:first-child, .pf-details > .link-button, select:not(.va *), input:not(.va *, [type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
   a.button-link { display: inline-flex; align-items: center; }
   button.link-button, #main td > a:only-of-type { position: relative; }
   button.link-button::after { content: ""; position: absolute; inset: -12px -6px; }
   #main td > a:only-of-type::after { content: ""; position: absolute; inset: -13px -6px; }
   #main tr:first-child > td > a:only-of-type::after { top: -4px; } /* the first row must not reach over a button above the table */
-  #main :is(.wb-tabs, .dk-tabs, .aprj-tabs) a, #main :is(a.st-ghost, a.wg-button), .home-head a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; }
+  #main :is(a.st-ghost, a.wg-button), .home-head a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; }
   #main a.ti-cell { min-height: 44px; }
   #main :is(.help-text, .sm-aside) > summary { padding-block: 13px; }
 }
@@ -580,7 +578,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 
 .activity-editor {
   border: 1px solid var(--panel-border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   padding: var(--s-3) var(--s-3);
   margin-bottom: var(--s-3);
 }
@@ -723,7 +721,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .run-progress-header { display: flex; justify-content: space-between; align-items: center; }
 .run-progress-stats { display: flex; gap: var(--s-4); flex-wrap: wrap; color: var(--muted); font-size: var(--text-sm); }
 
-.review-item { border: 1px solid var(--panel-border); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); scroll-margin-top: var(--s-4); }
+.review-item { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); scroll-margin-top: var(--s-4); }
 .review-item:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* Proposed, not ratified: the one treatment for any agent output no person
@@ -732,7 +730,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
    so a queue of them is not a wall of signal; only the tag carries it. */
 .proposed {
   border: 1px dashed var(--muted);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--panel);
 }
 .proposed-tag {
@@ -740,7 +738,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
   margin-bottom: var(--s-1);
   padding: 1px var(--s-2);
   border: 1px dashed var(--await-edge);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   background: var(--await);
   color: var(--text);
   font-size: var(--text-xs);
@@ -759,15 +757,7 @@ td > .badge:only-child:is(.badge-high, .badge-mid, .badge-low) { white-space: no
 .review-history { list-style: none; padding: 0; margin: var(--s-2) 0 0; font-size: var(--text-sm); }
 .review-history li { padding: var(--s-1) 0; border-top: 1px solid var(--panel-border); }
 
-.sub-nav {
-  display: flex;
-  gap: var(--s-1_5);
-  margin-bottom: var(--s-4);
-  flex-wrap: wrap;
-}
-
 .inline-block { margin-top: var(--s-2); }
-.inline-block + .sub-nav { margin-top: var(--s-3); }
 
 /* Modals are native <dialog>s (components/Modal.tsx). The dialog carries no
    padding so a click on it can only be a backdrop click; .modal-body pads. */
@@ -890,7 +880,7 @@ dialog.modal-panel .modal-header h3 { margin: 0; color: var(--arp-ink); font-siz
 .preview-thumb {
   background: var(--well);
   border: 1px solid var(--panel-border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   padding: var(--s-1_5);
   margin: 0;
   cursor: pointer;
@@ -958,7 +948,7 @@ dialog.modal-panel .modal-header h3 { margin: 0; color: var(--arp-ink); font-siz
 .section-heading h2 { margin: 0; letter-spacing: var(--track-title); }
 
 .banner {
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   padding: var(--s-2) var(--s-3);
   margin: var(--s-2) 0;
   font-size: var(--text-sm);
@@ -984,47 +974,15 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 /* On a phone there is no hover to read a clipped resolution: show it whole. */
 /* On a phone the bar's two actions share one row instead of two full-width ones. */
 
-
-.view-toggle { display: flex; gap: 0; margin: var(--s-2) 0; }
-.view-toggle button {
-  margin-top: 0;
-  background: transparent;
-  border: 1px solid var(--panel-border);
-  color: var(--muted);
-  padding: var(--s-1_5) var(--s-3);
-  font-size: var(--text-sm);
-}
-.view-toggle button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.view-toggle button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; border-left: none; }
-.view-toggle button.active { background: var(--panel); color: var(--text); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-
 /* Page-level section tabs share the view-toggle's outline language; they
    were filled pills that read as the page's primary action. Separate
    buttons rather than a joined group so five or six tabs can wrap. */
-.sub-nav { gap: var(--s-1); }
-.sub-nav .nav-tab {
-  border: 1px solid var(--panel-border);
-  border-radius: var(--r-sm);
-  color: var(--muted);
-  padding: var(--s-1_5) var(--s-3);
-}
-.sub-nav .nav-tab:hover { background: var(--hover-fill); color: var(--text); }
-.sub-nav .nav-tab.active,
-.sub-nav .nav-tab.active:hover {
-  background: var(--panel);
-  color: var(--text);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-@media (max-width: 760px) {
-  .sub-nav .nav-tab, .view-toggle button { min-height: 44px; }
-}
+
 
 .chart-svg { width: 100%; height: auto; overflow: visible; font-family: inherit; }
 .chart-axis-label { fill: var(--muted); font-size: var(--text-xs); }
 .chart-value-label { fill: var(--text); font-size: var(--text-xs); }
 .chart-axis-line { stroke: var(--panel-border); stroke-width: 1; }
-
 
 /* --- Decision Studio ---------------------------------------------------- */
 
@@ -1051,14 +1009,14 @@ h2 .chip-not-built { margin-left: var(--s-2); }
    normal on screen. */
 .decision-check-banner {
   border: 1px solid var(--await-edge);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background: var(--await);
   padding: var(--s-2) var(--s-3);
   margin: var(--s-2) 0;
   font-size: var(--text-sm);
 }
 
-.decision-dimension { border: 1px solid var(--panel-border); border-radius: var(--r-md); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); }
+.decision-dimension { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-2) var(--s-3); margin-bottom: var(--s-3); }
 .decision-dimension-head { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s-1_5); }
 .decision-dimension-head input[type="text"], .decision-dimension-head > input { font-weight: 600; }
 
@@ -1095,13 +1053,13 @@ h2 .chip-not-built { margin-left: var(--s-2); }
 .data-sources > summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s-3); margin: var(--s-3) 0; }
-.draft-text { white-space: pre-wrap; background: var(--well); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); }
+.draft-text { white-space: pre-wrap; background: var(--well); padding: var(--s-2) var(--s-3); border-radius: var(--r-lg); }
 mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); color: inherit; border-bottom: 2px solid var(--mid); }
 .chip.chip-warn { border-color: var(--warn); color: var(--warn); }
 .field-label.checkbox-label { display: flex; flex-direction: row; align-items: center; gap: var(--s-2); }
 .field-label.checkbox-label > input { display: inline-block; margin: 0; width: auto; }
 
-.decision-card { border: 1px solid var(--panel-border); border-radius: var(--r-md); padding: var(--s-3) var(--s-3); margin: var(--s-3) 0; }
+.decision-card { border: 1px solid var(--panel-border); border-radius: var(--r-lg); padding: var(--s-3) var(--s-3); margin: var(--s-3) 0; }
 .decision-card.decided { background: var(--well); }
 .decision-card-head { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
 .decision-changes { margin: var(--s-1_5) 0; padding-left: 18px; font-size: var(--text-sm); }
@@ -1121,7 +1079,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .workflow-tabs { flex-wrap: wrap; }
 /* The program picker sits at the end of the stage row, its label beside it. */
 /* Extraction step tabs: wrap, and scroll inside the bar if one tab is still too wide. */
-.step-tabs { overflow-x: auto; max-width: 100%; }
 .tab-mark { margin-left: var(--s-1_5); font-size: var(--text-xs); }
 .tab-badge {
   margin-left: var(--s-1_5);
@@ -1174,7 +1131,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 
 /* Reviewer level overrides (levels mode). */
 
-
 /* Steward Workflow stages as a numbered stepper, house stages then client. */
 .stepper { align-items: center; }
 .stepper .nav-tab { display: inline-flex; align-items: center; gap: var(--s-1_5); }
@@ -1221,7 +1177,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 
 /* The cockpit's way in under the cards: built from the card's parts, drawn sideways so it reads as one screen,
    not a sixth workspace. */ /* the 212 × 190 viewBox at the old 0.76 scale */
-
 
 /* The title follows its column, not the viewport: at the column's width over 5.6 the longest single word
    ("Intelligence", 12 glyphs) fits, so a long name wraps between words only. */
@@ -1322,7 +1277,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 /* Ask ARP answers: turns in an ask thread on the Agent screen. */
 .ask-turn { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .ask-question { align-self: flex-end; max-width: 85%; margin: 0; padding: var(--s-2) var(--s-3); background: var(--well); border-radius: var(--r-sm); }
-.ask-card { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-3); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
+.ask-card { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; margin: 0; padding: var(--s-3); background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 .ask-card > * { margin: 0; }
 .ask-answer { font-weight: 500; }
 .ask-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s-2) var(--s-4); }
@@ -1409,11 +1364,10 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 
 /* Agent ARP: features/agent/agentPage.css. Below: what the stages of its documents (Refine, presentations), the board and the plan record share. */
 .agent-side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
-.agent-side-head .sub-nav { margin-bottom: 0; }
+.agent-side-head .seg { margin-bottom: 0; }
 .agent-trace { padding: var(--s-3) var(--s-4); min-width: 0; } /* the stage in the context panel */
 /* The stage's five tabs stay on one line: tighter padding, and the bar scrolls sideways before it would wrap. */
-.agent-side-head .step-tabs { flex-wrap: nowrap; }
-.agent-side-head .step-tabs .nav-tab { padding-inline: var(--s-2); white-space: nowrap; }
+
 .agent-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); margin: 0; }
 .agent-params { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
 .agent-calls { list-style: none; padding: 0; margin: 0; }
@@ -1428,7 +1382,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .present-attach label { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-1); }
 .present-attached { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
 .present-findings { padding-left: var(--s-3); }
-.agent-link-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-sm); }
+.agent-link-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-lg); }
 /* Long lines wrap under their own text, so the number column stays clear and nothing scrolls sideways. */
 .agent-script { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
 .agent-script-line { display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: var(--s-3); }
@@ -1469,7 +1423,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .board { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .board-empty { margin: 0; }
 .board-blocks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-3); min-width: 0; }
-.board-block { min-width: 0; padding: var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-md); background: var(--panel); }
+.board-block { min-width: 0; padding: var(--s-3); border: 1px solid var(--panel-border); border-radius: var(--r-lg); background: var(--panel); }
 .board-block.board-dragging { opacity: 0.5; }
 .board-block.board-drop { border-color: var(--accent); }
 .board-drawing p { margin: 0; }
@@ -1479,7 +1433,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .board-menu { position: relative; margin-left: auto; flex: none; }
 .board-menu-button { margin: 0; padding: 0 var(--s-2); min-width: 32px; min-height: 32px; line-height: 1; background: transparent; color: var(--muted); border: 1px solid transparent; font-size: var(--text-md); }
 .board-menu-button:hover:not(:disabled), .board-menu-button[aria-expanded="true"] { background: var(--accent-tint); color: var(--text); }
-.board-menu-list { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 5; list-style: none; margin: 0; padding: var(--s-1); min-width: 12rem; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-md); box-shadow: var(--shadow-md); }
+.board-menu-list { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 5; list-style: none; margin: 0; padding: var(--s-1); min-width: 12rem; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
 .board-menu-list button { display: block; width: 100%; margin: 0; padding: var(--s-1_5) var(--s-2); text-align: left; background: transparent; color: var(--text); font-size: var(--text-sm); }
 .board-menu-list button:hover:not(:disabled), .board-menu-list button:focus-visible { background: var(--accent-tint); }
 .board-menu-list button.danger-text { color: color-mix(in oklch, var(--low) 80%, var(--text)); }
@@ -1521,9 +1475,8 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .board-ask input { width: 100%; box-sizing: border-box; }
 .board-ask-block { margin-top: var(--s-2); }
 .board-field-error { margin: var(--s-1) 0 0; font-size: var(--text-sm); }
-.board-undo { display: flex; align-items: center; gap: var(--s-1_5); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--text); color: var(--panel); font-size: var(--text-sm); }
+.board-undo { display: flex; align-items: center; gap: var(--s-1_5); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--text); color: var(--panel); font-size: var(--text-sm); }
 .board-undo .link-button { margin: 0; padding: 0; color: var(--panel); font-weight: 600; text-decoration: underline; }
-
 
 /* Night Desk release 3: the cited source as a page excerpt. Amber marks only the cited span. */
 .source-excerpt { margin: var(--s-2) 0; display: grid; gap: var(--s-1_5); }
@@ -1550,7 +1503,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-full { font-weight: 400; color: var(--arp-ink3); font-size: 14px; }
 .landing-brand, .landing-user { white-space: nowrap; }
 .landing-user { font-size: 14px; color: var(--arp-ink3); }
-.landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 14px; border-radius: 999px; background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; font-weight: 500; text-decoration: none; }
+.landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 14px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; font-weight: 500; text-decoration: none; }
 .landing kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 5px; font-family: var(--font-mono); font-size: 11px; line-height: 1; }
 .landing-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 56px; margin: 0 var(--col); }
 .landing-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
@@ -1558,7 +1511,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-copy h1 + p { margin: 0; max-width: 40ch; font-size: 19px; line-height: 1.5; color: var(--arp-ink2); }
 .landing-actions { display: flex; align-items: center; gap: 24px; margin-top: 6px; }
 .landing-open, .landing-needs { display: inline-flex; align-items: center; height: 44px; font-size: 15px; text-decoration: none; }
-.landing-open { gap: 12px; padding: 0 12px 0 20px; border-radius: 999px; background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; transition: transform var(--dur-slow) var(--ease-out); }
+.landing-open { gap: 12px; padding: 0 12px 0 20px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-weight: 500; transition: transform var(--dur-slow) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .landing-open:hover { transform: translateY(-2px); } }
 .landing-needs { gap: 6px; color: var(--arp-ink2); }
 .landing-needs span { font-family: var(--font-mono); font-size: 13px; color: var(--arp-amber); }
@@ -1639,8 +1592,6 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .wb-table :is(th, td).wb-name { position: sticky; left: 2.5rem; z-index: 1; background: var(--panel); box-shadow: inset -1px 0 0 var(--panel-border); max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 .wb-table thead :is(.wb-tick, .wb-name) { z-index: 3; }
 .wb-table .selected-row :is(.wb-tick, .wb-name) { background: var(--accent-tint); }
-.wb-chips { display: inline-flex; gap: var(--s-1); }
-.wb-chips .chip { color: var(--text); font-family: var(--font-mono); }
 @media (max-width: 760px) {
   .wb-table :is(th, td).wb-name { max-width: 9rem; }
 }
@@ -1787,8 +1738,6 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-barrier-list li { display: flex; gap: var(--s-1); align-items: center; white-space: nowrap; }
 .ti-lever-table .ti-verdict { white-space: normal; }
 
-.ti-tabs { flex-wrap: wrap; margin-bottom: var(--s-3); }
-.ti-tabs button.nav-tab { border: 0; cursor: pointer; }
 .ti-panel { min-height: 240px; }
 
 /* Full-window focus workbench: one column; a cited document opens in the context panel's Source tab (.ti-source). */
@@ -1801,7 +1750,7 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-field { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
 .ti-num { width: 6rem; }
 .ti-jump { width: 4.5rem; }
-.ti-upload { display: inline-flex; align-items: center; padding: 9px 16px; border: 1px solid var(--field-border); border-radius: var(--r-md); cursor: pointer; }
+.ti-upload { display: inline-flex; align-items: center; padding: 9px 16px; border: 1px solid var(--field-border); border-radius: var(--r-sm); cursor: pointer; }
 .ti-upload:focus-within { outline: 2px solid var(--accent); }
 .ti-results, .ti-approved, .ti-cited { list-style: none; padding: 0; margin: var(--s-2) 0; display: grid; gap: var(--s-2); }
 .ti-results li { display: flex; justify-content: space-between; gap: var(--s-3); align-items: flex-start; padding-bottom: var(--s-2); border-bottom: 1px solid var(--panel-border); }
@@ -1822,9 +1771,8 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .ti-source .ti-viewer-nav form { margin: 0; }
 .ti-source .ti-viewer-nav .ti-jump { width: 5rem; }
 .ti-source .source-excerpt { margin: 0; }
-.ti-viewer-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--arp-line); border-radius: 4px; background: white; }
+.ti-viewer-frame { flex: 1; width: 100%; min-height: 320px; border: 1px solid var(--arp-line); border-radius: var(--r-sm); background: white; }
 .ti-source > button { align-self: flex-start; }
-
 
 /* Selection Workbench (StewardIQ slice 6) */
 
@@ -1877,7 +1825,6 @@ button.ti-ver .ti-status.proposed-tag { margin: 0; }
 
 /* Light theme, the rules that cannot be a token. */
 /* The Ask ARP dot: a light ring, not a dark ball. */
-
 
 /* The G key hint and the keyboard help (spec linear-a-brand, slice 4). */
 .g-hint { position: fixed; left: calc(var(--nav-w, 0px) + 16px); bottom: 16px; z-index: 90; margin: 0; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; background: var(--arp-card); color: var(--arp-ink2); font: 13px var(--font-mono); }

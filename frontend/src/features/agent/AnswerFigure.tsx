@@ -22,7 +22,7 @@ export function AnswerFigure({ figure: f, actions }: { figure: Figure; actions?:
       <div className="ag-fig-head">
         <h3 id={title}>{f.title}</h3>
         {chartable && (
-          <span className="ag-seg" role="group" aria-label="Show as">
+          <span className="seg" role="group" aria-label="Show as">
             <button type="button" aria-pressed={!asTable} onClick={() => setAsTable(false)}>Chart</button>
             <button type="button" aria-pressed={asTable} onClick={() => setAsTable(true)}>Table</button>
           </span>

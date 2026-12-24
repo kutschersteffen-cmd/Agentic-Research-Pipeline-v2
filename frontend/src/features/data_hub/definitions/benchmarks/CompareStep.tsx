@@ -88,7 +88,7 @@ export function CompareStep({ bm, canEdit, schemaName }: { bm: View; canEdit: bo
         </table>
       </div>
       <p className="muted">Pass: agreement ≥ {pct(bm.pass_agreement)} and coverage ≥ {pct(bm.pass_coverage)}.</p>
-      <div className="sub-nav" role="group" aria-label="Outcome">
+      <div className="chips" role="group" aria-label="Outcome">
         {FILTERS.map(([name]) => <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}
       </div>
       <div className="table-wrap">

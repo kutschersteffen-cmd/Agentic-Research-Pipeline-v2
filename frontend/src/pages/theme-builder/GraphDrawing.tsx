@@ -46,7 +46,7 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
     <div className="tb-graph" role="group" aria-label="Theme graph">
       <div className="tb-graph-head">
         <NodeSearch nodes={live} onPick={pick} />
-        <div className="tb-seg" role="group" aria-label="What the graph shows">
+        <div className="seg" role="group" aria-label="What the graph shows">
           {VIEWS.map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
         </div>
         <label className="tb-graph-depth">Depth
@@ -63,7 +63,7 @@ export function GraphDrawing({ of, nodes, edges, picked, onPick }: { of: ThemeRe
       <div className="tb-graph-foot">
         <span>{countsLine(boxes, links, showProposed)}</span>
         {nodes.some((n) => n.status === "proposed") && (
-          <div className="tb-seg" role="group" aria-label="Status">
+          <div className="seg" role="group" aria-label="Status">
             <button type="button" aria-pressed={showProposed} onClick={() => setShowProposed(true)}>Approved + proposed</button>
             <button type="button" aria-pressed={!showProposed} onClick={() => setShowProposed(false)}>Approved only</button>
           </div>

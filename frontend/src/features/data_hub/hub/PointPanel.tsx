@@ -107,7 +107,7 @@ function AcceptForm({ point, onCancel }: { point: Point; onCancel: () => void })
     <form className="wg-edit" onSubmit={(e) => { e.preventDefault(); accept.mutate(); }}>
       <label className="wg-field">Reason<textarea rows={3} required autoFocus value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       {standing && (
-        <fieldset className="co-scope dh-valid">
+        <fieldset className="seg co-scope dh-valid">
           <legend>Valid for</legend>
           <label><input type="radio" name="dh-valid" checked={valid === "state"} onChange={() => setValid("state")} />This state</label>
           <label><input type="radio" name="dh-valid" checked={valid === "standing"} onChange={() => setValid("standing")} />{standing}</label>

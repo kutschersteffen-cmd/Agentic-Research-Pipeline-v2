@@ -85,8 +85,8 @@ export function SchemaChecks({ label, schema, disabled, onChange }: { label?: st
 export function PickChips({ label, items, picked, disabled, onToggle }: { label: string; items: { id: string; name: string }[]; picked: string[]; disabled: boolean; onToggle: (id: string) => void }) {
   return (
     <SearchList label={label} items={items} text={(i) => i.name}>{(shown) => (
-      <div className="wb-chips" role="group" aria-label={label}>
-        {shown.map((i) => <button key={i.id} type="button" className="wb-chip-button" aria-pressed={picked.includes(i.id)} disabled={disabled} onClick={() => onToggle(i.id)}>{i.name}</button>)}
+      <div className="chips" role="group" aria-label={label}>
+        {shown.map((i) => <button key={i.id} type="button" aria-pressed={picked.includes(i.id)} disabled={disabled} onClick={() => onToggle(i.id)}>{i.name}</button>)}
       </div>
     )}</SearchList>
   );

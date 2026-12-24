@@ -61,7 +61,7 @@
 .argus-detail-sep { color: var(--panel-border-strong); }
 .review-controls-compact { margin: 0; padding: 0; background: transparent; }
 .review-controls-compact .decision-bar { display: flex; flex-wrap: nowrap; gap: var(--s-2); }
-.review-controls-compact .decision-bar button { height: 34px; margin: 0; white-space: nowrap; }
+.review-controls-compact .decision-bar button { height: 32px; margin: 0; white-space: nowrap; }
 .review-quiet[hidden] { display: none; }
 /* a decision opened in the dock: its reason, value field and hint get their own row under the bar instead of squeezing the question */
 .review-controls-compact .inline-fields, .review-controls-compact > p { flex-basis: 100%; }

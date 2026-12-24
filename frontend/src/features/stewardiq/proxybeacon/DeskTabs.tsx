@@ -8,7 +8,7 @@ export const DESK_TABS = [
 /** The tabs of the Proxy Desk; the What-If Simulator has its own address and shows them too. */
 export function DeskTabs({ tab }: { tab: string }) {
   return (
-    <nav className="pd-tabs" aria-label="Proxy Desk">
+    <nav className="tabs pd-tabs" aria-label="Proxy Desk">
       {DESK_TABS.map((t) => (
         <a key={t.id} href={`#/proxybeacon${t.path}`} aria-current={t.id === tab ? "page" : undefined}>{t.label}</a>
       ))}

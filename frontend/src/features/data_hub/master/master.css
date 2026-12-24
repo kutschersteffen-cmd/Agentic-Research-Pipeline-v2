@@ -14,9 +14,9 @@
 .sm-cut { display: inline-block; overflow: hidden; max-width: 170px; text-overflow: ellipsis; vertical-align: bottom; }
 .sm-changes .muted { font-size: inherit; }
 .sm-page a.wg-button { display: inline-flex; align-items: center; text-decoration: none; }
-:root:root .sm-page a.wg-button { height: 28px; border-radius: var(--r-sm); font: 500 12px/1 var(--font-sans); }
+:root:root .sm-page a.wg-button { height: 32px; border-radius: var(--r-sm); font: 500 12px/1 var(--font-sans); }
 @media (pointer: coarse) { :root:root .sm-page a.wg-button { height: 44px; } }
-.sm-page .wb-tabs { margin-bottom: 8px; }
+.sm-page .tabs { margin-bottom: 8px; }
 .sm-aside { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--arp-line); font-size: 13px; }
 .sm-aside summary { cursor: pointer; }
 .sm-count { margin: 0 0 4px; font-size: 13px; }

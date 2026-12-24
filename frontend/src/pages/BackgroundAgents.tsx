@@ -46,7 +46,7 @@ export function BackgroundAgents() {
         title="Background Agents"
         lead="Two standing agents that run continuously. Both only propose: a Taxonomy Researcher proposal and a Calibration Agent drift flag each wait for a person to decide."
       />
-      <div className="sub-nav" role="tablist" aria-label="Background agents">
+      <div className="seg" role="tablist" aria-label="Background agents">
         {SUB_TABS.map((t) => (
           <button key={t.id} className={t.id === sub ? "nav-tab active" : "nav-tab"} role="tab" aria-selected={t.id === sub} onClick={() => setSub(t.id)}>
             {t.label}

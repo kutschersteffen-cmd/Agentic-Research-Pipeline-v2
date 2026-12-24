@@ -1,35 +1,5 @@
 /* Argus projects (spec argus-projects, slice 3): hairlines only, no framed cards; amber only for "needs a person". */
 
-.aprj-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  margin: 0 0 16px;
-  padding: 0 0 8px;
-  border-bottom: 1px solid var(--arp-line);
-}
-
-.aprj-tabs a {
-  padding: 4px 0;
-  border-bottom: 2px solid transparent;
-  color: var(--arp-ink2);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.aprj-tabs a[data-later] {
-  color: var(--arp-ink3);
-}
-
-.aprj-tabs a:hover {
-  color: var(--arp-ink);
-}
-
-.aprj-tabs a[aria-current="page"] {
-  border-bottom-color: var(--arp-ink);
-  color: var(--arp-ink);
-}
-
 .aprj-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -546,9 +516,7 @@ h2.aprj-sub { color: var(--arp-ink); }
 }
 
 /* Names to pick stand side by side, so a low window holds many. */
-.aprj-list:has(.wb-chips) {
-  --scroll-h: 132px;
-}
+.aprj-list:has(.chips) { --scroll-h: 132px; }
 
 /* Add companies: three ways side by side, the count and the button below them. */
 .aprj-three {
@@ -935,9 +903,7 @@ h2.aprj-sub { color: var(--arp-ink); }
   margin-top: 14px;
 }
 
-.aprj-results-head .wb-chips {
-  margin: 0;
-}
+.aprj-results-head .chips { margin: 0; }
 
 @media (max-width: 600px) {
   .aprj-stacks li {

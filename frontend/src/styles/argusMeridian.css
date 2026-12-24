@@ -28,7 +28,6 @@
   box-sizing: border-box;
 }
 
-
 .ag-pd .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -148,14 +147,14 @@
   flex: none;
 }
 
-/* Tight Engineered Controls (4px radius, hairline edges, 1:1 arpv2_workbench_v2.html) */
+/* Tight Engineered Controls (hairline edges, 1:1 arpv2_workbench_v2.html) */
 .ag-pd-main :is(a.button-link, button.primary-button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 30px;
-  min-height: 30px;
+  height: 32px;
+  min-height: 32px;
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-btn);
@@ -179,8 +178,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 30px;
-  min-height: 30px;
+  height: 32px;
+  min-height: 32px;
   padding: 0 10px;
   margin: 0;
   border: 1px solid var(--arp-ghostEdge);
@@ -203,11 +202,11 @@
 }
 
 /* One primary colour in Argus: the older teal primary of a plain button reads as a second one. */
-:where(.ag-pd-main) button { min-height: 30px; padding: 5px 12px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.4 var(--font-sans); }
+:where(.ag-pd-main) button { min-height: 32px; padding: 5px 12px; background: var(--arp-btn); color: var(--arp-onBtn); font: 500 13px/1.4 var(--font-sans); }
 :where(.ag-pd-main) button:where(:hover:not(:disabled)) { background: var(--arp-btn); opacity: 0.92; }
 .ag-pd-main button.secondary { border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .ag-pd-main button.secondary:hover:not(:disabled) { border-color: var(--arp-ghostEdge); background: var(--arp-hover); }
-.ag-pd-main .scr-actions button { min-height: 30px; margin: 0; padding: 0 12px; border-radius: var(--r-sm); font: 500 13px/1 var(--font-sans); }
+.ag-pd-main .scr-actions button { min-height: 32px; margin: 0; padding: 0 12px; border-radius: var(--r-sm); font: 500 13px/1 var(--font-sans); }
 
 /* A row header is a cell, not a column head. */
 .ag-pd-main :is(table.plain-table, table.data-table) tbody th[scope="row"] {
@@ -220,41 +219,6 @@
 }
 
 /* Segmented status filter bar (1:1 arpv2_workbench_v2.html .seg) */
-.ag-pd-main .wb-chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  margin: 0 0 14px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--r-sm);
-  background: var(--arp-rail);
-  width: fit-content;
-}
-
-.ag-pd-main .wb-chips button.wb-chip-button {
-  height: 26px;
-  min-height: 26px;
-  margin: 0;
-  padding: 0 9px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  box-shadow: none;
-  color: var(--arp-ink2);
-  font: 500 13px/1 var(--font-sans);
-}
-
-.ag-pd-main .wb-chips button.wb-chip-button:hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-
-.ag-pd-main .wb-chips button.wb-chip-button[aria-pressed="true"] {
-  background: var(--arp-sel);
-  color: var(--arp-ink);
-}
 
 /* An error is a line of text, not a box. */
 .ag-pd-main .error-text,
@@ -319,7 +283,7 @@
 .ag-pd-main .gb-flow {
   padding: 18px 16px;
   border: 1px solid var(--arp-line);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background-color: var(--arp-ground);
   background-image: radial-gradient(color-mix(in srgb, var(--arp-ink3) 26%, transparent) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -339,7 +303,7 @@
 }
 
 .ag-pd-main .stp-docs .argus-ask {
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   border-color: var(--arp-line);
   background: var(--arp-band);
 }
@@ -388,7 +352,7 @@
 
 /* On a phone or a touch screen every action is 44 px high. */
 @media (max-width: 700px), (pointer: coarse) {
-  .ag-pd-main :is(.scr-actions, .row-actions, .argus-part-body, .toolbar, .wb-chips, .gb-toolbar, .aprj-start) :is(button:not(.link-button), a.button-link, a.btn-ghost) {
+  .ag-pd-main :is(.scr-actions, .row-actions, .argus-part-body, .toolbar, .gb-toolbar, .aprj-start) :is(button:not(.link-button), a.button-link, a.btn-ghost) {
     height: auto;
     min-height: 44px;
   }

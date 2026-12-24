@@ -42,7 +42,7 @@ export function Corrections() {
     <>
       <p className="pd-say">{list.data.length} {list.data.length === 1 ? "correction" : "corrections"}, {unused} not used yet.</p>
       <p className="pd-lead">Every correction improves the approach. A wrong or missing fact goes back to Argus, a rule that does not fit is a reason to change the policy.</p>
-      <div className="pd-filter" role="group" aria-label="What was wrong">
+      <div className="chips" role="group" aria-label="What was wrong">
         <button type="button" className="secondary" aria-pressed={cause === null} onClick={() => setCause(null)}>All</button>
         {causes.map((c) => <button key={c} type="button" className="secondary" aria-pressed={cause === c} onClick={() => setCause(c)}>{CAUSE[c]}</button>)}
       </div>

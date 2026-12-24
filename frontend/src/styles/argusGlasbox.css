@@ -1,9 +1,9 @@
 /* Argus Glasbox v2 (#/argus/glasbox): hairline workbench Flow DAG + Matrix table + Engine Stream, Marine & Schneeweiß tokens only. */
 .gb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--arp-line); }
 .gb-run-pick { display: flex; align-items: center; gap: 8px; }
-.gb-run-pick select { height: 30px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: 5px; background: var(--arp-ground); color: var(--arp-ink); font: inherit; }
+.gb-run-pick select { height: 32px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: inherit; }
 .gb-summary { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
-.ag-pd-main .gb-toolbar .wb-chips { margin: 0; }
+.ag-pd-main .gb-toolbar .chips { margin: 0; }
 .gb-actions button { margin: 0; }
 .gb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .gb-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -14,7 +14,7 @@
 .gb-flow-wrap { padding: 4px 12px 0; overflow-y: auto; }
 .gb-chain { display: flex; flex-direction: column; align-items: center; }
 .gb-step-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 520px; }
-.gb-node { position: relative; width: 100%; border: 1px solid var(--arp-line); border-radius: 6px; background: var(--arp-rail); transition: border-color 160ms ease; }
+.gb-node { position: relative; width: 100%; border: 1px solid var(--arp-line); border-radius: var(--r-lg); background: var(--arp-rail); transition: border-color 160ms ease; }
 .gb-node-active { border-color: var(--arp-run); animation: gbNodePulse 2s ease-in-out infinite; }
 .gb-node-failed { border-color: var(--arp-red); }
 .gb-node-done { border-color: color-mix(in srgb, var(--arp-green) 55%, var(--arp-line)); }
@@ -33,7 +33,7 @@
 .gb-beacon-failed { background: var(--arp-red); }
 .gb-beacon-done { background: var(--arp-green); }
 
-.gb-node-head { margin: 0; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; border-radius: 5px; background: none; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
+.gb-node-head { margin: 0; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
 .gb-node-head:hover { background: var(--arp-hover); }
 .gb-node-step { color: var(--arp-ink3); font-size: 13px; }
 .gb-node-title { font-weight: 600; font-size: 14px; }

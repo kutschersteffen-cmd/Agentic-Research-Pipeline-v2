@@ -2,7 +2,7 @@
    Colours are the sidebar's: --arp-rail and --arp-line. The selected tab is underlined in ink, no bar on one side of a box. */
 .ctx-panel { position: sticky; top: 0; z-index: 40; display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; background: var(--arp-rail); border-left: 1px solid var(--arp-line); color: var(--text); }
 /* The panel's own buttons start bare; the buttons a page puts in its head and tabs keep their own look. */
-.ctx-close, .ctx-tabs button, .ask-tab button { margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.ctx-close,.ask-tab button { margin: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 
 /* Its first row is the app's page bar (pageBar.css): same height, same title size, so one line crosses all panes and stays put.
    What the page adds (a detail, buttons, a chart) comes below the line. */
@@ -16,11 +16,7 @@
 .ctx-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: var(--r-sm); color: var(--muted); }
 .ctx-close:hover { background: var(--arp-hover); color: var(--text); }
 
-.ctx-tabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--arp-line); }
-.ctx-tabs button { height: 36px; padding: 0; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; }
-.ctx-tabs button:hover, .ctx-tabs button:focus { background: none; color: var(--text); }
-.ctx-tabs button[aria-selected="true"] { border-bottom-color: var(--arp-ink); color: var(--arp-ink); }
-
+.ctx-panel .ctx-tabs { flex: none; margin: 0; padding: 0 16px; }
 .ctx-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; }
 
 /* Content and the decision on it as one frame: the tabs on top, the content scrolling, the decision always in sight at the foot. */

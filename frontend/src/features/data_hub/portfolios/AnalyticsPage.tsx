@@ -240,7 +240,7 @@ function ViewTabs({ shown }: { shown: Shown }) {
     row.scrollLeft = open.offsetLeft - row.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
   }, [shown.view]);
   return (
-    <nav className="wb-tabs" aria-label="Views" ref={tabs}>
+    <nav className="tabs" aria-label="Views" ref={tabs}>
       {VIEWS.map((v) => <a key={v.id} href={addressOf({ ...shown, view: v.id })} aria-current={v.id === shown.view ? "page" : undefined}><PageIcon page={v.label} />{v.label}</a>)}
     </nav>
   );

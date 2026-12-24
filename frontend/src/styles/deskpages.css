@@ -20,11 +20,6 @@
 .dk-metric[data-warn] .dk-metric-value { color: var(--arp-amber); }
 
 /* Segmented choice */
-.dk-seg { display: inline-flex; flex-wrap: wrap; width: fit-content; max-width: 100%; border: 1px solid var(--arp-segEdge); border-radius: 6px; overflow: hidden; }
-:root:root .dk-seg > button { height: auto; min-height: 32px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
-:root:root .dk-seg > button + button { border-left: 1px solid var(--arp-segEdge); }
-:root:root .dk-seg > button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-:root:root .dk-seg > button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 600; }
 
 /* Loading filings */
 .dk-load { display: flex; flex-direction: column; gap: 12px; }
@@ -44,7 +39,7 @@
 .dk-list { display: flex; flex-direction: column; gap: 10px; }
 .dk-table td, .dk-table th { vertical-align: middle; }
 .dk-table tbody tr[data-row] { cursor: pointer; }
-.dk-ticker { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--arp-line); border-radius: 4px; color: var(--arp-ink2); font-family: var(--font-mono, monospace); font-size: 12px; }
+.dk-ticker { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--arp-line); border-radius: var(--r-xs); color: var(--arp-ink2); font-family: var(--font-mono, monospace); font-size: 12px; }
 .dk-good { color: var(--arp-green); font-size: 13px; }
 .dk-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--arp-ink2); white-space: nowrap; }
 .dk-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--arp-green); }
@@ -73,7 +68,6 @@
 @media (max-width: 700px) {
   .dk-form { grid-template-columns: minmax(0, 1fr); }
 }
-
 
 /* Research & Ballot */
 .dk-mono { font-family: var(--font-mono, monospace); font-size: 12px; }
@@ -113,7 +107,7 @@
 .dk-items { list-style: none; margin: 0; padding: 0; }
 .dk-item { padding: 14px 0; border-bottom: 1px solid var(--arp-line); display: flex; flex-direction: column; gap: 10px; }
 .dk-item-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
-.dk-kind { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 1px solid var(--arp-line); border-radius: 6px; color: var(--arp-ink2); flex: none; }
+.dk-kind { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border: 1px solid var(--arp-line); border-radius: var(--r-sm); color: var(--arp-ink2); flex: none; }
 .dk-item-main { flex: 1 1 300px; min-width: 0; }
 .dk-item-main h3 { font-size: 14px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
 .dk-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; }
@@ -161,7 +155,7 @@ dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px
 .dk-facts .pd-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
 .dk-facts .pd-table td { padding: 0; border: 0; min-width: 0; }
 /* The row is a grid, so its colour belongs to the row: painted per cell it would show in patches between them. */
-.dk-facts .pd-table tr[data-row] { padding-inline: 8px; border-radius: 6px; }
+.dk-facts .pd-table tr[data-row] { padding-inline: 8px; border-radius: var(--r-sm); }
 .dk-facts .pd-table tr[data-row]:hover { background: var(--arp-hover); }
 .dk-facts .pd-table tr[aria-selected="true"] { background: var(--arp-sel); }
 .dk-facts .pd-table tr[data-row] td, .dk-facts .pd-table tr[data-row]:hover td, .dk-facts .pd-table tr[aria-selected="true"] td { background: none; }

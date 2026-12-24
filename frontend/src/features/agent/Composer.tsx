@@ -51,7 +51,7 @@ export function Composer({ copy, compact, mode, onMode, options, text, onText, m
         />
         <div className="ag-box-foot">
           {mode && (
-            <span className="ag-seg" role="group" aria-label="Result">
+            <span className="seg" role="group" aria-label="Result">
               {MODES.map((m) => <button key={m} type="button" disabled={readOnly} aria-pressed={m === mode} onClick={() => onMode(m)}>{MODE_LABEL[m]}</button>)}
             </span>
           )}

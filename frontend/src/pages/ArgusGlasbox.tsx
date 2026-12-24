@@ -365,9 +365,9 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
           </select>
         </div>
 
-        <div className="wb-chips" role="group" aria-label="Glasbox view mode">
-          <button type="button" className="wb-chip-button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
-          <button type="button" className="wb-chip-button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
+        <div className="seg" role="group" aria-label="Glasbox view mode">
+          <button type="button" aria-pressed={mode === "flow"} onClick={() => setMode("flow")}>Flow</button>
+          <button type="button" aria-pressed={mode === "matrix"} onClick={() => setMode("matrix")}>Matrix</button>
         </div>
 
         {currentRunId && <div className="gb-summary mono muted">
@@ -468,14 +468,14 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
       {mode === "matrix" && (
         <div className="gb-matrix-wrap" data-testid="glasbox-matrix" role="region" aria-label="Extraction matrix">
-          <div className="wb-chips" role="group" aria-label="Filter companies">
+          <div className="chips" role="group" aria-label="Filter companies">
             {([
               ["all", `All (${companies.length})`],
               ["running", `Running (${activeCompanies.length})`],
               ["failed", `Failed (${failedCompanies.length})`],
               ["done", `Done (${buckets.done.length})`],
             ] as const).map(([id, text]) => (
-              <button key={id} type="button" className="wb-chip-button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{text}</button>
+              <button key={id} type="button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>{text}</button>
             ))}
           </div>
           <div className="wb-scroll wb-fixed" role="region" aria-label="Companies" tabIndex={0}>

@@ -103,7 +103,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
         <PlannedEngagement page={page.data} topics={topics} planned={data.data.planned} tracker={data.data.tracker} />
         <NextShareholderMeeting meeting={data.data.next_meeting} />
       </div>
-      <div className="co-tabs c3-views" role="tablist" aria-label="Stewardship views">
+      <div className="tabs" role="tablist" aria-label="Stewardship views">
         <button type="button" role="tab" aria-selected={!timeline} onClick={() => show("topics")}>
           Topics, targets &amp; escalations ({topics.length}){overdue > 0 && <b className="st-late c3-count">{overdue} overdue</b>}
         </button>

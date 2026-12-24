@@ -63,9 +63,9 @@ export function ArgusView({ search }: { search: string }) {
       <ScreenHead title="Overview">
         <a className="button-link" href="#/argus/new"><Icon name="Start" />Start extraction</a>
       </ScreenHead>
-      <div className="wb-chips" role="group" aria-label="Filter runs by status">
+      <div className="chips" role="group" aria-label="Filter runs by status">
         {([["all", `All${flows.data ? known(runs.length + drafts.length) : ""}`], ["draft", `Drafts${flows.data ? ` (${drafts.length})` : ""}`], ["running", `Running${known(activeCount)}`], ["failed", `Failed${known(failedCount)}`], ["completed", `Completed${known(doneCount)}`]] as [StatusFilter, string][]).map(([id, text]) => (
-          <button key={id} type="button" className="wb-chip-button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>
         ))}
       </div>
       {list.isError && <LoadError what="Runs" error={list.error} />}

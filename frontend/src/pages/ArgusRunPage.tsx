@@ -225,7 +225,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
               : `${pending.length} ${pending.length === 1 ? "company" : "companies"} ${manifest?.status === "cancelled" ? "not read" : "in progress"}`}
           </h2>
           <div className="run-tools">
-            <div role="group" aria-label="Show" className="show-chips">
+            <div role="group" aria-label="Show" className="chips">
               {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filters.has(id)} onClick={() => toggle(id)}>{label}</button>)}
             </div>
             {allColumns.length > MANY_FIELDS && (

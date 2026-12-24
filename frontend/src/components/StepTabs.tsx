@@ -23,7 +23,7 @@ export function StepTabs(p: { label: string; tabs: StepTab[]; active: string; on
   }
 
   return (
-    <div className="sub-nav step-tabs" role="tablist" aria-label={p.label} onKeyDown={onKeyDown}>
+    <div className="tabs step-tabs" role="tablist" aria-label={p.label} onKeyDown={onKeyDown}>
       {p.tabs.map((t) => {
         const on = t.id === p.active;
         return (

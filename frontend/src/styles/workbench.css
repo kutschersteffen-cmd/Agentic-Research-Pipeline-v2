@@ -43,7 +43,7 @@
 .wb-rail[data-compact="true"] .wb-label, .wb-rail[data-compact="true"] .arp-lockup-text { display: none; }
 .wb-rail[data-compact="true"] .wb-count { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; font-size: 10px; line-height: 16px; }
 .wb-rail[data-compact="true"] hr { width: 24px; }
-.wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
+.wb-account-pop { position: fixed; bottom: 12px; left: calc(var(--nav-w) + 8px); z-index: 80; display: grid; gap: 10px; box-sizing: border-box; width: 280px; padding: 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-lg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); color: var(--arp-ink2); font-size: 12px; }
 .wb-menu { display: none; } /* phones only, below */
 .wb-account-pop .reviewer-field { display: grid; gap: 6px; color: var(--arp-ink2); }
 
@@ -55,9 +55,9 @@
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
 .wb-list-row { display: flex; align-items: center; gap: 2px; }
 .wb-list-row > a { flex: 1 1 auto; min-width: 0; }
-.wb-tree-toggle { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--arp-ink3); font-size: 12px; cursor: pointer; }
+.wb-tree-toggle { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--arp-ink3); font-size: 12px; cursor: pointer; }
 .wb-tree-toggle:hover { background: var(--arp-hover); color: var(--arp-ink); }
-.wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: 4px; color: var(--arp-ink2); text-decoration: none; }
+.wb-list li a { display: flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); color: var(--arp-ink2); text-decoration: none; }
 .wb-list li a:hover { background: var(--arp-hover); color: var(--arp-ink); }
 .wb-list li a[aria-current] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; }
 .wb-list ul.wb-list-views { margin-left: 16px; }
@@ -89,7 +89,7 @@
 .wb-page .key-figures small { color: var(--arp-ink2); font: 400 12px var(--font-sans); }
 .wb-page .key-figures dd.note { grid-area: 3 / 1 / 4 / 3; color: var(--arp-ink3); font: 12px/16px var(--font-sans); }
 .wb-filter { position: relative; display: inline-block; }
-.wb-filter-menu { max-height: min(560px, 70vh); overflow-y: auto; position: absolute; top: 100%; left: 0; z-index: 30; display: grid; gap: 8px; min-width: 220px; margin-top: 4px; padding: 8px 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; }
+.wb-filter-menu { max-height: min(560px, 70vh); overflow-y: auto; position: absolute; top: 100%; left: 0; z-index: 30; display: grid; gap: 8px; min-width: 220px; margin-top: 4px; padding: 8px 12px; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-lg); }
 .wb-filter-menu.wb-more { right: 0; left: auto; gap: 0; width: max-content; min-width: 0; padding: 4px; white-space: nowrap; }
 .wb-more a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; }
 .wb-more .error-text { max-width: min(300px, calc(100vw - 48px)); margin: 0; padding: 6px 10px; overflow-wrap: anywhere; white-space: normal; }
@@ -110,29 +110,22 @@
 /* Companies and the company page (slice 3): a head, plain lines and tables with horizontal hairlines only, tabs that are routes. */
 .wb-list-note { margin: 0 0 8px; padding: 0 8px; color: var(--arp-ink3); font-size: 13px; }
 .wb-list-sub { margin: 10px 0 2px; padding: 0 8px; color: var(--arp-ink3); font-size: 12px; }
-.wb-list-action { margin: 0 8px; padding: 4px 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; font-size: 13px; }
+.wb-list-action { margin: 0 8px; height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; font-size: 13px; }
 .wb-list-action:hover { background: var(--arp-hover); }
 .wb-count-text { margin-left: auto; padding-left: 8px; color: var(--arp-ink3); font: 12px var(--font-mono); }
 .wb-list li a { gap: 8px; }
 .wb-list a > .icon { margin-right: 0; }
 .wb-list a:not([aria-current]) .icon { color: var(--arp-ink3); }
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
-/* The scope is one switch like the others (.wg-switch); the radios stay under it for the keyboard. */
-.co-scope { display: inline-flex; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); overflow: hidden; }
-.co-scope label { position: relative; display: inline-flex; gap: 4px; align-items: center; justify-content: center; height: 28px; margin: 0; padding: 0 10px; color: var(--arp-ink2); font-size: 14px; white-space: nowrap; cursor: pointer; }
-.co-scope label + label { border-left: 1px solid var(--arp-ghostEdge); }
-.co-scope label:hover { background: var(--arp-hover); }
-.co-scope label:has(:checked) { background: var(--arp-sel); color: var(--arp-ink); }
-.co-scope label:has(:focus-visible) { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
+/* The scope is one switch like the others (.seg); the radios stay under it for the keyboard. */
+.co-scope label { position: relative; }
 .co-scope input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.wb-toolbar .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
+.wb-toolbar .wb-filter > button { height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
 .app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
 .co-caption { padding: 0 0 8px; color: var(--arp-ink3); font-size: 13px; text-align: left; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
 /* The counts arrive after the page: their room is kept, so nothing beside them moves. */
-.co-scope label:nth-of-type(2) { min-width: 104px; }
-.co-scope label:nth-of-type(3) { min-width: 164px; }
 .co-table th { position: sticky; top: var(--topbar-h); z-index: 1; background: var(--arp-ground); color: var(--arp-ink3); font: 400 11px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 :is(.co-scroll, .scroll-box) .co-table th { top: 0; }
 .co-table tbody tr { cursor: pointer; }
@@ -150,10 +143,7 @@
 .co-scroll { overflow-x: auto; }
 .co-table td.mono { font: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wb-page .co-table .link-button { padding: 0; color: inherit; text-align: left; font: inherit; }
-.co-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 12px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
-.co-tabs a { padding: 6px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
-.co-tabs a:is([aria-selected="true"], [aria-current="page"]) { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
-@media (max-width: 759px) { :is(.co-tabs, .wb-tabs, .aprj-tabs, .scr-actions, .swb-line + .toolbar) .icon { display: none; } } /* the tabs and the buttons over a page keep their lines */
+@media (max-width: 759px) { :is(.tabs, .scr-actions, .swb-line + .toolbar) .icon { display: none; } } /* the tabs and the buttons over a page keep their lines */
 .wb-section { margin: 0 0 16px; }
 .wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
@@ -166,9 +156,6 @@
 .wb-page .wb-lines .mono { font-size: 13px; }
 .wb-page .wb-section p { margin: 0 0 8px; font-size: 14px; }
 .wb-action { color: var(--arp-ink2); text-decoration: underline; cursor: pointer; }
-.wb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
-.scr-page .wb-chips button.wb-chip-button { height: 26px; min-height: 0; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: none; box-shadow: none; color: var(--arp-ink2); font-size: 13px; font-weight: 400; cursor: pointer; }
-.scr-page .wb-chips button.wb-chip-button[aria-pressed="true"] { border-color: var(--arp-run); color: var(--arp-ink); }
 /* A topic that opens and closes (`Fold`): title, summary and count on one line. */
 .wb-fold { border-top: 1px solid var(--arp-line); }
 .wb-fold:last-of-type { border-bottom: 1px solid var(--arp-line); }
@@ -232,7 +219,7 @@
   .wb-rail-end { flex: none; flex-direction: row; align-items: center; margin: 0; padding: 0 0 0 6px; border-top: 0; background: var(--arp-rail); box-shadow: -1px 0 0 var(--arp-line); }
   .wb-rail-end .wb-rail-panel { display: none; }
   .wb-account-pop, .wb-menu-pop { right: 8px; bottom: 64px; left: 8px; width: auto; }
-  .wb-menu-pop { position: fixed; z-index: 80; display: grid; box-sizing: border-box; max-height: calc(100dvh - 128px); padding: 8px; overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: 6px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+  .wb-menu-pop { position: fixed; z-index: 80; display: grid; box-sizing: border-box; max-height: calc(100dvh - 128px); padding: 8px; overflow-y: auto; background: var(--arp-rail); border: 1px solid var(--arp-line); border-radius: var(--r-lg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
   .wb-rail .wb-menu-pop :is(a, button) { justify-content: flex-start; width: 100%; padding: 0 12px; font-size: 15px; }
   .wb-rail .wb-menu-pop .wb-label { display: block; }
   .wb-rail .wb-menu-pop hr { width: 100%; height: 0; margin: 6px 0; border-top: 1px solid var(--arp-line); border-left: 0; }
@@ -265,10 +252,6 @@
 .plain-table tr[aria-selected="true"], .plain-table tr[aria-current="true"] { font-weight: 600; }
 .plain-table tbody tr[tabindex] { cursor: pointer; }
 .plain-table tbody tr[tabindex]:focus-visible { outline: 2px solid var(--arp-navy); outline-offset: -2px; }
-.show-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.show-chips button { height: 28px; margin: 0; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 999px; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
-.show-chips button:hover { background: var(--arp-hover); }
-.show-chips button[aria-pressed="true"] { border-color: var(--arp-navy); color: var(--arp-ink); font-weight: 600; }
 .run-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .run-tools .list-search { flex: 1 1 320px; margin: 0; }
 .wb-plain { margin: 0; padding: 0; list-style: none; }
@@ -316,7 +299,7 @@
 .flow-set-row select { width: 100%; }
 .argus-docs-head { margin: 32px 0 8px; font: 600 16px var(--font-display); }
 .run-log .ctx-trace { padding: 0; }
-.ctx-panel [data-box="decision"] { margin: 0; padding: 12px; border: 1px solid var(--arp-amber); border-radius: 8px; box-shadow: none; background: transparent; }
+.ctx-panel [data-box="decision"] { margin: 0; padding: 12px; border: 1px solid var(--arp-amber); border-radius: var(--r-lg); box-shadow: none; background: transparent; }
 
 .plan-by-hand { margin: var(--s-4) 0; }
 .plan-by-hand > summary { cursor: pointer; font-weight: 500; padding: var(--s-2) 0; }
@@ -332,22 +315,18 @@
 
 .wb-page .wb-chip { height: 26px; }
 
-
 .wb-page .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow-x: auto; }
 .wb-page .pf-table :is(th, td) { padding: var(--s-2); background: none; border-bottom: 1px solid var(--arp-line); box-shadow: none; white-space: nowrap; }
 .pf-table .r { text-align: right; }
 .pf-table tbody tr:has(a) { cursor: pointer; }
 .wb-page .pf-table tbody tr:hover td { background: none; color: var(--arp-ink); }
-.wb-tabs { display: flex; gap: 20px; margin: var(--s-4) 0; border-bottom: 1px solid var(--arp-line); }
-.wb-tabs a { padding: 8px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
-.wb-tabs a:is([aria-selected="true"], [aria-current="page"]) { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
 .wb-charts .card { padding: 0; border: 0; background: none; box-shadow: none; }
-/* Every control of the Portfolios pages is 28px high, 12px text. */
-.page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *) { height: 28px; min-height: 28px; padding: 0 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; }
+/* Every control of the Portfolios pages is 32px high, 13px text. */
+.page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *) { height: 32px; min-height: 32px; padding: 0 12px; border-radius: var(--r-sm); font-size: 13px; font-weight: 500; }
 .wb-page.pf-page button.link-button { height: auto; padding: 0; border: 0; color: var(--arp-teal); }
-.page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 28px; min-height: 28px; padding: 0 8px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 500 12px/1 var(--font-sans); }
+.page.pf-page :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select) { height: 32px; min-height: 32px; padding: 0 8px; border: 1px solid var(--field-border); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 400 13px/1 var(--font-sans); }
 .page.pf-page input[type="file"] { height: auto; margin: 0; padding: 0; font-size: 12px; }
-.page.pf-page ::file-selector-button { height: 28px; padding: 0 10px; font-size: 12px; }
+.page.pf-page ::file-selector-button { height: 32px; padding: 0 10px; font-size: 13px; }
 /* Touch: fields and buttons in one row keep the 44px target of index.css. */
 @media (pointer: coarse) {
   .page.pf-page :is(button, a.button-link):not(.link-button, .wg-grip, .wb-chip *),

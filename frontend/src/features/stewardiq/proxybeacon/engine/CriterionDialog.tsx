@@ -38,7 +38,7 @@ export function CriterionDialog({ rows, onClose, onDone, offerRule }: Props) {
         </Labelled>
         {taken && <p className="error-text" role="alert">This criterion already exists.</p>}
         <fieldset className="pe-sources"><legend>Where the value comes from</legend>
-          <div className="pe-choice">{SOURCES.map(([k, icon]) => <button key={k} type="button" aria-pressed={x.source === k} onClick={() => up({ source: k })}><Icon name={icon} />{SOURCE_WORDS[k]}</button>)}</div>
+          <div className="seg">{SOURCES.map(([k, icon]) => <button key={k} type="button" aria-pressed={x.source === k} onClick={() => up({ source: k })}><Icon name={icon} />{SOURCE_WORDS[k]}</button>)}</div>
         </fieldset>
         {!calculated && (
           <div className="pe-pair">

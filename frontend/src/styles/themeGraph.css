@@ -1,6 +1,6 @@
 /* The theme graph (spec theme-graph-view): search, trace canvas, node cards. App tokens only. */
 .tg-search { position: relative; }
-.tg-search ul { position: absolute; z-index: 5; margin: var(--s-1) 0 0; padding: var(--s-1); list-style: none; min-width: 100%; background: var(--panel); border: 1px solid var(--panel-border-strong); border-radius: var(--r-md); }
+.tg-search ul { position: absolute; z-index: 5; margin: var(--s-1) 0 0; padding: var(--s-1); list-style: none; min-width: 100%; background: var(--panel); border: 1px solid var(--panel-border-strong); border-radius: var(--r-lg); }
 .tg-search li button { display: block; width: 100%; text-align: left; background: transparent; color: var(--text); border: 0; padding: var(--s-1_5) var(--s-2); }
 .tg-search li button:hover { background: var(--hover-fill); }
 

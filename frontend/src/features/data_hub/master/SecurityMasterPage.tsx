@@ -44,7 +44,7 @@ export function SecurityMasterPage() {
   return (
     <div className="page wb-page pf-page sm-page">
       <header><div className="page-bar"><h1>Security Master</h1></div></header>
-      <div className="wb-tabs" ref={tabs} role="tablist" aria-label="Security Master">
+      <div className="tabs" ref={tabs} role="tablist" aria-label="Security Master">
         {TABS.map(([id, label]) => (
           <a key={id} role="tab" href={`#/securityMaster?tab=${id}`} aria-selected={id === tab}>{label}{!!numbers[id] && <>{" "}<span className="muted">{count(numbers[id])}</span></>}</a>
         ))}

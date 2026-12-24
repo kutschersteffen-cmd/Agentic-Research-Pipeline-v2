@@ -88,7 +88,7 @@ function OpenPoints({ overview, openId, onOpen, mayPrepare }: { overview: Overvi
   if (points.length === 0) return <Section title="Open points"><p className="muted">No open points.</p></Section>;
   return (
     <Section title="Open points" aside={(
-      <fieldset className="co-scope">
+      <fieldset className="seg co-scope">
         <legend className="visually-hidden">Which points</legend>
         {(["all", "stops", "decide"] as const).map((e) => (
           <label key={e}><input type="radio" name="dh-effect" checked={effect === e} onChange={() => setEffect(e)} />{e === "all" ? "All" : EFFECT[e]} <span className="muted">{count(e)}</span></label>

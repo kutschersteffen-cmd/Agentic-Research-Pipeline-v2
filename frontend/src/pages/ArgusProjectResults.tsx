@@ -57,10 +57,10 @@ export function ArgusProjectResults({ project, search = "", views, companyHref }
       <div className="aprj-results-head">
         {views}
         {project.addons.length > 0 && (
-          <div className="wb-chips" role="group" aria-label="Schema">
-            <button type="button" className="wb-chip-button" aria-pressed={!addon} onClick={() => switchTo(undefined)}>Main schema</button>
+          <div className="seg" role="group" aria-label="Schema">
+            <button type="button" aria-pressed={!addon} onClick={() => switchTo(undefined)}>Main schema</button>
             {project.addons.map((a) => (
-              <button key={a.addon_id} type="button" className="wb-chip-button" aria-pressed={addon === a.addon_id} onClick={() => switchTo(a.addon_id)}>{a.label}</button>
+              <button key={a.addon_id} type="button" aria-pressed={addon === a.addon_id} onClick={() => switchTo(a.addon_id)}>{a.label}</button>
             ))}
           </div>
         )}

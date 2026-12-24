@@ -36,7 +36,7 @@ export function Universes({ programmes }: { programmes: ProgrammeList["programme
               </li>
             ))}
           </ul>
-          <div className="eng-mode" role="group" aria-label="Combine">
+          <div className="seg" role="group" aria-label="Combine">
             {(["union", "intersection"] as const).map((m) => (
               <button key={m} type="button" className="secondary" aria-pressed={mode === m} onClick={() => setMode(m)}>{m === "union" ? "Union" : "Intersection"}</button>
             ))}

@@ -74,7 +74,7 @@ export function ChartTypes({ chosen, whyNot, onPick }: { chosen: WidgetChartType
 export function WidthSwitch({ width, widths, onChange }: { width: WidgetWidth; widths: WidgetWidth[]; onChange: (width: WidgetWidth) => void }) {
   return (
     <div className="wg-field">Width
-      <span className="wg-switch" role="group" aria-label="Width">
+      <span className="seg" role="group" aria-label="Width">
         {widths.map((w) => <button key={w} type="button" aria-pressed={width === w} onClick={() => onChange(w)}>{WIDTH_LABEL[w]}</button>)}
       </span>
     </div>

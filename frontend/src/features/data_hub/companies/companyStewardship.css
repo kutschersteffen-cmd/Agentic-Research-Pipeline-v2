@@ -30,12 +30,7 @@
 .st-mark[data-filled] { background: currentColor; }
 
 /* Interactions beside people and holding */
-.st-filter { display: flex; }
-.wb-page .st-filter button { border-radius: 0; }
-.wb-page .st-filter button + button { margin-left: -1px; }
-.wb-page .st-filter button:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.wb-page .st-filter button:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
-.wb-page .st-filter button[aria-pressed="true"] { background: var(--arp-sel); }
+
 .st-contacts { margin: 0; padding: 0; list-style: none; }
 .st-contacts a { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 2px 12px; padding: 8px 4px; border-bottom: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 14px; text-decoration: none; }
 .st-contacts a:hover { background: var(--arp-hover); }
