@@ -208,7 +208,7 @@
 .dk-tracker .dk-company { width: 18%; }
 .dk-tracker .dk-led { width: 110px; }
 .dk-tracker .dk-act { width: 150px; }
-:root:root .dk-tracker a.wg-button { height: 32px; border-radius: var(--r-sm); font: 500 12px/1.2 var(--font-sans); }
+:root:root .dk-tracker a.wg-button { height: 32px; border-radius: var(--r-sm); font: 500 13px/1.2 var(--font-sans); }
 .dk-tracker .dk-act .link-button { display: block; margin: 6px 0 0 auto; }
 .wb-page.pf-page .dk-tracker small .link-button { color: var(--arp-teal); font-size: 13px; }
 .dk-connections { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 14px; }

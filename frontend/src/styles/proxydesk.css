@@ -36,7 +36,7 @@
 .pd-big strong { font-weight: 600; }
 .pd-page button.pd-pick { display: inline; height: auto; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; }
 .pd-page .pd-verdict { width: 1%; white-space: nowrap; }
-.pd-page .pd-verdict button { min-height: 28px; height: 28px; padding: 0 8px; font-size: 13px; }
+.pd-page .pd-verdict button { min-height: 28px; height: 28px; padding: 0 12px; font-size: 13px; }
 .pd-page .pd-verdict button + button { margin-left: 4px; }
 .pd-page button[aria-pressed="true"] { border-color: var(--arp-ink2); background: var(--arp-sel); color: var(--arp-ink); }
 .pd-page .chips { margin-bottom: 14px; }

@@ -457,13 +457,15 @@ button {
   color: var(--arp-onBtn);
   border: none;
   border-radius: var(--r-sm);
-  padding: 9px var(--s-4);
-  font-size: var(--text-base);
+  padding: calc((32px - 1lh) / 2) var(--s-3); /* 32px high */
+  font-size: var(--text-xs);
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
   margin-top: var(--s-3);
 }
+button:where(.secondary, .danger-outline) { padding-block: calc((30px - 1lh) / 2); } /* its border counts */
+button:where(.link-button) { font-size: var(--text-base); }
 /* :where keeps this weak: a button with its own fill keeps it under the pointer, so its text stays readable. */
 button:where(:hover:not(:disabled)) { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* A press answers at once: the control dips a little. `scale`, not `transform`, so a button that positions itself with a transform keeps it. */
@@ -476,7 +478,7 @@ button:disabled { background: var(--well); color: var(--muted); cursor: not-allo
 button:is(.link-button, .nav-tab, .secondary, .danger-outline):disabled { background: transparent; color: var(--muted); border-color: var(--panel-border); border-style: dashed; }
 button.danger { background: var(--low); color: var(--arp-ground); }
 button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--low) 90%, var(--arp-ink)); }
-a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-sm); padding: 9px var(--s-4); font-weight: 500; text-decoration: none; }
+a.button-link, .toolbar a.button-link { display: inline-block; background: var(--arp-btn); color: var(--arp-onBtn); border-radius: var(--r-sm); padding: calc((32px - 1lh) / 2) var(--s-3); font-size: var(--text-xs); font-weight: 500; text-decoration: none; }
 a.button-link:hover, .toolbar a.button-link:hover { background: color-mix(in srgb, var(--arp-btn) 90%, black); }
 /* Reject in a decision bar: clearly dangerous, but not a second solid button
    competing with Approve. */
@@ -641,7 +643,7 @@ details.help-text[open] > summary { margin-bottom: var(--s-1); }
 .data-table button { margin-top: 0; }
 /* A per-row action is quiet and compact: one per row would otherwise stack a
    column of solid primaries that outweighs the page's real primary action. */
-.data-table button:not(.link-button, .danger, .danger-outline) { padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); background: transparent; color: var(--accent); border: 1px solid var(--panel-border); }
+.data-table button:not(.link-button, .danger, .danger-outline) { min-height: 28px; padding: 0 var(--s-3); font-size: var(--text-xs); background: transparent; color: var(--accent); border: 1px solid var(--panel-border); }
 .data-table button:not(.link-button, .danger, .danger-outline):hover:not(:disabled) { background: var(--accent-tint); border-color: var(--accent); }
 .data-table .link-button { padding: 0; white-space: nowrap; }
 .chart-bar { fill: var(--text); }
@@ -1258,7 +1260,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .rules-kind { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); font: 500 var(--text-xs) var(--font-mono); color: var(--muted); }
 .rules-kind .proposed-tag { margin: 0; font-family: var(--font-display); }
 .rules-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1_5); }
-.rules-actions button, .rules-item .toolbar button, .rules-item .inline-fields button { margin-top: 0; padding: var(--s-1) var(--s-3); font-size: var(--text-sm); }
+.rules-actions button, .rules-item .toolbar button, .rules-item .inline-fields button { margin-top: 0; }
 .rules-accepted { color: var(--high); font-weight: 600; font-size: var(--text-sm); }
 .rules-sentence { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .rules-editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0 var(--s-2); }
@@ -1294,14 +1296,14 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .argus-companies td:first-child { white-space: normal; }
 .argus-companies .xbrl-name { min-width: 14ch; overflow-wrap: anywhere; } /* 14ch fits "Aktiengesellschaft"; only a longer word breaks */
 /* The open edit form is one form at a time, not a per-row action, so its Save stays the page's primary button. */
-.argus-companies .argus-one button[type="submit"] { background: var(--well); color: var(--muted); border: none; padding: 9px var(--s-4); font-size: var(--text-base); }
+.argus-companies .argus-one button[type="submit"] { background: var(--well); color: var(--muted); border: none; }
 .argus-companies .argus-one button[type="submit"]:not([aria-disabled="true"]) { background: var(--arp-btn); color: var(--arp-onBtn); }
 .argus-companies .link-button[aria-disabled="true"] { color: var(--muted); }
 .argus-companies button[aria-disabled="true"] { cursor: not-allowed; }
 .argus-flow-actions { margin-top: var(--s-4); flex-wrap: wrap; white-space: normal; }
 /* The decision buttons share one height; Reject is red text, not a red box. Review, History, Add a comment and "How was this found?" are one quiet row. */
 .review-controls .decision-bar button.danger-outline { border-color: transparent; }
-.data-table .review-controls .decision-bar button.danger-outline { padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); }
+.data-table .review-controls .decision-bar button.danger-outline { min-height: 28px; padding: 0 var(--s-3); }
 .review-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--text-sm); }
 .review-quiet > :is(button, p) { margin: 0; }
 .review-quiet button.link-button { font-size: var(--text-sm); }
@@ -1503,7 +1505,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .landing-full { font-weight: 400; color: var(--arp-ink3); font-size: 14px; }
 .landing-brand, .landing-user { white-space: nowrap; }
 .landing-user { font-size: 14px; color: var(--arp-ink3); }
-.landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 14px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 14px; font-weight: 500; text-decoration: none; }
+.landing-pill-open { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 12px; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-size: 13px; font-weight: 500; text-decoration: none; }
 .landing kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 5px; font-family: var(--font-mono); font-size: 11px; line-height: 1; }
 .landing-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 56px; margin: 0 var(--col); }
 .landing-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
@@ -1663,7 +1665,7 @@ mark.style-flag { background: color-mix(in srgb, var(--mid) 30%, transparent); c
 .refine-frame iframe { border: 0; transform-origin: 0 0; display: block; background: #fff; }
 .refine-overflow { margin: var(--s-1_5) 0 0; font-size: var(--text-sm); font-weight: 600; color: var(--low); }
 /* A link styled as a secondary button (Refine in Agent beside a primary button); in a toolbar it lines up with buttons. */
-a.button-link.secondary, .toolbar a.button-link.secondary { background: transparent; color: var(--arp-ink); border: 1px solid var(--arp-ghostEdge); padding: 8px var(--s-4); }
+a.button-link.secondary, .toolbar a.button-link.secondary { background: transparent; color: var(--arp-ink); border: 1px solid var(--arp-ghostEdge); padding-block: calc((30px - 1lh) / 2); }
 a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { background: var(--arp-hover); }
 .toolbar a.button-link.secondary { margin-top: var(--s-3); }
 /* The selected thumbnail is tinted, so it differs from the keyboard focus ring. */
@@ -1678,7 +1680,7 @@ a.button-link.secondary:hover, .toolbar a.button-link.secondary:hover { backgrou
 .risk-mitigation { font-size: var(--text-sm); }
 .risk-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-1); }
 .risk-list .risk-meta-row p { margin: 0; }
-.risk-meta-row button { flex: none; margin: 0; padding: var(--s-0_5) var(--s-2); font-size: var(--text-sm); }
+.risk-meta-row button { flex: none; margin: 0; }
 .risk-show-all { margin-top: var(--s-3); }
 
 /* --- Transition Intel workbench (spec transition-intel-workbench, slice 4) ---
