@@ -564,6 +564,32 @@ def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason
     assert get("/recommendations.csv?meeting_id=nope").status_code == 404
 
 
+def test_the_memo_and_the_csv_give_reasons_in_words(ruled, db):
+    from arp.domains.stewardiq import vote_words
+
+    overboarded = next(x for x in rows_of(get("/recommendations.csv")) if x["Item"] == "2")
+    assert overboarded["Final"] == "against" and "Board seats 6 is above the limit" in overboarded["Reason"]
+    memo = get("/meetings/M1/memo").json()["text"]
+    reasons = [memo, *(x["Reason"] for x in rows_of(get("/recommendations.csv")))]
+    assert not any("applies without a condition" in r or "_" in r for r in reasons)
+    assert all(x["Reason"] for x in rows_of(get("/recommendations.csv")) if x["Final"] in ("against", "refer"))
+    entry = {"outcome": "fired", "level": "house", "result": "against", "reason": "own_x true matches true"}
+    decided = {"outcome": "decided", "level": None, "result": None, "reason": "missing: ungc_fail, own_x"}
+    default = {"outcome": "fired", "level": "default", "result": "for", "reason": "applies without a condition"}
+    names = {"own_x": "Coal phase-out plan"}
+    assert vote_words.reason_of([entry, default, decided], "against", names) == "Coal phase-out plan: yes"
+    assert vote_words.reason_of([default, decided], "refer", names) == "Missing: breach of the UN Global Compact, Coal phase-out plan"
+    assert vote_words.reason_of([default, {**decided, "reason": "not checked: pay.quantum"}], "refer") == "No rule checks pay quantum"
+    assert vote_words.reason_of([{**decided, "reason": "conflict: a.b_c (against), d.e (refer)"}], "refer") == "Rules disagree: a b c (against), d e (refer)"
+    assert vote_words.reason_of([default, decided], "for") == "" and vote_words.reason_of([], None) == ""
+
+
+def test_the_memo_calls_the_active_version_the_house_policy(ruled, db):
+    with db.begin() as conn:
+        conn.execute(text("UPDATE stw_policy_versions SET content = content || '{\"name\": \"House policy, draft\"}' WHERE policy_id = 'voting_guidelines' AND version = 1"))
+    assert "Policy: House policy, version 1 |" in get("/meetings/M1/memo").json()["text"]
+
+
 # --- The demo folder --------------------------------------------------------------------------------------
 
 
