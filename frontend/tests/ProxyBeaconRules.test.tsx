@@ -185,7 +185,9 @@ describe("Rules view", () => {
     await open();
     fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
+    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: "Rules" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "What-If Simulator" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
