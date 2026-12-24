@@ -306,10 +306,13 @@ describe("Research & Ballot", () => {
     expect(await screen.findByText("No committee entered yet.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "EHS Committee" } });
     fireEvent.click(screen.getByLabelText("Environment"));
+    expect(within(screen.getByLabelText("Chair")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose from the ballot", "Anna Berg", "Someone who is not on the ballot"]);
     fireEvent.change(screen.getByLabelText("Chair"), { target: { value: "Anna Berg" } });
+    fireEvent.click(screen.getByLabelText("Anna Berg"));
+    fireEvent.change(screen.getByLabelText("Other members"), { target: { value: "Bo Lind, Cy Moe" } });
     fireEvent.change(screen.getByLabelText("Quote from the proxy statement"), { target: { value: "The EHS Committee is chaired by Anna Berg." } });
     fireEvent.click(screen.getByRole("button", { name: "Save committee" }));
-    await waitFor(() => expect(put).toHaveBeenCalledWith("M1", [expect.objectContaining({ name: "EHS Committee", topics: ["environment"], chair: "Anna Berg", document_id: "D1" })]));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("M1", [expect.objectContaining({ name: "EHS Committee", topics: ["environment"], chair: "Anna Berg", members: ["Anna Berg", "Bo Lind", "Cy Moe"], document_id: "D1" })]));
     cleanup();
     vi.spyOn(deskApi, "committees").mockResolvedValue([{ name: "EHS Committee", topics: ["environment"], chair: "Anna Berg", members: [], document_id: "D1", page: 19, quote: "The EHS Committee is chaired by Anna Berg.", by: "analyst1", at: "2025-05-02T00:00:00Z" }]);
     mount({ sub: "research", search: OPEN });
@@ -318,6 +321,25 @@ describe("Research & Ballot", () => {
     click("Committees");
     expect(await screen.findByText("Chair: Anna Berg")).toBeTruthy();
     expect(screen.getByText(/Page 19, entered by analyst1/)).toBeTruthy();
+  });
+
+  it("takes the chair from the ballot, or a typed name when the person is not on it, and edits a committee", async () => {
+    mount({ sub: "research", search: OPEN });
+    const put = vi.spyOn(deskApi, "putCommittees").mockResolvedValue([]);
+    const existing = { name: "Audit Committee", topics: ["audit"], chair: "Dee Fox", members: ["Anna Berg", "Eli Roe"], document_id: "D1", page: null, quote: "Dee Fox chairs it.", by: "analyst1", at: "2025-05-02T00:00:00Z" };
+    vi.spyOn(deskApi, "committees").mockResolvedValue([existing] as never);
+    await research();
+    click("Committees");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText("Chair") as HTMLSelectElement).value).not.toBe("Anna Berg");
+    expect((screen.getByLabelText("Name of the chair") as HTMLInputElement).value).toBe("Dee Fox");
+    expect((screen.getByLabelText("Anna Berg") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Other members") as HTMLInputElement).value).toBe("Eli Roe");
+    fireEvent.click(screen.getByRole("button", { name: "Save committee" }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("M1", [expect.objectContaining({ chair: "Dee Fox", members: ["Anna Berg", "Eli Roe"] })]));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Remove" }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(put).toHaveBeenLastCalledWith("M1", []));
   });
 
   it("writes the research memo for the policy being viewed", async () => {
