@@ -84,7 +84,8 @@ def reground_match(
                 text=text[lo:hi], char_start=lo, char_end=hi,
             )
             [g] = ground_citations(probe, {c.doc_id: doc}, fuzzy_threshold, passages={span.chunk_id: span})
-            if g.grounded and g.char_start == c.char_start:
+            # A match around the stored span is the same passage: a quote with "&" once matched an "&amp;" text only in part.
+            if g.grounded and (g.char_start == c.char_start or g.char_start < c.char_start and c.char_end <= g.char_end):
                 return "ok", g
         [g] = ground_citations(probe, {c.doc_id: doc}, fuzzy_threshold)
     except Exception:

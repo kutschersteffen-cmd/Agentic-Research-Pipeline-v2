@@ -164,7 +164,7 @@ class _FakeDoc:
         self.pages = {i + 1: object() for i in range(len(pages))}
         self.tables = [_FakeTable(t) for t in tables]
 
-    def export_to_markdown(self, page_no: int | None = None) -> str:
+    def export_to_markdown(self, page_no: int | None = None, **_signs) -> str:
         if page_no is None:
             return "\n\n".join(self._pages)
         return self._pages[page_no - 1]
@@ -257,7 +257,7 @@ def test_parser_version_hybrid_and_remote_split(monkeypatch):  # AC-2a
     get_settings.cache_clear()
 
     v_cpu = parser_version()
-    assert "logic=3" in v_cpu
+    assert "logic=4" in v_cpu
     assert "hybrid=high_recall" in v_cpu
     assert "tf=fast" in v_cpu
 
@@ -265,12 +265,12 @@ def test_parser_version_hybrid_and_remote_split(monkeypatch):  # AC-2a
     monkeypatch.setattr("arp.models.device._torch_gpu", lambda: (True, ""))  # a visible GPU: no CUDA in CI
     get_settings.cache_clear()
     v_cuda = parser_version()
-    assert "logic=3" in v_cuda
+    assert "logic=4" in v_cuda
     assert "hybrid=high_recall" in v_cuda
     assert "tf=accurate" in v_cuda
 
     remote_v = _remote_parser_version()
-    assert "logic=3" in remote_v
+    assert "logic=4" in remote_v
     assert "hybrid=" not in remote_v
     assert "tf=" not in remote_v
 
@@ -499,7 +499,7 @@ def test_hybrid_routing_disabled_rollback(monkeypatch, tmp_path):  # AC-7a, AC-7
     get_settings.cache_clear()
 
     ver = parser_version()
-    assert "logic=3" in ver
+    assert "logic=4" in ver
     assert "hybrid=" not in ver
 
     pdf_path = _build_mixed_10page_pdf(tmp_path / "off.pdf")
@@ -633,7 +633,7 @@ def test_default_off_keeps_main_parser_version(monkeypatch):
     get_settings.cache_clear()
     assert get_settings().pdf_hybrid_routing_enabled is False
     assert parser_version() == _remote_parser_version() == (
-        "logic=3|docling=2.144.0|docling-core=2.105.0|trafilatura=2.3.1|openpyxl=3.1.5"
+        "logic=4|docling=2.144.0|docling-core=2.105.0|trafilatura=2.3.1|openpyxl=3.1.5"
     )
 
 
