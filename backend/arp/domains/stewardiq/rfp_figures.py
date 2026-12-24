@@ -13,6 +13,7 @@ from arp.config import get_settings
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.desk.desk_settings import desk_settings
 from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS, open_engagements
+from arp.domains.stewardiq.desk.escalation import STAGE_LABELS, STAGES
 from arp.domains.stewardiq.desk.figures import EngagementFigures, figures
 from arp.domains.stewardiq.desk.theme_texts import current_names
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
@@ -22,7 +23,7 @@ from arp.rfp.figures import Figure, Key, Placeholder, Row
 
 WORDS = ("stewardship", "engage", "dialogue", "escalat", "commitment", "financed emission", "pcaf", "proxy", "vote", "voting", "agm",
          "annual general meeting", "shareholder meeting")
-GROUPS = ("engagements", "contacts", "emissions", "commitments", "votes")  # escalations joins with the company-360 stages
+GROUPS = ("engagements", "contacts", "emissions", "commitments", "escalations", "votes")
 MAX_YEARS, FIRST_YEAR = 3, 2000
 _YEAR = r"((?:19|20)\d\d)"
 _RANGES = (re.compile(rf"\b{_YEAR}\s*(?:to|-|–|until)\s*{_YEAR}\b"), re.compile(rf"\bbetween\s+{_YEAR}\s+and\s+{_YEAR}\b"))
@@ -141,6 +142,17 @@ class _Run:
         count = sum(p.status == "open" and bool(p.due) and p.due < self.today.isoformat() for e in overdue for p in e.promises)
         return _figure("commitments", year, "Overdue commitments", ("count", _n(count)), None, as_of, any(e.simulated for e in overdue),
                        [("companies", "Companies", _n(len({e.company_uuid or e.company for e in overdue})))])
+
+    def _escalations(self, year: int, as_of: date) -> Figure | None:
+        if year != self.today.year:
+            return None
+        with transaction(self.dsn) as session:
+            if not _rows(session, f"{ENGAGEMENTS} LIMIT 1"):
+                return None
+            escalated = [e for e in open_engagements(session) if STAGES.index(e.escalation_stage) >= 1]
+        per_stage = Counter(STAGES.index(e.escalation_stage) + 1 for e in escalated)
+        return _figure("escalations", year, "Escalations", ("count", _n(len(escalated))), None, as_of, any(e.simulated for e in escalated),
+                       [(f"stage_{n}", STAGE_LABELS[STAGES[n - 1]], _n(per_stage[n])) for n in sorted(per_stage)])
 
     def _votes(self, year: int, as_of: date) -> Figure | None:
         flt = VoteFilter(source=[HOUSE_SOURCE], year=[year], until=as_of)

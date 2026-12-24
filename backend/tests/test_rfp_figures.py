@@ -56,7 +56,7 @@ def _groups(question, holdings=False, today=TODAY, used=()):
 def test_ac_20_21_the_groups_of_a_year(pg):
     _seed(pg)
     by = _groups(f"How many engagements did you hold in {Y}?")
-    assert {g for g, _ in by} == {"engagements", "contacts", "commitments"}  # no holdings, no votes stored
+    assert {g for g, _ in by} == {"engagements", "contacts", "commitments", "escalations"}  # no holdings, no votes stored
     eng = by["engagements", Y]
     assert (eng.value, eng.of, eng.as_of, eng.simulated) == ("3", None, TODAY, False)
     assert [(r.label, r.value) for r in eng.rows][0] == ("Companies", "2")
@@ -97,6 +97,19 @@ def test_ac_31_overdue_commitments(pg):
         _insert(pg, "stw_commitments", commitment_id=cid, engagement_id=eid, text="t", target_date=due, status=status)
     commitments = _groups("commitment")["commitments", Y]
     assert (commitments.value, commitments.rows[0].label, commitments.rows[0].value) == ("2", "Companies", "2")
+
+
+@needs_pg
+def test_ac_32_escalations_by_stage(pg):
+    _company(pg, "Company X", isin=ISIN_X)
+    for eid, status, stage in (("o1", "open", "private_engagement"), ("o2", "open", "written_escalation_to_board"),
+                               ("o3", "stalled", "vote_against_management"), ("c1", "closed", "file_or_cofile_resolution")):
+        _engagement(pg, eid, f"isin_{ISIN_X}", None, theme="climate", status=status, milestone_stage="contacted", escalation_stage=stage)
+    esc = _groups("escalation")["escalations", Y]
+    assert esc.value == "2"
+    assert [(r.label, r.value) for r in esc.rows] == [("Written Escalation to Board", "1"), ("Vote Against Management", "1")]
+    assert [p.name for p in esc.placeholders] == ["count", "stage_2", "stage_4"]
+    assert ("escalations", Y - 1) not in _groups(f"escalations in {Y - 1} and {Y}")
 
 
 @needs_pg
