@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { ACTIVE, canReplan, resultHref, reviewHref, stepRows, type CallStatus, type Plan } from "../../lib/plans";
 import { planStepDetail, planStepText, type Step } from "./answer";
 import { Question } from "./ChatView";
+import { Icon } from "../../components/Icon";
 
 const CALL_TEXT: Record<CallStatus, string> = {
   pending: "Next", running: "Running", awaiting_review: "Your review", done: "Done", failed: "Failed", cancelled: "Stopped",
@@ -94,7 +95,7 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
           <textarea id="agent-edit" className="mono" autoFocus value={script} onChange={(e) => setEdited(e.target.value)} />
           <div className="ag-next">
             <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => { setEdited(null); onChanging("words"); }}>Cancel</button>
-            <button type="submit" className="ag-btn" disabled={busy} aria-busy={busy}>Save steps</button>
+            <button type="submit" className="ag-btn" disabled={busy} aria-busy={busy}><Icon name="Save" />Save steps</button>
           </div>
         </form>
       )}
@@ -103,22 +104,22 @@ export function PlanView({ plan, canAsk, busy, act, changing, onChanging, onDeck
         plan.status === "draft" && changing ? (
           <div key="change" className="ag-dec" data-box="decision">
             <p><b>What should be different?</b><br />Describe it in the box below. Nothing runs yet.</p>
-            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging("hand")}>Edit the stored steps</button>
+            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging("hand")}><Icon name="Edit" />Edit the stored steps</button>
             <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging(null)}>Cancel</button>
           </div>
         ) : plan.status === "draft" ? (
           <div className="ag-dec" data-box="decision">
             <p><b>Run this plan?</b><br />Nothing starts before you approve it.</p>
             <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => onChanging("words")}>Change steps</button>
-            <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(async () => { await api.approvePlan(plan.id); await api.runPlan(plan.id); })}>Approve and run</button>
+            <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(async () => { await api.approvePlan(plan.id); await api.runPlan(plan.id); })}><Icon name="Approve" />Approve and run</button>
           </div>
         ) : (
           <div className="ag-next">
-            {plan.status === "approved" && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.runPlan(plan.id))}>Run the plan</button>}
-            {active && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.cancelPlan(plan.id))}>Stop the plan</button>}
+            {plan.status === "approved" && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.runPlan(plan.id))}><Icon name="Start" />Run the plan</button>}
+            {active && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.cancelPlan(plan.id))}><Icon name="Stop" />Stop the plan</button>}
             {plan.status === "failed" && <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.runPlan(plan.id))}>Continue from this step</button>}
             {canReplan(plan) && <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => act(() => api.replanPlan(plan.id))}>Draft new steps</button>}
-            {plan.status === "done" && <button type="button" className="secondary ag-btn" disabled={busy} onClick={onDeck}>Make a presentation</button>}
+            {plan.status === "done" && <button type="button" className="secondary ag-btn" disabled={busy} onClick={onDeck}><Icon name="Analytics" />Make a presentation</button>}
           </div>
         )
       )}

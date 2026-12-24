@@ -4,6 +4,7 @@ import { useContextSelection, useRowPick, type PanelSelection } from "../../lib/
 import type { BlocklistEntry, EngagementRecord, InteractionType, OutreachDraft, StyleFlag } from "../../types";
 import { useMe } from "../../lib/reviewer";
 import { ActorField, DataTable, Section, VersionsPanel, useActor, usePolicy, words } from "./common";
+import { Icon } from "../../components/Icon";
 
 const TAGS: InteractionType[] = ["informational", "advocacy_pressure", "other"];
 const TYPES = ["letter", "email", "call", "meeting"];
@@ -84,7 +85,7 @@ function DraftPane({ d, actor, onDone }: { d: OutreachDraft; actor: string; onDo
               onClick={() => run(() => api.approveDraft(d.draft_id, { note }))}
               disabled={!actor || author || busy || (d.style_flags.length > 0 && !note.trim())} aria-busy={busy}
               title={!actor ? "Sign in above first" : author ? "Four-eyes: someone who did not write it approves" : d.style_flags.length && !note.trim() ? "Rewrite on the drafting tab, or give a note" : undefined}
-            >
+            ><Icon name="Approve" />
               Approve for sending
             </button>
             {actor && author && <span className="help-text">A second person is needed: this draft was written by {authors.join(", ")}, and someone who did not write it approves it.</span>}
@@ -172,7 +173,7 @@ function Compose({ actor, onCreated }: { actor: string; onCreated: () => void })
         </>
       )}
       <div className="toolbar">
-        <button onClick={create} disabled={!actor || !target || !text.trim() || busy} aria-busy={busy} title={actor ? undefined : "Sign in above first"}>
+        <button onClick={create} disabled={!actor || !target || !text.trim() || busy} aria-busy={busy} title={actor ? undefined : "Sign in above first"}><Icon name="Save" />
           Save draft for approval
         </button>
         <span className="muted">The interaction type is proposed on save; the checkpoint can change it.</span>
@@ -233,7 +234,7 @@ function BlocklistEditor({ actor, onActivated }: { actor: string; onActivated: (
         </table>
       </div>
       <div className="toolbar">
-        <button className="secondary" onClick={() => setList({ ...list, phrases: [...list.phrases, { phrase: "", category: "other", suggestion: "" }] })}>
+        <button className="secondary" onClick={() => setList({ ...list, phrases: [...list.phrases, { phrase: "", category: "other", suggestion: "" }] })}><Icon name="Add" />
           Add a phrase
         </button>
       </div>

@@ -3,6 +3,7 @@ import { scanTurnDisclosure } from "../lib/disclosureGuard";
 import { copyTurnToClipboard, downloadTurnFile, plainRows, tableColumns } from "../lib/turnExport";
 import type { TurnFileFormat } from "../lib/turnExport";
 import type { AgentTurn, EarlierRead } from "../types";
+import { Icon } from "./Icon";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -189,7 +190,7 @@ function RowTable({ rows: raw, csvName }: { rows: Row[]; csvName: string }) {
       </div>
       <div className="ask-table-foot">
         {rows.length > ROWS_SHOWN ? <p className="muted">{`+${rows.length - ROWS_SHOWN} more`}</p> : <span />}
-        <button type="button" className="ask-csv-btn" onClick={() => downloadCsv(columns, rows, csvName)}>
+        <button type="button" className="ask-csv-btn" onClick={() => downloadCsv(columns, rows, csvName)}><Icon name="Download" />
           Export CSV
         </button>
       </div>

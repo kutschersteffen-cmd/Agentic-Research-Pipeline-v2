@@ -8,6 +8,7 @@ import type { PanelSelection } from "../../../lib/contextPanel";
 import { StepList } from "../../agent/StepList";
 import { companyListPage, companyLedger } from "../../data_hub/companies/api";
 import { votingApi } from "../voting/api";
+import { Icon } from "../../../components/Icon";
 
 const FORMATS = [["pptx", "PowerPoint"], ["docx", "Word"], ["pdf", "PDF"], ["xlsx", "Excel"]] as const;
 type Format = (typeof FORMATS)[number][0];
@@ -121,7 +122,7 @@ export function StandardReports({ onSelection }: { onSelection?: (selection: Pan
                 <tr key={made.length - i}>
                   <td className="ag-file">{m.name}</td>
                   <td>{m.at}</td>
-                  <td className="ag-num"><button type="button" onClick={() => saveBlob(m.blob, m.name)}>Download</button></td>
+                  <td className="ag-num"><button type="button" onClick={() => saveBlob(m.blob, m.name)}><Icon name="Download" />Download</button></td>
                 </tr>
               ))}
             </tbody>
@@ -160,7 +161,7 @@ function ReportForm({ report, initial, onMade }: { report: Report; initial: Scop
         <label>File
           <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>{FORMATS.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select>
         </label>
-        <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}>Create report</button>
+        <button className="ag-btn" disabled={missing || build.isPending} aria-busy={build.isPending}><Icon name="Add" />Create report</button>
       </form>
       {build.isError && <RefusedReport error={build.error} />}
     </section>

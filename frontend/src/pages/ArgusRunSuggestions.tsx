@@ -8,6 +8,7 @@ import { KIND_LABEL, costShares, dollars, droppedText, isConflict } from "../lib
 import { useMe } from "../lib/reviewer";
 import type { ReviewSuggestion, RunReviewSuggestions } from "../types";
 import "../styles/argusRunSuggestions.css";
+import { Icon } from "../components/Icon";
 
 const POLL_MS = 2000;
 
@@ -32,7 +33,7 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
   return (
     <section className="scr rs">
       <ScreenHead title="Run review" what={<RunName runId={runId} />}>
-        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}>Back to the run</a>
+        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}><Icon name="Back" />Back to the run</a>
         {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
       {start.isError && <p className="decision-error" role="alert">{errorDetail(start.error)}</p>}

@@ -1,6 +1,7 @@
 import { type ReactNode, type Ref } from "react";
 import { markPressed } from "../../lib/pressedButton";
 import { MODE_LABEL, MODES, READ_ONLY_PLACEHOLDER, sendsComposer, type Mode } from "../../lib/agent";
+import { Icon } from "../../components/Icon";
 
 type Copy = { label: string; submit: string; help: string; placeholder: string };
 
@@ -56,7 +57,7 @@ export function Composer({ copy, compact, mode, onMode, options, text, onText, m
           )}
           {options}
           <p id="agent-brief-help" title="Enter sends, Shift+Enter adds a line">{readOnly ? "" : copy.help}</p>
-          {onStop ? <button type="button" className="secondary ag-submit" onClick={onStop}>Stop</button>
+          {onStop ? <button type="button" className="secondary ag-submit" onClick={onStop}><Icon name="Stop" />Stop</button>
             : <button type="submit" className="ag-submit" disabled={!canSend || !text.trim()} aria-busy={sending}>{copy.submit}</button>}
         </div>
       </form>

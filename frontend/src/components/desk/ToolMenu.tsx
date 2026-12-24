@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { IconName } from "../../lib/icons";
+import { Icon } from "../Icon";
 
 /** A button of the tool row with a small box under it; a click elsewhere or Escape closes it. */
-export function ToolMenu({ label, disabled, children }: { label: string; disabled?: boolean; children: (close: () => void) => ReactNode }) {
+export function ToolMenu({ label, icon, disabled, children }: { label: string; icon?: IconName; disabled?: boolean; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -15,7 +17,7 @@ export function ToolMenu({ label, disabled, children }: { label: string; disable
   }, [open]);
   return (
     <div className="desk-menu" ref={wrap}>
-      <button ref={button} type="button" className="secondary" aria-expanded={open} disabled={disabled} onClick={() => setOpen((v) => !v)}>{label}</button>
+      <button ref={button} type="button" className="secondary" aria-expanded={open} disabled={disabled} onClick={() => setOpen((v) => !v)}>{icon && <Icon name={icon} />}{label}</button>
       {open && <div className="desk-menu-box">{children(() => setOpen(false))}</div>}
     </div>
   );

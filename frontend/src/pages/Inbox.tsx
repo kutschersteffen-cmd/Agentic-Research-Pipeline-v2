@@ -15,6 +15,8 @@ import { clock, dayMonth, when } from "../lib/runs";
 import { useNarrow } from "../lib/useNarrow";
 import { useListSearch } from "../lib/useListSearch";
 import "../styles/inbox.css";
+import { Icon } from "../components/Icon";
+import { taskIcon } from "../lib/icons";
 
 type Tab = "you" | "waiting" | "done";
 const NO_TASKS: InboxTask[] = [];
@@ -52,7 +54,7 @@ function Nothing({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="inbox-nothing"><h2>{title}</h2>{children}</div>;
 }
 
-const named = (t: InboxTask) => <><b>{t.title}</b><small>{t.why}</small></>;
+const named = (t: InboxTask) => <span className="ibx-task"><Icon name={taskIcon(t.id)} /><span><b>{t.title}</b><small>{t.why}</small></span></span>;
 
 /** A decision of the person, with the way back where there is one. */
 function useDonePanel(row: DoneRow | null, onGone: () => void): PanelSelection | null {
@@ -200,7 +202,7 @@ export function Inbox({ search }: { search: string }) {
       <header className="page-bar"><h1>Inbox</h1></header>
       <StepTabs label="Inbox lists" active={tab} onSelect={(t) => { setListed(null); setPicked(null); go(t as Tab, null); }}
         tabs={[{ id: "you", label: "For you", badge: you.length }, { id: "waiting", label: "Waiting for others", badge: others.length }, { id: "done", label: "Done" }]} />
-      {asList && <div className="inbox-back"><button type="button" className="ibx-ghost" onClick={() => setListed(null)}>Back to all tasks</button><h2>{task.detail?.title}</h2></div>}
+      {asList && <div className="inbox-back"><button type="button" className="ibx-ghost" onClick={() => setListed(null)}><Icon name="Back" />Back to all tasks</button><h2>{task.detail?.title}</h2></div>}
       {body()}
     </section>
   );

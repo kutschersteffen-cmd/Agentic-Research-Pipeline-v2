@@ -5,6 +5,7 @@ import { matrixQuery, projectApi, projectHref, projectKeys } from "../../../lib/
 import { when } from "../../../lib/runs";
 import type { DatasetInfo, Project, ProjectMatrix } from "../../../types";
 import { useCanEdit } from "./useCanEdit";
+import { Icon } from "../../../components/Icon";
 
 /** How many values of a year go along, and how many stay behind because a person has not decided them. */
 function countsOf(matrix: ProjectMatrix | undefined, year: number | null) {
@@ -48,7 +49,7 @@ function Versions({ project, versions }: { project: Project; versions: DatasetIn
                   <td data-label="Values" className="mono">{d.counts.approved + d.counts.not_disclosed}</td>
                   <td data-label="Handed over" className="mono">{when(d.created_at)}</td>
                   <td data-label="By">{d.created_by}</td>
-                  <td><button type="button" className="btn-ghost" aria-label={`Export CSV of version ${d.version}`} disabled={download.isPending} aria-busy={download.isPending} onClick={() => download.mutate(d.version)}>Export CSV</button></td>
+                  <td><button type="button" className="btn-ghost" aria-label={`Export CSV of version ${d.version}`} disabled={download.isPending} aria-busy={download.isPending} onClick={() => download.mutate(d.version)}><Icon name="Download" />Export CSV</button></td>
                 </tr>
               ))}
             </tbody>

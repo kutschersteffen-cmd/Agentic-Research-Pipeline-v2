@@ -4,6 +4,7 @@ import { API_BASE } from "../../../api/client";
 import { PdfPageView } from "../../../components/PdfPageView";
 import { documentText, type DocumentRow } from "./api";
 import { Marked } from "./LibraryTables";
+import { Icon } from "../../../components/Icon";
 
 /** One page of a document with `mark` marked: the page itself for a stored PDF, else the text ARP read. */
 export function PageReader({ doc, page, mark, onPage }: {
@@ -30,7 +31,7 @@ function TextPage({ docId, page, pages, mark, onPage }: { docId: string; page: n
         <button type="button" className="secondary" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)}>›</button>
       </div>
       {text.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {text.isError && <p className="error-text" role="alert">This page could not be read. <button type="button" className="secondary" onClick={() => void text.refetch()}>Try again</button></p>}
+      {text.isError && <p className="error-text" role="alert">This page could not be read. <button type="button" className="secondary" onClick={() => void text.refetch()}><Icon name="Refresh" />Try again</button></p>}
       {text.data && <div className="lib-text" tabIndex={0} role="region" aria-label={`Text of page ${page}`}><Marked text={text.data.text} mark={mark ?? ""} /></div>}
     </section>
   );

@@ -3,6 +3,7 @@ import { api } from "../../api/client";
 import { SignedInAs } from "../../components/SignedInAs";
 import { useMe } from "../../lib/reviewer";
 import type { StewardPolicyId, StewardPolicyInfo } from "../../types";
+import { Icon } from "../../components/Icon";
 
 export function fmt(v: unknown): string {
   if (v === null || v === undefined) return "not set";
@@ -155,7 +156,7 @@ export function VersionsPanel({
       </p>
       <div className="inline-fields decision-controls">
         <input aria-label="Version note" placeholder="What changed and why" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button onClick={save} disabled={!actor || !dirty || !!invalid || busy !== null} aria-busy={busy !== null} title={needName ?? invalid ?? (dirty ? undefined : "No changes to save")}>
+        <button onClick={save} disabled={!actor || !dirty || !!invalid || busy !== null} aria-busy={busy !== null} title={needName ?? invalid ?? (dirty ? undefined : "No changes to save")}><Icon name="Save" />
           Save as new version
         </button>
       </div>
@@ -200,7 +201,7 @@ export function VersionsPanel({
                           onClick={() => activate(v.version)}
                           disabled={!actor || busy !== null || ownVersion(v.created_by)} aria-busy={busy !== null}
                           title={needName ?? (ownVersion(v.created_by) ? "Four-eyes: someone other than the author must activate" : undefined)}
-                        >
+                        ><Icon name="Start" />
                           Activate
                         </button>
                       )}

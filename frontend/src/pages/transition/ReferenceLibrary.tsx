@@ -14,6 +14,7 @@ import {
   type StandardGuide,
 } from "../../lib/referenceLibrary";
 import "../../styles/referenceLibrary.css";
+import { Icon } from "../../components/Icon";
 
 type TabId = "standards" | "indicators" | "activities" | "crosswalk";
 type Guide = Omit<StandardGuide, "concepts"> & { concepts: string[][] };
@@ -111,7 +112,7 @@ function ActivityInspector({ activity }: { activity: EuTaxonomyActivity }) {
       <div className="rl-actions">
         {add.data
           ? <a href={schemaHref(add.data.schema_id ?? "")}>Open the schema</a>
-          : <button type="button" disabled={add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}>Create schema</button>}
+          : <button type="button" disabled={add.isPending} aria-busy={add.isPending} onClick={() => add.mutate()}><Icon name="Add" />Create schema</button>}
         <span className="muted" role="status">
           {add.data ? "Saved as a draft in the Schema Workbench." : "Turns the criteria below into questions Argus can answer from company reports."}
         </span>

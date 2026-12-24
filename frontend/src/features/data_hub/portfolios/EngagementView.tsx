@@ -9,6 +9,7 @@ import { FigureTable, type Column } from "./FigureTable";
 import { formatCount, formatIntensity } from "./format";
 import { engagementQuery } from "./queries";
 import type { useAlerts } from "./useAlerts";
+import { Icon } from "../../../components/Icon";
 
 type Portfolio = S["PortfolioPositions"];
 type Gap = S["ProgrammeGap"] & { key: string };
@@ -34,7 +35,7 @@ export function EngagementView({ portfolios, alerts, onOpen, note }: {
     return (
       <>
         <p className="error-text" role="alert">The engagement figures could not be loaded.</p>
-        <button type="button" onClick={() => { alerts.retry(); reads.forEach((r) => void r.refetch()); }}>Try again</button>
+        <button type="button" onClick={() => { alerts.retry(); reads.forEach((r) => void r.refetch()); }}><Icon name="Refresh" />Try again</button>
       </>
     );
   }

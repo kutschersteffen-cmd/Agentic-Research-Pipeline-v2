@@ -168,6 +168,8 @@
   cursor: pointer;
 }
 
+.ag-pd-main :is(a.button-link, button.primary-button, .btn-ghost) > .icon { margin-right: 0; } /* the gap is enough */
+
 .ag-pd-main :is(a.button-link, button.primary-button):hover {
   opacity: 0.92;
 }

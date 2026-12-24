@@ -12,6 +12,8 @@ import type {
   TaxonomyResearcherScheduleConfig,
   TaxonomyResearchFinding,
 } from "../types";
+import { StatusPill } from "../components/StatusPill";
+import { Icon } from "../components/Icon";
 
 const SUB_TABS = [
   { id: "taxonomyResearcher", label: "Taxonomy Researcher" },
@@ -194,7 +196,7 @@ function TaxonomyResearcherPanel() {
               )}
             </div>
           )}
-          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -205,7 +207,7 @@ function TaxonomyResearcherPanel() {
       <section className="card">
         <div className="section-heading">
           <h2>Runs</h2>
-          <button onClick={runNow} disabled={busy} aria-busy={busy}>
+          <button onClick={runNow} disabled={busy} aria-busy={busy}><Icon name="Start" />
             Scan now
           </button>
         </div>
@@ -213,7 +215,7 @@ function TaxonomyResearcherPanel() {
           <>
             <RunProgress runId={runId} runType="taxonomy_research" />
             <div className="toolbar">
-              <button onClick={refreshResults}>Refresh results</button>
+              <button onClick={refreshResults}><Icon name="Refresh" />Refresh results</button>
             </div>
           </>
         )}
@@ -261,7 +263,7 @@ function TaxonomyResearcherPanel() {
                 {pastRuns.map((r) => (
                   <tr key={r.run_id}>
                     <td>{r.run_id}</td>
-                    <td><span className={`status-pill status-${r.status}`}>{r.status}</span></td>
+                    <td><StatusPill status={r.status} /></td>
                     <td>{r.completed_count}/{r.company_count}</td>
                     <td>{r.review_count}</td>
                     <td className="mono">{when(r.created_at)}</td>
@@ -377,7 +379,7 @@ function CalibrationPanel() {
             />
             {intervalError && <span className="error-text">{intervalError}</span>}
           </label>
-          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}>
+          <button className="secondary" onClick={saveSchedule} disabled={busy} aria-busy={busy}><Icon name="Save" />
             Save schedule
           </button>
           {saved && <span className="status-text" role="status"> Saved.</span>}
@@ -396,7 +398,7 @@ function CalibrationPanel() {
           <>
             <RunProgress runId={runId} runType="calibration" />
             <div className="toolbar">
-              <button onClick={refreshResults}>Refresh results</button>
+              <button onClick={refreshResults}><Icon name="Refresh" />Refresh results</button>
             </div>
           </>
         )}
@@ -450,7 +452,7 @@ function CalibrationPanel() {
                 {pastRuns.map((r) => (
                   <tr key={r.run_id}>
                     <td>{r.run_id}</td>
-                    <td><span className={`status-pill status-${r.status}`}>{r.status}</span></td>
+                    <td><StatusPill status={r.status} /></td>
                     <td>{r.completed_count}/{r.company_count}</td>
                     <td>{r.review_count}</td>
                     <td className="mono">{when(r.created_at)}</td>

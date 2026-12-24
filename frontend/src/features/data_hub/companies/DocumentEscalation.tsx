@@ -1,3 +1,4 @@
+import { Icon } from "../../../components/Icon";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useListSearch } from "../../../lib/useListSearch";
@@ -80,7 +81,7 @@ export function DocumentEscalation({ companyId, engagement, meeting, onClose }: 
       </div>
       {save.isError && <p className="error-text" role="alert">{save.error.message}</p>}
       <div className="row-actions">
-        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}>Record escalation</button>
+        <button type="submit" disabled={save.isPending} aria-busy={save.isPending}><Icon name="Escalation" />Record escalation</button>
         <button type="button" className="secondary" onClick={onClose}>Cancel</button>
       </div>
     </form>

@@ -11,6 +11,7 @@ import type { AgentTurn, Exploration } from "../../types";
 import { AnswerFigure } from "./AnswerFigure";
 import { cleanQuestion, exportedTurn, figureNumber, figureOf, figuresOf, isDiscarded, readsOf, singleValue, sourcesOf } from "./answer";
 import { DisclosureNote, ExportMenu } from "./ExportMenu";
+import { Icon } from "../../components/Icon";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
@@ -32,7 +33,7 @@ export const Question = ({ text }: { text: string }) => <p className="ag-q">{cle
 function NextRow({ question, explorationId, onNext, children }: { question: string; explorationId?: string; onNext: Actions["onNext"]; children?: ReactNode }) {
   return (
     <div className="ag-next">
-      <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Present", question, explorationId })}>Make a presentation</button>
+      <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Present", question, explorationId })}><Icon name="Analytics" />Make a presentation</button>
       <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Plan", question, explorationId })}>Turn into a research plan</button>
       {children}
     </div>
@@ -63,7 +64,7 @@ function Unanswered({ text, stopped, onRetry }: { text: string; stopped: boolean
   return (
     <>
       <p className={stopped ? undefined : "error-text"} role={stopped ? "status" : "alert"}>{text}</p>
-      {onRetry && <div className="ag-next"><button type="button" className="ag-btn" onClick={onRetry}>Try again</button></div>}
+      {onRetry && <div className="ag-next"><button type="button" className="ag-btn" onClick={onRetry}><Icon name="Refresh" />Try again</button></div>}
     </>
   );
 }
@@ -129,7 +130,7 @@ export function Calculation({ exploration: e, turn, canAsk, onCite, onNext, onRe
           {canAsk && (
             <>
               <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => void decide(api.discardExploration)}>Discard</button>
-              <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void decide(api.acceptExploration)}>Accept</button>
+              <button type="button" className="ag-btn" disabled={busy} aria-busy={busy} onClick={() => void decide(api.acceptExploration)}><Icon name="Approve" />Accept</button>
             </>
           )}
         </div>

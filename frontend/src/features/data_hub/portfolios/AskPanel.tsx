@@ -7,6 +7,7 @@ import { ALL } from "./AnalyticsHead";
 import { answerOf } from "./askAnswer";
 import { FigureTable } from "./FigureTable";
 import { askPortfolio, portfoliosQuery, ruleFieldsQuery } from "./queries";
+import { Icon } from "../../../components/Icon";
 
 const EXAMPLES = ["How much do we hold in Energy?", "What is our exposure by sector?", "How much do we hold in France?"];
 
@@ -36,7 +37,7 @@ export function AskPanel({ portfolio, onClose }: { portfolio: S["PortfolioPositi
         {ask.data && <Answer answer={ask.data} portfolio={portfolio} />}
         <form className="wg-edit" data-box="chat" onSubmit={submit}>
           <label className="wg-field">Question<textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} /></label>
-          <button type="submit" className="wg-done" disabled={ask.isPending || !question.trim()} aria-busy={ask.isPending}>Ask</button>
+          <button type="submit" className="wg-done" disabled={ask.isPending || !question.trim()} aria-busy={ask.isPending}><Icon name="Send" />Ask</button>
         </form>
       </div>
     </SidePanel>

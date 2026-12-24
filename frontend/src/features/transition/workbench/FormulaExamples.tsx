@@ -1,6 +1,7 @@
 import type { FieldDefinition } from "../../../types";
 import { hasPair, OUTCOMES, readName, valueOf, wrongExample, type Checked, type Example, type Expect } from "./formulaForm";
 import { unitOf } from "../../../lib/fieldRules";
+import { Icon } from "../../../components/Icon";
 
 const EXPECTS: Expect[] = ["kept", "broken", "not_checked"];
 const TONES: Partial<Record<Checked["results"][number]["outcome"], string>> = { kept: "done", broken: "failed" };
@@ -89,8 +90,8 @@ export function FormulaExamples({ checked, results, right, examples, fields, onC
       )}
       {wrong && <p className="error-text">{wrong[0].toUpperCase() + wrong.slice(1)}</p>}
       <div className="toolbar">
-        <button type="button" className="secondary" onClick={add}>Add example</button>
-        {examples.length > 0 && <button type="button" className="secondary" onClick={() => onChange(examples.slice(0, -1))}>Remove the last one</button>}
+        <button type="button" className="secondary" onClick={add}><Icon name="Add" />Add example</button>
+        {examples.length > 0 && <button type="button" className="secondary" onClick={() => onChange(examples.slice(0, -1))}><Icon name="Remove" />Remove the last one</button>}
       </div>
       {right && (wrong || !hasPair(expects)) && <p className="muted">You can save now. The release waits for one example that is kept and one that is broken.</p>}
     </div>

@@ -6,6 +6,7 @@ import { activeShare, excludes, groupRows, totals, type Position, type Redistrib
 import { formatCount, formatIntensity, formatRelative, formatScore, formatShare, formatSmallShare, formatVolume } from "./format";
 import type { Simulation } from "./viewWidgets";
 import { SIDE_COLORS, type Side } from "./widgets";
+import { Icon } from "../../../components/Icon";
 
 /** What the first portfolio would look like without the companies that the rules take out. `children` are its widgets. */
 export function ExclusionsView({ sides, simulation, inUse, onChange, onSave, children }: {
@@ -69,7 +70,7 @@ function Rules({ positions, inUse, onChange, onSave }: { positions: Position[]; 
         </select>
       </label>
       <p className="muted">A company drops out as soon as one rule applies.</p>
-      <button type="button" disabled={activeRules(inUse).length === 0} onClick={onSave}>Save rule set</button>
+      <button type="button" disabled={activeRules(inUse).length === 0} onClick={onSave}><Icon name="Save" />Save rule set</button>
     </section>
   );
 }
@@ -105,7 +106,7 @@ function AddRule({ positions, onAdd }: { positions: Position[]; onAdd: (rule: Ru
           <input type="number" step="any" min={0} required value={value} onChange={(e) => setChosen(e.target.value)} />
         </label>
       )}
-      <button type="submit" className="btn-primary" disabled={!flag && value === ""}>Add rule</button>
+      <button type="submit" className="btn-primary" disabled={!flag && value === ""}><Icon name="Add" />Add rule</button>
     </form>
   );
 }

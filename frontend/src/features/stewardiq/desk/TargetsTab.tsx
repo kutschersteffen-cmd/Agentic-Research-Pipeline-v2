@@ -9,6 +9,7 @@ import { useFigures, useTargetsChange } from "./figures/api";
 import type { Figures } from "./figures/content";
 import { figureYears } from "./figures/FiguresPage";
 import { useThemeNames } from "./standardsApi";
+import { Icon } from "../../../components/Icon";
 
 type Targets = S["EngagementTargets"];
 const TOTAL = "total";
@@ -41,7 +42,7 @@ function TargetsForm({ figures: { year, targets, engagements } }: { figures: Fig
         </tbody>
       </table>
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
-      {mayChange && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={!changed || save.isPending} aria-busy={save.isPending}>Save</button></div>}
+      {mayChange && <div className="dk-actions"><button type="submit" className="btn-primary" disabled={!changed || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button></div>}
     </form>
   );
 }
