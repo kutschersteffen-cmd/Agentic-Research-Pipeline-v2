@@ -18,7 +18,7 @@ import { reasonSentence } from "../lib/routeReasons";
 import { EXCLUDED_LABEL, failedChecks, fxSource, ruleNotes, valueLabel } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
-import { runListQuery } from "../lib/sharedQueries";
+import { reviewSummaryQuery, runListQuery } from "../lib/sharedQueries";
 import { POLL_MS } from "../lib/useArgusRun";
 import type { ExtractedField, ExtractionRecord } from "../types";
 import { Icon } from "../components/Icon";
@@ -92,7 +92,13 @@ function ValueDetails({ field, company, onClose }: { field: ExtractedField; comp
 export function ArgusRunPage({ runId }: { runId: string }) {
   const manifest = useQuery(runListQuery).data?.find((r) => r.run_id === runId);
   const live = isActive(manifest);
-  const openValues = useOpenValues(runId) ?? 0;
+  const openCount = useOpenValues(runId);
+  const openValues = openCount ?? 0;
+  // The count reads every open value and can take seconds. The short summary says at once whether this run has any, so the review button's room is kept.
+  const openRuns = useQuery(reviewSummaryQuery);
+  const counting = openCount === undefined;
+  const reviewComes = counting && !!openRuns.data?.value_runs?.includes(runId);
+  const inspectorClass = counting && openRuns.isPending ? "button-link run-count-room" : openValues > 0 || reviewComes ? "button-link secondary" : "button-link";
   const progress = useQuery({ queryKey: queryKeys.runProgress(runId), queryFn: () => api.getRunProgress(runId), refetchInterval: live ? POLL_MS : false });
   const [filters, setFilters] = useState<Set<Filter>>(new Set());
   const [page, setPage] = useState(0);
@@ -197,8 +203,9 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   return (
     <section className="scr run-page">
       <ScreenHead title="Results" what={<RunName runId={runId} />}>
+        {(reviewComes || (counting && openRuns.isPending)) && <span className="button-link run-count-room" aria-hidden="true">Review 000 values</span>}
         {openValues > 0 && <a className="button-link" href={reviewHref(runId)}>Review {openValues.toLocaleString("en-US")} {openValues === 1 ? "value" : "values"}</a>}
-        <a className={openValues > 0 ? "button-link secondary" : "button-link"} href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
+        <a className={inspectorClass} href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Continue to inspector</a>
         <MoreMenu>
           <FileLink url={api.auditPackageRunUrl(runId)} name={`audit-run-${runId}.zip`}>Download audit package</FileLink>
           {(manifest?.status === "completed" || manifest?.status === "partially_completed") && <a href={`#/argus/run-review/${encodeURIComponent(runId)}`}>Run review</a>}
