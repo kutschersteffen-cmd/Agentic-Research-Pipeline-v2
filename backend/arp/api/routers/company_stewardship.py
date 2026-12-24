@@ -20,10 +20,13 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq import contact_log, war_room
 from arp.domains.stewardiq.case_studies.store import CaseStudies
 from arp.domains.stewardiq.company_stewardship import company_stewardship, find_engagement, open_engagement_on
+from arp.domains.stewardiq.desk import vote_gaps
+from arp.domains.stewardiq.desk.engagement_actions import Desk
 from arp.domains.stewardiq.desk.engagements import open_on_named_theme
 from arp.reporting.standard.company_stewardship import contact_content, page_content
 from arp.reporting.standard.content import prepare
 from arp.schemas.war_room import CompanyStewardship, IssuerMeeting
+from arp.stewardship.config_store import PolicyStore
 from arp.stewardship.programmes import ProgrammeLog
 from arp.storage.postgres_engagement_store import PostgresEngagementStore
 
@@ -87,6 +90,21 @@ def log_contact(
         return LoggedContact(contact_id=contact_log.log_contact(store, company_id, body, principal.name))
     except contact_log.EngagementClosed as e:
         raise HTTPException(409, str(e)) from None
+
+
+class AcknowledgedGap(BaseModel):
+    item_id: str
+
+
+@router.post("/vote-gaps", status_code=201)
+def acknowledge_gap(
+    ref: str, body: vote_gaps.GapIn, settings: Settings = Depends(settings_dep),
+    store: PostgresEngagementStore = Depends(get_engagement_store), principal: Principal = Depends(current_user),
+) -> AcknowledgedGap:
+    """Explains a vote that went with management although a topic said otherwise (spec `company-360`, decision 10)."""
+    company = registry_company(settings, ref)
+    version = PolicyStore(require_dsn(settings)).active_version("voting_guidelines")
+    return AcknowledgedGap(item_id=vote_gaps.acknowledge(Desk(store, principal.name), company.registry_id, body, version))
 
 
 @router.post("/contacts/{contact_id}/answers")

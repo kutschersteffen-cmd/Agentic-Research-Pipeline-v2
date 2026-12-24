@@ -7,10 +7,12 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
+from decimal import Decimal
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
+from arp.db.company_merge import merged_into
 from arp.db.models import Run
 from arp.db.observations import applies_facts
 from arp.db.postgres_models import CompanyThemeExposureModel, ThemeGraphModel, ThemeGraphNodeModel
@@ -102,7 +104,8 @@ def _checked_run(run_store, run_id: str) -> tuple[str, int]:
 
 
 def _lookup(session: Session, run_store, run_id: str, taxonomy: tuple[str, int]) -> _Lookup:
-    refs = {c.company_id: c.entity_id for c in run_store.load_companies(run_id) or [] if c.entity_id is not None}
+    refs = {c.company_id: merged_into(session, c.entity_id) or c.entity_id
+            for c in run_store.load_companies(run_id) or [] if c.entity_id is not None}
     node = ThemeGraphNodeModel
     nodes = session.execute(select(node.activity_id, node.node_id).where(
         node.taxonomy_id == taxonomy[0], node.taxonomy_version == taxonomy[1], node.activity_id.is_not(None),
@@ -113,16 +116,31 @@ def _lookup(session: Session, run_store, run_id: str, taxonomy: tuple[str, int])
                    tiers={a["activity_id"]: a.get("tier", "core") for a in activities})
 
 
+def _same_values(stored: CompanyThemeExposureModel, row: dict) -> bool:
+    return all((float(old) if isinstance(old := getattr(stored, column), Decimal) else old) == value
+               for column, value in row.items())
+
+
 def sync_run_exposures(session: Session, run_store, run_id: str) -> SyncResult:
-    """Replace the run's rows with those of its company matches. Raises NotSynced for a run that is not synced."""
+    """Make the run's rows those of its company matches. A row that stays the same is not written again: undoing a
+    company merge needs the rows the merge moved. Raises NotSynced for a run that is not synced."""
     taxonomy = _checked_run(run_store, run_id)
     if session.get(ThemeGraphModel, taxonomy) is None:
         raise NotSynced(f"no theme graph for {taxonomy[0]} v{taxonomy[1]}", refused=True)
     rows, counts = _exposure_rows(run_id, taxonomy, decided_results(run_store, run_id),
                                  _lookup(session, run_store, run_id, taxonomy))
-    session.execute(delete(CompanyThemeExposureModel).where(CompanyThemeExposureModel.run_id == run_id))
-    if rows:
-        session.execute(insert(CompanyThemeExposureModel), rows)
+    exposure = CompanyThemeExposureModel
+    stored = session.scalars(select(exposure).where(exposure.run_id == run_id)).all()
+    changed = {(row["company_id"], row["node_id"]): row for row in rows}
+    for old in stored:
+        key = (old.company_id, old.node_id)
+        if key in changed and _same_values(old, changed[key]):
+            del changed[key]
+        else:
+            session.delete(old)
+    session.flush()
+    if changed:
+        session.execute(insert(exposure), list(changed.values()))
     return counts
 
 

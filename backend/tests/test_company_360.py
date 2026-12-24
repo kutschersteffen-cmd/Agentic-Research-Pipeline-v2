@@ -73,6 +73,14 @@ def test_the_next_meeting_is_the_first_from_today(db, client, x):  # noqa: F811 
     assert get(client, x)["next_meeting"]["date"] == today.date().isoformat()
 
 
+@needs_pg
+def test_the_items_of_the_next_meeting_come_in_the_order_of_their_numbers(db, client, x):  # noqa: F811  # AC-25
+    first, second = _meeting(db, "M1", x, when=datetime.now(UTC) + timedelta(days=30))
+    _sql(db, "UPDATE vote_items SET item_number = '4.20' WHERE item_id = :i", i=first)
+    _sql(db, "UPDATE vote_items SET item_number = '4.5' WHERE item_id = :i", i=second)
+    assert [i["item_number"] for i in get(client, x)["next_meeting"]["items"]] == ["4.5", "4.20"]
+
+
 def _recommend(dsn, item, meeting, policy, final, trace=(), reason=None):
     _sql(dsn, "INSERT INTO vote_recommendations (rec_id, item_id, meeting_id, policy_version, item_kind, policy_direction, final_direction, status, trace, "
               "evaluated_by, override_reason, created_at, updated_at) VALUES (:r, :i, :m, 0, 'other', :p, :f, 'evaluated', CAST(:t AS jsonb), 'x', :o, now(), now())",

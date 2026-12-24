@@ -1,4 +1,4 @@
-"""The Engagement Desk (spec `engagement-desk`, slice 3): figures of a year, their target path and own dashboards. Reading
+"""The Engagement Desk (spec `engagement-desk`, slice 3): figures of a year, their targets and own dashboards. Reading
 needs a viewer and changing an analyst, through the router-level `authorize`; the emissions need `holdings_reader`."""
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ from arp.api.routers.engagement_desk import DeskUser, Year
 from arp.domains.stewardiq.desk import dashboards
 from arp.domains.stewardiq.desk.dashboards import ChangedFigureDashboard, FigureDashboard, NewFigureDashboard
 from arp.domains.stewardiq.desk.figures import EngagementFigures, figures
-from arp.domains.stewardiq.desk.target_path import TargetPath, set_target_path
+from arp.domains.stewardiq.desk.target_path import EngagementTargets, TargetPath, Wanted, set_engagement_targets, set_target_path
+from arp.domains.stewardiq.desk.themes import ThemeId
 
 router = APIRouter(prefix="/api/engagement/desk", tags=["engagement"])
 Percent = Annotated[float, Field(ge=0, le=100)]
@@ -30,6 +31,14 @@ class NewTargetPath(BaseModel):
         return target
 
 
+class NewTargets(BaseModel):
+    """All targets of the year; without a number, or left out, there is none."""
+
+    version: int
+    total: Wanted | None = None
+    themes: dict[ThemeId, Wanted | None] = {}
+
+
 @router.get("/figures/{year}")
 def get_figures(year: Year, user: DeskUser = Depends()) -> EngagementFigures:
     return figures(user.dsn, year, user.sees_holdings)
@@ -38,6 +47,12 @@ def get_figures(year: Year, user: DeskUser = Depends()) -> EngagementFigures:
 @router.put("/figures/{year}/target")
 def put_target(year: Year, body: NewTargetPath, user: DeskUser = Depends()) -> TargetPath:
     return set_target_path(user.dsn, year, body.version, body.target)
+
+
+@router.put("/figures/{year}/targets")
+def put_engagement_targets(year: Year, body: NewTargets, user: DeskUser = Depends()) -> EngagementTargets:
+    themes = {theme: wanted for theme, wanted in body.themes.items() if wanted is not None}
+    return set_engagement_targets(user.dsn, year, body.version, body.total, themes)
 
 
 @router.get("/dashboards")

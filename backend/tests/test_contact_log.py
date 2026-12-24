@@ -85,7 +85,7 @@ def test_a_later_letter_changes_neither_step_nor_next_step(client, e1):  # noqa:
 
 
 @pytest.mark.parametrize("wrong", [
-    {"date": (datetime.now(UTC) + timedelta(days=1)).date().isoformat()}, {"date": "soon"}, {"title": " "}, {"summary": ""},
+    {"date": (datetime.now(UTC) + timedelta(days=2)).date().isoformat()}, {"date": "soon"}, {"title": " "}, {"summary": ""},
     {"kind": "fax"}, {"minutes": 0}, {"promise": {"text": " "}}])
 def test_a_wrong_contact_is_refused(client, e1, wrong):  # noqa: F811  # AC-57
     assert _post(client, e1, "contacts", **{**CALL, **wrong}).status_code == 422

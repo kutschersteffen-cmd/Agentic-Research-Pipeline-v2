@@ -5354,6 +5354,19 @@
     "title": "ExtractStarted",
     "type": "object"
    },
+   "AcknowledgedGap": {
+    "properties": {
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id"
+    ],
+    "title": "AcknowledgedGap",
+    "type": "object"
+   },
    "ExportRequest": {
     "description": "`names` adds the names of contact persons to either kind of file; without it they are left out.",
     "properties": {
@@ -8538,6 +8551,62 @@
     "title": "NewTargetPath",
     "type": "object"
    },
+   "NewTargets": {
+    "description": "All targets of the year; without a number, or left out, there is none.",
+    "properties": {
+     "themes": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "maximum": 999.0,
+         "minimum": 0.0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "default": {},
+      "propertyNames": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ]
+      },
+      "title": "Themes",
+      "type": "object"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "maximum": 999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "NewTargets",
+    "type": "object"
+   },
    "CampaignStarted": {
     "properties": {
      "id": {
@@ -9171,6 +9240,22 @@
      "contacts"
     ],
     "title": "SavedMeeting",
+    "type": "object"
+   },
+   "VotesToCheck": {
+    "properties": {
+     "engagement_ids": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Engagement Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "engagement_ids"
+    ],
+    "title": "VotesToCheck",
     "type": "object"
    },
    "AssignIn": {
@@ -45962,6 +46047,9 @@
       ],
       "title": "Target"
      },
+     "targets": {
+      "$ref": "#/components/schemas/EngagementTargets"
+     },
      "version": {
       "title": "Version",
       "type": "integer"
@@ -45979,6 +46067,7 @@
      "contacts",
      "emissions",
      "target",
+     "targets",
      "simulated"
     ],
     "title": "EngagementFigures",
@@ -46156,6 +46245,248 @@
      "joint"
     ],
     "title": "FigureEngagement",
+    "type": "object"
+   },
+   "AgainstBoardIn": {
+    "properties": {
+     "item_ids": {
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Item Ids",
+      "type": "array"
+     },
+     "reason": {
+      "minLength": 20,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_ids",
+     "reason"
+    ],
+    "title": "AgainstBoardIn",
+    "type": "object"
+   },
+   "GoalVoteItem": {
+    "properties": {
+     "against_board": {
+      "title": "Against Board",
+      "type": "boolean"
+     },
+     "board": {
+      "title": "Board",
+      "type": "string"
+     },
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Number"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "vote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vote"
+     }
+    },
+    "required": [
+     "item_id",
+     "number",
+     "text",
+     "board",
+     "vote",
+     "status",
+     "against_board"
+    ],
+    "title": "GoalVoteItem",
+    "type": "object"
+   },
+   "GoalVoteLine": {
+    "properties": {
+     "ahead": {
+      "title": "Ahead",
+      "type": "boolean"
+     },
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/GoalVoteItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GoalVoteNote"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "state": {
+      "enum": [
+       "not_recommended",
+       "before_goal",
+       "fits",
+       "explained",
+       "other_topic",
+       "with_board",
+       "to_check"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "day",
+     "ahead",
+     "items",
+     "state",
+     "note"
+    ],
+    "title": "GoalVoteLine",
+    "type": "object"
+   },
+   "GoalVoteNote": {
+    "properties": {
+     "answer": {
+      "enum": [
+       "reason",
+       "other_topic"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "answer",
+     "text",
+     "by",
+     "at"
+    ],
+    "title": "GoalVoteNote",
+    "type": "object"
+   },
+   "GoalVoteNoteIn": {
+    "properties": {
+     "answer": {
+      "enum": [
+       "reason",
+       "other_topic"
+      ],
+      "title": "Answer",
+      "type": "string"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "answer"
+    ],
+    "title": "GoalVoteNoteIn",
+    "type": "object"
+   },
+   "GoalVotes": {
+    "properties": {
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/GoalVoteLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "topics": {
+      "items": {
+       "enum": [
+        "pay",
+        "board",
+        "audit",
+        "climate",
+        "people",
+        "capital"
+       ],
+       "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+     }
+    },
+    "required": [
+     "topics",
+     "lines"
+    ],
+    "title": "GoalVotes",
     "type": "object"
    },
    "FileChange": {
@@ -47778,6 +48109,55 @@
     "title": "PersonHit",
     "type": "object"
    },
+   "EngagementTargets": {
+    "properties": {
+     "themes": {
+      "additionalProperties": {
+       "maximum": 999.0,
+       "minimum": 0.0,
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "corporate_governance",
+        "nature",
+        "transition",
+        "ai",
+        "supply_chain_human_rights",
+        "norm_violations",
+        "financial_matters",
+        "individual"
+       ]
+      },
+      "title": "Themes",
+      "type": "object"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "maximum": 999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "total",
+     "themes"
+    ],
+    "title": "EngagementTargets",
+    "type": "object"
+   },
    "TargetPath": {
     "properties": {
      "target": {
@@ -48091,6 +48471,43 @@
      "text"
     ],
     "title": "WaitingLine",
+    "type": "object"
+   },
+   "GapIn": {
+    "properties": {
+     "engagement_id": {
+      "minLength": 1,
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "item_id": {
+      "minLength": 1,
+      "title": "Item Id",
+      "type": "string"
+     },
+     "next_item_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Item Id"
+     },
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "engagement_id",
+     "reason"
+    ],
+    "title": "GapIn",
     "type": "object"
    },
    "HousePolicy": {
@@ -89566,6 +89983,59 @@
     ]
    }
   },
+  "/api/engagement/companies/{ref}/vote-gaps": {
+   "post": {
+    "description": "Explains a vote that went with management although a topic said otherwise (spec `company-360`, decision 10).",
+    "operationId": "acknowledge_gap_api_engagement_companies__ref__vote_gaps_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GapIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AcknowledgedGap"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Acknowledge Gap",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/calendar": {
    "post": {
     "operationId": "post_calendar_api_engagement_desk_calendar_post",
@@ -91336,6 +91806,219 @@
     ]
    }
   },
+  "/api/engagement/desk/engagements/{engagement_id}/votes": {
+   "get": {
+    "operationId": "get_votes_api_engagement_desk_engagements__engagement_id__votes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalVotes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Votes",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/against-board": {
+   "post": {
+    "operationId": "vote_against_board_api_engagement_desk_engagements__engagement_id__votes__meeting_id__against_board_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgainstBoardIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalVotes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Vote Against Board",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note": {
+   "delete": {
+    "operationId": "take_vote_note_back_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalVotes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Take Vote Note Back",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "keep_vote_note_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "engagement_id",
+      "required": true,
+      "schema": {
+       "title": "Engagement Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoalVoteNoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalVotes"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Keep Vote Note",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/engagements/{engagement_id}/wait": {
    "post": {
     "operationId": "wait_api_engagement_desk_engagements__engagement_id__wait_post",
@@ -91784,6 +92467,60 @@
      }
     },
     "summary": "Put Target",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/figures/{year}/targets": {
+   "put": {
+    "operationId": "put_engagement_targets_api_engagement_desk_figures__year__targets_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "year",
+      "required": true,
+      "schema": {
+       "maximum": 2100,
+       "minimum": 2000,
+       "title": "Year",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewTargets"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EngagementTargets"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Engagement Targets",
     "tags": [
      "engagement"
     ]
@@ -93281,6 +94018,28 @@
      }
     },
     "summary": "Get Today",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/desk/votes-to-check": {
+   "get": {
+    "description": "The open engagements where we vote with the board while the goal is open, without a reason.",
+    "operationId": "list_votes_to_check_api_engagement_desk_votes_to_check_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VotesToCheck"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Votes To Check",
     "tags": [
      "engagement"
     ]

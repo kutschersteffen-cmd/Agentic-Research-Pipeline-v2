@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { dayMonth } from "../../../lib/issuer360";
 import { stageText } from "../../stewardiq/desk/engagements";
-import { commitmentText, missedBy, missingTopics, topicsOf, type Commitment, type Escalation } from "./company360";
+import { commitmentText, missedBy, missingTopics, overdueCount, topicsOf, type Commitment, type Escalation } from "./company360";
 import { meetingTypeName } from "./companyStewardship";
 import { Steps } from "./EngagementSteps";
 import { contactPath, dueText, isLate, kindText, titleOf, type Contact, type Engagement, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
@@ -78,13 +78,17 @@ function Contacts({ contacts, companyRef }: { contacts: Contact[]; companyRef: s
   return contacts.length > 10 ? <div className="scroll-box c3-items" tabIndex={0} role="region" aria-label="Contacts of the topic">{list}</div> : list;
 }
 
-function Topic({ e, contacts, companyRef, onSet }: { e: Engagement; contacts: Contact[]; companyRef: string; onSet?: (line: ThemeWithoutObjective) => void }) {
+type Actions = { onSetObjective?: (line: ThemeWithoutObjective) => void; onEscalate?: (e: Engagement) => void };
+
+function Topic({ e, contacts, companyRef, onSet, onEscalate }: { e: Engagement; contacts: Contact[]; companyRef: string; onSet?: Actions["onSetObjective"]; onEscalate?: Actions["onEscalate"] }) {
   const next = e.next_step;
+  const mayEscalate = onEscalate && e.purpose !== "information" && e.escalation_stage !== "public_statement";
   return (
     <article className="c3-topic" aria-label={e.theme}>
       <header className="wb-title">
         <h3>{e.theme}</h3>
         <span className="muted">{[e.started_at && `Opened ${dayMonth(e.started_at)}`, e.lead && `Lead ${e.lead}`].filter(Boolean).join(" · ")}</span>
+        {mayEscalate && <button type="button" className={overdueCount(e) > 0 ? "co-primary" : "secondary"} onClick={() => onEscalate(e)}>Document escalation</button>}
         <a href={`#/stewardiq/reports/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>Case study</a>
       </header>
       <dl className="c3-rows">
@@ -100,16 +104,16 @@ function Topic({ e, contacts, companyRef, onSet }: { e: Engagement; contacts: Co
   );
 }
 
-type Props = { page: Page; companyRef: string; onSetObjective?: (line: ThemeWithoutObjective) => void };
+type Props = Actions & { page: Page; companyRef: string };
 
 /** One block per open topic, those with something overdue first; then the themes of this year's list nobody works on. */
-export function TopicsView({ page, companyRef, onSetObjective }: Props) {
+export function TopicsView({ page, companyRef, onSetObjective, onEscalate }: Props) {
   const topics = topicsOf(page);
   const missing = missingTopics(page);
   return (
     <section aria-label="Topics, targets & escalations">
       {topics.length + missing.length === 0 && <p className="muted">No open topic.</p>}
-      {topics.map((e) => <Topic key={e.engagement_id} e={e} companyRef={companyRef} onSet={onSetObjective} contacts={page.contacts.filter((c) => c.engagement_id === e.engagement_id)} />)}
+      {topics.map((e) => <Topic key={e.engagement_id} e={e} companyRef={companyRef} onSet={onSetObjective} onEscalate={onEscalate} contacts={page.contacts.filter((c) => c.engagement_id === e.engagement_id)} />)}
       {missing.map((p) => (
         <div key={p.programme_id} className="c3-topic c3-missing">
           <h3>{p.label}</h3>
