@@ -88,7 +88,7 @@ function Topic({ e, contacts, companyRef, onSet, onEscalate }: { e: Engagement; 
       <header className="wb-title">
         <h3>{e.theme}</h3>
         <span className="muted">{[e.started_at && `Opened ${dayMonth(e.started_at)}`, e.lead && `Lead ${e.lead}`].filter(Boolean).join(" · ")}</span>
-        {mayEscalate && <button type="button" className={overdueCount(e) > 0 ? undefined : "secondary"} onClick={() => onEscalate(e)}>Document escalation</button>}
+        {mayEscalate && <button type="button" className={overdueCount(e) > 0 ? "co-primary" : "secondary"} onClick={() => onEscalate(e)}>Document escalation</button>}
         <a href={`#/stewardiq/reports/case-studies/${encodeURIComponent(e.company_id)}/${encodeURIComponent(e.engagement_id)}`}>Case study</a>
       </header>
       <dl className="c3-rows">
