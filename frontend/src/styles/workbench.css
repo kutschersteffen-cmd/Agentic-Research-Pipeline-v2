@@ -152,7 +152,7 @@
 .co-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 12px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
 .co-tabs a { padding: 6px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
 .co-tabs a:is([aria-selected="true"], [aria-current="page"]) { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
-@media (max-width: 759px) { :is(.co-tabs, .wb-tabs, .scr-actions, .swb-line + .toolbar) .icon { display: none; } } /* the tabs and the buttons over a page keep their lines */
+@media (max-width: 759px) { :is(.co-tabs, .wb-tabs, .aprj-tabs, .scr-actions, .swb-line + .toolbar) .icon { display: none; } } /* the tabs and the buttons over a page keep their lines */
 .wb-section { margin: 0 0 16px; }
 .wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }

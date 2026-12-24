@@ -5,6 +5,7 @@ import { createBenchmark, listBenchmarks } from "./api";
 import { benchmarkHref } from "./format";
 import { Labeled } from "./Labeled";
 import { Icon } from "../../../../components/Icon";
+import { EmptyCard } from "../../../../components/EmptyCard";
 
 /** `#/transition/benchmarks`: every benchmark, and a name field to start a new one. */
 export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
@@ -30,7 +31,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
     <section className="card defs-bench-list" aria-label="Benchmarks">
       <div className="page-sub">
         <p className="page-what">A benchmark compares a data provider's values with what ARP extracts.</p>
-        {canEdit && !naming && <div className="scr-aside"><button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button></div>}
+        {canEdit && !naming && rows.length > 0 && <div className="scr-aside"><button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button></div>}
       </div>
       {naming && (
         <form className="defs-bench-new" onSubmit={create}>
@@ -45,8 +46,10 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
       )}
       {(error || list.isError) && <p className="error-text" role="alert">{error ?? apiMessage(list.error)}</p>}
       {list.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {list.isSuccess && rows.length === 0 && (
-        <p className="muted">No benchmarks yet.</p>
+      {list.isSuccess && rows.length === 0 && !naming && (
+        <EmptyCard title="No benchmarks yet." text="Name one, then load the provider's values.">
+          {canEdit && <button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button>}
+        </EmptyCard>
       )}
       {rows.length > 0 && (
         <div className="table-wrap">

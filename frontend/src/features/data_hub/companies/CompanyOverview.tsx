@@ -24,9 +24,9 @@ const OVERVIEW_AXES = ["segment", "operating_segment", "geography", "product_com
 const LINES_PER_AXIS = 8;
 const THEMES_SHOWN = 5;
 
-function Section({ title, link, children }: { title: string; link?: [text: string, href: string]; children: ReactNode }) {
+function Section({ title, link, card, children }: { title: string; link?: [text: string, href: string]; card?: boolean; children: ReactNode }) {
   return (
-    <section className="wb-section">
+    <section className="wb-section" data-box={card ? "card" : undefined}>
       <div className="wb-title"><h2>{title}</h2>{link && <a href={link[1]}>{link[0]}</a>}</div>
       {children}
     </section>
@@ -83,7 +83,7 @@ function StewardshipFacts({ companyId, href }: { companyId: string; href: string
   const activity = room.data && dialogue.data && lastActivity(engagementRows(room.data.engagements, dialogue.data));
   const agm = lastAgm(meetings.data ?? []);
   return (
-    <Section title="Stewardship" link={["Open", href]}>
+    <Section card title="Stewardship" link={["Open", href]}>
       <Facts rows={[
         ["Last engagement", answered(engaged, activity ? dateText(activity.date) : "none yet")],
         ["Last AGM", answered(meetings, agm ? dateText(agm.meeting_date) : "none yet")],
@@ -96,19 +96,19 @@ function StewardshipFacts({ companyId, href }: { companyId: string; href: string
 function MainRisks({ company, ledgerHref }: { company: string; ledgerHref: string }) {
   const query = useRiskFactors(company);
   const risks = query.data?.risks ?? [];
-  if (query.isError) return <Section title="Main risks"><p className="error-text">The risk factors could not be loaded.</p></Section>;
+  if (query.isError) return <Section card title="Main risks"><p className="error-text">The risk factors could not be loaded.</p></Section>;
   if (!risks.length) return null;
   const largest = risksByTheme(risks.filter((r) => r.theme !== "other")).slice(0, THEMES_SHOWN);
-  return <Section title="Main risks" link={[`All ${risks.length}`, `${ledgerHref}?open=risks`]}><Facts counts rows={largest.map(([theme, list]) => [theme, list.length])} /></Section>;
+  return <Section card title="Main risks" link={[`All ${risks.length}`, `${ledgerHref}?open=risks`]}><Facts counts rows={largest.map(([theme, list]) => [theme, list.length])} /></Section>;
 }
 
 function HeldIn({ company }: { company: string }) {
   const { holders, error } = useHolders(company);
-  if (error) return <Section title="Held in"><p className="error-text">The portfolios could not be loaded.</p></Section>;
+  if (error) return <Section card title="Held in"><p className="error-text">The portfolios could not be loaded.</p></Section>;
   if (!holders.length) return null;
   const oneDate = sharedDate(holders) !== null;
   return (
-    <Section title="Held in">
+    <Section card title="Held in">
       <HoldingsLine holders={holders} />
       <Facts counts rows={holders.map((h) => [h.name, oneDate || !h.as_of_date ? weightText(h.weight_pct) : `${weightText(h.weight_pct)}, ${dayText(h.as_of_date)}`])} />
     </Section>
@@ -155,8 +155,8 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
           </Section>
           <ReleasedFromArgus company={head.id} name={head.name} openSource={openSource} />
         </div>
-        <div>
-          <Section title="At a glance">
+        <div className="ov-side">
+          <Section card title="At a glance">
             <Facts rows={[
               ["Industry", answered(activities, industryOf(activities.data?.content as Partial<S["ActivitiesContent"]> | undefined))], ["Sector", head.sector], ["Country", countryName(head.country)],
               ["Employees", answered(profile, employees && <button type="button" className="link-button" onClick={(e) => openFact(employees.fact_id, e.currentTarget)}>{valueText(employees.value, null)}</button>)], ["Ticker", head.ticker], ["ISIN", head.identifiers.find((i) => i.scheme === "ISIN")?.value],
@@ -164,9 +164,9 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
             ]} />
           </Section>
           <StewardshipFacts companyId={head.id} href={`${page}/stewardship`} />
-          {transition.isError && <Section title="Transition"><p className="error-text">The transition values could not be loaded.</p></Section>}
+          {transition.isError && <Section card title="Transition"><p className="error-text">The transition values could not be loaded.</p></Section>}
           {indicators > 0 && (
-            <Section title="Transition" link={["Open", `${page}/transition`]}>
+            <Section card title="Transition" link={["Open", `${page}/transition`]}>
               <Facts rows={[["Plan rating", answered(ratings, planRating?.letter)], ["Stored indicators", indicators]]} />
             </Section>
           )}
