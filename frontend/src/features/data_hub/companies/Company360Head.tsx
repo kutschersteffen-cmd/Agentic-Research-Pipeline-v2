@@ -26,18 +26,46 @@ export function Facts({ page, holders, holding }: { page: Page; holders: Holders
 
 const goalOf = (e: Topics[number]): string => e.objectives.map((o) => o.description).filter(Boolean).join("; ") || e.theme;
 
-export function PlannedEngagement({ page, topics, planned }: { page: Page; topics: Topics; planned: Data360["planned"] }) {
-  const next = planned[0];
+type Tracker = Data360["tracker"];
+
+/** The first line of the tab when the Engagement Tracker lacks meetings of the company. */
+export function MissingInTracker({ tracker }: { tracker: Tracker }) {
+  const [newest] = tracker.missing;
+  if (!newest) return null;
+  const n = tracker.missing.length;
+  return (
+    <p className="c3-tracker">
+      <b className="st-late">{n === 1 ? "1 meeting is" : `${n} meetings are`} not in the Engagement Tracker</b>
+      <span className="muted"> · {dayMonth(newest.date)} · {newest.title}</span> · <a href="#/stewardiq/tracker">Log now</a>
+    </p>
+  );
+}
+
+const timeText = (iso: string): string => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/** The coming engagement: the earliest meeting of the tracker when it is on or before the first stored plan, else that plan. */
+function comingOf(planned: Data360["planned"], upcoming: Tracker["upcoming"]) {
+  const plan = planned[0];
+  if (upcoming && (!plan || upcoming.date <= plan.date)) {
+    return { date: upcoming.date, text: upcoming.title, with_whom: upcoming.people.join(", ") || null, time: timeText(upcoming.time), link: upcoming.web_link };
+  }
+  return plan && { date: plan.date, text: plan.text, with_whom: plan.with_whom, time: null, link: null };
+}
+
+export function PlannedEngagement({ page, topics, planned, tracker }: { page: Page; topics: Topics; planned: Data360["planned"]; tracker: Tracker }) {
+  const next = comingOf(planned, tracker.upcoming);
   const listed = missingTopics(page);
+  const overdue = new Set(topics.filter((e) => overdueCount(e) > 0).map(goalOf));
+  const agenda = topics.map(goalOf);
   return (
     <section className="c3-block" aria-labelledby="c3-planned">
       <h2 id="c3-planned">Planned engagement</h2>
-      {next ? <p className="c3-when"><b>{dayMonth(next.date)}</b><span>{inDays(next.date)}</span></p> : <p className="muted">No engagement planned.</p>}
-      {next && <p>{next.text}{next.with_whom && <span className="muted"> · With {next.with_whom}</span>}</p>}
-      {topics.length > 0 && (
+      {next ? <p className="c3-when"><b>{dayMonth(next.date)}</b>{next.time && <span>{next.time}</span>}<span>{inDays(next.date)}</span></p> : <p className="muted">No engagement planned.</p>}
+      {next && <p>{next.text}{next.with_whom && <span className="muted"> · With {next.with_whom}</span>}{next.link && <> · <a href={next.link} target="_blank" rel="noreferrer">Open in Outlook</a></>}</p>}
+      {agenda.length > 0 && (
         <>
           <h3>Agenda from open topics</h3>
-          <ul className="c3-plain">{topics.map((e) => <li key={e.engagement_id}>{goalOf(e)}{overdueCount(e) > 0 && <b className="st-late"> Overdue</b>}</li>)}</ul>
+          <ul className="c3-plain">{agenda.map((goal) => <li key={goal}>{goal}{overdue.has(goal) && <b className="st-late"> Overdue</b>}</li>)}</ul>
         </>
       )}
       {topics.length === 0 && listed.length > 0 && <p className="muted">On the engagement list for {listed.map((p) => p.label).join(", ")}, not engaged yet.</p>}

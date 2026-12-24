@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { Fold } from "../../../components/workbench/Fold";
 import type { OpenSource } from "./CompanyPage";
-import { Facts, NextShareholderMeeting, PlannedEngagement } from "./Company360Head";
+import { Facts, MissingInTracker, NextShareholderMeeting, PlannedEngagement } from "./Company360Head";
 import { overdueCount, plural, topicsOf, voteCounts, type Vote } from "./company360";
 import { useCompany360, useHolders, useStewardshipPage } from "./companyQueries";
 import { dateText, lastMeeting } from "./companyStewardship";
@@ -97,9 +97,10 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
   const show = (view: "topics" | "timeline") => setParams(view === "timeline" ? { view } : {}, { replace: true });
   return (
     <div className="cs-page">
+      <MissingInTracker tracker={data.data.tracker} />
       <Facts page={page.data} holders={holding} holding={data.data.holding} />
       <div className="c3-two">
-        <PlannedEngagement page={page.data} topics={topics} planned={data.data.planned} />
+        <PlannedEngagement page={page.data} topics={topics} planned={data.data.planned} tracker={data.data.tracker} />
         <NextShareholderMeeting meeting={data.data.next_meeting} />
       </div>
       <div className="co-tabs c3-views" role="tablist" aria-label="Stewardship views">

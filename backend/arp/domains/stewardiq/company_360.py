@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date
 
 from sqlalchemy.orm import Session
@@ -14,13 +15,15 @@ from arp.domains.data_hub.public import HeldOn
 from arp.domains.stewardiq import company_360_votes as votes
 from arp.domains.stewardiq.desk.engagements import Topic, today, topics_of
 from arp.domains.stewardiq.project_meetings import Line, Research, next_meeting
+from arp.domains.stewardiq.tracker.by_company import tracker_view
+from arp.domains.stewardiq.tracker.meetings import Judged
 from arp.domains.stewardiq.war_room import _company, _isins
 
 ESCALATION_RULE = "stewardship.engagement_escalation"
 
 
-def company_360(session: Session, dsn: str, cuuid: uuid.UUID, held: HeldOn | None, policy_version: int) -> dict:
-    """`held` is None for a user who may not see holdings."""
+def company_360(session: Session, dsn: str, cuuid: uuid.UUID, held: HeldOn | None, policy_version: int, meetings: Sequence[Judged] = ()) -> dict:
+    """`held` is None for a user who may not see holdings; `meetings` are those of the tracker with this company."""
     _company(session, cuuid)  # 404 for an unknown company
     now = today()
     topics = topics_of(session, str(cuuid))
@@ -32,6 +35,7 @@ def company_360(session: Session, dsn: str, cuuid: uuid.UUID, held: HeldOn | Non
         "next_meeting": coming and _next(session, coming, topics, facts),
         "votes": votes.vote_lines(votes.own_votes(session, cuuid, now.isoformat()), facts),
         "planned": _planned(topics, now),
+        "tracker": tracker_view(list(meetings)),
     }
 
 
