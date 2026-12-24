@@ -4,7 +4,7 @@ Opt-in and paid (a few cents per run): needs ARP_GEMINI_API_KEY, or ARP_GEMINI_U
 It finds the schemas the way a reader would, from `output_model=<Name>` at the `complete_structured` call sites,
 so a call site that picks its model at runtime is not covered.
 
-    cd backend && python scripts/gemini_schema_check.py [--model gemini-4-argon] [--only SlideContent,PlanDraft]
+    cd backend && python scripts/gemini_schema_check.py [--model gemini-4-carbon] [--only SlideContent,PlanDraft]
 
 A schema Gemini finds too complex still passes when the client's fallback (relaxed schema, or schema in the
 prompt) gets a valid answer; the line says which fallback it needed. Exit code 1 when any schema is rejected (a 400 from the API) or no answer validates against it; exit code 2 when

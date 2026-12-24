@@ -135,18 +135,18 @@ def test_a_changed_profile_is_labelled_changed(settings):  # AC-63
 
 
 def test_the_extractor_model_must_differ_from_the_verifier(client):
-    # normal quality verifies with gemini-4-argon (MODES): the same model as extractor shares its blind spots
-    r = client.post("/api/argus/profiles", json={"name": "Same", "settings": {**ALL, "model": "gemini-4-argon"}})
-    assert r.status_code == 422 and "gemini-4-argon" in r.text
+    # normal quality verifies with gemini-4-carbon (MODES): the same model as extractor shares its blind spots
+    r = client.post("/api/argus/profiles", json={"name": "Same", "settings": {**ALL, "model": "gemini-4-carbon"}})
+    assert r.status_code == 422 and "gemini-4-carbon" in r.text
     assert client.post("/api/argus/profiles", json={"name": "Other", "settings": {**ALL, "model": "m-1"}}).status_code == 201
-    assert client.put("/api/argus/profiles/Other", json={"settings": {**ALL, "model": "gemini-4-argon"}}).status_code == 422
-    assert client.post("/api/argus/profiles", json={"name": "Max", "settings": {**ALL, "mode": "max", "model": "gemini-4-argon"}}).status_code == 201  # max verifies with another model
+    assert client.put("/api/argus/profiles/Other", json={"settings": {**ALL, "model": "gemini-4-carbon"}}).status_code == 422
+    assert client.post("/api/argus/profiles", json={"name": "Max", "settings": {**ALL, "mode": "max", "model": "gemini-4-carbon"}}).status_code == 201  # max verifies with another model
 
 
 def test_an_override_that_makes_the_profile_invalid_is_refused(settings):
     import pytest as _pytest
 
     store = ProfileStore(settings.postgres_dsn)
-    store.create("Custom", ProfileSettings(**{**ALL, "model": "gemini-4-argon", "mode": "max"}))
+    store.create("Custom", ProfileSettings(**{**ALL, "model": "gemini-4-carbon", "mode": "max"}))
     with _pytest.raises(ValueError, match="differ from the verifier"):
         resolve(store, "Custom", ProfileOverrides(mode="normal"))

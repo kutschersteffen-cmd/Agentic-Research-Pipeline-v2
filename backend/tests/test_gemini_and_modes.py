@@ -1,3 +1,4 @@
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -141,7 +142,7 @@ async def test_a_repeated_call_comes_from_the_disk_cache_at_no_cost(tmp_path):
 
 def test_gemini_models_route_to_the_gemini_client(tmp_path):
     s = Settings(anthropic_api_key="a", gemini_api_key="g", cache_dir=tmp_path)
-    assert isinstance(build_llm_client(s, model="gemini-4-argon"), GeminiClient)
+    assert isinstance(build_llm_client(s, model="gemini-4-carbon"), GeminiClient)
     anthropic_only = Settings(anthropic_api_key="a", gemini_api_key=None, cache_dir=tmp_path)
     assert isinstance(build_llm_client(anthropic_only, model="claude-sonnet-5-5"), LangChainAnthropicClient)
     batch = s.model_copy(update={"llm_batch": True})
@@ -149,17 +150,20 @@ def test_gemini_models_route_to_the_gemini_client(tmp_path):
     no_anthropic = Settings(anthropic_api_key=None, gemini_api_key="g", cache_dir=tmp_path)
     assert isinstance(build_llm_client(no_anthropic, model="gemini-3.8-flash"), GeminiClient)
     with pytest.raises(RuntimeError, match="ARP_GEMINI_API_KEY"):
-        build_llm_client(Settings(anthropic_api_key="a", gemini_api_key=None, cache_dir=tmp_path), model="gemini-4-argon")
+        build_llm_client(Settings(anthropic_api_key="a", gemini_api_key=None, cache_dir=tmp_path), model="gemini-4-carbon")
 
 
 def test_gemini_prices():
     one_m = LLMUsage(input_tokens=1_000_000, output_tokens=1_000_000)
-    assert estimate_cost_usd("gemini-3.8-flash", one_m) == pytest.approx(4.5)
-    assert estimate_cost_usd("gemini-4-argon", one_m.model_copy(update={"cache_read_tokens": 500_000})) == pytest.approx(11.05)
-    assert estimate_cost_usd("gemini-4-neon", one_m) == pytest.approx(15.0)
-    assert estimate_cost_usd("gemini-4-neon-eu", one_m) == pytest.approx(15.0)
-    assert estimate_cost_usd("gemini-4-hydrogen", one_m) == pytest.approx(0.90)
-    assert estimate_cost_usd("gemini-4-hydrogen-eu", one_m) == pytest.approx(0.90)
+    assert estimate_cost_usd("gemini-3.8-flash", one_m, on=date(2026, 12, 31)) == pytest.approx(4.5)
+    assert estimate_cost_usd("gemini-3.8-flash", one_m, on=date(2027, 1, 1)) == pytest.approx(9.0)
+    assert estimate_cost_usd("gemini-3.8-flash-eu", one_m, on=date(2027, 1, 1)) == pytest.approx(9.0)
+    assert estimate_cost_usd("gemini-4-carbon", one_m.model_copy(update={"cache_read_tokens": 500_000})) == pytest.approx(22.1)
+    assert estimate_cost_usd("gemini-4-argon-eu", one_m) == pytest.approx(24.0)  # answered by Carbon at its price
+    assert estimate_cost_usd("gemini-4-neon", one_m) == pytest.approx(18.0)
+    assert estimate_cost_usd("gemini-4-neon-eu", one_m) == pytest.approx(18.0)
+    assert estimate_cost_usd("gemini-4-hydrogen", one_m) == pytest.approx(9.0)
+    assert estimate_cost_usd("gemini-4-hydrogen-eu", one_m) == pytest.approx(9.0)
 
 
 def test_modes_keep_extractor_and_verifier_apart_and_normal_is_the_default():
@@ -184,7 +188,7 @@ async def test_a_run_mode_applies_and_step_settings_override_it(monkeypatch):
     req = extraction.StartRequest(profile="custom", mode="max", step_settings=StepSettings(evidence_max_chunks=5))
     await extraction.start_extraction(req, Settings(), None, None)
     s = seen["settings"]
-    assert (s.llm_model, s.llm_verifier_model, s.vision_fallback_enabled) == ("gemini-4-argon", "gemini-4-neon", True)
+    assert (s.llm_model, s.llm_verifier_model, s.vision_fallback_enabled) == ("gemini-4-carbon", "gemini-4-neon", True)
     assert s.evidence_max_chunks == 5  # the editor's own setting wins over the mode
 
 
