@@ -72,3 +72,10 @@ def test_planned_and_blast_furnace_sentences():
     for fid in ("tc_capex_total_planned", "tc_lowcarbon_capex_planned", "tc_lowcarbon_capex_share_pct_planned"):
         assert "period_end of the planned fiscal year" in by[fid].extraction_instructions
     assert "same capacity is not new build" in by["tc_new_blast_furnace"].extraction_instructions
+
+
+def test_lowcarbon_amounts_are_also_searched_under_the_taxonomys_words():
+    f = {f.field_id: f for f in build_transition_capex_schema().fields}
+    assert f["tc_lowcarbon_capex"].search_queries == ["Taxonomy-aligned CapEx"]
+    assert f["tc_lowcarbon_capex_planned"].search_queries == ["Taxonomy CapEx plan, planned investments"]
+    assert {f[i].version for i in ("tc_lowcarbon_capex", "tc_lowcarbon_capex_planned")} == {2}  # a new version, so a stored schema takes it up
