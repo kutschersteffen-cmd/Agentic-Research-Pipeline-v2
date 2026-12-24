@@ -132,7 +132,7 @@ class ContactDetails(BaseModel):
     our_side: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
 
 
-class LinkIn(ContactDetails, Seen):
+class GoalLinkIn(ContactDetails, Seen):
     linked: bool
     type: ChosenType | None = None
 

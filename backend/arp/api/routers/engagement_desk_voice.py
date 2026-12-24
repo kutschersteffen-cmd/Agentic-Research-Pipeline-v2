@@ -11,7 +11,7 @@ from arp.db.session import transaction
 from arp.domains.stewardiq.desk.engagement_actions import Text
 from arp.domains.stewardiq.voice import views
 from arp.domains.stewardiq.voice.editing import VoiceDesk
-from arp.domains.stewardiq.voice.facts import AnyRecord, LinkIn, Seen
+from arp.domains.stewardiq.voice.facts import AnyRecord, GoalLinkIn, Seen
 
 router = APIRouter(prefix="/api/engagement/desk/voice", tags=["engagement"])
 ONE = "/{objective_id}"
@@ -60,7 +60,7 @@ def restore_record(objective_id: str, record_id: str, body: Seen, desk: VoiceDes
 
 
 @router.put(LINK)
-def set_link(objective_id: str, link_id: str, body: LinkIn, desk: VoiceDesk = Depends(voice_desk)) -> views.VoiceDetail:
+def set_link(objective_id: str, link_id: str, body: GoalLinkIn, desk: VoiceDesk = Depends(voice_desk)) -> views.VoiceDetail:
     return desk.set_link(objective_id, link_id, body)
 
 

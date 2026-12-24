@@ -9310,6 +9310,21 @@
     "title": "AssignIn",
     "type": "object"
    },
+   "LinkIn": {
+    "properties": {
+     "entry_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Entry Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "entry_id"
+    ],
+    "title": "LinkIn",
+    "type": "object"
+   },
    "MemberIn": {
     "properties": {
      "email": {
@@ -9414,21 +9429,6 @@
      "text"
     ],
     "title": "TrackerEntryIn",
-    "type": "object"
-   },
-   "arp__api__routers__engagement_tracker__LinkIn": {
-    "properties": {
-     "entry_id": {
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "Entry Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "entry_id"
-    ],
-    "title": "LinkIn",
     "type": "object"
    },
    "BatchStartRequest": {
@@ -51963,6 +51963,110 @@
     "title": "Excluded",
     "type": "object"
    },
+   "GoalLinkIn": {
+    "properties": {
+     "about_obstacle": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "About Obstacle"
+     },
+     "answer_requested": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer Requested"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "Board / Chair",
+         "Lead Independent Director",
+         "C-Suite / Executive",
+         "Operational Management",
+         "Sustainability / ESG Team",
+         "Investor Relations",
+         "Other"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "linked": {
+      "title": "Linked",
+      "type": "boolean"
+     },
+     "our_side": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Side"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "enum": [
+         "us",
+         "company"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "enum": [
+         "1-on-1 Meeting",
+         "Group / Coalition Meeting",
+         "Board Call",
+         "AGM Question"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Type"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "linked"
+    ],
+    "title": "GoalLinkIn",
+    "type": "object"
+   },
    "ObstacleRecord": {
     "properties": {
      "date": {
@@ -52275,110 +52379,6 @@
      "version"
     ],
     "title": "Seen",
-    "type": "object"
-   },
-   "arp__domains__stewardiq__voice__facts__LinkIn": {
-    "properties": {
-     "about_obstacle": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "About Obstacle"
-     },
-     "answer_requested": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Answer Requested"
-     },
-     "level": {
-      "anyOf": [
-       {
-        "enum": [
-         "Board / Chair",
-         "Lead Independent Director",
-         "C-Suite / Executive",
-         "Operational Management",
-         "Sustainability / ESG Team",
-         "Investor Relations",
-         "Other"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Level"
-     },
-     "linked": {
-      "title": "Linked",
-      "type": "boolean"
-     },
-     "our_side": {
-      "anyOf": [
-       {
-        "maxLength": 200,
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Our Side"
-     },
-     "started_by": {
-      "anyOf": [
-       {
-        "enum": [
-         "us",
-         "company"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Started By"
-     },
-     "type": {
-      "anyOf": [
-       {
-        "enum": [
-         "1-on-1 Meeting",
-         "Group / Coalition Meeting",
-         "Board Call",
-         "AGM Question"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Type"
-     },
-     "version": {
-      "title": "Version",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "version",
-     "linked"
-    ],
-    "title": "LinkIn",
     "type": "object"
    },
    "LinkRow": {
@@ -98243,7 +98243,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/arp__domains__stewardiq__voice__facts__LinkIn"
+        "$ref": "#/components/schemas/GoalLinkIn"
        }
       }
      },
@@ -99722,7 +99722,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/arp__api__routers__engagement_tracker__LinkIn"
+        "$ref": "#/components/schemas/LinkIn"
        }
       }
      },

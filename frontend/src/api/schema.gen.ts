@@ -19639,6 +19639,11 @@ export interface components {
             /** Lead */
             lead?: string | null;
         };
+        /** LinkIn */
+        LinkIn: {
+            /** Entry Id */
+            entry_id: string;
+        };
         /** MemberIn */
         MemberIn: {
             /** Email */
@@ -19695,11 +19700,6 @@ export interface components {
             subject: string;
             /** Text */
             text: string;
-        };
-        /** LinkIn */
-        arp__api__routers__engagement_tracker__LinkIn: {
-            /** Entry Id */
-            entry_id: string;
         };
         /** BatchStartRequest */
         BatchStartRequest: {
@@ -33310,6 +33310,25 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** GoalLinkIn */
+        GoalLinkIn: {
+            /** About Obstacle */
+            about_obstacle?: boolean | null;
+            /** Answer Requested */
+            answer_requested?: boolean | null;
+            /** Level */
+            level?: ("Board / Chair" | "Lead Independent Director" | "C-Suite / Executive" | "Operational Management" | "Sustainability / ESG Team" | "Investor Relations" | "Other") | null;
+            /** Linked */
+            linked: boolean;
+            /** Our Side */
+            our_side?: string | null;
+            /** Started By */
+            started_by?: ("us" | "company") | null;
+            /** Type */
+            type?: ("1-on-1 Meeting" | "Group / Coalition Meeting" | "Board Call" | "AGM Question") | null;
+            /** Version */
+            version: number;
+        };
         /** ObstacleRecord */
         ObstacleRecord: {
             /**
@@ -33429,25 +33448,6 @@ export interface components {
         };
         /** Seen */
         Seen: {
-            /** Version */
-            version: number;
-        };
-        /** LinkIn */
-        arp__domains__stewardiq__voice__facts__LinkIn: {
-            /** About Obstacle */
-            about_obstacle?: boolean | null;
-            /** Answer Requested */
-            answer_requested?: boolean | null;
-            /** Level */
-            level?: ("Board / Chair" | "Lead Independent Director" | "C-Suite / Executive" | "Operational Management" | "Sustainability / ESG Team" | "Investor Relations" | "Other") | null;
-            /** Linked */
-            linked: boolean;
-            /** Our Side */
-            our_side?: string | null;
-            /** Started By */
-            started_by?: ("us" | "company") | null;
-            /** Type */
-            type?: ("1-on-1 Meeting" | "Group / Coalition Meeting" | "Board Call" | "AGM Question") | null;
             /** Version */
             version: number;
         };
@@ -56017,7 +56017,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__domains__stewardiq__voice__facts__LinkIn"];
+                "application/json": components["schemas"]["GoalLinkIn"];
             };
         };
         responses: {
@@ -56964,7 +56964,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["arp__api__routers__engagement_tracker__LinkIn"];
+                "application/json": components["schemas"]["LinkIn"];
             };
         };
         responses: {

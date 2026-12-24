@@ -9,7 +9,7 @@ from collections.abc import Callable
 from arp.db.session import transaction
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.voice import facts
-from arp.domains.stewardiq.voice.facts import Facts, LinkIn, StoredContact, StoredLink
+from arp.domains.stewardiq.voice.facts import Facts, GoalLinkIn, StoredContact, StoredLink
 from arp.domains.stewardiq.voice.goals import Goal, StoredRow, read_goals
 from arp.domains.stewardiq.voice.views import VoiceDetail, voice_detail
 from arp.schemas.common import now_iso
@@ -33,7 +33,7 @@ class VoiceDesk:
     def restore_record(self, objective_id: str, record_id: str, version: int) -> VoiceDetail:
         return self._change(objective_id, version, lambda stored, _: facts.restore_record(stored, record_id))
 
-    def set_link(self, objective_id: str, link_id: str, body: LinkIn) -> VoiceDetail:
+    def set_link(self, objective_id: str, link_id: str, body: GoalLinkIn) -> VoiceDetail:
         def link(stored: Facts, goal: Goal) -> None:
             row, by_itself = _row(goal, link_id), _is_linked_by_itself(goal, link_id)
             if not body.linked:
@@ -64,7 +64,7 @@ class VoiceDesk:
 
         return self._change(objective_id, version, restore)
 
-    def _store_details(self, stored: Facts, row: StoredRow, body: LinkIn) -> None:
+    def _store_details(self, stored: Facts, row: StoredRow, body: GoalLinkIn) -> None:
         details = body.details()
         if row.shown.kind != "contact":
             if any(v is not None for v in details.values()):

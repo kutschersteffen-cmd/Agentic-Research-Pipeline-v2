@@ -99,6 +99,10 @@ def _no_data(text: str) -> Result:
     return Result("no_data", text)
 
 
+def _on(day: date) -> str:
+    return f"{day.day} {day:%b %Y}"
+
+
 def _days(n: int) -> str:
     return "1 day" if n == 1 else f"{n} days"
 
@@ -137,14 +141,14 @@ def _request_on_record(c: _Case) -> Result:
 
 
 def _first_contact(c: _Case) -> Result:
-    return _yes(f"{c.contacts[0].type}, {c.first}") if c.contacts else _no_data("No contact counts for this goal yet")
+    return _yes(f"{c.contacts[0].type}, {_on(c.first)}") if c.contacts else _no_data("No contact counts for this goal yet")
 
 
 def _answer_asked_for(c: _Case) -> Result:
     if exchange := next((x for x in c.contacts if x.type not in WRITTEN_TYPES), None):
-        return _yes(f"{exchange.type} on {exchange.day} is itself an exchange")
+        return _yes(f"{exchange.type} on {_on(exchange.day)} is itself an exchange")
     if asked := next((x for x in c.contacts if x.answer_requested), None):
-        return _yes(f"Answer requested in writing, {asked.day}")
+        return _yes(f"Answer requested in writing, {_on(asked.day)}")
     if any(x.answer_requested is None for x in c.contacts):
         return _no_data("Whether we asked for an answer is not recorded")
     return _no("No answer requested")
@@ -152,7 +156,7 @@ def _answer_asked_for(c: _Case) -> Result:
 
 def _later_contact(c: _Case) -> Result:
     later = next((x for x in c.contacts if x.day > c.first), None)
-    return _yes(f"{later.type}, {later.day}") if later else _no("No contact on a later day")
+    return _yes(f"{later.type}, {_on(later.day)}") if later else _no("No contact on a later day")
 
 
 def _goal_reached(c: _Case) -> Result:
@@ -166,7 +170,7 @@ def _goal_reached(c: _Case) -> Result:
 
 
 def _proof_of_change(c: _Case) -> Result:
-    return _yes(f"{c.r.change.document}, {c.change_day}") if c.r.change else _no_data("Document and date of the change are not recorded")
+    return _yes(f"{c.r.change.document}, {_on(c.change_day)}") if c.r.change else _no_data("Document and date of the change are not recorded")
 
 
 def _not_too_early(c: _Case) -> Result:
@@ -206,7 +210,7 @@ def _clue_from_company(c: _Case) -> Result:
 
 
 def _obstacle_on_record(c: _Case) -> Result:
-    return _yes(f"{c.r.obstacle.document}, {c.r.obstacle.day}") if c.r.obstacle else _no("No obstacle on record")
+    return _yes(f"{c.r.obstacle.document}, {_on(c.r.obstacle.day)}") if c.r.obstacle else _no("No obstacle on record")
 
 
 def _worked_on_together(c: _Case) -> Result:
@@ -223,7 +227,7 @@ def _obstacle_removed(c: _Case) -> Result:
         return _no("Dated before the obstacle")
     if c.change_day and removed.day > c.change_day:
         return _no("Removed after the change")
-    return _yes(f"{removed.document}, {removed.day}")
+    return _yes(f"{removed.document}, {_on(removed.day)}")
 
 
 def _company_document(c: _Case) -> Result:
@@ -232,7 +236,7 @@ def _company_document(c: _Case) -> Result:
         return _no("No company document on record")
     if not c.first:
         return _no_data("No contact counts for this goal yet")
-    return _yes(f"{found.document}, {found.day}") if found.day >= c.first else _no("Dated before the first contact")
+    return _yes(f"{found.document}, {_on(found.day)}") if found.day >= c.first else _no("Dated before the first contact")
 
 
 def _names_us(c: _Case) -> Result:
@@ -292,7 +296,7 @@ def _repeated_contact(c: _Case) -> Result:
 
 def _top_level_contact(c: _Case) -> Result:
     if top := next((x for x in c.before_change if x.level in TOP_LEVELS), None):
-        return _yes(f"{top.level}, {top.day}")
+        return _yes(f"{top.level}, {_on(top.day)}")
     if any(x.level is None for x in c.before_change):
         return _no_data("Level of the contact person is not recorded")
     return _no("No contact at one of these levels")
@@ -300,17 +304,17 @@ def _top_level_contact(c: _Case) -> Result:
 
 def _escalated(c: _Case) -> Result:
     day = next((d for d in sorted(c.r.escalation_days) if d >= c.first and c.is_before_change(d)), None)
-    return _yes(f"Escalated, {day}") if day else _no("No escalation in this time")
+    return _yes(f"Escalated, {_on(day)}") if day else _no("No escalation in this time")
 
 
 def _company_came(c: _Case) -> Result:
     came = next((x for x in c.before_change if x.day > c.first and x.started_by == "company"), None)
-    return _yes(f"{came.type}, {came.day}") if came else _no("No later contact started by the company")
+    return _yes(f"{came.type}, {_on(came.day)}") if came else _no("No later contact started by the company")
 
 
 def _promised(c: _Case) -> Result:
     day = next((d for d in sorted(c.r.promise_days) if d > c.first and c.is_before_change(d)), None)
-    return _yes(f"Promise of {day}") if day else _no("No linked promise in this time")
+    return _yes(f"Promise of {_on(day)}") if day else _no("No linked promise in this time")
 
 
 # ---- from the tests to the level
