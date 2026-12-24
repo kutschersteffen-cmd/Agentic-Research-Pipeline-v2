@@ -38,6 +38,9 @@ _LOWCARBON = (
 # (filers tag contract revenue as a component of total revenue): see spec extraction-precision, amendments.
 _XBRL_TAGS = {"tc_rnd_total": [f"us-gaap:{t}" for t in RND_TAGS]}
 
+# EU reports print these amounts under the taxonomy's words, not under "low-carbon"
+_SEARCH_QUERIES = {"tc_lowcarbon_capex": ["Taxonomy-aligned CapEx"], "tc_lowcarbon_capex_planned": ["Taxonomy CapEx plan, planned investments"]}
+
 # (field_id, name, type, definition, extra instructions, enum values, seed keywords)
 _FIELDS = [
     ("tc_capex_total", "Total capex", T.CURRENCY_AMOUNT,
@@ -94,7 +97,8 @@ def _field(spec: tuple, prefixes: list[str]) -> FieldDefinition:
     return FieldDefinition(
         field_id=fid, name=name, description=definition, data_type=dtype,
         extraction_instructions=f"{definition} {_COMMON}{extra}", seed_keywords=keywords,
-        required=False, high_risk=True, version=1 + (fid in _XBRL_TAGS), xbrl_tags=_XBRL_TAGS.get(fid, []), planned_field_id=_PLANNED_OF.get(fid),
+        search_queries=_SEARCH_QUERIES.get(fid, []),
+        required=False, high_risk=True, version=1 + (fid in _XBRL_TAGS or fid in _SEARCH_QUERIES), xbrl_tags=_XBRL_TAGS.get(fid, []), planned_field_id=_PLANNED_OF.get(fid),
         applicability_rules=ApplicabilityRules(sector_codes=prefixes), **kw,
     )
 
