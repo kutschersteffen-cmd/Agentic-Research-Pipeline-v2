@@ -500,6 +500,7 @@ button.secondary:hover:not(:disabled) { background: var(--arp-hover); }
   button:not(.link-button), a.button-link { min-height: 44px; }
   /* Also where a screen makes its controls smaller for the mouse. Links inside a sentence keep the height of the line. */
   #main :is(button:not(.link-button, .wg-grip, .wb-chip *, .seg *, .va *), a.button-link, td > .link-button:first-child, .pf-details > .link-button, select:not(.va *), input:not(.va *, [type="checkbox"], [type="radio"], [type="range"], [type="file"])) { min-height: 44px; }
+  #main .va :is(.va-button, .wg-button, select, input:not([type="checkbox"], [type="radio"], [type="range"])) { min-height: 44px; }
   a.button-link { display: inline-flex; align-items: center; }
   button.link-button, #main td > a:only-of-type { position: relative; }
   button.link-button::after { content: ""; position: absolute; inset: -12px -6px; }

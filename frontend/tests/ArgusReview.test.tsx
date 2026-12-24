@@ -203,6 +203,15 @@ describe("Review decisions", () => {
     await waitFor(() => expect(within(chosen()).getByText("Co b")).toBeTruthy()); // the next row is chosen
   });
 
+  it("after a decision a line above the table says what was decided, with the field's name", async () => {
+    stub();
+    mount();
+    await ready();
+    expect(document.querySelector(".rv-last")).toBeNull();
+    fireEvent.keyDown(chosen(), { key: "a" });
+    await waitFor(() => expect(document.querySelector(".rv-last")?.textContent).toBe("You approved it, a second person confirms: Co a, Field a"));
+  });
+
   it("AC-76: R rejects", async () => {
     const sent = stub();
     mount();

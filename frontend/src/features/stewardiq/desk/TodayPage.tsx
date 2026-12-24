@@ -155,7 +155,7 @@ export function TodayPage() {
         <DeskSearch />
         <span className="pf-end"><Switch label="Whose" options={{ mine: "Mine", team: "Whole team" }} value={scope} onChange={setScope} /></span>
       </div>
-      <Waiting query={today} />
+      <Waiting query={today} what="Today's list" />
       {today.data && <Loaded today={today.data} mayChange={me?.role !== "viewer"} />}
     </Frame>
   );

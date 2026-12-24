@@ -116,7 +116,8 @@ export function useContextPanel(workspace = "app") {
     if (shown) return;
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setOpen(true, byPerson);
-    focusIfLost('.ctx-tabs [aria-selected="true"]');
+    // A panel the page opens on load took no button away, so it takes no focus either.
+    if (returnTo.current && returnTo.current !== document.body) focusIfLost('.ctx-tabs [aria-selected="true"]');
   }, [shown, setOpen]);
   const showForPage = useCallback((tab?: string) => show(tab, false), [show]);
   /** A route change ends an open no person asked for; `keepColumn`: only the one lying over the page. */

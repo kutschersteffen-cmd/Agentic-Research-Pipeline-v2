@@ -10,6 +10,7 @@ import * as reviewer from "../src/lib/reviewer";
 import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import { ArgusInspector } from "../src/pages/ArgusInspector";
 import { ArgusReview } from "../src/pages/ArgusReview";
+import { ArgusRunSuggestions } from "../src/pages/ArgusRunSuggestions";
 import { ArgusView } from "../src/pages/ArgusView";
 import { BackgroundAgents } from "../src/pages/BackgroundAgents";
 import { DataLibrary } from "../src/pages/DataLibrary";
@@ -19,6 +20,7 @@ import { ReportBuilder } from "../src/pages/ReportBuilder";
 import { RfpAnswers } from "../src/pages/RfpAnswers";
 import { RunHistory } from "../src/pages/RunHistory";
 import { CompaniesPage } from "../src/features/data_hub/companies/CompaniesPage";
+import { Research } from "../src/features/stewardiq/proxybeacon/desk/Research";
 import { Engagements } from "../src/features/stewardiq/engagements/Engagements";
 import { Issuer360 } from "../src/features/stewardiq/Issuer360";
 import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
@@ -48,6 +50,7 @@ const PROJECT = {
 const PAGES: [string, () => ReactElement][] = [
   ["Overview", () => <ArgusView search="" />],
   ["Progress", () => <ArgusGlasbox runId={null} />],
+  ["Run review", () => <ArgusRunSuggestions runId="R" />],
   ["Inspector", () => <ArgusInspector runId={null} companyId={null} fieldId={null} />],
   ["Run history", () => <RunHistory search="" />],
   ["Open reviews", () => <ArgusReview runId={null} itemKey={null} />],
@@ -59,6 +62,7 @@ const PAGES: [string, () => ReactElement][] = [
   ["Issuer 360", () => <Issuer360 params={[]} />],
   ["Universes", () => <Engagements sub="universes" />],
   ["Reporting", () => <StewardReporting />],
+  ["Research & Ballot", () => <Research meetingId="m1" itemId={null} />],
   ["What-If", () => <WhatIfBody />],
   ["Drivers", () => <Drivers />],
   ["Emerging themes", () => <EmergingThemesDetector />],

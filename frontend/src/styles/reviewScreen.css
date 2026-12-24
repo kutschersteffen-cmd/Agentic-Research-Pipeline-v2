@@ -11,6 +11,7 @@
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 16px 24px 24px; }
 .rv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .rv-tools .list-search { flex: 0 1 420px; margin: 0; }
+.rv-last { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
 .rv-table { overflow-x: auto; }

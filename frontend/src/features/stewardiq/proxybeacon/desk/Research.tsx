@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 import { Icon } from "../../../../components/Icon";
+import { LoadError } from "../../../../components/LoadError";
 import { Modal } from "../../../../components/Modal";
 import { PanelShowContext, useContextSelection, type PanelSelection } from "../../../../lib/contextPanel";
 import { useMe } from "../../../../lib/reviewer";
@@ -27,10 +28,15 @@ export function Research({ meetingId, itemId }: { meetingId: string | null; item
   return <Meeting key={meetingId} meetingId={meetingId} itemId={itemId} />;
 }
 
+/** The pressed button (Confirm, Undo) goes away with its press: keyboard focus stays in the same item, on its first button. */
+const keepFocus = (itemId: string) => requestAnimationFrame(() => {
+  if (document.activeElement === document.body) document.querySelector<HTMLElement>(`[data-item="${CSS.escape(itemId)}"] .dk-do button`)?.focus();
+});
+
 function Newest() {
   const list = useQuery({ queryKey: reviewKeys.meetings, queryFn: reviewsApi.meetings });
   if (list.isPending) return <p className="pd-state loading">Loading meetings…</p>;
-  if (list.isError) return <div className="pd-state" role="alert"><p>The meetings could not be loaded.</p><p className="pd-quiet">{errorDetail(list.error)}</p></div>;
+  if (list.isError) return <LoadError what="The meetings" error={list.error} />;
   const newest = [...list.data.meetings].sort((a, b) => (b.meeting_date ?? "").localeCompare(a.meeting_date ?? ""))[0];
   if (!newest) {
     return (
@@ -92,7 +98,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   const run = async (item: MeetingItem, call: () => Promise<unknown>) => {
     setBusy(item.item_id);
     setFailed(null);
-    try { await call(); await done(); } catch (e) { setFailed(errorDetail(e)); } finally { setBusy(null); }
+    try { await call(); await done(); } catch (e) { setFailed(errorDetail(e)); } finally { setBusy(null); keepFocus(item.item_id); }
   };
 
   const decide = (item: MeetingItem, j: Judgement, hidden: boolean) => {
@@ -148,7 +154,7 @@ function Meeting({ meetingId, itemId }: { meetingId: string; itemId: string | nu
   }, [data, reviews.data, panel, item, factId, blind, canWrite, meetingId, documentId, people, viewed.isHouse]);
   useContextSelection(selection);
 
-  if (meeting.error || reviews.error || profile.error) return <div className="pd-state" role="alert"><p>The meeting could not be loaded: {errorDetail(meeting.error ?? reviews.error ?? profile.error)}</p></div>;
+  if (meeting.error || reviews.error || profile.error) return <LoadError what="The meeting" error={meeting.error ?? reviews.error ?? profile.error} />;
   if (!data || !reviews.data || !profile.data) return <p className="pd-state loading">Loading the meeting…</p>;
   const p = profile.data;
   const rated = data.items.filter((i) => ratings[i.item_id]).length;

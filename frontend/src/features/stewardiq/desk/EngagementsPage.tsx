@@ -15,7 +15,7 @@ export function EngagementsPage({ state }: { state: State }) {
   return (
     <Frame title="Engagements">
       <EngagementTabs current={state} />
-      <Waiting query={list} />
+      <Waiting query={list} what="The engagements" />
       {list.data && <EngagementList key={state} state={state} rows={list.data} />}
     </Frame>
   );
@@ -38,7 +38,7 @@ export function OneEngagement({ id, view }: { id: string; view?: string }) {
   const mayChange = useMe()?.role !== "viewer"; // the server decides; until it answers nothing is hidden
   return (
     <Frame title={engagement.data?.company ?? "Engagement"}>
-      <Waiting query={engagement} />
+      <Waiting query={engagement} what="The engagement" />
       {engagement.data && <View page={engagement.data} view={view} mayChange={mayChange} />}
     </Frame>
   );

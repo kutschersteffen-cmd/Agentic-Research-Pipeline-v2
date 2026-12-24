@@ -1,9 +1,11 @@
 import type { ReviewItem } from "../types";
+import { fieldTitle } from "./fieldNames";
 
-/** A review item's title: `<name> · <field id>` for an extraction value, `<name> · <activity name>` for a theme
+/** A review item's title: `<name> · <field>` for an extraction value, `<name> · <activity name>` for a theme
  * match, else its kind. */
 export function itemTitle(item: ReviewItem): string {
-  const { name, field_id, activity_name } = item.payload;
-  const what = typeof field_id === "string" ? field_id : activity_name;
+  const { name, field, field_id, activity_name } = item.payload;
+  const fieldName = (field as { field_name?: string } | undefined)?.field_name;
+  const what = fieldName ? fieldTitle(fieldName) : typeof field_id === "string" ? field_id : activity_name;
   return typeof name === "string" && typeof what === "string" ? `${name} · ${what}` : item.kind;
 }

@@ -88,6 +88,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
+  const [last, setLast] = useState<string | null>(null); // what was decided last, said above the table
   const [overriding, setOverriding] = useState(false);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
@@ -160,6 +161,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     if (!chosen) return;
     const next = neighbour(rows, at);
     setDone((d) => new Map(d).set(chosen.key, as ?? null));
+    setLast(`${as ? decidedText(as) : "Decided"}: ${chosen.company}, ${chosen.field}`);
     setPicked(next?.key ?? null);
     setOverriding(false);
     focusChosen.current = !!next;
@@ -288,6 +290,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               ))}
             </div>
             {search}
+            {last && <p className="rv-last"><Icon name="Done" />{last}</p>}
           </div>
           {list.isError && <LoadError what="Open items" error={list.error} className="rv-error" />}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
