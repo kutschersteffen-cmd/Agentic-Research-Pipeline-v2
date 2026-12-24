@@ -66,6 +66,7 @@
   .dk-at { text-align: left; }
 }
 @media (max-width: 700px) {
+  .dk-metric { padding-inline: 10px; } /* room for the longest auditor name without a break in the word */
   .dk-form { grid-template-columns: minmax(0, 1fr); }
 }
 
