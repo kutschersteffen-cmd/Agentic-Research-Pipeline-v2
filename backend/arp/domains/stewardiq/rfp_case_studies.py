@@ -3,14 +3,18 @@ the rule picks: the named one when the case study may be named and that version 
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from arp.config import get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import StwEngagementModel
 from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.case_studies.store import NAMESPACE
+from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS
+from arp.domains.stewardiq.desk.theme_texts import current_names
+from arp.domains.stewardiq.desk.themes import theme_of
 from arp.domains.stewardiq.rfp_figures import wants_figures
+from arp.domains.stewardiq.war_room import _rows
 from arp.platform.hooks import RfpCaseStudies
 from arp.rfp.case_studies import CaseStudy
 
@@ -39,6 +43,15 @@ def text_of(content: dict) -> str:
     return "\n".join(lines)
 
 
+PARTS = (("reason", "Reason"), ("goal", "Goal"), ("result", "Result"), ("next_step", "Next step"))
+
+
+def answer_of(title: str, content: dict) -> str:
+    """`<title>, <period>`, then each filled part as `<name>: <text>`, one blank line between; no timeline."""
+    paragraphs = [f"{name}: {content[part]}" for part, name in PARTS if content.get(part)]
+    return "\n\n".join([f"{title}, {content['header']['period']}", *paragraphs])
+
+
 def _picked(doc: dict) -> tuple[str, dict] | None:
     released = doc.get("released") or {}
     for slot in (("named", "anonymous") if doc.get("naming") == "named" else ("anonymous",)):
@@ -60,9 +73,29 @@ def _released(ids: list[str] | None) -> dict[str, CaseStudy]:
     for issue_id, (slot, frozen) in picked.items():
         content = frozen["content"]
         who = content["header"]["company"] if slot == "named" else "Anonymous"
-        out[issue_id] = CaseStudy(issue_id, companies.get(issue_id, ""), slot, frozen["content_sha256"], f"{who}, {content['header']['theme']}",
-                                  frozen["at"][:10], text_of(content))
+        title = f"{who}, {content['header']['theme']}"
+        out[issue_id] = CaseStudy(issue_id, companies.get(issue_id, ""), slot, frozen["content_sha256"], title, frozen["at"][:10],
+                                  text_of(content), answer_of(title, content))
     return out
+
+
+def of_company(company_uuid: str) -> tuple[list[CaseStudy], list[dict]] | None:
+    """The released case studies of a company and all its engagements as `{company_id, issue_id, theme}`; None for an unknown company."""
+    dsn = require_dsn(get_settings())
+    with transaction(dsn) as s:
+        if not s.execute(text("SELECT 1 FROM companies WHERE id = :u"), {"u": company_uuid}).first():
+            return None
+        rows = _rows(s, f"{ENGAGEMENTS} WHERE c.id = :u ORDER BY e.engagement_id", u=company_uuid)
+        names = current_names(s)
+    engagements = [{"company_id": r["company_id"], "issue_id": r["engagement_id"],
+                    "theme": names.get(t := theme_of((r["more"] or {}).get("theme_id"), r["theme"], r["fir_theme"], names), t)} for r in rows]
+    released = _released([e["issue_id"] for e in engagements]) if engagements else {}
+    return sorted(released.values(), key=lambda c: c.released_at, reverse=True), engagements
+
+
+def engagement_known(issue_id: str) -> bool:
+    with transaction(require_dsn(get_settings())) as s:
+        return s.scalar(select(StwEngagementModel.engagement_id).where(StwEngagementModel.engagement_id == issue_id)) is not None
 
 
 def offer(question: str) -> list[CaseStudy]:

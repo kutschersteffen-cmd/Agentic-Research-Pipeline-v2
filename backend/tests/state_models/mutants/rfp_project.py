@@ -15,6 +15,7 @@ MUTANTS = [
     {"id": "F5-1", "file": "arp/rfp/store.py", "find": "    if not_library(q.sources):\n        q.sources", "replace": "    if False:\n        q.sources"},
     {"id": "F5-2", "file": "arp/rfp/store.py", "find": "def not_library(sources: list[dict]) -> bool:", "replace": "def not_library(sources: list[dict]) -> bool:\n    return False"},
     {"id": "F4-1", "file": "arp/api/routers/rfp.py", "find": "        if cases.gone(q.sources):\n            raise HTTPException(409, cases.GONE)\n", "replace": ""},
+    {"id": "F4-3", "file": "arp/api/routers/rfp.py", "find": "if cs is None or cs.content_sha256 != body.content_sha256:", "replace": "if cs is None:"},
     {"id": "F4-2", "file": "arp/rfp/case_studies.py", "find": "def gone(sources: list[dict]) -> bool:", "replace": "def gone(sources: list[dict]) -> bool:\n    return False"},
 ]
 # fmt: on

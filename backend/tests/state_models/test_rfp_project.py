@@ -30,7 +30,7 @@ from arp.rfp.detect import DetectedQuestions, Known, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut, Entry, FactCheck
 from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match
-from arp.schemas.rfp import RfpAnswerIn, RfpApproveIn, RfpApproveUnchangedIn
+from arp.schemas.rfp import RfpAnswerIn, RfpApproveIn, RfpApproveUnchangedIn, RfpCaseStudyIn
 from arp.storage.factories import get_run_store
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -359,8 +359,12 @@ class CaseStudyAnswerMachine(RuleBasedStateMachine):
             s.add(q)
             s.flush()
             self.project, self.qid = p.id, q.id
+            s.execute(text("DELETE FROM stw_engagements WHERE engagement_id = 'iss1'"))
+            s.execute(text("INSERT INTO stw_companies (source, company_id, name) VALUES ('test', 'alpha', 'alpha') ON CONFLICT DO NOTHING"))
+            s.execute(text("INSERT INTO stw_engagements (source, engagement_id, company_id) VALUES ('test', 'iss1', 'alpha')"))
         _release_case("v1")
-        self.released = "v1"  # the version released now; the answer cites v1
+        self.released = "v1"  # the version released now
+        self.cited = "v1"  # the version the answer cites
         self.library = self.entries()
 
     def entries(self) -> list[tuple]:
@@ -392,7 +396,7 @@ class CaseStudyAnswerMachine(RuleBasedStateMachine):
 
     def gone(self) -> bool:
         """Known from what the rules did, not from the code under test: the cited version is not released and no edit marked it."""
-        return self.released != CASE["content_sha256"] and not any(src.get("withdrawn") for src in self.row().sources)
+        return self.released != self.cited and not any(src.get("withdrawn") for src in self.row().sources)
 
     def refused_when_gone(self, action) -> None:
         """F4: `action` approves; it must not leave an answer approved that was not, while its case study version is gone."""
@@ -413,10 +417,41 @@ class CaseStudyAnswerMachine(RuleBasedStateMachine):
         flags = list(self.row().flags)
         self.refused_when_gone(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=flags), user=who))
 
+    @rule(who=st.sampled_from([BOB, CAROL]))
+    def withdraw_then_approve(self, who):
+        """The case the rules above reach only by chance: the version is withdrawn, then someone approves at once."""
+        _release_case(None)
+        self.released = None
+        flags = list(self.row().flags)
+        self.refused_when_gone(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=flags), user=who))
+
     @rule()
     def approve_all_unchanged(self):
         ids = [self.qid]
         self.refused_when_gone(lambda: router.approve_unchanged(self.project, RfpApproveUnchangedIn(question_ids=ids, confirm_figures=True), user=BOB))
+
+    @rule(stale=st.booleans())
+    def insert_it(self, stale):
+        """`Insert as draft` of the released version (`stale`: of one that is no longer released); the answer then cites it."""
+        row, sha = self.row(), "v-old" if stale else self.released
+        if sha is not None:
+            body = RfpCaseStudyIn(issue_id="iss1", content_sha256=sha, seen_answer=row.answer)
+            self.after(lambda: router.insert_case_study(self.project, self.qid, body, user=ALICE))
+            now = self.row()
+            if stale:
+                assert (now.answer, now.status, now.sources) == (row.answer, row.status, row.sources), "F4: inserted a version that is not the released one"
+            elif now.sources != row.sources:
+                self.cited = now.sources[0]["content_sha256"]
+                assert now.status == "edited" and self.cited == self.released
+
+    @rule()
+    def fill_again(self):
+        """F1 (`fast-rfp-and-reports`): `Auto-fill again` never changes an answer a person inserted or edited."""
+        row = self.row()
+        with contextlib.suppress(Exception):  # every draft fails: the run ends `failed`
+            asyncio.run(store.autofill(self.project, _Nothing(), _Nothing()))
+        now = self.row()
+        assert (now.answer, now.status, now.sources) == (row.answer, row.status, row.sources), "F1: auto-fill changed an answer of a person"
 
     @rule()
     def reopen_it(self):
@@ -427,6 +462,13 @@ class CaseStudyAnswerMachine(RuleBasedStateMachine):
     @rule()
     def leave_it_blank(self):
         self.after(lambda: router.leave_blank(self.project, self.qid))
+
+
+class _Nothing:
+    """A model that drafts nothing that passes and checks nothing."""
+
+    async def complete_structured(self, *, output_model, **_):
+        return output_model(), LLMUsage()
 
 
 def test_case_study_answers_are_never_approved_while_the_version_is_gone(pg):

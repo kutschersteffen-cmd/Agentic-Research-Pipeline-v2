@@ -148,6 +148,34 @@ class RfpApproveIn(BaseModel):
     seen_answer: str | None = None  # the answer the approver read; 409 when the question has another one by now
 
 
+class RfpCaseStudyOut(BaseModel):
+    """The version of a released case study that RFP answers use; `text` is what `Insert as draft` puts into the answer."""
+
+    issue_id: str
+    title: str
+    slot: str
+    released_at: str
+    content_sha256: str
+    text: str
+
+
+class RfpEngagementOut(BaseModel):
+    company_id: str
+    issue_id: str
+    theme: str
+
+
+class RfpCaseStudiesOut(BaseModel):
+    released: list[RfpCaseStudyOut]
+    engagements: list[RfpEngagementOut]
+
+
+class RfpCaseStudyIn(BaseModel):
+    issue_id: str
+    content_sha256: str
+    seen_answer: str  # the answer the person saw; 409 when the question has another one by now
+
+
 class RfpApproveUnchangedIn(BaseModel):
     question_ids: list[int]
     confirm_figures: bool = False  # the approver has checked the figures of the answers that have `check figure`
