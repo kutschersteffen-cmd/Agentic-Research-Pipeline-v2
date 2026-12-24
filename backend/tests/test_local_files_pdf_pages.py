@@ -14,7 +14,7 @@ class _FakeDoclingDocument:
         self.pages = {i + 1: object() for i in range(len(page_texts))}
         self.tables = []
 
-    def export_to_markdown(self, page_no: int) -> str:
+    def export_to_markdown(self, page_no: int, **_signs) -> str:
         return self._page_texts[page_no - 1]
 
 

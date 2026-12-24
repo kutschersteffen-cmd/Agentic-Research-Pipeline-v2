@@ -12,7 +12,8 @@ from arp.argus.documents import reading
 from arp.config import Settings
 from arp.db.models import Document
 from arp.ingestion import local_files
-from arp.ingestion.local_files import LocalFileDocumentSource, earlier_version, parser_version, stored_reading
+from arp.ingestion.edgar import _edgar_parser_version
+from arp.ingestion.local_files import LocalFileDocumentSource, earlier_version, earlier_versions, parser_version, stored_reading
 from arp.retrieval.index import _load
 from arp.schemas.common import CompanyRef, DocType
 from arp.storage.document_store import DocumentContentStore
@@ -61,6 +62,15 @@ def test_only_the_docling_part_of_a_label_changes():
     assert earlier_version(NOW + "|hybrid=tables|tf=fast|fast=1") == BEFORE + "|hybrid=tables|tf=fast|fast=1"
     assert earlier_version(BEFORE) is None
     assert earlier_version(NOW.replace("2.144.0", "2.145.0")) is None
+
+
+def test_readings_from_every_earlier_step_stay_in_use_the_oldest_first():
+    assert earlier_versions(NOW.replace("logic=3", "logic=4")) == [BEFORE, NOW]
+    assert earlier_versions(BEFORE) == []
+
+
+def test_an_sec_filing_label_has_no_earlier_step():
+    assert earlier_versions("logic=4|trafilatura=2.3.1") == earlier_versions(_edgar_parser_version()) == []
 
 
 def test_a_reading_from_before_the_upgrade_is_used_under_its_own_label(world, tmp_path):
