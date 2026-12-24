@@ -146,7 +146,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
   });
 
   const companies = useMemo(() => progressQuery.data?.companies ?? [], [progressQuery.data]);
-  const read = currentRunId ? !progressQuery.isPending : Boolean(runsQuery.data); // steps and log come together once they are known, so nothing below them jumps
+  const read = currentRunId ? Boolean(progressQuery.data) : Boolean(runsQuery.data); // steps and log come together once they are known, so nothing below them jumps
   const buckets = useMemo(() => classifyCompanies(companies), [companies]);
   const failedCompanies = useMemo(
     () => companies.filter((c) => STAGES.some((s) => c.stages[s]?.status === "failed")),
@@ -393,9 +393,9 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
       {stopError && <p className="error-text" role="alert">The run could not be stopped: {stopError}.</p>}
       {resumeError && <p className="error-text" role="alert">{resumeError.message}</p>}
       {runsQuery.isError && <LoadError what="Runs" error={runsQuery.error} />}
-      {progressQuery.isError && <p className="error-text" role="alert">Could not load run progress.</p>}
+      {progressQuery.isError && <LoadError what="Run progress" error={progressQuery.error} />}
 
-      {!read && !runsQuery.isError && <p className="muted loading" role="status">{currentRunId ? "Loading the progress…" : "Loading the runs…"}</p>}
+      {!read && !runsQuery.isError && !progressQuery.isError && <p className="muted loading" role="status">{currentRunId ? "Loading the progress…" : "Loading the runs…"}</p>}
       {!currentRunId && runsQuery.data && (
         <p className="scr-empty">No extraction runs yet. <a href="#/argus/new">Start extraction</a> to watch live companies flow through the 5 stages below.</p>
       )}

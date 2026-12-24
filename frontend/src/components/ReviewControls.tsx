@@ -430,8 +430,8 @@ function ItemDecision({
       setShowHistory(false);
     } catch (err) {
       const message = (err as Error).message;
-      if (message.startsWith("409")) setStale(message);
-      else setError(message);
+      if (message.startsWith("409")) setStale(apiMessage(err));
+      else setError(apiMessage(err));
     } finally {
       setBusy(false);
     }

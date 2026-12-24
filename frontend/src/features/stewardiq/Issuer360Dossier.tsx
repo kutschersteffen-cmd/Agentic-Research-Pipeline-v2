@@ -41,11 +41,10 @@ function Direction({ item }: { item: MeetingItem }) {
 }
 
 async function downloadBrief(cuuid: string, issuerName: string) {
-  const { data, error, response } = await typedApi.GET("/api/stewardship/issuers/{company_uuid}/brief", {
+  const text = unwrap(await typedApi.GET("/api/stewardship/issuers/{company_uuid}/brief", {
     params: { path: { company_uuid: cuuid } }, parseAs: "text",
-  });
-  if (!response.ok || error !== undefined) throw new Error(`${response.status}: brief failed`);
-  const url = URL.createObjectURL(new Blob([data ?? ""], { type: "text/markdown" }));
+  }));
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = briefFileName(issuerName);
@@ -163,11 +162,11 @@ export function Dossier({ cuuid }: { cuuid: string }) {
           <p className="muted">{w.sector ?? "Unclassified"} · {w.country ?? "n/a"}</p>
         </div>
         <div className="i360-actions">
-          <button type="button" onClick={() => { setBriefError(null); downloadBrief(cuuid, w.issuer_name).catch((e: Error) => setBriefError(e.message)); }}>Stage gap briefing</button>
+          <button type="button" onClick={() => { setBriefError(null); downloadBrief(cuuid, w.issuer_name).catch((e: Error) => setBriefError(plain(e))); }}>Stage gap briefing</button>
           <a className="button-link secondary" href={`#/companies/${encodeURIComponent(cuuid)}`}>Open company ledger</a>
         </div>
       </div>
-      {briefError && <p className="error-text" role="alert">{briefError}</p>}
+      {briefError && <p className="error-text" role="alert">The briefing could not be made: {briefError}</p>}
       <div className="i360-two">
         <Section title="Identifiers">
           {identifiers.length === 0 ? NONE : <dl className="i360-ids">{identifiers.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="mono">{v}</dd></div>)}</dl>}

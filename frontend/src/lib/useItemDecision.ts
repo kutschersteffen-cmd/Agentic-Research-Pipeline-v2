@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import { apiMessage } from "./apiError";
 import { announce } from "./announce";
 import { itemTitle } from "./itemTitle";
 import type { DecidedAs } from "./reviewRows";
@@ -39,7 +40,7 @@ export function useItemDecision(item: ReviewItem | null, ctx: ItemContext | unde
       setError(text.includes("corrected number not in the cited text")
         ? /\d/.test(evidence?.quote ?? "") ? "This number is not in the marked text. Type a number from the marked text, or reject the value and write the right one in the note."
           : "The marked text has no number, so a new value would have no source. Reject the value and write the right one in the note."
-        : Object.entries(REFUSED).find(([code]) => text.includes(code))?.[1] ?? text);
+        : Object.entries(REFUSED).find(([code]) => text.includes(code))?.[1] ?? apiMessage(err));
     } finally {
       setBusy(false);
     }

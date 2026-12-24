@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
+import { useItemDecision } from "../src/lib/useItemDecision";
 import { useResume } from "../src/lib/useResume";
 import { FailureDetails } from "../src/components/FailureDetails";
 import { RefinePicker, useRefineThreads } from "../src/components/RefineThread";
@@ -17,11 +18,13 @@ import { ResultsActions } from "../src/features/argus/projects/ResultsActions";
 import { AcknowledgeGap } from "../src/features/data_hub/companies/AcknowledgeGap";
 import { AddAnswers } from "../src/features/data_hub/companies/AddAnswers";
 import { CompanyDocuments } from "../src/features/data_hub/companies/CompanyDocuments";
+import { CompanyLedger } from "../src/features/data_hub/companies/CompanyLedger";
 import { CompanyPage } from "../src/features/data_hub/companies/CompanyPage";
 import { DocumentEscalation } from "../src/features/data_hub/companies/DocumentEscalation";
 import { ExportStewardship } from "../src/features/data_hub/companies/ExportStewardship";
 import { SetObjective } from "../src/features/data_hub/companies/SetObjective";
 import { StewardReporting } from "../src/features/stewardiq/reporting/StewardReporting";
+import { ArgusGlasbox } from "../src/pages/ArgusGlasbox";
 import { BackgroundAgents } from "../src/pages/BackgroundAgents";
 import { Company } from "../src/pages/Company";
 import { SimulatedEsg } from "../src/pages/company/SimulatedEsg";
@@ -191,5 +194,49 @@ it("offers to approve the slide that holds a download back, and says why another
   fireEvent.click(await screen.findByRole("link", { name: "Download PPTX" }));
   expect(await screen.findByText("Slide 2 needs review.")).toBeTruthy();
   await click("Approve slide 2");
+  await says();
+});
+
+it("Progress whose read failed gives the reason and no count", async () => {
+  serve({ "GET /api/runs?": { runs: [{ run_id: "r1", run_type: "extraction", status: "cancelled", created_at: "2026-12-16T10:00:00Z", updated_at: "2026-12-16T10:05:00Z" }] } });
+  show(<ArgusGlasbox runId="r1" />);
+  await says("Run progress could not be loaded: The store is down");
+  expect(document.body.textContent).not.toMatch(/0 companies|0\/0|before a company was finished|Loading the progress/);
+});
+
+it("the company ledger names what is missing", async () => {
+  serve();
+  show(<CompanyLedger head={{ id: "c1", name: "Acme", identifiers: [] } as never} />);
+  await says("Some of the ledger could not be loaded: The store is down");
+});
+
+const ITEM = { run_id: "r1", item_key: "k", kind: "field", state: "open", escalated: false, decision: null } as never;
+const CONTEXT = { etag: "e", evidence: [], decisions: [], documents: [], blind: false } as never;
+
+it("a decision on a review value", async () => {
+  serve();
+  const { result } = renderHook(() => useItemDecision(ITEM, CONTEXT, nothing));
+  await act(async () => result.current.decide("approve"));
+  await waitFor(() => expect(result.current.error).toBe(WHY));
+});
+
+it("a decision on a run item, also when someone was faster", async () => {
+  serve({ "GET /api/review/runs/r1/items/k/context": CONTEXT });
+  const answer = globalThis.fetch;
+  let status = 409;
+  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => (init?.method === "POST" ? Promise.resolve(json({ detail: WHY }, status)) : answer(input, init)));
+  show(<ReviewControls runId="r1" itemKey="k" item={ITEM} onDone={nothing} />);
+  await click("Accept");
+  const submit = async () => {
+    await waitFor(() => expect((screen.getByRole("button", { name: "Submit" }) as HTMLButtonElement).disabled).toBe(false));
+    await click("Submit");
+  };
+  await submit();
+  expect(await screen.findByRole("button", { name: "Reload" })).toBeTruthy(); // the code still decides what is offered
+  await says();
+  expect(document.body.textContent).not.toContain("409");
+  status = 500;
+  await submit();
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Reload" })).toBeNull());
   await says();
 });

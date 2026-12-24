@@ -30,9 +30,11 @@ it("uses the page's own way to load, also outside a query client, and locks the 
   render(<LoadError what="The schedule" onRetry={load} />);
   const button = screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement;
   expect(screen.getByRole("alert").textContent).toBe("The schedule could not be loaded.Try again");
+  button.focus();
   fireEvent.click(button);
   expect(load).toHaveBeenCalledOnce();
   expect(button.disabled).toBe(true);
   done();
   await waitFor(() => expect(button.disabled).toBe(false));
+  expect(document.activeElement).toBe(button); // it failed again: the next Enter tries once more
 });
