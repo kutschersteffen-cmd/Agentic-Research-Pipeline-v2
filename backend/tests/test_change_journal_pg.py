@@ -267,6 +267,24 @@ def test_a_restricted_company_stays_restricted(db, pair, client):  # noqa: F811
         assert not s.get_one(m.Company, keep).is_restricted and s.get_one(m.Company, drop).is_restricted
 
 
+def test_the_kept_company_takes_over_a_country_and_sector_it_does_not_have(db, pair, client):  # noqa: F811
+    keep, drop = pair
+
+    def set_and_read(**wanted):
+        with transaction(db) as s:
+            for name, value in wanted.items():
+                setattr(s.get_one(m.Company, keep if name.startswith("keep") else drop), name.split("_")[1], value)
+            return s.get_one(m.Company, keep).country, s.get_one(m.Company, keep).sector
+
+    set_and_read(keep_country=None, keep_sector="Unknown", drop_country="DE", drop_sector="Materials")
+    change = _merge(client, keep, drop)
+    assert set_and_read() == ("DE", "Materials")
+    _undo(client, change)
+    assert set_and_read(keep_country="FR") == ("FR", "Unknown")
+    _merge(client, keep, drop)
+    assert set_and_read() == ("FR", "Materials")
+
+
 def test_opposite_merges_at_the_same_time(db, pair):  # noqa: F811
     keep, drop = pair
     with ThreadPoolExecutor(1) as pool, transaction(db) as first:

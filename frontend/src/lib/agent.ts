@@ -278,8 +278,9 @@ export const PRESENT_TURN_COPY = {
   deck: { label: "Instruction", submit: "Change slides", help: "Changes this presentation. You can undo the last change.", placeholder: "Describe a change, for example: make slide 3 a bar chart" },
 };
 /** The composer on an RFP: the instruction is about the open question unless it names others. */
-export const RFP_TURN_COPY = { label: "Instruction", submit: "Change answer", help: "Every change needs a new approval. You can undo it.",
-  placeholder: "Describe a change to the answer, for example: make it shorter" };
+export const RFP_TURN_COPY = { label: "Instruction", submit: "Change answer", help: "Every change needs a new approval. You can undo it.", placeholder: "" };
+/** The example in the RFP chat box: about the open question, or, with none open, about the answers. */
+export const rfpPlaceholder = (number: number | null) => number === null ? "Change the answers, for example: make Q2 shorter" : `Change Q${number}, for example: make it shorter`;
 /** The composer while a draft plan's steps are changed: the person says what should be different. */
 export const PLAN_CHANGE_COPY = { label: "Change to the plan", submit: "Change plan",
   help: "ARP updates the steps. Nothing runs yet.", placeholder: "Describe the change, for example: also include BASF" };
