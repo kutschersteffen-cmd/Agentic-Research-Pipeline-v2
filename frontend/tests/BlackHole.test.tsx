@@ -175,6 +175,19 @@ describe("BlackHole", () => {
     expect(hole.frames).toBe(0);
   });
 
+  it("gives the canvas up when reduced motion is turned on while the page is open", async () => {
+    let change: () => void = () => {};
+    const query = { matches: false, addEventListener: (_: string, f: () => void) => { change = f; }, removeEventListener() {} };
+    vi.stubGlobal("matchMedia", () => query);
+    const { container } = await mount();
+    const box = container.querySelector(".black-hole")!;
+    expect(box.getAttribute("data-draw")).toBe("live");
+    query.matches = true;
+    act(() => change());
+    expect(box.getAttribute("data-draw")).toBe("still");
+    expect(box.querySelector("canvas")).toBeNull();
+  });
+
   it("draws nothing while the tab is hidden and goes on afterwards (AC-27a)", async () => {
     const { container } = await mount();
     run(5, 16);

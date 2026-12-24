@@ -30,7 +30,8 @@ export function BlackHole({ state }: { state: HoleState }) {
 
   useEffect(() => {
     const el = box.current;
-    if (!el || tooSlow || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!el || tooSlow || reduced?.matches) return;
     let alive = true;
     let canvas: HTMLCanvasElement | null = null;
     let raf = 0;
@@ -94,6 +95,7 @@ export function BlackHole({ state }: { state: HoleState }) {
     import("../lib/blackHole")
       .then(({ createBlackHole }) => {
         if (!alive) return;
+        if (reduced?.matches) return stop(false); // the setting was turned on before the drawing module arrived
         canvas = document.createElement("canvas");
         el.append(canvas);
         const hole = createBlackHole(canvas);
@@ -102,6 +104,9 @@ export function BlackHole({ state }: { state: HoleState }) {
         drawing.current = hole;
         setDraw("live");
 
+        const calm = () => { if (reduced?.matches) stop(false); }; // also when the setting changes while the page is open
+        reduced?.addEventListener("change", calm);
+        cleanups.push(() => reduced?.removeEventListener("change", calm));
         const lost = (e: Event) => { e.preventDefault(); stop(false); };
         canvas.addEventListener("webglcontextlost", lost);
         const aim = (e: PointerEvent) => {
