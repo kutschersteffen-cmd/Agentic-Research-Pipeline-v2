@@ -36,7 +36,7 @@ export function PolicyCards({ policies, viewing, canWrite, changed, onChoose, on
                 {(p.description || (house && HOUSE_TEXT)) && <span className="pe-policy-text">{p.description || HOUSE_TEXT}</span>}
               </button>
               <div className="pe-policy-foot">
-                <span className="pd-quiet">{p.rules_on} of {p.rules_total} rules on</span>
+                <span className="pd-quiet">{house && p.rules_total === 0 ? "Built-in limits" : `${p.rules_on} of ${p.rules_total} rules on`}</span>
                 <span className="pe-rule-actions">
                   <IconButton icon="Copy" label={`Copy ${p.name}`} disabled={!canWrite} onClick={() => onCopy(p)} />
                   {!house && <IconButton icon="Edit" label={`Rename ${p.name}`} disabled={!canWrite || p.status === "waiting"} onClick={() => onRename(p)} />}

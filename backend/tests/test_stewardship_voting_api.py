@@ -671,6 +671,12 @@ def test_rules_need_a_finished_backtest_to_be_activated(db):  # AC-37
     assert _as("approver1").post(VERSIONS, json={"content": voting_rules.starter()}).json() == {"version": 1}
     refused = _as("approver2").post(ACTIVATE, json={"version": 1})
     assert (refused.status_code, refused.json()["detail"]) == (422, "Rules need a finished backtest without conflicts")
+    dsn = os.environ["ARP_POSTGRES_DSN"]
+    waiting = voting_backtest.create(dsn, {"version": 1}, "approver1")
+    refused = _as("approver2").post(ACTIVATE, json={"version": 1})
+    assert (refused.status_code, refused.json()["detail"]) == (422, voting_backtest.STILL_RUNNING)
+    voting_backtest.fail(dsn, waiting, "stopped")
+    assert _as("approver2").post(ACTIVATE, json={"version": 1}).json()["detail"] == voting_backtest.NOT_FINISHED
     assert backtest({"version": 1, "baseline_version": None, "seasons": [2031]})["total"]["items"] == 0  # no item: not enough
     assert _as("approver2").post(ACTIVATE, json={"version": 1}).status_code == 422
     done = backtest()

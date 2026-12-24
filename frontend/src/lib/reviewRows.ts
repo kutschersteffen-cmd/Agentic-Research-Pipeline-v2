@@ -1,3 +1,4 @@
+import { decodeEntities } from "./entities";
 import { fieldTitle } from "./fieldNames";
 import { valueLabel } from "./fieldValue";
 import type { EvidenceSpan, ExtractedField, ItemContext, ReviewItem, ReviewItemKind } from "../types";
@@ -84,8 +85,12 @@ export function passageLines(ctx: ItemContext): PassageLine[] {
 export function aroundQuote(evidence: EvidenceSpan): [before: string, after: string] {
   const text = evidence.page_text ?? "";
   const quote = evidence.quote ?? "";
+  const cut = (from: number, to: number): [string, string] => [decodeEntities(text.slice(0, from)), decodeEntities(text.slice(to))];
   // The span's own offsets place a quote that occurs twice on the page; the first match is the fallback.
-  const offset = evidence.char_start - (evidence.page_start ?? 0);
-  const at = text.slice(offset, offset + quote.length) === quote && offset >= 0 ? offset : text.indexOf(quote);
-  return at < 0 ? ["", ""] : [text.slice(0, at), text.slice(at + quote.length)];
+  // An older reading holds "R&amp;D" where the quote says "R&D", so both sides are compared decoded.
+  const start = evidence.char_start - (evidence.page_start ?? 0);
+  const end = start + (evidence.char_end ?? evidence.char_start) - evidence.char_start;
+  if (start >= 0 && end > start && decodeEntities(text.slice(start, end)) === decodeEntities(quote)) return cut(start, end);
+  const at = text.indexOf(quote);
+  return at < 0 ? ["", ""] : cut(at, at + quote.length);
 }

@@ -48,7 +48,7 @@ class _FakeDoc:
         self.pages = {i + 1: object() for i in range(len(pages))}
         self.tables = [_FakeTable(t) for t in tables]
 
-    def export_to_markdown(self, page_no=None) -> str:
+    def export_to_markdown(self, page_no=None, **_signs) -> str:
         return self._whole if page_no is None else self._pages[page_no - 1]
 
 
@@ -317,4 +317,4 @@ def test_local_source_stores_report(monkeypatch, tmp_path):  # AC-41
 
 
 def test_parser_version_unchanged():  # AC-42
-    assert parser_version().startswith("logic=3|")
+    assert parser_version().startswith("logic=4|")

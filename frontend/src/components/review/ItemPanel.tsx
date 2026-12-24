@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
 import type { PanelSelection } from "../../lib/contextPanel";
+import { decodeEntities } from "../../lib/entities";
 import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
@@ -121,7 +122,7 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
           {line ? (
             <p>
               {before}
-              <mark className="rv-mark">{line.evidence.quote}</mark>
+              <mark className="rv-mark">{decodeEntities(line.evidence.quote)}</mark>
               {after}
             </p>
           ) : (
@@ -144,7 +145,7 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
               <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
                 <button type="button" aria-current={i === at} title={l.chunk ?? undefined} onClick={() => setAt(i)}>
                   <span>p. {l.page ?? "—"}</span>
-                  <span className="rv-passage-quote">{l.evidence.quote}</span>
+                  <span className="rv-passage-quote">{decodeEntities(l.evidence.quote)}</span>
                   <span>{l.score === null ? "" : l.score.toFixed(2)}</span>
                 </button>
               </li>

@@ -155,6 +155,7 @@ flowchart LR
     only ids in `portfolio_exposure`, `transition_plan`, `smart_search` are run, and only the first 4 of those, through
     `arp.agent.sandbox.call_capability`. An answer with a `rows` list of 1 or more dicts becomes dataset
     `<capability_id>_<n>` (n counts from 1 per capability); any other answer is text under `Source: <capability_id> <n>`.
+    When ARP refuses a read (an unknown metric, say), a second `GatherPlan` call gets the reason and may correct it.
 - `GET /api/agent/presentations`: every report with `presentation` set, newest `created_at` first:
   `[{report_id, title, status, source_kind, source_id, has_deck, deck_edited_since_render, input_tokens, output_tokens, updated_at}]`.
 - `GET /api/agent/presentations/{report_id}` (the Sources view):

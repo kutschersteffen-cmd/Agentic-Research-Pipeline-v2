@@ -9,12 +9,13 @@ from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Text, and_, cast, extract, func, or_, select
+from sqlalchemy import Text, and_, cast, extract, func, literal, or_, select
 from sqlalchemy.orm import Session
 
 from arp.db import models as m
 from arp.db.companies import normalise_identifier
 from arp.db.company_view import _primary_citations
+from arp.db.postgres_models import ThemeGraphNodeModel
 from arp.domains.data_hub.library.hidden import hidden_ids
 
 HIDDEN = "Hidden"
@@ -114,9 +115,17 @@ def documents(session: Session, words: list[str], *, company: UUID | None, hidde
 # --- values ------------------------------------------------------------------------------------------------------
 
 
+THEME_FIELD = literal("theme:") + ThemeGraphNodeModel.activity_id  # a theme verdict's field; its definition only repeats this id
+
+
 def field_names(session: Session, field_ids: Iterable[str]) -> dict[str, str]:
-    d = m.FieldDefinition
-    return dict(session.execute(select(d.field_id, d.name).where(d.field_id.in_(set(field_ids))).order_by(d.version)).all())  # the newest wins
+    """The name of each field, for a theme verdict the name of the activity it is about."""
+    ids, d, node = set(field_ids), m.FieldDefinition, ThemeGraphNodeModel
+    names = dict(session.execute(select(d.field_id, d.name).where(d.field_id.in_(ids)).order_by(d.version)).all())  # the newest wins
+    if not (themes := [i for i in ids if i.startswith("theme:")]):
+        return names
+    activities = session.execute(select(THEME_FIELD, node.name).where(THEME_FIELD.in_(themes)).order_by(node.taxonomy_version)).all()
+    return names | {field_id: name[:1].upper() + name[1:] for field_id, name in activities}
 
 
 def value_rows(session: Session, facts: list[tuple[m.CompanyFact, m.FieldObservation]]) -> list[LibraryValue]:
@@ -136,6 +145,7 @@ def value_rows(session: Session, facts: list[tuple[m.CompanyFact, m.FieldObserva
 def _value_matches(word: str):
     f, d = m.CompanyFact, m.FieldDefinition
     tests = [f.field_id.in_(select(d.field_id).where(d.name.ilike(like(word)))), f.field_id.ilike(like(word)),
+             f.field_id.in_(select(THEME_FIELD).where(ThemeGraphNodeModel.name.ilike(like(word)))),
              f.company_id.in_(_companies_named(word)), cast(f.value, Text).ilike(like(word))]
     if word.isdigit() and len(word) == 4:
         tests.append(extract("year", f.period_end) == int(word))

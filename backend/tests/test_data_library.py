@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import io
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import httpx
@@ -16,6 +16,7 @@ from arp.api.main import app
 from arp.config import get_settings
 from arp.db import models as m
 from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.postgres_models import ThemeGraphModel, ThemeGraphNodeModel
 from arp.db.session import transaction
 from arp.domains.data_hub.library import intake
 from arp.retrieval.index import index_documents
@@ -167,6 +168,19 @@ def test_values_carry_their_status_and_page_and_can_be_filtered(client):
     review = get(client, kind="values", status="To review")["values"]
     assert (review["total"], [r["year"] for r in review["rows"]]) == (2, [2025, 2024])
     assert get(client, kind="values", status="no such status")["values"]["total"] == 0
+
+
+def test_a_theme_verdict_carries_the_name_of_its_activity_and_is_found_by_it(client):
+    acme = company("Acme Power", "acme")
+    add_value(acme, name="theme:tgn_1")
+    with transaction() as s:
+        s.add(ThemeGraphModel(taxonomy_id="T", taxonomy_version=1, created_by="test"))
+        s.flush()
+        s.add(ThemeGraphNodeModel(taxonomy_id="T", taxonomy_version=1, node_id="tgn_1", activity_id="tgn_1", kind="BusinessActivity",
+                                  name="makes wind turbine parts", sources=[], status="approved", proposer={"kind": "user"},
+                                  proposed_at=datetime(2026, 12, 1, tzinfo=UTC), methodology_version="v1"))
+    assert [r["field"] for r in get(client, kind="values")["values"]["rows"]] == ["Makes wind turbine parts"]
+    assert get(client, q="turbine", kind="values")["values"]["total"] == 1
 
 
 def test_a_closed_value_is_not_listed_and_its_page_names_the_current_one(client):

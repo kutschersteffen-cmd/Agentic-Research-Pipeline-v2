@@ -64,7 +64,7 @@ _DOCX_SUFFIXES = {".docx"}
 # `cursor += len(text) + 2` page-join arithmetic in _extract_pdf_text --
 # since that silently changes what a cached page_breaks means without
 # changing any package version.
-_PARSER_LOGIC_VERSION = 3  # bumped: table spans from Docling's table structure (E45)
+_PARSER_LOGIC_VERSION = 4  # 4: "&", "<", ">" and "_" stay as the report prints them
 
 
 # Set once docling failed to load in this process: PDFs are then read with pypdf (sticky, so docling is not retried).
@@ -111,22 +111,39 @@ def parser_version(settings: Settings | None = None) -> str:
     return _docling_parser_version() + hybrid + (f"|raised={PAGE_TEXT_VERSION}|pdf=pypdf" if _plain_pdf else "")
 
 
-# Readings made by the docling on the right stay in use under the one on the left, with their own label, so an upgrade
-# does not read every report again. Only for a pair whose readings were compared (PR 1055: no number lost).
-_KEEPS_READINGS_OF = {"|docling=2.144.0|docling-core=2.105.0|": "|docling=2.140.0|docling-core=2.101.1|"}
+# Readings made under the label part on the right stay in use under the one on the left, with their own label, so an
+# upgrade does not read every report again. Only for a pair whose readings were compared (PR 1055: no number lost;
+# logic 4 only stops writing "&" as "&amp;"). The newest step comes first.
+_KEEPS_READINGS_OF = {
+    "logic=4|docling=": "logic=3|docling=",  # with "docling=": the labels of SEC filings count their logic on their own
+    "|docling=2.144.0|docling-core=2.105.0|": "|docling=2.140.0|docling-core=2.101.1|",
+}
 
 
 def earlier_version(version: str) -> str | None:
-    """The label before the docling upgrade whose stored readings stay in use under `version`; None when there is none."""
+    """The label one step before `version` whose stored readings stay in use; None when there is none."""
     return next((version.replace(now, before) for now, before in _KEEPS_READINGS_OF.items() if now in version), None)
+
+
+def earlier_versions(version: str) -> list[str]:
+    """Every earlier label whose stored readings stay in use under `version`, oldest first."""
+    labels: list[str] = []
+    while (earlier := earlier_version(version)) is not None:
+        labels.insert(0, earlier)
+        version = earlier
+    return labels
+
+
+def earlier_reading(content_store: DocumentContentStore, content_key: str, version: str) -> ParsedContent | None:
+    """The oldest reading of the document that stays in use under `version`."""
+    return next((kept for v in earlier_versions(version) if (kept := content_store.lookup(content_key, v))), None)
 
 
 def stored_reading(content_store: DocumentContentStore, content_key: str, settings: Settings | None = None) -> ParsedContent | None:
     """The stored reading the app uses for a document: one from before the upgrade first, so the citations and the
     index made from it keep matching; None when the document has to be read."""
     version = parser_version(settings)
-    earlier = earlier_version(version)
-    return (earlier and content_store.lookup(content_key, earlier)) or content_store.lookup(content_key, version)
+    return earlier_reading(content_store, content_key, version) or content_store.lookup(content_key, version)
 
 
 def other_reader(settings: Settings | None) -> Settings | None:
@@ -243,6 +260,12 @@ def _has_text_layer(path: Path, sample: int = 5, min_chars: int = 50) -> bool:
 _DOCLING_LOCK = threading.Lock()
 # What the current thread's parse saw (ocr, tables_found, compute, routing), read by parse_file_with_report.
 _parse_facts = threading.local()
+
+
+def _markdown(doc, page_no: int | None = None) -> str:
+    """The document (or one page of it) as markdown with its signs as printed: by default Docling writes "R&D" as
+    "R&amp;D" in running text, and a quote of it then no longer matches the report."""
+    return doc.export_to_markdown(page_no=page_no, escape_html=False, escape_underscores=False)
 
 
 def _convert(path: Path):
@@ -466,7 +489,7 @@ def _extract_pdf_text_local(path: Path, settings: Settings | None = None) -> tup
     page_breaks: list[int] = []
     cursor = 0
     for page_no in sorted(doc.pages.keys()):
-        text = doc.export_to_markdown(page_no=page_no)
+        text = _markdown(doc, page_no)
         page_breaks.append(cursor)
         parts.append(text)
         cursor += len(text) + 2  # matches the "\n\n" join below
@@ -608,7 +631,7 @@ def _convert_page_subset(
             subset.close()
         with _DOCLING_LOCK:
             doc = _docling_converter(ocr, tf_mode).convert(tmp_name).document
-        texts = {pno: doc.export_to_markdown(page_no=pos) for pos, pno in enumerate(pages, start=1)}
+        texts = {pno: _markdown(doc, pos) for pos, pno in enumerate(pages, start=1)}
         batch_breaks: list[int] = []
         cursor = 0
         for pno in pages:
@@ -656,7 +679,7 @@ def _extract_docx_text(path: Path) -> tuple[str, list[TableSpan]]:
     page number."""
     check_zip(path)
     doc = _convert(path)
-    text = doc.export_to_markdown()
+    text = _markdown(doc)
     return text, table_spans_from_docling(doc, text)
 
 
@@ -778,8 +801,7 @@ def cached_parse(content_store: DocumentContentStore, path: Path, parse, setting
     during `parse` left pypdf text, which is stored under the pypdf version and never under docling's. A reading kept
     from before a docling upgrade is used as it is; the result's `parser_version` says which one it was."""
     version = parser_version(settings)
-    if (earlier := earlier_version(version)) and (
-            kept := content_store.lookup(content_store.content_key_for_file(path), earlier)):
+    if earlier_versions(version) and (kept := earlier_reading(content_store, content_store.content_key_for_file(path), version)):
         return kept
 
     def run(p: Path) -> tuple:

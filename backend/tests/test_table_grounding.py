@@ -108,7 +108,7 @@ def test_old_citation_without_table_ref_still_loads():
 
 def test_pdf_parse_returns_table_spans(monkeypatch, tmp_path):
     doc = SimpleNamespace(pages={1: object()}, tables=[_FakeTable(_ROWS, MD)],
-                          export_to_markdown=lambda page_no: TEXT)
+                          export_to_markdown=lambda page_no, **_signs: TEXT)
     converter = SimpleNamespace(convert=lambda path: SimpleNamespace(document=doc))
     monkeypatch.setattr(local_files, "_docling_converter", lambda ocr=True: converter)
     path = tmp_path / "r.pdf"
