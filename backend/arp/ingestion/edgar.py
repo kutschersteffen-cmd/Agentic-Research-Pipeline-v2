@@ -389,6 +389,30 @@ class EdgarDocumentSource(DocumentSource):
             )
         return text, content_key, raw_bytes
 
+    async def list_filings(self, cik: str, forms: tuple[str, ...]) -> list[dict]:
+        """The filings of these forms in the company's recent submissions, newest first: accession, form, filing date, items (8-K), document
+        and archive URL. Raises httpx.HTTPError when SEC cannot be reached; an empty list when it knows no filings."""
+        async with httpx.AsyncClient(headers=self._headers, timeout=30.0) as client:
+            submissions = await self._get_submissions(client, cik.zfill(10))
+        recent = (submissions or {}).get("filings", {}).get("recent", {})
+        rows = []
+        for i, form in enumerate(recent.get("form", [])):
+            if form not in forms:
+                continue
+            accession, primary = recent["accessionNumber"][i], recent["primaryDocument"][i]
+            rows.append({"accession": accession, "form": form, "filed_at": recent["filingDate"][i], "items": (recent.get("items") or [""] * (i + 1))[i] or "",
+                         "report_date": (recent.get("reportDate") or [""] * (i + 1))[i] or None,
+                         "url": _ARCHIVES_BASE.format(cik_int=int(cik), accession_nodash=accession.replace("-", ""), primary_doc=primary)})  # fmt: skip
+        return sorted(rows, key=lambda r: (r["filed_at"], r["accession"]), reverse=True)
+
+    async def fetch_html(self, url: str) -> str:
+        """The filing document as it is filed, tags included (the text a fetch keeps has none). Raises httpx.HTTPError."""
+        async with httpx.AsyncClient(headers=self._headers, timeout=60.0) as client:
+            await asyncio.sleep(self._delay)
+            resp = await client.get(url)
+            resp.raise_for_status()
+            return resp.text
+
     async def resolve_cik(self, ticker: str | None) -> str | None:
         """Public wrapper over the same CIK resolution `fetch` uses
         internally -- for callers (e.g. XbrlFactSource) that need a CIK

@@ -3,8 +3,9 @@ import { AgentBoard } from "../../components/AgentBoard";
 import { budgetLine, chipLabel, lineDiff, scriptLines, stepState, usd } from "../../lib/agent";
 import { stepRows, type Plan } from "../../lib/plans";
 import { when } from "../../lib/runs";
+import { StatusPill } from "../../components/StatusPill";
 
-const Chip = ({ status }: { status: string }) => <span className={`status-pill status-${status}`}>{chipLabel(status)}</span>;
+const Chip = ({ status }: { status: string }) => <StatusPill status={status} text={chipLabel(status)} />;
 
 /** A folded part of the Steps pane; its content is built only once it is opened. */
 export function Fold({ title, children }: { title: string; children: () => ReactNode }) {

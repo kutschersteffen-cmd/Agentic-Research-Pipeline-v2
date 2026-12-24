@@ -4,6 +4,7 @@ import { BoxPanel } from "./BoxPanel";
 import { GraphDrawing } from "./GraphDrawing";
 import { Failure, Note, ReasonPanel, StepPage, usePick, useRights } from "./parts";
 import { act, approve, decideBox, refOf, sendBack, useThemeAction, type PlainAction, type ThemeState } from "./themeApi";
+import { Icon } from "../../components/Icon";
 
 const QUESTION = "How does it all fit together?";
 const HANDED_OVER = [
@@ -66,12 +67,12 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
   const editable = canEdit && !reviewing && theme.status !== "approved";
   return (
     <StepPage title="Activities" theme={theme} question={theme.status === "approved" ? undefined : QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
-      {editable && <a className="button-link secondary" href={stepHref("graph", ref)}>Back</a>}
+      {editable && <a className="button-link secondary" href={stepHref("graph", ref)}><Icon name="Back" />Back</a>}
       {editable && <button type="button" disabled={theme.boxes_open > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("submit")}>Submit theme</button>}
       {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
       {reviewing && mayApprove(theme.submitted_by) && <>
         {!mine && <button type="button" className="secondary" onClick={() => pick({ kind: "sendBack" })}>Send back</button>}
-        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}>Approve theme</button>
+        <button type="button" disabled={accept.isPending || !graph.data || graph.isPlaceholderData} aria-busy={accept.isPending} onClick={() => accept.mutate(undefined)}><Icon name="Approve" />Approve theme</button>
       </>}
       {theme.status === "approved" && <a className="button-link" href={stepHref("schema", ref)}>Next: Schema</a>}
     </>}>
@@ -92,8 +93,8 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
         <BoxPanel
           of={ref} node={box} nodes={nodes} edges={edges} onPick={(n) => pick({ kind: "box", id: n.node_id })} onClose={close} error={decide.error}
           actions={editable && <>
-            {box.status === "proposed" && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}>Approve</button>}
-            <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}>Reject</button>
+            {box.status === "proposed" && <button type="button" disabled={decide.isPending} aria-busy={decide.isPending} onClick={() => decide.mutate({ id: box.node_id, decision: "approve" })}><Icon name="Approve" />Approve</button>}
+            <button type="button" className="secondary" disabled={decide.isPending} onClick={() => pick({ kind: "reject", id: box.node_id })}><Icon name="Reject" />Reject</button>
           </>}
         />
       )}

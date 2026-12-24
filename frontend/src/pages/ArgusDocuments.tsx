@@ -8,6 +8,7 @@ import { DOC_ACCEPT, DOC_TYPES, companyOfFile, continueFilesLabel, docTypeLabel,
 import type { ArgusFlow as Flow, FlowFile } from "../types";
 import { errorDetail } from "../lib/barrier";
 import { benchmarkHref } from "../features/data_hub/definitions/benchmarks/format";
+import { Icon } from "../components/Icon";
 
 const SOURCE_WORDS: Record<FlowFile["source"], string> = { upload: "Uploaded", filings: "Official filing", web: "Company website" };
 
@@ -150,7 +151,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
                 return api.findFlowDocuments(id);
               })
             }
-          >
+          ><Icon name="Search" />
             Find documents
           </button>
           {flow.discovery && (
@@ -173,7 +174,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
               ))}
             </select>
           </label>
-          <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => manyFiles.current?.click()}>Choose files</button>
+          <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => manyFiles.current?.click()}><Icon name="Upload" />Choose files</button>
           <input
             ref={manyFiles}
             className="visually-hidden"
@@ -204,7 +205,7 @@ export function ArgusDocuments({ flow, busy, act, refresh }: {
             <button type="button" className="secondary" disabled={busy} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { all_that_pass: true }))}>
               Keep all that pass
             </button>
-            <button type="button" className="secondary" disabled={busy || real.length === 0} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { all: true, state: "removed" }))}>
+            <button type="button" className="secondary" disabled={busy || real.length === 0} aria-busy={busy} onClick={() => act(() => api.decideFlowFiles(id, { all: true, state: "removed" }))}><Icon name="Remove" />
               Remove all
             </button>
           </div>

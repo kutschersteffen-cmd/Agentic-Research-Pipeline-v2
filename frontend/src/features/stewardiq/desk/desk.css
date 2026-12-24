@@ -68,7 +68,7 @@
   .dk-add > .dk-themes { grid-template-columns: minmax(0, 1fr); margin-left: 0; }
   .dk-add > .dk-themes legend { position: static; }
   .dk-lead > .wg-switch { margin-left: 0; }
-  .dk-table .dk-wide { display: none; }
+  .dk-table .dk-wide, .dk-table:not(.dk-check) td[data-none] { display: none; }
   /* Each company is a small block, so that nothing lies outside the window. */
   .dk-table:not(.dk-check) thead { display: none; }
   .dk-table:not(.dk-check) tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; border-bottom: 1px solid var(--arp-line); }

@@ -10,6 +10,8 @@
 .home-tasks :is(th, td):last-child, .inbox-table[data-list="For you"] :is(th, td):last-child, .inbox-table:not([data-list="Parts"], [data-list="For you"]) :is(th, td):last-child { width: 84px; }
 :is(.inbox-table, .home-table) :is(b, td:first-child a) { color: var(--arp-ink); font-weight: 500; }
 :is(.inbox-table, .home-table) small { display: block; color: var(--arp-ink3); font-size: 13px; line-height: 18px; }
+.ibx-task { display: flex; align-items: center; gap: 10px; }
+.ibx-task > .icon { margin-right: 0; color: var(--arp-ink3); }
 .inbox-table tbody tr, .home-table tbody tr[data-href] { cursor: pointer; }
 .inbox-table tbody tr:hover td, .home-table tbody tr[data-href]:hover td { background: var(--arp-hover); }
 .inbox-table tr[aria-selected="true"] td, .inbox-table tr[aria-selected="true"]:hover td { background: var(--arp-sel); color: var(--arp-ink); }

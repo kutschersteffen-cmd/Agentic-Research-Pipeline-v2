@@ -27,6 +27,8 @@ import { Mark } from "../features/agent/StepList";
 import { findingText, reviewSlide } from "../lib/findings";
 import { draftingLine } from "../lib/progress";
 import { WorkButton } from "../components/WorkButton";
+import { StatusPill } from "../components/StatusPill";
+import { Icon } from "../components/Icon";
 
 const AUDIENCE_LEVELS: AudienceLevel[] = ["executive", "technical", "general"];
 const TONES: Tone[] = ["formal", "conversational", "persuasive", "neutral_analytical"];
@@ -152,7 +154,7 @@ function SectionEditor({ index, section, last, onPatch, onMove, onRemove }: {
         </label>
         <button className="link-button" onClick={() => onMove(index, -1)} disabled={index === 0}>&uarr; up</button>
         <button className="link-button" onClick={() => onMove(index, 1)} disabled={last}>&darr; down</button>
-        <button className="danger" onClick={() => onRemove(index)}>Remove</button>
+        <button className="danger" onClick={() => onRemove(index)}><Icon name="Remove" />Remove</button>
       </div>
     </div>
   );
@@ -174,7 +176,7 @@ function SlideEditor({ index, slide, last, approved, templated, onPatch, onMove,
         <div className="toolbar">
           <button className="link-button" onClick={() => onMove(index, -1)} disabled={index === 0}>&uarr; up</button>
           <button className="link-button" onClick={() => onMove(index, 1)} disabled={last}>&darr; down</button>
-          <button className="danger" onClick={() => onRemove(index)}>Remove</button>
+          <button className="danger" onClick={() => onRemove(index)}><Icon name="Remove" />Remove</button>
         </div>
       )}
     </div>
@@ -752,7 +754,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
         <section className="card">
           <div className="section-heading">
             <h2>3. Review &amp; render</h2>
-            {manifest && <span className={`status-pill status-${manifest.status}`}>{manifest.status}</span>}
+            {manifest && <StatusPill status={manifest.status} />}
           </div>
 
           <label className="field-label">
@@ -778,7 +780,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
 
           {manifest && (
             <div className="toolbar">
-              <button onClick={savePlan} disabled={busy} aria-busy={busy}>Save plan changes</button>
+              <button onClick={savePlan} disabled={busy} aria-busy={busy}><Icon name="Save" />Save plan changes</button>
               <button onClick={render} disabled={busy} aria-busy={busy}>Render {manifest.output_format}</button>
               {manifest.status === "completed" && (
                 <>
@@ -800,7 +802,7 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
         <section className="card">
           <div className="section-heading">
             <h2>3. Storyline</h2>
-            <span className={`status-pill status-${manifest.status}`}>{manifest.status}</span>
+            <StatusPill status={manifest.status} />
           </div>
           <p className="help-text">One takeaway headline per slide. Read top to bottom, they should tell the whole argument.</p>
 
@@ -831,18 +833,18 @@ export function ReportBuilder({ openId, onOpen, onSelection }: {
                 <button className="link-button" onClick={() => setStoryline({ ...storyline, slides: [...storyline.slides, { headline: "", subheading: "", purpose: "", source_refs: [], visual: null, chart_kind: null, rationale: "", section: null, kicker: "" }] })}>
                   + Add headline
                 </button>
-                <button onClick={saveStoryline} disabled={busy} aria-busy={busy}>Save</button>
+                <button onClick={saveStoryline} disabled={busy} aria-busy={busy}><Icon name="Save" />Save</button>
                 <button
                   onClick={approveAndBuild}
                   disabled={busy || storyline.slides.length === 0 || storyline.slides.some((s) => !s.headline.trim())} aria-busy={busy}
                   title={storyline.slides.some((s) => !s.headline.trim()) ? "Every slide needs a headline" : undefined}
-                >
+                ><Icon name="Approve" />
                   Approve & build
                 </button>
               </>
             )}
             {storyline.approved && manifest.status === "failed" && (
-              <button onClick={approveAndBuild} disabled={busy} aria-busy={busy}>Retry build</button>
+              <button onClick={approveAndBuild} disabled={busy} aria-busy={busy}><Icon name="Refresh" />Retry build</button>
             )}
             {manifest.has_deck && <a href={`#/agent/refine/deck/${encodeURIComponent(manifest.report_id)}`} className="button-link">Refine in Agent</a>}
             {manifest.status === "completed" && (

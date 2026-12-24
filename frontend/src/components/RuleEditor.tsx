@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NUMERIC } from "../lib/fieldRules";
 import { ruleInputs, ruleSentence } from "../lib/ruleSentence";
 import type { FieldDefinition, SuggestedRule, RuleScalar } from "../types";
+import { Icon } from "./Icon";
 
 const OPS = [">=", "<=", ">", "<", "="] as const;
 const KINDS: SuggestedRule["kind"][] = ["requires", "threshold", "series", "label", "computed"];
@@ -111,11 +112,11 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
               {OPS.map((op) => <option key={op}>{op}</option>)}
             </select>
             <input type="number" aria-label={`Condition ${i + 1} value`} placeholder="Value" value={num(c.value)} onChange={(e) => cond(i, { value: e.target.valueAsNumber })} />
-            <button type="button" className="secondary" aria-label={`Remove condition ${i + 1}`} onClick={() => set({ conditions: rule.conditions.filter((_, j) => j !== i) })}>Remove</button>
+            <button type="button" className="secondary" aria-label={`Remove condition ${i + 1}`} onClick={() => set({ conditions: rule.conditions.filter((_, j) => j !== i) })}><Icon name="Remove" />Remove</button>
           </div>
         ))}
         <div className="toolbar">
-          <button type="button" className="secondary" onClick={() => set({ conditions: [...rule.conditions, { field: "", op: ">=", value: NaN }] })}>Add a condition</button>
+          <button type="button" className="secondary" onClick={() => set({ conditions: [...rule.conditions, { field: "", op: ">=", value: NaN }] })}><Icon name="Add" />Add a condition</button>
         </div>
       </>
     );
@@ -169,13 +170,13 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
           <div className="inline-fields" key={i}>
             <FieldSelect label={`Input ${i + 1}`} value={id} options={others(NUMERIC)} onChange={(v) => set({ inputs: inputs.map((x, j) => (j === i ? v : x)) })} />
             {rule.formula === "sum" && inputs.length > 2 && (
-              <button type="button" className="secondary" aria-label={`Remove input ${i + 1}`} onClick={() => set({ inputs: inputs.filter((_, j) => j !== i) })}>Remove</button>
+              <button type="button" className="secondary" aria-label={`Remove input ${i + 1}`} onClick={() => set({ inputs: inputs.filter((_, j) => j !== i) })}><Icon name="Remove" />Remove</button>
             )}
           </div>
         ))}
         {rule.formula === "sum" && (
           <div className="toolbar">
-            <button type="button" className="secondary" onClick={() => set({ inputs: [...inputs, ""] })}>Add an input</button>
+            <button type="button" className="secondary" onClick={() => set({ inputs: [...inputs, ""] })}><Icon name="Add" />Add an input</button>
           </div>
         )}
       </>
@@ -187,7 +188,7 @@ export function RuleEditor({ fields, fieldId: fixed, rule: initial, onSave, onCa
       <div className="rules-top">
         <span className="rules-kind">{rule.kind} · editing</span>
         <span className="rules-actions">
-          <button type="button" disabled={!ok} onClick={() => onSave(fieldId, rule)}>Save</button>
+          <button type="button" disabled={!ok} onClick={() => onSave(fieldId, rule)}><Icon name="Save" />Save</button>
           <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
         </span>
       </div>

@@ -6,6 +6,7 @@ import type { StepProps } from "./CampaignPage";
 import { counts, LETTER_STATES, type Letter, type LetterChange } from "./letters";
 import { AskFirst, SavedText } from "./LetterParts";
 import { campaigns, useCampaignChange } from "./lettersApi";
+import { Icon } from "../../../components/Icon";
 
 const ROWS_DRAWN = 300; // the search brings up the rest
 
@@ -67,8 +68,8 @@ export function CampaignCheck({ campaign, mayEdit, onStep }: StepProps) {
       {mayEdit && (
         <div className="dk-actions">
           {campaign.state === "draft" && <button type="button" className="btn-primary" disabled={change.isPending || missing.length > 0 || counted.length === 0} aria-busy={change.isPending}
-            onClick={() => change.mutate((version) => campaigns.review(campaign.id, version), { onSuccess: () => onStep("send") })}>Send for reading</button>}
-          <button type="button" className="wg-button" onClick={() => onStep("text")}>Back</button>
+            onClick={() => change.mutate((version) => campaigns.review(campaign.id, version), { onSuccess: () => onStep("send") })}><Icon name="Send" />Send for reading</button>}
+          <button type="button" className="wg-button" onClick={() => onStep("text")}><Icon name="Back" />Back</button>
         </div>
       )}
     </>

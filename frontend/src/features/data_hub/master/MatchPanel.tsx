@@ -6,6 +6,7 @@ import { CompanyForm } from "./CompanyForm";
 import { companiesQuery, matchSecurity, readAgain, setAside, type Change, type Unmatched } from "./queries";
 import type { Done } from "./SecurityMasterPage";
 import { Failure, NotRead, euros, plural } from "./Shared";
+import { Icon } from "../../../components/Icon";
 
 /** One security without a company: take the suggestion, choose or create a company, or set it aside. */
 export function MatchPanel({ security, alike, onDone, onClose }: { security: Unmatched; alike: Unmatched[]; onDone: Done; onClose: () => void }) {
@@ -19,7 +20,7 @@ export function MatchPanel({ security, alike, onDone, onClose }: { security: Unm
   });
   const matchTo = (company_id: string) => save.mutate(() => matchSecurity({ security_id: security.security_id, company_id }));
   const go = (to: typeof step) => { save.reset(); setStep(to); };
-  const back = <button type="button" className="wg-button" onClick={() => go("start")}>Back</button>;
+  const back = <button type="button" className="wg-button" onClick={() => go("start")}><Icon name="Back" />Back</button>;
   return (
     <SidePanel title={security.name} tab="Match" onClose={onClose}>
       <div className="wg-edit">
@@ -42,7 +43,7 @@ export function MatchPanel({ security, alike, onDone, onClose }: { security: Unm
               : <p className="muted">ARP found no company that clearly fits.</p>}
             <div className="wg-actions sm-actions">
               <button type="button" className="wg-button" onClick={() => go("choose")}>{suggestion ? "Choose another company" : "Choose a company"}</button>
-              <button type="button" className="wg-button" onClick={() => go("create")}>Create a company</button>
+              <button type="button" className="wg-button" onClick={() => go("create")}><Icon name="Add" />Create a company</button>
               <button type="button" className="wg-button" onClick={() => go("aside")}>No company needed</button>
             </div>
           </>

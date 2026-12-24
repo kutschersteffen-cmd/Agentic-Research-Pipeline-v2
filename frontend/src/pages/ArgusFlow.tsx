@@ -18,6 +18,7 @@ import { ArgusSource } from "./ArgusSource";
 import "../styles/argusSetup.css";
 import { ArgusSchema } from "./ArgusSchema";
 import type { ArgusDraft, ArgusFlow as Flow, DataPointSchema, RunManifest } from "../types";
+import { Icon } from "../components/Icon";
 
 /** Step 1: one row's Name, Ticker, ISIN, LEI and CIK, open for a correction. Saving registers the row again. */
 function EditCompanyRow({ company, busy, onSave, onCancel }: {
@@ -45,7 +46,7 @@ function EditCompanyRow({ company, busy, onSave, onCancel }: {
             <legend>Edit {company.name}</legend>
             <CompanyFields value={form} onChange={setForm} />
             {/* aria-disabled, not disabled: a disabled button loses the keyboard's focus, and a Save that fails never gets it back */}
-            <button type="submit" aria-disabled={busy} aria-busy={busy}>Save</button>
+            <button type="submit" aria-disabled={busy} aria-busy={busy}><Icon name="Save" />Save</button>
             <button type="button" className="link-button" onClick={onCancel}>Cancel</button>
           </fieldset>
         </form>

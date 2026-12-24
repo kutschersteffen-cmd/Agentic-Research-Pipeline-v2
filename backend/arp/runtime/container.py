@@ -14,6 +14,7 @@ from arp.platform.hooks import (
     register_portfolio_emissions_provider,
     register_preset_provider,
     register_query_terms_provider,
+    register_rfp_case_studies,
     register_rfp_figures,
     register_theme_tracker,
 )
@@ -57,6 +58,7 @@ def wire() -> None:
     register_extraction_runner(argus.create_extraction_run, argus.execute_extraction_run)
     register_job_kinds()
     register_rfp_figures(stewardiq.rfp_figures)
+    register_rfp_case_studies(stewardiq.rfp_case_studies)
     register_trace_recorder(PostgresTraceRecorder())
     register_preset_provider(transition.published_presets)
     register_theme_tracker(rd_lab.track_after_scan)

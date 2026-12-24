@@ -1,11 +1,12 @@
-// Proxy Desk (spec proxy-desk, slice 4): policies, their limits, release and backtest, against a mocked API.
+// Proxy Desk (spec proxy-desk, slice 4): the backtest of policies and the way from a correction to a draft, against a mocked API.
+// The policy screen itself is the Voting Policy Engine, tested in ProxyDeskPolicyEngine.test.tsx.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
-import { limitRows, policiesApi, type PolicyComparison, type VotingPolicy } from "../src/features/stewardiq/proxybeacon/policies";
+import { policiesApi, type PolicyComparison, type VotingPolicy } from "../src/features/stewardiq/proxybeacon/policies";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { reviewsApi, type Correction } from "../src/features/stewardiq/proxybeacon/reviews";
 import { votesApi, type Guidelines, type Rule } from "../src/features/stewardiq/proxybeacon/votes";
@@ -70,168 +71,6 @@ afterEach(() => {
 });
 
 describe("Policies", () => {
-  it("tells the dev sign-in, which works alone, that it releases its own policy", async () => {
-    api.list.mockResolvedValue([house, { ...strict, status: "waiting" }]);
-    mount("/proxybeacon/policy", "approver", true);
-    expect(await screen.findByText("Waiting for your release")).toBeTruthy();
-    expect(screen.getByText(/test them before you release one\./)).toBeTruthy();
-    cleanup();
-    mount("/proxybeacon/policy?version=2", "approver", true);
-    expect(await screen.findByText(/^Release it in the/)).toBeTruthy();
-    expect(screen.queryByText(/second person/)).toBeNull();
-  });
-
-  it("names the limits in words and leaves out what is no number", () => {
-    expect(limitRows(HOUSE).map((r) => [r.name, r.does, r.value, r.unit])).toEqual([["Attendance", "Against a director who attended less", 75, "%"], ["Own, issue", "Too many", 4, ""]]);
-  });
-
-  it("lists the house policy and own ones with their numbers", async () => {
-    mount();
-    const rows = within(await screen.findByRole("region", { name: "Policies" })).getAllByRole("row").slice(1).map((r) => [...r.querySelectorAll("td")].map((d) => d.textContent));
-    expect(rows).toEqual([["House policy", "Active, version 1", "0", "3", "20", "–", "Open"], ["Strict board", "Own policy, version 2", "–", "–", "–", "1", "Edit"]]);
-    expect(screen.getByText("Counts on the 23 items with finished research.")).toBeTruthy();
-    click("Edit Strict board");
-    expect(at()).toBe("/proxybeacon/policy?version=2");
-  });
-
-  it("creates a policy, and asks for a name that is free", async () => {
-    mount();
-    fireEvent.click(await screen.findByRole("button", { name: "New policy" }));
-    click("Create policy");
-    expect(screen.getByRole("alert").textContent).toBe("Give the policy a name.");
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "strict BOARD " } });
-    click("Create policy");
-    expect(screen.getByRole("alert").textContent).toBe("A policy with this name exists. Choose another name.");
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Strict pay " } });
-    fireEvent.change(screen.getByLabelText("Start from"), { target: { value: "2" } });
-    click("Create policy");
-    await waitFor(() => expect(at()).toBe("/proxybeacon/policy?version=3"));
-    expect(api.save.mock.calls[0][0]).toEqual({ name: "Strict pay", from_version: 2, limits: {} });
-    expect(await screen.findByText(/Version 3 is not in use any more/)).toBeTruthy(); // the mocked list has no version 3
-  });
-
-  it("shows the house policy read-only and copies it", async () => {
-    mount("/proxybeacon/policy?version=1");
-    expect(await screen.findByText("The house policy is read-only here. Copy it to try other limits.")).toBeTruthy();
-    expect(screen.queryByRole("textbox")).toBeNull();
-    click("Copy as own policy");
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("House policy, copy");
-  });
-
-  it("changes a limit, shows the house value and saves before the backtest", async () => {
-    mount("/proxybeacon/policy?version=2");
-    const field = async () => (await screen.findByLabelText("Attendance")) as HTMLInputElement;
-    expect(screen.queryByText("House: 75") ?? (await screen.findByText("House: 75"))).toBeTruthy();
-    expect(screen.getByText("New rule")).toBeTruthy();
-    fireEvent.change(await field(), { target: { value: "lots" } });
-    fireEvent.blur(await field());
-    expect(screen.getByText(/Enter a number/)).toBeTruthy();
-    expect((await field()).value).toBe("90");
-    fireEvent.change(await field(), { target: { value: "92,5" } });
-    fireEvent.keyDown(await field(), { key: "Enter" });
-    expect(screen.getByText("Draft, not saved")).toBeTruthy();
-    fireEvent.change(await field(), { target: { value: "90" } });
-    fireEvent.blur(await field());
-    expect(screen.queryByText("Draft, not saved")).toBeNull();
-    fireEvent.change(await field(), { target: { value: "95" } });
-    fireEvent.blur(await field());
-    click("Backtest");
-    await waitFor(() => expect(at()).toBe("/proxybeacon/policy?view=backtest"));
-    expect(api.save.mock.calls).toEqual([[{ name: "Strict board", from_version: 2, limits: { "board.attendance": { min_attendance_pct: 95 } } }]]);
-    expect(api.compare).not.toHaveBeenCalled(); // saving compares with the house policy itself
-  });
-
-  it("compares an unchanged policy with the house policy", async () => {
-    mount("/proxybeacon/policy?version=2");
-    await screen.findByLabelText("Attendance");
-    click("Backtest");
-    await waitFor(() => expect(api.compare.mock.calls[0][0]).toEqual({ versions: [1, 2], against: "own", with_corrections: false }));
-  });
-
-  it("asks before it sends a policy for release, and says who has to act then", async () => {
-    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-    mount("/proxybeacon/policy?version=2");
-    await screen.findByLabelText("Attendance");
-    click("Save and send for release");
-    expect(screen.getByText(/“Strict board” goes out together with its backtest/)).toBeTruthy();
-    api.list.mockResolvedValue([house, { ...strict, status: "waiting" }]);
-    click("Send for release");
-    expect(await screen.findByText("Waiting for a second person")).toBeTruthy();
-    expect(api.release.mock.calls).toEqual([[2]]);
-    expect((screen.getByRole("button", { name: "Waiting for release" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("link", { name: "Review Queue" }).getAttribute("href")).toBe("#/stewardship/review");
-  });
-
-  it("keeps saved limits when only the release is refused", async () => {
-    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-    api.release.mockRejectedValue(new Error("422: No meeting has finished research, so there is nothing to test the policy on"));
-    mount("/proxybeacon/policy?version=2");
-    fireEvent.change(await screen.findByLabelText("Attendance"), { target: { value: "95" } });
-    fireEvent.blur(screen.getByLabelText("Attendance"));
-    click("Save and send for release");
-    click("Send for release");
-    await waitFor(() => expect(at()).toBe("/proxybeacon/policy?version=3"));
-    expect(api.release.mock.calls).toEqual([[3]]);
-  });
-
-  it("names the rules whose tests fail or are missing, with a link to them", async () => {
-    vi.spyOn(votesApi, "rulesCheck").mockResolvedValue({ errors: [], tests: [{ rule_id: "board.attendance", name: "n", ok: false, got: "passed" }], untested: [{ rule_id: "own.rule", needs: ["fired"] }] } as never);
-    mount("/proxybeacon/policy?version=2");
-    expect((await screen.findByText(/cannot be released yet/)).textContent).toContain("A test is missing or fails for: Attendance, Own, rule.");
-    expect(screen.getByRole("link", { name: "Open the rule tests" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=rules&version=2");
-    expect((screen.getByRole("button", { name: "Save and send for release" }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("keeps the changed limits and says so when somebody saved a newer version", async () => {
-    api.save.mockRejectedValue(new Error("409: Version 7 of this policy was saved after you opened version 2."));
-    mount("/proxybeacon/policy?version=2");
-    fireEvent.change(await screen.findByLabelText("Attendance"), { target: { value: "-5" } });
-    fireEvent.blur(screen.getByLabelText("Attendance"));
-    expect((screen.getByLabelText("Attendance") as HTMLInputElement).value).toBe("90");
-    fireEvent.change(screen.getByLabelText("Attendance"), { target: { value: "95" } });
-    fireEvent.blur(screen.getByLabelText("Attendance"));
-    click("Save");
-    expect((await screen.findByRole("alert")).textContent).toContain("Version 7 of this policy was saved");
-    expect((screen.getByLabelText("Attendance") as HTMLInputElement).value).toBe("95");
-    expect(at()).toBe("/proxybeacon/policy?version=2");
-  });
-
-  it("adds a rule and the changed limits as one new version", async () => {
-    api.save.mockResolvedValue(4);
-    mount("/proxybeacon/policy?version=2");
-    fireEvent.change(await screen.findByLabelText("Attendance"), { target: { value: "95" } });
-    fireEvent.blur(screen.getByLabelText("Attendance"));
-    click("Add rule");
-    const panel = within(screen.getByLabelText("Panel"));
-    fireEvent.change(await panel.findByLabelText("Rule id"), { target: { value: "audit_chair_seats" } });
-    fireEvent.click(panel.getByRole("button", { name: "Add rule" }));
-    await waitFor(() => expect(at()).toBe("/proxybeacon/policy?version=4"));
-    const [saved, ...more] = api.save.mock.calls.map(([body]) => body);
-    expect([saved.from_version, saved.limits, saved.content.rules.at(-1).rule_id, more]).toEqual([2, { "board.attendance": { min_attendance_pct: 95 } }, "audit_chair_seats", []]);
-  });
-
-  it("goes back to the version that the rules view has just saved", async () => {
-    vi.spyOn(votesApi, "policy").mockResolvedValue({ active_version: 1, active: HOUSE, versions: [{ version: 1 }, { version: 2 }] } as never);
-    vi.spyOn(votesApi, "catalogue").mockResolvedValue({ issues: [] } as never);
-    vi.spyOn(votesApi, "newestWithRules").mockResolvedValue({ version: 2, content: STRICT });
-    vi.spyOn(votesApi, "version").mockImplementation((v) => Promise.resolve(v === 1 ? HOUSE : { ...STRICT, name: "Strict board" }));
-    mount("/proxybeacon/policy?view=rules&version=2");
-    api.list.mockResolvedValue([house, { ...strict, version: 3 }]);
-    fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
-    click("Save as version");
-    await waitFor(() => expect(at()).toBe("/proxybeacon/policy?view=rules&version=3"));
-    click("Back to the policy");
-    expect(at()).toBe("/proxybeacon/policy?version=3");
-    expect(await screen.findByText("Own policy, version 3")).toBeTruthy();
-  });
-
-  it("lets a viewer read only", async () => {
-    mount("/proxybeacon/policy?version=2", "viewer");
-    expect(await screen.findByText("House: 75")).toBeTruthy();
-    expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: /release|Add rule|Backtest/ })).toBeNull();
-  });
-
   it("opens the rules and the guidelines behind a policy", async () => {
     vi.spyOn(votesApi, "policy").mockReturnValue(new Promise(() => undefined));
     vi.spyOn(votesApi, "catalogue").mockReturnValue(new Promise(() => undefined));

@@ -1,0 +1,38 @@
+[
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "committees": [
+   {
+    "name": "EHS Committee",
+    "topics": [
+     "environment"
+    ],
+    "chair": "Robert F. Vagt",
+    "members": [
+     "Amy W. Chronis",
+     "Anthony W. Hall",
+     "Steven J. Kean",
+     "Robert F. Vagt"
+    ],
+    "quote": "The EHS Committee is composed of Ms. Chronis and Messrs. Hall, Kean and Vagt, with Mr. Vagt serving as the chair of the committee."
+   }
+  ]
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "committees": [
+   {
+    "name": "Governance and Nominating Committee",
+    "topics": [
+     "environment"
+    ],
+    "chair": "Christopher J. Kearney",
+    "quote": "CHRISTOPHER J. KEARNEY Lead Director Since September 2022 Age : 70 Independent Director Since 2008 Committees: \u2022 Audit \u2022 Compensation and Executive Development \u2022 Governance and Nominating (Chair)"
+   }
+  ]
+ }
+]

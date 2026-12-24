@@ -2,6 +2,7 @@ import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
 import "../../../styles/proxydesk.css";
+import "../../../styles/policyengine.css";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
@@ -17,7 +18,7 @@ import { VotingAnalytics } from "../voting/VotingAnalytics";
 const TABS = [
   { id: "verify", label: "Verify research", path: "" },
   { id: "corrections", label: "Corrections", path: "/corrections" },
-  { id: "policy", label: "Policies", path: "/policy" },
+  { id: "policy", label: "Voting Policy Engine", path: "/policy" },
   { id: "analytics", label: "Voting Analytics", path: "/analytics" },
 ] as const;
 

@@ -15,6 +15,7 @@ import { useThemeNames } from "./standardsApi";
 import { Stored } from "./Stored";
 import { saveMeeting, useStore } from "./todayApi";
 import { useFields } from "./useFields";
+import { Icon } from "../../../components/Icon";
 
 type Question = { question: string; theme: ThemeId | ""; answer: string };
 
@@ -36,7 +37,7 @@ function Questions({ rows, onChange }: { rows: Question[]; onChange: (rows: Ques
           <button type="button" className="link-button" aria-label={`Remove question ${i + 1}`} onClick={() => onChange(rows.filter((_, at) => at !== i))}>Remove</button>
         </div>
       ))}
-      <button type="button" className="wg-button" onClick={() => onChange([...rows, { question: "", theme: "", answer: "" }])}>Add question</button>
+      <button type="button" className="wg-button" onClick={() => onChange([...rows, { question: "", theme: "", answer: "" }])}><Icon name="Add" />Add question</button>
     </fieldset>
   );
 }
@@ -121,8 +122,8 @@ export function MeetingCheck({ company, date, statement, answers, proposal: { qu
       {themes.length === 0 && <p className="muted">Choose at least one theme.</p>}
       {save.isError && <p className="error-text" role="alert">{detailOf(save.error)}</p>}
       <div className="dk-actions">
-        <button type="submit" className="btn-primary" disabled={themes.length === 0 || save.isPending} aria-busy={save.isPending}>Save</button>
-        <button type="button" className="wg-button" onClick={onBack}>Back to the texts</button>
+        <button type="submit" className="btn-primary" disabled={themes.length === 0 || save.isPending} aria-busy={save.isPending}><Icon name="Save" />Save</button>
+        <button type="button" className="wg-button" onClick={onBack}><Icon name="Back" />Back to the texts</button>
       </div>
     </form>
   );

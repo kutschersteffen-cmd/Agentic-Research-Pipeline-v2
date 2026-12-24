@@ -12,6 +12,7 @@ import { ReportView, type OpenReport } from "./ReportView";
 import { RowSource } from "./RowSource";
 import { ToolMenu } from "./ToolMenu";
 import { ToolRow } from "./ToolRow";
+import { Icon } from "../Icon";
 
 const FILES: [TurnFileFormat, string][] = [["xlsx", "Excel"], ["pptx", "PowerPoint"], ["pdf", "PDF"]];
 
@@ -41,7 +42,7 @@ export function DeskAnswer({ chatId, readsAll }: { chatId: string; readsAll: num
   if (report) {
     return (
       <>
-        <ToolRow text={`${report.company}, ${report.filename}`}><button type="button" className="secondary" onClick={() => setReport(null)}>Back to the answer</button></ToolRow>
+        <ToolRow text={`${report.company}, ${report.filename}`}><button type="button" className="secondary" onClick={() => setReport(null)}><Icon name="Back" />Back to the answer</button></ToolRow>
         <section className="desk-body desk-report" aria-label="Report"><ReportView key={report.url + report.page} report={report} /></section>
       </>
     );
@@ -84,17 +85,17 @@ export function DeskAnswer({ chatId, readsAll }: { chatId: string; readsAll: num
   return (
     <>
       <ToolRow text={said ?? act ?? reads} tone={act && !said ? "act" : running ? "work" : undefined}>
-        {failure || (act && !rows.some((r) => r.status === "answered")) ? !running && <button type="button" className="secondary" onClick={() => void again()}>Try again</button> : <>
-          <ToolMenu label="Export" disabled={running}>
+        {failure || (act && !rows.some((r) => r.status === "answered")) ? !running && <button type="button" className="secondary" onClick={() => void again()}><Icon name="Refresh" />Try again</button> : <>
+          <ToolMenu icon="Download" label="Export" disabled={running}>
             {(close) => <>
               {FILES.map(([fmt, name]) => <button key={fmt} type="button" onClick={() => { close(); void say(downloadRows(turn.question, exportRows(rows, turn), `research-desk-${chat.id}`, fmt), `${name} file saved`); }}>{name}</button>)}
-              <button type="button" onClick={() => { close(); void say(navigator.clipboard.writeText(tableText(exportRows(rows, turn))), "Table copied"); }}>Copy table</button>
+              <button type="button" onClick={() => { close(); void say(navigator.clipboard.writeText(tableText(exportRows(rows, turn))), "Table copied"); }}><Icon name="Copy" />Copy table</button>
             </>}
           </ToolMenu>
           <ToolMenu label="Turn into an extraction" disabled={running}>
             {(close) => <div className="desk-study">
               <p>Opens a new Argus study with {rows.length === 1 ? "this company" : `these ${rows.length} companies`} and this question as its first field. Values are reviewed and saved there.</p>
-              <button type="button" onClick={() => { close(); void toExtraction(); }}>Create the study</button>
+              <button type="button" onClick={() => { close(); void toExtraction(); }}><Icon name="Add" />Create the study</button>
             </div>}
           </ToolMenu>
         </>}

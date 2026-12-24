@@ -668,6 +668,18 @@
   "GET /api/stewardship/voting/export.csv": {
     "skip": "needs a voting meeting; the perf seed has none"
   },
+  "GET /api/stewardship/voting/filings": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/stewardship/voting/log": {
+    "flat": true,
+    "max_sql": 14
+  },
+  "GET /api/stewardship/voting/recommendations.csv": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/stewardship/voting/meetings": {
     "flat": true,
     "max_sql": 1

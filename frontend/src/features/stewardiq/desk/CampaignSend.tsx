@@ -6,6 +6,7 @@ import type { StepProps } from "./CampaignPage";
 import { campaignPath, counts, REPLIES, type Campaign, type Letter } from "./letters";
 import { AskFirst, Download, MarkAsSent } from "./LetterParts";
 import { campaigns, downloadCampaign, remind, useCampaignChange, useLetterText, useNewCampaign } from "./lettersApi";
+import { Icon } from "../../../components/Icon";
 
 type Part = { key: string; label: string; letters: number; text: string | null; readBy: string | null };
 
@@ -60,7 +61,7 @@ function Reading({ campaign, onStep }: StepProps) {
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {mine && (
         <div className="dk-actions">
-          <button type="button" className="btn-primary" disabled={open > 0 || change.isPending} aria-busy={change.isPending} onClick={() => change.mutate((version) => campaigns.approve(campaign.id, version))}>Approve all</button>
+          <button type="button" className="btn-primary" disabled={open > 0 || change.isPending} aria-busy={change.isPending} onClick={() => change.mutate((version) => campaigns.approve(campaign.id, version))}><Icon name="Approve" />Approve all</button>
           <AskFirst button="Send back" label="What should change" pending={change.isPending} onSave={(reason) => change.mutate(() => campaigns.sendBack(campaign.id, reason))} />
         </div>
       )}
@@ -136,7 +137,7 @@ export function CampaignSend({ mayChange, ...props }: StepProps & { mayChange: b
         <p>{approved ? <><b>{n} {n === 1 ? "letter is" : "letters are"} approved.</b> Download them, send them, then mark them here.</> : "The letters are a draft. A second person reads them first."}</p>
         {n > 0 && <Download many onDownload={(format, each) => downloadCampaign(campaign.id, format, each)} />}
         {approved && mayChange && <MarkAsSent pending={change.isPending} onSent={(day) => change.mutate(() => campaigns.sent(campaign.id, day))} />}
-        {!approved && <button type="button" className="wg-button" onClick={() => onStep("check")}>Back to the check</button>}
+        {!approved && <button type="button" className="wg-button" onClick={() => onStep("check")}><Icon name="Back" />Back to the check</button>}
         {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       </section>
     </div>

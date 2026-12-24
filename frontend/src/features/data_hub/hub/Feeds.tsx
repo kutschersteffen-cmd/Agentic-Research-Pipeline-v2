@@ -12,6 +12,7 @@ import { LoadPage } from "./LoadPage";
 import { Loads } from "./Loads";
 import { FeedStatus, NoRole, WithOverview } from "./parts";
 import { Wizard } from "./Wizard";
+import { Icon } from "../../../components/Icon";
 
 /** `#/feeds` (spec data-hub, decision 39): every feed and the last loads, the history of one feed, one load, and the way a file is loaded. */
 export function Feeds({ params: [first, second] }: { params: string[] }) {
@@ -71,7 +72,7 @@ function FeedStep({ feed }: { feed: Feed }) {
   return (
     <span className="wg-actions">
       {feed.can_pull && <PullButton feed={feed} />}
-      {isFileFeed(feed.feed) && <a className="button-link secondary" href={wizardHref(feed.feed, null, feed.needed_as_of)} aria-label={`Load file: ${feed.name}`}>Load file</a>}
+      {isFileFeed(feed.feed) && <a className="button-link secondary" href={wizardHref(feed.feed, null, feed.needed_as_of)} aria-label={`Load file: ${feed.name}`}><Icon name="Upload" />Load file</a>}
     </span>
   );
 }

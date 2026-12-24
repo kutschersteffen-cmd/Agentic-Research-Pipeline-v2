@@ -4,6 +4,7 @@ import { apiMessage } from "../../../../lib/apiError";
 import { createBenchmark, listBenchmarks } from "./api";
 import { benchmarkHref } from "./format";
 import { Labeled } from "./Labeled";
+import { Icon } from "../../../../components/Icon";
 
 /** `#/transition/benchmarks`: every benchmark, and a name field to start a new one. */
 export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
@@ -29,7 +30,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
     <section className="card defs-bench-list" aria-label="Benchmarks">
       <div className="page-sub">
         <p className="page-what">A benchmark compares a data provider's values with what ARP extracts.</p>
-        {canEdit && !naming && <div className="scr-aside"><button type="button" onClick={() => setNaming(true)}>New benchmark</button></div>}
+        {canEdit && !naming && <div className="scr-aside"><button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button></div>}
       </div>
       {naming && (
         <form className="defs-bench-new" onSubmit={create}>
@@ -38,7 +39,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
               <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />
             )}
           </Labeled>
-          <button type="submit" disabled={!name.trim()}>Create</button>
+          <button type="submit" disabled={!name.trim()}><Icon name="Add" />Create</button>
           <button type="button" className="secondary" onClick={() => { setNaming(false); setError(null); }}>Cancel</button>
         </form>
       )}

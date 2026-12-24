@@ -18,14 +18,15 @@ function Marks({ escalated, vote }: { escalated: boolean; vote: boolean }) {
   return <small>{escalated && "Escalated"}{escalated && vote && " · "}{vote && <span className="dk-amber">Vote to check</span>}</small>;
 }
 
+/** `data-none` marks a cell without a value: a phone has no column heads, so the bare dash is left out there. */
 function OpenCells({ row: e }: { row: Row }) {
   const due = e.next_step?.due ?? null;
   return (
     <>
       <td className="dk-wide">{e.theme}</td>
-      <td>{e.step ? <StageDots stage={e.step} /> : "—"}</td>
-      <td className="dk-of">{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>
-      <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"}>{due ? dayMonth(due) : "—"}</td>
+      <td data-none={e.step ? undefined : ""}>{e.step ? <StageDots stage={e.step} /> : "—"}</td>
+      <td className="dk-of" data-none={e.no_reply_days !== null || e.next_step ? undefined : ""}>{e.no_reply_days !== null ? <span className="dk-amber">No reply for {e.no_reply_days} days</span> : e.next_step?.text ?? "—"}</td>
+      <td className={isLate(due) ? "dk-amber dk-day" : "dk-day"} data-none={due ? undefined : ""}>{due ? dayMonth(due) : "—"}</td>
       <td className="dk-wide dk-who-leads">{e.lead || "—"}</td>
     </>
   );
@@ -34,9 +35,9 @@ function OpenCells({ row: e }: { row: Row }) {
 function ClosedCells({ row: e }: { row: Row }) {
   return (
     <>
-      <td>{e.result ? RESULTS[e.result] : "—"}</td>
-      <td className="dk-of">{e.our_part ? OUR_PARTS[e.our_part] : "—"}</td>
-      <td className="dk-day">{e.closed_on ? dayMonth(e.closed_on) : "—"}</td>
+      <td data-none={e.result ? undefined : ""}>{e.result ? RESULTS[e.result] : "—"}</td>
+      <td className="dk-of" data-none={e.our_part ? undefined : ""}>{e.our_part ? OUR_PARTS[e.our_part] : "—"}</td>
+      <td className="dk-day" data-none={e.closed_on ? undefined : ""}>{e.closed_on ? dayMonth(e.closed_on) : "—"}</td>
     </>
   );
 }

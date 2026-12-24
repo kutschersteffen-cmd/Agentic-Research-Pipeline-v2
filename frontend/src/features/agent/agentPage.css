@@ -289,7 +289,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 /* The left pane: only the chats scroll. */
 .wb-list.ag-list { overflow: hidden; padding-bottom: 12px; }
 .ag-list > :not(.ag-chats) { flex: none; }
-.ag-list a.ag-new { display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 36px; margin: 0; padding: 0; border-radius: 6px; font-size: 14px; }
+.ag-list a.ag-new { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 36px; margin: 0; padding: 0; border-radius: 6px; font-size: 14px; }
 .ag-list .wb-note { color: var(--arp-ink3); }
 .ag-list li a { gap: 8px; }
 .ag-list li a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

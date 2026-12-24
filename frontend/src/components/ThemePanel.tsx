@@ -11,6 +11,7 @@ import { SignalChart } from "./workbench/SignalChart";
 import { errorDetail } from "../lib/themeLayers";
 import { one, percent } from "../lib/radar";
 import type { EmergingThemeCandidate, RadarTheme } from "../types";
+import { Icon } from "./Icon";
 
 type Decision = "promote" | "reject" | "disconfirm";
 
@@ -147,7 +148,7 @@ export function ThemePanel({
                 <input aria-label="Reason" placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
                 <input aria-label="Existing ratified taxonomy id" placeholder="Existing ratified taxonomy_id (optional)" value={taxonomyId} onChange={(e) => setTaxonomyId(e.target.value)} />
                 <DecisionBar approveLabel="Promote" rejectLabel="Not a candidate" onApprove={() => decide(candidate, "promote")} onReject={() => decide(candidate, "reject")} disabled={disabled}>
-                  <button type="button" className="secondary" aria-pressed={watched.includes(theme.radar_id)} onClick={() => toggle(theme.radar_id)}>Watch</button>
+                  <button type="button" className="secondary" aria-pressed={watched.includes(theme.radar_id)} onClick={() => toggle(theme.radar_id)}><Icon name="Watch" />Watch</button>
                   <button onClick={() => decide(candidate, "disconfirm")} disabled={disabled} className="danger-outline">Disconfirm</button>
                 </DecisionBar>
               </div>
@@ -175,7 +176,7 @@ export function ThemePanel({
             )}
             <div className="toolbar decision-bar">
               <button type="button" disabled>Promote</button>
-              <button type="button" className="secondary" aria-pressed={watched.includes(theme.radar_id)} onClick={() => toggle(theme.radar_id)}>Watch</button>
+              <button type="button" className="secondary" aria-pressed={watched.includes(theme.radar_id)} onClick={() => toggle(theme.radar_id)}><Icon name="Watch" />Watch</button>
               <button type="button" className="danger-outline" disabled>Not a candidate</button>
             </div>
           </>

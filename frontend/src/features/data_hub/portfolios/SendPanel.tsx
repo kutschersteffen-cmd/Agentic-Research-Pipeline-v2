@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { SidePanel } from "../../../components/workbench/SidePanel";
 import { detailOf } from "../../../lib/board";
+import { Icon } from "../../../components/Icon";
 
 const TARGETS = { programme: "StewardIQ programme", argus: "Argus extraction", transitionPlan: "Transition plan assessment", universe: "A saved universe" };
 type Target = keyof typeof TARGETS;
@@ -71,7 +72,7 @@ export function SendPanel({ companyIds, name: given, onSendUniverse, onClose }: 
         {target !== "programme" && <label className="wg-field">Name of the universe<input type="text" value={name} onChange={(e) => setName(e.target.value)} /></label>}
         {programmes.isError && <p className="error-text" role="alert">{`The programmes could not be loaded. ${detailOf(programmes.error)}`}</p>}
         <p className="muted">Sends the companies that the filters show now.</p>
-        <button type="submit" className="wg-done" disabled={missing || send.isPending || send.isSuccess} aria-busy={send.isPending}>Send</button>
+        <button type="submit" className="wg-done" disabled={missing || send.isPending || send.isSuccess} aria-busy={send.isPending}><Icon name="Send" />Send</button>
         {send.isSuccess && <p role="status">{send.data}</p>}
         {send.isError && <p className="error-text" role="alert">{`The companies were not sent. ${detailOf(send.error)}`}</p>}
       </form>
