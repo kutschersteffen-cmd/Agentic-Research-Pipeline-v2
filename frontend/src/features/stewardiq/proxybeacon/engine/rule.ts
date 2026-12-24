@@ -323,6 +323,13 @@ export function withoutRule(c: Content, id: string): Content {
   return { ...c, rules, tests: (c.tests ?? []).filter((t) => t.rule_id !== id), positions: left ? c.positions.map((p) => (p.issue_id === gone.issue_id ? { ...p, required: false } : p)) : c.positions };
 }
 
+/** A deleted rule back at its place with its tests; nothing else of the content changes. */
+export function putBack(c: Content, rule: Rule, index: number, tests: NonNullable<Content["tests"]>, required: boolean): Content {
+  const rules = rulesOf(c).filter((r) => r.rule_id !== rule.rule_id);
+  rules.splice(Math.min(index, rules.length), 0, rule);
+  return { ...c, rules, tests: [...(c.tests ?? []).filter((t) => t.rule_id !== rule.rule_id), ...tests], positions: c.positions.map((p) => (p.issue_id === rule.issue_id ? { ...p, required } : p)) };
+}
+
 /** The position of an own rule: its own, not required, with the reason of the rule. */
 export function ownPosition(rule: Rule, group: GroupId): Position {
   return { issue_id: rule.issue_id, vote_target: rule.kinds[0] ?? "director_election", action: rule.result ?? "against", parameters: {}, required: false, group, rationale: rule.rationale ?? "" };

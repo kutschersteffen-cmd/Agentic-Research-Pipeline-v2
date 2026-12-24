@@ -63,7 +63,7 @@
 .pe-rule[data-off] .pe-rule-name, .pe-rule[data-off] .pe-rule-sentence { color: var(--arp-ink3); }
 .pe-rule-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .pe-rule-icon { display: inline-flex; flex: none; color: var(--arp-ink2); }
-:root:root button.pe-rule-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; display: block; height: auto; min-height: 0; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+:root:root button.pe-rule-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; display: block; height: auto; min-height: 0; white-space: normal; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 :root:root button.pe-rule-name:hover:not(:disabled) { background: none; text-decoration: underline; }
 :root:root button.pe-rule-name:disabled { border: 0; color: inherit; cursor: default; opacity: 1; }
 .pe-own { flex: none; padding: 1px 6px; border: 1px solid var(--arp-segEdge); border-radius: 4px; color: var(--arp-ink2); font-size: 12px; }
@@ -148,7 +148,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-more > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; color: var(--arp-ink); cursor: pointer; list-style: none; }
 .pe-more > summary::-webkit-details-marker { display: none; }
 .pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }
-.pe-more > :not(summary) { position: absolute; z-index: 5; right: 0; min-width: 220px; margin-top: 4px; padding: 6px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); display: flex; flex-direction: column; }
+.pe-more > :not(summary) { position: absolute; z-index: 5; left: 0; min-width: 220px; margin-top: 4px; padding: 6px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); display: flex; flex-direction: column; }
 .pe-more a { padding: 8px 10px; border-radius: 4px; color: var(--arp-ink); text-decoration: none; }
 .pe-more a:hover { background: var(--arp-hover); }
 
@@ -157,7 +157,6 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
   .pe-editor { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pe-side { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--arp-line); }
   .pe-cards, .pe-rules, .pe-templates { grid-template-columns: minmax(0, 1fr); }
-  .pe-more > :not(summary) { right: auto; left: 0; }
 }
 .pe-editor h4 { display: flex; align-items: center; margin: 0 0 8px; color: var(--arp-ink); font-size: 14px; font-weight: 600; }
 .pe-editor h4 .icon, .pe-step > .icon { color: var(--arp-ink2); }

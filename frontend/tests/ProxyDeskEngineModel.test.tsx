@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { criterionName, rangeOf, valueText } from "../src/features/stewardiq/proxybeacon/engine/labels";
 import { testProblem } from "../src/features/stewardiq/proxybeacon/engine/release";
 import {
-  changedRules, clone, conditionText, factsOf, groupOf, isOn, isOwn, limitOf, nameOfRule, ownId, ownPosition, restOfWhen, responsibleOf, ruleSentence, rulesOf,
+  changedRules, clone, conditionText, factsOf, groupOf, isOn, isOwn, limitOf, nameOfRule, ownId, ownPosition, putBack, restOfWhen, responsibleOf, ruleSentence, rulesOf,
   scopeLabel, scopeOf, slotCondition, toSlot, whoLabel, whoOf, withLimit, withOnlyIf, withoutRule, withRule, withScope, withWho, WHO, type Ctx,
 } from "../src/features/stewardiq/proxybeacon/engine/rule";
 import { BLANK, ruleFromTemplate, TEMPLATES } from "../src/features/stewardiq/proxybeacon/engine/templates";
@@ -232,5 +232,23 @@ describe("words", () => {
     expect(testProblem({ errors: [], tests: [], untested: [] })).toBe("");
     expect(testProblem({ errors: ["bad"], tests: [], untested: [] } as never)).toContain("bad");
     expect(testProblem({ errors: [], tests: [{ rule_id: "board.attendance", ok: false }], untested: [{ rule_id: "own.x" }] } as never)).toContain("A test is missing or fails for:");
+  });
+
+  it("does not hold back a release for a rule that is switched off", () => {
+    const check = { errors: [], tests: [{ rule_id: "board.attendance", ok: false }], untested: [{ rule_id: "own.x" }] } as never;
+    expect(testProblem(check, new Set(["board.attendance", "own.x"]))).toBe("");
+    expect(testProblem(check, new Set(["own.x"]))).toContain("A test is missing or fails for:");
+  });
+
+  it("puts a deleted rule back at its place with its tests, and leaves the rest as it is", () => {
+    const c = STARTER;
+    const [first, second] = rulesOf(c);
+    const tests = (c.tests ?? []).filter((t) => t.rule_id === first.rule_id);
+    const without = withoutRule(c, first.rule_id);
+    const other = withRule(without, { ...second, enabled: false });
+    const back = putBack(other, first, 0, tests, true);
+    expect(rulesOf(back)[0].rule_id).toBe(first.rule_id);
+    expect(isOn(rulesOf(back)[1])).toBe(false);
+    expect((back.tests ?? []).filter((t) => t.rule_id === first.rule_id)).toHaveLength(tests.length);
   });
 });
