@@ -12700,6 +12700,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Filings
+         * @description The loads that run or have failed, newest first.
+         */
+        get: operations["get_filings_api_stewardship_voting_filings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/filings/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Filings Load
+         * @description Queue the loading of the filings of a meeting (job `vote_filings`); 200 when it is loaded or running already.
+         */
+        post: operations["post_filings_load_api_stewardship_voting_filings_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/items/{item_id}/analysis": {
         parameters: {
             query?: never;
@@ -12775,6 +12815,26 @@ export interface paths {
          * @description The newest 50 meetings `POST /meetings/{meeting_id}/lab` can load research for; `company` is a part of the name.
          */
         get: operations["get_loadable_meetings_api_stewardship_voting_loadable_meetings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Log
+         * @description Who did what and when, newest first, put together from what is stored.
+         */
+        get: operations["get_log_api_stewardship_voting_log_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12886,6 +12946,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stewardship/voting/meetings/{meeting_id}/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meeting Filings */
+        get: operations["get_meeting_filings_api_stewardship_voting_meetings__meeting_id__filings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stewardship/voting/meetings/{meeting_id}/freeze": {
         parameters: {
             query?: never;
@@ -12942,6 +13019,83 @@ export interface paths {
          * @description The newest DEF 14A on or before the meeting date, read for governance facts (SEC lab).
          */
         post: operations["post_lab_api_stewardship_voting_meetings__meeting_id__lab_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/later-filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Later Filings
+         * @description The filings filed after the proxy statement, fetched anew; the checks stay.
+         */
+        post: operations["post_later_filings_api_stewardship_voting_meetings__meeting_id__later_filings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/later-filings/{accession}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Later Filing
+         * @description Mark a later filing as read, or take it back; who and when are kept.
+         */
+        put: operations["put_later_filing_api_stewardship_voting_meetings__meeting_id__later_filings__accession__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/memo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Memo
+         * @description The one-page memo under a policy version (default: the active one), from stored values; no model.
+         */
+        get: operations["get_memo_api_stewardship_voting_meetings__meeting_id__memo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/meetings/{meeting_id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_api_stewardship_voting_meetings__meeting_id__profile_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13217,6 +13371,23 @@ export interface paths {
         };
         /** Get Readiness */
         get: operations["get_readiness_api_stewardship_voting_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stewardship/voting/recommendations.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Csv */
+        get: operations["get_csv_api_stewardship_voting_recommendations_csv_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -22563,6 +22734,228 @@ export interface components {
             key: string;
             /** Value */
             value: boolean | number | null;
+        };
+        /** FilingDocument */
+        FilingDocument: {
+            /** Document Id */
+            document_id: string | null;
+            /** Filed At */
+            filed_at: string | null;
+            /** Form */
+            form: string;
+            /** Title */
+            title: string | null;
+        };
+        /** FilingsLoadIn */
+        FilingsLoadIn: {
+            /** Meeting Id */
+            meeting_id?: string | null;
+            /** Ticker */
+            ticker?: string | null;
+        };
+        /** FilingsLoaded */
+        FilingsLoaded: {
+            /** Meeting Id */
+            meeting_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "none";
+        };
+        /** FilingsLog */
+        FilingsLog: {
+            /** Company */
+            company: string | null;
+            /** Documents */
+            documents: components["schemas"]["FilingDocument"][];
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Meeting Id */
+            meeting_id: string;
+            /** Queued At */
+            queued_at: string | null;
+            /** Started By */
+            started_by: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed" | "none";
+            /** Steps */
+            steps: {
+                [key: string]: components["schemas"]["FilingsStep"];
+            };
+        };
+        /** FilingsStep */
+        FilingsStep: {
+            /** At */
+            at: string | null;
+            /** Message */
+            message: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "done" | "failed";
+        };
+        /** LaterCheckIn */
+        LaterCheckIn: {
+            /** Checked */
+            checked: boolean;
+        };
+        /** LaterFiling */
+        LaterFiling: {
+            /** Accession */
+            accession: string;
+            /** Checked */
+            checked: boolean;
+            /** Checked At */
+            checked_at: string | null;
+            /** Checked By */
+            checked_by: string | null;
+            /** Filed At */
+            filed_at: string;
+            /** Form */
+            form: string;
+            /** Items */
+            items: string | null;
+            /** Url */
+            url: string | null;
+        };
+        /** LaterFilings */
+        LaterFilings: {
+            /** Filings */
+            filings: components["schemas"]["LaterFiling"][];
+        };
+        /** MeetingFigures */
+        MeetingFigures: {
+            /** Fiscal Year */
+            fiscal_year: number | null;
+            /** Net Income */
+            net_income: number | null;
+            /** Operating Income */
+            operating_income: number | null;
+            /** Peer Tsr Pct */
+            peer_tsr_pct: number | null;
+            quarter: components["schemas"]["QuarterFigures"] | null;
+            /** Revenue */
+            revenue: number | null;
+            /** Revenue Change Pct */
+            revenue_change_pct: number | null;
+            /** Series */
+            series: components["schemas"]["YearFigures"][];
+            /** Tsr Pct */
+            tsr_pct: number | null;
+        };
+        /** MeetingKeyFigures */
+        MeetingKeyFigures: {
+            /** Auditor */
+            auditor: string | null;
+            /** Auditor Tenure Years */
+            auditor_tenure_years: number | null;
+            /** Ceo Pay */
+            ceo_pay: number | null;
+            /** Ceo Pay Change Pct */
+            ceo_pay_change_pct: number | null;
+            /** Ceo Pay Ratio */
+            ceo_pay_ratio: number | null;
+            /** Chair Ceo Combined */
+            chair_ceo_combined: boolean | null;
+            /** Independence Pct */
+            independence_pct: number | null;
+            /** Non Audit Fee Pct */
+            non_audit_fee_pct: number | null;
+            /** Prior Say On Pay Support Pct */
+            prior_say_on_pay_support_pct: number | null;
+            /** Women Pct */
+            women_pct: number | null;
+        };
+        /** MeetingMemo */
+        MeetingMemo: {
+            /** Text */
+            text: string;
+        };
+        /** MeetingProfile */
+        MeetingProfile: {
+            /** Cik */
+            cik: string | null;
+            /** Company */
+            company: string;
+            figures: components["schemas"]["MeetingFigures"] | null;
+            /** Filings */
+            filings: components["schemas"]["FilingDocument"][];
+            /** Kept */
+            kept: components["schemas"]["UnplacedFinding"][];
+            key_figures: components["schemas"]["MeetingKeyFigures"];
+            /** Later Filings */
+            later_filings: components["schemas"]["LaterFiling"][];
+            /** Meeting Date */
+            meeting_date: string | null;
+            /** Record Date */
+            record_date: string | null;
+            /** Sector */
+            sector: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Ticker */
+            ticker: string | null;
+            /** Unplaced */
+            unplaced: components["schemas"]["UnplacedFinding"][];
+        };
+        /** QuarterFigures */
+        QuarterFigures: {
+            /** Label */
+            label: string;
+            /** Revenue */
+            revenue: number | null;
+            /** Revenue Change Pct */
+            revenue_change_pct: number | null;
+        };
+        /** UnplacedFinding */
+        UnplacedFinding: {
+            /** Kind */
+            kind: string;
+            /** Meeting Id */
+            meeting_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** VoteLog */
+        VoteLog: {
+            /** Entries */
+            entries: components["schemas"]["VoteLogEntry"][];
+            /** Next */
+            next: string | null;
+        };
+        /** VoteLogEntry */
+        VoteLogEntry: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "FILINGS_LOADED" | "FILING_CHECKED" | "EVALUATED" | "RATED" | "RATING_REMOVED" | "FACT_CHECKED" | "VALUE_ENTERED" | "COMMITTEES_ENTERED" | "CRITERION" | "POLICY" | "FROZEN";
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Company */
+            company: string | null;
+            /** Detail */
+            detail: string;
+        };
+        /** YearFigures */
+        YearFigures: {
+            /** Ceo Pay */
+            ceo_pay: number | null;
+            /** Peer Tsr Pct */
+            peer_tsr_pct: number | null;
+            /** Tsr Pct */
+            tsr_pct: number | null;
+            /** Year */
+            year: number;
         };
         /** ChangedLimit */
         ChangedLimit: {
@@ -38569,6 +38962,8 @@ export interface components {
         RfpSourceOut: {
             /** As Of */
             as_of?: string | null;
+            /** Company Id */
+            company_id?: string | null;
             /** Document Id */
             document_id?: number | null;
             /** Entry Id */
@@ -38579,11 +38974,13 @@ export interface components {
             figure?: string | null;
             /** File */
             file: string | null;
+            /** Issue Id */
+            issue_id?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "entry" | "document" | "figure";
+            kind: "entry" | "document" | "figure" | "case_study";
             /** Label */
             label?: string | null;
             /** Location */
@@ -38596,16 +38993,22 @@ export interface components {
             priority?: number | null;
             /** Quote */
             quote: string;
+            /** Released At */
+            released_at?: string | null;
             /** Rows */
             rows?: components["schemas"]["RfpFigureRow"][] | null;
             /** Simulated */
             simulated?: boolean | null;
+            /** Slot */
+            slot?: string | null;
             /** Source */
             source?: string | null;
             /** Title */
             title?: string | null;
             /** Value */
             value?: string | null;
+            /** Withdrawn */
+            withdrawn?: boolean | null;
             /** Written By */
             written_by?: string | null;
             /** Year */
@@ -66423,6 +66826,70 @@ export interface operations {
             };
         };
     };
+    get_filings_api_stewardship_voting_filings_get: {
+        parameters: {
+            query?: {
+                status?: "active";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingsLog"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_filings_load_api_stewardship_voting_filings_load_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilingsLoadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingsLoaded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_analysis_api_stewardship_voting_items__item_id__analysis_get: {
         parameters: {
             query?: never;
@@ -66603,6 +67070,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoadableMeetings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_log_api_stewardship_voting_log_get: {
+        parameters: {
+            query?: {
+                company?: string | null;
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteLog"];
                 };
             };
             /** @description Validation Error */
@@ -66848,6 +67348,37 @@ export interface operations {
             };
         };
     };
+    get_meeting_filings_api_stewardship_voting_meetings__meeting_id__filings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingsLog"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_freeze_api_stewardship_voting_meetings__meeting_id__freeze_get: {
         parameters: {
             query?: never;
@@ -66992,6 +67523,137 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_later_filings_api_stewardship_voting_meetings__meeting_id__later_filings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaterFilings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_later_filing_api_stewardship_voting_meetings__meeting_id__later_filings__accession__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+                accession: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LaterCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaterFilings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_memo_api_stewardship_voting_meetings__meeting_id__memo_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingMemo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_api_stewardship_voting_meetings__meeting_id__profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingProfile"];
                 };
             };
             /** @description Validation Error */
@@ -67459,6 +68121,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Readiness"];
+                };
+            };
+        };
+    };
+    get_csv_api_stewardship_voting_recommendations_csv_get: {
+        parameters: {
+            query?: {
+                meeting_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

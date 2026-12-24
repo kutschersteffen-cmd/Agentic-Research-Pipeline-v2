@@ -19678,6 +19678,937 @@
     "title": "ValueSaved",
     "type": "object"
    },
+   "FilingDocument": {
+    "properties": {
+     "document_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "filed_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Filed At"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     }
+    },
+    "required": [
+     "form",
+     "document_id",
+     "title",
+     "filed_at"
+    ],
+    "title": "FilingDocument",
+    "type": "object"
+   },
+   "FilingsLoadIn": {
+    "additionalProperties": false,
+    "properties": {
+     "meeting_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Id"
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     }
+    },
+    "title": "FilingsLoadIn",
+    "type": "object"
+   },
+   "FilingsLoaded": {
+    "properties": {
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed",
+       "none"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "status"
+    ],
+    "title": "FilingsLoaded",
+    "type": "object"
+   },
+   "FilingsLog": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/FilingDocument"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "finished_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished At"
+     },
+     "meeting_id": {
+      "title": "Meeting Id",
+      "type": "string"
+     },
+     "queued_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Queued At"
+     },
+     "started_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started By"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed",
+       "none"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FilingsStep"
+      },
+      "title": "Steps",
+      "type": "object"
+     }
+    },
+    "required": [
+     "meeting_id",
+     "company",
+     "status",
+     "steps",
+     "documents",
+     "started_by",
+     "queued_at",
+     "finished_at",
+     "error"
+    ],
+    "title": "FilingsLog",
+    "type": "object"
+   },
+   "FilingsStep": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status",
+     "message",
+     "at"
+    ],
+    "title": "FilingsStep",
+    "type": "object"
+   },
+   "LaterCheckIn": {
+    "additionalProperties": false,
+    "properties": {
+     "checked": {
+      "title": "Checked",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "checked"
+    ],
+    "title": "LaterCheckIn",
+    "type": "object"
+   },
+   "LaterFiling": {
+    "properties": {
+     "accession": {
+      "title": "Accession",
+      "type": "string"
+     },
+     "checked": {
+      "title": "Checked",
+      "type": "boolean"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "checked_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked By"
+     },
+     "filed_at": {
+      "title": "Filed At",
+      "type": "string"
+     },
+     "form": {
+      "title": "Form",
+      "type": "string"
+     },
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Items"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "accession",
+     "form",
+     "filed_at",
+     "items",
+     "url",
+     "checked",
+     "checked_by",
+     "checked_at"
+    ],
+    "title": "LaterFiling",
+    "type": "object"
+   },
+   "LaterFilings": {
+    "properties": {
+     "filings": {
+      "items": {
+       "$ref": "#/components/schemas/LaterFiling"
+      },
+      "title": "Filings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "filings"
+    ],
+    "title": "LaterFilings",
+    "type": "object"
+   },
+   "MeetingFigures": {
+    "properties": {
+     "fiscal_year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fiscal Year"
+     },
+     "net_income": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net Income"
+     },
+     "operating_income": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operating Income"
+     },
+     "peer_tsr_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peer Tsr Pct"
+     },
+     "quarter": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/QuarterFigures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue"
+     },
+     "revenue_change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue Change Pct"
+     },
+     "series": {
+      "items": {
+       "$ref": "#/components/schemas/YearFigures"
+      },
+      "title": "Series",
+      "type": "array"
+     },
+     "tsr_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsr Pct"
+     }
+    },
+    "required": [
+     "fiscal_year",
+     "revenue",
+     "revenue_change_pct",
+     "operating_income",
+     "net_income",
+     "quarter",
+     "tsr_pct",
+     "peer_tsr_pct",
+     "series"
+    ],
+    "title": "MeetingFigures",
+    "type": "object"
+   },
+   "MeetingKeyFigures": {
+    "properties": {
+     "auditor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auditor"
+     },
+     "auditor_tenure_years": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auditor Tenure Years"
+     },
+     "ceo_pay": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ceo Pay"
+     },
+     "ceo_pay_change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ceo Pay Change Pct"
+     },
+     "ceo_pay_ratio": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ceo Pay Ratio"
+     },
+     "chair_ceo_combined": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chair Ceo Combined"
+     },
+     "independence_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Independence Pct"
+     },
+     "non_audit_fee_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Non Audit Fee Pct"
+     },
+     "prior_say_on_pay_support_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prior Say On Pay Support Pct"
+     },
+     "women_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Women Pct"
+     }
+    },
+    "required": [
+     "independence_pct",
+     "women_pct",
+     "ceo_pay",
+     "ceo_pay_change_pct",
+     "ceo_pay_ratio",
+     "chair_ceo_combined",
+     "prior_say_on_pay_support_pct",
+     "auditor",
+     "auditor_tenure_years",
+     "non_audit_fee_pct"
+    ],
+    "title": "MeetingKeyFigures",
+    "type": "object"
+   },
+   "MeetingMemo": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "MeetingMemo",
+    "type": "object"
+   },
+   "MeetingProfile": {
+    "properties": {
+     "cik": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cik"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "figures": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MeetingFigures"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "filings": {
+      "items": {
+       "$ref": "#/components/schemas/FilingDocument"
+      },
+      "title": "Filings",
+      "type": "array"
+     },
+     "kept": {
+      "items": {
+       "$ref": "#/components/schemas/UnplacedFinding"
+      },
+      "title": "Kept",
+      "type": "array"
+     },
+     "key_figures": {
+      "$ref": "#/components/schemas/MeetingKeyFigures"
+     },
+     "later_filings": {
+      "items": {
+       "$ref": "#/components/schemas/LaterFiling"
+      },
+      "title": "Later Filings",
+      "type": "array"
+     },
+     "meeting_date": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Date"
+     },
+     "record_date": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record Date"
+     },
+     "sector": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sector"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Summary"
+     },
+     "ticker": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ticker"
+     },
+     "unplaced": {
+      "items": {
+       "$ref": "#/components/schemas/UnplacedFinding"
+      },
+      "title": "Unplaced",
+      "type": "array"
+     }
+    },
+    "required": [
+     "company",
+     "ticker",
+     "cik",
+     "sector",
+     "meeting_date",
+     "record_date",
+     "filings",
+     "later_filings",
+     "figures",
+     "key_figures",
+     "summary",
+     "unplaced",
+     "kept"
+    ],
+    "title": "MeetingProfile",
+    "type": "object"
+   },
+   "QuarterFigures": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "revenue": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue"
+     },
+     "revenue_change_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revenue Change Pct"
+     }
+    },
+    "required": [
+     "label",
+     "revenue",
+     "revenue_change_pct"
+    ],
+    "title": "QuarterFigures",
+    "type": "object"
+   },
+   "UnplacedFinding": {
+    "additionalProperties": true,
+    "properties": {
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "meeting_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meeting Id"
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "title": "UnplacedFinding",
+    "type": "object"
+   },
+   "VoteLog": {
+    "properties": {
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/VoteLogEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+     },
+     "next": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next"
+     }
+    },
+    "required": [
+     "entries",
+     "next"
+    ],
+    "title": "VoteLog",
+    "type": "object"
+   },
+   "VoteLogEntry": {
+    "properties": {
+     "action": {
+      "enum": [
+       "FILINGS_LOADED",
+       "FILING_CHECKED",
+       "EVALUATED",
+       "RATED",
+       "RATING_REMOVED",
+       "FACT_CHECKED",
+       "VALUE_ENTERED",
+       "COMMITTEES_ENTERED",
+       "CRITERION",
+       "POLICY",
+       "FROZEN"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "detail": {
+      "title": "Detail",
+      "type": "string"
+     }
+    },
+    "required": [
+     "at",
+     "by",
+     "action",
+     "company",
+     "detail"
+    ],
+    "title": "VoteLogEntry",
+    "type": "object"
+   },
+   "YearFigures": {
+    "properties": {
+     "ceo_pay": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ceo Pay"
+     },
+     "peer_tsr_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Peer Tsr Pct"
+     },
+     "tsr_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsr Pct"
+     },
+     "year": {
+      "title": "Year",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "year",
+     "ceo_pay",
+     "tsr_pct",
+     "peer_tsr_pct"
+    ],
+    "title": "YearFigures",
+    "type": "object"
+   },
    "ChangedLimit": {
     "properties": {
      "house": {
@@ -66067,6 +66998,17 @@
       ],
       "title": "As Of"
      },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
      "document_id": {
       "anyOf": [
        {
@@ -66122,11 +67064,23 @@
       ],
       "title": "File"
      },
+     "issue_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issue Id"
+     },
      "kind": {
       "enum": [
        "entry",
        "document",
-       "figure"
+       "figure",
+       "case_study"
       ],
       "title": "Kind",
       "type": "string"
@@ -66190,6 +67144,17 @@
       "title": "Quote",
       "type": "string"
      },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
      "rows": {
       "anyOf": [
        {
@@ -66214,6 +67179,17 @@
        }
       ],
       "title": "Simulated"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
      },
      "source": {
       "anyOf": [
@@ -66247,6 +67223,17 @@
        }
       ],
       "title": "Value"
+     },
+     "withdrawn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn"
      },
      "written_by": {
       "anyOf": [
@@ -112329,6 +113316,97 @@
     ]
    }
   },
+  "/api/stewardship/voting/filings": {
+   "get": {
+    "description": "The loads that run or have failed, newest first.",
+    "operationId": "get_filings_api_stewardship_voting_filings_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "const": "active",
+       "default": "active",
+       "title": "Status",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/FilingsLog"
+         },
+         "title": "Response Get Filings Api Stewardship Voting Filings Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Filings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/filings/load": {
+   "post": {
+    "description": "Queue the loading of the filings of a meeting (job `vote_filings`); 200 when it is loaded or running already.",
+    "operationId": "post_filings_load_api_stewardship_voting_filings_load_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FilingsLoadIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FilingsLoaded"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Filings Load",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/items/{item_id}/analysis": {
    "get": {
     "description": "The last analysis of the item, with the model that wrote it and when, and the number of questions there are for such an item.",
@@ -112598,6 +113676,82 @@
      }
     },
     "summary": "Get Loadable Meetings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/log": {
+   "get": {
+    "description": "Who did what and when, newest first, put together from what is stored.",
+    "operationId": "get_log_api_stewardship_voting_log_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 100,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "before",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Before"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoteLog"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Log",
     "tags": [
      "stewardship"
     ]
@@ -112978,6 +114132,48 @@
     ]
    }
   },
+  "/api/stewardship/voting/meetings/{meeting_id}/filings": {
+   "get": {
+    "operationId": "get_meeting_filings_api_stewardship_voting_meetings__meeting_id__filings_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FilingsLog"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Meeting Filings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
   "/api/stewardship/voting/meetings/{meeting_id}/freeze": {
    "get": {
     "operationId": "get_freeze_api_stewardship_voting_meetings__meeting_id__freeze_get",
@@ -113184,6 +114380,213 @@
      }
     },
     "summary": "Post Lab",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/later-filings": {
+   "post": {
+    "description": "The filings filed after the proxy statement, fetched anew; the checks stay.",
+    "operationId": "post_later_filings_api_stewardship_voting_meetings__meeting_id__later_filings_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LaterFilings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Later Filings",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/later-filings/{accession}": {
+   "put": {
+    "description": "Mark a later filing as read, or take it back; who and when are kept.",
+    "operationId": "put_later_filing_api_stewardship_voting_meetings__meeting_id__later_filings__accession__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "accession",
+      "required": true,
+      "schema": {
+       "title": "Accession",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LaterCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LaterFilings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Later Filing",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/memo": {
+   "get": {
+    "description": "The one-page memo under a policy version (default: the active one), from stored values; no model.",
+    "operationId": "get_memo_api_stewardship_voting_meetings__meeting_id__memo_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingMemo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Memo",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/meetings/{meeting_id}/profile": {
+   "get": {
+    "operationId": "get_profile_api_stewardship_voting_meetings__meeting_id__profile_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeetingProfile"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Profile",
     "tags": [
      "stewardship"
     ]
@@ -113784,6 +115187,48 @@
      }
     },
     "summary": "Get Readiness",
+    "tags": [
+     "stewardship"
+    ]
+   }
+  },
+  "/api/stewardship/voting/recommendations.csv": {
+   "get": {
+    "operationId": "get_csv_api_stewardship_voting_recommendations_csv_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "meeting_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Meeting Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Csv",
     "tags": [
      "stewardship"
     ]

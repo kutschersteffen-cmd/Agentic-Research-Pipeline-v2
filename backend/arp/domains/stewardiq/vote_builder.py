@@ -27,6 +27,7 @@ from arp.stewardship.voting_rules_check import TOPICS, rule_keys
 POLICY = "voting_guidelines"
 CRITERIA = "vote_criteria"
 COMMITTEES = vote_context.COMMITTEES
+VALUES = "vote_values"  # who entered or removed which value of a meeting, for the log
 MAX_NAME, MAX_QUESTION = 80, 500
 SEVERITIES = ("environmental_severity", "social_severity")  # numbers from 0 to 5 an analyst enters without a quote
 OPS = ("+", "-", "*", "/")
@@ -217,6 +218,8 @@ def put_value(s: Session, meeting_id: str, key: str, body: dict, actor: str) -> 
     for fact in (f for f in mine if f.source == "analyst"):
         s.delete(fact)
     s.flush()
+    note = {"key": key, "name": entry.get("name") or key, "director": director, "action": "entered" if value is not None else "removed", "by": actor, "at": _now()}
+    JsonDocumentRepo(s.connection(), VALUES).update(meeting_id, lambda doc: {"history": [*(doc or {}).get("history", []), note]}, session=s)
     if value is None:
         return
     column = _column(entry, key, value)

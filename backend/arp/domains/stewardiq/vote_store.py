@@ -321,6 +321,7 @@ def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.Meeti
         nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
         esg=vote_context.esg(meeting.company_uuid, day), not_found=vote_context.not_found(s, meeting.meeting_id),
         years_against=vote_context.repeat_years_against(s, meeting), committees=tuple(vote_context.committees(s, meeting.meeting_id)),
+        pay_tsr_gap_pts=vote_context.pay_tsr_gap_pts(s, meeting.meeting_id),
     )  # fmt: skip
 
 

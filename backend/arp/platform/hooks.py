@@ -131,3 +131,22 @@ def register_rfp_figures(fn: RfpFigures) -> None:
 def get_rfp_figures() -> RfpFigures | None:
     """The registered provider, or None before `wire()` (no figures are offered then)."""
     return _rfp_figures
+
+
+class RfpCaseStudies(NamedTuple):
+    offer: Callable[[str], list]  # question -> the released case studies it may use
+    current: Callable[[list[str]], dict]  # issue ids -> the version of each that is released now
+
+
+_rfp_case_studies: RfpCaseStudies | None = None
+
+
+def register_rfp_case_studies(access: RfpCaseStudies) -> None:
+    """Register the released case studies an RFP answer may use and the lookup of what is released now."""
+    global _rfp_case_studies
+    _rfp_case_studies = access
+
+
+def get_rfp_case_studies() -> RfpCaseStudies | None:
+    """The registered access, or None before `wire()` (no case studies are offered then)."""
+    return _rfp_case_studies

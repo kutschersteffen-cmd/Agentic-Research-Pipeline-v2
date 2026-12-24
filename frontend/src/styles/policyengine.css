@@ -1,0 +1,188 @@
+/* Proxy Desk, Voting Policy Engine (spec proxy-desk-rules-builder, slice 5). Colours only through the --arp-* tokens, so dark and light both work.
+   Cards: a policy, a rule, a template, a criterion row. Never a card inside a card and never a card around a whole section. */
+.pe-page { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.pe-page :is(h2, h3) { margin: 0; color: var(--arp-ink); letter-spacing: -.01em; text-transform: none; }
+.pe-page h2 { font-size: 18px; font-weight: 600; }
+.pe-page h3 { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 600; }
+.pe-page p { margin: 0; }
+.pe-page .icon { margin-right: 6px; }
+
+/* Policies */
+.pe-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.pe-cards-foot { margin-top: 12px; }
+.pe-card { box-sizing: border-box; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); }
+.pe-policy { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 14px; min-width: 0; }
+.pe-policy[data-viewing] { border-color: var(--arp-ink2); }
+:root:root .pe-policy-pick { height: auto; justify-content: flex-start; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0; border: 0; background: none; color: var(--arp-ink); text-align: left; font: inherit; cursor: pointer; min-height: 0; }
+:root:root .pe-policy-pick:hover:not(:disabled) { background: none; }
+.pe-policy-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.pe-policy-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--arp-ink2); font-size: 13px; }
+.pe-policy-text { color: var(--arp-ink2); font-size: 13px; line-height: 1.4; }
+.pe-viewing { color: var(--arp-ink); font-weight: 600; }
+.pe-policy-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 13px; }
+.pe-policy-foot > .pd-quiet { white-space: nowrap; }
+
+/* Round icon buttons and the switch */
+.pe-rule-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+:root:root button.pe-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--arp-ink2); cursor: pointer; }
+:root:root button.pe-icon .icon { margin: 0; }
+:root:root button.pe-icon:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+:root:root button.pe-icon:disabled { opacity: .4; cursor: not-allowed; border: 0; }
+:root:root button.pe-danger:hover:not(:disabled) { color: var(--arp-red); }
+:root:root button.pe-switch { position: relative; flex: none; width: 34px; height: 20px; min-height: 0; padding: 0; border: 1px solid var(--arp-segEdge); border-radius: 10px; background: var(--arp-band); cursor: pointer; }
+:root:root button.pe-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--arp-ink3); transition: transform .12s; }
+:root:root button.pe-switch[aria-checked="true"] { border-color: var(--arp-teal); background: var(--arp-teal); }
+:root:root button.pe-switch[aria-checked="true"]::after { transform: translateX(14px); background: var(--arp-ground); }
+:root:root button.pe-switch:disabled { opacity: .5; cursor: not-allowed; border-style: solid; }
+:root:root button.pe-switch:focus-visible, :root:root button.pe-icon:focus-visible { outline: 2px solid var(--arp-teal); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { button.pe-switch::after { transition: none; } }
+@media (pointer: coarse) { :root:root button.pe-icon { width: 44px; height: 44px; } :root:root button.pe-switch { width: 44px; height: 26px; border-radius: 13px; } :root:root button.pe-switch::after { width: 20px; height: 20px; } :root:root button.pe-switch[aria-checked="true"]::after { transform: translateX(18px); } }
+
+/* Segmented choice */
+.pe-choice { display: inline-flex; width: fit-content; max-width: 100%; align-self: flex-start; flex-wrap: wrap; gap: 0; border: 1px solid var(--arp-segEdge); border-radius: 6px; overflow: hidden; }
+:root:root .pe-choice > button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--arp-ink2); font-size: 13px; cursor: pointer; }
+:root:root .pe-choice > button + button { border-left: 1px solid var(--arp-segEdge); }
+:root:root .pe-choice > button:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+:root:root .pe-choice > button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); font-weight: 600; }
+:root:root .pe-choice > button:disabled { opacity: .5; border-style: solid; }
+
+/* Engine head, tabs, list */
+.pe-engine { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pe-engine-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.pe-engine-head .pd-dockrow { flex-wrap: wrap; }
+.pe-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pe-tabs input[type="search"], .pe-search input { width: min(280px, 100%); }
+.pe-list { max-height: clamp(320px, 62vh, 760px); overflow: auto; padding-right: 4px; }
+.pe-group + .pe-group { margin-top: 20px; }
+.pe-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin-top: 8px; }
+.pe-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); max-width: 560px; }
+.pe-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--arp-ink2); font-size: 14px; }
+
+/* Rule card */
+.pe-rule { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; min-width: 0; }
+.pe-rule[data-off] .pe-rule-name, .pe-rule[data-off] .pe-rule-sentence { color: var(--arp-ink3); }
+.pe-rule-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pe-rule-icon { display: inline-flex; flex: none; color: var(--arp-ink2); }
+:root:root button.pe-rule-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; display: block; height: auto; min-height: 0; white-space: normal; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+:root:root button.pe-rule-name:hover:not(:disabled) { background: none; text-decoration: underline; }
+:root:root button.pe-rule-name:disabled { border: 0; color: inherit; cursor: default; opacity: 1; }
+.pe-own { flex: none; padding: 1px 6px; border: 1px solid var(--arp-segEdge); border-radius: 4px; color: var(--arp-ink2); font-size: 12px; }
+.pe-rule-sentence { color: var(--arp-ink2); font-size: 13px; line-height: 1.45; }
+.pe-rule-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; color: var(--arp-ink2); }
+.pe-slider { width: 100%; accent-color: var(--arp-teal); }
+
+/* Change bar (the bar is one strip, not a card) */
+.pe-bar { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
+.pe-bar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pe-bar-actions { margin-left: auto; }
+.pe-moved { max-height: 220px; margin: 0; padding: 0; list-style: none; overflow: auto; }
+.pe-moved li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--arp-line); font-size: 13px; }
+
+/* Dialogs and editor */
+.pe-dialog, .pe-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pe-dialog fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.pe-dialog legend { padding: 0; margin-bottom: 6px; color: var(--arp-ink2); font-size: 13px; }
+dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: min(88vh, 100% - 32px); }
+.pe-editor { flex: 1 1 auto; min-height: 0; overflow: auto; padding-top: 8px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.pe-form { padding-right: 4px; }
+.pe-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-left: 20px; border-left: 1px solid var(--arp-line); }
+.pe-foot { flex: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--arp-line); justify-content: flex-end; }
+.pe-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pe-field > span, .pe-label { color: var(--arp-ink2); font-size: 13px; }
+.pe-field :is(input, select, textarea) { width: 100%; box-sizing: border-box; }
+.pe-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; align-items: start; }
+.pe-stack, .pe-pair > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pe-formula { display: flex; flex-direction: column; gap: 6px; }
+
+/* Conditions: leaf rows separated by lines, a sub-group gets a thin full border (no side stripe) */
+.pe-conds { display: flex; flex-direction: column; gap: 8px; }
+.pe-leaf { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--arp-line); }
+.pe-leaf-head { display: flex; align-items: center; gap: 8px; }
+.pe-leaf-head select { flex: 1 1 auto; min-width: 0; }
+.pe-leaf-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pe-sub { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px dashed var(--arp-segEdge); border-radius: 6px; }
+.pe-sentence { color: var(--arp-ink2); font-size: 13px; line-height: 1.45; }
+:root:root button.pe-add { height: 32px; align-self: flex-start; min-height: 32px; padding: 0 10px; border: 1px dashed var(--arp-segEdge); background: transparent; color: var(--arp-ink2); font-size: 13px; }
+:root:root button.pe-add:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+
+/* Test panel */
+.pe-test { display: flex; flex-direction: column; gap: 12px; }
+.pe-assume { color: var(--arp-ink2); font-size: 13px; line-height: 1.4; }
+.pe-test-meetings { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.pe-test-meetings select { max-width: 100%; }
+.pe-assumed { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.pe-assumed li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
+.pe-slide { display: inline-flex; align-items: center; gap: 8px; }
+.pe-result { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--arp-line); }
+.pe-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: start; font-size: 14px; }
+.pe-step > .icon { margin: 3px 0 0; }
+.pe-step p { margin: 0; }
+.pe-step[data-warn] .pd-quiet { color: var(--arp-amber); }
+.pe-items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.pe-items li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pe-line { display: block; }
+
+/* New rule: templates are single cards, a template button is the card itself */
+.pe-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 20px; }
+:root:root button.pe-template { display: flex; justify-content: flex-start; height: auto; min-width: 0; white-space: normal; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 0; padding: 12px 8px; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: transparent; color: var(--arp-ink); font: inherit; text-align: left; cursor: pointer; }
+:root:root button.pe-template:hover:not(:disabled) { background: var(--arp-hover); }
+.pe-template-head { font-weight: 600; }
+.pe-template .pd-quiet { font-size: 13px; line-height: 1.4; }
+.pe-data { font-size: 13px; color: var(--arp-ink2); }
+.pe-data[data-missing] { color: var(--arp-amber); }
+
+/* Criteria */
+.pe-criteria { display: flex; flex-direction: column; gap: 12px; }
+.pe-crit { padding: 8px 0; border-bottom: 1px solid var(--arp-line); }
+.pe-crit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.pe-crit-name { font-weight: 600; }
+.pe-crit-source, .pe-crit-used { font-size: 13px; color: var(--arp-ink2); }
+.pe-crit-actions { margin-left: auto; display: inline-flex; gap: 2px; }
+.pe-crit-note { margin-top: 2px; font-size: 13px; }
+.pe-values { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0; }
+.pe-value-meeting { display: flex; flex-direction: column; gap: 4px; }
+.pe-value { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
+
+/* More menu */
+.pe-more { position: relative; }
+.pe-more > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; color: var(--arp-ink); cursor: pointer; list-style: none; }
+.pe-more > summary::-webkit-details-marker { display: none; }
+.pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }
+.pe-more > :not(summary) { position: absolute; z-index: 5; left: 0; min-width: 220px; margin-top: 4px; padding: 6px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); display: flex; flex-direction: column; }
+.pe-more a { padding: 8px 10px; border-radius: 4px; color: var(--arp-ink); text-decoration: none; }
+.pe-more a:hover { background: var(--arp-hover); }
+
+/* Narrow screens: the editor stacks, the test goes below the form */
+@media (max-width: 760px) {
+  .pe-editor { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pe-side { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--arp-line); }
+  .pe-cards, .pe-rules, .pe-templates { grid-template-columns: minmax(0, 1fr); }
+}
+.pe-editor h4 { display: flex; align-items: center; margin: 0 0 8px; color: var(--arp-ink); font-size: 14px; font-weight: 600; }
+.pe-editor h4 .icon, .pe-step > .icon { color: var(--arp-ink2); }
+.pe-editor section + section, .pe-form > section { margin-top: 4px; }
+
+/* New criterion: wide enough for the three sources on one line */
+dialog.modal-panel.modal-compact:has(.pe-sources) { width: min(660px, 100% - 32px); }
+.pe-sources .pe-choice { flex-wrap: nowrap; }
+:root:root .pe-sources .pe-choice > button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .pe-sources .pe-choice { flex-direction: column; width: 100%; }
+  :root:root .pe-sources .pe-choice > button + button { border-left: 0; border-top: 1px solid var(--arp-segEdge); }
+}
+
+/* New rule: the dialog ends below its last row */
+dialog.modal-panel:has(.pe-templates) { height: fit-content; max-height: calc(100% - 48px); }
+
+/* Results by colour, as the direction marks of Proxy Desk: against red, a person must decide amber */
+.pe-rule-line [data-result]:is([data-result="against"], [data-result="withhold"]) { color: var(--arp-red); }
+.pe-rule-line [data-result="refer"] { color: var(--arp-amber); }
+.pe-page h3 .icon { align-self: center; margin-right: 0; }
+.pe-template-head .icon { color: var(--arp-ink2); }
+
+/* Criteria: a calm table, name, source, use, in fixed columns */
+.pe-crit-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) 90px 64px; gap: 4px 14px; align-items: center; min-height: 36px; }
+.pe-crit-name { font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
+.pe-crit-source { display: inline-flex; align-items: center; gap: 6px; }
+.pe-crit-actions { margin-left: 0; justify-content: flex-end; }
+@media (max-width: 700px) { .pe-crit-row { grid-template-columns: minmax(0, 1fr) auto; } .pe-crit-source { grid-column: 1 / -1; } }

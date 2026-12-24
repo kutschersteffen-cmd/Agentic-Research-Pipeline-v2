@@ -12,6 +12,7 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMClient
+from arp.rfp import case_studies as cases
 from arp.rfp import figures as figs
 from arp.rfp.compare import compare
 from arp.rfp.detect import Known, find_questions, known_questions
@@ -91,6 +92,8 @@ def source_flags(s, sources: list[dict], answer: str) -> list[str]:
         flags.append(STALE_SOURCE)
     if figs.simulated_in(sources):  # worked out from the stored sources, so an edit keeps it
         flags.append(figs.SIMULATED_FIGURES)
+    if cases.withdrawn_in(sources):
+        flags.append(cases.WITHDRAWN_FLAG)
     return flags
 
 
@@ -233,7 +236,8 @@ async def autofill(project_id: int, llm: LLMClient, verifier: LLMClient, setting
         try:
             async with limit:
                 d = await draft_answer(question, entries, llm, verifier, today=day, settings=settings, documents=docs,
-                                       figures=await asyncio.to_thread(offer, question, ()))
+                                       figures=await asyncio.to_thread(offer, question, ()),
+                                       case_studies=await asyncio.to_thread(cases.offer, question))
             _store_draft(qid, d)
         except Exception as exc:  # noqa: BLE001 - this question stays `no source`, the others go on
             logger.exception("RFP question %s could not be drafted", qid)
@@ -305,7 +309,7 @@ def library_match(s, q: m.RfpQuestion) -> m.RfpLibraryEntry | None:
 
 def is_dated(src: dict) -> bool:
     """A source that is true on one day: figures, and the old live evidence."""
-    return figs.is_figure(src) or cites_live([src])
+    return figs.is_figure(src) or cites_live([src]) or cases.is_case_study(src)
 
 
 def not_library(sources: list[dict]) -> bool:
@@ -342,7 +346,7 @@ def approve_unchanged(s, project_id: int, question_ids: list[int], confirm_figur
         m.RfpLibraryEntry.id.in_({q.base_entry_id for q in rows} - {None})))} if rows else {}
     approved = 0
     for q in rows:
-        if is_unchanged(q, bases.get(q.base_entry_id)) and (approves_own or q.last_editor != user_id) and (confirm_figures or not q.flags):
+        if is_unchanged(q, bases.get(q.base_entry_id)) and not cases.gone(q.sources) and (approves_own or q.last_editor != user_id) and (confirm_figures or not q.flags):
             approve_question(s, project_id, q, user_id)
             approved += 1
     return approved, len(ids) - approved
@@ -380,6 +384,10 @@ def project_out(s, p: m.RfpProject) -> RfpProjectOut:
             return RfpSourceOut(kind="figure", file=None, quote="", figure=src["figure"], year=src["year"], label=src["label"],
                                 value=src["value"], of=src.get("of"), as_of=src["as_of"], simulated=src.get("simulated", False),
                                 rows=[RfpFigureRow(**r) for r in src["rows"]])
+        if cases.is_case_study(src):
+            return RfpSourceOut(kind="case_study", file=None, quote=src["quote"], title=src["title"], issue_id=src["issue_id"],
+                                company_id=src.get("company_id"), slot=src["slot"], released_at=src["released_at"],
+                                withdrawn=bool(src.get("withdrawn")))
         if cites_live([src]):
             return RfpSourceOut(kind="document", title=LIVE_STEWARDSHIP_TITLE, file=None, quote=src["quote"])
         if src.get("document_id") is not None:

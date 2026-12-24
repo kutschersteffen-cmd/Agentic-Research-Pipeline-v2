@@ -26,11 +26,13 @@ const FLAG_CHECKED: Record<string, string> = {
   "similar question": "Similar question checked",
   "several answers": "Answer chosen between several",
   "simulated figures": "Simulated figures seen",
+  "withdrawn case study": "Withdrawn case study: text checked",
 };
 /** The same for a person who does not approve. */
 const FLAG_OPEN: Record<string, string> = {
   "check figure": "the figures", "disclosure wording": "the disclosure wording", "similar question": "that the similar question means the same",
   "several answers": "which of several approved answers fits", "simulated figures": "the simulated figures",
+  "withdrawn case study": "the text, since the case study was withdrawn",
 };
 const settled = (q: RfpQuestion) => q.status === "approved" || q.status === "left blank";
 /** Scrolls the list just far enough that `el` is in view: its top when it is taller than the list. The page itself never moves. */
@@ -476,6 +478,9 @@ function figureChip(s: RfpSource): string {
 const FIGURE_LINK: Record<string, [string, string]> = { votes: ["Open the votes", "#/proxybeacon/analytics"], escalations: ["", ""], commitments: ["", ""] };
 /** The rows of a figure, and a link to the page it comes from; nothing for another kind of source. */
 function FigureRows({ source: s }: { source?: RfpSource }) {
+  if (s?.kind === "case_study") {
+    return <a href={`#/stewardiq/reports/case-studies/${encodeURIComponent(s.company_id ?? "")}/${encodeURIComponent(s.issue_id ?? "")}`}>Open the case study</a>;
+  }
   if (s?.kind !== "figure") return null;
   const [text, href] = FIGURE_LINK[s.figure ?? ""] ?? ["Open the figures", "#/stewardiq/reports"];
   return (
@@ -492,6 +497,7 @@ function FigureRows({ source: s }: { source?: RfpSource }) {
 /** The label of a source chip. */
 function chip(q: RfpQuestion, s: RfpSource): string {
   if (s.kind === "figure") return figureChip(s);
+  if (s.kind === "case_study") return s.withdrawn ? "Case study withdrawn" : `Case study ${s.title ?? ""}`.trim();
   if (s.kind === "document") return `Document ${s.title ?? s.file ?? ""}`.trim();
   if (q.base_entry_id == null || s.entry_id !== q.base_entry_id) return "Approved answer";
   const same = q.segments?.length ? q.segments.every((x) => x.change === "kept") : q.kept_share === 100;
@@ -533,7 +539,7 @@ function QuestionView({ q, busy, text, newer, run, onText, onSave, onReopen, onB
   useFocusAfter(busy, `rfp-q-${q.id}`);
   const canEdit = !!me && rank[me.role] >= rank.analyst;
   const over = settled(q);
-  const live = q.sources.some((s) => s.kind === "figure" || (s.kind === "document" && s.document_id == null)); // figures of one day: the approved answer is no library entry
+  const live = q.sources.some((s) => s.kind === "figure" || s.kind === "case_study" || (s.kind === "document" && s.document_id == null)); // figures of one day and case studies: the approved answer is no library entry
   const dirty = text !== q.answer;
   const empty = q.answer.trim() === "";
   const ownEdit = me?.role === "approver" && needsOther(me, [q.last_editor]);
@@ -642,7 +648,7 @@ function QuestionRecord({ q, me, busy, onAssign }: { q: RfpQuestion; me: string 
   return (
     <>
       <h3>This answer</h3>
-      {q.status === "drafted" && q.document_priority === 0 && !q.sources.some((s) => s.kind === "figure") && <p>From approved answers only</p>}
+      {q.status === "drafted" && q.document_priority === 0 && !q.sources.some((s) => s.kind === "figure" || s.kind === "case_study") && <p>From approved answers only</p>}
       {q.status === "drafted" && q.document_priority != null && q.document_priority > 0 && <p>Uses documents (priority {q.document_priority})</p>}
       <p>Goes to {q.answer_location}</p>
       {q.last_editor && <p>Last edited by {q.last_editor}</p>}
@@ -656,6 +662,8 @@ function QuestionRecord({ q, me, busy, onAssign }: { q: RfpQuestion; me: string 
 
 const rfpSources = (q: RfpQuestion): Source[] => q.sources.map((s, i) => s.kind === "figure"
   ? { key: `${i}`, title: figureChip(s), detail: `StewardIQ, as of ${longDate(s.as_of ?? "")}` }
+  : s.kind === "case_study"
+  ? { key: `${i}`, title: s.title ?? "Case study", detail: `Released on ${longDate(s.released_at ?? "")}`, quote: s.quote }
   : s.kind === "document"
   ? { key: `${i}`, title: s.title ?? s.file ?? "Document", detail: ["Document", s.page != null && `p. ${s.page}`].filter(Boolean).join(", "), quote: s.quote }
   : { key: `${i}`, title: s.entry_question ?? "Approved answer", detail: `Approved answer, ${s.file ? `${s.file} ${s.location ?? ""}`.trim() : s.source ?? "library"}`, quote: s.quote });

@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import time
+from datetime import date
 from pathlib import Path
 from typing import Protocol
 
@@ -278,6 +279,24 @@ class XbrlFactSource:
                 # That year's own 10-K (or its amendment) first, then the latest filed.
                 best = max(hits, key=lambda r: (r.get("fy") == fiscal_year, r.get("filed") or ""))
                 return XbrlFactSource._fact_from_row(name if taxonomy in ("", "us-gaap") else tag, unit_name, best)
+        return None
+
+    @staticmethod
+    def quarter_facts(facts_json: dict, tags: list[str], *, quarter_end: str) -> tuple[float, float | None] | None:
+        """(the three months ending `quarter_end`, the same three months a year earlier) for the first tag that has the quarter, from the
+        10-Q rows of the company facts; the earlier value is None when the filing gives none. None when no tag has the quarter."""
+        facts, end = facts_json.get("facts", {}), date.fromisoformat(quarter_end)
+
+        def three_months(rows: list[dict], day: date) -> float | None:
+            hits = [r for r in rows if r.get("val") is not None and r.get("start") and r.get("end") and abs((date.fromisoformat(r["end"]) - day).days) <= 3
+                    and 80 <= (date.fromisoformat(r["end"]) - date.fromisoformat(r["start"])).days <= 100]  # fmt: skip
+            return float(max(hits, key=lambda r: r.get("filed") or "")["val"]) if hits else None
+
+        for tag in tags:
+            taxonomy, _, name = tag.rpartition(":")
+            rows = facts.get(taxonomy or "us-gaap", {}).get(name, {}).get("units", {}).get("USD", [])
+            if (value := three_months(rows, end)) is not None:
+                return value, three_months(rows, end.replace(year=end.year - 1, day=min(end.day, 28)))
         return None
 
     def _best_two_annual_facts(self, facts_json: dict, tags: list[str]) -> tuple[XbrlFact, XbrlFact] | None:

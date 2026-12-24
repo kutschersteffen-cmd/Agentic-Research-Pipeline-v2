@@ -22,6 +22,8 @@ from arp.db.postgres_models import (
 )
 from arp.domains.data_hub.public import PublishStore, copies_of, facts_as_of
 from arp.domains.stewardiq.vds_load import SOURCE as VDS_SOURCE
+from arp.domains.stewardiq.vote_figures import FIGURES
+from arp.domains.stewardiq.vote_figures import pay_tsr_gap_pts as figures_gap
 from arp.domains.stewardiq.vote_labels import label
 from arp.stewardship import voting, voting_gaps
 
@@ -33,6 +35,18 @@ def committees(s: Session, meeting_id: str) -> list[dict]:
     """The committees an analyst entered for the meeting, each with the quote of the proxy statement."""
     doc = s.get(AppDocument, (COMMITTEES, meeting_id))
     return list(doc.payload["committees"]) if doc else []
+
+
+def pay_tsr_gap_pts(s: Session, meeting_id: str) -> float | None:
+    """Pay growth minus shareholder return of the newest year the proxy statement's tags give, in points; None without figures."""
+    doc = s.get(AppDocument, (FIGURES, meeting_id))
+    return figures_gap(doc.payload if doc else None)
+
+
+def unplaced(s: Session, meeting_id: str) -> list[dict]:
+    """The findings of the last evaluation that stand on no item."""
+    doc = s.get(AppDocument, (UNPLACED, meeting_id))
+    return list(doc.payload["findings"]) if doc else []
 
 
 def _months_between(start: date, end: date) -> int:

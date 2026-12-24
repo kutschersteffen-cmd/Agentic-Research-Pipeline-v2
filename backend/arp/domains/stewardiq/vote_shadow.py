@@ -79,8 +79,26 @@ def freeze(s: Session, meeting_id: str, actor: str) -> dict:
     items = s.scalar(select(func.count()).where(VoteItemModel.meeting_id == meeting_id)) or 0
     recs = [_row(r) for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))]
     row = vote_season.new_freeze(versions, recs, items, actor, datetime.now(UTC))
+    row["snapshot"] = _with_facts(s, row["snapshot"])  # the checksum covers them
+    row["sha256"] = vote_season.snapshot_sha256(row["snapshot"])
     s.add(VoteMeetingFreezeModel(meeting_id=meeting_id, **row))
     return {"meeting_id": meeting_id, **{k: row[k] for k in ("frozen_at", "frozen_by", "policy_version", "sha256", "version")}, "items": len(recs)}
+
+
+def _with_facts(s: Session, snapshot: list[dict]) -> list[dict]:
+    """Each recommendation of the snapshot with `facts`: the facts its trace names, each with the checksum of the document it was read from,
+    so the freeze shows what the recommendation rested on."""
+    ids = {i for r in snapshot for entry in r["trace"] for i in entry.get("fact_ids") or []}
+    rows = {f.fact_id: f for f in s.scalars(select(VoteGovernanceFactModel).where(VoteGovernanceFactModel.fact_id.in_(ids)))} if ids else {}
+    documents = {i for f in rows.values() if (i := f.document_id)}
+    sha = dict(s.execute(select(VoteDocumentModel.document_id, VoteDocumentModel.sha256).where(VoteDocumentModel.document_id.in_(documents))).all()) if documents else {}
+    out = []
+    for r in snapshot:
+        named = dict.fromkeys(i for entry in r["trace"] for i in entry.get("fact_ids") or [] if i in rows)
+        facts = [{"key": f.fact_key, "value": next((v for v in (f.value_num, f.value_bool, f.value_text) if v is not None), None), "quote": f.quote, "page": f.page,
+                  "source": f.source, "document_sha256": sha.get(f.document_id)} for f in (rows[i] for i in named)]  # fmt: skip
+        out.append({**r, "facts": facts})
+    return out
 
 
 def reopen(s: Session, meeting_id: str, reason: str, actor: str) -> dict:
