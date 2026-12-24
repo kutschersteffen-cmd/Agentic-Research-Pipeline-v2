@@ -153,6 +153,7 @@ def tasks(ctx: Context) -> list[OpenTask]:
             unit=words_of.unit, since=run.created_at, places=[],
         ))
         task.places.append(place := _place(ctx, item))
+        task.names.append(item.payload.get("name") or item.payload.get("input_name") or "")
         task.withdraw |= place.note == DECIDED_FIRST
     return list(out.values())
 

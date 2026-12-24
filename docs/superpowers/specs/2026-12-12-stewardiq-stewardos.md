@@ -668,7 +668,7 @@ vote overrides, guideline versions and client exceptions wait here for a second 
 "Awaiting review (<n>)" with one ruled row per item ("<kind label> · <company>" over the title over "Staged by <id> ·
 d Mon", or "Staged by <id>" without a date), kind labels "Outreach draft", "Vote override", "Guidelines version",
 "Client exception", and for triage items their `category_label`; then a line "<n>
-recommendations wait in ProxyBeacon" with n = `ballots` minus the `vote_override` rows, linking `#/proxybeacon`. Buttons per row, for approvers whose id
+recommendations wait in ProxyBeacon" with n = `ballots` minus the `vote_override` rows, linking `#/proxybeacon`, followed by "<d> to decide" (`to_decide`: the policy gives no direction) and "<n - d> to confirm". Buttons per row, for approvers whose id
 is not in `authors` (except the vote override's "Reject", which shows for every approver other than `override_by`): `outreach_draft` "Approve" (`POST /drafts/{id}/approve`) and a link "Open in Drafting"; `vote_override`
 "Approve" and "Reject" (`/approve`, `/reject-override`); `guideline_version` "Activate" (`…/activate`);
 `client_exception` "Adopt" and "Decline" (`…/decision`); `triage_item` "Ratify" (`POST /triage/{id}/ratify`). For

@@ -66,9 +66,9 @@ def rule_check(positions: list[dict], issue_id: str, value: float) -> dict:
 
 
 def catalogue() -> dict:
-    """The categories and issue titles of the policy catalogue, for grouping the positions of a guideline version."""
+    """The categories and issues of the policy catalogue, for grouping the positions of a guideline version and wording their parameters."""
     data = load("policy_issue_catalogue.json")
-    return {"categories": data["categories"], "issues": [{k: i[k] for k in ("issue_id", "category", "title")} for i in data["issues"]]}
+    return {"categories": data["categories"], "issues": [{k: i[k] for k in ("issue_id", "category", "title", "parameters")} for i in data["issues"]]}
 
 
 def _outcomes(trace: list[dict]) -> dict[str, str]:

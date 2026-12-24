@@ -19,8 +19,8 @@ import { WithPanel } from "./panelHarness";
 
 const ANALYST = { user_id: "analyst1", name: "analyst1", role: "analyst" as const };
 const VIEWER = { user_id: "viewer1", name: "viewer1", role: "viewer" as const };
-const M = { meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", items: 3, for_items: 1, against_items: 1, abstain_items: 0, refer_items: 1, rated: 1 };
-const M2 = { ...M, meeting_id: "M2", company_name: "Other Co", meeting_date: "2025-06-02T00:00:00Z", items: 2, for_items: 2, against_items: 0, refer_items: 0, rated: 0 };
+const M = { meeting_id: "M1", company_name: "Test Corp", meeting_date: "2025-05-14T00:00:00Z", items: 3, for_items: 1, against_items: 1, abstain_items: 0, refer_items: 1, rated: 1, to_confirm: 1 };
+const M2 = { ...M, meeting_id: "M2", company_name: "Other Co", meeting_date: "2025-06-02T00:00:00Z", items: 2, for_items: 2, against_items: 0, refer_items: 0, rated: 0, to_confirm: 2 };
 const PROFILE = {
   cik: "123", company: "Test Corp", ticker: "TC", sector: null, summary: null, meeting_date: M.meeting_date, record_date: null, filings: [], later_filings: [], kept: [], unplaced: [],
   figures: { fiscal_year: 2025, revenue: 12e9, revenue_change_pct: 4, operating_income: null, net_income: null, quarter: null, series: [], tsr_pct: 8, peer_tsr_pct: null },
@@ -79,7 +79,7 @@ describe("Overview & Ingestion", () => {
     expect(screen.getByText("SEC filing sets").nextElementSibling?.textContent).toBe("2");
     expect(screen.getByText("Ballot items evaluated").nextElementSibling?.textContent).toBe("5");
     expect(screen.getByText("Open for analysts").nextElementSibling?.textContent).toBe("1");
-    expect(screen.getByText("1 rating by people")).toBeTruthy();
+    expect(screen.getByText("3 more to confirm")).toBeTruthy();
   });
 
   it("opens the research of a row, and searches the list", async () => {

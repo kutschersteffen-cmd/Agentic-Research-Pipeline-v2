@@ -28,7 +28,7 @@ def get_waiting(
         raise HTTPException(503, "Stewardship decisions could not be counted") from exc
     try:
         with transaction(require_dsn(settings)) as session:
-            ballots = ballots_waiting(session)
+            ballots, _ = ballots_waiting(session)
     except Exception as exc:
         raise HTTPException(503, "Vote recommendations could not be counted") from exc
     return waiting_counts(run_store, principal, pending_drafts, ballots)

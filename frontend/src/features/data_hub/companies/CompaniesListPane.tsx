@@ -1,4 +1,5 @@
 import { Icon, PageIcon } from "../../../components/Icon";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { companyListPage } from "./api";
 import { bySector } from "./companyRows";
@@ -6,7 +7,7 @@ import { IssuerPane } from "./IssuerPane";
 import { ledgerHref } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
 
-/** The Stewardship tab of a company and its contact pages show the issuers in place of coverage and saved groups (spec company-360, slice 4). */
+/** Someone who arrives on the Stewardship tab of a company or a contact page starts with the issuers, elsewhere with coverage and saved groups. */
 const STEWARDSHIP = /^#\/companies\/[^/]+\/stewardship(\/|$)/;
 
 function Groups({ hash }: { hash: string }) {
@@ -48,13 +49,18 @@ function Groups({ hash }: { hash: string }) {
  * when a link is followed (a phone then shows the page, not the list). */
 export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () => void }) {
   const count = useQuery({ queryKey: ["company-list", "total"], queryFn: async () => (await companyListPage({ q: "", country: null, nace: null }, 0)).total, staleTime: 60_000 });
+  const [list, setList] = useState<"coverage" | "issuers">(STEWARDSHIP.test(hash) ? "issuers" : "coverage"); // stays when the tab changes
   return (
     <aside className="wb-list" aria-label="Companies" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
       <h2>Companies</h2>
       <ul>
         <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}><PageIcon page="All companies" />All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
       </ul>
-      {STEWARDSHIP.test(hash) ? <IssuerPane hash={hash} /> : <Groups hash={hash} />}
+      <div className="st-filter" role="group" aria-label="List">
+        <button type="button" aria-pressed={list === "coverage"} onClick={() => setList("coverage")}>Coverage</button>
+        <button type="button" aria-pressed={list === "issuers"} onClick={() => setList("issuers")}>Issuers</button>
+      </div>
+      {list === "issuers" ? <IssuerPane hash={hash} /> : <Groups hash={hash} />}
     </aside>
   );
 }

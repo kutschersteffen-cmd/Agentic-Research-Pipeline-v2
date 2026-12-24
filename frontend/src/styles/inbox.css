@@ -30,6 +30,9 @@
 .ibx-status[data-tone="good"] { color: var(--arp-green); }
 .ibx-status[data-tone="changed"] { color: var(--arp-run); }
 
+.ibx-order { display: flex; flex: none; gap: 4px; margin-left: auto; }
+.ibx-order button.ibx-ghost[aria-pressed="true"] { background: var(--arp-sel); }
+
 /* The tabs of the Inbox: the chosen one is underlined, as in the panel. */
 .inbox .step-tabs { display: flex; flex-wrap: nowrap; gap: 18px; margin: -16px 0 14px; border-bottom: 1px solid var(--arp-line); }
 .inbox .step-tabs .nav-tab, .inbox .step-tabs .nav-tab:is(:hover, .active, .active:hover) { flex: none; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--arp-ink2); font-size: 14px; font-weight: 400; }

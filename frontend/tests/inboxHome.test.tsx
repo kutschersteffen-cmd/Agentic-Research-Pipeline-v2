@@ -275,6 +275,19 @@ describe("the Inbox's list", () => {
     expect(rows()).toHaveLength(0);
   });
 
+  it("names the companies of a task and puts the task with the most open parts first on request", async () => {
+    server.you = [task("A"), { ...HEAT, about: "Engie SA and 2 more" }];
+    inbox();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const names = () => rows().map((r) => r.querySelector("b")!.textContent);
+    expect(rows()[1].textContent).toContain("Engie SA and 2 more · Does each company belong to the theme?");
+    expect(names()).toEqual(["Task A", "Heat pumps"]);
+    fireEvent.click(screen.getByRole("button", { name: "Most open" }));
+    expect(names()).toEqual(["Heat pumps", "Task A"]);
+    fireEvent.click(screen.getByRole("button", { name: "Newest" }));
+    expect(names()).toEqual(["Task A", "Heat pumps"]);
+  });
+
   it("opens the task the address names, and the panel with it (AC-41)", async () => {
     inbox(`?task=${encodeURIComponent(T)}`);
     expect(await panel().findByRole("heading", { level: 1, name: "Heat pumps" })).toBeTruthy();

@@ -125,6 +125,7 @@ def test_one_item_of_each_kind_newest_first(db):
     by_kind = {i["kind"]: i for i in body["items"]}
     assert sorted(by_kind) == ["client_exception", "guideline_version", "outreach_draft", "triage_item", "vote_override"]
     assert body["ballots"] == 2  # the override waits and so does the refer item
+    assert body["to_decide"] == 1  # the refer item; the override is listed above
     override = by_kind["vote_override"]
     assert (override["ref"], override["title"], override["company"], override["staged_by"]) == (
         "vrec_6", "Item 6 Approve Reverse Stock Split: refer → against", "Test Corp", "analyst1")

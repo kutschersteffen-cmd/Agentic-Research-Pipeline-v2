@@ -408,9 +408,12 @@ def verify_audit(s: Session) -> dict:
     return {"valid": not broken, "events": len(events), "broken_event_ids": broken}
 
 
-def ballots_waiting(s: Session) -> int:
-    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet."""
+def ballots_waiting(s: Session) -> tuple[int, int]:
+    """Recommendations that wait on a person: a requested override, or one nobody has rated in Proxy Desk yet.
+    The second number is the unrated ones the policy gives no direction: a person decides there instead of confirming."""
     unrated = text("item_id NOT IN (SELECT doc_key FROM app_documents WHERE namespace = 'vote_reviews' AND payload ->> 'current' IS NOT NULL)")
     status = VoteRecommendationModel.status
-    q = select(func.count()).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", unrated))
-    return s.scalar(q) or 0
+    to_decide = func.count().filter(status != "override_requested", VoteRecommendationModel.policy_direction == "refer")
+    q = select(func.count(), to_decide).where(status.in_(wf.OPEN_STATUSES), or_(status == "override_requested", unrated))
+    waiting, undecided = s.execute(q).one()
+    return waiting, undecided

@@ -36,6 +36,7 @@ class ReviewItem(BaseModel):
 class ReviewQueue(BaseModel):
     items: list[ReviewItem]
     ballots: int
+    to_decide: int = 0  # of `ballots`: the policy gives no direction
 
 
 @router.get("/review-queue", response_model=ReviewQueue)

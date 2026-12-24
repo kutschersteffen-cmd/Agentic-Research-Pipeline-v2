@@ -227,7 +227,8 @@
         },
         "markets_with_higher_threshold": {
           "type": "map",
-          "description": "Market-specific thresholds, e.g. {\"EU\": 40}"
+          "description": "Market-specific thresholds, e.g. {\"EU\": 40}",
+          "unit": "%"
         }
       },
       "vote_targets": [
@@ -356,7 +357,7 @@
             "case_by_case",
             "against_on_red_flag"
           ],
-          "description": "Default when no red flag applies"
+          "description": "Default vote on pay"
         }
       },
       "vote_targets": [

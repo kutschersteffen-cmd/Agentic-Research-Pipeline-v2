@@ -373,10 +373,16 @@ class RuleCheck(BaseModel):
     fires: bool | None
 
 
+class CatalogueParameter(BaseModel):
+    description: str
+    unit: str | None = None
+
+
 class CatalogueIssue(BaseModel):
     issue_id: str
     category: str
     title: str
+    parameters: dict[str, CatalogueParameter] = {}
 
 
 class Catalogue(BaseModel):

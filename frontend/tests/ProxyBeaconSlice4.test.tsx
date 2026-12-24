@@ -7,7 +7,7 @@ import { createQueryClient } from "../src/lib/queryClient";
 import * as reviewer from "../src/lib/reviewer";
 import { ProxyBeacon } from "../src/features/stewardiq/proxybeacon/ProxyBeacon";
 import { WhatIf } from "../src/features/stewardiq/proxybeacon/WhatIf";
-import { withParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
+import { parameterText, voteText, withParameters } from "../src/features/stewardiq/proxybeacon/guidelines";
 import { pct, saveText, votesApi, type Guidelines } from "../src/features/stewardiq/proxybeacon/votes";
 import { WithPanel } from "./panelHarness";
 
@@ -127,14 +127,38 @@ describe("votes api and downloads", () => {
   });
 });
 
-/** The list row of one position, found by its id inside the guidelines (the live check's options carry the ids too). */
-async function positionRow(issueId: string): Promise<HTMLElement> {
+/** The list row of one position, found by its title inside the guidelines. */
+async function positionRow(title: string): Promise<HTMLElement> {
   const table = await screen.findByRole("table", { name: "House voting guidelines" });
-  return (await within(table).findByText(issueId)).closest("tr") as HTMLElement;
+  return (await within(table).findByText(title)).closest("tr") as HTMLElement;
 }
 
 /** The panel (the harness's `aside`) of the position whose row was clicked. */
 const panelOf = () => screen.getByRole("complementary", { name: "Panel" });
+
+describe("A position in words", () => {
+  it("words the vote, and names an unknown target or action without underscores", () => {
+    expect(voteText("against", "nomination_committee_chair")).toBe("Against the nomination committee chair if a limit is not met");
+    expect(voteText("for", "say_on_pay")).toBe("For say on pay");
+    expect(voteText("case_by_case", "merger_acquisition")).toBe("Case by case: mergers and acquisitions");
+    expect(voteText("abstain", null)).toBe("Abstain");
+  });
+
+  it("words a parameter with the catalogue's description and unit", () => {
+    const known = { description: "Minimum attendance", unit: "%" };
+    expect(parameterText("min_attendance_pct", 75, known)).toBe("Minimum attendance: 75%");
+    expect(parameterText("min_attendance_pct", null, known)).toBe("Minimum attendance: not set");
+    expect(parameterText("max_tenure", 20, { description: "Maximum tenure", unit: "years" })).toBe("Maximum tenure: 20 years");
+    expect(parameterText("oppose_repricing", true, { description: "Oppose option repricing" })).toBe("Oppose option repricing");
+    expect(parameterText("oppose_repricing", false, { description: "Oppose option repricing" })).toBe("Oppose option repricing: no");
+    expect(parameterText("markets_with_higher_threshold", { EU: 40, US: null }, { description: 'Market-specific thresholds, e.g. {"EU": 40}' })).toBe("Market-specific thresholds: EU 40, US not set");
+    expect(parameterText("months", 12, { description: "Months of engagement before voting against", unit: "months" })).toBe("Months of engagement before voting against: 12");
+    expect(parameterText("target_by_theme", { climate_transition: "board_chair" }, { description: "Item per engagement theme" })).toBe("Item per engagement theme: climate transition: board chair");
+    expect(parameterText("score_field", "score.clti", { description: "Score used, e.g. score.clti (placeholder)" })).toBe("Score used: clti");
+    expect(parameterText("markets", ["EU", "US"])).toBe("Markets: EU, US");
+    expect(parameterText("japan_min_pct", 33)).toBe("Japan min: 33%");
+  });
+});
 
 describe("Policy and backtest actions", () => {
   const two = [{ version: 0, note: "", created_by: "system", created_at: null }, { version: 1, note: "", created_by: "analyst1", created_at: "2025-05-01T00:00:00Z" }];
@@ -143,7 +167,7 @@ describe("Policy and backtest actions", () => {
     const preview = vi.spyOn(votesApi, "preview").mockResolvedValue({ changed: [{ item_id: "M1-4", company_name: "Test Corp", item_number: "4", description: "Ratify", from: "for", to: "against", issue_ids: ["board.attendance"] }], unchanged: 6 });
     const save = vi.spyOn(votesApi, "saveVersion").mockResolvedValue({ version: 1 });
     mount(<ProxyBeacon sub="policy" search="?view=guidelines" />);
-    const row = (await positionRow("board.attendance"));
+    const row = (await positionRow("Attendance"));
     fireEvent.click(row);
     fireEvent.change(within(panelOf()).getByLabelText("min_attendance_pct"), { target: { value: "65" } });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
@@ -158,7 +182,7 @@ describe("Policy and backtest actions", () => {
   it("types checkbox and text parameters by the active version, and a viewer cannot edit", async () => {
     const g: Guidelines = { positions: [{ issue_id: "board.overboarding", action: "against", vote_target: "t", parameters: { flag: true, note: "x", list: [1] }, rationale: "r" }] };
     mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, ME, policy({ active: g }));
-    const row = await positionRow("board.overboarding");
+    const row = await positionRow("Overboarding");
     fireEvent.click(row);
     const panel = panelOf();
     expect((within(panel).getByLabelText("flag") as HTMLInputElement).checked).toBe(true);
@@ -167,7 +191,7 @@ describe("Policy and backtest actions", () => {
     expect((within(panel).getByLabelText("list") as HTMLInputElement).value).toBe("[1]");
     cleanup();
     mount(<ProxyBeacon sub="policy" search="?view=guidelines" />, { user_id: "viewer1", name: "viewer1", role: "viewer" as never });
-    await positionRow("board.overboarding").catch(() => null);
+    await positionRow("Overboarding").catch(() => null);
     await screen.findByText(/^Version 0 · active/);
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
