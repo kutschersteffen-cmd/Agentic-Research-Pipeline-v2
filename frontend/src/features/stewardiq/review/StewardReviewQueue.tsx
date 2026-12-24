@@ -9,6 +9,7 @@ import { queryKeys } from "../../../lib/queryClient";
 import { useListSearch } from "../../../lib/useListSearch";
 import { useMe } from "../../../lib/reviewer";
 import { engagementPath } from "../desk/engagements";
+import { rulesPath } from "../proxybeacon/policies";
 import { errorDetail } from "../proxybeacon/votes";
 import { VERBS, beaconWaiting, decide, kindLine, kindName, mayPress, needsLine, reviewApi, reviewKey, stagedLine, titleOf, type ReviewItem, type ReviewQueue, type Verb } from "./review";
 
@@ -59,6 +60,13 @@ export function StewardReviewQueue() {
           <>
             <p className="muted">{stagedLine(item)}</p>
             {item.engagement_id && <a className="button-link" href={engagementPath(item.engagement_id, "letter")}>Read the letter</a>}
+            {item.kind === "guideline_version" && (
+              <p>
+                <a href={`#${rulesPath(Number(item.ref))}`}>Read its rules</a>
+                {" · "}
+                <a href="#/proxybeacon/policy?view=seasons">See the backtest</a>
+              </p>
+            )}
             <div data-box="decision">
               <div className="rq-actions">
                 {verbs.map((v, i) => (

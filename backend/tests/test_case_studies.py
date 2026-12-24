@@ -197,6 +197,11 @@ def test_a_figure_that_cannot_be_used_is_a_problem_and_shows_no_value_ac29_30_31
     assert "80" not in json.dumps(version.content)
 
 
+def test_the_anonymous_text_has_one_article_before_the_company():
+    inp = inputs_x(issue_x(rationale="A letter to the Alpha Steel AG board. The Alpha Steel AG chair answered."))
+    assert content_of(inp, anonymous=True).content["reason"] == "A letter to the company board. The company chair answered."
+
+
 def test_the_anonymous_version_names_nobody_ac48_49_50_51_52():
     evidence = Commitment(
         text="Publish a target", made_at="2025-04-10T09:00:00+00:00", status="verified", validated_at="2026-04-20T09:00:00+00:00",

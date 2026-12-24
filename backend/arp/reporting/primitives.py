@@ -203,8 +203,10 @@ def waterfall_bars(p: ChartPrim) -> list[tuple[float, float]]:
 
 
 def bar_label_width(p: ChartPrim) -> float:
-    """Width left of a bar chart's bars for its right-aligned category labels."""
-    return min(0.3 * p.w, 240)
+    """Width left of a bar chart's bars for its right-aligned category labels: 240 px, more for a longer label (a sector
+    such as "Information Technology"), at most 30% of the chart."""
+    longest = max((len(cat) for cat in p.categories), default=0) * CHART_LABEL * 0.5  # the width estimate of `lines()`
+    return min(0.3 * p.w, max(240, longest))
 
 
 def bar_plot_x(p: ChartPrim) -> tuple[float, float]:
@@ -235,7 +237,14 @@ def line_point(p: ChartPrim, i: int, v: float) -> tuple[float, float]:
     return p.x + (i + 0.5) * (p.w - right) / len(p.categories), p.y + top + (hi - v) / (hi - lo) * (p.h - top - bottom)
 
 
-def decimals(values: list[float]) -> int:
-    """Decimal places the values carry; chart labels and number formats keep them."""
+def carried_places(values: list[float]) -> int:
+    """Decimal places the values carry."""
     # Decimal, because :g writes 53242042 as 5.3242e+07 and the exponent is not decimal places
     return max((max(0, -Decimal(f"{v:g}").as_tuple().exponent) for v in values), default=0)
+
+
+def decimals(values: list[float]) -> int:
+    """Decimal places of chart labels and number formats: those the values carry, at most 2 once a value reaches 1
+    (33.73%, not 33.72620%)."""
+    places = carried_places(values)
+    return min(places, 2) if any(abs(v) >= 1 for v in values) else places

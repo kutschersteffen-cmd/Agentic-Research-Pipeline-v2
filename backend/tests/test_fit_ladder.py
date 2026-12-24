@@ -165,6 +165,16 @@ async def test_ac28_split(tmp_path, fake_llm):
 # ---- Chart category labels ------------------------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("name", ["Information Technology", "Communication Services", "Consumer Discretionary"])
+async def test_sector_names_fit_beside_the_bars(fake_llm, name):
+    ds = QuantitativeDataset(dataset_id="s", name="S", columns=[DatasetColumn(name="k"), DatasetColumn(name="v")],
+                             rows=[{"k": name, "v": 4}, {"k": "Tech", "v": 18}])
+    chart = Chart(data=ChartSpec(dataset_id="s", category_column="k", value_columns=["v"]), kind="bar")
+    deck = Deck(title="T", slides=[SlideContent(headline="Utilities lag", visual=chart)])
+    deck, findings = await fit_ladder(deck, _request("n", [ds]), fake_llm({}), load_tokens(), None)
+    assert not deck.slides[0].needs_review and not [f for f in findings if f.rule == "overflow"]
+
+
 async def test_clipped_bar_label_needs_review(fake_llm):
     long = "Regulated networks and integrated utilities (Europe)"
     ds = QuantitativeDataset(dataset_id="s", name="S", columns=[DatasetColumn(name="k"), DatasetColumn(name="v")],

@@ -98,6 +98,7 @@ export const FACT: Record<string, string> = {
   pay_tsr_gap_pts: "Pay growth minus shareholder return, in points", repeat_years_against: "Years in a row against the same guideline",
 };
 const RULE: Record<string, string> = {
+  "board.independence": "Board independence", "board.overboarding": "Board seats",
   "board.independence.general": "Board independence", "board.independence.controlled": "Board independence, controlled company",
   "board.committee_independence": "Audit committee independence", "board.chair_ceo_separation": "Chair and CEO are separate",
   "board.overboarding.non_executive": "Board seats, non-executive", "board.overboarding.executive": "Board seats, executive", "board.attendance": "Attendance",
