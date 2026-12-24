@@ -27,13 +27,20 @@ function ChecksForm({ settings }: { settings: S["DeskSettings"] }) {
   const [days, setDays] = useState(String(settings.no_reply_days));
   const [stalled, setStalled] = useState(String(settings.stalled_days));
   const [second, setSecond] = useState(settings.second_reader_reports);
+  const year = String(new Date().getFullYear());
+  const [planned, setPlanned] = useState(String(settings.engagement_targets?.[year] ?? ""));
   const save = useStandardsChange();
-  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports;
+  const changed = Number(days) !== settings.no_reply_days || Number(stalled) !== settings.stalled_days || second !== settings.second_reader_reports
+    || planned !== String(settings.engagement_targets?.[year] ?? "");
+  // the targets of the other years go back as they are stored; an empty field means no target for this year
+  const targets = { ...settings.engagement_targets, [year]: Number(planned) };
+  if (!planned) delete targets[year];
   const mayApprove = role === "approver";
   return (
-    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ version: settings.version, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second })); }}>
+    <form className="dk-add" onSubmit={(e) => { e.preventDefault(); save.mutate(() => standards.settings({ version: settings.version, no_reply_days: Number(days), stalled_days: Number(stalled), second_reader_reports: second, engagement_targets: targets })); }}>
       <Field label="No reply after, days" note="An unanswered letter or e-mail then asks for a decision."><input type="number" className="dk-days" required min={7} max={365} disabled={role === "viewer"} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
       <Field label="Stalled after, days" note="An engagement without a contact, a new step or a next date then stands under Stalled on Today."><input type="number" className="dk-days" required min={30} max={730} disabled={role === "viewer"} value={stalled} onChange={(e) => setStalled(e.target.value)} /></Field>
+      <Field label={`Engagements planned in ${year}`} note="The target shown beside the number of engagements, for example in an answer to an investor."><input type="number" className="dk-days" min={1} max={100000} disabled={role === "viewer"} value={planned} onChange={(e) => setPlanned(e.target.value)} /></Field>
       <div className="dk-row"><span>Counts as engaged in a year</span><p>A meeting, a call or a shareholder meeting. A letter or an e-mail only with a reply.</p></div>
       <div className="dk-row"><span>Read by a second person</span>
         <div className="dk-choice">

@@ -133,5 +133,5 @@ it.each([["analyst", true], ["approver", false]])("lets an %s change the days, a
   type(await screen.findByLabelText("No reply after, days") && "No reply after, days", "30");
   expect((screen.getByLabelText("Reports") as HTMLInputElement).disabled).toBe(locked);
   press("Save");
-  await waitFor(() => expect(sent).toEqual([["PUT", "/settings", { version: 1, no_reply_days: 30, stalled_days: 180, second_reader_reports: true }]]));
+  await waitFor(() => expect(sent).toEqual([["PUT", "/settings", { version: 1, no_reply_days: 30, stalled_days: 180, second_reader_reports: true, engagement_targets: {} }]]));
 });

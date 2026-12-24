@@ -4,6 +4,7 @@ check); an answer the sources do not back is never saved."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import date
 
@@ -11,6 +12,7 @@ from arp.db import models as m
 from arp.db.session import transaction
 from arp.platform.llm.base import LLMClient
 from arp.refine.turns import save_progress
+from arp.rfp import figures as figs
 from arp.rfp import store
 from arp.rfp.documents import active as active_documents
 from arp.rfp.draft import APPROVED, DRAFTED, LEFT_BLANK, NO_SOURCE, draft_answer
@@ -59,7 +61,7 @@ def _skip(q: m.RfpQuestion | None, op: dict, project_id: int) -> str | None:
 
 
 async def _apply(turn_id: int, qid: int, op: dict, project_id: int, entries, docs, llm: LLMClient, verifier: LLMClient,
-                 today: date, settings):
+                 today: date, settings, offer: figs.Offer):
     """`(before, after)` when the question changed, else the reason it did not."""
     with transaction() as s:
         q = s.get(m.RfpQuestion, qid, with_for_update=True)
@@ -72,9 +74,12 @@ async def _apply(turn_id: int, qid: int, op: dict, project_id: int, entries, doc
             q.status = LEFT_BLANK
             return _record(t, qid, before, question_state(q), origin)
         question, current, read = q.question, q.answer, (q.answer, q.status, q.last_editor)
+        used = figs.groups_used(q.sources)
     try:
+        # the figures of today, and those the answer already uses: a rewrite brings today's numbers and today's day
         d = await draft_answer(question, entries, llm, verifier, today=today, settings=settings, documents=docs,
-                               instruction=op.get("instruction"), current=current)
+                               instruction=op.get("instruction"), current=current,
+                               figures=await asyncio.to_thread(offer, question, used))
     except Exception:
         log.exception("refine: drafting question %s failed", qid)
         return DRAFT_FAILED
@@ -95,8 +100,9 @@ async def _apply(turn_id: int, qid: int, op: dict, project_id: int, entries, doc
 
 
 async def apply_rfp_ops(turn_id: int, project_id: int, ops: list[dict], llm: LLMClient, *, today: date,
-                        settings=None, verifier: LLMClient | None = None) -> dict:
-    """`verifier`: the second model that fact-checks each draft; `llm` when not given."""
+                        settings=None, verifier: LLMClient | None = None, holdings: bool = False) -> dict:
+    """`verifier`: the second model that fact-checks each draft; `llm` when not given. `holdings`: the person who asks may see holdings."""
+    offer = figs.offerer(today, holdings)
     changed: list[int] = []
     not_changed: list[dict] = []
     before: dict[str, dict] = {}
@@ -119,7 +125,7 @@ async def apply_rfp_ops(turn_id: int, project_id: int, ops: list[dict], llm: LLM
         return {"changed": changed, "not_changed": not_changed, "before": before, "after": after}  # reaped already
     for qid in sorted(todo):
         out = skipped.get(qid) or await _apply(turn_id, qid, todo[qid], project_id, entries, docs, llm,
-                                               verifier or llm, today, settings)
+                                               verifier or llm, today, settings, offer)
         if isinstance(out, str):
             not_changed.append({"id": qid, "reason": out})
         else:
