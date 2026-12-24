@@ -10,7 +10,8 @@ import { Switch } from "../../voting/Switch";
 import { useDeskSettings } from "../standardsApi";
 import { downloadReport, send, useReportChange, useReportDelete } from "./api";
 import { CasePicks } from "./CasePicks";
-import { figureRows, pointsOpen, reportPath, REPORTS, type Format, type Report } from "./reports";
+import { figureRows, formatsOf, pointsOpen, reportPath, REPORTS, type Format, type Report } from "./reports";
+import { VoiceContent } from "./VoiceContent";
 import { Icon } from "../../../../components/Icon";
 
 type Change = ReturnType<typeof useReportChange>;
@@ -61,8 +62,8 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
   const mayApprove = me?.role === "approver" && !(second && needsOther(me, report.authors));
   if (sendingBack) return <SendBack report={report} change={change} onDone={() => setSendingBack(false)} />;
   const line = report.state === "approved" ? `Approved by ${report.approved_by} on ${dayMonth(report.approved_at!)}` : report.state === "in_review" ? "Being read" : open ? pointsOpen(open) : "No open points";
-  const note = report.state === "approved" ? "Texts, figures and case studies stay as they were read."
-    : report.state === "in_review" ? (mayApprove ? null : second ? "An approver who did not write it approves it." : "An approver approves it.") : report.sent_back && `Sent back: ${report.sent_back}`;
+  const note = report.state === "approved" ? report.voice ? "Levels, classes and sources stay as they were read." : "Texts, figures and case studies stay as they were read."
+    : report.state === "in_review" ? (mayApprove ? null : second ? "An approver who did not write it approves it." : "An approver approves it.") : report.sent_back ? `Sent back: ${report.sent_back}` : report.voice && "Everything comes from the record and is kept up to date until the report is sent for reading.";
   const run = (call: () => Promise<Report>) => change.mutate(call);
   return (
     <div className="dk-next">
@@ -80,12 +81,12 @@ function NextStep({ report, change, mayChange }: { report: Report; change: Chang
 }
 
 function Download({ report }: { report: Report }) {
-  const [text, setText] = useState<"pdf" | "docx">("pdf");
-  const format: Format = report.kind === "icswg" ? "xlsx" : text;
+  const formats = formatsOf(report.kind);
+  const [format, setFormat] = useState(Object.keys(formats)[0] as Format);
   const file = useMutation({ mutationFn: () => downloadReport(report, format) });
   return (
     <span className="wg-actions">
-      {report.kind !== "icswg" && <Switch label="Format" options={{ pdf: "PDF", docx: "Word" }} value={text} onChange={setText} />}
+      {Object.keys(formats).length > 1 && <Switch label="Format" options={formats as Record<Format, string>} value={format} onChange={setFormat} />}
       <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}><Icon name="Download" />Download</button>
       {file.isError && <span className="error-text" role="alert">{detailOf(file.error)}</span>}
     </span>
@@ -127,11 +128,15 @@ export function ReportPage({ report }: { report: Report }) {
       {change.isError && <p className="error-text" role="alert">{detailOf(change.error)}</p>}
       {drafting && <Due report={report} change={change} />}
       {report.sections.map((s) => <Section key={s.key} report={report} section={s} change={change} mayChange={drafting} />)}
-      <section>
-        <h3>Figures {report.year}</h3>
-        <dl className="dk-saved">{figureRows(report.figures).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-      </section>
-      <CasePicks report={report} change={change} mayChange={drafting} />
+      {report.voice ? <VoiceContent voice={report.voice} year={report.year} /> : (
+        <>
+          <section>
+            <h3>Figures {report.year}</h3>
+            <dl className="dk-saved">{figureRows(report.figures).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          </section>
+          <CasePicks report={report} change={change} mayChange={drafting} />
+        </>
+      )}
       {drafting && <Delete report={report} />}
     </div>
   );

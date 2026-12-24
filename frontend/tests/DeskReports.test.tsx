@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { setMe } from "../src/lib/auth";
 import { createQueryClient } from "../src/lib/queryClient";
 import { ReportsPage } from "../src/features/stewardiq/desk/reports/ReportsPage";
-import { figureRows, stateText, type Report } from "../src/features/stewardiq/desk/reports/reports";
+import { classCounts, figureRows, stateText, type Report } from "../src/features/stewardiq/desk/reports/reports";
 
 const YEAR = new Date().getUTCFullYear();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -83,6 +83,12 @@ describe("a new report", () => {
     fireEvent.click(await button("Create"));
     await waitFor(() => expect(last()?.body).toEqual({ kind: "client", year: YEAR, due: null, portfolio_ids: ["p1"] }));
   });
+  it("asks a VOICE influence report for its portfolios too", async () => {
+    open(`/new?kind=voice&year=${YEAR}`);
+    fireEvent.click(await screen.findByLabelText("Fund One"));
+    fireEvent.click(await button("Create"));
+    await waitFor(() => expect(last()?.body).toEqual({ kind: "voice", year: YEAR, due: null, portfolio_ids: ["p1"] }));
+  });
   it("offers no client report without access to holdings", async () => {
     signIn("cem", "analyst", []);
     open("/new");
@@ -145,5 +151,37 @@ describe("one report", () => {
     open("/r1");
     expect(await button("Download")).toBeTruthy();
     for (const name of ["Send for reading", "Use the record", "Edit What we did"]) expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+});
+
+describe("a VOICE influence report", () => {
+  const CRITERIA = { request: "yes", follow_up: "yes", outcome: "yes", clues: "no", obstacle: "no_data", recognised: "no" };
+  const GOAL = { engagement_id: "e1", company: "Company X", named: true, goal: "Publish a target", goal_type: "Strategic", role: "bilateral", started_on: "2026-01-05", contacts: 3, escalated: false, closed_on: `${YEAR}-02-01`, result: "reached", level: "3", level_name: "3 Probable", voice_class: "Contributory", criteria: CRITERIA, sources: [{ shows: "Change", source: "Press release, 1 Feb 2026" }] };
+  const NO_LEVEL = { ...GOAL, engagement_id: "e2", company: "Steel company", named: false, goal_type: null, level: null, level_name: null, voice_class: null, sources: [] };
+  const voiced = (goals: unknown[], open_goals: unknown[], unnamed: number) =>
+    ({ ...DRAFT, kind: "voice", title: `VOICE influence report ${YEAR}`, sections: [], open_points: [], voice: { goals, open_goals, unnamed } }) as unknown as Report;
+
+  it("shows the goals, their criteria and sources, and no case studies", async () => {
+    report = voiced([GOAL, NO_LEVEL], [{ ...GOAL, company: "A company" }], 1);
+    open("/r1");
+    expect(await screen.findByText(`2 goals closed in ${YEAR}, 1 of them at level 3 or higher. 1 goal still open.`)).toBeTruthy();
+    expect(screen.getByText(/^1 company is shown without a name/)).toBeTruthy();
+    const rows = (name: string) => Array.from(screen.getByRole("region", { name }).querySelectorAll("tbody tr"), (tr) => Array.from(tr.children, (td) => td.textContent));
+    expect(rows(`Goals closed in ${YEAR}`)).toEqual([["Company X", "Publish a target", "Strategic", "Bilateral", "3 Probable", "Contributory"], ["Steel company", "Publish a target", "–", "Bilateral", "No level", "No class"]]);
+    expect(rows("Criteria met")[0]).toEqual(["Company X", "Yes", "Yes", "Yes", "No", "No", "No"]);
+    expect(rows("Sources")).toEqual([["Company X", "Change", "Press release, 1 Feb 2026"]]);
+    expect(rows("Goals still open")).toEqual([["A company", "Publish a target", "Bilateral", "5 Jan 2026", "3"]]);
+    expect(screen.queryByText("Case studies", { selector: "h3" })).toBeNull();
+    for (const format of ["PDF", "PowerPoint", "Excel"]) expect(await button(format)).toBeTruthy();
+  });
+  it("says so when nothing was closed", async () => {
+    report = voiced([], [], 2);
+    open("/r1");
+    expect(await screen.findAllByText("No goal was closed in the year.")).toHaveLength(3);
+    expect(screen.getByText(/^2 companies are shown/)).toBeTruthy();
+  });
+  it("counts the classes with their totals", () => {
+    const { rows } = classCounts([{ voice_class: "Signal", goal_type: "Transparency" }, { voice_class: "Not an engagement", goal_type: null }]);
+    expect(rows).toEqual([["Transformation", 0, 0, 0, 0, 0], ["Contributory", 0, 0, 0, 0, 0], ["Signal", 1, 0, 0, 0, 1], ["No influence", 0, 0, 0, 0, 0], ["No class", 0, 0, 0, 1, 1], ["All", 1, 0, 0, 1, 2]]);
   });
 });

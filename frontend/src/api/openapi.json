@@ -49851,7 +49851,8 @@
        "client",
        "uk_code",
        "icswg",
-       "annual"
+       "annual",
+       "voice"
       ],
       "title": "Kind",
       "type": "string"
@@ -49898,6 +49899,16 @@
       "title": "Version",
       "type": "integer"
      },
+     "voice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/VoiceReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "year": {
       "title": "Year",
       "type": "integer"
@@ -49916,6 +49927,7 @@
      "sections",
      "figures",
      "case_studies",
+     "voice",
      "authors",
      "sent_back",
      "approved_by",
@@ -49971,7 +49983,8 @@
        "client",
        "uk_code",
        "icswg",
-       "annual"
+       "annual",
+       "voice"
       ],
       "title": "Kind",
       "type": "string"
@@ -50056,7 +50069,8 @@
        "client",
        "uk_code",
        "icswg",
-       "annual"
+       "annual",
+       "voice"
       ],
       "title": "Kind",
       "type": "string"
@@ -52526,6 +52540,275 @@
      "by_itself"
     ],
     "title": "LinkRow",
+    "type": "object"
+   },
+   "OpenReportGoal": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "contacts": {
+      "title": "Contacts",
+      "type": "integer"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalated": {
+      "title": "Escalated",
+      "type": "boolean"
+     },
+     "goal": {
+      "title": "Goal",
+      "type": "string"
+     },
+     "goal_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "Transparency",
+         "Operational",
+         "Strategic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Type"
+     },
+     "named": {
+      "title": "Named",
+      "type": "boolean"
+     },
+     "role": {
+      "enum": [
+       "bilateral",
+       "lead",
+       "active",
+       "passive"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "started_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started On"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company",
+     "named",
+     "goal",
+     "goal_type",
+     "role",
+     "started_on",
+     "contacts",
+     "escalated"
+    ],
+    "title": "OpenReportGoal",
+    "type": "object"
+   },
+   "ReportGoal": {
+    "properties": {
+     "closed_on": {
+      "title": "Closed On",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "contacts": {
+      "title": "Contacts",
+      "type": "integer"
+     },
+     "criteria": {
+      "$ref": "#/components/schemas/arp__domains__stewardiq__voice__views__Criteria"
+     },
+     "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "escalated": {
+      "title": "Escalated",
+      "type": "boolean"
+     },
+     "goal": {
+      "title": "Goal",
+      "type": "string"
+     },
+     "goal_type": {
+      "anyOf": [
+       {
+        "enum": [
+         "Transparency",
+         "Operational",
+         "Strategic"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Type"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "enum": [
+         "1",
+         "2",
+         "3",
+         "4A",
+         "4B",
+         "5"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "level_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level Name"
+     },
+     "named": {
+      "title": "Named",
+      "type": "boolean"
+     },
+     "result": {
+      "title": "Result",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "bilateral",
+       "lead",
+       "active",
+       "passive"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/ReportSource"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "started_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started On"
+     },
+     "voice_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voice Class"
+     }
+    },
+    "required": [
+     "engagement_id",
+     "company",
+     "named",
+     "goal",
+     "goal_type",
+     "role",
+     "started_on",
+     "contacts",
+     "escalated",
+     "closed_on",
+     "result",
+     "level",
+     "level_name",
+     "voice_class",
+     "criteria",
+     "sources"
+    ],
+    "title": "ReportGoal",
+    "type": "object"
+   },
+   "ReportSource": {
+    "properties": {
+     "shows": {
+      "title": "Shows",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shows",
+     "source"
+    ],
+    "title": "ReportSource",
+    "type": "object"
+   },
+   "VoiceReport": {
+    "properties": {
+     "goals": {
+      "items": {
+       "$ref": "#/components/schemas/ReportGoal"
+      },
+      "title": "Goals",
+      "type": "array"
+     },
+     "open_goals": {
+      "items": {
+       "$ref": "#/components/schemas/OpenReportGoal"
+      },
+      "title": "Open Goals",
+      "type": "array"
+     },
+     "unnamed": {
+      "title": "Unnamed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "goals",
+     "open_goals",
+     "unnamed"
+    ],
+    "title": "VoiceReport",
     "type": "object"
    },
    "RequestOut": {
@@ -97723,6 +98006,7 @@
        "enum": [
         "docx",
         "pdf",
+        "pptx",
         "xlsx"
        ],
        "title": "Format",
@@ -97734,6 +98018,7 @@
      "200": {
       "content": {
        "application/pdf": {},
+       "application/vnd.openxmlformats-officedocument.presentationml.presentation": {},
        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {},
        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {}
       },

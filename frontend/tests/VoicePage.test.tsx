@@ -34,7 +34,7 @@ const tests = [
 let detail: Detail;
 let sent: [method: string, path: string, body: Record<string, unknown>][];
 let refuse: string | null;
-const signIn = (role: string) => setMe({ user_id: "u", name: "u", role, roles: [], entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
+const signIn = (role: string, roles: string[] = []) => setMe({ user_id: "u", name: "u", role, roles, entitled_sources: null, wall_id: null, approves_own: false } as Parameters<typeof setMe>[0]);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
@@ -193,6 +193,16 @@ it("shows a viewer no button that changes anything (AC-48)", async () => {
   const dialog = await openGoal();
   expect(dialog.getAllByRole("button").map((b) => b.textContent)).toEqual(["Close"]);
   expect(dialog.getByRole("link", { name: "Open engagement" }).getAttribute("href")).toBe("#/engagements/e-g2");
+});
+
+it("offers the client report to whoever may see holdings (AC-64)", async () => {
+  open();
+  await screen.findByRole("button", { name: "Download CSV" });
+  expect(screen.queryByRole("link", { name: "Client report" })).toBeNull();
+  cleanup();
+  signIn("analyst", ["holdings_reader"]);
+  open();
+  expect((await screen.findByRole("link", { name: "Client report" })).getAttribute("href")).toBe(`#/stewardiq/reports/reports/new?year=${new Date().getUTCFullYear()}&kind=voice`);
 });
 
 it("shows the rules: 17 tests, five clues, the limits and the requests (AC-47)", async () => {

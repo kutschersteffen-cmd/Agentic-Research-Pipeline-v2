@@ -27,7 +27,8 @@ from arp.domains.stewardiq.desk.report_document import (
     StoredReport,
     Text,
 )
-from arp.domains.stewardiq.desk.report_record import ReportFigures, report_record
+from arp.domains.stewardiq.desk.report_record import ReportFigures, held_in, named_engagements, report_record
+from arp.domains.stewardiq.voice.report import VoiceReport, voice_report
 from arp.domains.stewardiq.war_room import _rows
 
 NAMESPACE = "engagement_reports"
@@ -44,8 +45,8 @@ class NewReport(BaseModel):
 
     @model_validator(mode="after")
     def _portfolios_fit(self) -> NewReport:
-        if (self.kind == "client") != bool(self.portfolio_ids):
-            raise ValueError("A client report needs portfolios, the others have none.")
+        if (self.kind in document.FOR_PORTFOLIOS) != bool(self.portfolio_ids):
+            raise ValueError("A report for a client needs portfolios, the others have none.")
         return self
 
 
@@ -99,6 +100,7 @@ class DeskReport(BaseModel):
     sections: list[DeskReportSection]
     figures: ReportFigures
     case_studies: list[ReportCase]
+    voice: VoiceReport | None  # of the kind `voice` only
     authors: list[str]
     sent_back: str | None
     approved_by: str | None
@@ -141,6 +143,8 @@ class Reports:
     def change(self, report_id: str, body: ChangedReport, by: str) -> DeskReport:
         more: dict = {"due": body.due and body.due.isoformat()} if "due" in body.model_fields_set else {}
         if body.case_studies is not None:
+            if self._stored(report_id).kind == "voice":
+                raise DeskError(422, "This report has no case studies.")
             more["case_studies"] = list(dict.fromkeys(c.engagement_id for c in body.case_studies))
             if len(case_sources(self.dsn, {*more["case_studies"]})) < len(more["case_studies"]):
                 raise DeskError(422, "One of these engagements is not known.")
@@ -149,7 +153,7 @@ class Reports:
     def send_for_reading(self, report_id: str, version: int) -> DeskReport:
         """Freezes what the reader sees."""
         shown = self.get(report_id)
-        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies)
+        frozen = Frozen(texts={s.key: s.text for s in shown.sections}, figures=shown.figures.model_dump(), case_studies=shown.case_studies, voice=shown.voice)
         return self._update(report_id, lambda r: document.send_for_reading(r, version, shown.open_points, frozen))
 
     def approve(self, report_id: str, version: int, by: str, role: str, approves_own: bool) -> DeskReport:
@@ -164,7 +168,8 @@ class Reports:
             return
         sources = case_sources(self.dsn, {*r.case_studies})
         now, sent = ([(c.released, c.content) for c in cases] for cases in (cases_of(r, sources), r.frozen.case_studies))
-        if now != sent or names_told(r, sources, self._not_to_be_named(r)):
+        unnamed_since = r.frozen.voice and r.frozen.voice.named_engagements() - named_engagements(self.dsn)
+        if unnamed_since or now != sent or names_told(r, sources, self._not_to_be_named(r)):
             raise DeskError(409, "What may be shown of a case study changed since this report was sent. Send it back.")
 
     def _not_to_be_named(self, *reports: StoredReport) -> list[Inputs]:
@@ -202,18 +207,22 @@ class Reports:
 
     def _shown(self, report_id: str, r: StoredReport) -> DeskReport:
         if r.frozen:
-            texts, figures, cases, points = r.frozen.texts, r.frozen.figures, r.frozen.case_studies, []
+            texts, figures, cases, voice, points = r.frozen.texts, r.frozen.figures, r.frozen.case_studies, r.frozen.voice, []
         else:
             record = report_record(self.dsn, r.year, r.portfolio_ids, only_allowed_names=r.kind in document.PUBLIC)
             sources = case_sources(self.dsn, {*r.case_studies})
             cases = cases_of(r, sources)
             texts, figures = document.texts_of(r, record.texts), record.figures
             points = document.open_points(r, record.texts, cases, names_told(r, sources, self._not_to_be_named(r)))
+            voice = self._voice(r) if r.kind == "voice" else None
         sections = [
             DeskReportSection(key=s.key, title=s.title, text=texts[s.key], from_record=bool(texts[s.key]) and s.key not in r.texts)
             for s in SECTIONS[r.kind]]
-        return DeskReport(id=report_id, open_points=points, sections=sections, figures=figures, case_studies=cases, **r.model_dump(
-            include=DeskReport.model_fields.keys() - {"id", "open_points", "sections", "figures", "case_studies"}))
+        return DeskReport(id=report_id, open_points=points, sections=sections, figures=figures, case_studies=cases, voice=voice, **r.model_dump(
+            include=DeskReport.model_fields.keys() - {"id", "open_points", "sections", "figures", "case_studies", "voice"}))
+
+    def _voice(self, r: StoredReport) -> VoiceReport:
+        return voice_report(self.dsn, r.year, held_in(self.dsn, r.year, r.portfolio_ids), named_engagements(self.dsn))
 
     def _portfolio_names(self, ids: list[str]) -> str:
         with transaction(self.dsn) as session:

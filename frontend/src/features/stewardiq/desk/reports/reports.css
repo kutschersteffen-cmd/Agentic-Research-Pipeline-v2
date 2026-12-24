@@ -11,6 +11,9 @@
 .dk-report form:not(.dk-add) { display: grid; gap: 8px; }
 .dk-report textarea { width: 100%; }
 .dk-report section > .wg-button, .dk-report .dk-others { margin-top: 10px; }
+.dk-report > .dk-head { flex-wrap: wrap; }
+.dk-page .dk-report > .dk-head > .wg-actions { flex: 0 1 auto; }
+@media (min-width: 721px) { .dk-report > .dk-head > div { flex: 1 1 260px; } }
 .dk-report section > .dk-head { flex-direction: row; }
 .dk-proposal { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--arp-rail); }
 .dk-proposal p { margin: 2px 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
@@ -20,3 +23,8 @@
 .dk-delete p { margin: 0 0 8px; }
 .dk-others > div { margin-bottom: 12px; }
 .dk-others .scroll-box { --scroll-h: 380px; }
+.dk-voice.scroll-box { --scroll-h: 420px; }
+.dk-voice > .co-table { font-size: 13px; }
+.dk-voice > .co-table :is(th, td) { min-width: 64px; padding-right: 14px; }
+.dk-voice > .co-table > thead > tr > th { white-space: nowrap; }
+.dk-voice > .co-table tbody tr { cursor: default; }

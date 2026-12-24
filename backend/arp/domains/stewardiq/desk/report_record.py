@@ -71,7 +71,7 @@ class _Scope(NamedTuple):
 def report_record(dsn: str, year: int, portfolio_ids: list[str], only_allowed_names: bool) -> ReportRecord:
     """`portfolio_ids` keeps the companies these portfolios held at the end of any month of the year; empty is every company."""
     counted = figures(dsn, year, sees_holdings=False)
-    held = _held_in(dsn, year, portfolio_ids) if portfolio_ids else None
+    held = held_in(dsn, year, portfolio_ids) if portfolio_ids else None
     in_year = [e for e in counted.engagements if held is None or e.company_uuid in held]
     ids = [e.engagement_id for e in in_year]
     with transaction(dsn) as session:
@@ -80,18 +80,18 @@ def report_record(dsn: str, year: int, portfolio_ids: list[str], only_allowed_na
         scope = _Scope(
             year, in_year, [e for e in open_engagements(session) if held is None or e.company_uuid in held], theme_texts(session).themes,
             {r["engagement_id"]: ((r["more"] or {}).get("result") or {}).get("what_changed") for r in closed},
-            _named_engagements(dsn) if only_allowed_names else None)
+            named_engagements(dsn) if only_allowed_names else None)
     several = [i for i in ids if objectives[i] and contacts_in([c for c in contacts[i] if c.kind != "other"], year) > 1]
     numbers = _figures(scope, len(several))
     listed = len(counted.list), sum(c.state == "engaged" for c in counted.list)
     return ReportRecord(numbers, _texts(scope, numbers, listed, bool(portfolio_ids)))
 
 
-def _held_in(dsn: str, year: int, portfolio_ids: list[str]) -> set[str]:
+def held_in(dsn: str, year: int, portfolio_ids: list[str]) -> set[str]:
     return {c for on in held_companies(dsn, days_of(year, today()), portfolio_ids).values() for c in on.companies}
 
 
-def _named_engagements(dsn: str) -> set[str]:
+def named_engagements(dsn: str) -> set[str]:
     return {key for key, doc in JsonDocumentRepo(dsn, CASE_STUDIES).list_items() if doc.get("naming") == NAMED}
 
 
