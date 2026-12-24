@@ -20,7 +20,7 @@ _PRICE_PER_MILLION_TOKENS: dict[str, tuple[float, float]] = {
     # Gemini models (aistudio.google.com/docs/pricing, read 2026-12-24; -eu gateway suffixes normalize to the base model)
     "gemini-4-carbon": (4.0, 20.0),
     "gemini-4-neon": (3.0, 15.0),
-    "gemini-4-argon": (4.0, 20.0),  # retired: Google answers it with Carbon, at Carbon's price, since 2026-12-15
+    "gemini-4-argon": (4.0, 20.0),  # deprecated: Google answers it with Carbon, at Carbon's price, since 2026-12-15
     "gemini-4-hydrogen": (1.5, 7.5),
     "gemini-3.8-pro": (1.5, 7.5),
     "gemini-3.8-flash": (0.75, 3.75),

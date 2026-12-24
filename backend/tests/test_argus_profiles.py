@@ -143,6 +143,13 @@ def test_the_extractor_model_must_differ_from_the_verifier(client):
     assert client.post("/api/argus/profiles", json={"name": "Max", "settings": {**ALL, "mode": "max", "model": "gemini-4-carbon"}}).status_code == 201  # max verifies with another model
 
 
+def test_argon_counts_as_carbon_because_google_answers_it_with_carbon(client):
+    r = client.post("/api/argus/profiles", json={"name": "Old", "settings": {**ALL, "model": "gemini-4-argon"}})
+    assert r.status_code == 422 and "gemini-4-carbon" in r.text
+    r = client.post("/api/argus/profiles", json={"name": "Old", "settings": {**ALL, "model": "gemini-4-carbon", "verifier_model": "gemini-4-argon"}})
+    assert r.status_code == 422
+
+
 def test_an_override_that_makes_the_profile_invalid_is_refused(settings):
     import pytest as _pytest
 
