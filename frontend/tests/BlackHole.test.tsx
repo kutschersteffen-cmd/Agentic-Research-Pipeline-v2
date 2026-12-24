@@ -106,6 +106,13 @@ describe("BlackHole", () => {
     expect(hole.sizes.every((k) => k >= 0.5 && k < 1)).toBe(true);
   });
 
+  it("does not lower the resolution for single slow frames on a smooth machine", async () => {
+    const { container } = await mount();
+    for (let i = 0; i < 20; i++) { run(30, 16); run(1, 100); }
+    expect(hole.sizes).toEqual([]);
+    expect(container.querySelector(".black-hole")!.getAttribute("data-draw")).toBe("live");
+  });
+
   it("keeps a machine at 40 ms per frame live, at half resolution (never gives up below a mean of 50 ms)", async () => {
     const { container } = await mount();
     run(200, 40);

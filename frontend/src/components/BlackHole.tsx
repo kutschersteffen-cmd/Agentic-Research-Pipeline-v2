@@ -6,6 +6,9 @@ const SLOW_MS = 26; // a smoothed frame time above this lowers the resolution
 const FLOOR = 0.5; // the lowest resolution, as a share of the device's
 const FLOOR_MEAN_MS = 50; // a mean above this at the lowest resolution: a machine without a graphics card
 const SETTLE = 8; // frames to look at before the resolution changes again
+const SPIKE_MS = 40; // one frame counts at most this much, so a single hitch (a busy page, a tab switch) does not lower the resolution
+const WEIGHT = 0.05; // of each frame in the smoothed frame time
+const SMOOTH_START = 1000 / 60;
 const FLOOR_FRAMES = 60;
 
 // Once the picture has given up on this machine it stays a drawing until the page is loaded again.
@@ -38,7 +41,7 @@ export function BlackHole({ state }: { state: HoleState }) {
     let last: number | null = null;
     let seen = true;
     let scale = 1;
-    let smooth = 0;
+    let smooth = SMOOTH_START;
     let settled = 0;
     let floorSum = 0;
     let floorN = 0;
@@ -58,11 +61,11 @@ export function BlackHole({ state }: { state: HoleState }) {
     // A frame time over `SLOW_MS` lowers the resolution; at the floor a mean over `FLOOR_MEAN_MS` gives the picture up.
     const count = (ms: number) => {
       if (scale > FLOOR) {
-        smooth = smooth === 0 ? ms : smooth * 0.8 + ms * 0.2;
+        smooth += (Math.min(ms, SPIKE_MS) - smooth) * WEIGHT;
         if (++settled >= SETTLE && smooth > SLOW_MS) {
           scale = Math.max(FLOOR, scale * 0.8);
           drawing.current?.resize(scale);
-          smooth = 0;
+          smooth = SMOOTH_START;
           settled = 0;
         }
       } else if (floorN < FLOOR_FRAMES) {
