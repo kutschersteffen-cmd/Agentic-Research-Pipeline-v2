@@ -18,6 +18,7 @@ _PRICE_PER_MILLION_TOKENS: dict[str, tuple[float, float]] = {
     "claude-haiku-5-5": (0.10, 0.50),
     "claude-haiku-4-5-20251001": (1.0, 5.0),
     # Gemini models (aistudio.google.com/docs/pricing, read 2026-12-24; -eu gateway suffixes normalize to the base model)
+    "gemini-helium": (1.5, 7.5),
     "gemini-4-carbon": (4.0, 20.0),
     "gemini-4-neon": (3.0, 15.0),
     "gemini-4-argon": (4.0, 20.0),  # deprecated: Google answers it with Carbon, at Carbon's price, since 2026-12-15
@@ -31,11 +32,12 @@ _PRICE_FROM: dict[str, tuple[date, tuple[float, float]]] = {
     "gemini-3.8-flash": (date(2027, 1, 1), (1.5, 7.5)),
 }
 
-# Prompt-cache multipliers. Gemini implicit cache reads: 0.05x on Gemini 4,
+# Prompt-cache multipliers. Gemini implicit cache reads: 0.05x on Helium and Gemini 4,
 # 0.1x on Flash (default); no write premium.
 _CACHE_READ_MULTIPLIER: dict[str, float] = {
     "claude-opus-5-5": 0.05,
     "claude-sonnet-5-5": 0.05,
+    "gemini-helium": 0.05,
     "gemini-4-carbon": 0.05,
     "gemini-4-argon": 0.05,
     "gemini-4-neon": 0.05,

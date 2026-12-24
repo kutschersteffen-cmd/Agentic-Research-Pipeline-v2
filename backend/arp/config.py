@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     )
     llm_model: str = Field(default="gemini-3.8-flash")
     llm_verifier_model: str = Field(
-        default="gemini-4-carbon",
+        default="gemini-helium",
         description="Model used for every independent Verifier/Kritiker call (extraction, financials), "
         "deliberately different from llm_model. An extractor and a verifier that run on the same model can "
         "repeat the same failure mode instead of catching it -- correlated errors the Advocate/Opposing/"

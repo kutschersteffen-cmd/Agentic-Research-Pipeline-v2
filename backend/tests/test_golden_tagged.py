@@ -117,7 +117,7 @@ def tagged(tmp_path, monkeypatch):
             [{"company_id": c, "name": "Broken Corp" if c == "broken" else name, "cik": cik, "fiscal_year_end": "12-31"} for c, cik in companies.items()]))
         reader = Reader(answers)
         monkeypatch.setattr(cli, "build_llm_client", lambda settings: reader)
-        monkeypatch.setattr(cli, "build_verifier_llm_client", lambda settings: Reader(answers, "gemini-4-carbon"))
+        monkeypatch.setattr(cli, "build_verifier_llm_client", lambda settings: Reader(answers, "gemini-helium"))
         result = CliRunner().invoke(cli.golden_set_app, [
             "tagged", "--companies", str(tmp_path / "companies.json"), "--documents-dir", str(tmp_path / "docs"), *args])
         assert result.exception is None or isinstance(result.exception, SystemExit), result.exception
@@ -161,7 +161,7 @@ def test_five_right_one_wrong_one_missed(tagged, tmp_path):  # AC-1, AC-7, AC-11
         "company_id": "acme", "outcome": "missed", "expected": 2000.0, "actual": None, "page": None}
     report = json.loads(out.read_text())
     assert report["companies"][0]["cost_usd"] > 0
-    assert (report["extractor_model"], report["verifier_model"], report["reading"]) == ("gemini-3.8-flash", "gemini-4-carbon", "passages")
+    assert (report["extractor_model"], report["verifier_model"], report["reading"]) == ("gemini-3.8-flash", "gemini-helium", "passages")
 
 
 def test_the_upper_bound_with_54_right_and_none_wrong_is_6_6_percent():  # AC-2
