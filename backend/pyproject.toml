@@ -91,7 +91,7 @@ embeddings = [
 # OWL RL + SHACL validation (pyshacl brings owlrl).
 rdf = [
     "rdflib>=7.6.0,<8",
-    "pyshacl>=0.40,<0.41",
+    "pyshacl>=0.40.2,<0.41",
 ]
 # Convenience bundle installing all standard optional feature stacks (excluding GPU/PyTorch models).
 all = [
