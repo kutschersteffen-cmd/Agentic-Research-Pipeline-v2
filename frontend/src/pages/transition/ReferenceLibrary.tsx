@@ -257,7 +257,7 @@ export function ReferenceLibrary() {
 
   return (
     <div className="page ti-page scr-page ds-page rl-page">
-      <ScreenHead reportTitle title="Reference Library" lead="Look up a standard, what it asks for, and how the standards fit together." />
+      <ScreenHead reportTitle title="Reference Library" />
       <PanelPortal id="rl-inspector">{inspector}</PanelPortal>
       <div className="rl-tabs" role="tablist" aria-label="Reference Library sections">
         {TABS.map((t) => (
@@ -284,7 +284,7 @@ export function ReferenceLibrary() {
             <input type="search" aria-label="Search activities" placeholder="Search" value={activitySearch} onChange={(e) => setActivitySearch(e.target.value)} />
           </>
         )}
-        <span className="muted rl-count" role="status">{active.data ? `${count} shown` : active.isPending ? <span className="loading">Loading…</span> : ""}</span>
+        <span className="muted rl-count" role="status">{active.data ? <span className="visually-hidden">{`${count} shown`}</span> : active.isPending ? <span className="loading">Loading…</span> : ""}</span>
       </div>
       {active.isError && <p className="error-text" role="alert">This list could not be loaded: {(active.error as Error).message}</p>}
 

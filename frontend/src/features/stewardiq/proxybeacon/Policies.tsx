@@ -50,10 +50,11 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
   });
   const items = policies.map((p) => p.numbers).find((n) => n != null);
   const total = items ? items.decided + items.refer : null;
+  const counts = policies.some((p) => p.numbers != null); // before the first backtest there is nothing to count
+  const limits = policies.some((p) => p.changed_limits.length > 0);
   return (
     <>
       {missing !== null && <p className="pd-note" role="status">Version {missing} is not in use any more. These are the policies of today.</p>}
-      <p className="pd-say">{policies.length === 1 ? "One policy runs on the research." : `${policies.length} policies run on the same research.`}</p>
       <p className="pd-lead">The active house policy gives the recommendation. Define your own policies next to it and test them before {me?.approves_own ? "you release" : "a second person releases"} one.</p>
       <div className="pd-dockrow pd-actions">
         {canWrite && <button type="button" onClick={onCreate}>New policy</button>}
@@ -62,16 +63,20 @@ function PolicyList({ policies, missing, newPolicy, onCreate }: { policies: Voti
       {search}
       <div className="pd-scroll scroll-box" tabIndex={0} role="region" aria-label="Policies">
         <table className="pd-table pd-big">
-          <thead><tr><th>Policy</th><th>Status</th><th className="pd-n">For</th><th className="pd-n">Against</th><th className="pd-n">Analyst decides</th><th className="pd-n">Limits changed</th><th><span className="visually-hidden">Open</span></th></tr></thead>
+          <thead><tr><th>Policy</th><th>Status</th>{counts && <><th className="pd-n">For</th><th className="pd-n">Against</th><th className="pd-n">Analyst decides</th></>}{limits && <th className="pd-n">Limits changed</th>}<th><span className="visually-hidden">Open</span></th></tr></thead>
           <tbody>
             {shown.map((p) => (
               <tr key={p.version} data-row onClick={() => navigate(policyPath(p.version))}>
                 <td><strong>{p.name}</strong></td>
                 <td>{statusOf(p, me?.approves_own)}</td>
-                <td className="pd-n">{p.numbers?.for ?? "–"}</td>
-                <td className="pd-n">{p.numbers?.against ?? "–"}</td>
-                <td className={p.numbers?.refer ? "pd-n pd-need" : "pd-n"}>{p.numbers?.refer ?? "–"}</td>
-                <td className="pd-n">{p.changed_limits.length || "–"}</td>
+                {counts && (
+                  <>
+                    <td className="pd-n">{p.numbers?.for ?? "–"}</td>
+                    <td className="pd-n">{p.numbers?.against ?? "–"}</td>
+                    <td className={p.numbers?.refer ? "pd-n pd-need" : "pd-n"}>{p.numbers?.refer ?? "–"}</td>
+                  </>
+                )}
+                {limits && <td className="pd-n">{p.changed_limits.length || "–"}</td>}
                 <td className="pd-n"><button type="button" className="secondary" aria-label={`${p.status === "active" || !canWrite ? "Open" : "Edit"} ${p.name}`} onClick={(e) => { e.stopPropagation(); navigate(policyPath(p.version)); }}>{p.status === "active" || !canWrite ? "Open" : "Edit"}</button></td>
               </tr>
             ))}

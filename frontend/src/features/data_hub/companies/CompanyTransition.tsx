@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { SourcePanel } from "../../../components/SourcePanel";
 import { typedApi, unwrap } from "../../../api/typedClient";
 import { factCitation, workbench, type CompanyDetail, type EvidenceAudit } from "../../../lib/transitionWorkbench";
+import { RATING_WORD } from "../../../lib/barrier";
+import { filled, sameInAll } from "../../../lib/columns";
 import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
 import type { OpenSource } from "./CompanyPage";
@@ -39,15 +41,19 @@ function IndicatorSource({ evidence, onClose }: { evidence: EvidenceAudit["indic
 function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidence: Map<string, EvidenceAudit["indicators"][number]["evidence"]>; openSource: OpenSource }) {
   const { shown, search } = useListSearch(rows, (r) => `${r.question ?? ""} ${r.identifier ?? ""} ${r.category} ${r.classification ?? ""} ${answerText(r.answer)}`, "Search indicators");
   const pillars = [...new Set(shown.map((r) => r.category))].sort((a, b) => (PILLARS.indexOf(a) + 1 || 99) - (PILLARS.indexOf(b) + 1 || 99));
+  // A column with one value for all, or none, is a sentence above the list.
+  const kind = sameInAll(rows, (r) => r.classification);
+  const has = filled(rows, { kind: (r) => r.classification !== kind && r.classification, score: (r) => (r as { score?: unknown }).score });
   return (
     <>
       {search}
+      {kind && <p className="muted">All {rows.length} indicators measure {kind}.</p>}
       <div className="scroll-box scroll-groups">{pillars.map((p) => (
         <div key={p}>
           <h3>{title(p)}</h3>
           <table className="co-table phone-rows">
             <caption className="visually-hidden">{title(p)} indicators</caption>
-            <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th><th scope="col">Walk/talk</th><th scope="col">Score</th><th scope="col">Source</th></tr></thead>
+            <thead><tr><th scope="col">Indicator</th><th scope="col">Value</th>{has.has("kind") && <th scope="col">Walk/talk</th>}{has.has("score") && <th scope="col">Score</th>}<th scope="col">Source</th></tr></thead>
             <tbody>
               {shown.filter((r) => r.category === p).map((r) => {
                 const cited = evidence.get(r.id);
@@ -56,8 +62,8 @@ function Indicators({ rows, evidence, openSource }: { rows: Indicator[]; evidenc
                   <tr key={r.id} onClick={open}>
                     <td><button type="button" className="link-button" onClick={(e) => { e.stopPropagation(); open(); }}>{r.question || r.identifier || r.id}</button></td>
                     <td className="mono" data-label="Value">{answerText(r.answer)}</td>
-                    <td data-label="Walk/talk">{r.classification ?? "—"}</td>
-                    <td className="mono" data-label="Score">{answerText((r as { score?: unknown }).score)}</td>
+                    {has.has("kind") && <td data-label="Walk/talk">{r.classification ?? "—"}</td>}
+                    {has.has("score") && <td className="mono" data-label="Score">{answerText((r as { score?: unknown }).score)}</td>}
                     <td className="mono" data-label="Source">{cited?.page ? `p. ${cited.page}` : "—"}</td>
                   </tr>
                 );
@@ -78,14 +84,14 @@ function Barriers({ project, sector }: { project: string; sector: string | null 
   const regions = matrix.data.regions;
   return (
     <div className="co-scroll"><table className="co-table phone-rows">
-      <caption className="visually-hidden">Sector barriers</caption>
+      <caption className="co-caption">How feasible the transition is in each region</caption>
       <thead><tr><th scope="col">Criterion</th><th scope="col">Pillar</th>{regions.map((r) => <th key={r} scope="col">{r}</th>)}<th scope="col">Status</th></tr></thead>
       <tbody>
         {rows.map((c) => (
           <tr key={c.code}>
             <td>{c.criterion}</td>
             <td data-label="Pillar">{c.category}</td>
-            {regions.map((r) => <td key={r} className="mono" data-label={r}>{matrix.data.cells[c.code]?.[r]?.rating ?? "—"}</td>)}
+            {regions.map((r) => { const rating = matrix.data.cells[c.code]?.[r]?.rating; return <td key={r} data-label={r}>{rating ? RATING_WORD[rating] : "—"}</td>; })}
             <td data-label="Status">{c.status}</td>
           </tr>
         ))}

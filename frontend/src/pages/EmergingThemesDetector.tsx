@@ -107,7 +107,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
       <RdLabHead title="Theme Radar" purpose="Themes companies are starting to put money behind, across your last six scans. A theme keeps one id from scan to scan; its flag compares its share of mentions with its own last four scans."
         actions={<a className="button-link secondary" href="#/drivers">Drivers</a>} />
 
-      <div className="radar-layout">
+      <div className="radar-layout" aria-busy={radar.isPending}>
         <section className="card radar-card">
           <div className="radar-head">
             <h2>Themes on the radar</h2>
@@ -124,17 +124,17 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
               <div className="radar-filters">
                 <div role="group" aria-label="Flag">
                   <span className="radar-group-name" aria-hidden="true">Flag</span>
-                  {FLAGS.map((f) => (
+                  {FLAGS.filter((f) => flagCounts[f.id] || flags.has(f.id)).map((f) => (
                     <button key={f.id} data-flag={f.id} aria-pressed={flags.has(f.id)} onClick={() => setFlags(toggled(flags, f.id))}>
-                      {f.label} <span className="radar-count">{flagCounts[f.id] ?? 0}</span>
+                      {f.label} <span className="radar-count">{flagCounts[f.id]}</span>
                     </button>
                   ))}
                 </div>
                 <div role="group" aria-label="Status">
                   <span className="radar-group-name" aria-hidden="true">Status</span>
-                  {STATUSES.map((s) => (
+                  {STATUSES.filter((s) => statusCounts[s.id] || statuses.has(s.id)).map((s) => (
                     <button key={s.id} data-status={s.id} aria-pressed={statuses.has(s.id)} onClick={() => setStatuses(toggled(statuses, s.id))}>
-                      {s.label} <span className="radar-count">{statusCounts[s.id] ?? 0}</span>
+                      {s.label} <span className="radar-count">{statusCounts[s.id]}</span>
                     </button>
                   ))}
                 </div>

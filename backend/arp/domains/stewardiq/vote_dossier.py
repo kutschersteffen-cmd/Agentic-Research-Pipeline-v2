@@ -27,6 +27,7 @@ from arp.stewardship.voting_rules_check import leaves
 
 AGAINST = ("against", "withhold")
 NOT_FROM_PROXY = (
+    "analyst",
     "other document",
     "computed",
     "context",
@@ -41,12 +42,12 @@ def _used(entry: dict, rules: dict[str, dict], forms: dict[str, str | None]) -> 
         return True
     if basis == "computed":
         return not ids
-    if basis == "other document":
+    if basis in ("other document", "analyst"):  # a value a person typed in is no proxy statement fact either
         return True
     if basis != "context":
         return False
     rule = rules.get(entry.get("rule_id") or "") or {}
-    keys = {leaf["fact"] for part in ("when", "fires_if") for leaf in leaves(rule.get(part))}
+    keys = {leaf["fact"] for part in ("when", "fires_if", "unless") for leaf in leaves(rule.get(part))}
     return any(set(voting.CATALOGUE.get(k, {}).get("sources", ())) & {"esg", "engagement"} for k in keys)
 
 

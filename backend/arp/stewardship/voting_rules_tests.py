@@ -51,6 +51,11 @@ def _got(content: dict, rule: dict, case: dict) -> str:
     return rule_outcome(content, rule, Item(str(given.get("item_text") or "")), facts, context)
 
 
+def outcome_of(content: dict, case: dict) -> str:
+    """The outcome the rule of one test gives."""
+    return _got(content, next(r for r in content["rules"] if r["rule_id"] == case["rule_id"]), case)
+
+
 def run_tests(content: dict) -> list[dict]:
     """Every test of the version with what its rule gave."""
     rules = {r["rule_id"]: r for r in content["rules"]}

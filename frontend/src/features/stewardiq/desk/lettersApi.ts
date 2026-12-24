@@ -4,7 +4,7 @@ import { typedApi, unwrap } from "../../../api/typedClient";
 import { queryKeys } from "../../../lib/queryClient";
 import type { S } from "../../../types";
 import { DESK, refreshOthers } from "./api";
-import type { Campaign, Draft, LetterChange } from "./letters";
+import { withChanged, type Campaign, type Draft, type LetterChange } from "./letters";
 
 // --- one letter on an engagement ---
 
@@ -60,17 +60,18 @@ export const useLetterText = (campaign: Campaign, company: string | null) =>
     placeholderData: keepPreviousData,
   });
 
-/** What a person does to the letters; every answer is the campaign as it is now. */
+const change = (campaign_id: string) => ({ params: { path: { campaign_id }, query: { changed_only: true } } });
+/** What a person does to the letters; every answer is the campaign as it is now, with only the letters that can have changed. */
 export const campaigns = {
-  edit: async (id: string, body: Pick<S["EditCampaign"], "version"> & Partial<S["EditCampaign"]>) => unwrap(await typedApi.PUT("/api/engagement/desk/campaigns/{campaign_id}", { ...at(id), body: body as S["EditCampaign"] })),
+  edit: async (id: string, body: Pick<S["EditCampaign"], "version"> & Partial<S["EditCampaign"]>) => unwrap(await typedApi.PUT("/api/engagement/desk/campaigns/{campaign_id}", { ...change(id), body: body as S["EditCampaign"] })),
   letters: (id: string, version: number, letters: LetterChange[]) => campaigns.edit(id, { version, letters: letters as S["LetterIn"][] }),
-  legalCheck: async (id: string, body: S["CompanyLegalCheck"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/legal-check", { ...at(id), body })),
-  review: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/review", { ...at(id), body: { version } })),
-  read: async (id: string, version: number, part: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/read", { ...at(id), body: { version, parts: [part] } })),
-  approve: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/approve", { ...at(id), body: { version } })),
-  sendBack: async (id: string, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/send-back", { ...at(id), body: { reason } })),
-  sent: async (id: string, sent_on: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/sent", { ...at(id), body: { sent_on } })),
-  reply: async (id: string, body: S["ReplyIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/reply", { ...at(id), body })),
+  legalCheck: async (id: string, body: S["CompanyLegalCheck"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/legal-check", { ...change(id), body })),
+  review: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/review", { ...change(id), body: { version } })),
+  read: async (id: string, version: number, part: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/read", { ...change(id), body: { version, parts: [part] } })),
+  approve: async (id: string, version: number) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/approve", { ...change(id), body: { version } })),
+  sendBack: async (id: string, reason: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/send-back", { ...change(id), body: { reason } })),
+  sent: async (id: string, sent_on: string) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/sent", { ...change(id), body: { sent_on } })),
+  reply: async (id: string, body: S["ReplyIn"]) => unwrap(await typedApi.POST("/api/engagement/desk/campaigns/{campaign_id}/reply", { ...change(id), body })),
 };
 
 /** Runs one of `campaigns`. Changes wait for each other, so that each goes out with the version the one before it left. */
@@ -80,8 +81,10 @@ export function useCampaignChange(id: string) {
   return useMutation({
     scope: { id: key.join() },
     mutationFn: (send: (version: number) => Promise<Campaign>) => send(cache.getQueryData<Campaign>(key)!.version),
-    onSuccess: (campaign) => {
-      cache.setQueryData(key, campaign);
+    onSuccess: async (answer) => {
+      const seen = cache.getQueryData<Campaign>(key);
+      if (seen && answer.version === seen.version + 1) cache.setQueryData(key, withChanged(seen, answer));
+      else await cache.invalidateQueries({ queryKey: key }); // somebody else changed letters in between
       void cache.invalidateQueries({ queryKey: queryKeys.waiting });
       void refreshOthers(cache, key);
     },

@@ -34,3 +34,9 @@ button[data-pressed="instead"][aria-busy="true"]::before { position: absolute; i
   .loading::before, button[data-pressed][aria-busy="true"]::before { animation-duration: 0s; }
   :is(input, select)[aria-busy="true"] { background-image: none !important; }
 }
+
+/* What stands below content that is still loading would jump down when it arrives: it shows once the content is there. */
+.radar-layout[aria-busy="true"] ~ .radar-form,
+.ins-stages[aria-busy="true"] ~ *,
+.rv-main[aria-busy="true"] > :is(.rv-tools, .rv-table) { visibility: hidden; }
+.rv-main[aria-busy="true"] .rv-empty { visibility: visible; }

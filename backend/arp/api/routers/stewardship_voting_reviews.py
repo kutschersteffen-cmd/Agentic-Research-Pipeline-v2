@@ -16,7 +16,7 @@ from arp.api.inline_file import inline_headers
 from arp.api.routers.stewardship_voting import POLICY, _run, start_gap_search
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.domains.stewardiq import vote_effects, vote_gaps, vote_original, vote_reviews, vote_twins
+from arp.domains.stewardiq import vote_builder, vote_effects, vote_gaps, vote_original, vote_reviews, vote_twins
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.platform.storage.document_blob_store import blob_store_for
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -152,14 +152,12 @@ def get_reviews(meeting_id: str, settings: Settings = Depends(settings_dep), _: 
 @router.put("/items/{item_id}/rating", response_model=PastVoteRating)
 def put_rating(item_id: str, body: VoteRatingIn, settings: Settings = Depends(settings_dep),
                principal: Principal = Depends(require_role("analyst"))) -> dict:  # fmt: skip
-    rating = _run(settings, vote_reviews.new_rating, item_id, body.model_dump(), principal.user_id)
-    vote_reviews.keep(require_dsn(settings), rating)
-    return rating
+    return _run(settings, vote_reviews.rate, require_dsn(settings), item_id, body.model_dump(), principal.user_id)
 
 
 @router.delete("/items/{item_id}/rating", status_code=204)
 def delete_rating(item_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst"))) -> None:
-    _run(settings, lambda _s: vote_reviews.withdraw(require_dsn(settings), item_id))
+    _run(settings, vote_reviews.unrate, require_dsn(settings), item_id)
 
 
 @router.put("/facts/{fact_id}/check", status_code=204)
@@ -192,7 +190,7 @@ def post_send(item_id: str, settings: Settings = Depends(settings_dep), principa
         correction = vote_reviews.correction(dsn, item_id)
         if correction["cause"] not in vote_reviews.FACT_CAUSES:
             raise VoteRefused(422, "Only a fact can go back to Argus")
-        if not vote_gaps.can_ask(correction["fact_key"]):
+        if not vote_gaps.can_ask(correction["fact_key"], vote_builder.filing_entries(dsn)):
             raise VoteRefused(422, "No filing states this fact")
         return vote_reviews.use(dsn, item_id, "sent_to_argus", lambda: _search_again(correction, settings, principal))
 

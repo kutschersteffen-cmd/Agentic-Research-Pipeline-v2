@@ -61,7 +61,8 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
   const evaluated = meetings.reduce((n, m) => n + decided(m) + m.refer_items, 0);
   return (
     <>
-      <p className="pd-say">Argus finished the research for {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"} with {nItems(items)}. The house policy decides {(evaluated - open).toLocaleString("en-US")}, {open.toLocaleString("en-US")} {open === 1 ? "needs" : "need"} an analyst.</p>
+      <p className="pd-say">{open.toLocaleString("en-US")} of {nItems(evaluated)} {open === 1 ? "needs" : "need"} an analyst.</p>
+      {items > evaluated && <p className="pd-lead">{(items - evaluated).toLocaleString("en-US")} more {items - evaluated === 1 ? "item has" : "items have"} no recommendation yet.</p>}
       <div className="pd-leadrow">
         <p className="pd-lead">Check the research against the source, then confirm or correct the recommendation. ARP sends no votes; a correction only improves the research and the policy.</p>
         {load}

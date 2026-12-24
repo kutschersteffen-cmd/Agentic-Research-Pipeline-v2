@@ -103,14 +103,16 @@ function SetUp({ done }: { done: S["Setup"] }) {
     ["Load your engagement list", "Companies with their themes", "#/stewardiq/companies", "Open companies", false],
     ["Log the first contact", "A call, a meeting or a letter", logPath(), "Log contact", done.first_contact],
   ];
+  const finished = steps.flatMap(([text, , , , isDone]) => (isDone ? [text.replace(/^./, (c) => c.toLowerCase())] : []));
   return (
     <section>
       <h2>Set up in four steps</h2>
       <ol className="dk-setup">
-        {steps.map(([text, what, href, link, isDone]) => (
-          <li key={text} data-done={isDone || undefined}><i aria-hidden="true" /><p><b>{text}</b><small>{isDone ? "Done" : what}</small></p><a className="wg-button" href={href}>{link}</a></li>
+        {steps.filter(([, , , , isDone]) => !isDone).map(([text, what, href, link]) => (
+          <li key={text}><i aria-hidden="true" /><p><b>{text}</b><small>{what}</small></p><a className="wg-button" href={href}>{link}</a></li>
         ))}
       </ol>
+      {finished.length > 0 && <p className="muted">Done: {finished.join(", ")}.</p>}
     </section>
   );
 }

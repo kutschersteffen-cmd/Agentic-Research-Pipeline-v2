@@ -4,10 +4,14 @@ import type { Alert, AlertRule, AlertStatus, DataPointSchema, S, Served } from "
 
 // The reads of the Portfolios workspace. Every key starts with "portfolios": a new holdings file makes all of them stale.
 export const allPortfolioReads = { queryKey: ["portfolios"] as const };
+/** A name without the source and date at its end, `DAX (public ETF holdings, 2026-11-02)`: the date has a column of its own. */
+export const plainName = (name: string): string => name.replace(/ \([^()]*\d{4}-\d{2}-\d{2}\)$/, "");
+const named = <P extends { name: string }>(portfolios: P[]): P[] => portfolios.map((p) => ({ ...p, name: plainName(p.name) }));
+
 /** Names and tags, for every signed-in user. */
-export const portfoliosQuery = { queryKey: ["portfolios", "list"] as const, queryFn: () => api.listPortfolios() };
+export const portfoliosQuery = { queryKey: ["portfolios", "list"] as const, queryFn: () => api.listPortfolios().then(named) };
 /** The figures of each portfolio, the largest volume first; 403 without holdings access. */
-export const summaryQuery = { queryKey: ["portfolios", "summary"] as const, queryFn: () => typedApi.GET("/api/portfolio/summary").then((r) => unwrap(r)) };
+export const summaryQuery = { queryKey: ["portfolios", "summary"] as const, queryFn: () => typedApi.GET("/api/portfolio/summary").then((r) => named(unwrap(r))) };
 /** Every held company of one portfolio, or of `all` together, with its facts. */
 export const positionsQuery = (portfolioId: string) => ({
   queryKey: ["portfolios", "positions", portfolioId] as const,

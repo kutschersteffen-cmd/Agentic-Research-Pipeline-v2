@@ -37,6 +37,15 @@ function introOf(theme: ThemeState, mine: boolean, approvesOwn: boolean) {
   return "Every box is checked. Submit the theme: a second person approves it, then ARP builds the schema from the graph.";
 }
 
+const SchemaGets = () => (
+  <div className="tb-table-wrap">
+    <table className="tb-table" aria-label="What the schema gets for each activity">
+      <thead><tr><th colSpan={2}>What the schema gets for each activity</th></tr></thead>
+      <tbody>{HANDED_OVER.map(([what, text]) => <tr key={what}><td className="tb-nowrap"><strong>{what}</strong></td><td>{text}</td></tr>)}</tbody>
+    </table>
+  </div>
+);
+
 function CheckGraph({ theme }: { theme: ThemeState }) {
   const ref = refOf(theme);
   const graph = useThemeGraph(theme.taxonomy_id, theme.version, theme.submission);
@@ -56,7 +65,7 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
   const reviewing = theme.status === "in_review";
   const editable = canEdit && !reviewing && theme.status !== "approved";
   return (
-    <StepPage title="Activities" theme={theme} question={QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
+    <StepPage title="Activities" theme={theme} question={theme.status === "approved" ? undefined : QUESTION} intro={introOf(theme, mine, approvesOwn)} actions={<>
       {editable && <a className="button-link secondary" href={stepHref("graph", ref)}>Back</a>}
       {editable && <button type="button" disabled={theme.boxes_open > 0 || step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("submit")}>Submit theme</button>}
       {reviewing && mine && <button type="button" className="secondary" disabled={step.isPending} aria-busy={step.isPending} onClick={() => step.mutate("take-back")}>Take back</button>}
@@ -76,15 +85,9 @@ function CheckGraph({ theme }: { theme: ThemeState }) {
           {rejected.map((n) => n.name).join(", ")} {rejected.length > 1 ? "were rejected and are" : "was rejected and is"} no longer in the graph.
         </Note>
       )}
-      {graph.data && <GraphDrawing of={ref} nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
-      {theme.boxes_open === 0 && (
-        <div className="tb-table-wrap">
-          <table className="tb-table" aria-label="What the schema gets for each activity">
-            <thead><tr><th colSpan={2}>What the schema gets for each activity</th></tr></thead>
-            <tbody>{HANDED_OVER.map(([what, text]) => <tr key={what}><td className="tb-nowrap"><strong>{what}</strong></td><td>{text}</td></tr>)}</tbody>
-          </table>
-        </div>
-      )}
+      {theme.boxes_open === 0 && <SchemaGets />}
+      {theme.status === "approved" && <p><a href={stepHref("graph", ref)}>See the {theme.boxes} boxes in the Theme Graph</a></p>}
+      {graph.data && theme.status !== "approved" && <GraphDrawing of={ref} nodes={nodes} edges={edges} picked={box?.node_id} onPick={(n) => pick({ kind: "box", id: n.node_id })} />}
       {box && picked?.kind === "box" && (
         <BoxPanel
           of={ref} node={box} nodes={nodes} edges={edges} onPick={(n) => pick({ kind: "box", id: n.node_id })} onClose={close} error={decide.error}

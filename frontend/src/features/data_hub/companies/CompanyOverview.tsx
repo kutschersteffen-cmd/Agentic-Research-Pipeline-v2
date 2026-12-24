@@ -133,6 +133,8 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
   const page = `#/companies/${encodeURIComponent(head.id)}`;
   const ledgerHref = `${page}/ledger`;
   const financials = financialsOf(trends.data.content as Partial<S["TrendsContent"]>, finances.data.content as Partial<S["SeriesContent"]>);
+  const allFigures = keyFigures(financials);
+  const figures = allFigures.some((f) => f.text && f.text !== "—") ? allFigures : []; // five dashes say nothing; the Financials below say what is missing
   const employees = profileOf(profile)?.employees;
   const rating = ratings.data?.[0];
   const planRating = ratings.data?.find((r) => /transition/i.test(r.name));
@@ -140,7 +142,7 @@ export function CompanyOverview({ head, onFiling, onExtract, openSource }: { hea
   return (
     <div className="ov-page">
       <KeyFigures figures={[
-        ...keyFigures(financials).map(({ text, factId, ...f }) => ({ ...f, value: text, onOpen: factId == null ? undefined : (el: HTMLElement) => openFact(factId, el) })),
+        ...figures.map(({ text, factId, ...f }) => ({ ...f, value: text, onOpen: factId == null ? undefined : (el: HTMLElement) => openFact(factId, el) })),
         { label: "Rating", value: ratings.isPending ? "…" : rating?.letter ?? "", note: ratings.isPending ? undefined : ratings.isError ? "could not be loaded" : rating?.name ?? "not rated yet" },
       ]} />
       {trailError && selected == null && <p className="error-text" role="alert">{trailError}</p>}

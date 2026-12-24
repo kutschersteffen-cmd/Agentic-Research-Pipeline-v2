@@ -148,7 +148,8 @@ def post_turn(body: RefineTurnIn, kind: str = Depends(_kind), user: Principal = 
 
     try:
         schedule_job("refine_turn", create_fn=create, settings=settings, run_store=run_store, params={
-            "turn_id": turn_id, "kind": kind, "doc_id": doc_id, "message": body.message, "history": history})
+            "turn_id": turn_id, "kind": kind, "doc_id": doc_id, "message": body.message, "history": history,
+            "holdings": "holdings_reader" in user.roles})
     except Exception as exc:
         finish_turn(turn_id, "failed", error=str(exc))
         raise

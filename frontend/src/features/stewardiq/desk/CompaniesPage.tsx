@@ -76,6 +76,7 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
     name, options: filterOptions(companies, field, names), value: filters[field] ?? null, onChange: (value: string | null) => setFilters({ ...filters, [field]: value ?? undefined }),
   });
   const error = held.error ?? file.error;
+  const none = scope === "list" && companies.length === 0;
   const scopes = { list: `Engagement list ${year}, ${list.companies.length}`, ...(list.held_companies !== null && { held: `All ${list.held_companies} companies` }) } as Record<Scope, string>;
   return (
     <>
@@ -83,25 +84,25 @@ function YearList({ list, years, mayChange, notice, onNotice, onYear, onAdd, onL
         <DeskSearch />
         <select aria-label="Year" value={year} onChange={(e) => { close(); onYear(Number(e.target.value)); }}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
         <Switch label="Companies shown" options={scopes} value={scope} onChange={setScope} />
-        <span className="dk-filter"><FilterButton groups={[filter("Theme", "theme"), filter("Lead", "lead"), filter("Stage", "stage"), filter("Sector", "sector"), filter("Region", "region")].filter((g) => g.options.length > 0)} /></span>
+        {!none && <span className="dk-filter"><FilterButton groups={[filter("Theme", "theme"), filter("Lead", "lead"), filter("Stage", "stage"), filter("Sector", "sector"), filter("Region", "region")].filter((g) => g.options.length > 0)} /></span>}
         <span className="pf-end wg-actions">
           {mayChange && !past && <button type="button" className="wg-button" onClick={() => onAdd(null)}>Add company</button>}
-          {mayChange && !past && <button type="button" className="wg-button" onClick={onLoad}>Load list</button>}
-          <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}>Export</button>
+          {mayChange && !past && !none && <button type="button" className="wg-button" onClick={onLoad}>Load list</button>}
+          {!none && <button type="button" className="wg-button" disabled={file.isPending} aria-busy={file.isPending} onClick={() => file.mutate()}>Export</button>}
         </span>
       </div>
       <div className="dk-lead">
-        <b>{engagedCount(companies)} of {companies.length} engaged in {year}</b>
+        {!none && <b>{engagedCount(companies)} of {companies.length} engaged in {year}</b>}
         {notice && <NoticeLine key={notice.text} year={year} notice={notice} onDone={onNotice} />}
         <span className="muted dk-basis">{basisOf(list)}</span>
-        <Switch label="Engaged" options={{ all: "All", engaged: "Engaged", open: past ? "Not engaged" : "Not yet" }} value={state} onChange={setState} />
+        {!none && <Switch label="Engaged" options={{ all: "All", engaged: "Engaged", open: past ? "Not engaged" : "Not yet" }} value={state} onChange={setState} />}
         <ViewSwitch year={year} charts={false} />
       </div>
       {error && <p className="error-text" role="alert">{detailOf(error)}</p>}
       {companies.length > 0 && <CompanyTable year={year} companies={shown} total={companies.length} openId={open ? open.company_uuid : null} mayChange={mayChange} seesHoldings={list.held_companies !== null} onOpen={(id) => setPanel({ id, show: "profile" })} />}
       {companies.length > 0 && shown.length === 0 && <p className="muted">No company matches the filters.</p>}
       {scope === "held" && held.isPending && <p className="muted loading" role="status">Loading…</p>}
-      {scope === "list" && companies.length === 0 && <p>There is no engagement list for {year} yet.</p>}
+      {none && <p>There is no engagement list for {year} yet.{mayChange && !past && <> <button type="button" className="link-button" onClick={onLoad}>Load list</button></>}</p>}
       {companies.some((c) => c.simulated) && <p className="muted">Some entries are example data.</p>}
       {open && panel.show === "profile" && (
         <CompanyProfile key={open.company_uuid} company={open} list={list} mayChange={mayChange} onClose={close}

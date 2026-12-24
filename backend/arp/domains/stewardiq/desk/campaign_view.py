@@ -109,11 +109,12 @@ def replies_of(campaigns: Campaigns, campaign: Campaign) -> dict[str, Reply]:
         return replies(session, [campaign]).get(campaign.id, {})
 
 
-def campaign_page(campaigns: Campaigns, campaign_id: str, actor: Actor) -> CampaignOut:
+def campaign_page(campaigns: Campaigns, campaign_id: str, actor: Actor, only: set[str] | None = None) -> CampaignOut:
+    """`only`: the companies whose letters are in the answer; None: all."""
     campaign = campaigns.get(campaign_id)
-    letters, replied = campaigns.letters(campaign), replies_of(campaigns, campaign)
+    letters, replied = campaigns.letters(campaign, only), replies_of(campaigns, campaign)
     read = letters.texts_to_read()
-    shown = [_letter(letters, c, read, replied.get(c)) for c in campaign.letters if c in letters]
+    shown = [_letter(letters, c, read, replied.get(c)) for c in campaign.letters if c in letters and (only is None or c in only)]
     return CampaignOut(
         **campaign.model_dump(include={"id", "version", "name", "kind", "year", "state", "common_text", "send_back_reason", "sent_on"}),
         subject=subject(campaign.kind, campaign.year), may_approve=is_second_person(campaign, actor), common_read_by=campaign.common_read.by if read[COMMON] else None,
@@ -122,7 +123,7 @@ def campaign_page(campaigns: Campaigns, campaign_id: str, actor: Actor) -> Campa
 
 
 def one_text(campaigns: Campaigns, campaign_id: str, company: str, with_held: bool) -> LetterText:
-    letters = campaigns.letters(campaigns.get(campaign_id))
+    letters = campaigns.letters(campaigns.get(campaign_id), {company})
     if company not in letters.campaign.letters or company not in letters:
         raise DeskError(404, "Letter not found")
     return LetterText(text=letters.text(company, with_held))

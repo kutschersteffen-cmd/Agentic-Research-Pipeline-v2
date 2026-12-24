@@ -94,7 +94,6 @@ export function WorkbenchOverview() {
           onChange={(e) => setQuery(e.target.value)}
         />
         <Active key={kind} columns={COLUMNS} query={query} selectedKey={picked?.key ?? null} onPick={onPick} />
-        <p className="muted wbo-note">Benchmarks have their own page.</p>
       </section>
     </div>
   );

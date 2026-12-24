@@ -97,7 +97,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}
-      <div className="wb-scroll" role="region" aria-label="Stages per company" tabIndex={0}>
+      <div className="wb-scroll ins-stages" role="region" aria-label="Stages per company" aria-busy={progress.isPending} tabIndex={0}>
         <table className="plain-table">
           <thead>
             <tr><th scope="col">Company</th>{STAGES.map((s) => <th key={s} scope="col">{STAGE_LABEL[s]}</th>)}</tr>

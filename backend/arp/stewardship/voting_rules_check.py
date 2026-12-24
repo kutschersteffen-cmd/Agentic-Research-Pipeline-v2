@@ -64,6 +64,17 @@ def can_be_missing(rule: dict) -> bool:
     return any(leaf["op"] != "is_not_true" and leaf["fact"] not in ALWAYS_VALUED for part in CONDITIONS for leaf in leaves(rule.get(part)))
 
 
+def rule_keys(rule: dict) -> set[str]:
+    """The fact keys a rule reads: in its conditions, also as the limit of a comparison with another criterion."""
+    keys = set()
+    for part in CONDITIONS:
+        for leaf in leaves(rule.get(part)):
+            keys.add(leaf["fact"])
+            if isinstance(leaf.get("value"), dict) and "fact" in leaf["value"]:
+                keys.add(leaf["value"]["fact"])
+    return keys
+
+
 def is_off(rule: dict) -> bool:
     """Whether a rule is switched off in its version: it is not run, and its tests are kept but not required."""
     return rule.get("enabled", True) is False

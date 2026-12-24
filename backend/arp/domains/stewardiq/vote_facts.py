@@ -64,19 +64,20 @@ def _field(field_id: str, data_type: FieldDataType, unit: str | None, text: str,
     )  # fmt: skip
 
 
-def _entries(form: str, level: str) -> list[dict]:
-    return [e for e in voting.CATALOGUE.values() if e["level"] == level and form in e["sources"] and e["key"] in voting.FACT_KEYS]
+def _entries(form: str, level: str, own: dict[str, dict]) -> list[dict]:
+    return [e for e in [*voting.CATALOGUE.values(), *own.values()] if e["level"] == level and form in e["sources"] and (e["key"] in voting.FACT_KEYS or e["key"] in own)]
 
 
-def voting_schema(form: str = "DEF 14A") -> DataPointSchema:
+def voting_schema(form: str = "DEF 14A", own: dict[str, dict] | None = None) -> DataPointSchema:
     """The facts a filing form can give (the catalogue entries that name it): the company keys, their fiscal-period
     fields and, for a DEF 14A, per director n = 1..20 in proxy order a name and the director keys."""
-    company = _entries(form, "company")
+    own = own or {}
+    company = _entries(form, "company", own)
     fields = [_field(e["key"], _data_type(e), e["unit"], e["prompt"], e["key"]) for e in company]
     fields += [_field(p, FieldDataType.STRING, None, _PERIODS[p], p) for p in _PERIODS if any(e["period_field"] == p for e in company)]
     for n in range(1, MAX_DIRECTORS + 1) if form == "DEF 14A" else ():
         fields.append(_field(f"director_{n}_name", FieldDataType.STRING, None, _DIRECTOR_NAME.format(n=n), f"director_{n}_name"))
-        fields += [_field(f"director_{n}_{e['key']}", _data_type(e), e["unit"], e["prompt"], f"director_{n}_{e['key']}") for e in _entries(form, "director")]
+        fields += [_field(f"director_{n}_{e['key']}", _data_type(e), e["unit"], e["prompt"], f"director_{n}_{e['key']}") for e in _entries(form, "director", own)]
     return DataPointSchema(
         schema_id=_SCHEMA_ID if form == "DEF 14A" else f"{_SCHEMA_ID}_{form.lower().replace(' ', '')}", name="Proxy governance facts",
         fields=fields, created_at="2026-12-13T00:00:00Z",
@@ -87,21 +88,21 @@ def voting_schema(form: str = "DEF 14A") -> DataPointSchema:
 # --- Reading and mapping ----------------------------------------------------------------------------------------
 
 
-def field_ids(keys: list[tuple[str, str | None]], form: str) -> list[str]:
+def field_ids(keys: list[tuple[str, str | None]], form: str, own: dict[str, dict] | None = None) -> list[str]:
     """The schema fields that read these (fact key, director) pairs from a filing of this form: the key and its fiscal-period
     field; for a director key also the names and the key of every director slot (the model says whose value it is)."""
     ids: list[str] = []
     for key, director in keys:
-        entry = voting.CATALOGUE[key]
+        entry = (own or {}).get(key) or voting.CATALOGUE[key]
         if director is None:
             ids += [key, *([entry["period_field"]] if entry["period_field"] else [])]
         else:
             ids += [f"director_{n}_{x}" for n in range(1, MAX_DIRECTORS + 1) for x in ("name", key)]
-    return list(dict.fromkeys(i for i in ids if i in {f.field_id for f in voting_schema(form).fields}))
+    return list(dict.fromkeys(i for i in ids if i in {f.field_id for f in voting_schema(form, own).fields}))
 
 
 async def read_document(text: str, title: str, company_name: str, settings: Settings, form: str = "DEF 14A",
-                        only: list[str] | None = None) -> dict[str, Read]:  # fmt: skip
+                        only: list[str] | None = None, own: dict[str, dict] | None = None) -> dict[str, Read]:  # fmt: skip
     """Run the extraction pipeline over one filing; field_id -> value for every field it found. `only` names the fields to
     ask for (default: all of the form's schema)."""
     company = CompanyRef(company_id="proxy_statement", name=company_name)
@@ -109,7 +110,7 @@ async def read_document(text: str, title: str, company_name: str, settings: Sett
         company_id=company.company_id, doc_type=DocType.PROXY_DEF14A if form == "DEF 14A" else DocType.ANNUAL_REPORT_10K, title=title,
         full_text=text, sha256=hashlib.sha256(text.encode()).hexdigest(), language="en", decimal="point",
     )  # fmt: skip
-    schema = voting_schema(form)
+    schema = voting_schema(form, own)
     rows, _ = await request_fields(
         company, schema, only or [f.field_id for f in schema.fields], documents=[document], registry=DocumentSourceRegistry([]),
         llm=build_llm_client(settings), verifier_llm=build_verifier_llm_client(settings), settings=settings,
@@ -129,10 +130,10 @@ def _number(value: str | float | bool) -> float | None:
         return None
 
 
-def _fact(key: str, read: Read, director: str | None, period: str | None) -> dict | None:
+def _fact(key: str, read: Read, director: str | None, period: str | None, own: dict[str, dict]) -> dict | None:
     """The fact of one value, None when the value does not fit the key (a bad number, no role of the list)."""
     fact = {"fact_key": key, "director_name": director, "fiscal_period": period, "quote": read.quote, "page": read.page}
-    if key in voting.BOOL_FACT_KEYS:
+    if key in voting.BOOL_FACT_KEYS or own.get(key, {}).get("type") == "bool":
         value = read.value if isinstance(read.value, bool) else str(read.value).strip().lower() in ("true", "yes")
         return {**fact, "value_bool": value}
     if key in voting.TEXT_FACT_KEYS:
@@ -151,34 +152,34 @@ def _period(read: Read | None) -> str | None:
     return f"FY{year.group()}" if year else None
 
 
-def to_facts(read: dict[str, Read]) -> list[dict]:
+def to_facts(read: dict[str, Read], own: dict[str, dict] | None = None) -> list[dict]:
     """Facts from the field values. `director_<n>_<key>` becomes `<key>` of the director named by `director_<n>_name`
     (no name: dropped); a key with a fiscal-period field needs the value of that field (none: dropped)."""
-    facts = []
-    for key in voting.COMPANY_FACT_KEYS + voting.PERIOD_FACT_KEYS:
-        field = voting.CATALOGUE[key]["period_field"]
+    own, facts = own or {}, []
+    for key in [*voting.COMPANY_FACT_KEYS, *voting.PERIOD_FACT_KEYS, *(k for k, e in own.items() if e["level"] == "company")]:
+        field = own[key]["period_field"] if key in own else voting.CATALOGUE[key]["period_field"]
         period = _period(read.get(field)) if field else None
-        if key in read and (period or not field) and (fact := _fact(key, read[key], None, period)):
+        if key in read and (period or not field) and (fact := _fact(key, read[key], None, period, own)):
             facts.append(fact)
     for n in range(1, MAX_DIRECTORS + 1):
         name = read.get(f"director_{n}_name")
         if name is None or not str(name.value).strip():
             continue
-        for key in voting.DIRECTOR_FACT_KEYS:
-            if (item := read.get(f"director_{n}_{key}")) and (fact := _fact(key, item, str(name.value).strip(), None)):
+        for key in [*voting.DIRECTOR_FACT_KEYS, *(k for k, e in own.items() if e["level"] == "director")]:
+            if (item := read.get(f"director_{n}_{key}")) and (fact := _fact(key, item, str(name.value).strip(), None, own)):
                 facts.append(fact)
     return facts
 
 
-def store_facts(s: Session, meeting_id: str, document_id: str, read: dict[str, Read], created_by: str) -> dict[str, int]:
+def store_facts(s: Session, meeting_id: str, document_id: str, read: dict[str, Read], created_by: str, own: dict[str, dict] | None = None) -> dict[str, int]:
     """Save the facts of one reading as `extraction` facts of the meeting. The id comes from the content, so reading the
     same document again leaves one row per fact; `facts_stored` counts the facts the reading leaves stored."""
     stored = grounded = 0
-    for fact in to_facts(read):
+    for fact in to_facts(read, own):
         fact_id = vote_store.fact_id(meeting_id, fact)
         row = s.get(VoteGovernanceFactModel, fact_id)
         if row is None:
-            vote_store.new_fact(s, meeting_id, {**fact, "document_id": document_id, "fact_id": fact_id}, "extraction", created_by)
+            vote_store.new_fact(s, meeting_id, {**fact, "document_id": document_id, "fact_id": fact_id}, "extraction", created_by, own)
             s.flush()
             row = s.get(VoteGovernanceFactModel, fact_id)
         stored += 1

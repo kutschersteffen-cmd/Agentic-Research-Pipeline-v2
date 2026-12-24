@@ -40,7 +40,7 @@ def open_failure(page, company_errors):
         "run_id": "identity_failed1", "status": "partially_completed", "error": None, "traceback": None,
         "company_errors": company_errors}))
     page.goto(f"{URL}/#/argus/runs?run=identity_failed1")  # the failure details are in the selected run's panel (spec research-workbench, slice 5)
-    page.get_by_role("row").filter(has_text="identity_failed1").wait_for()
+    page.locator('tr[data-run="identity_failed1"]').wait_for()
     if not page.locator("aside.ctx-panel").count():
         page.get_by_role("button", name="Panel").click()
     return page.locator("aside.ctx-panel .failure-details")
@@ -76,7 +76,7 @@ def test_refresh_note_by_the_derive_buttons(page, enabled):  # AC-24, AC-25 (swi
     page.route("**/api/transition-barrier/matrix", with_refresh(enabled))
     page.route("**/api/transition-barrier/cells/STL-R1/European%20Union", with_refresh(enabled))
     page.goto(f"{URL}/#/transitionBarrier")
-    page.get_by_role("button", name="STL-R1", exact=True).click()
+    page.get_by_role("button", name="Effective carbon price on steel production incl. border adjustment").click()
     page.get_by_role("button", name="Derive all regions").wait_for()
     assert page.get_by_text(NOTE_OFF).count() == (0 if enabled else 1)
     page.goto(f"{URL}/#/transitionBarrier/cell/STL-R1/European%20Union")

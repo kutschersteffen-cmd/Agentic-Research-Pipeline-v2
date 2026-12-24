@@ -212,3 +212,43 @@ it("names the open question in the chat box (AC-14)", () => {
   expect(rfpPlaceholder(2)).toBe("Change Q2, for example: make it shorter");
   expect(rfpPlaceholder(null)).toBe("Change the answers, for example: make Q2 shorter");
 });
+
+// ---- Figures as a source (spec rfp-live-figures, slice 2)
+
+const year = new Date().getFullYear();
+const figure = (extra = {}) => ({
+  kind: "figure", figure: "engagements", year, label: "Engagements", value: "286", of: "400", as_of: "2026-12-23", simulated: false, quote: "", file: null,
+  rows: [{ label: "Companies", value: "120" }, { label: "Net zero", value: "90" }], ...extra,
+});
+
+it("shows a figure as a chip with its value and target, and its rows and link in the panel (AC-40)", async () => {
+  signIn("analyst");
+  const votes = figure({ figure: "votes", label: "Votes", value: "1,204", of: null, year: year - 1, rows: [{ label: "Meetings", value: "88" }] });
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(project([q(1, { sources: [figure(), votes] })]) as never);
+  render(<Page />);
+  const chip = await screen.findByRole("button", { name: "Engagements 286 of 400" });
+  const earlier = button(`Votes ${year - 1} 1,204`);
+  fireEvent.click(chip);
+  let panel = within(render(<>{selection!.panes!.find((p) => p.id === "sources")!.content}</>).container);
+  expect(panel.getByText("StewardIQ, as of 23 December 2026", { selector: "p" })).toBeTruthy();
+  expect(panel.getByRole("cell", { name: "120" })).toBeTruthy();
+  expect(panel.getByRole("link", { name: "Open the figures" }).getAttribute("href")).toBe("#/stewardiq/reports");
+  fireEvent.click(earlier);
+  panel = within(render(<>{selection!.panes!.find((p) => p.id === "sources")!.content}</>).container);
+  expect(panel.getByRole("link", { name: "Open the votes" }).getAttribute("href")).toBe("#/proxybeacon/analytics");
+});
+
+it("says nothing of the library for an answer with a figure, and asks for the simulated flag (AC-35, AC-73)", async () => {
+  signIn("approver");
+  vi.spyOn(api, "getRfpProject").mockResolvedValue(project([q(1, { flags: ["check figure", "simulated figures"], sources: [figure({ simulated: true })] })]) as never);
+  render(<Page />);
+  await screen.findByRole("textbox", { name: "Answer" });
+  expect(document.body.textContent).not.toMatch(/library/i);
+  expect(button("Approve").disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText("Figures checked"));
+  expect(button("Approve").disabled).toBe(true);
+  fireEvent.click(screen.getByLabelText("Simulated figures seen"));
+  expect(button("Approve").disabled).toBe(false);
+  const steps = within(render(<>{selection!.panes!.find((p) => p.id === "steps")!.content}</>).container);
+  expect(steps.queryByText("From approved answers only")).toBeNull();
+});
