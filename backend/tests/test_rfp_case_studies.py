@@ -224,6 +224,9 @@ def test_the_list_of_a_company_holds_the_version_the_rule_picks_and_every_engage
     assert (one["issue_id"], one["slot"], one["title"], one["content_sha256"]) == ("iss1", "anonymous", "Anonymous, Climate target", "sha-anon")
     assert one["text"].startswith("Anonymous, Climate target, 2025-02-03 to 2026-05-04\n\nReason:") and "Alpha Steel" not in one["text"]
     assert sorted(e["issue_id"] for e in got["engagements"]) == ["iss1", "iss2"] and got["engagements"][0]["company_id"] == f"isin_{ISIN_X}"
+    _engagement(pg, "iss3", f"isin_{ISIN_X}", None, theme="Scope 3 reduction in the chemicals value chain", status="open", milestone_stage="contacted")
+    themes = {e["issue_id"]: e["theme"] for e in env.as_("alice").get(f"/api/rfp/case-studies?company_uuid={company}").json()["engagements"]}
+    assert themes["iss3"] == "Scope 3 reduction in the chemicals value chain"  # outside the catalogue: the stored text, not `Individual`
     assert env.as_("alice").get("/api/rfp/case-studies?company_uuid=00000000-0000-0000-0000-000000000000").status_code == 404
     assert env.as_("alice").get("/api/rfp/case-studies?company_uuid=nope").status_code == 404
 

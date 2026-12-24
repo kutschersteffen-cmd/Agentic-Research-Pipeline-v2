@@ -12,7 +12,7 @@ from arp.db.session import require_dsn, transaction
 from arp.domains.stewardiq.case_studies.store import NAMESPACE
 from arp.domains.stewardiq.desk.engagements import ENGAGEMENTS
 from arp.domains.stewardiq.desk.theme_texts import current_names
-from arp.domains.stewardiq.desk.themes import theme_of
+from arp.domains.stewardiq.desk.themes import INDIVIDUAL, theme_of
 from arp.domains.stewardiq.rfp_figures import wants_figures
 from arp.domains.stewardiq.war_room import _rows
 from arp.platform.hooks import RfpCaseStudies
@@ -87,10 +87,15 @@ def of_company(company_uuid: str) -> tuple[list[CaseStudy], list[dict]] | None:
             return None
         rows = _rows(s, f"{ENGAGEMENTS} WHERE c.id = :u ORDER BY e.engagement_id", u=company_uuid)
         names = current_names(s)
-    engagements = [{"company_id": r["company_id"], "issue_id": r["engagement_id"],
-                    "theme": names.get(t := theme_of((r["more"] or {}).get("theme_id"), r["theme"], r["fir_theme"], names), t)} for r in rows]
+    engagements = [{"company_id": r["company_id"], "issue_id": r["engagement_id"], "theme": _theme_text(r, names)} for r in rows]
     released = _released([e["issue_id"] for e in engagements]) if engagements else {}
     return sorted(released.values(), key=lambda c: c.released_at, reverse=True), engagements
+
+
+def _theme_text(row: dict, names: dict[str, str]) -> str:
+    """The name of the engagement's theme; one outside the catalogue (`individual`) shows the text stored with it."""
+    theme = theme_of((row["more"] or {}).get("theme_id"), row["theme"], row["fir_theme"], names)
+    return (row["theme"] or "").strip() or names.get(theme, theme) if theme == INDIVIDUAL else names.get(theme, theme)
 
 
 def engagement_known(issue_id: str) -> bool:

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import { insertCaseStudy, rfpCaseStudies } from "./api";
@@ -54,8 +54,10 @@ function Choose({ released, projects, onCancel }: { released: Study[]; projects:
   const project = useQuery({ queryKey: ["rfp", "project", projectId], queryFn: () => api.getRfpProject(projectId), staleTime: 0 });
   const questions = (project.data?.questions ?? []).filter((q) => !settled(q.status) && q.question.toLowerCase().includes(find.trim().toLowerCase()));
   const chosen = project.data?.questions.find((q) => q.id === qid && !settled(q.status));
+  const cache = useQueryClient();
   const insert = useMutation({
     mutationFn: () => insertCaseStudy(projectId, chosen!.id, { issue_id: study.issue_id, content_sha256: study.content_sha256, seen_answer: chosen!.answer }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ["rfp"] }),
   });
   if (insert.isSuccess && chosen) {
     const n = project.data!.questions.findIndex((q) => q.id === chosen.id) + 1;

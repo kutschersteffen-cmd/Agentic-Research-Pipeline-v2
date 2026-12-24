@@ -177,6 +177,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .rfp-track i { width: 14px; height: 6px; border-radius: 3px; background: var(--arp-line); }
 .rfp-track i[data-settled] { background: var(--arp-ink3); }
 .rfp-page > .ag-dec, .rfp-page > .ag-filter, .rfp-page > .ag-change, .rfp-page > :is(p, label) { margin: 10px 0 0; }
+.rfp-page > .ag-filter { margin-bottom: 8px; } /* the list starts below the label even when it wraps */
 .rfp-page .ag-dec { padding: 0; border: 0; justify-content: flex-start; }
 .rfp-list { flex: 1 1 auto; min-height: 0; padding-right: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .rfp-list > h3 { margin: 16px 0 4px; font-size: 16px; }
