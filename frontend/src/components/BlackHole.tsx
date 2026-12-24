@@ -115,7 +115,7 @@ export function BlackHole({ state }: { state: HoleState }) {
         el.addEventListener("pointerleave", back);
         el.addEventListener("pointercancel", back);
         el.addEventListener("pointerup", lift);
-        const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => hole.resize(scale));
+        const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { hole.resize(scale); hole.frame(0); }); // setting the canvas size clears it
         sized?.observe(el);
         const seenBy = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
           seen = entries[entries.length - 1].isIntersecting;

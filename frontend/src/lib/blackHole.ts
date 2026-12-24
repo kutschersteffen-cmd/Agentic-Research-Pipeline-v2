@@ -203,6 +203,7 @@ export function createBlackHole(canvas: HTMLCanvasElement): HoleDrawing {
   };
 
   theme();
+  stops.forEach((c, i) => c.forEach((_, j) => { c[j] = (light ? REST_LIGHT : REST)[i][j]; })); // the first frame already has the theme's colours
   resize(1);
   return {
     set(next) {

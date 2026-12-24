@@ -112,6 +112,21 @@ describe("BlackHole", () => {
     expect(Math.min(...hole.sizes)).toBe(0.5);
   });
 
+  it("draws again right after a resize, since setting the canvas size clears it", async () => {
+    let resized: () => void = () => {};
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(cb: () => void) { resized = cb; }
+      observe() {}
+      disconnect() {}
+    });
+    await mount();
+    const frames = hole.frames;
+    const sizes = hole.sizes.length;
+    act(() => resized());
+    expect(hole.sizes.length).toBe(sizes + 1);
+    expect(hole.frames).toBe(frames + 1);
+  });
+
   it("falls back to the drawing when the context is lost (AC-26c)", async () => {
     const { container } = await mount();
     const canvas = container.querySelector("canvas")!;
