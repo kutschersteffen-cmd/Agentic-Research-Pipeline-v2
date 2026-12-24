@@ -120,7 +120,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
       <h2>Walkthrough</h2>
       {companyId && <p className="muted">Only the calls of {names.get(companyId) ?? companyId}{fieldId ? `, ${fieldNames.get(fieldId) ?? fieldId}` : ""}. <a href={`#/argus/inspector/${encodeURIComponent(runId)}`}>Show every call</a></p>}
       {scoped.some((c) => c.role || c.error) && (
-        <div className="wb-chips" role="group" aria-label="Filter model calls by role">
+        <div className="chips" role="group" aria-label="Filter model calls by role">
           {([
             ["all", `All (${scoped.length})`],
             ["extractor", "Extractor"],
@@ -128,7 +128,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
             ["adjudicator", "Adjudicator"],
             ["errors", "Errors / Retries"],
           ] as [RoleFilter, string][]).map(([id, text]) => (
-            <button key={id} type="button" className="wb-chip-button" aria-pressed={roleFilter === id} onClick={() => setRoleFilter(id)}>{text}</button>
+            <button key={id} type="button" aria-pressed={roleFilter === id} onClick={() => setRoleFilter(id)}>{text}</button>
           ))}
         </div>
       )}
@@ -222,9 +222,9 @@ function StepDetail({ callId }: { callId: number }) {
     <div className="step-detail">
       {meta && <p className="mono">{meta}</p>}
       {chunks.length > 0 && (
-        <div className="wb-chips" role="group" aria-label="Call detail view">
-          <button type="button" className="wb-chip-button" aria-pressed={view === "full"} onClick={() => setView("full")}>Prompt & Answer</button>
-          <button type="button" className="wb-chip-button" aria-pressed={view === "chunks"} onClick={() => setView("chunks")}>Chunks ({sent.length}/{chunks.length})</button>
+        <div className="seg" role="group" aria-label="Call detail view">
+          <button type="button" aria-pressed={view === "full"} onClick={() => setView("full")}>Prompt & Answer</button>
+          <button type="button" aria-pressed={view === "chunks"} onClick={() => setView("chunks")}>Chunks ({sent.length}/{chunks.length})</button>
         </div>
       )}
       {d.error && <p className="error-text" role="alert">{d.error}</p>}

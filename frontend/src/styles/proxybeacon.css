@@ -55,13 +55,12 @@
 .pb-split { margin-top: 12px; }
 
 /* Voting Analytics & Studio (spec stewardiq-voting-studio) — Aligned to Meridian × Argus Flow (strict 2px corners, 44px head, flush 1px hairlines). */
-.pb-argus { --vs-r: var(--r-xs, 2px); }
-.pb-argus :is(button, input, select, textarea) { border-radius: var(--vs-r); }
+.pb-argus :is(button, input, select, textarea) { border-radius: var(--r-sm); }
 .pb-argus :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--accent, var(--arp-run)); outline-offset: 1px; }
 .pb-argus input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; flex: none;
   width: 14px; height: 14px; margin: 0; padding: 0;
-  border: 1px solid var(--arp-ghostEdge); border-radius: var(--vs-r);
+  border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-xs);
   background: var(--arp-ground); cursor: pointer; display: inline-grid; place-items: center;
   transition: background 90ms ease, border-color 90ms ease;
 }
@@ -73,7 +72,7 @@
 }
 .scr-page.pb-argus :is(select, input[type="text"], input[type="search"]) {
   height: 28px; min-height: 28px; padding: 0 9px; margin: 0; font-size: 12px;
-  border: 1px solid var(--arp-ghostEdge); border-radius: var(--vs-r); background: var(--arp-ground); color: var(--arp-ink);
+  border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink);
 }
 @media (prefers-reduced-motion: reduce) {
   .pb-argus *, .pb-argus *::before, .pb-argus *::after {
@@ -81,8 +80,6 @@
     animation-duration: 0.01ms !important;
   }
 }
-
-
 
 /* Rules view (voting-rules-engine slice 2) */
 .pb-tablewrap { overflow-x: auto; max-width: 100%; }

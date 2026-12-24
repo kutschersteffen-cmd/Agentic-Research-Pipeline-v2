@@ -1,25 +1,13 @@
 /* Design Studio Reference Library — aligned with Meridian × Argus Flow & --arp-* tokens */
 .rl-page { display: flex; flex-direction: column; gap: 10px; }
 
-.rl-tabs {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
-  border-bottom: 1px solid var(--arp-line);
-}
-.rl-tabs button {
-  height: 34px; padding: 0 2px 8px; margin-bottom: -1px;
-  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
-  background: transparent; color: var(--arp-ink2); font-size: 13px; font-weight: 500; cursor: pointer;
-}
-.rl-tabs button:hover { color: var(--arp-ink); }
-.rl-tabs button[aria-selected="true"] {
-  color: var(--arp-ink); font-weight: 600; border-bottom-color: var(--arp-run);
-}
+.rl-page .rl-tabs { margin: 0; }
 
 .rl-help { margin: 0; }
 .rl-toolbar { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .rl-toolbar:not(:has(:is(input, select))) { min-height: 0; }
 .rl-toolbar :is(input, select) {
-  flex: 0 1 190px; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--arp-ghostEdge); border-radius: 2px;
+  flex: 0 1 190px; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm);
   background: var(--arp-ground); color: var(--arp-ink); font-size: 13px;
 }
 .rl-count { flex: none; margin-left: auto; font-size: 13px; }
@@ -56,5 +44,5 @@
 @media (max-width: 640px) {
   .rl-toolbar { flex-wrap: wrap; }
   .rl-toolbar :is(input, select) { flex: 1 1 100%; }
-  .rl-page .rl-tabs button[role="tab"], .rl-actions button { height: 44px; min-height: 44px; }
+  .rl-actions button { height: 44px; min-height: 44px; }
 }

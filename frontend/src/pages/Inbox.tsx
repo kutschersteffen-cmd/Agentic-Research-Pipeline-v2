@@ -131,9 +131,9 @@ export function Inbox({ search }: { search: string }) {
   const [mostOpen, setMostOpen] = useState(false);
   const ordered = useMemo(() => (mostOpen && tab === "you" ? [...tasks].sort((a, b) => b.open - a.open) : tasks), [tasks, mostOpen, tab]);
   const order = tab === "you" && (
-    <span className="ibx-order" role="group" aria-label="Order">
-      <button type="button" className="ibx-ghost" aria-pressed={!mostOpen} onClick={() => setMostOpen(false)}>Newest</button>
-      <button type="button" className="ibx-ghost" aria-pressed={mostOpen} onClick={() => setMostOpen(true)}>Most open</button>
+    <span className="seg ibx-order" role="group" aria-label="Order">
+      <button type="button" aria-pressed={!mostOpen} onClick={() => setMostOpen(false)}>Newest</button>
+      <button type="button" aria-pressed={mostOpen} onClick={() => setMostOpen(true)}>Most open</button>
     </span>
   );
   const mine = useListSearch(ordered, (t) => `${t.title} ${t.about} ${t.why} ${t.workspace} ${openText(t)} ${dueText(t.due)} ${since(t.since)} ${t.waits_for ?? ""}`, "Search the inbox", true, "Nothing found", order);

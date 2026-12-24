@@ -19,7 +19,7 @@ const isUsed = (used: Set<string>, issue: string, name: string) => [...used].som
 function ViewToggle({ view, onPick }: { view: PolicyView; onPick: (v: PolicyView) => void }) {
   const views: [PolicyView, string][] = [["guidelines", "Guidelines & backtest"], ["rules", "Rules"], ["seasons", "Backtest"], ["whatif", "What-If Simulator"]];
   return (
-    <div className="st-seg" role="group" aria-label="Policy view">
+    <div className="seg" role="group" aria-label="Policy view">
       {views.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}>{label}</button>)}
     </div>
   );

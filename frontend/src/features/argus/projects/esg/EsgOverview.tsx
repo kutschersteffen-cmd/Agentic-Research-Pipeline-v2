@@ -117,9 +117,9 @@ export function EsgOverview({ project, summary }: { project: Project; summary: P
       <section aria-labelledby="aprj-fields">
         <div className="aprj-results-head">
           <h2 id="aprj-fields" className="aprj-sub">Fields per {by}, {year}</h2>
-          <div className="wb-chips" role="group" aria-label="Bars">
-            <button type="button" className="wb-chip-button" aria-pressed={by === "company"} onClick={() => setBy("company")}>By company</button>
-            <button type="button" className="wb-chip-button" aria-pressed={by === "indicator"} onClick={() => setBy("indicator")}>By indicator</button>
+          <div className="seg" role="group" aria-label="Bars">
+            <button type="button" aria-pressed={by === "company"} onClick={() => setBy("company")}>By company</button>
+            <button type="button" aria-pressed={by === "indicator"} onClick={() => setBy("indicator")}>By indicator</button>
           </div>
         </div>
         <FieldBars key={by} bars={bars} label={by === "company" ? "Companies" : "Indicators"} />

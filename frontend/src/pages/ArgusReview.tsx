@@ -275,7 +275,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
             </>
           )}
           <div className="rv-tools">
-            <div className="rv-pills">
+            <div className="chips">
               {PILLS.map(([id, name]) => (
                 <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{list.data && ` · ${count(id).toLocaleString("en-US")}`}</button>
               ))}

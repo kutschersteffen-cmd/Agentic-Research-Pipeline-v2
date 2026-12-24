@@ -95,7 +95,7 @@ function GroupForm({ funds, taken, onSave, onClose }: { funds: string[]; taken: 
 export function YearSwitch({ years, filters, onChange }: { years: string[]; filters: Filters; onChange: Change }) {
   const chosen = filters.year ?? [];
   return (
-    <span className="wg-switch" role="group" aria-label="Year">
+    <span className="seg" role="group" aria-label="Year">
       <button type="button" aria-pressed={!chosen.length} onClick={() => onChange({ ...filters, year: undefined })}>All years</button>
       {years.map((y) => <button key={y} type="button" aria-pressed={chosen.includes(y)} onClick={() => onChange({ ...filters, year: [y] })}>{y}</button>)}
     </span>

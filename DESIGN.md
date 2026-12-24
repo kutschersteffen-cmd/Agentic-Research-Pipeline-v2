@@ -115,12 +115,9 @@ typography:
     lineHeight: 1.6
 rounded:
   xs: 2px
-  sm: 4px
-  md: 4px
-  row: 5px
-  lg: 6px
-  card: 10px
-  band: 12px
+  sm: 8px
+  md: 8px
+  lg: 14px
   pill: 999px
 spacing:
   s-0_5: 2px
@@ -139,23 +136,23 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.lg}"
-    height: 36px
-    padding: 0 16px
+    rounded: "{rounded.sm}"
+    height: 32px
+    padding: 0 14px
   button-primary-light:
     backgroundColor: "{colors.light.primary}"
     textColor: "{colors.light.on-primary}"
-    rounded: "{rounded.lg}"
-    height: 36px
+    rounded: "{rounded.sm}"
+    height: 32px
   button-ghost:
     backgroundColor: "{colors.ghost}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    height: 36px
+    rounded: "{rounded.sm}"
+    height: 32px
   button-ghost-light:
     backgroundColor: "{colors.light.ghost}"
     textColor: "{colors.light.ink}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.sm}"
   sidebar:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.ink-2}"
@@ -166,12 +163,12 @@ components:
   sidebar-row-current:
     backgroundColor: "{colors.selection}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.row}"
+    rounded: "{rounded.sm}"
     height: 30px
   sidebar-row-current-light:
     backgroundColor: "{colors.light.selection}"
     textColor: "{colors.light.ink}"
-    rounded: "{rounded.row}"
+    rounded: "{rounded.sm}"
   needs-you-count:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.amber}"
@@ -182,21 +179,21 @@ components:
   card:
     backgroundColor: "{colors.ground}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
+    rounded: "{rounded.lg}"
     padding: 14px
   card-light:
     backgroundColor: "{colors.light.ground}"
     textColor: "{colors.light.ink}"
-    rounded: "{rounded.card}"
+    rounded: "{rounded.lg}"
   band:
     backgroundColor: "{colors.wash}"
     textColor: "{colors.ink-2}"
-    rounded: "{rounded.band}"
+    rounded: "{rounded.lg}"
     padding: 22px
   band-light:
     backgroundColor: "{colors.light.wash}"
     textColor: "{colors.light.ink-2}"
-    rounded: "{rounded.band}"
+    rounded: "{rounded.lg}"
   pill:
     backgroundColor: "{colors.ghost}"
     textColor: "{colors.ink}"
@@ -377,7 +374,17 @@ Glows are status light, not elevation: a start card or process panel that runs o
 
 ## Shapes
 
-Radii by role: tags and badges `--r-xs` (2px); fields, chips and the buttons of older screens `--r-sm` / `--r-md` (4px); sidebar rows and the selection indicator 5px; Linear buttons and older panels `--r-lg` (6px); `data-box` boxes 10px (8px inside the right panel); status pills fully round. Chart segments are square; status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
+**One shape per role** (the owner's choice, 2026-12-24). The corner says what a thing is, on every page and on the landing page:
+
+| Role | Corner |
+| --- | --- |
+| What a person presses or fills in: buttons, fields, selects; rows of a navigation | 8px, `--r-sm` |
+| Toggle bars, filter chips, counts, status pills | round, `--r-pill` |
+| What holds other things: cards, dialogs, menus, popovers | 14px, `--r-lg` |
+| Tables, tabs, chart segments | square |
+| Tags, badges, checkboxes, marks | 2px, `--r-xs` |
+
+Read the radius from its token, never as a number. A picture, quote or frame inside a box takes `--r-sm`. Status markers may be circles or icons. Borders are 1px hairlines; a dashed edge marks something proposed and not yet ratified.
 
 ## Motion & Micro-interaction
 
@@ -424,7 +431,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ## Components
 
 ### Buttons
-- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 36px high, 16px side padding, 6px corners, weight 500; hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
+- **Primary:** `--arp-btn` fill, `--arp-onBtn` text, 32px high, 14px side padding, 8px corners, 14px text, weight 500 (44px high on touch); hover darkens slightly, so the white text stays readable. No screen has a second primary colour.
 - **Ghost:** `--arp-ghost` fill, `--arp-ghostEdge` border, ink text; hover `--arp-hover`.
 - **Focus:** a 2px `--arp-navy` outline, 2px offset.
 - **In tables:** per-row actions are compact outlined buttons, never a column of solid primaries.
@@ -435,7 +442,9 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Status pill:** the status icon (an 8px square where a status has none) in the status colour, then the status word; no border (running is `--run` agent blue).
 - **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
 - **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
-- **Filter chips:** a list filter is a group of chip buttons (4px corners) with `aria-pressed` ("All", "Only mine"), exactly one pressed. The pressed chip has an `--accent-tint` fill and ink label, the others a muted label. 32px tall, 44px at 1024px and below.
+- **Filter chips:** (`.chips`) the filters of a list, as separate round buttons with `aria-pressed`; one or several may be pressed. 30px tall, 13px text, 6px apart; the pressed chip has an `--arp-btn` edge on `--arp-sel`.
+- **Toggle bar:** (`.seg`) one view of a few (Chart or Table, Mine or Whole team), exactly one chosen. A round track with 26px round buttons; the chosen one is lifted. Too many for the width: the bar scrolls sideways, it never wraps.
+- **Tabs:** (`.tabs`) the pages of one thing. Plain text over a hairline, the open one with a straight 2px ink line, never a curved one. The three controls live in `styles/shapes.css`; a page sets only where they stand, never how they look.
 - **Phone tables:** at 560px and below every stacked table row has a 1px `--arp-line` hairline as its `border-bottom`, each cell still labelled, with no fill and no corners.
 
 ### Sections and boxes
@@ -448,9 +457,13 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
 - **Rows:** fields in a row centre on one line and wrap as a group; checkbox labels and buttons never break mid-label.
 - **Native controls:** checkboxes follow the accent; file pickers get a themed button.
+- **Questions:** before work is lost, ask with `useConfirm` or `useLeaveQuestion`, never with `window.confirm`.
+
+### Failed reads
+- `LoadError` says what could not be read, in words, with a "Try again" button; never a status code. A figure that is still loading or could not be read is "—", never 0, and a list says it is empty only once it was read.
 
 ### Navigation
-- **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and a `Ctrl K` button that opens the command palette; Home and Needs you (with the amber count); the current workspace's groups (Argus: Overview, New extraction, Monitor, Review, Inspector, Research Desk, then Data: Company ledger; other workspaces: one group per process); the other workspaces with their 16px icons and amber counts; a footer with the running-run line and a 3px `--arp-run` bar, the signed-in name and the theme button. Group titles 11px mono uppercase; rows 30px, 14px Geist, 5px corners; the current row sits on the `--arp-sel` indicator.
+- **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and a `Ctrl K` button that opens the command palette; Home and Needs you (with the amber count); the current workspace's groups (Argus: Overview, New extraction, Monitor, Review, Inspector, Research Desk, then Data: Company ledger; other workspaces: one group per process); the other workspaces with their 16px icons and amber counts; a footer with the running-run line and a 3px `--arp-run` bar, the signed-in name and the theme button. Group titles 11px mono uppercase; rows 30px, 14px Geist, 8px corners; the current row sits on the `--arp-sel` indicator.
 - **Compact sidebar:** 641–1279px, 64px wide, icons only, a tooltip with the name on hover and focus, counts become 6px dots.
 - **Phone bar:** 640px and less, a 52px bar with an `Open navigation` button (44 × 44px), the workspace and the current screen; the button opens the sidebar as a 240px drawer over `--arp-scrim`, links 44px high; Escape, a backdrop click or a link closes it.
 - **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line and the buttons: primary, ghost and the `Ask about <workspace>` ghost button.

@@ -56,7 +56,7 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
       <ul>
         <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}><PageIcon page="All companies" />All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
       </ul>
-      <div className="st-filter" role="group" aria-label="List">
+      <div className="seg" role="group" aria-label="List">
         <button type="button" aria-pressed={list === "coverage"} onClick={() => setList("coverage")}>Coverage</button>
         <button type="button" aria-pressed={list === "issuers"} onClick={() => setList("issuers")}>Issuers</button>
       </div>

@@ -113,7 +113,7 @@ function Data() {
 export function SettingsPage({ tab = "checks" }: { tab?: string }) {
   return (
     <Frame title="Settings">
-      <nav className="dk-tabs" aria-label="Settings">
+      <nav className="tabs" aria-label="Settings">
         {TABS.map(([name, href, label]) => <a key={name} href={href} aria-current={name === tab ? "page" : undefined}>{label}</a>)}
       </nav>
       {tab === "team" ? <Team /> : tab === "reminders" ? <RemindersTab /> : tab === "targets" ? <TargetsTab /> : tab === "data" ? <Data /> : <Checks />}

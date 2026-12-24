@@ -21,9 +21,7 @@
 .c3-items { --scroll-h: 300px; }
 
 /* The two views */
-.cs-page .c3-views { margin: 8px 0 20px; gap: 4px 28px; }
-.wb-page .cs-page .c3-views button { height: auto; line-height: 1.4; margin: 0; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--arp-ink2); font: inherit; font-size: 15px; cursor: pointer; }
-.wb-page .cs-page .c3-views button[aria-selected="true"] { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
+.cs-page .tabs { margin: 8px 0 20px; }
 .c3-count { margin-left: 8px; font-size: 13px; font-weight: 500; }
 
 /* Topics */
@@ -45,7 +43,7 @@
 
 /* Timeline */
 .c3-counts { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--arp-ink2); }
-.c3-views + section .st-filter, .c3-counts + .st-filter { margin: 4px 0 10px; }
+.cs-page .tabs + section .chips, .c3-counts + .chips { margin: 4px 0 10px; }
 .c3-window { --scroll-h: 620px; margin-top: 8px; }
 .c3-window h3 { margin: 18px 0 4px; color: var(--arp-ink3); font: 500 13px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; }
 .c3-events { position: relative; margin: 0; padding: 0; list-style: none; }
@@ -96,16 +94,13 @@
 .wb-page .co-sub .scr-actions button.co-primary[aria-pressed="true"] { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); }
 
 /* The filters of the timeline wrap on a narrow screen instead of running out of it */
-.cs-page .st-filter { flex-wrap: wrap; gap: 6px; }
-.wb-page .cs-page .st-filter button:is(button, :first-child, :last-child) { margin: 0; border-radius: var(--r-sm); }
+
 .c3-topic > header { flex-wrap: wrap; gap: 2px 12px; }
 
 /* The issuers in the left pane (spec company-360, slice 4) */
-.wb-list .st-filter { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; padding: 0 8px; }
-.wb-list .st-filter button { box-sizing: border-box; height: auto; margin: 0; padding: 3px 8px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink2); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
-.wb-list .st-filter button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
+.wb-list .chips { gap: 4px; margin: 8px 0 8px 8px; }
 .wb-list .list-search { display: block; margin: 0 0 6px; padding: 0 8px; }
-.wb-list .list-search input { box-sizing: border-box; width: 100%; height: 30px; margin: 0; padding: 0 8px; font-size: 13px; }
+.wb-list .list-search input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 8px; font-size: 13px; }
 .wb-list .list-search span { display: block; min-height: 16px; font-size: 12px; }
 .wb-list .co-issuers { max-height: 56vh; overflow-y: auto; }
 .wb-list .co-issuers a { gap: 8px; }

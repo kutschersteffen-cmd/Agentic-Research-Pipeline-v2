@@ -25,7 +25,7 @@ export function Switch({ on, label, disabled, onChange }: { on: boolean; label: 
 /** A row of choices of which one is on. */
 export function Choice<T extends string | boolean>({ value, options, label, disabled, onChange }: { value: T; options: [T, string][]; label: string; disabled?: boolean; onChange: (v: T) => void }) {
   return (
-    <div className="pe-choice" role="group" aria-label={label}>
+    <div className="seg" role="group" aria-label={label}>
       {options.map(([k, text]) => (
         <button key={String(k)} type="button" aria-pressed={value === k} disabled={disabled} onClick={() => onChange(k)}>{text}</button>
       ))}

@@ -1,17 +1,11 @@
-/* Shared StewardIQ Meridian × Argus Flow foundation (strict 2px corners, locked 44px heads, flush 1px hairlines).
+/* Shared StewardIQ Meridian × Argus Flow foundation (locked 44px heads, flush 1px hairlines).
  * Scoped strictly to .scr-page.st-meridian so non-StewardIQ pages are untouched.
  * Colours flow exclusively through --arp-* tokens (Schneeweiß Light + Marine Dark). */
 
 /* ---------- 1. Shared StewardIQ Meridian Page Shell (.scr-page.st-meridian) ---------- */
-.scr-page.st-meridian {
-  --st-r: var(--r-xs, 2px);
-}
-.scr-page.st-meridian * {
-}
-
-/* Strict 2px corners, keyboard focus rings, tactile press */
+/* Keyboard focus rings, tactile press */
 .scr-page.st-meridian :is(button, input, select, textarea, a.button-link) {
-  border-radius: var(--st-r);
+  border-radius: var(--r-sm);
 }
 .scr-page.st-meridian :is(button, input, select, textarea, a.button-link):focus-visible {
   outline: 2px solid var(--accent, var(--arp-run));
@@ -39,7 +33,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--arp-ghostEdge);
-  border-radius: var(--st-r);
+  border-radius: var(--r-xs);
   background: var(--arp-ground);
   cursor: pointer;
   display: inline-grid;
@@ -53,50 +47,6 @@
   background-position: center;
 }
 
-/* Meridian segmented control (.st-seg) */
-.scr-page.st-meridian .st-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  min-height: 28px;
-  padding: 2px;
-  margin: 0 0 12px;
-  border: 1px solid var(--arp-line);
-  border-radius: var(--st-r);
-  background: var(--arp-band, var(--arp-wash, var(--arp-ground)));
-  width: fit-content;
-}
-.scr-page.st-meridian .st-seg :is(a, button) {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  min-height: 22px;
-  padding: 0 9px;
-  margin: 0;
-  border: 0;
-  border-radius: var(--st-r);
-  background: transparent;
-  color: var(--arp-ink2);
-  font-size: 11.5px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 110ms cubic-bezier(0.2, 0.8, 0.2, 1), color 110ms ease;
-}
-.scr-page.st-meridian .st-seg :is(a, button):hover {
-  background: var(--arp-hover);
-  color: var(--arp-ink);
-}
-.scr-page.st-meridian .st-seg :is(a[aria-current="page"], button[aria-pressed="true"], button.active) {
-  background: var(--arp-ground);
-  color: var(--arp-ink);
-  font-weight: 600;
-  box-shadow: 0 1px 1px rgba(24, 24, 27, 0.06);
-}
-
 /* Ghost toolbar actions */
 .scr-page.st-meridian :is(button.st-ghost, a.st-ghost) {
   display: inline-flex;
@@ -107,7 +57,7 @@
   padding: 0 9px;
   margin: 0;
   border: 1px solid transparent;
-  border-radius: var(--st-r);
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--arp-ink2);
   font-size: 12px;
@@ -156,4 +106,4 @@
     animation-duration: 0.01ms !important;
   }
 }
-.wb-list .st-nav-log { width: 100%; margin: 0 0 12px; font-size: 14px; }
+.wb-list .st-nav-log { width: 100%; height: 32px; margin: 0 0 12px; padding-block: 0; font-size: 14px; }

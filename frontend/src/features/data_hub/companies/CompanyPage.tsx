@@ -116,7 +116,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
           </div>
         )}
       </div>
-      <nav className="co-tabs" role="tablist" aria-label="Company">
+      <nav className="tabs" role="tablist" aria-label="Company">
         {COMPANY_TABS.map(([id, label]) => (
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}><PageIcon page={label} />{label}</a>
         ))}

@@ -3,7 +3,7 @@
 
 /* ---- Overview: the radar card, directly under the head, above the pills and bands. Same box as the other boxes of the page. ---- */
 .wsp .rdlab-overview { margin-block: 16px 20px; color: var(--arp-ink); }
-.rdlab-card { padding: 16px 20px 14px; border-radius: 12px; background: var(--arp-wash); }
+.rdlab-card { padding: 16px 20px 14px; border-radius: var(--r-lg); background: var(--arp-wash); }
 .rdlab-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .rdlab-card h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--arp-ink); }
 .rdlab-card a { color: var(--arp-teal); text-decoration: none; }
@@ -36,7 +36,7 @@
 /* The top-10 list: a rank chip in the dot's colour, the name, mentions and burst */
 .rdlab-list-head { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; color: var(--arp-ink3); }
 .rdlab-list { margin: 0; padding: 0; list-style: none; }
-.rdlab-list li { border-top: 1px solid var(--arp-line); border-radius: 6px; }
+.rdlab-list li { border-top: 1px solid var(--arp-line); border-radius: var(--r-sm); }
 .rdlab-list li:first-child { border-top: 0; }
 .rdlab-list li[data-on] { background: var(--arp-hover); }
 .rdlab-list a { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; height: 36px; padding: 0 6px; color: var(--arp-ink); }
@@ -69,15 +69,7 @@
 .scr-page .radar-card { padding: 18px 0 8px; --radar-table-bg: var(--arp-ground); }
 .scr-page .radar-card h2,
 .scr-page .radar-panel h2 { font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--arp-ink); }
-.scr-page .radar-head h2 { margin: 0 0 12px; }
 .scr-page .radar-card > p { color: var(--arp-ink2); }
-
-/* Filters: pills like the workspace's */
-.scr-page .radar-filters .radar-group-name { font-family: var(--font-display); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--arp-ink3); }
-.scr-page .radar-filters [role="group"] > button { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-height: 28px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: var(--arp-ghost); color: var(--arp-ink); font-family: var(--font-display); font-size: 13px; font-weight: 400; }
-.scr-page .radar-filters [role="group"] > button:hover:not(:disabled) { background: var(--arp-hover); }
-.scr-page .radar-filters [role="group"] > button[aria-pressed="true"], .scr-page .radar-filters [role="group"] > button[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--arp-btn); background: var(--arp-btn); color: var(--arp-onBtn); }
-.scr-page .radar-filters [role="group"] > button .radar-count { margin: 0; font-size: 13px; color: inherit; opacity: 0.8; }
 
 /* Table in the card: header and rows on hairlines */
 .scr-page .radar-table tbody tr[data-selected] > td { background: var(--arp-sel); }
@@ -90,7 +82,7 @@
 .scr-page .radar-flag[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--arp-fill) 45%, var(--arp-ink3)); }
 
 /* Side panel */
-.scr-page .radar-panel { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: 10px; box-shadow: var(--arp-shadow); color: var(--arp-ink); }
+.scr-page .radar-panel { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); box-shadow: var(--arp-shadow); color: var(--arp-ink); }
 .scr-page .radar-panel :is(.radar-flagline, h3, th) { color: var(--arp-ink3); }
 .scr-page .radar-panel td { border-top-color: var(--arp-line); }
 
@@ -111,13 +103,13 @@
 .scr-page .radar-form .muted { color: var(--arp-ink2); }
 @media (max-width: 1100px) { .scr-page .radar-form { display: block; width: auto; max-width: 720px; margin-right: 0; } }
 
-/* Taxonomies: the action above the sub-nav gets air */
+/* Taxonomies: the action above the toggle bar gets air */
 .scr-page .inline-block:has(> button) { margin: 0 0 12px; }
 /* Theme catalog: 160 uncovered sectors scroll inside their box */
 .scr-page ul[aria-label="Uncovered sectors"] { max-height: 360px; overflow: auto; margin: 0 0 12px; }
 
 /* ---- Overview: Themes in progress (under the radar card) and the universe line (under the band) ---- */
-.wsp .rdlab-progress { margin-block: 0 20px; padding: 16px 20px 12px; border-radius: 12px; background: var(--arp-wash); color: var(--arp-ink); }
+.wsp .rdlab-progress { margin-block: 0 20px; padding: 16px 20px 12px; border-radius: var(--r-lg); background: var(--arp-wash); color: var(--arp-ink); }
 .rdlab-progress h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--arp-ink); }
 .rdlab-progress .rdlab-card-head a { color: var(--arp-teal); text-decoration: none; }
 .rdlab-progress .rdlab-card-head a:hover { text-decoration: underline; }

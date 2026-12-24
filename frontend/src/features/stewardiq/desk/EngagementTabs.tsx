@@ -8,7 +8,7 @@ export function EngagementTabs({ current }: { current: State | "letters" }) {
   const named = (name: string, n: number | undefined) => (n === undefined ? name : `${name}, ${n}`);
   const tabs = [["open", "#/engagements", named("Open", open)], ["closed", "#/engagements/closed", named("Closed", closed)], ["letters", "#/engagements/letters", "Letters"]];
   return (
-    <nav className="dk-tabs" aria-label="Engagements">
+    <nav className="tabs" aria-label="Engagements">
       {tabs.map(([id, href, label]) => <a key={id} href={href} aria-current={id === current ? "page" : undefined}>{label}</a>)}
     </nav>
   );

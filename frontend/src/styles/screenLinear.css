@@ -25,14 +25,13 @@
 .scr-page .card a:hover, .scr-page .data-table a:hover, .scr-page .toolbar a:hover { text-decoration: underline; }
 
 /* Pills */
-.scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
-.scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver):hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
-.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .view-toggle button.active, .ti-ver[aria-pressed="true"]),
-.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .sub-nav button[aria-pressed="true"], .view-toggle button[aria-pressed="true"], .view-toggle button.active, .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
-.scr-page .sub-nav { gap: 4px; margin: 0 0 16px; }
+.scr-page :is(.nav-tab, [role="tab"], .ti-ver) { display: inline-flex; align-items: center; min-height: 30px; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--arp-ink2); font-family: var(--font-display); font-size: 14px; font-weight: 400; text-decoration: none; }
+.scr-page :is(.nav-tab, [role="tab"], .ti-ver):hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
+.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .ti-ver[aria-pressed="true"]),
+.scr-page :is(.nav-tab.active, [role="tab"][aria-selected="true"], .ti-ver[aria-pressed="true"]):hover:not(:disabled) { background: var(--arp-sel); color: var(--arp-ink); font-weight: 500; box-shadow: none; }
 
 /* Buttons */
-.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, .ti-ver, [role="tab"], .sub-nav button, .view-toggle button)) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: 14px; font-weight: 500; text-decoration: none; }
+.scr-page :is(button, a.button-link):where(:not(.nav-tab, .link-button, .ti-ver, [role="tab"])) { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: 32px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--r-sm); background: var(--arp-btn); color: var(--arp-onBtn); font-family: var(--font-display); font-size: 14px; font-weight: 500; text-decoration: none; }
 .scr-page :is(button.secondary, button.danger-outline) { background: transparent; border-color: var(--arp-ghostEdge); color: var(--arp-ink); }
 .scr-page button.danger-outline { color: var(--arp-red); }
 .scr-page :is(button.secondary, button.danger-outline):hover:not(:disabled) { background: var(--arp-hover); border-color: var(--arp-ghostEdge); }
@@ -47,7 +46,7 @@
 .scr-page :is(input, select, textarea):focus { border-color: var(--arp-navy); box-shadow: none; }
 .scr-page :is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--arp-navy); outline-offset: 2px; }
 
-@media (max-width: 1024px) { .scr-page :is(.nav-tab, [role="tab"], .sub-nav button, .view-toggle button, .ti-ver) { min-height: 30px; } }
+@media (max-width: 1024px) { .scr-page :is(.nav-tab, [role="tab"], .ti-ver) { min-height: 30px; } }
 
 @media (max-width: 640px) {
   .scr-aside { padding-top: 0; flex-wrap: wrap; }
@@ -61,11 +60,11 @@
    Only elements marked `data-box` keep a frame (spec flat-panes: decision, agent, chat, paper, node, card), and none takes a shadow.
    A paper or node box keeps the look of its own rule. Whichever screen shows more frames than that is a bug. */
 [data-box] { box-shadow: none; }
-:where([data-box="card"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; padding: 14px 16px; } /* DESIGN.md, the Card Rule */
+:where([data-box="card"]) { border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); padding: 14px 16px; } /* DESIGN.md, the Card Rule */
 [data-box="card"] > h2:first-child { margin-top: 0; }
 [data-box="card"] > p:last-child { margin-bottom: 0; }
 .scr-page [data-box="card"] + .card { margin-top: 24px; padding-top: 0; border-top: 0; } /* the card already ends the part above */
-[data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); padding: 14px 16px; }
+[data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-ground); padding: 14px 16px; }
 .ds-page .proposed { border: 0; background: none; }
 .ds-page :is(.ti-cap-row, .ti-gates, .ti-final) { border: 0; padding-left: 0; padding-right: 0; }
 .ds-page .ti-cohort { border-width: 1px 0; border-color: var(--arp-line); padding-inline: 0; }
@@ -77,7 +76,7 @@
 @media (max-width: 560px) { .scr-page.scr-flat .data-table.stack-on-phone tr { padding: var(--s-3) 0; border: 0; border-bottom: 1px solid var(--arp-line); border-radius: 0; background: none; } }
 .scr-page.scr-flat li.card:not([data-box]) { margin: 0; padding: 12px 0; border-top: 0; border-bottom: 1px solid var(--arp-line); }
 /* What may keep a frame: a decision a person takes now, a live agent's work, a chat composer. */
-.scr-page.scr-flat [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-ground); }
+.scr-page.scr-flat [data-box]:where([data-box="decision"], [data-box="agent"], [data-box="chat"]) { padding: 14px 16px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-ground); }
 /* Pressed and current controls keep the selected look the .scr-page button rule would otherwise wipe (Agent modes, Refine). */
 .scr-page .agent-modes button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); border-color: var(--arp-ghostEdge); }
 /* Walkthrough run figures: a KPI strip, not boxes. */

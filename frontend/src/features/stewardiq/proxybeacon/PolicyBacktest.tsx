@@ -107,7 +107,7 @@ function Result({ comparison: c, nameOf }: { comparison: PolicyComparison; nameO
           <h2>Item by item</h2>
           <p className="pd-quiet">{tested.length > 0 && `${tested.join(", ")} ${tested.length === 1 ? "season" : "seasons"}. `}A dot in outline means an analyst has to decide. Withhold counts as against.</p>
         </div>
-        <div className="pd-filter" role="group" aria-label="Items shown">
+        <div className="chips" role="group" aria-label="Items shown">
           <button type="button" className="secondary" aria-pressed={!onlyDifferent} onClick={() => setOnlyDifferent(false)}>All items</button>
           <button type="button" className="secondary" aria-pressed={onlyDifferent} onClick={() => setOnlyDifferent(true)}>Only where policies differ</button>
         </div>

@@ -20,7 +20,7 @@ export function LoadFilings() {
     <section className="dk-load" aria-label="Load SEC filings">
       <div className="dk-head">
         <h2><Icon name="Search" />Load SEC filings (DEF 14A + 10-K + 10-Q)</h2>
-        <div className="dk-seg" role="group" aria-label="How to load">
+        <div className="seg" role="group" aria-label="How to load">
           {MODES.map(([id, label]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
         </div>
       </div>

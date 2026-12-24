@@ -24,7 +24,7 @@ export function PolicyPathways({ params }: { params: string[] }) {
   return (
     <div className="page ti-page scr-page ds-page">
       <ScreenHead reportTitle title="Policies & Pathways" lead="Live feasibility ratings and sector benchmarks. Analysts propose, approvers ratify; ratified values flow into the plan assessments and their evidence." />
-      <div className="sub-nav" role="tablist" aria-label="Mode">
+      <div className="seg" role="tablist" aria-label="Mode">
         <a role="tab" aria-selected={mode !== "sectors"} className={mode !== "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways">Regulatory &amp; Transition Barriers</a>
         <a role="tab" aria-selected={mode === "sectors"} className={mode === "sectors" ? "nav-tab active" : "nav-tab"} href="#/transition/pathways/sectors">Sector Pathways &amp; Benchmarks</a>
       </div>

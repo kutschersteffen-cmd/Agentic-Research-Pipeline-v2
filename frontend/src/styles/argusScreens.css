@@ -26,7 +26,7 @@
 .setup-chain a:hover { color: var(--arp-ink); }
 .setup-chain a[aria-current="step"] { border-bottom: 1px solid var(--arp-ink); color: var(--arp-ink); }
 .setup-chain a.done { color: var(--arp-green); }
-.rs-panel { margin: 0 0 16px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: 10px; background: var(--arp-card); box-shadow: var(--arp-shadow); }
+.rs-panel { margin: 0 0 16px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); box-shadow: var(--arp-shadow); }
 .rs-panel h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
 .rs-panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 24px; margin: 0 0 14px; }
 .rs-panel dt { color: var(--arp-ink3); }

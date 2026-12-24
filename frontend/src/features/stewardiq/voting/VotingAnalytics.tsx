@@ -32,7 +32,7 @@ export function VotingAnalytics() {
   };
   return (
     <div className="va">
-      <div className="st-seg va-pages" role="group" aria-label="Pages of Voting Analytics">
+      <div className="seg va-pages" role="group" aria-label="Pages of Voting Analytics">
         {PAGES.map((p) => <button key={p.id} type="button" aria-pressed={p.id === page} onClick={() => p.id !== page && go(p.id)}>{p.label}</button>)}
       </div>
       <Loaded page={page} onOpenPage={go} />

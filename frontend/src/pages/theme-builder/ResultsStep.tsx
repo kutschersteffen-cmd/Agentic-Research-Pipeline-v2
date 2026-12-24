@@ -101,7 +101,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       {state === "approved" && <Export theme={theme} />}
       <p className="muted">{ratingCounts(rows)}</p>
       {unread > 0 && <p className="muted">{count(unread, "company is", "companies are")} missing here because the last run found no report. <a href={stepHref("companies", ref)}>See which ones</a></p>}
-      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="tb-seg" role="group" aria-label="Which companies">
+      <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="seg" role="group" aria-label="Which companies">
         {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
       </div>}>{(found) => (
         <table className="tb-table phone-rows" aria-label="Ratings">

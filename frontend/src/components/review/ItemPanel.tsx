@@ -93,7 +93,7 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
       </div>
       <div className="rv-source-bar">
         {rawUrl && (
-          <span className="rv-source-mode" role="group" aria-label="Source view">
+          <span className="seg" role="group" aria-label="Source view">
             <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
             <button type="button" aria-pressed={viewMode === "pdf"} onClick={() => setViewMode("pdf")}>Full PDF</button>
           </span>

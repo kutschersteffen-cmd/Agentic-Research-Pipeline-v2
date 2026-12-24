@@ -32,7 +32,7 @@ export function Audit({ view }: { view: string | null }) {
         </div>
         <CsvButtons />
       </div>
-      <div className="dk-seg" role="group" aria-label="Audit views">
+      <div className="seg" role="group" aria-label="Audit views">
         {TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => navigate(id === "log" ? "/proxybeacon/audit" : "/proxybeacon/audit?view=corrections")}>{label}</button>)}
       </div>
       {tab === "log" ? <Log /> : <Corrections />}

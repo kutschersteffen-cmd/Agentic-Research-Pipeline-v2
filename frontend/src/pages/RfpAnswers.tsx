@@ -372,7 +372,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
           <span className="rfp-track" aria-hidden="true">{project.questions.map((q) => <i key={q.id} data-settled={settled(q) || undefined} />)}</span>
           <b>{running ? `${project.answered_count ?? 0} of ${project.question_count} answered` : `${approved} of ${project.question_count} approved`}</b>
         </span>
-        <span className="ag-seg" role="group" aria-label="Filter">
+        <span className="chips" role="group" aria-label="Filter">
           <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All</button>
           <button type="button" aria-pressed={filter === "open"} onClick={() => setFilter("open")}>Open</button>
         </span>
@@ -433,7 +433,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
                   <p className="rfp-a">{settled(q) && !q.answer.trim() ? "The field stays empty in the investor’s file." : q.answer.trim() ? q.answer : emptyNote(project.run_status)}</p>
                 )}
                 {q.sources.length > 0 && (
-                  <div className="rfp-chips">
+                  <div className="chips">
                     {q.sources.map((s, i) => (
                       <button key={i} type="button" aria-pressed={at?.qid === q.id && at.i === i}
                         onClick={() => { setShown({ qid: q.id, i }); showPanel("sources"); }}>{chip(q, s)}</button>

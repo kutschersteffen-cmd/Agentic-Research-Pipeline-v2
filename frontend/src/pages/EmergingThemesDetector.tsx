@@ -119,7 +119,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
           ) : (
             <>
               <div className="radar-filters">
-                <div role="group" aria-label="Flag">
+                <div className="chips" role="group" aria-label="Flag">
                   <span className="radar-group-name" aria-hidden="true">Flag</span>
                   {FLAGS.filter((f) => flagCounts[f.id] || flags.has(f.id)).map((f) => (
                     <button key={f.id} data-flag={f.id} aria-pressed={flags.has(f.id)} onClick={() => setFlags(toggled(flags, f.id))}>
@@ -127,7 +127,7 @@ export function EmergingThemesDetector({ radarId = null }: Props = {}) {
                     </button>
                   ))}
                 </div>
-                <div role="group" aria-label="Status">
+                <div className="chips" role="group" aria-label="Status">
                   <span className="radar-group-name" aria-hidden="true">Status</span>
                   {STATUSES.filter((s) => statusCounts[s.id] || statuses.has(s.id)).map((s) => (
                     <button key={s.id} data-status={s.id} aria-pressed={statuses.has(s.id)} onClick={() => setStatuses(toggled(statuses, s.id))}>

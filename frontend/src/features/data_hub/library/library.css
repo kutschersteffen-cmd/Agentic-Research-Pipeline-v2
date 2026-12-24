@@ -56,7 +56,7 @@
 
 /* adding */
 .lib-from { margin: 0 0 12px; }
-.lib-drop { display: grid; justify-items: center; gap: 4px; padding: 32px 16px; border-radius: var(--r-md); background: var(--arp-band); color: var(--arp-ink); cursor: pointer; }
+.lib-drop { display: grid; justify-items: center; gap: 4px; padding: 32px 16px; border-radius: var(--r-lg); background: var(--arp-band); color: var(--arp-ink); cursor: pointer; }
 .lib-drop:is([data-over], :hover) { background: var(--arp-hover); }
 .lib-drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lib-entries { --scroll-h: max(240px, calc(100dvh - 330px)); margin: 16px 0; padding: 0; list-style: none; }

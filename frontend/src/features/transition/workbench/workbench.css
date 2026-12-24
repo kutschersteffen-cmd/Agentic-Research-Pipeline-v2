@@ -150,7 +150,7 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-form .swb-file { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; line-height: 32px; overflow-wrap: anywhere; }
 .swb-form .swb-file input { width: 1px; }
 .swb-file-button { color: var(--arp-teal); cursor: pointer; }
-.swb-file:focus-within .swb-file-button { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.swb-file:focus-within .swb-file-button { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
 .swb-library :is(th, td):nth-child(2) { width: 180px; }
 .swb-library td { overflow: hidden; text-overflow: ellipsis; }
 .swb-form .swb-library label { display: inline; cursor: pointer; }
@@ -188,7 +188,7 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-formula [data-kind="text"] { color: var(--arp-ink2); }
 .swb-formula [data-wrong] { text-decoration: underline wavy var(--arp-red); text-underline-offset: 4px; }
 @media (forced-colors: active) { .swb-formula > pre { display: none; } }
-.swb-pick { margin: 4px 0 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; list-style: none; --scroll-h: 198px; }
+.swb-pick { margin: 4px 0 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); list-style: none; --scroll-h: 198px; }
 .swb-pick li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; font-size: 13px; line-height: 20px; cursor: pointer; }
 .swb-pick li:hover { background: var(--arp-hover); }
 .swb-pick li[aria-selected="true"] { background: var(--arp-sel); }
@@ -203,9 +203,6 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
 .swb-tries :is(th:first-child) { min-width: 130px; }
 .swb-tries thead th { color: var(--arp-ink2); }
 .swb-tries td .muted { display: block; }
-.swb .step-tabs { flex-wrap: wrap; gap: 0 16px; margin: 0; border-bottom: 1px solid var(--arp-line); }
-.swb .step-tabs [role="tab"][role="tab"] { min-height: 28px; height: 28px; margin: 0 0 -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; font-size: 13px; }
-.swb .step-tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--arp-teal); }
 .swb-form .swb-applies label { grid-template-columns: 14px minmax(0, 1fr); gap: 2px 8px; border-bottom: 0; }
 .swb-applies legend { padding: 0; }
 .swb-applies span { grid-column: 2; font-size: 13px; }
@@ -262,10 +259,6 @@ dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48
   .swb-form > .toolbar { position: static; }
   .swb-right { padding-left: 0; border-top: 1px solid var(--arp-line); scroll-margin-top: 84px; }
   .swb-window :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
-}
-@media (min-width: 1000px) and (max-width: 1499px) {
-  .swb .step-tabs { column-gap: 14px; }
-  .swb .step-tabs [role="tab"][role="tab"] { font-size: 12px; }
 }
 @media (max-width: 1199px) {
   .swb-fields :is(th, td):nth-child(2) { width: 84px; }

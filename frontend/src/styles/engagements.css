@@ -26,8 +26,7 @@
 .eng-form label { display: grid; gap: 4px; flex: 1 1 14rem; min-width: 0; color: var(--arp-ink2); font-size: 13px; }
 .eng-form input { width: 100%; }
 .eng-form .error-text { flex-basis: 100%; margin: 0; }
-.eng-mode, .eng-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.eng-mode button[aria-pressed="true"] { background: var(--arp-sel); }
+.eng-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 
 .eng-universes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; }
 @media (min-width: 1200px) { .eng-universes { grid-template-columns: minmax(0, 1fr) 360px; } }

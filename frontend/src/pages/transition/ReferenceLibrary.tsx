@@ -261,7 +261,7 @@ export function ReferenceLibrary() {
     <div className="page ti-page scr-page ds-page rl-page">
       <ScreenHead reportTitle title="Reference Library" />
       <PanelPortal id="rl-inspector">{inspector}</PanelPortal>
-      <div className="rl-tabs" role="tablist" aria-label="Reference Library sections">
+      <div className="tabs rl-tabs" role="tablist" aria-label="Reference Library sections">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={t.id === tab.id} onClick={() => go(t.id)}>{t.label}</button>
         ))}

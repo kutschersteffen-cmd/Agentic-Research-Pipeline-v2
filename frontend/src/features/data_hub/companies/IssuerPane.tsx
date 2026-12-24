@@ -27,7 +27,7 @@ export function IssuerPane({ hash }: { hash: string }) {
   return (
     <>
       <h3>Issuers ({rows.length})</h3>
-      <div className="st-filter" role="group" aria-label="Show">
+      <div className="chips" role="group" aria-label="Show">
         {FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
       {search}

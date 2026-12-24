@@ -44,7 +44,7 @@ export function ContextPanel({ panel, chat, title, ask = true }: { panel: Contex
         {selection?.chart && <div className="ctx-chart">{selection.chart}</div>}
       </header>
       <div className={atFoot ? "ctx-unit" : "ctx-plain"}>
-        <div className="ctx-tabs" role="tablist" aria-label="Panel">
+        <div className="tabs ctx-tabs" role="tablist" aria-label="Panel">
           {tabs.map((t) => (
             <button key={t.id} type="button" role="tab" id={`ctx-tab-${t.id}`} aria-controls="ctx-tabpanel" aria-selected={t.id === tab} onClick={() => panel.setTab(t.id)}>{t.label}</button>
           ))}

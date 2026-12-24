@@ -38,7 +38,7 @@ export function CompanyTransition({ companyRef }: { companyRef: string }) {
       {q.isPending && <p className="muted loading" role="status">Loading…</p>}
       {d && (
         <>
-          <div className="sub-nav ti-tabs" role="tablist" aria-label="Dimensions">
+          <div className="tabs ti-tabs" role="tablist" aria-label="Dimensions">
             {COMPANY_TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" id={`tab-${key}`} aria-selected={key === tab} aria-controls="ti-tabpanel"
                 className={key === tab ? "nav-tab active" : "nav-tab"} onClick={() => go(companyRef, key)}>

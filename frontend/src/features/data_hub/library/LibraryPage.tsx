@@ -79,7 +79,7 @@ export function LibraryPage() {
         <div className="wb-toolbar">
           <input className="wb-search" type="search" aria-label="Search the Data Library" placeholder="Company, document, value or a sentence from a report" maxLength={200}
             aria-busy={read.isPlaceholderData} value={typed} onChange={(e) => setTyped(e.target.value)} />
-          <fieldset className="co-scope lib-kinds">
+          <fieldset className="seg co-scope lib-kinds">
             <legend className="visually-hidden">What to show</legend>
             {([[null, "All"], ...KINDS] as [Kind | null, string][]).map(([id, label]) => (
               <label key={label}>

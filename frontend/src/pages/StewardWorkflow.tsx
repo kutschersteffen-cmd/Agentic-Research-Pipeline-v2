@@ -31,7 +31,7 @@ function useHouseUniverse(onChanged: () => void) {
     }
   }
   const buttons = info && (
-    <div className="st-seg" role="group" aria-label="Companies covered" style={{ margin: 0 }}>
+    <div className="seg" role="group" aria-label="Companies covered" style={{ margin: 0 }}>
       {(["sample", "portfolio"] as const).map((s) => (
         <button
           key={s}

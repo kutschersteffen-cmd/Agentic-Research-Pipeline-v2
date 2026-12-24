@@ -18,8 +18,8 @@ const VIEWS: [View, string][] = [["bond", "By bond"], ["portfolio", "By portfoli
 function Views({ project, view }: { project: Project; view: View }) {
   const go = (to: View) => { window.location.hash = `${projectHref(project.project_id, "results")}${to === "bond" ? "" : `?view=${to}`}`; };
   return (
-    <div className="wb-chips" role="group" aria-label="View">
-      {VIEWS.map(([v, label]) => <button key={v} type="button" className="wb-chip-button" aria-pressed={view === v} onClick={() => go(v)}>{label}</button>)}
+    <div className="seg" role="group" aria-label="View">
+      {VIEWS.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => go(v)}>{label}</button>)}
     </div>
   );
 }

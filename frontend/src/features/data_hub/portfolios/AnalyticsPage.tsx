@@ -1,5 +1,6 @@
 import "../../../styles/portfolios.css";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useOpenTabInSight } from "../../../lib/useOpenTabInSight";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { paletteStyle } from "../../../components/charts/palettes";
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
@@ -234,13 +235,9 @@ function exportChoices(sides: Side[], shownAs: string, view: View, boards: ViewW
 }
 
 function ViewTabs({ shown }: { shown: Shown }) {
-  const tabs = useRef<HTMLElement>(null);
-  useEffect(() => { // where the row is wider than the page, the open view is brought into sight
-    const [row, open] = [tabs.current!, tabs.current!.querySelector<HTMLElement>("[aria-current]")!];
-    row.scrollLeft = open.offsetLeft - row.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
-  }, [shown.view]);
+  const tabs = useOpenTabInSight<HTMLElement>(shown.view);
   return (
-    <nav className="wb-tabs" aria-label="Views" ref={tabs}>
+    <nav className="tabs" aria-label="Views" ref={tabs}>
       {VIEWS.map((v) => <a key={v.id} href={addressOf({ ...shown, view: v.id })} aria-current={v.id === shown.view ? "page" : undefined}><PageIcon page={v.label} />{v.label}</a>)}
     </nav>
   );

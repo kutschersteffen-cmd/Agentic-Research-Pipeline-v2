@@ -57,7 +57,7 @@ export function AddPage() {
     <div className="page wb-page lib-page">
       <header><div className="page-bar"><h1>Add document</h1></div></header>
       <p className="page-what"><a href="#/library">Back to Data Library</a></p>
-      <fieldset className="co-scope lib-from">
+      <fieldset className="seg co-scope lib-from">
         <legend className="visually-hidden">Where the document comes from</legend>
         <label><input type="radio" name="library-from" checked={from === "file"} onChange={() => setFrom("file")} />File</label>
         <label><input type="radio" name="library-from" checked={from === "web"} onChange={() => setFrom("web")} />Web address</label>

@@ -73,7 +73,7 @@ export function Widget({ title, subtitle, show, onShow, chart, figure, table, va
 /** `all`: the switch is for every widget of the page. */
 export function ShowSwitch({ show, onShow, all = false }: Pick<WidgetProps, "show" | "onShow"> & { all?: boolean }) {
   return (
-    <span className="wg-switch" role="group" aria-label={all ? "Show all widgets as" : "Show as"}>
+    <span className="seg" role="group" aria-label={all ? "Show all widgets as" : "Show as"}>
       <button type="button" aria-pressed={show === "chart"} onClick={() => onShow("chart")}>{all ? "Charts" : "Chart"}</button>
       <button type="button" aria-pressed={show === "table"} onClick={() => onShow("table")}>{all ? "Tables" : "Table"}</button>
     </span>

@@ -3,7 +3,7 @@ const TABS = [["reports", "#/stewardiq/reports/reports", "Reports"], ["figures",
 /** The tabs of `Reports`. */
 export function ReportTabs({ current }: { current: (typeof TABS)[number][0] }) {
   return (
-    <nav className="dk-tabs" aria-label="Reports">
+    <nav className="tabs" aria-label="Reports">
       {TABS.map(([id, href, label]) => <a key={id} href={href} aria-current={id === current ? "page" : undefined}>{label}</a>)}
     </nav>
   );

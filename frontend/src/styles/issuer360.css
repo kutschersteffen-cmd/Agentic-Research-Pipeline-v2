@@ -8,11 +8,11 @@
 @media (min-width: 1200px) { .i360-grid { grid-template-columns: 280px minmax(0, 1fr); } }
 
 /* Companies: a fixed-height list that scrolls inside; the current row is a tint, not a bar. */
-.i360 .sub-nav { margin: 12px 0; }
+.i360 .seg { margin: 12px 0; }
 .i360 input[type="search"] { width: 100%; margin: 0 0 12px; }
 .i360-list { margin: 0; padding: 0; list-style: none; max-height: max(320px, calc(100vh - 420px)); overflow: auto; }
 .i360-list li + li { border-top: 1px solid var(--arp-line); }
-.i360-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px; border-radius: 6px; color: var(--arp-ink); text-decoration: none; }
+.i360-list a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px; border-radius: var(--r-sm); color: var(--arp-ink); text-decoration: none; }
 .i360-list a:hover { background: var(--arp-hover); }
 .i360-list a[aria-current="true"] { background: var(--arp-sel); }
 .i360-list a > span:first-child { display: grid; gap: 2px; min-width: 0; }

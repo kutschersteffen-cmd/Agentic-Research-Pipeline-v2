@@ -95,7 +95,7 @@ test("ac6b_fill_contrast", () => both.forEach((t) =>
 test("ac6c_status_contrast", () => both.forEach((t) => pairs(t, [["--high", "--panel"], ["--low", "--panel"]], 3)));
 
 test("ac7_radii", () =>
-  assert.deepEqual(["--r-xs", "--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["2px", "4px", "4px", "6px", "4px"]));
+  assert.deepEqual(["--r-xs", "--r-sm", "--r-md", "--r-lg", "--r-pill"].map((k) => root.get(k)), ["2px", "8px", "8px", "14px", "999px"]));
 
 test("ac9_mid_vs_hi_delta", () => {
   const lab = (c: RGB) => {
@@ -176,12 +176,12 @@ test("r2_ac1_run_token", () => {
   assert.equal(lookup(root, "--run"), "#8fb4f0");
 });
 test("r2_ac2_run_contrast", () => both.forEach((t) => pairs(t, [["--run", "--panel"]], 4.5)));
-test("r2_ac15b_square_controls_unchanged", (t) => {
-  const main = onMain(t, "git show origin/main:frontend/src/index.css");
-  if (main === null) return;
-  for (const sel of [".view-toggle button:last-child"]) {
-    const line = (src: string) => src.split("\n").find((l) => l.startsWith(`${sel} {`));
-    assert.equal(line(css), line(main), sel);
+// Replaces r2_ac15b: the toggle bar is round since the owner chose one shape per role (2026-12-24).
+test("one_shape_per_control", () => {
+  const shapes = readFileSync(new URL("../src/styles/shapes.css", import.meta.url), "utf8");
+  for (const [start, radius] of [[".seg {", "var(--r-pill)"], [".seg > :is(button, a, label) {", "var(--r-pill)"], [".chips > button {", "var(--r-pill)"], [".tabs > :is(button, a) {", "0"]]) {
+    const line = shapes.split("\n").find((l) => l.replaceAll(":root", "").trim().startsWith(start));
+    assert.ok(line?.includes(`border-radius: ${radius};`), start);
   }
 });
 

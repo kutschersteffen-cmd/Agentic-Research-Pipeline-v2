@@ -79,7 +79,7 @@ export function WorkbenchOverview() {
       <Decisions items={items} />
       {running && <RunsNow {...running} onResumed={retry} />}
       <section aria-label={`What ${w.name} holds`}>
-        <div className="sub-nav" role="group" aria-label="Kind">
+        <div className="seg sub-nav" role="group" aria-label="Kind">
           {KINDS.map((k) => (
             <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => { setKind(k.id); setPicked(null); }}>{k.label}</button>
           ))}

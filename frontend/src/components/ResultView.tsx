@@ -23,7 +23,7 @@ export function AggregationView({ result, unit, scale }: { result: AggregationRe
 
   return (
     <div>
-      <div className="view-toggle">
+      <div className="seg">
         <button className={view === "table" ? "active" : ""} onClick={() => setView("table")}>
           Table
         </button>

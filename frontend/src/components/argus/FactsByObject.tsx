@@ -51,7 +51,7 @@ export function FactsByObject({ record, objectFields, onSource, onDecided }: Pro
       <h2>Facts by object</h2>
       <p className="muted">{record.name}</p>
       {objects.length > 0 && (
-        <div role="group" aria-label="Show facts" className="show-chips">
+        <div role="group" aria-label="Show facts" className="chips">
           <button type="button" aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}>Needs review</button>
         </div>
       )}
