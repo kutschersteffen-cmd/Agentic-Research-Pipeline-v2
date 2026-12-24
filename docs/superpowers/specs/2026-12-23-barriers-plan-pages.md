@@ -43,10 +43,10 @@ tab `Redlines, Flags & Barriers` opens the Policies & Pathways page of that rati
 
 ## Where the build differs from the pictures
 
-- No boxes around sections, by Steffen's rule for the whole app. A thin line separates them.
+- No boxes around sections, by Steffen's rule for the whole app. A thin line separates them. The current rating on the rating page is a card (Card Rule in `DESIGN.md`).
 - From 760 px width the matrix and the issuer list are exactly 640 px high, and an indicator table at most 560 px; they
   scroll inside, with the column heads in view.
-- The rating page has one way back (`Back to Transition Barriers`, then `PWR-T1 — European Union`) above its first line.
+- The rating page has one way back (`Back to Transition Barriers`, then the criterion's name and the region) above its first line.
 - The menu still shows `Frameworks`, `Schemas & Indicators` and `Rules & Scoring` until the two other pull requests merge.
 
 ## What goes away on these pages

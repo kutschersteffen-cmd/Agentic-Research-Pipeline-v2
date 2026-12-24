@@ -7,6 +7,8 @@ import { Labeled } from "./Labeled";
 import { Icon } from "../../../../components/Icon";
 import { EmptyCard } from "../../../../components/EmptyCard";
 
+const WHAT = "A benchmark compares a data provider's values with what ARP extracts.";
+
 /** `#/transition/benchmarks`: every benchmark, and a name field to start a new one. */
 export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
   const client = useQueryClient();
@@ -30,7 +32,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
   return (
     <section className="card defs-bench-list" aria-label="Benchmarks">
       <div className="page-sub">
-        <p className="page-what">A benchmark compares a data provider's values with what ARP extracts.</p>
+        {!(list.isSuccess && rows.length === 0 && !naming) && <p className="page-what">{WHAT}</p>}
         {canEdit && !naming && rows.length > 0 && <div className="scr-aside"><button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button></div>}
       </div>
       {naming && (
@@ -47,7 +49,7 @@ export function BenchmarkList({ canEdit }: { canEdit: boolean }) {
       {(error || list.isError) && <p className="error-text" role="alert">{error ?? apiMessage(list.error)}</p>}
       {list.isPending && <p className="muted loading" role="status">Loading…</p>}
       {list.isSuccess && rows.length === 0 && !naming && (
-        <EmptyCard title="No benchmarks yet." text="Name one, then load the provider's values.">
+        <EmptyCard title="No benchmarks yet." text={WHAT}>
           {canEdit && <button type="button" onClick={() => setNaming(true)}><Icon name="Add" />New benchmark</button>}
         </EmptyCard>
       )}
