@@ -6,9 +6,10 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from arp.core.errors import ClientInputError
 from arp.core.safe_path import UnsafeIdentifierError, safe_id
@@ -63,20 +64,23 @@ def _precedence(store, holder: HolderConfig, kind: str, holder_id: str, as_of: s
             raise IntakeError(409, "this month already has API data; an override needs a reason")
 
 
+class KnownCompany(NamedTuple):
+    """The company of a security as the Data Hub decided it: the id older tables use, and the registry's."""
+
+    text_id: str
+    company_id: uuid.UUID | None
+
+
 def ingest(
     store, validated: Validated, *, kind, holder_id: str, as_of: str, source, source_ref: str | None,
     principal: Principal | None, override_reason: str | None, idmap, known_holders_only: bool = False,
+    companies: Mapping[str, KnownCompany | None] | None = None, always_write: bool = False,
 ) -> IntakeResult:
     """`known_holders_only` (the upload route sets it): a rejected file records a failed load only for a holder
-    that exists, so a mistyped holder id leaves no load behind."""
-    try:
-        safe_id(holder_id, label="holder_id")
-    except UnsafeIdentifierError as e:
-        raise IntakeError(422, str(e)) from None
-    if holder_id in RESERVED_IDS:
-        raise IntakeError(422, f"'{holder_id}' is an address of the Portfolios page; use another id.")
-    if not iso_date(as_of):
-        raise IntakeError(422, "as_of must be YYYY-MM-DD")
+    that exists, so a mistyped holder id leaves no load behind.
+    `companies`: what was decided for a security (None: it needs no company); it counts before the security master.
+    `always_write` (a release sets it): writes the snapshot also when the newest revision holds the same rows."""
+    _refuse_bad_address(holder_id, as_of)
     if validated.errors:
         if not known_holders_only or store.get_holder(kind, holder_id) or (kind == "portfolio" and store.get_portfolio(holder_id)):
             record_load(store, LoadRecord(kind="holdings", source_id=holder_id, month=as_of[:7], status="failed", content_hash="",
@@ -85,53 +89,39 @@ def ingest(
     holder = store.get_holder(kind, holder_id) or HolderConfig(holder_id=holder_id, kind=kind, source=source)
     _precedence(store, holder, kind, holder_id, as_of, source, override_reason)
 
+    common = {"holder_id": holder_id, "kind": kind, "as_of_date": as_of, "source": source, "source_ref": source_ref}
     holdings: list[Holding] = []
-    unresolved: list[dict] = []
+    unresolved: list[str] = []
+    decided = companies or {}
     index = idmap.index(as_of)  # the master is read once, not once per holding
     for r in validated.rows:
         isin = r["isin"]
         key, scheme, open_ = resolve_issuer(isin, r.get("lei"), index=index)
-        currency = r.get("currency")
-        fx = r.get("fx_rate_to_eur") if r.get("fx_rate_to_eur") is not None else (1.0 if currency == "EUR" else None)
-        mv = r.get("market_value")
-        holdings.append(Holding(
-            holder_id=holder_id, kind=kind, security_id=isin, as_of_date=as_of, isin=isin, issuer_key=key,
-            issuer_scheme=scheme, source=source, source_ref=source_ref, quantity=r.get("quantity"), price=r.get("price"),
-            market_value=mv, market_value_eur=mv * fx if mv is not None and fx is not None else None,
-            shares=r.get("shares"), free_float=r.get("free_float"), weight_pct=r.get("weight"), currency=currency,
-            fx_rate_to_eur=fx,
-        ))
+        if company := decided.get(isin):
+            key, scheme, open_ = company.text_id, "INTERNAL", False
+        holdings.append(_holding(r, key, scheme, common))
         if store.get_security(isin) is None:  # the holdings row's security_id FK
             store.save_security(SecurityRef(
-                security_id=isin, isin=isin, name=r.get("name") or isin, asset_class="other", currency=currency or "",
+                security_id=isin, isin=isin, name=r.get("name") or isin, asset_class=r.get("asset_class") or "other", currency=r.get("currency") or "",
+                company_id=company.text_id if company and company.company_id else None,
             ))
-        res = store.get_resolution(isin)
+        if isin in decided and company is None:
+            continue
         if open_:
-            unresolved.append(r)
-            if res is None or res.company_id:  # also when the master no longer names the issuer it once did
-                store.save_resolution(SecurityResolution(
-                    security_id=isin, company_id=None, confidence=0.0, method="isin_exact", needs_review=True,
-                ))
-        elif res is None or res.needs_review or res.company_id != key:
-            # the issuer the master names: analytics read a security's company from here (portfolio_directories)
-            store.save_resolution(SecurityResolution(security_id=isin, company_id=key, confidence=1.0, needs_review=False))
-
-    def loaded(revision: int) -> None:
-        digest = hashlib.sha256(json.dumps([h.model_dump(exclude={"source_ref"}) for h in holdings], sort_keys=True,
-                                           default=str).encode()).hexdigest()
-        record_load(store, LoadRecord(kind="holdings", source_id=holder_id, month=as_of[:7], status="ok",
-                                      content_hash=digest, detail=f"{len(holdings)} rows, revision {revision}"))
+            unresolved.append(isin)
+        _save_company_of(store, isin, None if open_ else key)
 
     revisions = store.list_revisions(kind, holder_id, as_of)
-    isins = [r["isin"] for r in unresolved]
-    if revisions:
-        latest = [h.model_dump(exclude={"source_ref"}) for h in store.load_revision(kind, holder_id, as_of, revisions[-1])]
-        if latest == [h.model_dump(exclude={"source_ref"}) for h in holdings]:
-            loaded(revisions[-1])
-            return IntakeResult("unchanged", revisions[-1], len(holdings), isins)
-    revision = len(revisions) + 1
-    store.save_revision(kind, holder_id, as_of, revision, holdings)
-    store.save_snapshot(holder_id, as_of, holdings, kind=kind)
+    unchanged = bool(revisions) and _content(store.load_revision(kind, holder_id, as_of, revisions[-1])) == _content(holdings)
+    revision = revisions[-1] if unchanged else len(revisions) + 1
+    digest = hashlib.sha256(json.dumps(_content(holdings), sort_keys=True, default=str).encode()).hexdigest()
+    load = LoadRecord(kind="holdings", source_id=holder_id, month=as_of[:7], status="ok", content_hash=digest, detail=f"{len(holdings)} rows, revision {revision}")
+    if unchanged and not always_write:
+        record_load(store, load)
+        return IntakeResult("unchanged", revision, len(holdings), unresolved)
+    if not unchanged:
+        store.save_revision(kind, holder_id, as_of, revision, holdings)
+    store.save_snapshot(holder_id, as_of, holdings, kind=kind, companies={i: c.company_id for i, c in decided.items() if c and c.company_id})
 
     store.append_holdings_audit({
         "at": now_iso(), "kind": kind, "holder_id": holder_id, "as_of": as_of, "revision": revision, "source": source,
@@ -141,8 +131,46 @@ def ingest(
     if kind == "portfolio" and store.get_portfolio(holder_id) is None:  # file-store analytics read the registry
         store.save_portfolio(Portfolio(portfolio_id=holder_id, name=holder.name or holder_id))
     store.save_holder(holder.model_copy(update={"as_of": max(holder.as_of or "", as_of), "last_error": None}))
-    loaded(revision)
-    return IntakeResult("written", revision, len(holdings), isins)
+    record_load(store, load)
+    return IntakeResult("written", revision, len(holdings), unresolved)
+
+
+def _refuse_bad_address(holder_id: str, as_of: str) -> None:
+    try:
+        safe_id(holder_id, label="holder_id")
+    except UnsafeIdentifierError as e:
+        raise IntakeError(422, str(e)) from None
+    if holder_id in RESERVED_IDS:
+        raise IntakeError(422, f"'{holder_id}' is an address of the Portfolios page; use another id.")
+    if not iso_date(as_of):
+        raise IntakeError(422, "as_of must be YYYY-MM-DD")
+
+
+def _holding(r: dict, issuer_key: str, issuer_scheme: str, common: dict) -> Holding:
+    currency = r.get("currency")
+    fx = r.get("fx_rate_to_eur") if r.get("fx_rate_to_eur") is not None else (1.0 if currency == "EUR" else None)
+    mv = r.get("market_value")
+    return Holding(
+        **common, security_id=r["isin"], isin=r["isin"], issuer_key=issuer_key, issuer_scheme=issuer_scheme,
+        quantity=r.get("quantity"), price=r.get("price"), market_value=mv,
+        market_value_eur=mv * fx if mv is not None and fx is not None else None,
+        shares=r.get("shares"), free_float=r.get("free_float"), weight_pct=r.get("weight"), currency=currency, fx_rate_to_eur=fx,
+    )
+
+
+def _save_company_of(store, isin: str, company: str | None) -> None:
+    """Analytics read a security's company from its resolution (portfolio_directories). None: it is open, also when the
+    master no longer names the issuer it once did."""
+    res = store.get_resolution(isin)
+    if company is None:
+        if res is None or res.company_id:
+            store.save_resolution(SecurityResolution(security_id=isin, company_id=None, confidence=0.0, method="isin_exact", needs_review=True))
+    elif res is None or res.needs_review or res.company_id != company:
+        store.save_resolution(SecurityResolution(security_id=isin, company_id=company, confidence=1.0, needs_review=False))
+
+
+def _content(holdings: list[Holding]) -> list[dict]:
+    return [h.model_dump(exclude={"source_ref"}) for h in holdings]
 
 
 def previous_month_end(today: date) -> str:

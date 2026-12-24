@@ -318,12 +318,12 @@ sign in with it. "The grid" is the widget grid of the open view.
 | AC-51 | P1 Holdings | Choose `Sector` `Materials` | One row, `Beta Steel`, weight `31.3%`, financed emissions `2,500 t` | holdout |
 | AC-52 | P1 Holdings | Click `Alpha Power` | The right panel shows ESG score `3.00`, controversy level `4`, coal revenue `10.0%`, and under `Held in` `Fund One` `62.50%`, `Fund Two` `40.00%`; `Open company page` leads to `#/companies/<uuid>` | holdout |
 | AC-53 | P1 Holdings. Journey | `Columns and views`: tick `Transition grade`, save as `V <random>`, reload, choose the view | The table has the column `Transition grade`; Alpha reads `D` | holdout |
-| AC-54 | P1 Holdings, `Sector` `Materials` | `Send 1 companies to …`, `A saved universe`, name, send | One `POST /api/design-studio/universe` with Beta's id only | holdout |
+| AC-54 | P1 Holdings, `Sector` `Materials` | `Send 1 company to …`, `A saved universe`, name, send | One `POST /api/design-studio/universe` with Beta's id only | holdout |
 | AC-55 | P1 `emissions` | Read the text next to `Scopes`; choose `Scope 1 + 2 + 3` | `12,500 tCO2e in total, 83.3 tCO2e per EUR m invested` and `(1)` holding without data; then `45,000 tCO2e` | holdout |
 | AC-56 | Same | `Over time` as `Table` | `2026-08` `6,000`, `2026-09` `12,500` | holdout |
 | AC-57 | P2 `emissions` | Read `Over time` | `Only one month is loaded. The line appears from the second month on.` | holdout |
 | AC-58 | P1 `esg` | All widgets as `Table` | ESG score `4.00`; norms violations 1 company, `33.33%`; grades `D` and `B` | holdout |
-| AC-59 | P1 `exclusions`, `No rules`, add `Coal revenue above %` 5 | Read the table | `1 companies out, 62.50% of the portfolio`; `Holdings` 3 to 2; `ESG score` `4.00` to `6.00`; `WACI` `333.3` to `200.0`; `Financed emissions` `12,500` to `6,667`, `−46.7%`; active share `62.50%`; volume `EUR 160.0m` | holdout |
+| AC-59 | P1 `exclusions`, `No rules`, add `Coal revenue above %` 5 | Read the table | `1 company out, 62.50% of the portfolio`; `Holdings` 3 to 2; `ESG score` `4.00` to `6.00`; `WACI` `333.3` to `200.0`; `Financed emissions` `12,500` to `6,667`, `−46.7%`; active share `62.50%`; volume `EUR 160.0m` | holdout |
 | AC-60 | `figures.ts`, positions X1 (sector S, 20), X2 (S, 20), Y (T, 60), rule excluding X1 | Redistribute `sector`, then `all` | X2 40, Y 60; then X2 25, Y 75 | unit |
 | AC-61 | `figures.ts`, a position with `coal` null | Rule `coal_above` 0 | It stays | unit |
 | AC-62 | `figures.ts` | Each criterion of the table once at its boundary: `esg` = value, `controversy` = value, share × 100 = value, `intensity` = value | Only `controversy_from` excludes; with `coal` 0.07 and value 7 too the position stays | unit |

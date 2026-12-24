@@ -73,6 +73,10 @@ export const LINE_ICONS = {
     base: [["rect", { x: "3", y: "3.75", width: "18", height: "16.5", rx: "3" }]],
     accent: [["path", { d: "M9 3.75v16.5" }]],
   },
+  "Menu": {
+    base: [["path", { d: "M4 6.75h16M4 17.25h16" }]],
+    accent: [["path", { d: "M4 12h16" }]],
+  },
   "Waiting": {
     base: [],
     accent: [["circle", { cx: "12", cy: "12", r: "8" }],

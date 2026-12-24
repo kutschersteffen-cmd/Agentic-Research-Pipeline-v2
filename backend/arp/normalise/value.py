@@ -139,6 +139,59 @@ def printed_amount(value: float, unit_text: str | None, raw_text: str | None) ->
     return value * scale, base
 
 
+def base_unit(unit_text: str) -> tuple[str, float] | None:
+    """The base unit and the factor to it ("€ million" -> ("EUR", 1e6)): values whose units share a base can be compared.
+    None where two texts could mean different things: an unknown unit, "$" (which dollar?), a ratio ("per year" and "per month"
+    are not told apart), a count (employees are not sites) and a scale with an exception ("in millions, except per share")."""
+    if _EXCEPTION.search(unit_text):
+        return None
+    scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
+    info = lookup_unit(base) if base else None
+    if info is None or info.ambiguous or info.dimension == "count":
+        return None
+    return info.canonical, scale * info.factor
+
+
+_AREA_OR_VOLUME = re.compile(r"(?<![^\W\d])[a-z]{0,2}m(?:[²³]|[23](?!\d))", re.IGNORECASE)  # the "m" of "m3" is no million
+
+
+def _is_currency(text: str) -> bool:
+    info = lookup_unit(text)
+    return info is not None and info.dimension == "currency"
+
+
+def _scale_of(word: str) -> tuple[float, bool] | None:
+    if _is_currency(word[:3]):
+        word = word[3:]  # "SEKm"
+    elif _is_currency(word[1:]):
+        word = _PREFIX_SCALE.get(word[0], "").strip()  # "MSEK"
+    return lookup_scale(word)
+
+
+def _scales_in(text: str) -> set[float]:
+    """The factors of all scale words, wherever they stand and with a footnote mark: "1.2 EUR billion", "€bn 1.2", "1.2 million1"."""
+    words = re.findall(r"[^\W\d¹²³]+", _AREA_OR_VOLUME.sub(" ", _unglued(text)))
+    return {hit[0] for word in words if (hit := _scale_of(word))}
+
+
+def hides_scale(unit_text: str | None, raw_text: str | None) -> bool:
+    """The raw text states a scale and the unit another one or none: "€1.2 billion" stored as 1.2 with the unit "€"."""
+    stated = _scales_in(raw_text or "")
+    if not stated or not unit_text:
+        return False
+    scale, base = printed_amount(1.0, unit_text, None) or (1.0, None)
+    info = lookup_unit(base) if base else None
+    printed = unit_text.casefold() in raw_text.casefold()
+    if info is None and not printed:  # the scale belongs to another number of the text
+        return False
+    if info is not None and info.dimension in ("percent", "duration"):  # "12% of €5 billion" is 12, "by 2030, 5 million tonnes" is 2030
+        return False
+    of_unit = _scales_in(unit_text) | {scale}
+    if info and not printed:  # "1.2 million tonnes" stored as 1.2 "Mt" fits, "1.2 thousand Mt" does not
+        of_unit.add(info.factor)
+    return not stated & of_unit
+
+
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"

@@ -1,0 +1,22 @@
+/* The reports of the desk (spec engagement-desk, slice 8). */
+.dk-more { margin-top: 32px; }
+.dk-more h2 { margin: 0 0 8px; font: 600 14px/1.4 var(--font-sans); }
+.dk-more ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.dk-more small, .dk-report small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.dk-report { max-width: 900px; font-size: 14px; }
+.dk-report h3 { margin: 0 0 6px; color: var(--arp-ink); font: 600 14px/1.4 var(--font-sans); }
+.dk-text { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.dk-report section > p { margin: 0 0 6px; }
+.dk-report section > small { margin-top: 6px; }
+.dk-report form:not(.dk-add) { display: grid; gap: 8px; }
+.dk-report textarea { width: 100%; }
+.dk-report section > .wg-button, .dk-report .dk-others { margin-top: 10px; }
+.dk-report section > .dk-head { flex-direction: row; }
+.dk-proposal { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--arp-rail); }
+.dk-proposal p { margin: 2px 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
+.dk-due { display: inline-flex; align-items: center; gap: 8px; color: var(--arp-ink2); }
+.page.dk-page .dk-due input { width: auto; }
+.dk-delete { margin-top: 28px; }
+.dk-delete p { margin: 0 0 8px; }
+.dk-others > div { margin-bottom: 12px; }
+.dk-others .scroll-box { --scroll-h: 380px; }

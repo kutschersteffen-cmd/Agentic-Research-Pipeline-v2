@@ -32,10 +32,12 @@ class HeldOn:
     companies: dict[str, HeldCompany] = field(default_factory=dict)  # by registry id
 
 
-def held_companies(dsn: str, days: list[str]) -> dict[str, HeldOn]:
-    """For each day every portfolio's latest snapshot on or before it, with the facts known at that snapshot."""
+def held_companies(dsn: str, days: list[str], portfolios: list[str] | None = None) -> dict[str, HeldOn]:
+    """For each day every portfolio's latest snapshot on or before it, with the facts known at that snapshot. `portfolios`
+    keeps only these."""
     with transaction(dsn) as session:
-        used = {day: [Snapshot(h.portfolio_id, h.as_of) for h in portfolio_heads(session, until=day) if h.as_of] for day in days}
+        used = {day: [Snapshot(h.portfolio_id, h.as_of) for h in portfolio_heads(session, until=day)
+                      if h.as_of and (portfolios is None or h.portfolio_id in portfolios)] for day in days}
         held = held_lines(session, sorted({s for snapshots in used.values() for s in snapshots}))
         book = FactBook(session, universe_keys(held), ("financed_12",))
     positions = {snapshot: positions_of(lines, book, snapshot.as_of)[0] for snapshot, lines in held.items()}

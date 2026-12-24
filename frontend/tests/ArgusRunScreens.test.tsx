@@ -36,7 +36,7 @@ const mount = (ui: React.ReactElement) => render(<QueryClientProvider client={cr
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.location.hash = ""; });
 
 describe("Argus View (AC-36, AC-37, AC-38)", () => {
-  const runs = [run("rA", { status: "running", completed_count: 1 }), run("rB"), run("rCC", { status: "failed", failed_count: 1 })];
+  const runs = [run("rA", { status: "running", completed_count: 1 }), run("rB", { params: { schema_name: "Board facts" } }), run("rCC", { status: "failed", failed_count: 1 })];
 
   it("AC-36: one Start extraction, and the running run is open in the panel's Run tab", async () => {
     stub(runs);
@@ -53,7 +53,7 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
     const tab = await screen.findByRole("tabpanel", { name: "Run" });
     expect(within(tab).getAllByText("rB").length).toBeGreaterThan(0);
     expect(tab.querySelector("ol.dot-stepper")).toBeTruthy();
-    expect(screen.getByRole("row", { name: /rB/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("row", { name: /Board facts/ }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("lists a draft with a company and leads back to it; an empty one stays out", async () => {
@@ -70,7 +70,7 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
   it("a click on a row picks the run through the address", async () => {
     stub(runs);
     mount(<ArgusView search="" />);
-    fireEvent.click(await screen.findByRole("row", { name: /rB/ }));
+    fireEvent.click(await screen.findByRole("row", { name: /Board facts/ }));
     expect(window.location.hash).toBe("#/argus?run=rB");
   });
 
@@ -121,6 +121,19 @@ describe("Argus View (AC-36, AC-37, AC-38)", () => {
 describe("the run page (AC-41, AC-42)", () => {
   const results = { total: 3, results: [record("c1", [1, 2, 3, null]), record("c2", [1, 2, null, null]), record("c3", [1, null, null, null])] };
 
+  it("many fields get a search that leaves only the matching columns", async () => {
+    const wide = { total: 1, results: [record("c1", Array.from({ length: 12 }, (_, i) => i))] };
+    stub([run("rA", { status: "completed" })], { "GET /api/extraction/runs/rA/results": wide });
+    mount(<ArgusRunPage runId="rA" />);
+    expect(await screen.findByText("12 fields, scroll sideways")).toBeTruthy();
+    const name = within(screen.getByRole("table")).getAllByRole("columnheader")[12].textContent!;
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a field" }), { target: { value: name } });
+    expect(within(screen.getByRole("table")).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", name]);
+    expect(screen.getByText("1 of 12 fields")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Find a field" }), { target: { value: "zzz" } });
+    expect(screen.getByText("No field matches.")).toBeTruthy();
+  });
+
   it("AC-41: counts the values found, one row per company, one column per field, no cell fill", async () => {
     stub([run("rA", { status: "running" })], { "GET /api/extraction/runs/rA/results": results });
     mount(<ArgusRunPage runId="rA" />);
@@ -138,7 +151,7 @@ describe("the run page (AC-41, AC-42)", () => {
     ] };
     stub([run("rA")], { "GET /api/extraction/runs/rA/results": marked });
     mount(<ArgusRunPage runId="rA" />);
-    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1100 corrected");
+    expect((await screen.findByRole("button", { name: "Company c1, Field f0" })).textContent).toBe("1,100 corrected");
     expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("— rejected");
     expect(screen.getByRole("button", { name: "Company c3, Field f0" }).textContent).toBe("7 in review");
   });

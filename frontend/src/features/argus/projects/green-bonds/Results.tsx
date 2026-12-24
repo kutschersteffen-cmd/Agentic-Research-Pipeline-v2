@@ -2,6 +2,7 @@ import { projectHref } from "../../../../lib/argusProjects";
 import { cellText } from "../../../../lib/argusLedger";
 import { ArgusProjectResults } from "../../../../pages/ArgusProjectResults";
 import type { Project } from "../../../../types";
+import { Missing } from "../Missing";
 import { ResultsActions } from "../ResultsActions";
 import { SearchList } from "../SearchList";
 import { BondPage } from "./BondPage";
@@ -102,12 +103,13 @@ function BondResults({ project, view, bond }: { project: Project; view: View; bo
   if (loading) return <p className="muted loading" role="status">Loading…</p>;
   if (error) return <p className="error-text" role="alert">The bonds could not be loaded: {error.message}.</p>;
   if (bond) return <BondPage key={bond} project={project} data={data} securityId={bond} />;
-  if (rows.length === 0) return <>{!hasFields && <SchemaNeeded project={project} />}<p className="scr-empty">No bond picked yet. <a href={projectHref(project.project_id, "setup")}>Pick bonds in Setup</a></p></>;
+  if (rows.length === 0) return <Missing project={project} what="No bond picked yet." />;
   return <>{!hasFields && <SchemaNeeded project={project} />}{view === "portfolio" ? <ByPortfolio rows={rows} /> : <ByBond project={project} rows={rows} />}</>;
 }
 
 /** `#/argus/projects/green-bonds/results[?view=portfolio|all][?bond=<security id>]`: the followed bonds, their portfolios, every value, or one bond. */
 export function GreenBondsResults({ project, search }: { project: Project; search: string }) {
+  const { rows } = useGreenBonds(project);
   const params = new URLSearchParams(search);
   const bond = params.get("bond");
   const asked = VIEWS.find(([v]) => v === params.get("view"))?.[0];
@@ -117,7 +119,7 @@ export function GreenBondsResults({ project, search }: { project: Project; searc
   if (view === "all") return <ArgusProjectResults project={project} search={search} views={views} />;
   return (
     <div className="aprj-body">
-      <div className="aprj-results-head">{views}<ResultsActions project={project} hasRows hasValues /></div>
+      <div className="aprj-results-head">{views}<ResultsActions project={project} hasRows={rows.length > 0} hasValues={rows.some((r) => r.readUpTo !== null)} /></div>
       <BondResults project={project} view={view} bond={null} />
     </div>
   );

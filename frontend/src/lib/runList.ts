@@ -41,6 +41,7 @@ export function useRunBeat() {
     if (lastToken.current === token) return;
     lastToken.current = token;
     void refetch();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 }

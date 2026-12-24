@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Missing } from "../features/argus/projects/Missing";
 import { useCanEdit } from "../features/argus/projects/useCanEdit";
 import { errorDetail } from "../lib/barrier";
 import { latestCalibrationQuery, projectApi, projectHref, projectKeys, projectResultsQuery } from "../lib/argusProjects";
@@ -67,7 +68,7 @@ export function ArgusProjectCalibration({ project }: { project: Project }) {
   const fieldName = (fieldId: string) => names?.find((f) => f.field_id === fieldId)?.name ?? fieldId;
   const busy = start.isPending || status === "running";
 
-  if (!project.schema_ref) return <div className="aprj-body"><p className="scr-empty"><a href={projectHref(project.project_id, "setup")}>This project has no schema yet. Copy one first.</a></p></div>;
+  if (!project.schema_ref) return <div className="aprj-body"><Missing project={project} what="This project has no schema yet." /></div>;
   const enough = !!stats.data && stats.data.reviewed >= stats.data.needed;
   return (
     <div className="aprj-body">

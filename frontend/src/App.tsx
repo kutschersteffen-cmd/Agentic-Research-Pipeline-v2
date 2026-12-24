@@ -26,9 +26,8 @@ import { WorkbenchShell } from "./components/workbench/WorkbenchShell";
 import { Rail } from "./components/workbench/Rail";
 import { ASK_KEY, INBOX_KEYS, REVIEW_KEYS } from "./lib/keys";
 import { areaOf, listOf } from "./lib/workbench";
-import { computeStatusDots } from "./lib/workbenchGuidance";
 import { AgentList } from "./features/agent/AgentList";
-import { useInboxCount } from "./lib/useInbox";
+import { useInboxCount, useOpenValues } from "./lib/useInbox";
 import { ContextPanel } from "./components/ContextPanel";
 import { ScreenTitleContext } from "./lib/screenTitle";
 import { useNarrow } from "./lib/useNarrow";
@@ -49,6 +48,8 @@ import {
   ProxyBeacon,
   WhatIf,
   EngagementCompanies,
+  EngagementCaseStudies,
+  DeskReports,
   EngagementFigures,
   DeskStandards,
   DeskSettings,
@@ -63,7 +64,7 @@ import {
   DriverPage,
   ThemeLab,
 } from "./features/rd_lab";
-import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataLibrary, companyTabOf, Feeds, Issues, Outputs, Search, SecurityMaster, SmartSearch, AlertsPage, LoadHoldingsPage, PORTFOLIO_VIEWS, PortfolioListPage } from "./features/data_hub";
+import { AnalyticsPage, CompaniesListPane, CompaniesPage, Company, CompanyPage, ContactPage, DataHubOverview, DataHubPane, DataLibrary, ParsedDocuments, companyTabOf, Feeds, SecurityMaster, AlertsPage, PORTFOLIO_VIEWS, PortfolioListPage, ReleasePage } from "./features/data_hub";
 import { Agent, BackgroundAgents, RunHistory } from "./features/agent";
 
 const TABS = [
@@ -73,12 +74,9 @@ const TABS = [
   { id: "transitionIntel", label: "Design Studio" },
   { id: "rdLab", label: "Theme Lab" },
   { id: "dataHub", label: "Data Hub" },
-  { id: "search", label: "Search" },
   { id: "securityMaster", label: "Security Master" },
   { id: "feeds", label: "Feeds" },
-  { id: "issues", label: "Issues" },
-  { id: "smartSearch", label: "Smart Search" },
-  { id: "outputs", label: "Outputs" },
+  { id: "release", label: "Release" },
   { id: "emergingThemes", label: "Theme Radar" },
   { id: "backgroundAgents", label: "Background Agents" },
   { id: "transitionBarrier", label: "Transition Barriers" },
@@ -106,7 +104,7 @@ const PALETTE_ITEMS: PaletteItem[] = [
   ...STAGE_TABS.map((t) => ({ label: t.label, hint: "Steward Workflow", href: `#/stewardship/${t.id}` })),
   ...PORTFOLIO_VIEWS.map((v) => ({ label: v.label, hint: "Portfolios", href: `#/portfolios/all/${v.id}` })),
   { label: "Alerts & Rules", hint: "Portfolios", href: "#/portfolios/alerts" },
-  { label: "Load holdings", hint: "Portfolios", href: "#/portfolios/load" },
+  { label: "Load holdings", hint: "Data Hub", href: "#/feeds/load/holdings" },
   { label: "Refine a document", hint: "Agent ARP", href: "#/agent/refine" },
   { label: "Schema Workbench", hint: "Design Studio", href: `#${WORKBENCH}` },
   { label: "Benchmarks", hint: "Design Studio", href: "#/transition/benchmarks" },
@@ -182,6 +180,7 @@ function App() {
       return;
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
     void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
     void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems, refetchType: "none" }); // stale only: the 2 MB list is read when a screen that lists it mounts, not on every route change
@@ -190,6 +189,7 @@ function App() {
   useEffect(() => {
     const onDecided = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.waiting });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inbox });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allRuns });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewItems });
       void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary });
@@ -199,9 +199,10 @@ function App() {
     return () => window.removeEventListener("arp:decided", onDecided);
   }, [queryClient]);
 
-  // The rail's Inbox count: the rows the Inbox shows, refreshed on every navigation and after every decision.
+  // The rail's Inbox count: the tasks for you, refreshed on every navigation, after every decision and every 30 s.
   const inbox = useInboxCount();
   const inboxCount = inbox.failed ? 0 : inbox.count; // a count nobody received is unknown, never zero: the badge goes
+  const openValues = useOpenValues(active === "argus" || active === "backgroundAgents");
   const recentRunsData = useQuery({ ...runListQuery, select: newestRuns }).data;
   const recentRuns = useMemo(() => recentRunsData ?? [], [recentRunsData]);
 
@@ -242,13 +243,19 @@ function App() {
   // A panel a page's pick opened ends with the route. A layout effect runs before the new page's own effects, which may open it again.
   // The Agent page has its steps and sources open while the panel is a column; one the person closed there stays closed until they come back.
   const { closeForRoute, openForRoute } = panel;
-  const wasAgent = useRef(false);
+  const hadPanel = useRef(false);
   useLayoutEffect(() => {
-    const agent = /^\/(agent|reports)(\/|$)/.test(location.pathname);
-    closeForRoute(agent && wasAgent.current);
-    if (agent && !wasAgent.current) openForRoute();
-    wasAgent.current = agent;
+    const withPanel = /^\/(agent|reports|library\/(document|value))(\/|$)/.test(location.pathname);
+    closeForRoute(withPanel && hadPanel.current);
+    if (withPanel && !hadPanel.current) openForRoute();
+    hadPanel.current = withPanel;
   }, [location.pathname, closeForRoute, openForRoute]);
+  // Over the page of the Inbox (a phone), the panel closes once the task it showed is gone: an empty one would only cover the list.
+  const hadSelection = useRef(false);
+  useEffect(() => {
+    if (active === "inbox" && hadSelection.current && !panel.selection) closeForRoute(true);
+    hadSelection.current = panel.selection !== null;
+  }, [active, panel.selection, closeForRoute]);
   const showList = !!list && !picked && !onAgent && `#${location.pathname}` === list.root && !location.search; // `#/agent?mode=…` is a page, not the list
   // Ask ARP lives on the Agent screen: Ctrl/⌘J focuses its composer, the palette's ask sends a new ask thread there.
   const [agentFocus, setAgentFocus] = useState(0);
@@ -317,7 +324,6 @@ function App() {
   const pageOwnsLeftPane = active === "argus" || active === "backgroundAgents" || active === "rdLab";
   const autoHideLeft = list?.workspace === "rdLab" && panel.shown && !panel.docked;
   const listShown = !!list && (phone || (!leftHidden && !autoHideLeft)); // a phone always has the pane to show: the hide switch is for wide screens
-  const statusDots = useMemo(() => computeStatusDots(recentRuns, inboxCount), [recentRuns, inboxCount]);
 
   // The workspace's own list pane, for every screen that is not a page of Argus or Theme Lab with its own left pane state.
   const leftPaneNode = !list ? null : (
@@ -328,8 +334,9 @@ function App() {
           ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
       {list.workspace === "rdLab" && <ThemeLabNav onPick={() => setPicked(true)} />}
-      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} statusDots={statusDots} />}
-      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} statusDots={statusDots} />}
+      {list.workspace === "dataHub" && <DataHubPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
+      {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
+      {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
     </>
   );
 
@@ -390,7 +397,7 @@ function App() {
         listW={listW}
         onListW={updateListW}
         onPick={() => setPicked(true)}
-        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && areaOf(`#${location.pathname}`) !== "argus"} />}
+        rightPane={panel.shown && <ContextPanel panel={panel} chat={chat} title={title} ask={!onAgent && active !== "inbox" && areaOf(`#${location.pathname}`) !== "argus"} />}
       >
         {list && !onAgent && <a className="wb-back" href={list.root} onClick={() => setPicked(false)}>Back</a>}
         <ErrorBoundary resetKey={route} onReset={() => dropRadar(queryClient)}>
@@ -401,13 +408,13 @@ function App() {
           <ArgusMeridianShell
             hash={`#${location.pathname}`}
             search={location.search}
-            inboxCount={inbox.failed ? 0 : inbox.openValues}
+            inboxCount={openValues}
             onPick={() => setPicked(true)}
           >
             {active === "backgroundAgents" ? <BackgroundAgents /> : <>
             {route.params[0] === "new" && <ArgusNew preset={route.params[1] ?? null} search={location.search} />}
             {route.params[0] === "glasbox" && <ArgusGlasbox runId={route.params[1] ?? null} />}
-            {route.params[0] === "docs" && <DataLibrary initialTab="parsed" />}
+            {route.params[0] === "docs" && <ParsedDocuments initialTab="parsed" />}
             {route.params[0] === "desk" && <ResearchDesk view={route.params[1] ?? null} />}
             {route.params[0] === "projects" && <ArgusProject params={route.params.slice(1)} search={location.search} />}
             {route.params[0] === "run" && route.params[1] && <ArgusRunPage key={route.params[1]} runId={route.params[1]} />}
@@ -420,22 +427,19 @@ function App() {
           </ArgusMeridianShell>
         )}
         {active === "rdLab" && <ThemeLab shown={shown} />}
-        {(active === "transitionIntel" || active === "dataHub") && <WorkbenchOverview key={active} id={active} />}
+        {active === "transitionIntel" && <WorkbenchOverview />}
+        {active === "dataHub" && <DataHubOverview />}
         {active === "stewardiq" && (route.params[0] === "companies" ? <EngagementCompanies view={route.params[1]} /> : route.params[0] === "standards" ? <DeskStandards params={route.params.slice(1)} />
-          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? <EngagementFigures view={route.params[2]} /> : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
-        {active === "search" && <Search />}
+          : route.params[0] === "settings" ? <DeskSettings tab={route.params[1]} /> : route.params[0] === "reports" ? (route.params[1] === "reports" ? <DeskReports id={route.params[2]} /> : route.params[1] === "case-studies" ? <EngagementCaseStudies companyId={route.params[2]} issueId={route.params[3]} /> : <EngagementFigures view={route.params[2]} />) : route.params[0] === "log" ? <DeskLogContact /> : <DeskToday />)}
         {active === "securityMaster" && <SecurityMaster />}
-        {active === "feeds" && <Feeds />}
-        {active === "issues" && <Issues />}
-        {active === "smartSearch" && <SmartSearch />}
-        {active === "outputs" && <Outputs />}
+        {active === "feeds" && <Feeds params={route.params} />}
+        {active === "release" && <ReleasePage params={route.params} search={location.search} />}
         {active === "emergingThemes" && <EmergingThemesDetector radarId={route.params[0] ?? null} />}
         {active === "transition" && <TransitionWorkbench params={route.params} />}
         {active === "transitionBarrier" && <TransitionBarrierAssessment params={route.params} />}
         {active === "portfolios" && !route.params[0] && <PortfolioListPage />}
-        {active === "portfolios" && route.params[0] === "load" && <LoadHoldingsPage />}
         {active === "portfolios" && route.params[0] === "alerts" && <AlertsPage />}
-        {active === "portfolios" && route.params[0] && !["load", "alerts"].includes(route.params[0]) && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
+        {active === "portfolios" && route.params[0] && route.params[0] !== "alerts" && <AnalyticsPage portfolioId={route.params[0]} view={route.params[1]} compare={new URLSearchParams(location.search).get("compare")} onSendUniverse={(to, path) => sendToArgus(to, path)} />}
         {onAgent && (
           <Agent selected={agentSelection(route.params)} chat={chat} readOnly={me?.role === "viewer"} onList={() => setPhoneList(true)} focusToken={agentFocus} pendingAsk={agentAsk}
             onPendingAskTaken={() => setAgentAsk(null)} search={active === "reports" ? "?mode=reports" : location.search} onSearch={(q) => routerNavigate(`/agent${q}`)}
@@ -444,7 +448,7 @@ function App() {
         {active === "stewardship" && <StewardWorkflow initialTab={route.params[0]} />}
         {active === "engagements" && <Engagements sub={route.params[0]} rest={route.params.slice(1)} search={location.search} />}
         {active === "drivers" && (route.params[0] ? <DriverPage key={route.params[0]} driverId={route.params[0]} /> : <Drivers />)}
-        {active === "library" && <DataLibrary />}
+        {active === "library" && <DataLibrary params={route.params} />}
         {active === "companies" && (!route.params[0] ? <CompaniesPage /> : route.params[1] === "facts" ? <Company companyRef={route.params[0]} /> : route.params[1] === "stewardship" && route.params[2] ? <ContactPage companyRef={route.params[0]} contactId={route.params[2]} /> : <CompanyPage key={route.params[0]} companyRef={route.params[0]} tab={companyTabOf(route.params[1])} />)}
         {active === "issuer360" && <Issuer360 params={route.params} />}
         {active === "proxybeacon" && <ProxyBeacon sub={route.params[0]} search={shown.search} />}

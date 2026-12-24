@@ -89,7 +89,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       <Failure of={step.error ?? accept.error} />
       {state === "sent_back" && reason && <Note tone="warn">Reason: “{reason}”</Note>}
       {state === "in_review" && mine && !mayApprove(submitted_by) && <Note tone="warn">Waiting for approval. You cannot approve your own ratings: another approver signs in and finds the theme under Themes &amp; Radar.</Note>}
-      {!complete && editable && <Note action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
+      {!complete && editable && <Note tone={unclear > 0 ? "warn" : undefined} action={<a className="button-link secondary" href={stepHref("companies", ref)}>Go to the run</a>}>{unclear > 0 ? `${count(unclear, "assignment is", "assignments are")} still to decide.` : `${count(listed.length, "company has", "companies have")} a rating so far.`}</Note>}
       {complete && editable && unrated.length > 0 && <Note tone="warn">{unrated.map((r) => r.name).join(", ")}: you decided that {unrated.length === 1 ? "it belongs" : "they belong"} to the theme, but the run gave no rating. Correct the rating before you submit.</Note>}
       {just?.correction && editable && (
         <Note action={<button type="button" className="secondary" disabled={correct.isPending} aria-busy={correct.isPending} onClick={() => correct.mutate({ id: just.company_id, rating: just.correction!.before, reason: UNDONE, non_public: false })}>Undo</button>}>
@@ -103,7 +103,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
       <ListWindow rows={shown} of={rows.length} name={(r) => r.name} find="Find a company" head={<div className="tb-seg" role="group" aria-label="Which companies">
         {SHOWS.map(([id, label, fits]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => setShow(id)}>{label} {rows.filter(fits).length}</button>)}
       </div>}>{(found) => (
-        <table className="tb-table" aria-label="Ratings">
+        <table className="tb-table phone-rows" aria-label="Ratings">
           <thead><tr><th>Company</th><RatingHeads /><th className="tb-w-review">Review</th><th className="tb-w-actions"><span className="visually-hidden">Actions</span></th></tr></thead>
           <tbody>
             {found.map((r) => (
@@ -111,7 +111,7 @@ function CheckRatings({ theme, rows, old }: { theme: ThemeState; rows: CompanyRa
                 <td><strong>{r.name}</strong></td>
                 <RatingCells of={r} />
                 <td><ReviewTag of={r} /></td>
-                <td>
+                <td data-do>
                   <div className="tb-actions">
                     <button type="button" className="secondary" aria-label={`Source for ${r.name}`} onClick={() => pick({ kind: "source", id: r.company_id })}>Source</button>
                     {editable && inList(r) && <button type="button" className="secondary" aria-label={`Correct ${r.name}`} onClick={() => pick({ kind: "correct", id: r.company_id })}>Correct</button>}

@@ -52,7 +52,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "stewardiq",
     name: "StewardIQ",
-    purpose: "Engage companies, vote, and track what they commit to.",
+    purpose: "Engage companies, vote, and track what they promise.",
     runTypes: [],
     screens: [
       ["#/issuer360", "Issuer 360"],
@@ -104,7 +104,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "argus",
     name: "Argus View",
-    purpose: "Extract cited data points from disclosures and score them.",
+    purpose: "Extract cited data points from reports and score them.",
     // xbrl_fetch counts for the Argus card but is not in REVIEWABLE: it has nothing to review.
     runTypes: [...EXTRACTION_RUNS, "xbrl_fetch"],
     screens: [
@@ -135,7 +135,7 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "transitionIntel",
     name: "Design Studio",
-    purpose: "Look up standards, build the schemas ARP reads reports with, and see what blocks a transition plan and which portfolios it touches.",
+    purpose: "Look up standards and build the schemas ARP reads with.",
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
     screens: [
       ["#/transition/reference", "Reference Library"],
@@ -182,7 +182,7 @@ export const WORKSPACES: Workspace[] = [
     id: "rdLab",
     name: "Theme Lab",
     rowLabel: "Overview",
-    purpose: "Research themes and find the companies exposed to them.",
+    purpose: "Research themes and find the companies behind them.",
     runTypes: ["emerging_themes", "taxonomy_research", "theme", "calibration"],
     screens: [
       ["#/emergingThemes", "Theme Radar"],
@@ -209,30 +209,25 @@ export const WORKSPACES: Workspace[] = [
   {
     id: "dataHub",
     name: "Data Hub",
-    purpose: "Input feeds, stored data and the security master.",
+    purpose: "Load feeds, keep the data and the list of companies.",
     runTypes: [],
     screens: [
       ["#/feeds", "Feeds"],
-      ["#/issues", "Issues"],
-      ["#/smartSearch", "Smart Search"],
-      ["#/outputs", "Outputs"],
       ["#/securityMaster", "Security Master"],
+      ["#/release", "Release"],
       ["#/library", "Data Library"],
-      ["#/search", "Search"],
     ],
-    // Search and Smart Search are the top bar's search-or-ask box; Load holdings is a page of Portfolios.
-    row: ["#/feeds", "#/issues", "#/library", "#/outputs", "#/securityMaster"],
     processes: [
       {
         id: "onboard",
-        title: "Map securities to issuers",
-        cadence: "When the security master or a holding changes",
-        outcome: "Every held security mapped to exactly one internal issuer by the security master, and nothing mapped any other way.",
+        title: "Bring in new data",
+        cadence: "Every month end",
+        outcome: "One released state of holdings, index weights and ESG data, with every security matched to its company.",
         steps: [
-          { tab: "securityMaster", label: "Load security master", does: "Upload the master: internal issuer id plus ISIN, CUSIP, SEDOL, FIGI, LEI, CIK or PermID. Replaces the golden source whole.", handsOn: "Identifier map", carried: true },
-          { tab: "portfolios", sub: "load", label: "Map holdings", does: "Each holding's ISIN (or LEI) matched exactly to its internal issuer as it loads.", handsOn: "Mapped holdings", carried: true },
-          { tab: "securityMaster", label: "Unmatched", does: "Held securities the master does not know: fix the master, not the holding.", handsOn: "Corrections to the master" },
-          { tab: "library", label: "Data Library", does: "The issuer view every workspace reads." },
+          { tab: "feeds", label: "Load files", does: "Holdings, index weights, ESG data and the Security Master. ARP checks a file before it counts.", handsOn: "A new state", carried: true },
+          { tab: "securityMaster", label: "Match securities", does: "Securities without a company, matched by their identifiers or by hand.", handsOn: "Matched holdings", carried: true },
+          { tab: "dataHub", label: "Decide open points", does: "What stops the release, and what can be accepted with a reason.", handsOn: "A state that can be released", carried: true },
+          { tab: "release", label: "Release", does: "The comparison with the state in use, sent to a second person. Every page shows it from then on." },
         ],
       },
     ],

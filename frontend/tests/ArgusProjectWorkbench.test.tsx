@@ -92,11 +92,11 @@ describe("the workbench page", () => {
     expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("is disabled for a project without a schema", async () => {
+  it("cannot start for a project without a schema", async () => {
     mount(world({ current: project({ schema_ref: null }) }));
-    await choose("Acme", "Beta", "Gamma");
-    expect((screen.getByRole("button", { name: "Run dry run" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText("This project has no schema yet. Copy one first.")).toBeTruthy();
+    expect(await screen.findByText(/This project has no schema yet\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Setup" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Run dry run" })).toBeNull();
   });
 
   it("Adopt takes the candidate the dry run started with: a changed form disables it until the next run", async () => {

@@ -9,10 +9,10 @@ pytestmark = [
     pytest.mark.skipif(not URL, reason="ARP_E2E_URL not set -- start backend/scripts/e2e_stack.sh"),
 ]
 
-WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Data Hub"}  # Theme Lab is a list page since research-workbench slice 6
-# Design Studio and Data Hub have their own overview (research-workbench slice 9): what they hold, one table per kind.
-INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"], "dataHub": ["Security master", "Feeds", "Data issues", "Exports"]}
-BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY]
+WORKSPACES = {"transitionIntel": "Design Studio", "dataHub": "Overview"}  # Theme Lab is a list page since research-workbench slice 6
+# Design Studio has its own overview (research-workbench slice 9): what it holds, one table per kind. Data Hub opens on its state (data-hub slice 5).
+INVENTORY = {"transitionIntel": ["Schemas", "Taxonomies"]}
+BAND_PAGES = [ws for ws in WORKSPACES if ws not in INVENTORY and ws != "dataHub"]
 
 
 @pytest.mark.parametrize("ws", BAND_PAGES)
@@ -59,6 +59,7 @@ def test_ask_opens_the_panel_and_escape_closes_it_below_1280(page):  # noqa: F81
 @pytest.mark.parametrize("ws", WORKSPACES)
 def test_fits_a_phone(page, ws):  # noqa: F811  AC-86
     _open(page, f"/#/{ws}", 390, 844)
-    page.locator("aside.wb-list h2 a").click()  # on a phone the list pane is the page until a link is followed; its title is the way to the overview
-    page.locator("main#main .wsp-band, main#main .sub-nav").first.wait_for()
+    # on a phone the list pane is the page until a link is followed; its title, or the link Overview, is the way to the overview
+    page.locator("aside.wb-list").locator("h2 a, a[href='#/dataHub']").first.click()
+    page.locator("main#main .wsp-band, main#main .sub-nav, main#main h2").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= 390

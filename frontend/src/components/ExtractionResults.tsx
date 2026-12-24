@@ -1,3 +1,4 @@
+import { fieldTitle } from "../lib/fieldNames";
 import { Fragment, useEffect, useState } from "react";
 import { CompanyLink } from "./CompanyLink";
 import { api } from "../api/client";
@@ -25,7 +26,7 @@ const NO_MATCH = <p className="muted">No items match this filter.</p>;
 export function FieldDetail({ field, fieldNames = {}, walkthroughHref, onOpenSource }: { field: ExtractedField; fieldNames?: Record<string, string>; walkthroughHref?: string; onOpenSource: (s: ActiveSource) => void }) {
   return (
     <div className="field-detail">
-      <strong>{field.field_name}:</strong> {valueLabel(field)}{" "}
+      <strong>{fieldTitle(field.field_name)}:</strong> {valueLabel(field)}{" "}
       <ConfidenceBadge value={field.confidence} /> <GroundedBadge grounded={field.grounded} />
       {(field.period_end || field.period_start) && (
         <p className="muted">Period: {field.period_start ? `${field.period_start} to ` : "to "}{field.period_end ?? "—"}{field.basis ? ` (${field.basis})` : ""}</p>
@@ -124,7 +125,7 @@ export function ExtractionResultsTable({
             <Fragment key={r.company_id}>
               <tr className="clickable-row" {...activatable(() => onToggleExpanded(r.company_id))} tabIndex={-1}>
                 <td><RowToggle open={expanded === r.company_id} name={r.name} /><CompanyLink companyId={r.company_id} entityId={central[r.company_id]}>{r.name}</CompanyLink> {r.ticker && <span className="muted">({r.ticker})</span>}</td>
-                <td>{r.fields.map((f) => `${f.field_name}${f.period_end ? ` (${f.period_end})` : ""}=${editedText(reviewDecisions[fieldItemKey(r, f)]) ?? valueLabel(f)}`).join(", ")}</td>
+                <td>{r.fields.map((f) => `${fieldTitle(f.field_name)}${f.period_end ? ` (${f.period_end})` : ""}=${editedText(reviewDecisions[fieldItemKey(r, f)]) ?? valueLabel(f)}`).join(", ")}</td>
                 <td><ConfidenceBadge value={r.overall_confidence} /></td>
                 <td>{r.needs_review ? <ProposedTag /> : ""}</td>
               </tr>

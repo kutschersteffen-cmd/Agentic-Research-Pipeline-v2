@@ -35,6 +35,7 @@ MEDIA = {
     "pdf": "application/pdf",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 }
+ZIP = "application/zip"
 # report id -> (title, scope fields as (name, label, required)); a report reads only the fields it lists
 REPORTS = {
     "stewardship": ("Stewardship", [("year", "Year", True)]),
@@ -127,12 +128,17 @@ def released_file(content: ReportContent, fmt: str, name: str) -> Response:
     if misses := _misses(data, fmt, content):  # nothing is sent that the data does not say
         log.error("report %s not released: %d misses, first %s", fmt, len(misses), [(m.where, m.reason) for m in misses[:MAX_MISSES]])  # no text: a note may be confidential
         return JSONResponse({"detail": f"The report was not released: {len(misses)} figures do not match the data.", "misses": [asdict(m) for m in misses[:MAX_MISSES]]}, 409)
+    return download(data, fmt, name)
+
+
+def download(data: bytes, fmt: str, name: str) -> Response:
+    """`data` as a download called `<name>.<fmt>`."""
     filename = f"{name}.{fmt}"
     disposition = f'attachment; filename="{filename}"'
     if not filename.isascii() or '"' in filename or "\\" in filename:  # headers are latin-1
         fallback = re.sub(r'[^ -~]|["\\]', "_", filename)
         disposition = f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename)}"
-    return Response(data, media_type=MEDIA[fmt], headers={"Content-Disposition": disposition})
+    return Response(data, media_type=ZIP if fmt == "zip" else MEDIA[fmt], headers={"Content-Disposition": disposition})
 
 
 @router.post("/{report}")

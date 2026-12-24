@@ -1,0 +1,51 @@
+/* The Release pages of the Data Hub (spec data-hub, slice 6). Controls and tables come from `.pf-page`. */
+.wb-page.dr-page h2 { margin: 0; color: var(--arp-ink); font: 600 16px/1.3 var(--font-sans); }
+.wb-page.dr-page .wb-section { margin: 24px 0 0; }
+.wb-page.dr-page p a, .dr-head a, .dr-page td a { color: var(--arp-teal); }
+.dr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 8px; }
+.dr-head a { margin-left: auto; font-size: 13px; }
+
+/* What the state is doing on the left, the steps open to this person on the right. */
+.dr-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 16px; }
+.dr-status > div { flex: 1 1 320px; min-width: 0; }
+.dr-status > .error-text { flex-basis: 100%; }
+.dr-page :is(.dr-status, .dr-returned) p { max-width: 72ch; margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.dr-status[data-box="decision"] { border-color: var(--arp-amber); }
+.dr-status[data-status="applying"] h2 { color: var(--arp-run); }
+.dr-status[data-status="failed"] h2 { color: var(--arp-red); }
+.dr-returned { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--arp-line); }
+.wb-page.dr-page :is(h2, p)[data-needs-you], .wb-page.dr-page p[data-needs-you] a { color: var(--arp-amber); }
+.dr-page .dr-preview { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.dr-failed { display: grid; justify-items: start; gap: 8px; }
+
+.wb-page.dr-page .key-figures > div { align-content: start; }
+.wb-page.dr-page .key-figures dd.note { font-size: 13px; }
+.wb-page.dr-page .wb-section + .key-figures { margin-top: 24px; }
+
+.dr-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.dr-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 0; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
+.dr-list li > :first-child { flex: 1 1 260px; }
+.dr-list li[data-needs-you]::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--arp-amberDot); }
+.dr-list small { display: block; color: var(--arp-ink2); font-size: 13px; }
+.page.dr-page a.button-link.secondary { border: 1px solid var(--arp-ghostEdge); background: none; color: var(--arp-ink); text-decoration: none; }
+.page.dr-page a.button-link.btn-primary { border: 1px solid transparent; background: var(--arp-btn); color: var(--arp-onBtn); text-decoration: none; }
+
+.wb-page.dr-page .dr-wrap td { white-space: normal; }
+.dr-more { margin: 12px 0; }
+.dr-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--arp-ink3); }
+.dr-state[data-status="in_use"]::before { background: var(--arp-green); }
+
+/* A change in value: right of the middle it grew, left of it it fell. */
+.wb-page.dr-page td.dr-bar-cell { width: 22%; min-width: 90px; vertical-align: middle; }
+.dr-bar { display: block; width: calc(50% * var(--share)); height: 8px; margin-left: 50%; background: var(--cat-1); }
+.dr-bar[data-down] { margin-left: calc(50% - 50% * var(--share)); background: var(--cat-2); }
+@media (max-width: 720px) { .wb-page.dr-page .dr-bar-cell { display: none; } }
+
+/* Several lists stand under one another; the positions stand alone and fill what the filters leave of the window. */
+.dr-page .dr-list { --scroll-h: 380px; }
+.dr-page .dr-positions { --scroll-h: max(360px, calc(100dvh - 300px)); }
+@media (max-width: 760px) {
+  .wb-page.pf-page.dr-page .key-figures { gap: 8px 16px; }
+  .wb-page.dr-page .dr-positions :is(th, td) { padding-inline: 4px; }
+  .wb-page.dr-page .dr-positions :is(th, td:nth-child(-n+2)) { min-width: 0; white-space: normal; }
+}

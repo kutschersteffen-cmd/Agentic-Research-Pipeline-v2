@@ -97,13 +97,13 @@ def _promises(e: Editing) -> list[dict]:
 
 
 def _move_step(e: Editing, reason: str, back: bool) -> None:
-    """`Promised` while a promise is open, `Delivered` once one was kept, else back to how far the dialogue had come.
-    Only a promise that was not kept moves the step `back`."""
+    """`Promised` while a promise is open, `Delivered` once one was kept in full, else back to how far the dialogue had
+    come. Only a promise that was not kept moves the step `back`."""
     reached_on = None
-    states = [p["status"] for p in _promises(e)]
-    if any(s in OPEN_COMMITMENT for s in states):
+    promises, partly = _promises(e), e.details.get("partly_kept") or []
+    if any(p["status"] in OPEN_COMMITMENT for p in promises):
         stage = MilestoneStage.COMMITMENT_MADE
-    elif any(s in VERIFIED_COMMITMENT for s in states):
+    elif any(p["status"] in VERIFIED_COMMITMENT and p["commitment_id"] not in partly for p in promises):
         stage = MilestoneStage.COMMITMENT_VERIFIED
     else:
         stage, reached_on = _before_promise(e)

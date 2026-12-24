@@ -3,7 +3,7 @@
 .wg-editing { outline: 2px solid var(--arp-navy); outline-offset: 8px; border-radius: var(--r-xs); }
 .wg-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
 .wg-head > div { flex: 1 1 130px; min-width: 0; }
-:root:root .wg .wg-head h2 { margin: 0; text-transform: none; color: var(--arp-ink); font: 600 17px/1.3 var(--font-sans); letter-spacing: normal; }
+:root:root .wg .wg-head h2 { margin: 0; text-transform: none; color: var(--arp-ink); font: 600 16px/1.3 var(--font-sans); letter-spacing: normal; }
 .wg-head p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
 .wg-note { margin: 8px 0; color: var(--arp-ink2); font-size: 14px; }
 
@@ -21,6 +21,7 @@
 .wg-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
 .wg-chart text { fill: var(--arp-ink2); font: 400 14px/1 Geist, system-ui, sans-serif; pointer-events: none; }
 .wg-chart .wg-value { fill: var(--arp-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.wg-chart .wg-only { fill: var(--arp-ink); font: 600 26px/1 var(--font-sans); pointer-events: auto; }
 .wg-chart .wg-on-color { fill: #fff; font-weight: 500; }
 .wg-chart .wg-name { fill: var(--arp-ink); stroke: var(--arp-ground); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
 .wg-axis { stroke: var(--arp-line); }

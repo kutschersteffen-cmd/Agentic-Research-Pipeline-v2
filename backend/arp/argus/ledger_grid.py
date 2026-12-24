@@ -11,13 +11,14 @@ from datetime import UTC, datetime
 from typing import Literal, NamedTuple
 from weakref import WeakKeyDictionary
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.argus.ledger import accepted_field
 from arp.core.review_state import same_value
 from arp.db.runs import RunStore
 from arp.extraction.pipeline import load_run_schema
 from arp.job_runtime.review_queue import FINAL_STATES, ItemState, item_states
+from arp.normalise.value import hides_scale
 from arp.schemas.common import RunManifest
 from arp.schemas.review import LIST_ITEM_BASES, results_field_key
 
@@ -44,6 +45,7 @@ class GridCell(BaseModel):
     status: Status
     run_id: str
     item_key: str
+    hidden_scale: bool = Field(exclude=True)  # the report states a scale the unit lacks; for the matrix of a project only
 
 
 class LedgerGrid(BaseModel):
@@ -70,7 +72,7 @@ class _Candidate(NamedTuple):
 
 
 _FIELD_KEYS = ("field_id", "field_name", "value", "unit", "route", "value_state", "period_end", "basis", "canonical_value", "canonical_unit",
-               "computed_used")
+               "computed_used", "raw_value_text")
 _RECORD_KEYS = ("company_id", "name", "issuer_key")
 _scans: WeakKeyDictionary[RunStore, dict[str, tuple[tuple, list[_Candidate]]]] = WeakKeyDictionary()  # store -> run id -> (cache key, candidates)
 
@@ -174,7 +176,9 @@ def _cell(c: _Candidate, company_id: str) -> GridCell:
     if c.derived and (status == "approved" or (status == "unreviewed" and value is not None)):
         status = "calculated"
     return GridCell(company_id=company_id, field_id=c.field["field_id"], year=c.year, value=_scalar(value),
-                    unit=unit, status=status, run_id=c.run_id, item_key=c.item_key)
+                    unit=unit, status=status, run_id=c.run_id, item_key=c.item_key,
+                    # a correction is in the unit the value had, so only a new unit settles the scale
+                    hidden_scale=unit == c.field.get("unit") and hides_scale(unit, c.field.get("raw_value_text")))
 
 
 def busiest_year(years: Iterable[int]) -> int | None:
@@ -250,6 +254,28 @@ class _Standing:
         return used | {(at := (company, i, year)): self.values.get((c.run_id, at), {}) for i in self.inputs.get(field, []) if i not in named}
 
 
+def _keeping_decided(c: _Candidate) -> tuple[bool, datetime]:
+    """Ranks a slot's candidates: what a person decided comes before anything later that nobody has decided."""
+    return _is_settled(c), c.time
+
+
+def companies_with_value(run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str]) -> set[str]:
+    """The companies (lower-case keys) for which `cells_keeping_decided` has a value or a confirmed "not disclosed", in any year.
+    Stops at a company's first one, so it is much quicker than building every cell."""
+    slots: dict[str, dict[tuple[str, int], list[_Candidate]]] = defaultdict(lambda: defaultdict(list))
+    for candidates in _scan(run_store, run_store.extraction_runs(), flow_years):
+        for c in candidates:
+            company = c.company_id.lower()
+            if company in companies and c.field["field_id"] in fields and not c.dropped:
+                slots[company][c.field["field_id"], c.year].append(c)
+
+    def holds(ranked: list[_Candidate]) -> bool:
+        winner = max(ranked, key=_keeping_decided)
+        cell = _cell(winner, winner.company_id)
+        return cell.value is not None or cell.status == "not_disclosed"
+    return {company for company, own in slots.items() if any(holds(ranked) for ranked in own.values())}
+
+
 def cells_keeping_decided(
     run_store: RunStore, flow_years: dict[str, int], *, fields: set[str], companies: set[str], inputs: dict[str, list[str]] | None = None,
 ) -> list[GridCell]:
@@ -267,7 +293,7 @@ def cells_keeping_decided(
             if not c.dropped:
                 ranked[slot].append(c)
     for rows in ranked.values():
-        rows.sort(key=lambda c: (_is_settled(c), c.time), reverse=True)
+        rows.sort(key=_keeping_decided, reverse=True)
     if inputs is None:
         return [_cell(rows[0], rows[0].company_id) for rows in ranked.values()]
     standing = _Standing(dict(ranked), inputs, values)

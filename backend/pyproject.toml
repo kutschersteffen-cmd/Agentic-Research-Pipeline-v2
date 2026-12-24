@@ -137,6 +137,13 @@ build-backend = "setuptools.build_meta"
 include = ["arp*"]
 
 [tool.setuptools.package-data]
+"arp" = ["data/authority_library/*.json"]
+"arp.domains.transition" = ["data/*.json"]
+"arp.models" = ["registry.json", "allowed.txt"]
+"arp.portfolio.climate" = ["mappings/*.json"]
+"arp.research.revenue_exposure" = ["sample_data/*.csv", "sample_data/*.md"]
+"arp.research.standards_mapping" = ["sample_data/*.csv", "sample_data/*.md", "reference/*.csv", "reference/*.md"]
+"arp.stewardship" = ["data/*.json", "data/examples/*.json"]
 "arp.research.indirect_exposure" = ["sample_data/*.csv", "sample_data/*.md", "sample_data/*.json", "sample_data/*.npy", "reference/*.csv", "migrate/*.csv"]
 "arp.golden_set" = ["data/*.json"]
 "arp.platform.semantic" = ["agent_semantic_openapi.json"]

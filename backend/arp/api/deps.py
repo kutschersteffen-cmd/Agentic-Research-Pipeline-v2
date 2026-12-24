@@ -9,6 +9,7 @@ from starlette.datastructures import UploadFile
 
 from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
+from arp.domains.data_hub.public import refuse_after_release
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.ingestion.xbrl import XbrlFactSource
 from arp.llm.factory import build_llm_client, build_verifier_llm_client
@@ -40,6 +41,11 @@ async def read_capped(file: UploadFile, settings: Settings) -> bytes:
     if len(data) > settings.max_upload_bytes:
         raise HTTPException(413, f"File is larger than the {settings.max_upload_bytes // 1_000_000} MB upload limit.")
     return data
+
+
+def before_first_release(settings: Settings = Depends(settings_dep)) -> None:
+    """For the ways in from before the Data Hub kept states: 409 once a released state is in use."""
+    refuse_after_release(require_dsn(settings))
 
 
 def publish_store_dep(settings: Settings = Depends(settings_dep)) -> PublishStore:

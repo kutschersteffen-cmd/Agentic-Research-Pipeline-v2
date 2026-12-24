@@ -66,6 +66,7 @@ function agentRoutes(extra: Record<string, Handler> = {}): Record<string, Handle
     "GET /api/agent/explorations": () => [],
     "GET /api/agent/inbox": () => [],
     "GET /api/review/items/summary": () => ({ total: 0, by_kind: {}, value_runs: [] }),
+    "GET /api/inbox": () => ({ you: [], waiting: [] }),
     "GET /api/ratings": () => [],
     "GET /api/stewardship/review-queue": () => ({ items: [] }),
     "GET /api/refine/threads": () => [],
@@ -505,17 +506,17 @@ describe("Agent screen polling (spec frontend-polling)", () => {
     try {
       render(<><Badge /><Screen initial={{ kind: "plan", id: "p1" }} /></>);
       await screen.findByText("Running");
-      await waitFor(() => expect(count("GET /api/review/items/summary")).toBeGreaterThan(0));
+      await waitFor(() => expect(count("GET /api/inbox")).toBeGreaterThan(0));
       await act(() => vi.advanceTimersByTimeAsync(500));
-      const before = count("GET /api/review/items/summary");
+      const before = count("GET /api/inbox");
       const polls = count("GET /api/plans/p1");
       await act(() => vi.advanceTimersByTimeAsync(3100));
       expect(count("GET /api/plans/p1")).toBeGreaterThan(polls);
-      expect(count("GET /api/review/items/summary")).toBe(before);
+      expect(count("GET /api/inbox")).toBe(before);
       plan = { ...plan, status: "awaiting_review", calls: [call("awaiting_review")] };
       await act(() => vi.advanceTimersByTimeAsync(3100));
       expect(await screen.findByText("Your review")).toBeTruthy();
-      expect(count("GET /api/review/items/summary")).toBe(before + 1);
+      expect(count("GET /api/inbox")).toBe(before + 1);
     } finally {
       vi.useRealTimers();
     }

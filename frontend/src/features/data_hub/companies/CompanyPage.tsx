@@ -118,7 +118,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
           <a key={id} role="tab" aria-selected={id === tab} href={`#/companies/${encodeURIComponent(companyRef)}/${id}`}>{label}</a>
         ))}
       </nav>
-      {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} />}
+      {tab === "overview" && <CompanyOverview head={head} onFiling={onFiling} onExtract={onExtract} openSource={openSource} />}
       {tab === "ledger" && <CompanyLedger head={head} onExtract={onExtract} />}
       {tab === "transition" && <CompanyTransition head={head} openSource={openSource} />}
       {tab === "stewardship" && <CompanyStewardship companyRef={companyRef} companyId={head.id} mayAct={mayAct} openSource={openSource} />}

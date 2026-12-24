@@ -12,7 +12,7 @@
 .ag-conv.less { --top: 26px; }
 .ag-conv.more { --end: 28px; }
 .ag-col { max-width: 860px; }
-.ag-conv h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+.ag-conv h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 /* The newest turn fills the view: its question stands at the top and the answer grows into the free room below it. */
 .ag-turn + .ag-turn { margin-top: 28px; }
 .ag-turn + .ag-turn:last-child { min-height: calc(100cqh - 40px); }
@@ -240,9 +240,8 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .wb-list.ag-list { overflow: hidden; padding-bottom: 12px; }
 .ag-list > :not(.ag-chats) { flex: none; }
 .ag-list a.ag-new { display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 36px; margin: 0; padding: 0; border-radius: 6px; font-size: 14px; }
-.ag-list h3 { font: 500 13px var(--font-sans); letter-spacing: 0; text-transform: none; }
 .ag-list .wb-note { color: var(--arp-ink3); }
-.ag-list li a { gap: 8px; font-size: 14px; }
+.ag-list li a { gap: 8px; }
 .ag-list li a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-list li .ag-mark { margin: 0; }
 .ag-waiting { max-height: 158px; overflow-y: auto; }

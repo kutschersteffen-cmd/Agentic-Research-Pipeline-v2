@@ -36,8 +36,8 @@ class Env:
         return started
 
     async def running(self) -> None:
-        """Until the worker holds a job."""
-        while not await asyncio.to_thread(job_rows, self.store.dsn, "status = 'running'"):
+        """Until the first sub-run runs. Its job is claimed a moment before the run itself is marked as running."""
+        while not any(kind == "start" for kind, _run in self.events):
             await asyncio.sleep(0.02)
 
     async def drain(self) -> None:

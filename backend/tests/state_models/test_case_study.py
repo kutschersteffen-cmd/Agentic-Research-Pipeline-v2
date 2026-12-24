@@ -1,4 +1,4 @@
-"""Engagement case study (spec engagement-case-studies C1, C2): edits by four people, record changes, releases and
+"""Engagement case study (spec engagement-case-studies C1, C2; spec engagement-desk V1, V2): edits by four people, record changes, releases and
 withdrawals in any order. Pure functions, no database: each step goes through `document.edit`, `document.release`
 or `document.withdraw`, and the model below keeps its own account of what was released and who wrote what."""
 
@@ -10,10 +10,10 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_state_machine_as_test
 
-from arp.domains.stewardiq.case_studies import document
+from arp.domains.stewardiq.case_studies import document, versions
 from arp.domains.stewardiq.case_studies.content import build, sha256_of
 from arp.domains.stewardiq.rbac import ApprovalRefused
-from arp.schemas.engagement import Objective, ObjectiveType
+from arp.schemas.engagement import CorrespondenceEntry, CorrespondenceType, Objective, ObjectiveType
 from tests.case_study_helpers import fact, inputs_x, issue_x
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -22,8 +22,8 @@ KNOWN_BROKEN: dict[str, str] = {}
 # The production files this model checks (from backend/) and the commit they were last read against.
 # `python scripts/state_model_mutants.py --stale` names the models whose files changed since SYNC: read the change,
 # add a rule for any new transition, then set SYNC to that commit.
-COVERS = ("arp/domains/stewardiq/case_studies/document.py", "arp/domains/stewardiq/case_studies/content.py")
-SYNC = "93c2b400"
+COVERS = ("arp/domains/stewardiq/case_studies/document.py", "arp/domains/stewardiq/case_studies/content.py", "arp/domains/stewardiq/case_studies/versions.py")
+SYNC = "e218cc5f"
 
 ANALYSTS, APPROVERS = ["a1", "a2"], ["p1", "p2"]
 TEXTS = {"reason": ["No clear target.", "A new plan."], "goal": ["Set a target.", "Set a better target."]}
@@ -32,9 +32,11 @@ FACTS = {2024: fact(100.0), 2026: fact(80.0)}
 OUTCOMES = ["Target of 30 % published.", "Target published."]
 
 
-def record(outcome: str):
+def record(outcome: str, contacts: int = 0):
+    """`contacts`: how many calls were logged on top of what issue X has."""
     objective = Objective(description="Set a 2030 target", objective_type=ObjectiveType.STRATEGIC, outcome=outcome)
-    return inputs_x(issue_x(objectives=[objective]), facts=FACTS)
+    calls = [CorrespondenceEntry(date="2026-01-10", type=CorrespondenceType.CALL, summary=f"Call {n}.") for n in range(contacts)]
+    return inputs_x(issue_x(objectives=[objective], correspondence=[*issue_x().correspondence, *calls]), facts=FACTS)
 
 
 class CaseStudyMachine(RuleBasedStateMachine):
@@ -45,6 +47,8 @@ class CaseStudyMachine(RuleBasedStateMachine):
         self.released = dict.fromkeys(document.SLOTS)  # what each slot must hold: changed only by a release or a withdrawal
         self.writers: dict[str, set[str]] = {}  # part -> who wrote it since it last followed the record ("figure" too)
         self.values: dict[str, str] = {}  # the text each written part holds
+        self.contacts = 0
+        self.versions = versions.NONE  # as stored after every step
 
     @rule(user=st.sampled_from(ANALYSTS + APPROVERS), part=st.sampled_from(sorted(TEXTS)), pick=st.integers(0, 2))
     def write_text(self, user, part, pick):
@@ -72,9 +76,13 @@ class CaseStudyMachine(RuleBasedStateMachine):
     def record_changes(self, pick):
         self.outcome = pick
 
+    @rule()
+    def log_contact(self):
+        self.contacts += 1
+
     @rule(user=st.sampled_from(ANALYSTS + APPROVERS), anonymous=st.booleans())
     def release(self, user, anonymous):
-        inp = record(OUTCOMES[self.outcome])
+        inp = record(OUTCOMES[self.outcome], self.contacts)
         version = build(inp, self.doc, anonymous)
         role = "approver" if user in APPROVERS else "analyst"
         try:
@@ -102,6 +110,21 @@ class CaseStudyMachine(RuleBasedStateMachine):
         assert self.doc["released"] == self.released or "C1" in KNOWN_BROKEN, (
             f"C1: the released versions are {self.doc['released']}, the steps so far allow {self.released}"
         )
+
+
+    @invariant()
+    def v1_v2_a_changed_content_is_one_version_more_and_the_stored_ones_stay(self):
+        before = copy.deepcopy(self.versions["versions"])
+        content = versions.both_slots(record(OUTCOMES[self.outcome], self.contacts), self.doc)
+        self.versions = versions.add(self.versions, content, at="2026-12-22T10:00:00+00:00", cause="A step")
+        after = self.versions["versions"]
+        assert after[: len(before)] == before or "V1" in KNOWN_BROKEN, "V1: a stored version changed"
+        has_changed = not before or any(before[-1][slot] != content[slot] for slot in document.SLOTS)
+        numbers = [v["version"] for v in after]
+        assert numbers == list(range(1, len(before) + has_changed + 1)) or "V2" in KNOWN_BROKEN, (
+            f"V2: {len(before)} versions became {numbers}, changed: {has_changed}"
+        )
+        assert {slot: after[-1][slot] for slot in document.SLOTS} == content
 
 
 def test_case_study():

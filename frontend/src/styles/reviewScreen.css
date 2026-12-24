@@ -70,7 +70,7 @@
 .rv-source-mode { display: inline-flex; gap: 4px; }
 .rv-source-bar .rv-source-mode button { width: auto; padding: 0 8px; font: 13px var(--font-sans); white-space: nowrap; }
 .rv-source-bar .rv-source-mode button[aria-pressed="true"] { background: var(--arp-sel); color: var(--arp-ink); }
-.rv-page { position: relative; height: clamp(300px, 46vh, 560px); border: 1px solid var(--arp-cardEdge); overflow-y: auto; padding: 20px 24px; border-radius: 4px; background: var(--paper); color: var(--ink); font-family: Georgia, serif; line-height: 1.55; }
+.rv-page { position: relative; height: clamp(300px, 46vh, 560px); border: 1px solid var(--arp-cardEdge); overflow-y: auto; padding: 20px 24px; border-radius: 4px; background: var(--paper); color: var(--ink); font-family: "Source Serif 4", Georgia, serif; line-height: 1.55; }
 .rv-page p { margin: 0; white-space: pre-wrap; }
 .rv-page .rv-empty { color: var(--ink); }
 .rv-mark { background: var(--paper-mark); color: inherit; }

@@ -105,7 +105,7 @@ export const projectApi = {
   /** Removes a version that waits; the one taken before stays. */
   dropTheme: (id: string, theme: string) => typedApi.POST("/api/argus/projects/{project_id}/themes/{theme_id}/drop", { params: { path: { project_id: id, theme_id: theme } } }).then((r) => unwrap(r) as Project),
   datasets: (id: string) => typedApi.GET("/api/argus/projects/{project_id}/datasets", at(id)).then((r) => unwrap(r).datasets as DatasetInfo[]),
-  createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r) as DatasetInfo),
+  createDataset: (id: string, year: number, addon?: string) => typedApi.POST("/api/argus/projects/{project_id}/datasets", { ...at(id), body: { year, addon_id: addon } }).then((r) => unwrap(r)),
   downloadDataset: (id: string, version: number) => downloadFile(`${API_BASE}/api/argus/projects/${encodeURIComponent(id)}/datasets/${version}.csv`, `${id}-dataset-${version}.csv`),
 };
 

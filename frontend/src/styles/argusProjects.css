@@ -17,6 +17,10 @@
   text-decoration: none;
 }
 
+.aprj-tabs a[data-later] {
+  color: var(--arp-ink3);
+}
+
 .aprj-tabs a:hover {
   color: var(--arp-ink);
 }
@@ -38,6 +42,7 @@
   font: 500 13px/1.2 var(--font-sans);
   color: var(--arp-ink3);
 }
+h2.aprj-sub { color: var(--arp-ink); }
 
 .aprj-figures {
   display: flex;
@@ -324,12 +329,11 @@
 }
 
 .ag-pd-main .aprj-dry tbody th[scope="row"] {
-  border-left: 2px solid transparent;
   white-space: normal;
 }
 
 .ag-pd-main .aprj-dry tr[data-differs="true"] > th[scope="row"] {
-  border-left-color: var(--arp-ink2);
+  font-weight: 600;
 }
 
 .aprj-dry th small {
@@ -609,6 +613,8 @@
 /* The three steps of a new project */
 .aprj-steps {
   display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 52px auto;
+  column-gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -618,9 +624,10 @@
 .aprj-steps li {
   counter-increment: step;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 52px minmax(130px, auto);
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 4px 14px;
+  row-gap: 4px;
   min-height: 56px;
   padding: 8px 0;
   border-top: 1px solid var(--arp-line);
@@ -741,7 +748,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .aprj-steps li {
+  .aprj-steps {
     grid-template-columns: 22px minmax(0, 1fr) auto;
   }
 

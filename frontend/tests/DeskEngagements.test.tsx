@@ -14,7 +14,7 @@ const STEPS = ["Goal set", "Contacted", "Acknowledged", "Promised", "Delivered"]
 const PROMISE = { commitment_id: "p1", text: "Publish the audits", made_at: "2026-11-01", due: "2026-12-01", status: "open", partly: false, evidence: null, contact_id: "c1" };
 const PAGE = {
   engagement_id: "e1", company_id: "isin_A", company_uuid: "c-a", company: "Alpha Steel", goal: "Publish a target for 2030.", purpose: "change", theme: "Transition", theme_id: "transition",
-  step: "Contacted", steps: STEPS, next_step: { text: "Call the chair", due: "2099-01-14" }, lead: "Ana", result: null, our_part: null, closed_on: null, escalation: [], no_reply_days: null, simulated: false,
+  step: "Contacted", steps: STEPS, next_step: { text: "Call the chair", due: "2099-01-14" }, lead: "Ana", result: null, our_part: null, closed_on: null, escalation: [], escalation_stage: "private_engagement", no_reply_days: null, simulated: false,
   question: null, objective: { objective_id: "o1", description: "Publish a target for 2030.", target_date: "2027-06-30", measured_by: "25 % less" }, promises: [PROMISE],
   events: [{ at: "2026-10-28", kind: "letter", title: "Letter to the chair", text: "We ask for a target.", by: "Ana", contact_id: "c1" }, { at: "2026-10-14", kind: "started", title: "Goal set", text: "Until 2027-06-30.", by: "Ana", contact_id: null }],
   not_met: [{ text: "Suppliers are audited", value: 40, unit: "%", source: "Annual report, page 12" }], open_questions: [{ question: "When does the board decide?", asked_on: "2026-10-28" }], joint: null, investment_view: null, held_eur: 74_000_000, portfolios: 3,
@@ -87,7 +87,7 @@ describe("the page of an engagement", () => {
     expect(screen.getByRole("link", { name: "Letter to the chair" }).getAttribute("href")).toBe("#/companies/c-a/stewardship/c1");
     expect(screen.getByText("€74m")).toBeTruthy();
     expect(await screen.findByText("12 May 2099")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Case study" }).getAttribute("href")).toBe("#/engagements/case-studies/isin_A/e1");
+    expect(screen.getByRole("link", { name: "Case study" }).getAttribute("href")).toBe("#/stewardiq/reports/case-studies/isin_A/e1");
   });
 
   it("asks for the rest and a new date when a promise is partly kept", async () => {
@@ -101,12 +101,20 @@ describe("the page of an engagement", () => {
     expect(sent).toEqual([["POST", "/e1/promises/p1/check", { kept: "partly", evidence: "Report, p. 12", rest: "9 audits", rest_due: "2027-03-31" }]]);
   });
 
-  it("offers only stronger steps, and goes on to the investors for a joint one", async () => {
-    page = { ...PAGE, escalation: [{ step: "letter_to_chair", reason: "r", agreed_with: null, at: "2026-12-01", by: "Ana" }] };
+  it("offers only stronger stages", async () => {
+    page = { ...PAGE, escalation_stage: "escalation_to_chair", escalation: [{ step: "escalation_to_chair", reason: "r", agreed_with: null, owner: null, meeting: null, at: "2026-12-01", by: "Ana" }] };
     open("/e1");
     fireEvent.click(await screen.findByRole("button", { name: "Escalate" }));
-    expect(screen.queryByLabelText("Letter to the chair")).toBeNull();
-    fireEvent.click(screen.getByLabelText("Join other investors"));
+    expect(screen.queryByLabelText("Stage 3 · Escalation to Chair")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Stage 4 · Vote Against Management"));
+    expect(screen.getByText("ARP recommends a vote, it never casts one")).toBeTruthy();
+    expect(screen.getByLabelText("Stage 5 · File / Co-file Resolution")).toBeTruthy();
+    expect(screen.getByLabelText("Stage 6 · Public Statement")).toBeTruthy();
+  });
+
+  it("opens the investors from a button of its own", async () => {
+    open("/e1");
+    fireEvent.click(await screen.findByRole("button", { name: "Join other investors" }));
     type("Investor 1", "Investor A");
     fireEvent.change(screen.getByLabelText("Role of investor 1"), { target: { value: "lead" } });
     press("Add investor"); type("Investor 2", "Investor B");
@@ -115,13 +123,13 @@ describe("the page of an engagement", () => {
     await waitFor(() => expect(sent).toEqual([["POST", "/e1/joint", { our_role: "supports", our_part: "", investors: [{ name: "Investor A", role: "supports" }, { name: "Investor B", role: "lead" }] }]]));
   });
 
-  it("tells a promise kept in part from one kept in full, and has nothing to save once every step is taken", async () => {
-    page = { ...PAGE, promises: [{ ...PROMISE, status: "verified", partly: true }, { ...PROMISE, commitment_id: "p2", status: "verified" }], escalation: [{ step: "propose_reduce", reason: "R", agreed_with: null, at: "2026-12-01", by: "Ana" }] };
+  it("tells a promise kept in part from one kept in full, and has nothing to save once every stage is reached", async () => {
+    page = { ...PAGE, promises: [{ ...PROMISE, status: "verified", partly: true }, { ...PROMISE, commitment_id: "p2", status: "verified" }], escalation_stage: "public_statement", escalation: [{ step: "public_statement", reason: "R", agreed_with: null, owner: null, meeting: null, at: "2026-12-01", by: "Ana" }] };
     open("/e1");
     expect(await screen.findByText("Partly kept")).toBeTruthy();
     expect(screen.getByText("Kept")).toBeTruthy();
     press("Escalate");
-    expect(screen.getByText("The strongest step is taken already.")).toBeTruthy();
+    expect(screen.getByText("The strongest stage is reached already.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
@@ -138,7 +146,7 @@ describe("the page of an engagement", () => {
     page = { ...PAGE, no_reply_days: 61 };
     open("/e1");
     expect(await screen.findByText("No reply for 61 days")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send a reminder" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Send a reminder" }).getAttribute("href")).toBe("#/engagements/e1/letter");
     press("Wait 30 days");
     await waitFor(() => expect(sent).toEqual([["POST", "/e1/wait", { days: 30 }]]));
   });

@@ -4,6 +4,7 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { useRunSelection } from "../components/argus/RunPanel";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { activatable } from "../lib/activatable";
+import { label } from "../lib/argusStart";
 import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
@@ -50,27 +51,28 @@ export function RunHistory({ search }: { search: string }) {
       {shownError && <p className="error-text" role="alert">{shownError}</p>}
       {summary && <p role="alert">{summary}</p>}
       <div className="wb-scroll wb-fixed" role="region" aria-label="Runs" tabIndex={0}>
-        <table className="plain-table">
+        <table className="plain-table phone-rows">
           <thead>
             <tr>
-              <th scope="col">Run ID</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
-              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Created</th>
+              <th scope="col">Run</th><th scope="col">Created</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Progress</th>
+              <th scope="col">Awaiting decision</th><th scope="col">Cost</th><th scope="col">Run ID</th>
             </tr>
           </thead>
           <tbody>
             {runs.map((r) => (
               <tr key={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
-                <td className="mono">{r.run_id}</td>
-                <td>{runTypeLabel(r.run_type)}</td>
+                <td className="run-name">{label(r)}</td>
+                <td className="mono">{when(r.created_at)}</td>
+                <td className="run-type">{runTypeLabel(r.run_type)}</td>
                 <td>
                   <span className={`status-pill status-${r.status}`}>{r.status.replace(/_/g, " ")}</span>
                   {r.params?.batch === true && " · batch"}
                   {isTrialRun(r) && <span title={TRIAL_TITLE}> · trial</span>}
                 </td>
-                <td className="mono">{r.completed_count}/{r.company_count}{r.failed_count > 0 && ` · ${r.failed_count} failed`}</td>
-                <td className="mono">{r.review_count}</td>
-                <td className="mono">{dollars(r.estimated_cost_usd)}</td>
-                <td className="mono">{when(r.created_at)}</td>
+                <td className="mono" data-label="Progress">{r.completed_count}/{r.company_count}{r.failed_count > 0 && ` · ${r.failed_count} failed`}</td>
+                <td className="mono" data-label="Awaiting decision">{r.review_count}</td>
+                <td className="mono" data-label="Cost">{dollars(r.estimated_cost_usd)}</td>
+                <td className="mono muted run-id" data-wide title={r.run_id}>{r.run_id}</td>
               </tr>
             ))}
           </tbody>

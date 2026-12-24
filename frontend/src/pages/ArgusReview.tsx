@@ -1,3 +1,4 @@
+import { RunName } from "../components/argus/RunName";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
@@ -203,7 +204,6 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     else if (k === "e") setOverriding(true);
   }
 
-  const run = runId ? (runs ?? []).find((r) => r.run_id === runId) : null;
   // "Needs you" does not count what I approved first: it waits for someone else, it no longer needs me (F4-14).
   const count = (p: ReviewPill) => itemsFor(p === "all" ? shownAll : shown, p).filter((i) => p !== "needs" || !waitsForSecond(i, me)).length;
   // Needs you's run filter: each run with open items, plus a run opened from elsewhere.
@@ -241,8 +241,8 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
         <div className="rv-main">
           <div className="page-sub">
             <p className="page-what rv-what">
-              <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs")} need you`}</span>
-              {runId && <span className="mono scr-run">{runId}{run && ` · ${runLabel(run)}`}</span>}
+              <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>
+              {runId && <RunName runId={runId} />}
             </p>
             {runId && <div className="scr-actions"><a className="button-link" href={`#/argus/run/${encodeURIComponent(runId)}`}>Continue to results</a></div>}
           </div>
@@ -275,14 +275,14 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
           <div className="rv-tools">
             <div className="rv-pills">
               {PILLS.map(([id, name]) => (
-                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id)}`}</button>
+                <button key={id} type="button" aria-pressed={pill === id} onClick={() => setPill(id)}>{name}{!list.isPending && ` · ${count(id).toLocaleString("en-US")}`}</button>
               ))}
             </div>
             {search}
           </div>
           {list.isError && <p className="rv-error" role="alert">Open items could not be loaded.</p>}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
-            <table className="plain-table rv-grid">
+            <table className="plain-table rv-grid phone-rows">
               <thead>
                 <tr>
                   <th scope="col">Company</th><th scope="col">Field</th><th scope="col">Period</th><th scope="col">Value</th><th scope="col">Conf</th><th scope="col">Verifier</th><th scope="col">Review reason</th>

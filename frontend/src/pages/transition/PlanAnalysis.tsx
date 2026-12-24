@@ -1,8 +1,7 @@
 import { ScreenHead } from "../../components/ScreenHead";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PRESET_LABEL, companyHref, fmtPct, segments, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
-import { RatingMark, SegBar } from "./marks";
+import { PRESET_LABEL, companyHref, fmtPct, workbench, type CompanyRow } from "../../lib/transitionWorkbench";
 import "../../styles/barriersPlans.css";
 
 /** Plan Assessments (`#/transition/plans`, spec barriers-plan-pages): stat tiles, filters and one row per issuer whose cells
@@ -62,9 +61,9 @@ export function PlanAnalysis() {
                   <tr>
                     <th>Issuer</th>
                     <th>Walk / Talk</th>
-                    <th>Capex vs. ratified pathway</th>
-                    <th>Redlines, flags &amp; live barriers</th>
-                    <th>Tech-barrier abatement risk</th>
+                    <th>Capex gap to pathway</th>
+                    <th>Redlines</th>
+                    <th>Abatement on hard tech</th>
                     <th>Coverage</th>
                   </tr>
                 </thead>
@@ -90,62 +89,36 @@ function Tile({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** One line per issuer: each cell shows its one value, the rest of that dimension stands in the tip and on the page it opens. */
 function IssuerRow({ r }: { r: CompanyRow }) {
   const { walk_pct: walk, talk_pct: talk } = r.walk_talk;
-  const capex = `${fmtPct(r.capex.actual_pct)} vs ${fmtPct(r.capex.benchmark_pct)}`;
-  const gap = r.capex.gap_pp == null ? "gap —" : `${r.capex.gap_pp > 0 ? "+" : ""}${r.capex.gap_pp} pp`;
-  const redlines = r.redlines.breached > 0 ? `${r.redlines.breached} BREACHED` : "PASS";
+  const { gap_pp: gap } = r.capex;
+  const gapText = gap == null ? "—" : `${gap > 0 ? "+" : ""}${gap} pp`;
+  const capex = `${gap == null ? "" : `${gapText} to the pathway: `}${fmtPct(r.capex.actual_pct)} of capex, the ${r.capex.benchmark_status === "ratified" ? "ratified " : ""}pathway asks for ${fmtPct(r.capex.benchmark_pct)}`;
   const flags = `${r.redlines.flags} flag${r.redlines.flags === 1 ? "" : "s"}`;
-  const abatement = r.abatement_on_l_or_m_tech_pct == null ? "No levers" : `${r.abatement_on_l_or_m_tech_pct}% on L/M`;
+  const redlines = [`${r.redlines.breached} breached`, flags, r.redlines.barrier_rating && `Tech ${r.redlines.barrier_rating}`].filter(Boolean).join(", ");
+  const abatement = r.abatement_on_l_or_m_tech_pct == null ? "No levers" : fmtPct(r.abatement_on_l_or_m_tech_pct);
+  const presets = Object.entries(r.coverage.presets).map(([id, p]) => `${PRESET_LABEL[id] ?? id} ${fmtPct(p.pct)}`).join(", ");
+  const cell = (tab: Parameters<typeof companyHref>[1], name: string, tip: string, children: ReactNode) => (
+    <td><a className="ti-cell" href={companyHref(r.issuer_ref, tab)} title={tip} aria-label={`${r.company}: ${name}, ${tip}`}>{children}</a></td>
+  );
   return (
     <tr>
       <td>
         <a href={companyHref(r.issuer_ref)} className="ti-company">{r.company}</a>
         <div className="muted ti-sub">{[r.sector, r.region].filter(Boolean).join(" · ")}</div>
       </td>
-      <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "walk-talk")} aria-label={`${r.company}: walk ${fmtPct(walk)}, talk ${fmtPct(talk)}`}>
-          <span className="ti-walktalk" aria-hidden="true">
-            <span className="ti-walk" style={{ flexGrow: walk ?? 0 }} />
-            <span className="ti-talk" style={{ flexGrow: talk ?? 0 }} />
-          </span>
-          <span className="mono">{fmtPct(walk)} · {fmtPct(talk)}</span>
-        </a>
-      </td>
-      <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "capex")} aria-label={`${r.company}: capex and pathway, ${capex}, ${gap}`}>
-          <span className="mono">{capex}</span>
-          <span className={`mono ti-gap${r.capex.gap_pp == null ? " muted" : r.capex.gap_pp < 0 ? " ti-gap-neg" : ""}`}>
-            {gap}
-          </span>
-          {r.capex.benchmark_status === "ratified" && <span className="ti-prov">Ratified pathway</span>}
-        </a>
-      </td>
-      <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "redlines")} aria-label={`${r.company}: redlines, flags and barriers, ${redlines}, ${flags}${r.redlines.barrier_rating ? `, Tech ${r.redlines.barrier_rating}` : ""}`}>
-          <span className={r.redlines.breached > 0 ? "ti-breach" : "ti-pass"}>{redlines}</span>
-          <span className="muted">{flags}</span>
-          {r.redlines.barrier_rating && <span>Tech <RatingMark rating={r.redlines.barrier_rating} /></span>}
-        </a>
-      </td>
-      <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "actions")} aria-label={`${r.company}: actions and tech barriers, ${abatement}`}>
-          <span className="mono">{abatement}</span>
-          <SegBar lit={segments(r.abatement_on_l_or_m_tech_pct)} tone="risk" />
-        </a>
-      </td>
-      <td>
-        <a className="ti-cell" href={companyHref(r.issuer_ref, "coverage")} aria-label={`${r.company}: coverage ${fmtPct(r.coverage.pct)}`}>
-          <span className="mono">{fmtPct(r.coverage.pct)}</span>
-          <span className="ti-rail" aria-hidden="true">
-            {Object.entries(r.coverage.presets).map(([id, p]) => (
-              <span key={id} className={`ti-rail-seg${p.pct >= 100 ? " full" : p.pct > 0 ? " part" : ""}`} title={`${PRESET_LABEL[id] ?? id}: ${fmtPct(p.pct)}`}>
-                {PRESET_LABEL[id] ?? id}
-              </span>
-            ))}
-          </span>
-        </a>
-      </td>
+      {cell("walk-talk", "walk and talk", `walk ${fmtPct(walk)}, talk ${fmtPct(talk)}`, <>
+        <span className="ti-walktalk" aria-hidden="true">
+          <span className="ti-walk" style={{ width: `${walk ?? 0}%` }} />
+          <span className="ti-talk" style={{ width: `${talk ?? 0}%` }} />
+        </span>
+        <span>{fmtPct(walk)} · {fmtPct(talk)}</span>
+      </>)}
+      {cell("capex", "capex and pathway", capex, gap == null ? gapText : <span className={gap < 0 ? "ti-gap-neg" : undefined}>{gapText}</span>)}
+      {cell("redlines", "redlines, flags and barriers", redlines, r.redlines.breached > 0 ? <span className="ti-breach">{r.redlines.breached} breached</span> : r.redlines.flags > 0 ? flags : "None breached")}
+      {cell("actions", "abatement on technology with low or moderate feasibility", abatement, abatement)}
+      {cell("coverage", "coverage", [fmtPct(r.coverage.pct), presets].filter(Boolean).join(": "), fmtPct(r.coverage.pct))}
     </tr>
   );
 }
