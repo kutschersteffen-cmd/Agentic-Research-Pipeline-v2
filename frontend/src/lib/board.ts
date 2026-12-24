@@ -313,13 +313,15 @@ export const diagramWidth = (natural: number, available: number): number =>
   Math.ceil(Math.min(natural, Math.max(available, natural * MIN_DIAGRAM_SCALE)));
 
 /** The source Mermaid draws: no config and no `classDef` of its own (front matter, `%%{…}%%` and `classDef`
- * statements dropped), then ARP's group colours and the `emphasis` style. */
+ * statements dropped), then ARP's group colours and the `emphasis` style; a mind map gets the `cose-bilkent` layout. */
 export function themedSource(source: string, theme: DiagramTheme): string {
   let s = source.replace(/^\s*---[\s\S]*?\n\s*---\s*(\r\n|\r|\n)/, "").replace(/%%\{[\s\S]*?\}%%/g, "");
   s = s
     .split(/\r\n|\r|\n/)
     .map((line) => line.split(";").filter((st) => !/^\s*(end\s+)*classDef(\s|$)/i.test(st)).join(";"))
     .join("\n");
+  // ELK cannot lay out a mind map (Mermaid 11.17 asks the configured layout for its nodes and fails), so a mind map names its own.
+  if (diagramType(s) === "mindmap") return `---\nconfig:\n  layout: cose-bilkent\n---\n${s}`;
   if (!isFlowchart(source)) return s;
   const defs = diagramGroups(source).map((g, i) => {
     const c = theme.groups[i];
