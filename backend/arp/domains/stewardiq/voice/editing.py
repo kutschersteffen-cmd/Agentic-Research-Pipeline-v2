@@ -11,6 +11,7 @@ from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.voice import facts
 from arp.domains.stewardiq.voice.facts import Facts, GoalLinkIn, StoredContact, StoredLink
 from arp.domains.stewardiq.voice.goals import Goal, StoredRow, read_goals
+from arp.domains.stewardiq.voice.rule import plain
 from arp.domains.stewardiq.voice.views import VoiceDetail, voice_detail
 from arp.schemas.common import now_iso
 
@@ -39,7 +40,11 @@ class VoiceDesk:
             if not body.linked:
                 if by_itself:
                     raise DeskError(422, "Exclude it instead.")
-                stored.links.pop(link_id, None)
+                if link_id not in stored.links:
+                    raise DeskError(422, "This is not linked to the goal.")
+                if stored.is_excluded(link_id):
+                    raise DeskError(409, "Use it again before you unlink it.")
+                del stored.links[link_id]
                 return
             self._store_details(stored, row, body)
             if not by_itself:
@@ -107,5 +112,5 @@ def _is_linked_by_itself(goal: Goal, link_id: str) -> bool:
 
 
 def _refuse_foreign_terms(terms: list[str], description: str | None) -> None:
-    if any(t.lower() not in (description or "").lower() for t in terms):
+    if any(plain(t) not in plain(description or "") for t in terms):
         raise DeskError(422, "This term is not in the goal.")

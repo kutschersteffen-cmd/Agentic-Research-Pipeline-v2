@@ -48,7 +48,7 @@ Editing the rule or its limits in the app. Reading documents with a model. Askin
    Kind C: `Annual or sustainability report`, `Company web page`, `Press release`, `Stock exchange notice`, `AGM minutes`, `Policy or charter`, `Register entry`.
 8. **Requests** (fixed in code) and the goal type they carry. Transparency: `publish_figure` Publish a figure, `publish_report` Publish a report, `publish_method` Publish a method, `publish_skills_matrix` Publish a skills matrix. Strategic: `set_target` Set a target, `change_strategy` Change a strategy, `capex_plan` Change the capex plan, `phase_out_date` Set a phase-out date, `pay_policy` Change the pay policy, `board_or_committee` Change the board or a committee, `join_initiative` Join an initiative. Operational: `change_process` Change a process, `change_site` Change a site, `change_product` Change a product, `change_supplier` Change a supplier.
    Without a `request` record the goal type is null. The stored `objective_type` is not used: the desk writes `strategic` for every goal.
-9. **Our names.** `GET/PUT /api/engagement/desk/settings` gets `our_names`: up to 10 names of at least 3 characters, default `[]`. Test 5.2 looks for these and for `coalition_name`.
+9. **Our names.** `GET/PUT /api/engagement/desk/settings` gets `our_names`: up to 10 names of at least 3 characters, default `[]`. Test 5.2 looks for these only. `coalition_name` is not used: the desk stores the names of the other investors there, and a quote that names only them does not recognise us. A coalition that we belong to is added to `our_names`.
 10. **The tests.** Each gives `yes`, `no` or `no_data` and one line of text. `F` is the first counted contact, `C` the date of the `change` record, `L` the last counted contact with a day before `C`. A test first looks at the tests it needs, in the order given: the first one that is not `yes` gives its answer (`no` or `no_data`) and the line `Needs test <id>.` Then `no_data` is checked, then `no`; otherwise it is `yes`.
 
     | Test | Needs | `no_data` | `no` |
@@ -68,8 +68,8 @@ Editing the rule or its limits in the app. Reading documents with a model. Askin
     | 4B.2 Worked on together | 4B.1 | | counted contacts with `about_obstacle` true, before `C` (without `C`: all), are on fewer than 2 days |
     | 4B.3 Obstacle removed | 4B.1 | no `obstacle_removed` record | its date is before the `obstacle` date or after `C` |
     | 5.1 Company document | | | no `recognition` record |
-    | 5.2 Names us | 5.1 | neither `our_names` nor `coalition_name` is set | the quote has none of these names (case ignored, whole words) |
-    | 5.3 Names the goal | 5.1 | no `request` record | the quote has none of the `terms` (case ignored) |
+    | 5.2 Names us | 5.1 | `our_names` is empty | the quote has none of these names (case ignored, whole words, a line break counts as a space) |
+    | 5.3 Names the goal | 5.1 | no `request` record | the quote has none of the `terms` (case ignored, a line break counts as a space) |
 
     A kept promise is a linked one with status `verified` or `Fulfilled`. A `recognition` dated before `F` makes 5.1 `no`; without a counted contact 5.1 is `no_data` when there is such a record. The goal is active as the desk decides it (`company_stewardship._is_active`).
 
@@ -98,7 +98,7 @@ Editing the rule or its limits in the app. Reading documents with a model. Askin
 20. **Design.** The owner asks for the new design (24 Dec 2026, 12:18 UTC). `DESIGN.md` and `frontend/src/styles/shapes.css` hold it, and the page and the report screens use only shared tokens and classes: `.page-bar`, `.tabs`, `.seg`, `.chips`, `.scroll-box`, `btn-primary`, `wg-button`, `--arp-*` for colours, `--r-*` for corners. No colour value and no radius number stands in the new CSS. Tables are square; dialogs have 12 px corners; buttons and fields 8 px, 32 px high, 13 px text, in table rows 28 px; toggles are round; the open tab has a straight line. Buttons and links are mid blue. Amber stands only on what is missing and a person can add; without anything missing there is none. A mark for yes, no and no data differs by shape, not only by colour. No thick bar on one side of a box.
     The files have a white ground, dark ink, hairlines, one sans font and mid blue `#2B6CD9` as the only accent.
 
-21. **Bodies.** All answers are 200 with the `VoiceDetail`. Adding a record: `{version, kind, ...}` with the fields of decision 7 beside `kind`. Excluding a record or a link: `{version, reason}`, the reason not blank. Restoring: `{version}`. A link: `{version, linked, type?, level?, answer_requested?, started_by?, about_obstacle?, our_side?}`; on a row that is linked by itself `linked` true only stores the details. Excluding what is excluded or restoring what is not: 409. A row of another goal, or excluding one that is not linked: 422.
+21. **Bodies.** All answers are 200 with the `VoiceDetail`. Adding a record: `{version, kind, ...}` with the fields of decision 7 beside `kind`. Excluding a record or a link: `{version, reason}`, the reason not blank. Restoring: `{version}`. A link: `{version, linked, type?, level?, answer_requested?, started_by?, about_obstacle?, our_side?}`; on a row that is linked by itself `linked` true only stores the details. Excluding what is excluded or restoring what is not: 409. A row of another goal, or excluding or unlinking one that is not linked: 422. Unlinking an excluded row: 409, so that no exclusion is lost. `type` null is the same as no `type`.
     In `VoiceDetail` a test is `{id, name, criterion, state, text}`, a clue `{id, name, state, text}` with `id` 1 to 5; `tests` lists 4.1 once, with criterion `clues`. An entry of `records` is the stored fields with `id`, `kind`, `by`, `at` and `excluded` (null or `{reason, by, at}`). An entry of `linked` and `not_linked` is `{id, kind, day, title, type, level, answer_requested, started_by, about_obstacle, our_side, by_itself, why_not, excluded}` with `kind` `contact`, `promise` or `escalation`; an excluded row stays in `linked`. `VoiceGoal.request` is the key of the request, `role` one of `bilateral`, `lead`, `active`, `passive`, `level` one of `1`, `2`, `3`, `4A`, `4B`, `5` as text.
 
 ## Acceptance
@@ -141,7 +141,7 @@ Editing the rule or its limits in the app. Reading documents with a model. Askin
 | AC-31 | 1 | `G3` | add a second `change` | 409 `Exclude the stored record first.` | holdout |
 | AC-73 | 1 | AC-29, then a second `change` | restore the first | 409 `Exclude the stored record first.` | holdout |
 | AC-74 | 1 | `G` without a contact, with a `recognition` | `V` | tests 2.1, 4A.2 and 5.1 `no_data` | holdout |
-| AC-75 | 1 | `G3` with a `recognition` on day 70, no `our_names`, no `coalition_name` | `V` | test 5.2 `no_data`, level `3` | holdout |
+| AC-75 | 1 | `G3` with a `recognition` on day 70, no `our_names`, `coalition_name` set | `V` | test 5.2 `no_data`, level `3` | holdout |
 | AC-76 | 1 | `G3` with an `obstacle` on day 50 and an `obstacle_removed` on day 40 | `V` | test 4B.3 `no` | holdout |
 | AC-77 | 1 | `G` with one contact | `PUT …/links/contact:<id>` `linked` false | 422 `Exclude it instead.` | holdout |
 | AC-32 | 1 | `G3` | add a record with the `version` of before the last change | 409 `Someone else changed this. Reload and try again.` | holdout |

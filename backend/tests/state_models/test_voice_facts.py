@@ -12,7 +12,7 @@ from arp.db.session import transaction
 from arp.domains.stewardiq import contact_log
 from arp.domains.stewardiq.desk.lists import DeskError
 from arp.domains.stewardiq.voice.editing import VoiceDesk
-from arp.domains.stewardiq.voice.facts import AnyRecord, LinkIn
+from arp.domains.stewardiq.voice.facts import AnyRecord, GoalLinkIn
 from arp.domains.stewardiq.voice.goals import _goal, read_goals
 from arp.domains.stewardiq.voice.views import voice_detail
 from arp.schemas.common import new_id
@@ -90,7 +90,7 @@ class FactsMachine(RuleBasedStateMachine):
 
     @rule(n=st.integers(0, 1), linked=st.booleans(), stale=st.booleans())
     def link(self, n, linked, stale):
-        self.act(lambda v: self.desk.set_link(self.goal, self.links[n], LinkIn(version=v, linked=linked, answer_requested=True)), stale)
+        self.act(lambda v: self.desk.set_link(self.goal, self.links[n], GoalLinkIn(version=v, linked=linked, answer_requested=True)), stale)
 
     @invariant()
     def one_record_of_a_kind_is_in_use(self):

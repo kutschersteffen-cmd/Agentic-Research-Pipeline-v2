@@ -165,7 +165,7 @@ def today() -> date:
 # The registry company of an engagement, as in `record._ENGAGEMENTS`, read from the other side.
 ENGAGEMENTS = """
     SELECT e.engagement_id, e.company_id, e.source, e.theme, e.fir_theme, e.status, e.milestone_stage, e.escalation_stage, e.started_at, e.lead_engager,
-           e.planned_meeting_date, e.interaction_class, e.rationale, e.collaboration_mode, e.coalition_name, e.coalition_role,
+           e.planned_meeting_date, e.interaction_class, e.rationale, e.collaboration_mode, e.coalition_role,
            e.extension_metadata AS more, s.name AS stored_name, c.id AS company_uuid, c.name AS name
     FROM stw_engagements e JOIN stw_companies s ON s.company_id = e.company_id
     LEFT JOIN LATERAL (

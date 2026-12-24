@@ -129,7 +129,8 @@ def test_what_is_refused_stores_nothing(goal, api):  # AC-32 to AC-35
     assert goal.act("POST", "/records", 409, **{**TARGET, "version": 0})["detail"] == "Someone else changed this. Reload and try again."
     assert goal.act("POST", "/records", 422, **{**TARGET, "terms": ["safety"]})["detail"] == "This term is not in the goal."
     tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
-    for wrong in (change(0, date=tomorrow), change(0, proven=2), change(0, proven=0), change(0, source=" "), {**TARGET, "terms": ["the"]}):
+    for wrong in (change(0, date=tomorrow), change(0, proven=2), change(0, proven=0), change(0, source=" "), {**TARGET, "terms": ["the"]},
+                  change(0, date=0), change(0, date="1704067200"), change(0, date=f"{day(0)}T00:00:00")):
         goal.act("POST", "/records", 422, **wrong)
     api("POST", f"/{goal.id}/records", 403, VIEWER, version=1, **VALUE)
     assert goal.see()["version"] == 1
@@ -148,7 +149,11 @@ def test_a_contact_of_two_goals_is_linked_by_a_person(db, goal, api):  # noqa: F
     assert [(r["id"], r["level"], r["about_obstacle"], r["by_itself"]) for r in seen["linked"]] == [(link, "Board / Chair", True, False)]
     assert (goal.test("1.2"), next(t["state"] for t in api("GET", "/second")["tests"] if t["id"] == "1.2")) == ("yes", "no_data")
     assert goal.act("PUT", f"/links/{link}", linked=True, started_by="us")["linked"][0]["level"] == "Board / Chair"
+    goal.act("POST", f"/links/{link}/exclude", reason="W")
+    goal.act("PUT", f"/links/{link}", 409, linked=False)  # the exclusion stays
+    goal.act("POST", f"/links/{link}/restore")
     assert goal.act("PUT", f"/links/{link}", linked=False)["linked"] == []
+    goal.act("PUT", f"/links/{link}", 422, linked=False)
 
 
 def test_a_row_of_another_goal_stays_there(db, goal):  # noqa: F811
@@ -184,6 +189,7 @@ def test_a_contact_without_a_kind_gets_one(db, goal):  # noqa: F811
     assert (goal.test("1.2"), goal.see()["linked"][0]["type"]) == ("no_data", None)
     assert goal.act("PUT", "/links/contact:a1", 422, linked=True)["detail"] == "Choose the kind of contact."
     goal.act("PUT", "/links/contact:a1", linked=True, type="Board Call")
+    assert goal.act("PUT", "/links/contact:a1", linked=True, type=None, level="Other")["linked"][0]["type"] == "Board Call"
     assert goal.test("1.2") == "yes"
     logged = goal.contact(1)
     goal.act("PUT", f"/links/{logged}", 422, linked=True, type="Board Call")
@@ -230,9 +236,10 @@ def test_the_lead_needs_a_document(db, goal):  # noqa: F811
     assert goal.add({"kind": "role", "document": "Coalition list", "date": day(0), "source": "S"})["role"] == "lead"
 
 
-def test_a_company_document_that_names_us(g3, client):  # noqa: F811  # AC-19, AC-20, AC-75
+def test_a_company_document_that_names_us(db, g3, client):  # noqa: F811  # AC-19, AC-20, AC-75
+    _sql(db, "UPDATE stw_engagements SET coalition_name = 'Example House'")  # the desk keeps the other investors there
     quote = {"kind": "recognition", "document": "Press release", "date": day(70), "source": "S"}
-    seen = g3.add({**quote, "quote": "We thank Example House for its work on our target."})
+    seen = g3.add({**quote, "quote": "We thank Example\nHouse for its work on our target."})
     assert (seen["level"], g3.test("5.2")) == ("3", "no_data")
     settings = client.get("/api/engagement/desk/settings", headers=MONITOR).json()
     assert settings["our_names"] == []

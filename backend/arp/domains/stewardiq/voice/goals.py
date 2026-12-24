@@ -149,7 +149,7 @@ def _goal(row: dict, engagement: dict, facts: Facts, stored: list[StoredRow], on
         active=active, not_achieved=row["result"] == "not_achieved",
         contacts=_counted(rows, role), kept_promise=any(p.id in kept for p in rows.in_use("promise")),
         promise_days=_days(rows, "promise"), escalation_days=_days(rows, "escalation"),
-        names=tuple(filter(None, [*our_names, (engagement["coalition_name"] or "").strip()])), **_from_records(facts))
+        names=tuple(our_names), **_from_records(facts))
     return Goal(row, engagement, facts, stored, rows, role, active, rule.assess(record))
 
 

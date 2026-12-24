@@ -4,11 +4,12 @@ the engagement store changes. A change that is refused raises `DeskError` and st
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, StringConstraints, model_validator
 from sqlalchemy.orm import Session
 
 from arp.db.json_document_repo import JsonDocumentRepo
@@ -28,6 +29,12 @@ from arp.schemas.common import new_id, now_iso
 NAMESPACE = "voice_facts"
 
 
+def _iso_day(day: object) -> object:
+    if not (isinstance(day, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)):
+        raise ValueError("The date is a day like 2026-03-01.")
+    return day
+
+
 def _not_in_the_future(day: date) -> date:
     if day > datetime.now(UTC).date():
         raise ValueError("The date cannot be in the future.")
@@ -37,7 +44,7 @@ def _not_in_the_future(day: date) -> date:
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Source = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 Term = Annotated[str, StringConstraints(strip_whitespace=True, min_length=4)]
-PastDay = Annotated[date, AfterValidator(_not_in_the_future)]
+PastDay = Annotated[date, BeforeValidator(_iso_day), AfterValidator(_not_in_the_future)]
 
 
 class Seen(BaseModel):
@@ -137,8 +144,9 @@ class GoalLinkIn(ContactDetails, Seen):
     type: ChosenType | None = None
 
     def details(self) -> dict:
-        """The details and the type that were sent; what was left out stays as it is."""
-        return self.model_dump(include={*ContactDetails.model_fields, "type"}, exclude_unset=True)
+        """The details that were sent, and the type if one was chosen; what was left out stays as it is."""
+        sent = self.model_dump(include=set(ContactDetails.model_fields), exclude_unset=True)
+        return {**sent, "type": self.type} if self.type else sent
 
 
 class StoredContact(ContactDetails):

@@ -239,17 +239,22 @@ def _company_document(c: _Case) -> Result:
     return _yes(f"{found.document}, {_on(found.day)}") if found.day >= c.first else _no("Dated before the first contact")
 
 
+def plain(text: str) -> str:
+    """For comparing: without case, and with every line break or run of spaces as one space."""
+    return " ".join(text.split()).lower()
+
+
 def _names_us(c: _Case) -> Result:
     if not c.r.names:
         return _no_data("Our name in company documents is not set")
-    named = any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", c.r.recognition.quote, re.IGNORECASE) for n in c.r.names)
-    return _yes("The quote names us or the coalition") if named else _no("Our name or the coalition’s name is not in the quote")
+    named = any(re.search(rf"(?<!\w){re.escape(plain(n))}(?!\w)", plain(c.r.recognition.quote)) for n in c.r.names)
+    return _yes("The quote names us") if named else _no("Our name is not in the quote")
 
 
 def _names_goal(c: _Case) -> Result:
     if not c.r.terms:
         return _no_data("Request of the goal is not recorded")
-    named = any(t.lower() in c.r.recognition.quote.lower() for t in c.r.terms)
+    named = any(plain(t) in plain(c.r.recognition.quote) for t in c.r.terms)
     return _yes("A key term of the goal is in the quote") if named else _no("No key term of the goal is in the quote")
 
 
