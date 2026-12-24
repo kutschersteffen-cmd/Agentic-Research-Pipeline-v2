@@ -216,6 +216,8 @@ async def _match_company(
         )
         matches.append(match)
         usages.extend(activity_usages)
+    if not documents and (unread := registry.unread_error(company)) and all(m.evidence_status == "no_documents" for m in matches):
+        raise unread  # a report that could not be read is an error, not a missing report
     risk = None
     if theme.kind == "risk" and not screening:  # the screening phase has no final matches to assess
         risk, risk_usages = await assess_risk(theme, documents, matches, llm)

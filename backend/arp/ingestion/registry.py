@@ -47,6 +47,15 @@ class DocumentSourceRegistry:
                 docs.extend(got)
         return docs, failed
 
+    def unread_error(self, company: CompanyRef) -> UnreadableDocument | None:
+        """For a caller whose fetch gave no document: the error when the company has files that could not be read."""
+        unread = {name: why for source in self.sources for name, why in getattr(source, "unread", {}).get(company.company_id, {}).items()}
+        if not unread:
+            return None
+        name, why = next(iter(unread.items()))
+        more = f" The same goes for {len(unread) - 1} more of its files." if len(unread) > 1 else ""
+        return UnreadableDocument(f"No text could be read from {name} ({_FOLDERS.sub('', why)}).{more}")
+
     async def with_trees(self, docs: list[SourceDocument]) -> list[SourceDocument]:
         if self.settings is not None and (self.settings.doc_tree_enabled or self.settings.tree_context_enabled):
             await self._build_trees(docs)
@@ -79,7 +88,7 @@ ONLY_DOCUMENTS = "only_documents"  # a run input: company id -> the content keys
 
 
 class UnreadableDocument(Exception):
-    """A kept document with no text: the company fails, and the error row marks it as a document problem."""
+    """A document with no text where the run needs one: the company fails, and the error row marks it as a document problem."""
 
     document_problem = True
 
@@ -146,6 +155,7 @@ class DocumentsOfKinds:
 
 
 LOCAL_SOURCE = "local_files"  # LocalFileDocumentSource.name: where step 2's kept files live
+_FOLDERS = re.compile(r"(?<![\w:/])/(?:[^/\s'\"]+/)+")  # the folders of a server path: people see the error, so only the file name stays
 _IMAGE = re.compile(r"<!--\s*image\s*-->")  # Docling's markdown for a picture: no text the run could read
 KEPT_NAMES = "kept_names.json"  # in a run's folder: content key -> file name of the kept files
 
