@@ -80,6 +80,7 @@ const open = async (path = "/sch_s") => {
 const click = (name: string | RegExp, at = 0) => fireEvent.click(screen.getAllByRole("button", { name })[at]);
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const pick = (name: string) => fireEvent.click(within(screen.getByRole("table", { name: "Fields" })).getByText(name));
+const edit = (name: string) => { pick(name); click("Edit field"); };
 
 describe("Schema Workbench: read", () => {
   it("opens the first schema and reads a field", async () => {
@@ -87,7 +88,28 @@ describe("Schema Workbench: read", () => {
     expect(await screen.findByText("v1 · draft · 2 fields")).toBeTruthy();
     pick("Green capex");
     const side = screen.getByRole("region", { name: "Field" });
+    expect(screen.getByRole("dialog", { name: "Green capex" }).textContent).toContain("2 of 2");
     for (const text of ["Amount", "EUR", "About Green capex", "Read Green capex", "capex", "All documents", "s_b"]) expect(within(side).getByText(text)).toBeTruthy();
+  });
+
+  it("opens no field by itself, and the list says what each one asks", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(within(screen.getByRole("table", { name: "Fields" })).getAllByRole("row").map((r) => r.lastElementChild!.textContent)).toEqual(["What it asks", "About Total capex", "About Green capex"]);
+  });
+
+  it("goes to the next field in the window; closing it gives the focus to that field's row", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    pick("Total capex");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" }));
+    expect((screen.getByRole("button", { name: "Previous field" }) as HTMLButtonElement).disabled).toBe(true);
+    click("Next field");
+    expect(screen.getByRole("dialog", { name: "Green capex" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("region", { name: "Field" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Green capex");
   });
 
   it("finds by field name, and says when nothing matches", async () => {
@@ -131,6 +153,8 @@ describe("Schema Workbench: read", () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Rules", "Versions and use"]);
+    pick("Green capex");
+    expect(screen.queryByRole("button", { name: "Edit field" })).toBeNull();
   });
 });
 
@@ -187,16 +211,15 @@ describe("Schema Workbench: edit a draft", () => {
   it("deletes a field after a question, and keeps the last one", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
-    click("Edit field");
+    edit("Total capex");
     click("Delete field");
-    expect(screen.getByText("Delete this field?")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Delete this field?" })).toBeTruthy();
     click("Keep it");
-    click("Edit field");
     click("Delete field");
     click("Delete field");
     await screen.findByText("v1 · draft · 1 field");
     expect(puts[0].schema.fields.map((f) => f.field_id)).toEqual(["s_b"]);
-    click("Edit field");
+    edit("Green capex");
     click("Delete field");
     expect(screen.getByRole("alert").textContent).toBe("A schema needs at least one field.");
   });
@@ -204,25 +227,26 @@ describe("Schema Workbench: edit a draft", () => {
   it("keeps what was typed when the field is not deleted after all", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
-    click("Edit field");
+    edit("Total capex");
     type("Extraction instructions", "Mine");
     click("Delete field");
-    pick("Green capex");
-    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
-    click("Keep editing");
-    click("Keep it");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Keep it" }), { key: "Escape" });
     expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
   });
 
-  it("takes no input while it saves, then puts the focus on the field", async () => {
+  it("takes no input while it saves, then closes the window and puts the focus on the field's row", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
-    click("Edit field");
+    edit("Total capex");
     type("Extraction instructions", "Mine");
     click("Save");
     expect(screen.getByLabelText("Extraction instructions").matches(":disabled")).toBe(true);
+    click("Close"); // the save decides, so neither of these asks or leaves
+    click("Next field");
+    expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual(["Total capex"]);
     await screen.findByText("Saved.");
-    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement?.textContent).toContain("Total capex");
   });
 
   it("clears the message about an empty input when it is filled, and keeps a comma in a choice", async () => {
@@ -239,27 +263,65 @@ describe("Schema Workbench: edit a draft", () => {
     expect(screen.getByRole("button", { name: "Remove Yes, partly" })).toBeTruthy();
   });
 
-  it("shows the chosen field where it stands below the list", async () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled;
+  it.each([
+    ["the Close link", () => click("Close")],
+    ["Esc", () => fireEvent.keyDown(screen.getByLabelText("Unit"), { key: "Escape" })],
+    ["the browser's own way to cancel a dialog", () => fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }))],
+    ["a click beside the window", () => fireEvent.click(screen.getByRole("dialog"))],
+    ["Next field", () => click("Next field")],
+  ])("asks before %s drops what was typed", async (_, leave) => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
-    expect(scrolled).not.toHaveBeenCalled();
+    edit("Total capex");
+    type("Unit", "USD");
+    leave();
+    expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
+    click("Keep editing");
+    expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
+  });
+
+  it("stays open when text is selected to beyond its edge", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
     pick("Total capex");
-    expect(scrolled).toHaveBeenCalledTimes(1);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.pointerDown(screen.getByText("About Total capex", { selector: "dd" }));
+    fireEvent.click(dialog); // the browser sends the click to what holds both ends
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps the keyboard in the window at the last field", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    pick("Total capex");
+    screen.getByRole("button", { name: "Next field" }).focus();
+    click("Next field");
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" }));
+  });
+
+  it("Esc in a keyword input closes only that input", async () => {
+    await open();
+    await screen.findByText("v1 · draft · 2 fields");
+    edit("Total capex");
+    click("Add to Seed keywords");
+    fireEvent.keyDown(screen.getByLabelText("New entry in Seed keywords"), { key: "Escape" });
+    expect(screen.queryByLabelText("New entry in Seed keywords")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Total capex" })).toBeTruthy();
   });
 
   it("keeps the input when somebody else saved first", async () => {
     await open();
     await screen.findByText("v1 · draft · 2 fields");
     refuse = "Capex plan was changed since you opened it. Reload before saving.";
-    click("Edit field");
+    edit("Total capex");
     type("Extraction instructions", "Mine");
     click("Save");
     expect((await screen.findByRole("alert")).textContent).toBe(refuse);
     expect((screen.getByLabelText("Extraction instructions") as HTMLTextAreaElement).value).toBe("Mine");
-    expect(document.activeElement).toBe(screen.getByRole("region", { name: "Field" })); // Save lost it while the inputs were locked
+    expect(screen.getByRole("region", { name: "Field" }).contains(document.activeElement)).toBe(true); // the keyboard stays in the window
   });
 });
 
@@ -287,31 +349,37 @@ describe("Schema Workbench: the next version of a released schema", () => {
     const client = await open();
     await screen.findByText(/^v1 · released/);
     click("Edit");
+    pick("Total capex");
     type("Unit", "USD");
     act(() => client.setQueryData(["schema", "sch_s", "latest"], schema(2, { release_flag: true, fields: [{ ...A, name: "Renamed" }, B] })));
     expect(screen.queryByText("Renamed")).toBeNull();
+    click("Save");
     click("Save draft");
     await waitFor(() => expect(puts[0]?.base).toEqual(schema(1, { release_flag: true })));
   });
 
-  it("Save draft takes the open form with it", async () => {
+  it("Edit field in the window starts the next version", async () => {
     await open();
     await screen.findByText(/^v1 · released/);
-    click("Edit");
+    edit("Total capex");
     type("Unit", "USD");
+    click("Save");
+    expect(screen.getByText("Draft v2. Runs keep using v1 until you release v2.")).toBeTruthy();
     click("Save draft");
     await screen.findByText("v2 · draft · 2 fields");
     expect(puts[0].schema.fields[0].unit).toBe("USD");
   });
 
-  it("keeps the open form while a search finds nothing", async () => {
+  it("keeps the changes while a search finds nothing", async () => {
     await open();
     await screen.findByText(/^v1 · released/);
     click("Edit");
+    pick("Total capex");
     type("Unit", "USD");
+    click("Save");
     type("Find a schema", "zzqx");
     click("Show all schemas");
-    expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
+    expect(within(screen.getByRole("table", { name: "Fields" })).getByText("USD")).toBeTruthy();
   });
 
   it("asks before unsaved changes are lost", async () => {
@@ -319,11 +387,13 @@ describe("Schema Workbench: the next version of a released schema", () => {
     await screen.findByText(/^v1 · released/);
     click("Edit");
     expect(canLeave()).toBe(true);
+    pick("Total capex");
     type("Unit", "USD");
-    pick("Green capex");
+    click("Cancel", 1);
     expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy();
     click("Keep editing");
     expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe("USD");
+    click("Save");
     click("Cancel");
     click("Discard");
     expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
@@ -334,10 +404,11 @@ describe("Schema Workbench: the next version of a released schema", () => {
     await open();
     await screen.findByText(/^v1 · released/);
     click("Edit");
+    pick("Total capex");
     type("Unit", "USD");
     window.location.hash = "#/transition/workbench/sch_n"; // what the app sees when it asks the guard
     let allowed: boolean | undefined;
-    await waitFor(() => { allowed ??= canLeave(); expect(screen.getByRole("dialog")).toBeTruthy(); });
+    await waitFor(() => { allowed ??= canLeave(); expect(screen.getByRole("dialog", { name: "Discard your changes?" })).toBeTruthy(); });
     expect(allowed).toBe(false);
     window.location.hash = "#/transition/workbench/sch_s"; // the app puts the old address back
     click("Discard");

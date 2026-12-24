@@ -21,12 +21,12 @@ export function FieldDetails({ field, fields }: { field: FieldDefinition; fields
       <dl className="swb-details">
         <Entry label="Type">{TYPE_NAMES[field.data_type]}</Entry>
         <Entry label="Unit">{field.unit || "—"}</Entry>
+        {!field.derived_rule && <Entry label="Document type">{docTypesText(docTypesOf(field), field.document_routing ? ", then " : ", ")}</Entry>}
+        <Entry label="Technical id"><code>{field.field_id}</code></Entry>
         {field.data_type === "enum" && <Entry label="Choices" wide><Keywords words={field.allowed_values ?? []} /></Entry>}
         <Entry label="What it asks" wide>{field.description || "—"}</Entry>
         {addedTo(field.description, field.extraction_instructions) && <Entry label="Extraction instructions" wide>{addedTo(field.description, field.extraction_instructions)}</Entry>}
-        {([["Seed keywords", field.seed_keywords], ["Excluded keywords", field.exclusion_keywords], ["Section headings", field.document_routing?.sections]] as const).map(([label, words]) => words?.length ? <Entry key={label} label={label}><Keywords words={words} /></Entry> : null)}
-        {!field.derived_rule && <Entry label="Document type">{docTypesText(docTypesOf(field), field.document_routing ? ", then " : ", ")}</Entry>}
-        <Entry label="Technical id"><code>{field.field_id}</code></Entry>
+        {([["Seed keywords", field.seed_keywords], ["Excluded keywords", field.exclusion_keywords], ["Section headings", field.document_routing?.sections]] as const).map(([label, words]) => words?.length ? <Entry key={label} label={label} wide><Keywords words={words} /></Entry> : null)}
         {sources.length > 0 && (
           <Entry label="Source" wide>{sources.map((s, i) => <p key={i}>{s.page != null && `p. ${s.page} `}“{s.quote}”</p>)}</Entry>
         )}
