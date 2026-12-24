@@ -15,7 +15,7 @@ from arp.api.deps import get_edgar_source, settings_dep
 from arp.api.routers.stewardship_voting import POLICY, _run
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.domains.stewardiq import vote_filings, vote_gaps, vote_log, vote_store, vote_views
+from arp.domains.stewardiq import vote_builder, vote_filings, vote_gaps, vote_log, vote_store, vote_views
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.job_runtime.jobs import enqueue, settings_patch
@@ -175,6 +175,11 @@ def _log_view(settings: Settings, meeting_id: str) -> dict:
     return {**{k: doc.get(k) for k in ("meeting_id", "status", "steps", "documents", "started_by", "queued_at", "finished_at", "error")}, "company": _run(settings, lambda s: vote_views.company_of(s, vote_store._meeting(s, meeting_id))["company"])}
 
 
+def _unfrozen(settings: Settings, meeting_id: str) -> None:
+    """404 for an unknown meeting, 409 for a frozen one: its figures, facts and filing list stay as they were frozen."""
+    _run(settings, lambda s: (vote_store._meeting(s, meeting_id), vote_builder.require_unfrozen(s, meeting_id)))
+
+
 @router.post("/filings/load", response_model=FilingsLoaded, status_code=202)
 async def post_filings_load(
     body: FilingsLoadIn, response: Response, settings: Settings = Depends(settings_dep), source: EdgarDocumentSource = Depends(get_edgar_source),
@@ -194,6 +199,7 @@ async def post_filings_load(
     if vote_filings.is_loaded(dsn, meeting_id):
         response.status_code = 200
         return {"meeting_id": meeting_id, "status": "done"}
+    _unfrozen(settings, meeting_id)
     try:
         vote_filings.queue(dsn, meeting_id, principal.user_id)
     except vote_filings.AlreadyRunning:
@@ -231,6 +237,7 @@ async def post_later_filings(
 ) -> dict:  # fmt: skip
     """The filings filed after the proxy statement, fetched anew; the checks stay."""
     try:
+        _unfrozen(settings, meeting_id)
         return {"filings": await vote_filings.fetch_later(require_dsn(settings), source, meeting_id, principal.user_id)}
     except vote_store.NotFound as e:
         raise HTTPException(404, str(e)) from None
@@ -241,7 +248,7 @@ async def post_later_filings(
 @router.put("/meetings/{meeting_id}/later-filings/{accession}", response_model=LaterFilings)
 def put_later_filing(meeting_id: str, accession: str, body: LaterCheckIn, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> dict:
     """Mark a later filing as read, or take it back; who and when are kept."""
-    _run(settings, lambda s: vote_store._meeting(s, meeting_id))
+    _unfrozen(settings, meeting_id)
     try:
         return {"filings": vote_filings.check_later(require_dsn(settings), meeting_id, accession, body.checked, principal.user_id)}
     except vote_store.NotFound as e:

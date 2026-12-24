@@ -325,6 +325,24 @@ def test_later_filings_are_the_defa14a_and_the_8k_of_item_502_filed_between_the_
     assert _as("viewer1").post(f"{BASE}/meetings/M1/later-filings").status_code == 403
 
 
+def test_a_meeting_without_a_load_log_takes_the_date_of_the_proxy_statement_its_facts_name(ready, db):
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET form = 'DEF 14A', filed_at = '2025-03-01' WHERE document_id = 'D1'"))
+    old = later_row("A-OLD", "DEFA14A", "2015-03-01")
+    r = later(Edgar(listing=[*LISTING, old]))
+    assert r.status_code == 200 and sorted(f["accession"] for f in r.json()["filings"]) == ["A-502", "A-DEFA"]
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET form = 'other' WHERE document_id = 'D1'"))
+    r = later(Edgar(listing=[*LISTING, old, later_row("A-LAST", "DEFA14A", "2025-02-20")]))  # no proxy date at all: the last months only
+    assert sorted(f["accession"] for f in r.json()["filings"]) == ["A-502", "A-DEFA", "A-LAST"]
+
+
+def test_a_frozen_meeting_refuses_a_load_and_later_filings(ruled, db, with_cik):
+    assert _as("analyst1").post(f"{BASE}/meetings/M1/freeze").status_code == 201
+    assert post_load(Edgar(), {"meeting_id": "M1"}).status_code == 409
+    assert later(Edgar(listing=LISTING)).status_code == 409 and later(Edgar(), "put", "A-502", checked=True).status_code == 409
+
+
 # --- The filing workflow -----------------------------------------------------------------------------------
 
 
@@ -529,7 +547,16 @@ def test_load_demo_stores_committees_and_figures_of_both_meetings_once(db, tmp_p
         assert len(vote_figures.get(dsn(db), meeting)["history"]) == 1
         with db.connect() as conn:
             assert conn.execute(text("SELECT count(*) FROM vote_governance_facts WHERE meeting_id = :m AND source = 'sec_tag'"), {"m": meeting}).scalar() == 3
+    with transaction(dsn(db)) as s:  # a list an analyst corrected stays
+        corrected = [{**c, "chair": "Someone Else"} for c in vote_builder.committees_of(s, "OWN")]
+        vote_builder.put_committees(s, "OWN", corrected, "analyst1")
+    extras = {}
+    load_demo(folder, dsn(db), extras)
+    with transaction(dsn(db)) as s:
+        assert extras["committees"] == 0 and [c["chair"] for c in vote_builder.committees_of(s, "OWN")] == ["Someone Else"]
     (folder / "committees.json").write_text(json.dumps([{"isin": "US0000000001", "meeting_date": "2025-05-14", "file": "def14a.htm", "committees": [{"name": "X", "topics": ["environment"], "chair": "Y", "quote": "not in the file"}]}]))
+    with db.begin() as conn:
+        conn.execute(text("DELETE FROM app_documents WHERE namespace = 'vote_committees' AND doc_key = 'OWN'"))
     with pytest.raises(vote_builder.VoteRefused):
         load_demo(folder, dsn(db))
 

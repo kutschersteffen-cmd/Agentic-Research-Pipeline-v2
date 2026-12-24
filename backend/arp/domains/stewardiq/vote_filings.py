@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import httpx
 from sqlalchemy import select
@@ -28,6 +28,7 @@ LOG, LATER = "vote_filings", "vote_later_filings"
 STEPS = ("documents", "figures", "later_filings", "facts", "evaluate")
 ACTIVE = ("queued", "running")
 NO_MODEL = "The model could not be reached"
+PROXY_LEAD_DAYS = 120  # a proxy statement is filed about this long before its meeting
 LATER_FORMS = ("DEFA14A", "PX14A6G", "8-K")
 
 
@@ -249,6 +250,8 @@ async def fetch_later(dsn: str, source: EdgarDocumentSource, meeting_id: str, ac
     except (httpx.HTTPError, ValueError):
         raise VoteRefused(502, vote_gaps.NO_EDGAR) from None
     day = target.meeting_date.isoformat() if target.meeting_date else "9999-12-31"
+    if not proxy and target.meeting_date:  # no proxy date known: only the months before the meeting
+        proxy = (target.meeting_date - timedelta(days=PROXY_LEAD_DAYS)).isoformat()
     keep = [r for r in rows if (not proxy or r["filed_at"] > proxy) and r["filed_at"] <= day and (r["form"] != "8-K" or "5.02" in r["items"].split(","))]
     at = _now()
 
@@ -263,10 +266,10 @@ async def fetch_later(dsn: str, source: EdgarDocumentSource, meeting_id: str, ac
 
 
 def _proxy_date(dsn: str, meeting_id: str) -> str | None:
-    """The filing date of the newest proxy statement stored for the meeting's company, when the log has none."""
+    """The filing date of the proxy statement the meeting's facts were read from, when the log has none."""
     with transaction(dsn) as s:
-        meeting = vote_store._meeting(s, meeting_id)
-        found = s.scalar(select(VoteDocumentModel.filed_at).where(VoteDocumentModel.company_id == meeting.company_id, VoteDocumentModel.form == "DEF 14A").order_by(VoteDocumentModel.filed_at.desc().nulls_last()).limit(1)) if meeting.company_id else None
+        named = select(VoteGovernanceFactModel.document_id).where(VoteGovernanceFactModel.meeting_id == meeting_id)
+        found = s.scalar(select(VoteDocumentModel.filed_at).where(VoteDocumentModel.document_id.in_(named), VoteDocumentModel.form == "DEF 14A").order_by(VoteDocumentModel.filed_at.desc().nulls_last()).limit(1))
         return found.isoformat() if isinstance(found, date) else None
 
 
