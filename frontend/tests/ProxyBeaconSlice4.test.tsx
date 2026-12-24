@@ -75,6 +75,7 @@ describe("What-If Simulator", () => {
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Flipped recommendations (1)")).toBeTruthy();
     expect(screen.getByText("7 items in scope")).toBeTruthy();
+    expect(screen.getByRole("row", { name: /Test Corp/ }).textContent).toBe("Test Corp2 · Elect Director Carl DahlAGAINSTFORAttendance"); // words, not keys
     fireEvent.change(screen.getByLabelText(/Min attendance, %/), { target: { value: "65" } });
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
     expect(preview.mock.calls[1][0].positions[0].parameters).toEqual({ min_attendance_pct: 65 });
