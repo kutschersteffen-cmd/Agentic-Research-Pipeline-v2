@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 LOG, LATER = "vote_filings", "vote_later_filings"
 STEPS = ("documents", "figures", "later_filings", "facts", "evaluate")
 ACTIVE = ("queued", "running")
-NO_EDGAR, NO_MODEL = "EDGAR could not be reached", "The model could not be reached"
+NO_MODEL = "The model could not be reached"
 LATER_FORMS = ("DEFA14A", "PX14A6G", "8-K")
 
 
@@ -143,7 +143,7 @@ async def run_job(dsn: str, settings: Settings, source: EdgarDocumentSource, xbr
 def _message(exc: Exception) -> str:
     if isinstance(exc, VoteRefused):
         return exc.message
-    return NO_EDGAR if isinstance(exc, httpx.HTTPError) else f"{type(exc).__name__}: {exc}"
+    return vote_gaps.NO_EDGAR if isinstance(exc, httpx.HTTPError) else f"{type(exc).__name__}: {exc}"
 
 
 def _stored_documents(dsn: str, meeting_id: str) -> dict[str, dict]:
@@ -164,7 +164,7 @@ async def _documents(dsn, settings, source, xbrl, target, meeting_id, actor) -> 
     _patch(dsn, meeting_id, lambda d: {**d, "documents": documents, "quarter": quarter})
     missing = [x.error for x in filings.values() if not x.exists]
     if missing:
-        raise VoteRefused(502 if NO_EDGAR in missing else 404, "; ".join(dict.fromkeys(m for m in missing if m)))
+        raise VoteRefused(502 if vote_gaps.NO_EDGAR in missing else 404, "; ".join(dict.fromkeys(m for m in missing if m)))
     return None
 
 
@@ -240,7 +240,7 @@ async def fetch_later(dsn: str, source: EdgarDocumentSource, meeting_id: str, ac
     try:
         rows = await source.list_filings(target.cik, LATER_FORMS)
     except (httpx.HTTPError, ValueError):
-        raise VoteRefused(502, NO_EDGAR) from None
+        raise VoteRefused(502, vote_gaps.NO_EDGAR) from None
     day = target.meeting_date.isoformat() if target.meeting_date else "9999-12-31"
     keep = [r for r in rows if (not proxy or r["filed_at"] > proxy) and r["filed_at"] <= day and (r["form"] != "8-K" or "5.02" in r["items"].split(","))]
     at = _now()

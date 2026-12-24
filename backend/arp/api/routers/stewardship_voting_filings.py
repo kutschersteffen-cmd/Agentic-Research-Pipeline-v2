@@ -15,7 +15,7 @@ from arp.api.deps import get_edgar_source, settings_dep
 from arp.api.routers.stewardship_voting import POLICY, _run
 from arp.config import Settings
 from arp.db.session import require_dsn
-from arp.domains.stewardiq import vote_filings, vote_log, vote_store, vote_views
+from arp.domains.stewardiq import vote_filings, vote_gaps, vote_log, vote_store, vote_views
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.ingestion.edgar import EdgarDocumentSource
 from arp.job_runtime.jobs import enqueue, settings_patch
@@ -187,7 +187,7 @@ async def post_filings_load(
         try:
             meeting_id = await vote_filings.find_meeting(dsn, source, body.ticker.strip())
         except httpx.HTTPError:
-            raise HTTPException(502, vote_filings.NO_EDGAR) from None
+            raise HTTPException(502, vote_gaps.NO_EDGAR) from None
         if meeting_id is None:
             raise HTTPException(404, f"No annual meeting found for {body.ticker.strip().upper()}. No values are filled in.")
     _run(settings, lambda s: vote_store._meeting(s, meeting_id))

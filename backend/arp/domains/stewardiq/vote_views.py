@@ -160,8 +160,8 @@ def memo(s: Session, meeting_id: str, content: dict, policy: str, version: int) 
         engine = None
         if rec is None or rec.policy_version != version:
             result = voting_rules.evaluate_item(content, vote_store.item_text(item), facts, context)
-            engine, rec = result.evaluation.direction, None if rec is None or rec.policy_version != version else rec
-            rec = _Now(engine, result.evaluation.trace) if rec is None else rec
+            engine = result.evaluation.direction
+            rec = _Now(engine, result.evaluation.trace)
         direction, reason = _final(item, rec, rating, engine)
         if direction in AGAINST:
             against.append(f"• Item {_item_number(item)}, {item.description}: {direction.upper()}. {reason}".rstrip())
