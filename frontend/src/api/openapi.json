@@ -52604,6 +52604,11 @@
        }
       ],
       "title": "Started On"
+     },
+     "started_with_engagement": {
+      "default": false,
+      "title": "Started With Engagement",
+      "type": "boolean"
      }
     },
     "required": [
@@ -52730,6 +52735,11 @@
        }
       ],
       "title": "Started On"
+     },
+     "started_with_engagement": {
+      "default": false,
+      "title": "Started With Engagement",
+      "type": "boolean"
      },
      "voice_class": {
       "anyOf": [

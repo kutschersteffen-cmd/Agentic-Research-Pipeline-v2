@@ -162,15 +162,15 @@ describe("a VOICE influence report", () => {
     ({ ...DRAFT, kind: "voice", title: `VOICE influence report ${YEAR}`, sections: [], open_points: [], voice: { goals, open_goals, unnamed } }) as unknown as Report;
 
   it("shows the goals, their criteria and sources, and no case studies", async () => {
-    report = voiced([GOAL, NO_LEVEL], [{ ...GOAL, company: "A company" }], 1);
+    report = voiced([GOAL, NO_LEVEL], [{ ...GOAL, company: "A company" }, { ...GOAL, company: "B company", started_with_engagement: true }], 1);
     open("/r1");
-    expect(await screen.findByText(`2 goals closed in ${YEAR}, 1 of them at level 3 or higher. 1 goal still open.`)).toBeTruthy();
+    expect(await screen.findByText(`2 goals closed in ${YEAR}, 1 of them at level 3 or higher. 2 goals still open.`)).toBeTruthy();
     expect(screen.getByText(/^1 company is shown without a name/)).toBeTruthy();
     const rows = (name: string) => Array.from(screen.getByRole("region", { name }).querySelectorAll("tbody tr"), (tr) => Array.from(tr.children, (td) => td.textContent));
     expect(rows(`Goals closed in ${YEAR}`)).toEqual([["Company X", "Publish a target", "Strategic", "Bilateral", "3 Probable", "Contributory"], ["Steel company", "Publish a target", "–", "Bilateral", "No level", "No class"]]);
     expect(rows("Criteria met")[0]).toEqual(["Company X", "Yes", "Yes", "Yes", "No", "No", "No"]);
     expect(rows("Sources")).toEqual([["Company X", "Change", "Press release, 1 Feb 2026"]]);
-    expect(rows("Goals still open")).toEqual([["A company", "Publish a target", "Bilateral", "5 Jan 2026", "3"]]);
+    expect(rows("Goals still open")).toEqual([["A company", "Publish a target", "Bilateral", "5 Jan 2026", "3"], ["B company", "Publish a target", "Bilateral", "5 Jan 2026 (engagement)", "3"]]);
     expect(screen.queryByText("Case studies", { selector: "h3" })).toBeNull();
     for (const format of ["PDF", "PowerPoint", "Excel"]) expect(await button(format)).toBeTruthy();
   });
