@@ -117,7 +117,7 @@ emerging_themes = [
 # Free real-market PriceDataSource (arp/research/price_data.py::YFinancePriceSource).
 # Not required for the default, no-network CsvPriceSource.
 replication = [
-    "yfinance>=0.2,<1.0",
+    "yfinance>=1.9.0,<2.0",
 ]
 # Shared model layer (arp/models/): NLI zero-shot, fine-tuned taggers, GLiNER spans.
 models = [
