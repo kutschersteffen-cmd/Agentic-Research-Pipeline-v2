@@ -5,6 +5,7 @@ import hashlib
 from datetime import date
 from pathlib import PurePath
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -16,6 +17,7 @@ from arp.api.run_scheduling import schedule_job
 from arp.core.zip_guard import check_zip
 from arp.db import models as m
 from arp.db.session import transaction
+from arp.domains.stewardiq import rfp_case_studies as stewardiq_cases
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import job_alive
 from arp.platform.storage.document_blob_store import upload_or_fail
@@ -32,8 +34,12 @@ from arp.schemas.rfp import (
     RfpApproveUnchangedOut,
     RfpAssigneeIn,
     RfpAutofillIn,
+    RfpCaseStudiesOut,
+    RfpCaseStudyIn,
+    RfpCaseStudyOut,
     RfpDocumentEdit,
     RfpDocumentOut,
+    RfpEngagementOut,
     RfpLibraryEntryEdit,
     RfpLibraryEntryOut,
     RfpLibraryImportOut,
@@ -43,6 +49,7 @@ from arp.schemas.rfp import (
 
 router = APIRouter(prefix="/api/rfp", tags=["rfp"])
 _approver = require_role("approver")
+_analyst = require_role("analyst")
 _MEDIA = {
     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -387,6 +394,42 @@ def take_back_approval(project_id: int, qid: int, before: dict, by: str) -> bool
             _retire_approved_entry(s, project_id, q)
         q.status = before["status"]
         return True
+
+
+@router.get("/case-studies", response_model=RfpCaseStudiesOut)
+def case_studies_of(company_uuid: str, user: Principal = Depends(_analyst)) -> RfpCaseStudiesOut:
+    """The released case studies of a company (the version the rule picks) and its engagements, for `Use in RFP Q&A`."""
+    try:
+        found = stewardiq_cases.of_company(str(UUID(company_uuid)))
+    except ValueError:
+        found = None
+    if found is None:
+        raise HTTPException(404, "Company not found.")
+    released, engagements = found
+    return RfpCaseStudiesOut(
+        released=[RfpCaseStudyOut(issue_id=c.issue_id, title=c.title, slot=c.slot, released_at=c.released_at,
+                                  content_sha256=c.content_sha256, text=c.answer) for c in released],
+        engagements=[RfpEngagementOut(**e) for e in engagements])
+
+
+@router.post("/projects/{project_id}/questions/{qid}/case-study", response_model=RfpProjectOut)
+def insert_case_study(project_id: int, qid: int, body: RfpCaseStudyIn, user: Principal = Depends(_analyst)) -> RfpProjectOut:
+    """Puts the released text of a case study into a question as an edited answer; it replaces a draft, never a settled answer."""
+    with transaction() as s:
+        q = _question(s, project_id, qid, lock=True)
+        if q.status in (APPROVED, LEFT_BLANK):
+            raise HTTPException(409, "This question is already settled.")
+        if q.answer != body.seen_answer:
+            raise HTTPException(409, "The answer has changed. Load the RFP again.")
+        if not stewardiq_cases.engagement_known(body.issue_id):
+            raise HTTPException(404, "Engagement not found.")
+        cs = cases.current([body.issue_id]).get(body.issue_id)
+        if cs is None or cs.content_sha256 != body.content_sha256:
+            raise HTTPException(409, "The case study is no longer released.")
+        q.answer, q.status, q.last_editor, q.base_entry_id, q.document_priority = cs.answer, EDITED, user.user_id, None, None
+        q.sources = [cases.source_of(cs, cases.quote_of(cs.answer))]
+        q.flags = store.source_flags(s, q.sources, q.answer)
+        return store.project_out(s, _project(s, project_id))
 
 
 @router.post("/projects/{project_id}/approve-unchanged", response_model=RfpApproveUnchangedOut)

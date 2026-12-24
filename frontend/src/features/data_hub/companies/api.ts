@@ -56,6 +56,12 @@ export const companyGaps = async (ref: string) => unwrap(await typedApi.GET("/ap
 export const extractGaps = async (ref: string, gaps: S["Gap"]["id"][]) =>
   unwrap(await typedApi.POST("/api/companies/{ref}/gaps/extract", { params: { path: { ref } }, body: { gaps } }));
 
+/** The released case studies of a company and its engagements (spec rfp-live-figures, slice 4). */
+export const rfpCaseStudies = async (company_uuid: string) =>
+  unwrap(await typedApi.GET("/api/rfp/case-studies", { params: { query: { company_uuid } } }));
+export const insertCaseStudy = async (projectId: number, qid: number, body: S["RfpCaseStudyIn"]) =>
+  unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/questions/{qid}/case-study", { params: { path: { project_id: projectId, qid } }, body }));
+
 /** Builds the one-page fact sheet and saves it under `filename`. */
 export async function factSheet(company: string, format: string, filename: string): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}/api/reports/standard/company`, { format, scope: { company }, one_page: true });

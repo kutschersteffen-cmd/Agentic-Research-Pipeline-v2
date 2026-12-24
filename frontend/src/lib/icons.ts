@@ -40,7 +40,7 @@ export const PAGE_ICONS: Partial<Record<string, IconName>> = {
   "Overview & Ingestion": "Upload", "Research & Ballot": "Research", "Voting Policy Engine": "Policy", "Audit Trail & Export": "Review", "What-If Simulator": "Simulation", "Voting Analytics": "Analytics", "Review Queue": "Review", Settings: "Settings",
   "Reference Library": "Report", "Schema Workbench": "Settings", "Transition Barriers": "Exclude", "Plan Assessments": "Transition", Benchmarks: "Target",
   "Outlook & Tracker": "Meeting", Feeds: "Refresh", "Security Master": "Security", Release: "Approve", "Data Library": "Report",
-  Ledger: "Results", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
+  Ledger: "Results", Transition: "Transition", Stewardship: "Engagement", "Log engagement": "Note", "Start engagement": "Start", "Use in RFP Q&A": "Letter", "Extract missing values": "Source", "Export fact sheet": "Download", Export: "Download",
   "All companies": "Company", Presentations: "Analytics", "RFP answers": "Letter", "Standard reports": "Report",
 };
 

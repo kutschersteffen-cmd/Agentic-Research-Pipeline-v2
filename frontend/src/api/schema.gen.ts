@@ -10123,6 +10123,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfp/case-studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Case Studies Of
+         * @description The released case studies of a company (the version the rule picks) and its engagements, for `Use in RFP Q&A`.
+         */
+        get: operations["case_studies_of_api_rfp_case_studies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfp/documents": {
         parameters: {
             query?: never;
@@ -10399,6 +10419,26 @@ export interface paths {
         /** Assign */
         put: operations["assign_api_rfp_projects__project_id__questions__qid__assignee_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rfp/projects/{project_id}/questions/{qid}/case-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Insert Case Study
+         * @description Puts the released text of a case study into a question as an edited answer; it replaces a draft, never a settled answer.
+         */
+        post: operations["insert_case_study_api_rfp_projects__project_id__questions__qid__case_study_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38838,6 +38878,40 @@ export interface components {
              */
             only_not_checked: boolean;
         };
+        /** RfpCaseStudiesOut */
+        RfpCaseStudiesOut: {
+            /** Engagements */
+            engagements: components["schemas"]["RfpEngagementOut"][];
+            /** Released */
+            released: components["schemas"]["RfpCaseStudyOut"][];
+        };
+        /** RfpCaseStudyIn */
+        RfpCaseStudyIn: {
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Issue Id */
+            issue_id: string;
+            /** Seen Answer */
+            seen_answer: string;
+        };
+        /**
+         * RfpCaseStudyOut
+         * @description The version of a released case study that RFP answers use; `text` is what `Insert as draft` puts into the answer.
+         */
+        RfpCaseStudyOut: {
+            /** Content Sha256 */
+            content_sha256: string;
+            /** Issue Id */
+            issue_id: string;
+            /** Released At */
+            released_at: string;
+            /** Slot */
+            slot: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
         /** RfpDocumentEdit */
         RfpDocumentEdit: {
             /** Priority */
@@ -38873,6 +38947,15 @@ export interface components {
             title: string;
             /** Uploaded By */
             uploaded_by: string;
+        };
+        /** RfpEngagementOut */
+        RfpEngagementOut: {
+            /** Company Id */
+            company_id: string;
+            /** Issue Id */
+            issue_id: string;
+            /** Theme */
+            theme: string;
         };
         /** RfpFigureRow */
         RfpFigureRow: {
@@ -62178,6 +62261,37 @@ export interface operations {
             };
         };
     };
+    case_studies_of_api_rfp_case_studies_get: {
+        parameters: {
+            query: {
+                company_uuid: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpCaseStudiesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_documents_api_rfp_documents_get: {
         parameters: {
             query?: never;
@@ -62686,6 +62800,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RfpAssigneeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RfpProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    insert_case_study_api_rfp_projects__project_id__questions__qid__case_study_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: number;
+                qid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RfpCaseStudyIn"];
             };
         };
         responses: {

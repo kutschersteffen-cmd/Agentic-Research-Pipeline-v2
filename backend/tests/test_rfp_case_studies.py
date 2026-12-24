@@ -26,7 +26,7 @@ def _content(company: str, sentence: str) -> dict:
 
 def _release(pg, issue="iss1", naming="named", slots=("named", "anonymous"), named=NAMED, anon=ANON):
     """An engagement of Alpha Steel and the stored case study of it with these slots released."""
-    _company(pg, "Alpha Steel AG", isin=ISIN_X)
+    company = _company(pg, "Alpha Steel AG", isin=ISIN_X)
     _engagement(pg, issue, f"isin_{ISIN_X}", None, theme="climate", status="closed", milestone_stage="contacted")
     released = {"named": {"content": _content("Alpha Steel AG", named), "content_sha256": "sha-named", "record_sha256": "r", "by": "b",
                           "at": "2026-10-01T10:00:00+00:00"} if "named" in slots else None,
@@ -34,6 +34,7 @@ def _release(pg, issue="iss1", naming="named", slots=("named", "anonymous"), nam
                               "at": "2026-10-02T10:00:00+00:00"} if "anonymous" in slots else None}
     JsonDocumentRepo(require_dsn(get_settings()), NAMESPACE).update(
         issue, lambda cur: {"version": 1, "texts": {}, "figure": None, "naming": naming, "released": released})
+    return company
 
 
 def _withdraw(slot="named", issue="iss1"):
@@ -152,3 +153,86 @@ def test_ac_53_an_edit_marks_the_gone_version_and_the_answer_can_be_approved(env
     assert edited["flags"] == ["check figure", "withdrawn case study"] and edited["sources"][0]["withdrawn"] is True
     assert _approve(env, "carol", q, edited["flags"]).status_code == 200
     assert len(env.as_("bob").get("/api/rfp/library").json()) == library
+
+
+# --- slice 4: Use in RFP Q&A ---------------------------------------------------------------------------------------------
+
+ANSWER = ("Alpha Steel AG, Climate target, 2025-02-03 to 2026-05-04\n\nReason: No target.\n\nGoal: Set a target.\n\n"
+          f"Result: {NAMED}")
+
+
+def _insert(env, who, q, **body):  # noqa: F811
+    body = {"issue_id": "iss1", "content_sha256": "sha-named", "seen_answer": q["answer"], **body}
+    return env.as_(who).post(f"/api/rfp/projects/{q['project_id']}/questions/{q['id']}/case-study", json=body)
+
+
+def _blank(env):  # noqa: F811
+    return one_question(env, "Please describe your firm.", None)
+
+
+@needs_pg
+def test_ac_54_an_inserted_case_study_is_an_edited_answer_with_one_source(env, pg):  # noqa: F811
+    _release(pg)
+    q = _blank(env)
+    r = _insert(env, "alice", q)
+    assert r.status_code == 200, r.text
+    got = next(x for x in r.json()["questions"] if x["id"] == q["id"])
+    assert (got["answer"], got["status"], got["last_editor"]) == (ANSWER, "edited", "alice")
+    [src] = got["sources"]
+    assert (src["kind"], src["quote"]) == ("case_study", ANSWER.partition("\n")[2].strip())
+    assert got["flags"] == ["check figure"]  # the figures of the text, as for any answer
+
+
+@needs_pg
+def test_ac_55_56_57_the_refusals(env, pg):  # noqa: F811
+    _release(pg)
+    q = _blank(env)
+    r = _insert(env, "alice", q, seen_answer="x")
+    assert (r.status_code, r.json()["detail"]) == (409, "The answer has changed. Load the RFP again.")
+    assert _insert(env, "alice", q, content_sha256="sha-other").json()["detail"] == "The case study is no longer released."
+    assert _insert(env, "alice", q, issue_id="nope").status_code == 404
+    assert env.as_("alice").post("/api/rfp/projects/999/questions/1/case-study", json={"issue_id": "iss1", "content_sha256": "x", "seen_answer": ""}).status_code == 404
+    _withdraw()
+    assert _insert(env, "alice", q).json()["detail"] == "The case study is no longer released."
+    now = next(x for x in env.as_("bob").get(f"/api/rfp/projects/{q['project_id']}").json()["questions"] if x["id"] == q["id"])
+    assert (now["answer"], now["status"]) == ("", "no source")
+
+
+@needs_pg
+def test_ac_56_a_settled_question_is_refused(env, pg):  # noqa: F811
+    _release(pg)
+    blank = _blank(env)
+    q = put_answer(env, blank, "Our own words.") | {"project_id": blank["project_id"]}
+    assert _approve(env, "carol", q, []).status_code == 200
+    assert _insert(env, "alice", q).json()["detail"] == "This question is already settled."
+
+
+@needs_pg
+def test_ac_58_a_viewer_may_neither_insert_nor_list(env, pg):  # noqa: F811
+    company = _release(pg)
+    q = _blank(env)
+    assert _insert(env, "vic", q).status_code == 403
+    assert env.as_("vic").get(f"/api/rfp/case-studies?company_uuid={company}").status_code == 403
+
+
+@needs_pg
+def test_the_list_of_a_company_holds_the_version_the_rule_picks_and_every_engagement(env, pg):  # noqa: F811
+    company = _release(pg, slots=("anonymous",))
+    _engagement(pg, "iss2", f"isin_{ISIN_X}", None, theme="climate", status="open", milestone_stage="contacted")
+    got = env.as_("alice").get(f"/api/rfp/case-studies?company_uuid={company}").json()
+    [one] = got["released"]
+    assert (one["issue_id"], one["slot"], one["title"], one["content_sha256"]) == ("iss1", "anonymous", "Anonymous, Climate target", "sha-anon")
+    assert one["text"].startswith("Anonymous, Climate target, 2025-02-03 to 2026-05-04\n\nReason:") and "Alpha Steel" not in one["text"]
+    assert sorted(e["issue_id"] for e in got["engagements"]) == ["iss1", "iss2"] and got["engagements"][0]["company_id"] == f"isin_{ISIN_X}"
+    _engagement(pg, "iss3", f"isin_{ISIN_X}", None, theme="Scope 3 reduction in the chemicals value chain", status="open", milestone_stage="contacted")
+    themes = {e["issue_id"]: e["theme"] for e in env.as_("alice").get(f"/api/rfp/case-studies?company_uuid={company}").json()["engagements"]}
+    assert themes["iss3"] == "Scope 3 reduction in the chemicals value chain"  # outside the catalogue: the stored text, not `Individual`
+    assert env.as_("alice").get("/api/rfp/case-studies?company_uuid=00000000-0000-0000-0000-000000000000").status_code == 404
+    assert env.as_("alice").get("/api/rfp/case-studies?company_uuid=nope").status_code == 404
+
+
+@needs_pg
+def test_ac_59_a_company_without_a_released_case_study_lists_its_engagements_only(env, pg):  # noqa: F811
+    company = _release(pg, slots=())
+    got = env.as_("alice").get(f"/api/rfp/case-studies?company_uuid={company}").json()
+    assert got["released"] == [] and [e["issue_id"] for e in got["engagements"]] == ["iss1"]

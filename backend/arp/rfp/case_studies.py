@@ -29,7 +29,8 @@ class CaseStudy:
     content_sha256: str
     title: str  # `<company>, <theme>`; of an anonymous one `Anonymous, <theme>`
     released_at: str  # the day
-    text: str
+    text: str  # what the model reads
+    answer: str  # what `Use in RFP Q&A` inserts: `<title>, <period>`, then the parts, put together by code
 
 
 def offer(question: str) -> list[CaseStudy]:
@@ -53,6 +54,11 @@ def current(issue_ids: Iterable[str]) -> dict[str, CaseStudy]:
 
 def is_case_study(src: dict) -> bool:
     return src.get("kind") == CASE_STUDY
+
+
+def quote_of(answer: str) -> str:
+    """Everything after the first line of an inserted answer, trimmed."""
+    return answer.partition("\n")[2].strip()
 
 
 def of_answer(sources: list[dict]) -> list[CaseStudy]:

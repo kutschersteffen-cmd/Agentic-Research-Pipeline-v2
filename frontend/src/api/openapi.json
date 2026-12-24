@@ -66533,6 +66533,92 @@
     "title": "RfpAutofillIn",
     "type": "object"
    },
+   "RfpCaseStudiesOut": {
+    "properties": {
+     "engagements": {
+      "items": {
+       "$ref": "#/components/schemas/RfpEngagementOut"
+      },
+      "title": "Engagements",
+      "type": "array"
+     },
+     "released": {
+      "items": {
+       "$ref": "#/components/schemas/RfpCaseStudyOut"
+      },
+      "title": "Released",
+      "type": "array"
+     }
+    },
+    "required": [
+     "released",
+     "engagements"
+    ],
+    "title": "RfpCaseStudiesOut",
+    "type": "object"
+   },
+   "RfpCaseStudyIn": {
+    "properties": {
+     "content_sha256": {
+      "title": "Content Sha256",
+      "type": "string"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "seen_answer": {
+      "title": "Seen Answer",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id",
+     "content_sha256",
+     "seen_answer"
+    ],
+    "title": "RfpCaseStudyIn",
+    "type": "object"
+   },
+   "RfpCaseStudyOut": {
+    "description": "The version of a released case study that RFP answers use; `text` is what `Insert as draft` puts into the answer.",
+    "properties": {
+     "content_sha256": {
+      "title": "Content Sha256",
+      "type": "string"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "released_at": {
+      "title": "Released At",
+      "type": "string"
+     },
+     "slot": {
+      "title": "Slot",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "issue_id",
+     "title",
+     "slot",
+     "released_at",
+     "content_sha256",
+     "text"
+    ],
+    "title": "RfpCaseStudyOut",
+    "type": "object"
+   },
    "RfpDocumentEdit": {
     "properties": {
      "priority": {
@@ -66635,6 +66721,29 @@
      "pages"
     ],
     "title": "RfpDocumentOut",
+    "type": "object"
+   },
+   "RfpEngagementOut": {
+    "properties": {
+     "company_id": {
+      "title": "Company Id",
+      "type": "string"
+     },
+     "issue_id": {
+      "title": "Issue Id",
+      "type": "string"
+     },
+     "theme": {
+      "title": "Theme",
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_id",
+     "issue_id",
+     "theme"
+    ],
+    "title": "RfpEngagementOut",
     "type": "object"
    },
    "RfpFigureRow": {
@@ -106796,6 +106905,49 @@
     ]
    }
   },
+  "/api/rfp/case-studies": {
+   "get": {
+    "description": "The released case studies of a company (the version the rule picks) and its engagements, for `Use in RFP Q&A`.",
+    "operationId": "case_studies_of_api_rfp_case_studies_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "company_uuid",
+      "required": true,
+      "schema": {
+       "title": "Company Uuid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RfpCaseStudiesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Case Studies Of",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
   "/api/rfp/documents": {
    "get": {
     "operationId": "list_documents_api_rfp_documents_get",
@@ -107556,6 +107708,68 @@
      }
     },
     "summary": "Assign",
+    "tags": [
+     "rfp"
+    ]
+   }
+  },
+  "/api/rfp/projects/{project_id}/questions/{qid}/case-study": {
+   "post": {
+    "description": "Puts the released text of a case study into a question as an edited answer; it replaces a draft, never a settled answer.",
+    "operationId": "insert_case_study_api_rfp_projects__project_id__questions__qid__case_study_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "project_id",
+      "required": true,
+      "schema": {
+       "title": "Project Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "path",
+      "name": "qid",
+      "required": true,
+      "schema": {
+       "title": "Qid",
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RfpCaseStudyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RfpProjectOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Insert Case Study",
     "tags": [
      "rfp"
     ]

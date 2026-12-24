@@ -14,10 +14,12 @@
 .co-form .co-gaps { display: grid; gap: var(--s-3); }
 .co-form .co-gaps p { margin: var(--s-1) 0 0 calc(13px + var(--s-2)); font-size: var(--text-sm); }
 .co-file { overflow-wrap: anywhere; }
+.co-preview { margin: 0; display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .co-form .row-actions { justify-content: flex-start; }
 /* The three buttons stay where they are when their panel opens and the page gets narrower. */
 .co-sub { flex-direction: column; align-items: flex-start; }
 .co-sub > .page-what { flex: none; }
 .co-sub > .scr-actions { margin-left: 0; }
 .co-sub .scr-actions button[aria-pressed="true"] { background: var(--arp-sel); border-color: var(--arp-navy); color: var(--arp-ink); }
+.co-pick { display: grid; gap: var(--s-2); max-height: 200px; overflow-y: auto; } /* the panel sits outside `#main`, which caps `.scroll-box` */
 .co-items { --scroll-h: 240px; display: grid; gap: var(--s-2); }
