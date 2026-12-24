@@ -78,6 +78,7 @@ describe("a mark ends", () => {
 it("Enter in the chat box marks the send button, not the one pressed before", () => {
   const box = { mode: null, onMode: () => {}, onText: () => {}, input: null, readOnly: false, closed: false, sending: false, canSend: true, onSend: () => {} };
   render(<><button>Undo</button><Composer copy={{ label: "Instruction", submit: "Refine", help: "", placeholder: "" }} text="shorter" {...box} /></>);
+  expect(screen.getByRole("form", { name: "Chat box" }).dataset.box).toBe("chat"); // DESIGN.md: the frame of a conversation with an agent
   fireEvent.click(named("Undo"));
   fireEvent.keyDown(screen.getByLabelText("Instruction"), { key: "Enter" });
   expect(named("Undo").dataset.pressed).toBeUndefined();
