@@ -169,7 +169,7 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
     return {"policies": [
         {**row, "author": row["created_by"], "changed_limits": voting_policies.changed_limits(row["content"], house),
          "numbers": vote_compare.newest_numbers(done, row["version"]), "description": row["content"].get("description"),
-         "rules_on": voting_policies.rule_count(row["content"])[0], "rules_total": voting_policies.rule_count(row["content"])[1],
+         **dict(zip(("rules_on", "rules_total"), voting_policies.rule_count(row["content"]), strict=True)),
          "example": made.get(row["name"].casefold()) == row["version"]}
         for row in rows
     ]}  # fmt: skip
@@ -220,9 +220,10 @@ def post_release(version: int, settings: Settings = Depends(settings_dep), princ
     """Send an own policy for release: it waits for a second person, and its backtest against the active version starts."""
     dsn = require_dsn(settings)
     store = PolicyStore(dsn)
-    if version not in store.names(POLICY):
+    names = store.names(POLICY)
+    if version not in names:
         raise HTTPException(404, f"Unknown own policy {version}")
-    if store.names(POLICY)[version].casefold() in voting_policies.hidden(dsn):
+    if names[version].casefold() in voting_policies.hidden(dsn):
         raise HTTPException(409, voting_policies.RESTORE_FIRST)
     seasons = _run(settings, vote_reviews.researched_years)
     if not seasons:

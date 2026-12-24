@@ -15,7 +15,7 @@ from arp.stewardship import voting_rules
 from arp.stewardship.voting_rules_check import check, criteria_of
 
 MAX_MEETINGS = 200
-_LIVE = ("fired", "undisclosed", "missing", "excepted", "passed")
+_SHOWN = ("fired", "undisclosed", "missing", "excepted", "passed")
 
 
 def _meetings(s: Session, meeting_ids: list[str] | None) -> list[VoteMeetingModel]:
@@ -106,7 +106,7 @@ def try_rule(s: Session, body: dict) -> list[dict]:
         entries, items = [], []
         for item in _items(s, meeting.meeting_id):
             entry = voting_rules.rule_entry(content, vote_store.item_text(item), facts, context, rule["rule_id"])
-            if entry is None or entry.outcome not in _LIVE:
+            if entry is None or entry.outcome not in _SHOWN:
                 continue
             entries.append(entry)
             items.append({"item_id": item.item_id, "direction": entry.result if entry.outcome in ("fired", "undisclosed") else "refer" if entry.outcome == "missing" else None})

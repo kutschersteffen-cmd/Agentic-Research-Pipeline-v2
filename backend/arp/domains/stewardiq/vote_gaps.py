@@ -103,7 +103,7 @@ def wanted(dsn: str, meeting_id: str, again: tuple[str, str | None] | None = Non
     asks for: it comes first, with its inputs, whether or not a rule misses it."""
     content, _ = _active(dsn)
     own = vote_builder.filing_entries(dsn) if own is None else own
-    asked: dict[tuple[str, str | None], None] = dict.fromkeys([again, *_inputs(*again)] if again and again[0] in voting.CATALOGUE else [again] if again else [])
+    asked: dict[tuple[str, str | None], None] = dict.fromkeys([again, *_inputs(*again)] if again else [])
     with transaction(dsn) as s:
         meeting = vote_store._meeting(s, meeting_id)
         facts, context = vote_store._facts(s, meeting_id), vote_store.meeting_context(s, meeting)
@@ -111,7 +111,7 @@ def wanted(dsn: str, meeting_id: str, again: tuple[str, str | None] | None = Non
             select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id).order_by(VoteItemModel.item_id)
         ):
             for key, director in voting_rules.missing_facts(content, vote_store.item_text(item), facts, context):
-                for pair in [(key, director), *(_inputs(key, director) if key in voting.CATALOGUE else [])]:
+                for pair in [(key, director), *_inputs(key, director)]:
                     if (_forms(pair[0], own) or pair[0] in INPUTS) and not _stored(facts, *pair):
                         asked[pair] = None
         for pair in vote_builder.read_by_policies(dsn, own, vote_context.nominees(s, meeting_id)):  # own criteria a shown policy reads
@@ -228,7 +228,7 @@ def _result(key: str, director: str | None, filings: dict[str, _Filing], got: se
     """What a search gave for one key. A computed key is `found` when its inputs all are; else `error` if one of them
     (or its own reading) failed, else `not_found`."""
     parts = [_leaf(key, director, filings, got, nominees, own)] if _forms(key, own) else []
-    inputs = [_leaf(k, d, filings, got, nominees, own) for k, d in (_inputs(key, director) if key in voting.CATALOGUE else [])]
+    inputs = [_leaf(k, d, filings, got, nominees, own) for k, d in _inputs(key, director)]
     if "found" in parts or (inputs and all(i == "found" for i in inputs)):
         status = "found"
     else:

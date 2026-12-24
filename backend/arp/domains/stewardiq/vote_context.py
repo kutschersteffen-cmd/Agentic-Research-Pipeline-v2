@@ -35,12 +35,6 @@ def committees(s: Session, meeting_id: str) -> list[dict]:
     return list(doc.payload["committees"]) if doc else []
 
 
-def unplaced(s: Session, meeting_id: str) -> list[dict]:
-    """The findings of the last evaluation that stand on no item."""
-    doc = s.get(AppDocument, (UNPLACED, meeting_id))
-    return list(doc.payload["findings"]) if doc else []
-
-
 def _months_between(start: date, end: date) -> int:
     return max(0, (end.year - start.year) * 12 + end.month - start.month - (end.day < start.day))
 

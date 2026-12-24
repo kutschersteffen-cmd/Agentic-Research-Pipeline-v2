@@ -90,17 +90,19 @@ def _check_calculation(body: dict, definition: dict, known: dict[str, dict]) -> 
 
 def add_criterion(dsn: str, body: dict, actor: str) -> dict:
     """Store a new own criterion; its key is never one an earlier criterion had, not even a deleted one."""
-    repo, stored = _repo(dsn), all_definitions(dsn)
-    live = definitions(dsn)
+    repo = _repo(dsn)
+    docs = dict(repo.list_items())
+    stored = {k: d["definition"] for k, d in docs.items()}
+    live = {k: d["definition"] for k, d in docs.items() if not d.get("deleted")}
     definition = _check_definition(body, {**voting.CATALOGUE, **live})
     if definition["name"].casefold() in {d["name"].casefold() for d in live.values()}:
         raise VoteRefused(422, "This criterion already exists")
     base, n = f"own_{_slug(definition['name'])}", 1
     while True:
         key = base if n == 1 else f"{base}_{n}"
-        definition = {"key": key, **{k: v for k, v in definition.items() if k != "key"}}
-        if key not in stored and repo.put_if_absent(key, {"definition": definition, "by": actor, "at": _now(), "history": [{"action": "added", "by": actor, "at": _now()}]}):
-            return definition
+        keyed = {"key": key, **definition}
+        if key not in stored and repo.put_if_absent(key, {"definition": keyed, "by": actor, "at": _now(), "history": [{"action": "added", "by": actor, "at": _now()}]}):
+            return keyed
         n += 1
 
 
@@ -312,10 +314,8 @@ def filing_entries(dsn: str) -> dict[str, dict]:
 
 def read_by_policies(dsn: str, own: dict[str, dict], nominees: tuple[str, ...]) -> list[tuple[str, str | None]]:
     """(key, director) of the own filing criteria that a rule of the active policy or of an own policy that is shown reads."""
-    from arp.stewardship.voting_rules_check import rule_keys as _rule_keys
-
     store = PolicyStore(dsn)
     activated = {a["version"] for a in store.activations(POLICY)}
     contents = [store.content(POLICY, store.active_version(POLICY)), *(p["content"] for p in voting_policies.shown(dsn, store.named(POLICY), activated))]
-    keys = dict.fromkeys(k for c in contents for r in c.get("rules") or [] for k in _rule_keys(r) if k in own)
+    keys = dict.fromkeys(k for c in contents for r in c.get("rules") or [] for k in rule_keys(r) if k in own)
     return [(k, d) for k in keys for d in (dict.fromkeys(nominees) if own[k]["level"] == "director" else [None])]
