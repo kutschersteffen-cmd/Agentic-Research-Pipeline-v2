@@ -105,11 +105,11 @@ MODES: dict[str, StepSettings] = {
         evidence_max_chunks=8, rerank_enabled=False, vision_fallback_enabled=False, confidence_review_threshold=0.5,
     ),
     "normal": StepSettings(
-        llm_model="gemini-3.8-flash", llm_verifier_model="gemini-4-argon", extraction_group_size=0,
+        llm_model="gemini-3.8-flash", llm_verifier_model="gemini-4-carbon", extraction_group_size=0,
         evidence_max_chunks=12, vision_fallback_enabled=False, confidence_review_threshold=0.6,
     ),
     "max": StepSettings(
-        llm_model="gemini-4-argon", llm_verifier_model="gemini-4-neon", extraction_group_size=0,
+        llm_model="gemini-4-carbon", llm_verifier_model="gemini-4-neon", extraction_group_size=0,
         evidence_max_chunks=20, rerank_enabled=True, vision_fallback_enabled=True, confidence_review_threshold=0.8,
     ),
 }

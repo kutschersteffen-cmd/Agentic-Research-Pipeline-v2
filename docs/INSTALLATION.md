@@ -612,7 +612,7 @@ queued plans; the API does not.
 
 **Run modes.** On the Extraction screen, use **Normal** mode: it asks for
 Claude models, which the two fallback settings above turn into your Gemini
-model. **Cheap** and **Max** name `gemini-3.8-flash` and `gemini-4-argon`
+model. **Cheap** and **Max** name `gemini-3.8-flash` and `gemini-4-carbon`
 directly (`backend/arp/extraction/steps.py`); `check` does not test those, so
 use them only if your Vertex project offers both.
 

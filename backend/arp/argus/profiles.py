@@ -163,13 +163,20 @@ class TemplateList(BaseModel):
     templates: list[ProfileTemplate]
 
 
+_ANSWERED_BY = {"gemini-4-argon": "gemini-4-carbon"}  # Google sends calls for the first model to the second
+
+
+def _answering(model: str) -> str:
+    return _ANSWERED_BY.get(model, model)
+
+
 def check_extractor(s: ProfileSettings) -> None:
     """The extractor and the verifier must be different models, so they do not share blind spots (see MODES)."""
     verifier = MODES[s.mode].llm_verifier_model
     if s.verifier_model:
-        if (s.model or MODES[s.mode].llm_model) == s.verifier_model:
+        if _answering(s.model or MODES[s.mode].llm_model) == _answering(s.verifier_model):
             raise ValueError(f"The extractor model must differ from the verifier model ({s.verifier_model}).")
-    elif s.model and s.model == verifier:
+    elif s.model and _answering(s.model) == _answering(verifier):
         raise ValueError(f"The extractor model must differ from the verifier model of {s.mode} quality ({verifier}).")
 
 

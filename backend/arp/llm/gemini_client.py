@@ -7,7 +7,7 @@ entries never collide). Structured output uses Gemini's JSON mode with the model
 
 Caching: Gemini caches a shared request prefix of at least 4,096 tokens on its own (implicit caching);
 the cached share comes back as `cached_content_token_count` and is reported as cache_read_tokens.
-Explicit cache objects are not used (Gemini 4 Argon does not support them). Batch: no Gemini batch
+Explicit cache objects are not used (Gemini 4 Carbon does not support them). Batch: no Gemini batch
 client yet, so a batch run sends Gemini calls one by one (see llm/factory.py).
 
 Thinking shares max_output_tokens with the answer. An answer cut off there (finish_reason MAX_TOKENS) is
