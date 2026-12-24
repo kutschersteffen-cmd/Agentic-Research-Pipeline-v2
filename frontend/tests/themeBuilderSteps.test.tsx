@@ -265,6 +265,12 @@ it("the overview says what could not be loaded, not that it is missing", async (
   expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
   expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
 }, 10_000);
+it("the page with the graph says that it could not be loaded", async () => {
+  answers[`GET ${T}`] = theme({ boxes: 4, boxes_open: 3 });
+  answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
+  open("#/rdLab/activities/t1/1");
+  expect(await screen.findByText(/The graph store is down/, {}, { timeout: 8000 })).toBeTruthy();
+}, 10_000);
 
 describe("step 1, Theme Graph", () => {
   it("lists only approved graphs, finds one by a box, and goes straight to its schema", async () => {
