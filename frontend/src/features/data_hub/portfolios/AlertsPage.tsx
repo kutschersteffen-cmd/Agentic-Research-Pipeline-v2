@@ -65,7 +65,7 @@ export function AlertsPage() {
           {check.isError && <span className="error-text" role="alert">{`The rules were not checked. ${detailOf(check.error)}`}</span>}
         </span>
         <span className="pf-end wg-actions">
-          <button type="button" className="wg-button" onClick={() => setPanel({ kind: "style" })}><Icon name="Style" />Style</button>
+          <button type="button" className="wg-button" onClick={() => setPanel({ kind: "style" })}>Style</button>
           <button type="button" className="wg-button" disabled={check.isPending} aria-busy={check.isPending} onClick={() => check.mutate()}>Check now</button>
           <button type="button" className="btn-primary" onClick={() => setPanel({ kind: "new" })}><Icon name="Add" />New rule</button>
         </span>

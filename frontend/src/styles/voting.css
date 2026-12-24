@@ -16,7 +16,6 @@
 :root:root .va-button.va-main:hover:not(:disabled) { background: var(--arp-btn); filter: brightness(1.08); }
 :root:root .va-button:disabled { opacity: 0.45; }
 :root:root .va-button.va-wide { width: 100%; }
-:root:root .va-button > .icon { margin-right: 0; }
 .va-pop:has(> .va-wide) { flex: 100 1 170px; max-width: 360px; }
 .va-wide b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; line-height: 1.4; }
 .va-wide small { color: var(--arp-ink3); font-size: 13px; }

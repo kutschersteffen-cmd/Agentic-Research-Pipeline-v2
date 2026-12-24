@@ -52,7 +52,7 @@ export const RUN_ICONS: Partial<Record<string, IconName>> = {
 
 /** What a task of the Inbox is about, by the start of its id (backend `arp/api/inbox/`). */
 const TASK_ICONS: [string, IconName][] = [
-  ["items:discovered_document", "Document"], ["values:", "Source"], ["theme:", "Company"], ["rfp:", "Letter"], ["steward:triage_item:capture", "Voice"], ["steward:triage_item:voice", "Voice"],
+  ["items:discovered_document", "Document"], ["values:", "Source"], ["theme:", "Company"], ["rfp:", "Letter"], ["steward:triage_item:capture", "Voice"], ["steward:triage_item:voice", "Engagement"],
   ["steward:triage_item:commitment", "Date"], ["steward:triage_item:e6", "Letter"], ["steward:", "Engagement"], ["run:", "Failed"], ["data_state:", "Outdated"],
 ];
 export const taskIcon = (id: string): IconName => TASK_ICONS.find(([start]) => id.startsWith(start))?.[1] ?? "Note";

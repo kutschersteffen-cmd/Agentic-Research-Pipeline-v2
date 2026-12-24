@@ -118,7 +118,7 @@ function Review({ driverId, link, me }: { driverId: string; link: Link; me: Me }
       {rejecting ? (
         <div className="drv-reason">
           <Field label="Reason"><input type="text" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-          <button type="button" disabled={reason.trim() === "" || decide.isPending} aria-busy={decide.isPending} onClick={() => run("reject")}><Icon name="Approve" />Confirm reject</button>
+          <button type="button" disabled={reason.trim() === "" || decide.isPending} aria-busy={decide.isPending} onClick={() => run("reject")}><Icon name="Reject" />Confirm reject</button>
           <button type="button" className="secondary" onClick={() => setRejecting(false)}>Cancel</button>
         </div>
       ) : (

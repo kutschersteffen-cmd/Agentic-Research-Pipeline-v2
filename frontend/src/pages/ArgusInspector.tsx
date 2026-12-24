@@ -95,7 +95,7 @@ function InspectorRun({ runId, companyId, fieldId }: { runId: string; companyId:
   return (
     <section className="scr">
       <ScreenHead title="Inspector" what={<RunName runId={runId} />}>
-        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}><Icon name="Start" />Run</a>
+        <a className="button-link secondary" href={`#/argus/run/${encodeURIComponent(runId)}`}><Icon name="Results" />Run</a>
         <a className="button-link secondary" href={reviewHref(runId)}>Open in review</a>
       </ScreenHead>
       {progress.isError && <p className="muted" role="status">The stages of this run are not available.</p>}

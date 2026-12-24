@@ -118,7 +118,7 @@
 .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 /* The scope is one switch like the others (.wg-switch); the radios stay under it for the keyboard. */
 .co-scope { display: inline-flex; margin: 0; padding: 0; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-lg); overflow: hidden; }
-.co-scope label { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 28px; margin: 0; padding: 0 10px; color: var(--arp-ink2); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.co-scope label { position: relative; display: inline-flex; gap: 4px; align-items: center; justify-content: center; height: 28px; margin: 0; padding: 0 10px; color: var(--arp-ink2); font-size: 14px; white-space: nowrap; cursor: pointer; }
 .co-scope label + label { border-left: 1px solid var(--arp-ghostEdge); }
 .co-scope label:hover { background: var(--arp-hover); }
 .co-scope label:has(:checked) { background: var(--arp-sel); color: var(--arp-ink); }
@@ -152,7 +152,7 @@
 .co-tabs { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 12px; border-bottom: 1px solid var(--arp-line); font-size: 14px; }
 .co-tabs a { padding: 6px 0; border-bottom: 2px solid transparent; color: var(--arp-ink2); text-decoration: none; }
 .co-tabs a:is([aria-selected="true"], [aria-current="page"]) { border-bottom-color: var(--arp-run); color: var(--arp-ink); }
-@media (max-width: 759px) { .co-tabs .icon { display: none; } } /* the four tabs stay on one line */
+@media (max-width: 759px) { :is(.co-tabs, .wb-tabs, .scr-actions, .swb-line + .toolbar) .icon { display: none; } } /* the tabs and the buttons over a page keep their lines */
 .wb-section { margin: 0 0 16px; }
 .wb-page > h2 { margin: 16px 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }
 .wb-section h2 { margin: 0 0 4px; color: var(--arp-ink); font: 600 16px/1.3 var(--font-display); }

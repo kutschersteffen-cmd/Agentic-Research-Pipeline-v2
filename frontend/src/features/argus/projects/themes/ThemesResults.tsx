@@ -104,7 +104,7 @@ export function ThemesResults({ project, page, search }: { project: Project; pag
         <span className="muted">Version {theme.version}</span>
         <div className="scr-actions">
           {canEdit && <a className="button-link" href={projectHref(project.project_id, "results/handover")}>Hand over dataset</a>}
-          <a className="btn-ghost" href={report}>Export report</a>
+          <a className="btn-ghost" href={report}><Icon name="Download" />Export report</a>
           <button type="button" className="btn-ghost" disabled={exportCsv.isPending} aria-busy={exportCsv.isPending} onClick={() => exportCsv.mutate()}><Icon name="Download" />Export CSV</button>
         </div>
       </div>

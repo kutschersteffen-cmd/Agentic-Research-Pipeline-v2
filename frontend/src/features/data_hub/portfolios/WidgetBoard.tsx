@@ -9,7 +9,6 @@ import type { Group } from "./figures";
 import type { ExportWidget } from "./exportFile";
 import { OUR_TITLES, copyOf } from "./dashboards";
 import { GROUPS, changed, contentOf, measureText, titleOf, type Content, type OpenRow, type PortfolioWidget, type Side } from "./widgets";
-import { Icon } from "../../../components/Icon";
 
 /** The content of a widget that shows something of its own; null for one that shows a grouping of the holdings. */
 export type OwnContent = (widget: PortfolioWidget, onOpen?: OpenRow) => Content | null;
@@ -145,7 +144,7 @@ function EditPanel({ widget, widgets, content, free, onEdit, onEdited, onChange 
           <button type="button" className="wg-button" disabled={at === 0} onClick={() => onChange(moved(widgets, id, at - 1))}>Move forward</button>
           <button type="button" className="wg-button" disabled={at === widgets.length - 1} onClick={() => onChange(moved(widgets, id, at + 1))}>Move back</button>
           {free && <button type="button" className="wg-button" onClick={duplicate}>Duplicate</button>}
-          {free && <button type="button" className="wg-button" onClick={remove}><Icon name="Remove" />Remove</button>}
+          {free && <button type="button" className="wg-button" onClick={remove}>Remove</button>}
         </div>
       }
       onDone={() => onEdit(null)}

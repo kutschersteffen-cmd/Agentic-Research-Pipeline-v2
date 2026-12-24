@@ -106,7 +106,7 @@ function PortfolioList({ portfolios, style, onStyle }: { portfolios: Portfolio[]
             {Object.entries(GROUPS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-        <button type="button" className="wg-button pf-end" onClick={() => setPanel("style")}><Icon name="Style" />Style</button>
+        <button type="button" className="wg-button pf-end" onClick={() => setPanel("style")}>Style</button>
         <LoadHoldingsLink />
       </div>
       {shown.length === 0

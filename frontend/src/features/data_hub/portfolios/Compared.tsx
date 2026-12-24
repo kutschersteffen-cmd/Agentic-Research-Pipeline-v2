@@ -4,7 +4,6 @@ import type { ExportWidget } from "./exportFile";
 import { groupRows, totals } from "./figures";
 import { formatCount, formatDifference, formatIntensity, formatPoints, formatRelative, formatScore, formatShare, formatVolume } from "./format";
 import { SIDE_COLORS, inPercent, joinedRows, type PortfolioWidget, type Side } from "./widgets";
-import { Icon } from "../../../components/Icon";
 
 type Totals = ReturnType<typeof totals>;
 /** `difference` is left out where only the relative distance says something. */
@@ -103,7 +102,7 @@ export function DifferenceMap({ sides, grip, onExport }: { sides: Side[]; grip: 
       <header className="wg-head">
         {grip}
         <div><h2>{MAP_TITLE}</h2></div>
-        <button type="button" className="wg-button" onClick={onExport}><Icon name="Download" />Export</button>
+        <button type="button" className="wg-button" onClick={onExport}>Export</button>
       </header>
       <p className="wg-note">
         Percentage points. <SideMark color={SIDE_COLORS[0]} />{`more in ${sides[0].name} `}<SideMark color={SIDE_COLORS[1]} />{`more in ${sides[1].name}`}

@@ -5,7 +5,6 @@ import { styleLabel } from "./labels";
 import { useHoldingsText } from "../release/useHoldingsText";
 import { portfoliosQuery } from "./queries";
 import { SIDE_COLORS } from "./widgets";
-import { Icon } from "../../../components/Icon";
 
 export const ALL = "all";
 type Portfolio = S["PortfolioPositions"];
@@ -47,8 +46,8 @@ export function AnalyticsHead({ shown, portfolio, compared, comparing, onPanel }
         {compare && <button type="button" onClick={() => go({ portfolioId: compare, compare: portfolioId })}>Swap</button>}
         <span className="pf-end wg-actions">
           <button type="button" className="wg-button" disabled={!portfolio?.positions.length} onClick={() => onPanel("ask")}>Ask ARP</button>
-          <button type="button" className="wg-button" onClick={() => onPanel("style")}><Icon name="Style" />Style</button>
-          <button type="button" className="wg-button" disabled={!portfolio?.positions.length} onClick={() => onPanel("export")}><Icon name="Download" />Export</button>
+          <button type="button" className="wg-button" onClick={() => onPanel("style")}>Style</button>
+          <button type="button" className="wg-button" disabled={!portfolio?.positions.length} onClick={() => onPanel("export")}>Export</button>
         </span>
       </div>
       <p className="pf-details">
