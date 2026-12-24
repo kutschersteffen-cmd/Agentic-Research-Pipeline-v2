@@ -154,14 +154,21 @@ async def _documents(dsn, settings, source, xbrl, target, meeting_id, actor) -> 
     """Store the DEF 14A and the 10-K of the meeting and list the newest 10-Q filed on or before the meeting day."""
     filings = {form: await vote_gaps._fetch(dsn, source, target, form) for form in ("DEF 14A", "10-K")}
     documents = [{"form": f, "document_id": x.document_id, "title": x.title, "filed_at": x.filed_at.isoformat() if x.filed_at else None} for f, x in filings.items() if x.exists]
-    quarter = None
+    quarter, listed = None, not target.cik
     if target.cik:
         try:
             day = target.meeting_date.isoformat() if target.meeting_date else "9999-12-31"
-            quarter = next((q for q in await source.list_filings(target.cik, ("10-Q",)) if q["filed_at"] <= day), None)
+            quarter, listed = next((q for q in await source.list_filings(target.cik, ("10-Q",)) if q["filed_at"] <= day), None), True
         except httpx.HTTPError:
-            quarter = None
-    _patch(dsn, meeting_id, lambda d: {**d, "documents": documents, "quarter": quarter})
+            pass
+
+    def merge(d: dict) -> dict:
+        """What this run found replaces the stored form; a form or a quarter it could not get stays as it was stored."""
+        found = {x["form"] for x in documents}
+        kept = [x for x in d["documents"] if x["form"] not in found]
+        return {**d, "documents": [*documents, *kept], "quarter": quarter if listed else d["quarter"]}
+
+    _patch(dsn, meeting_id, merge)
     missing = [x.error for x in filings.values() if not x.exists]
     if missing:
         raise VoteRefused(502 if vote_gaps.NO_EDGAR in missing else 404, "; ".join(dict.fromkeys(m for m in missing if m)))

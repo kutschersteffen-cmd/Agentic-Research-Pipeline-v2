@@ -6,6 +6,7 @@ Uses the F-meeting of test_stewardship_voting_api."""
 from __future__ import annotations
 
 import asyncio
+import base64
 import csv
 import io
 import json
@@ -287,6 +288,24 @@ def test_a_failed_figures_step_keeps_the_figures_stored_before(loaded, db, monke
     assert sec_tag_facts(db)["ceo_total_pay"] == 12_000_000
 
 
+def test_a_documents_step_that_cannot_reach_sec_keeps_the_forms_and_the_quarter_stored_before(loaded, db, monkeypatch):  # AC-73 F3
+    model(monkeypatch)
+    run(db, Edgar(listing=LISTING))
+    with db.begin() as conn:
+        conn.execute(text("UPDATE app_documents SET payload = jsonb_set(payload, '{steps,documents,status}', '\"pending\"') WHERE namespace = 'vote_filings'"))
+    log = run(db, Edgar(listing=[], fail=("DEF 14A", "10-K"), down=True))
+    assert log["steps"]["documents"]["status"] == "failed"
+    assert {d["form"] for d in log["documents"]} == {"DEF 14A", "10-K"} and log["quarter"]["accession"] == "0001-25-000010"
+    assert {d["form"] for d in get("/meetings/M1/profile").json()["filings"]} >= {"DEF 14A"}
+
+
+def test_pay_change_after_a_year_without_pay_is_missing_not_compared_with_two_years_back():
+    rows = vote_figures.with_returns([{"year": y, "tsr": t, "peer_tsr": t, "ceo_pay": p} for y, t, p in ((2023, 120.0, None), (2024, 150.0, 10.0), (2025, 180.0, 12.0))])
+    assert [r["pay_change_pct"] for r in rows] == [None, None, 20.0]
+    rows = vote_figures.with_returns([{"year": y, "tsr": 100.0, "peer_tsr": 100.0, "ceo_pay": p} for y, p in ((2023, 10.0), (2024, None), (2025, 12.0))])
+    assert [r["pay_change_pct"] for r in rows] == [None, None, None]
+
+
 # --- Later filings -----------------------------------------------------------------------------------------------
 
 
@@ -431,6 +450,7 @@ def test_the_log_filters_by_company_pages_with_a_cursor_and_writes_nothing(ruled
     assert {e["company"] for e in get("/log?company=TEST").json()["entries"] if e["company"]} == {"Test Corp"}
     assert [e for e in get("/log?company=nothing").json()["entries"] if e["company"]] == []
     assert get("/log?before=garbage").status_code == 422
+    assert get("/log?before=" + base64.urlsafe_b64encode(b"[1, 2]").decode()).status_code == 422
     get("/meetings/M1/memo")
     with db.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM app_documents")).scalar() == before
@@ -452,7 +472,7 @@ def test_cleared_fact_checks_values_committees_and_checked_filings_are_in_the_lo
     for wanted in ("FILINGS_LOADED", "FILING_CHECKED", "FACT_CHECKED", "VALUE_ENTERED", "COMMITTEES_ENTERED"):
         assert (wanted, "analyst1") in actions, wanted
     assert sum(a == "VALUE_ENTERED" for a, _ in actions) == 2
-    assert next(e for e in get("/log").json()["entries"] if e["action"] == "FACT_CHECKED")["detail"].endswith("cleared")
+    assert sorted(e["detail"].rsplit(" ", 1)[-1] for e in get("/log").json()["entries"] if e["action"] == "FACT_CHECKED") == ["cleared", "wrong"]
 
 
 def rows_of(response) -> list[dict]:
@@ -460,7 +480,9 @@ def rows_of(response) -> list[dict]:
     return list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
 
 
-def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason(ruled):  # AC-72
+def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason(ruled, db):  # AC-72
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_items SET item_number = '10' WHERE item_id = 'M1-2'"))  # the ballot order, not the order of the ids
     reason = "=cmd|' /C calc'!A0 is not a reason"
     assert _as("analyst1").put(f"{BASE}/items/M1-1/rating", json={"direction": "for", "cause": "judgement", "reason": reason}).status_code == 200
     r = get("/recommendations.csv")
@@ -470,6 +492,7 @@ def test_the_csv_has_one_row_per_item_with_the_final_direction_and_a_safe_reason
     assert len(rows) == 7 and {x["Company"] for x in rows} == {"Test Corp"}
     first = next(x for x in rows if x["Item"] == "1")
     assert (first["Final"], first["Changed by a person"], first["Reason"]) == ("for", "yes", "'" + reason)
+    assert [x["Item"] for x in rows] == ["1", "3", "4", "5", "6", "7", "10"]
     assert all(x["Changed by a person"] == "no" for x in rows if x["Item"] != "1") and len(rows_of(get("/recommendations.csv?meeting_id=M1"))) == 7
     assert get("/recommendations.csv?meeting_id=nope").status_code == 404
 

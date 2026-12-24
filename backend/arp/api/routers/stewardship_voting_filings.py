@@ -261,6 +261,8 @@ def get_memo(meeting_id: str, version: int | None = Query(None, ge=0), settings:
     """The one-page memo under a policy version (default: the active one), from stored values; no model."""
     store = PolicyStore(require_dsn(settings))
     version = store.active_version(POLICY) if version is None else version
+    if version is None:
+        raise HTTPException(404, "No policy version is active")
     if version not in {v["version"] for v in store.versions(POLICY)}:
         raise HTTPException(404, f"Unknown version {version}")
     name = store.names(POLICY).get(version, voting_policies.HOUSE)

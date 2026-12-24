@@ -140,7 +140,7 @@ def _final(item: VoteItemModel, rec: VoteRecommendationModel | None, rating: dic
 
 def _rows(s: Session, meeting_id: str) -> list[tuple[VoteItemModel, VoteRecommendationModel | None, dict | None]]:
     recs = {r.item_id: r for r in s.scalars(select(VoteRecommendationModel).where(VoteRecommendationModel.meeting_id == meeting_id))}
-    items = list(s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id).order_by(VoteItemModel.item_id)))
+    items = sorted(s.scalars(select(VoteItemModel).where(VoteItemModel.meeting_id == meeting_id)), key=lambda i: (vote_store._item_sort({"item_number": i.item_number}), i.item_id))
     docs = {i.item_id: d.payload for i in items if (d := s.get(AppDocument, (vote_reviews.RATINGS, i.item_id)))}
     return [(i, recs.get(i.item_id), (docs.get(i.item_id) or {}).get("current")) for i in items]
 
