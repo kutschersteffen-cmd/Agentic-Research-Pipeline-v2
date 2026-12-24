@@ -253,6 +253,28 @@ describe("letters to many companies", () => {
     await waitFor(() => expect(sent).toEqual([["POST", "/g1/read", { version: 7, parts: ["c-a"] }]]));
   });
 
+  it("goes the whole way: legal check, reading, back or approved, and sent", async () => {
+    campaign = { ...CAMPAIGN, letters: [letter("c-a", "Alpha Steel", { needs_legal: true, state: "legal_check" })] };
+    const next = (more: object) => { const answer = { ...campaign, version: (campaign.version as number) + 1, ...more }; changedOnly = () => (campaign = answer); };
+    open("/letters/g1");
+    await press("3 Check"); await press("Alpha Steel"); await find("Record check");
+    type("Checked by", "L. Counsel"); type("Note", "Fine");
+    next({ letters: [letter("c-a", "Alpha Steel", { needs_legal: true, legal_check: { checked_by: "L. Counsel", checked_on: "2026-12-01", note: "Fine" } })] });
+    await press("Record check");
+    expect(await screen.findByText(/Checked by L. Counsel/)).toBeTruthy();
+    await press("All letters");
+    next({ state: "in_review", may_approve: true, common_read_by: "ben", passages: [{ ...CAMPAIGN.passages[0], read_by: "ben" }] });
+    await press("Send for reading");
+    await press("Send back"); type("What should change", "Shorter");
+    next({});
+    await press("Send back");
+    await waitFor(() => expect(sent.at(-1)).toEqual(["POST", "/g1/send-back", { reason: "Shorter" }]));
+    next({ state: "approved" });
+    await press("Approve all");
+    await press("Mark as sent");
+    await waitFor(() => expect(sent.map(([, path]) => path)).toEqual(["/g1/legal-check", "/g1/review", "/g1/send-back", "/g1/approve", "/g1/sent"]));
+  });
+
   it("collects the replies and reminds who is still waiting (AC-99, 146)", async () => {
     campaign = { ...CAMPAIGN, state: "sent", sent_on: "2026-12-01", letters: [letter("c-a", "Alpha Steel", { reply: "answered", replied_on: "2026-12-05" }), letter("c-b", "Beta Power", { reply: "waiting" })] };
     open("/letters/g1");
