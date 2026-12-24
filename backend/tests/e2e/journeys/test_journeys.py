@@ -440,7 +440,7 @@ def _start_and_finish_run(w):
     @w.step("the run is in Run history", fresh=True)
     def _():
         w.go("#/argus/runs")
-        row = page.locator("table tbody tr", has_text=state["run"]).first
+        row = page.locator(f'table tbody tr[data-run="{state["run"]}"]')
         assert row.count(), "the run is not listed"
         return _row(row)
 

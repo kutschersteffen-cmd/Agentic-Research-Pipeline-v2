@@ -30,7 +30,7 @@ export const SECTORS = [
 ];
 
 export type Row = { id: string; kind: "voting" | "expectation"; text: string; theme: ThemeId | null; checkedWith: string | null; notMet: number | null };
-export type Kinds = "all" | Row["kind"];
+export type Kinds = "all" | "unlinked" | Row["kind"];
 export const KIND: Record<Row["kind"], string> = { voting: "Voting guideline", expectation: "Engagement expectation" };
 
 /** Both kinds in one list, theme by theme and those without a theme last; `factName` has the words for the facts of the Proxy Desk. */

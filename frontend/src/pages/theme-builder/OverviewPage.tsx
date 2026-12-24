@@ -1,17 +1,17 @@
+import { errorDetail } from "../../lib/themeLayers";
 import { useThemeGraph } from "../../lib/useThemeGraph";
 import { STEPS, overviewHref, stepHref, type Step } from "./address";
 import { Activities, SourceTable, activitiesOf } from "./DescribeTheme";
-import { GraphWithPanel } from "./GraphStep";
 import { Failure, ListWindow, Loading, Note, Section, StatusPill, StepPage, count } from "./parts";
 import { RatingCells, RatingHeads, ReviewTag, TIERS, ratingCounts } from "./RatingCells";
 import { byActivity, splitName } from "./SchemaStep";
 import { aboutOf, refOf, useCompanyList, useCompanySources, useRatings, useSchema, useThemes, type CompanyRating, type ThemeState } from "./themeApi";
 
-/** Everything about one theme on one page: where it stands, its graph, what a run looks for, the companies and their ratings, and the sources. */
+/** Everything about one theme on one page: where it stands, what a run looks for, the companies and their ratings, and the sources. */
 export function OverviewPage({ theme }: { theme: ThemeState | null }) {
   if (!theme) {
     return (
-      <StepPage title="Overview" intro="Everything about one theme on one page.">
+      <StepPage title="Overview" >
         <Note action={<a className="button-link" href="#/rdLab">Go to Themes &amp; Radar</a>}>Choose a theme by its name to see its overview.</Note>
       </StepPage>
     );
@@ -21,7 +21,6 @@ export function OverviewPage({ theme }: { theme: ThemeState | null }) {
   return (
     <StepPage title="Overview" theme={theme} intro={aboutOf(theme)} actions={<a className="button-link" href={stepHref(theme.next_step, ref)}>Next step: {STEPS.find(([id]) => id === theme.next_step)?.[1]}</a>}>
       <Stand theme={theme} />
-      {theme.boxes > 0 && <Section title="Graph"><GraphWithPanel of={ref} /></Section>}
       <Section title="What belongs to it and what does not"><Activities rows={activitiesOf(theme)} /></Section>
       {approved && <SchemaPart theme={theme} />}
       {approved && theme.run_id && <Companies theme={theme} />}
@@ -110,6 +109,7 @@ function Companies({ theme }: { theme: ThemeState }) {
 /** The documents a person added, and those the boxes of the graph quote. */
 function Sources({ theme }: { theme: ThemeState }) {
   const graph = useThemeGraph(theme.taxonomy_id, theme.version);
+  const failed = graph.isError && errorDetail(graph.error) !== "no graph";
   const boxes = new Map<string, { url: string | null; names: Set<string> }>();
   for (const n of graph.data?.nodes ?? []) {
     if (n.kind === "Theme" || n.status === "rejected") continue;
@@ -121,7 +121,8 @@ function Sources({ theme }: { theme: ThemeState }) {
   return (
     <Section title="Sources">
       {theme.sources.length > 0 && <SourceTable label="Added documents" rows={theme.sources} />}
-      {boxes.size === 0 && theme.sources.length === 0 && <p className="muted">No sources yet.</p>}
+      {failed && <Failure of={graph.error} />}
+      {!failed && boxes.size === 0 && theme.sources.length === 0 && <p className="muted">No sources yet.</p>}
       {boxes.size > 0 && (
         <ListWindow rows={[...boxes]} name={([title, { names }]) => `${title} ${[...names].join(" ")}`} find="Find a source">{(shown) => (
           <table className="tb-table" aria-label="Sources of the graph">

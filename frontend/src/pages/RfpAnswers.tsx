@@ -24,11 +24,12 @@ const FLAG_CHECKED: Record<string, string> = {
   "disclosure wording": "Disclosure wording checked",
   "similar question": "Similar question checked",
   "several answers": "Answer chosen between several",
+  "simulated figures": "Simulated figures seen",
 };
 /** The same for a person who does not approve. */
 const FLAG_OPEN: Record<string, string> = {
   "check figure": "the figures", "disclosure wording": "the disclosure wording", "similar question": "that the similar question means the same",
-  "several answers": "which of several approved answers fits",
+  "several answers": "which of several approved answers fits", "simulated figures": "the simulated figures",
 };
 const settled = (q: RfpQuestion) => q.status === "approved" || q.status === "left blank";
 /** Scrolls the list just far enough that `el` is in view: its top when it is taller than the list. The page itself never moves. */
@@ -220,7 +221,6 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState(false);
   const [filter, setFilter] = useState<"all" | "open">("all");
-  const [liveStewardship, setLiveStewardship] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [shown, setShown] = useState<{ qid: number; i: number } | null>(null); // the source in the panel; none: the first of the open question
   const [drafts, setDrafts] = useState<Record<number, { text: string; over: string }>>({}); // typed and not saved, per question, and the answer it was typed over
@@ -304,11 +304,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
             {() => (
               <>
                 <p>Drafts every question that has no answer yet, for example after you added a document.</p>
-                <label className="checkbox-label">
-                  <input id="rfp-live-stewardship" type="checkbox" checked={liveStewardship} onChange={(e) => setLiveStewardship(e.target.checked)} />{" "}
-                  Live StewardIQ evidence (external-safe)
-                </label>
-                <WorkButton className="secondary ag-btn" onClick={() => act(() => api.autofillRfp(id, liveStewardship))}>Draft open questions</WorkButton>
+                <WorkButton className="secondary ag-btn" onClick={() => act(() => api.autofillRfp(id))}>Draft open questions</WorkButton>
               </>
             )}
           </Fold>
@@ -321,10 +317,11 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
         <div className="ag-pane">
           {q && q.sources.length > 0 ? <SourceList sources={rfpSources(q)} picked={at!.i} onPick={(i) => setShown({ qid: q.id, i })} onOpen={() => undefined} />
             : <p className="ag-lead">{q ? "This answer has no source yet." : "Pick a question to see its sources here."}</p>}
+          {q && <FigureRows source={q.sources[Math.min(at!.i, q.sources.length - 1)]} />}
         </div>
       );
     })() },
-  ] : undefined, [project, open, me, canEdit, busy, act, id, liveStewardship, at?.qid, at?.i]);
+  ] : undefined, [project, open, me, canEdit, busy, act, id, at?.qid, at?.i]);
   useLayoutEffect(() => { onPanes(panes); }, [panes, onPanes]);
   useLayoutEffect(() => () => onPanes(undefined), [onPanes]);
 
@@ -355,7 +352,7 @@ function ProjectView({ id, onPanes, refine, onQuestion, focusQuestion, unsaved }
       : !q.answer.trim() ? (running ? ["idle", "Next"] : ["flag", q.status === "no source" && project.run_status !== "failed" ? "No source" : "No answer"])
       : me?.role === "approver" && !needsOther(me, [q.last_editor]) ? ["wait", "Your review"] : ["wait", "Second person"];
   const readTheRest = () => act(async () => unwrap(await typedApi.POST("/api/rfp/projects/{project_id}/autofill", {
-    params: { path: { project_id: id } }, body: { include_live_stewardship: liveStewardship, only_not_checked: true },
+    params: { path: { project_id: id } }, body: { include_live_stewardship: false, only_not_checked: true }, // the old field is ignored
   })) as RfpProject); // the typed client's optional fields read as the served type
   const excel = !project.filename.toLowerCase().endsWith(".docx");
   const empty = shownQuestions.length === 0;
@@ -470,8 +467,30 @@ function ChangeResult({ refine, canEdit, questions }: { refine: Refine; canEdit:
 const emptyNote = (run: string) => RFP_RUNNING.has(run) ? "ARP has not drafted this answer yet." : run === "failed" ? "ARP stopped before it had an answer to this question."
   : "The approved answers and the documents do not cover the whole question, so ARP left it blank.";
 
+type RfpSource = RfpQuestion["sources"][number];
+/** `Engagements 286 of 400`; of an earlier year `Engagements 2025 240`. */
+function figureChip(s: RfpSource): string {
+  return [s.label, s.year !== new Date().getFullYear() && s.year, s.value, s.of && `of ${s.of}`].filter(Boolean).join(" ");
+}
+const FIGURE_LINK: Record<string, [string, string]> = { votes: ["Open the votes", "#/proxybeacon/analytics"], escalations: ["", ""], commitments: ["", ""] };
+/** The rows of a figure, and a link to the page it comes from; nothing for another kind of source. */
+function FigureRows({ source: s }: { source?: RfpSource }) {
+  if (s?.kind !== "figure") return null;
+  const [text, href] = FIGURE_LINK[s.figure ?? ""] ?? ["Open the figures", "#/stewardiq/reports"];
+  return (
+    <>
+      <p className="ag-lead">StewardIQ, as of {longDate(s.as_of ?? "")}</p>
+      {(s.rows ?? []).length > 0 && (
+        <table><tbody>{s.rows!.map((r) => <tr key={r.label}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table>
+      )}
+      {text && <a href={href}>{text}</a>}
+    </>
+  );
+}
+
 /** The label of a source chip. */
-function chip(q: RfpQuestion, s: RfpQuestion["sources"][number]): string {
+function chip(q: RfpQuestion, s: RfpSource): string {
+  if (s.kind === "figure") return figureChip(s);
   if (s.kind === "document") return `Document ${s.title ?? s.file ?? ""}`.trim();
   if (q.base_entry_id == null || s.entry_id !== q.base_entry_id) return "Approved answer";
   const same = q.segments?.length ? q.segments.every((x) => x.change === "kept") : q.kept_share === 100;
@@ -512,7 +531,7 @@ function QuestionView({ q, busy, text, newer, run, onText, onSave, onReopen, onB
   useFocusAfter(busy, `rfp-q-${q.id}`);
   const canEdit = !!me && rank[me.role] >= rank.analyst;
   const over = settled(q);
-  const live = q.sources.some((s) => s.kind === "document" && s.document_id == null); // figures of one day: the approved answer is no library entry
+  const live = q.sources.some((s) => s.kind === "figure" || (s.kind === "document" && s.document_id == null)); // figures of one day: the approved answer is no library entry
   const dirty = text !== q.answer;
   const empty = q.answer.trim() === "";
   const ownEdit = me?.role === "approver" && needsOther(me, [q.last_editor]);
@@ -621,7 +640,7 @@ function QuestionRecord({ q, me, busy, onAssign }: { q: RfpQuestion; me: string 
   return (
     <>
       <h3>This answer</h3>
-      {q.status === "drafted" && q.document_priority === 0 && <p>From approved answers only</p>}
+      {q.status === "drafted" && q.document_priority === 0 && !q.sources.some((s) => s.kind === "figure") && <p>From approved answers only</p>}
       {q.status === "drafted" && q.document_priority != null && q.document_priority > 0 && <p>Uses documents (priority {q.document_priority})</p>}
       <p>Goes to {q.answer_location}</p>
       {q.last_editor && <p>Last edited by {q.last_editor}</p>}
@@ -633,6 +652,8 @@ function QuestionRecord({ q, me, busy, onAssign }: { q: RfpQuestion; me: string 
   );
 }
 
-const rfpSources = (q: RfpQuestion): Source[] => q.sources.map((s, i) => s.kind === "document"
+const rfpSources = (q: RfpQuestion): Source[] => q.sources.map((s, i) => s.kind === "figure"
+  ? { key: `${i}`, title: figureChip(s), detail: `StewardIQ, as of ${longDate(s.as_of ?? "")}` }
+  : s.kind === "document"
   ? { key: `${i}`, title: s.title ?? s.file ?? "Document", detail: ["Document", s.page != null && `p. ${s.page}`].filter(Boolean).join(", "), quote: s.quote }
   : { key: `${i}`, title: s.entry_question ?? "Approved answer", detail: `Approved answer, ${s.file ? `${s.file} ${s.location ?? ""}`.trim() : s.source ?? "library"}`, quote: s.quote });

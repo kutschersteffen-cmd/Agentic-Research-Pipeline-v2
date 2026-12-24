@@ -1,7 +1,7 @@
 import { Icon } from "../../../../components/Icon";
 import type { IconName } from "../../../../lib/icons";
 import type { Rule } from "../votes";
-import { GROUPS, RESULT } from "./labels";
+import { GROUPS, GROUP_ICON, RESULT, ruleIcon } from "./labels";
 import { groupOf, isOn, isOwn, limitOf, nameOfRule, ruleSentence, scopeLabel, scopeOf, whoLabel, withLimit, type Content, type Ctx } from "./rule";
 import { IconButton, Switch } from "./ui";
 
@@ -28,7 +28,7 @@ export function RuleList({ content, ctx, query, canWrite, onChange, onEdit, onCo
     <>
       {groups.map((g) => (
         <section key={g.id} className="pe-group" aria-label={g.title}>
-          <h3>{g.title}<span className="pd-quiet">{g.list.length}</span></h3>
+          <h3><Icon name={GROUP_ICON[g.id]} />{g.title}<span className="pd-quiet">{g.list.length}</span></h3>
           <div className="pe-rules">
             {g.list.map((r) => {
               const limit = limitOf(r, ctx);
@@ -37,6 +37,7 @@ export function RuleList({ content, ctx, query, canWrite, onChange, onEdit, onCo
               return (
                 <article key={r.rule_id} className="pe-card pe-rule" data-rule={r.rule_id} data-off={!on || undefined}>
                   <div className="pe-rule-head">
+                    <span className="pe-rule-icon"><Icon name={ruleIcon(r.issue_id)} /></span>
                     <Switch on={on} label={`${nameOfRule(r)}: on`} disabled={!canWrite} onChange={(v) => switchRule(r, v)} />
                     <button type="button" className="pe-rule-name" onClick={() => onEdit(r)} disabled={!canWrite} title={canWrite ? `Edit ${nameOfRule(r)}` : undefined}>{nameOfRule(r)}</button>
                     {isOwn(r) && <span className="pe-own">Own</span>}

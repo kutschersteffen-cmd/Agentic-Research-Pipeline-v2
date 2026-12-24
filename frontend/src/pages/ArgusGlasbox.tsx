@@ -520,7 +520,7 @@ export function ArgusGlasbox({ runId }: { runId: string | null }) {
 
       <section className="gb-stream" aria-label="Engine stream" data-testid="glasbox-engine-drawer">
         <button type="button" className="gb-stream-toggle" aria-label="Engine stream" aria-expanded={streamOpen} onClick={() => setStreamOpen((v) => !v)}>
-          <span>Engine room log</span>
+          <span>Log</span>
           <span>{streamEntries.length} events · {streamOpen ? "Hide ▾" : "Show ▸"}</span>
         </button>
         {streamOpen && (

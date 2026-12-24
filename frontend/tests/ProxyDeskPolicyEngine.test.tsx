@@ -106,6 +106,17 @@ describe("Policy cards", () => {
     expect(localStorage.getItem("arp.proxydesk.viewing")).toContain("Strict board");
   });
 
+  it("opens the card that was clicked when a waiting policy and a newer draft share a name", async () => {
+    api.list.mockResolvedValue([HOUSE, OWN, { ...OWN, version: 5, status: "waiting" }]);
+    mount();
+    await engine();
+    const [draft, waiting] = screen.getAllByRole("button", { name: /^Strict board/ });
+    fireEvent.click(waiting);
+    await waitFor(() => expect(waiting.getAttribute("aria-pressed")).toBe("true"));
+    expect(draft.getAttribute("aria-pressed")).toBe("false");
+    expect(votesApi.version).toHaveBeenCalledWith(5);
+  });
+
   it("views the policy named by `?version=`", async () => {
     mount("/proxybeacon/policy?version=2");
     expect(await screen.findByRole("region", { name: "Rules engine: Strict board" })).toBeTruthy();
@@ -255,6 +266,17 @@ describe("Rules", () => {
     click("Undo");
     expect(await screen.findByRole("button", { name: /^Severance$/ })).toBeTruthy();
     expect(screen.queryByText(/rule changed/)).toBeNull();
+  });
+
+  it("puts back only the deleted rule with Undo, and keeps what was done since", async () => {
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Severance" }));
+    expect(await screen.findByText(/Rule "Severance" deleted\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Climate targets: on" }));
+    click("Undo");
+    expect(await screen.findByRole("button", { name: /^Severance$/ })).toBeTruthy();
+    expect(screen.getByText(/1 rule changed/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Climate targets: on" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("lets a viewer read only", async () => {

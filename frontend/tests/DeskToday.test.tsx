@@ -94,7 +94,7 @@ describe("Today", () => {
     today = { ...NOTHING, setup: { holdings: true, guidelines: false, first_contact: false } };
     open("/stewardiq");
     expect(await screen.findByRole("heading", { name: "Set up in four steps" })).toBeTruthy();
-    expect(screen.getAllByText("Done")).toHaveLength(1);
+    expect(screen.getAllByText(/^Done: /)).toHaveLength(1);
     expect(screen.queryByRole("group", { name: "Category" })).toBeNull();
   });
   it("counts each category and shows the one that is picked", async () => { // TC-1

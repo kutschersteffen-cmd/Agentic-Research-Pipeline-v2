@@ -1,3 +1,4 @@
+import type { IconName } from "../../../../lib/icons";
 import type { S } from "../../../../types";
 
 // The words of the Voting Policy Engine (spec proxy-desk-rules-builder, "Texts"): criteria, groups, results and the people a rule can reach.
@@ -82,6 +83,15 @@ export const GROUPS = [
   { id: "pay", title: "Pay, auditor and shareholder proposals" },
 ] as const;
 export type GroupId = (typeof GROUPS)[number]["id"];
+
+/** The icon of a group of rules, and of a rule by the topic its position names (one meaning, one icon). */
+export const GROUP_ICON: Record<GroupId, IconName> = { accountability: "ESG", board: "Team", pay: "Finance" };
+const RULE_ICONS: [RegExp, IconName][] = [
+  [/^board\.independence/, "Committee"], [/^board\.chair/, "Person"], [/^board\.(overboarding|attendance)/, "Date"], [/^board\./, "Team"],
+  [/^pay\./, "Finance"], [/^audit\./, "Auditor"], [/^(climate|nature)\./, "ESG"], [/^social\./, "Engagement"], [/^gov\./, "Alert"],
+  [/^stewardship\./, "Escalation"], [/^(capital|shareholder)\./, "Vote"],
+];
+export const ruleIcon = (issueId: string): IconName => RULE_ICONS.find(([re]) => re.test(issueId))?.[1] ?? "Rule";
 
 /** The groups of criteria, in the order of the screen. */
 export const CRITERION_GROUPS = ["Your criteria", "Controversies", "Engagement", "Climate and nature", "Board", "Pay", "Auditor", "Shareholder rights and capital"];

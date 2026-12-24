@@ -51,7 +51,7 @@ export function flagLine(t: RadarTheme): string {
 
 // --- chart geometry ---
 
-const CHART_W = 860;
+export const RADAR_WIDTH = 860;
 const M = { left: 54, right: 28, top: 14, bottom: 38 };
 const PAD = 22; // inside the axes, so a dot at 0 does not sit on a line
 const THRESHOLDS = [
@@ -95,11 +95,12 @@ const LABEL_H = 13;
 
 /** Positions every dot, its tail and (where one fits without touching another label or dot) its label.
  */
-export function layoutRadar(themes: RadarTheme[], height: number): Layout {
-  const plot = { left: M.left, right: CHART_W - M.right, top: M.top, bottom: height - M.bottom };
+export function layoutRadar(themes: RadarTheme[], height: number, width: number = RADAR_WIDTH): Layout {
+  const plot = { left: M.left, right: width - M.right, top: M.top, bottom: height - M.bottom };
   const last = (t: RadarTheme) => t.history[t.history.length - 1];
   const points = themes.flatMap((t) => t.history.map((h) => [h.mention_count, h.burst] as const));
-  const xs = niceScale(Math.max(10, ...points.map((p) => p[0])));
+  const ticksAcross = width < 500 ? 3 : 5; // a phone has no room for more numbers side by side
+  const xs = niceScale(Math.max(10, ...points.map((p) => p[0])), ticksAcross);
   const ys = niceScale(Math.max(10, ...points.map((p) => p[1])));
   const px = (v: number) => plot.left + PAD + (v / xs.max) * (plot.right - plot.left - 2 * PAD);
   const py = (v: number) => plot.bottom - PAD - (v / ys.max) * (plot.bottom - plot.top - 2 * PAD);
@@ -137,7 +138,7 @@ export function layoutRadar(themes: RadarTheme[], height: number): Layout {
 
   const ticks = (scale: { max: number; step: number }) => Array.from({ length: Math.round(scale.max / scale.step) + 1 }, (_, i) => i * scale.step);
   return {
-    width: CHART_W, height, dots, plot,
+    width, height, dots, plot,
     xTicks: ticks(xs).map((v) => ({ v, x: px(v) })),
     yTicks: ticks(ys).map((v) => ({ v, y: py(v) })),
     lines: THRESHOLDS.filter((t) => t.at <= ys.max).map((t) => ({ id: t.id, y: py(t.at) })),

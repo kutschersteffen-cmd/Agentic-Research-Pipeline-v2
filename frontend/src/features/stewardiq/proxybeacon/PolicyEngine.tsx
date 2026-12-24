@@ -17,7 +17,7 @@ import { RuleList } from "./engine/RuleList";
 import { engineApi, engineKeys } from "./engine/api";
 import type { CriterionRow, GroupId } from "./engine/labels";
 import { testProblem } from "./engine/release";
-import { changedRules, clone, groupOf, nameOfRule, ownId, ownPosition, rulesOf, withRule, withoutRule, type Content, type Ctx } from "./engine/rule";
+import { changedRules, clone, groupOf, isOn, nameOfRule, ownId, ownPosition, putBack, rulesOf, withRule, withoutRule, type Content, type Ctx } from "./engine/rule";
 import { Choice } from "./engine/ui";
 import { BACKTEST_PATH, HOUSE, HOUSE_DRAFT, policiesApi, policyKeys, rulesPath, type VotingPolicy } from "./policies";
 import { setViewedPolicy, useViewedPolicyName, viewedPolicy } from "./policyViewed";
@@ -49,7 +49,9 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   const me = useMe();
   const canWrite = me != null && me.role !== "viewer";
   const name = useViewedPolicyName();
-  const viewing = viewedPolicy(policies, version === null ? name : policies.find((p) => p.version === version)?.name ?? name);
+  // Two cards can share a name (one waits for release, a newer draft follows), so a clicked card is remembered by version.
+  const [pick, setPick] = useState<number | null>(null);
+  const viewing = (version === null ? policies.find((p) => p.version === pick) : undefined) ?? viewedPolicy(policies, version === null ? name : policies.find((p) => p.version === version)?.name ?? name);
   const house = policies[0];
   const own = viewing.status !== "active";
   const base = useQuery({ queryKey: policyKeys.content(viewing.version), queryFn: () => votesApi.version(viewing.version) });
@@ -97,6 +99,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
     onSuccess: async ({ target }) => {
       setDrafts((d) => { const { [viewing.version]: _gone, ...rest } = d; return rest; });
       setViewedPolicy(target);
+      setPick(null);
       qc.removeQueries({ queryKey: policyKeys.list });
       await refresh();
       void qc.invalidateQueries({ queryKey: policyKeys.comparison });
@@ -109,7 +112,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   const examples = useMutation({ mutationFn: engineApi.examples, onSuccess: refresh, onError: (e) => setError(errorDetail(e)) });
 
   const check = useQuery({ queryKey: policyKeys.tests(viewing.version), queryFn: () => votesApi.rulesCheck(base.data as Content), enabled: own && rulesOf(base.data ?? { positions: [] }).length > 0 });
-  const problem = dirty ? "Save the changes first." : viewing.status === "waiting" ? "" : check.data ? testProblem(check.data) : "";
+  const problem = dirty ? "Save the changes first." : viewing.status === "waiting" ? "" : check.data ? testProblem(check.data, new Set(rulesOf(base.data ?? { positions: [] }).filter((r) => !isOn(r)).map((r) => r.rule_id))) : "";
   const backtest = useMutation({
     mutationFn: () => policiesApi.compare({ versions: [house.version, viewing.version], against: "own", with_corrections: false }),
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: policyKeys.comparison }); navigate(BACKTEST_PATH); },
@@ -121,7 +124,7 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
     onSettled: () => setDialog(null),
   });
 
-  const choose = (p: VotingPolicy) => { setViewedPolicy(p.name); setError(""); };
+  const choose = (p: VotingPolicy) => { setViewedPolicy(p.name); setPick(p.version); setError(""); };
   const hide = async (p: VotingPolicy) => {
     try {
       await engineApi.hide(p.version);
@@ -146,9 +149,12 @@ function Engine({ policies, rows, meetings, version }: { policies: VotingPolicy[
   };
   const deleteRule = (r: Rule) => {
     if (!current) return;
-    const was = current;
+    const at = viewing.version;
+    const index = rulesOf(current).findIndex((x) => x.rule_id === r.rule_id);
+    const tests = (current.tests ?? []).filter((t) => t.rule_id === r.rule_id);
+    const required = current.positions.find((p) => p.issue_id === r.issue_id)?.required ?? false;
     setDraft(withoutRule(current, r.rule_id));
-    setUndo({ text: `Rule "${nameOfRule(r)}" deleted.`, run: () => setDraft(was) });
+    setUndo({ text: `Rule "${nameOfRule(r)}" deleted.`, run: () => setDrafts((d) => { const c = d[at] ?? base.data; return c ? { ...d, [at]: putBack(c, r, index, tests, required) } : d; }) });
   };
   const applyRule = (rule: Rule, positions: Position[], group: GroupId) => {
     if (!current) return;

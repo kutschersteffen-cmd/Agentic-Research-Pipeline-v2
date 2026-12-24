@@ -12,6 +12,7 @@ import { Choice, IconButton } from "./ui";
 // an analyst enters per researched meeting.
 
 /** Criteria whose value a person enters: their own, and the two severities. Not the calculated ones, and not those a filing gives. */
+const SOURCE_ICON: Record<string, "Edit" | "Document" | "Criterion"> = { analyst: "Edit", filing: "Document", calculated: "Criterion" };
 const enterable = (r: CriterionRow): boolean => r.source !== "calculated" && (r.own || r.key === "environmental_severity" || r.key === "social_severity");
 
 type Props = { rows: CriterionRow[]; meetings: ResearchedMeeting[]; canWrite: boolean; onNew: () => void };
@@ -40,7 +41,7 @@ export function Criteria({ rows, meetings, canWrite, onNew }: Props) {
               <div key={r.key} className="pe-crit">
                 <div className="pe-crit-row">
                   <span className="pe-crit-name">{criterionName(r.key, r)}</span>
-                  <span className="pe-crit-source">{r.source_label ?? (r.definition?.source === "filing" ? `Read from a ${r.definition.form ?? "filing"}` : r.definition?.source === "calculated" ? "Calculated" : "Entered by an analyst")}</span>
+                  <span className="pe-crit-source"><Icon name={SOURCE_ICON[r.source] ?? "Source"} />{r.source_label ?? (r.definition?.source === "filing" ? `Read from a ${r.definition.form ?? "filing"}` : r.definition?.source === "calculated" ? "Calculated" : "Entered by an analyst")}</span>
                   <span className="pd-quiet pe-crit-used">{r.used_by ? `${r.used_by} ${r.used_by === 1 ? "rule" : "rules"}` : "Not used"}</span>
                   <span className="pe-crit-actions">
                     {canWrite && enterable(r) && <IconButton icon="Edit" label={`Enter values: ${criterionName(r.key, r)}`} onClick={() => setOpen(open === r.key ? null : r.key)} />}

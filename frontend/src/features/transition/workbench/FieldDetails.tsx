@@ -1,3 +1,4 @@
+import { addedTo } from "../../../lib/addedTo";
 import type { ReactNode } from "react";
 import type { FieldDefinition } from "../../../types";
 import { docTypesOf, docTypesText, formOf, TYPE_NAMES } from "./fieldForm";
@@ -22,10 +23,8 @@ export function FieldDetails({ field, fields }: { field: FieldDefinition; fields
         <Entry label="Unit">{field.unit || "—"}</Entry>
         {field.data_type === "enum" && <Entry label="Choices" wide><Keywords words={field.allowed_values ?? []} /></Entry>}
         <Entry label="What it asks" wide>{field.description || "—"}</Entry>
-        <Entry label="Extraction instructions" wide>{field.extraction_instructions || "—"}</Entry>
-        <Entry label="Seed keywords"><Keywords words={field.seed_keywords} /></Entry>
-        <Entry label="Excluded keywords"><Keywords words={field.exclusion_keywords ?? []} /></Entry>
-        <Entry label="Section headings"><Keywords words={field.document_routing?.sections ?? []} /></Entry>
+        {addedTo(field.description, field.extraction_instructions) && <Entry label="Extraction instructions" wide>{addedTo(field.description, field.extraction_instructions)}</Entry>}
+        {([["Seed keywords", field.seed_keywords], ["Excluded keywords", field.exclusion_keywords], ["Section headings", field.document_routing?.sections]] as const).map(([label, words]) => words?.length ? <Entry key={label} label={label}><Keywords words={words} /></Entry> : null)}
         {!field.derived_rule && <Entry label="Document type">{docTypesText(docTypesOf(field), field.document_routing ? ", then " : ", ")}</Entry>}
         <Entry label="Technical id"><code>{field.field_id}</code></Entry>
         {sources.length > 0 && (

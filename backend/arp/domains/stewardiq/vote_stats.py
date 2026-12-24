@@ -8,10 +8,12 @@ items through `selected_items`, so the same filters give the same items in the s
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from typing import Any
 
 from sqlalchemy import (
     ColumnElement,
+    Date,
     Integer,
     Numeric,
     Result,
@@ -119,6 +121,7 @@ class VoteFilter:
     meeting_type: list[str] = field(default_factory=list)
     item_ids: list[str] | None = None  # the items with the labels asked for (`vote_index.matching_items`); None: every item
     without_filing: bool = False  # leave out the filed votes of the index fund (`both_sources_stored`)
+    until: date | None = None  # only meetings dated on or before this day (UTC)
 
     def conditions(self) -> list:
         out = [
@@ -136,6 +139,8 @@ class VoteFilter:
             out.append(or_(_company.in_(self.company), _M.isin.in_(self.company), and_(_isin.is_(None), other_names)))
         if self.without_filing:
             out.append(_M.source != FILING_SOURCE)
+        if self.until is not None:
+            out.append(cast(func.timezone("UTC", _M.meeting_date), Date) <= self.until)
         if self.item_ids is not None:  # one array, because an IN list ends at 65,535 values
             out.append(_I.item_id == any_(cast(self.item_ids, ARRAY(Text))))
         if self.category:

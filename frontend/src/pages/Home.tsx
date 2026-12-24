@@ -23,15 +23,16 @@ const go = (href: string) => () => { window.location.hash = href.slice(1); };
 const greeting = (hour: number) => (hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening");
 
 function Tasks({ tasks }: { tasks: InboxTask[] }) {
+  const due = tasks.slice(0, TASKS_SHOWN).some((t) => t.due);
   return (
     <table className="home-table home-tasks">
-      <thead><tr><th>Task</th><th>Workspace</th><th>Open</th><th>Due</th></tr></thead>
+      <thead><tr><th>Task</th><th>Workspace</th><th>Open</th>{due && <th>Due</th>}</tr></thead>
       <tbody>
         {tasks.slice(0, TASKS_SHOWN).map((t) => {
           const href = `#/inbox?task=${encodeURIComponent(t.id)}`;
           return (
             <tr key={t.id} data-href={href} onClick={go(href)}>
-              <td><a href={href}>{t.title}</a><small>{t.why}</small></td><td>{t.workspace}</td><td>{openText(t)}</td><td className="ibx-due">{dueText(t.due)}</td>
+              <td><a href={href}>{t.title}</a><small>{t.why}</small></td><td>{t.workspace}</td><td>{openText(t)}</td>{due && <td className="ibx-due">{dueText(t.due)}</td>}
             </tr>
           );
         })}

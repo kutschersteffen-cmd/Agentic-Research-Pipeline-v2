@@ -11,7 +11,7 @@ type Join = "all" | "any";
 export type Content = Guidelines;
 
 export const boolOn = (l: Leaf): boolean => (l.op === "is_not_true" ? false : (l.op === "==") === (l.value === true));
-export const isLeaf = (c: Condition): c is Leaf => "fact" in c;
+const isLeaf = (c: Condition): c is Leaf => "fact" in c;
 const children = (g: All | Any): Condition[] => ("all" in g ? g.all : g.any);
 const joinOf = (g: All | Any): Join => ("all" in g ? "all" : "any");
 const plain = (v: unknown): v is Record<string, unknown> => v != null && typeof v === "object" && !Array.isArray(v);
@@ -321,6 +321,13 @@ export function withoutRule(c: Content, id: string): Content {
   const rules = rulesOf(c).filter((r) => r.rule_id !== id);
   const left = gone && !rules.some((r) => r.issue_id === gone.issue_id);
   return { ...c, rules, tests: (c.tests ?? []).filter((t) => t.rule_id !== id), positions: left ? c.positions.map((p) => (p.issue_id === gone.issue_id ? { ...p, required: false } : p)) : c.positions };
+}
+
+/** A deleted rule back at its place with its tests; nothing else of the content changes. */
+export function putBack(c: Content, rule: Rule, index: number, tests: NonNullable<Content["tests"]>, required: boolean): Content {
+  const rules = rulesOf(c).filter((r) => r.rule_id !== rule.rule_id);
+  rules.splice(Math.min(index, rules.length), 0, rule);
+  return { ...c, rules, tests: [...(c.tests ?? []).filter((t) => t.rule_id !== rule.rule_id), ...tests], positions: c.positions.map((p) => (p.issue_id === rule.issue_id ? { ...p, required } : p)) };
 }
 
 /** The position of an own rule: its own, not required, with the reason of the rule. */

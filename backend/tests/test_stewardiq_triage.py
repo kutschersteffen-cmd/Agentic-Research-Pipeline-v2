@@ -102,7 +102,7 @@ def test_pending_queue_order_and_fields(db):  # AC-1, AC-2, AC-3, AC-4
         "voice_l3_validation", "voice_l3_validation", "e6_outreach_advocacy", "e6_outreach_advocacy", "zero_form_capture", "broken_commitment",
     ]
     assert body["items"][0] == {
-        "id": "voice:tri_va1", "category": "voice_l3_validation", "category_label": "VOICE L3+ validation",
+        "id": "voice:tri_va1", "category": "voice_l3_validation", "category_label": "Influence claim",
         "status": "pending", "title": "VOICE L3 validation: Asked for a dated plan", "issuer_name": "Triage Steel AG",
         "engagement_id": "tri_eng", "proposed_by": "approver1", "ratified_by": None,
     }
@@ -112,7 +112,7 @@ def test_pending_queue_order_and_fields(db):  # AC-1, AC-2, AC-3, AC-4
     assert titles["commitment:tri_cm1"] == "Broken commitment: Publish a 2030 target by Q3"
     assert (body["count"], body["pending_count"], body["ratified_count"]) == (6, 6, 0)
     long = next(i for i in body["items"] if i["id"] == "e6:tri_long")  # AC-37
-    assert (long["title"], long["issuer_name"], long["proposed_by"]) == ("Advocacy outreach: " + "abcdefghij" * 10, "tri_co2", None)
+    assert (long["title"], long["issuer_name"], long["proposed_by"]) == ("Advocacy outreach: " + "abcdefghij" * 15, "tri_co2", None)
 
 
 def test_excluded_rows_and_bad_status(db):  # AC-5, AC-6, AC-7

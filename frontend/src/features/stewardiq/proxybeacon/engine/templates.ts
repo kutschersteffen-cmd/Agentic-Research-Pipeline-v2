@@ -1,3 +1,4 @@
+import type { IconName } from "../../../../lib/icons";
 import type { Condition, Position, Rule } from "../votes";
 import type { GroupId } from "./labels";
 import { ownId, ownPosition, withWho } from "./rule";
@@ -28,6 +29,13 @@ export const TEMPLATES: Template[] = [
 ];
 
 /** A blank own rule: one condition a person changes, for every director. */
+const ICON: Record<string, IconName> = {
+  "Environmental controversy: responsible person": "ESG", "Social controversy: responsible person": "Team", "Missed engagement commitments": "Engagement",
+  "Escalation reaches the responsible person": "Escalation", "Repeat breach: nomination committee chair": "History", "Weak financial controls": "Auditor",
+  "No climate target: responsible person": "Target", "Pay criticism ignored": "Finance",
+};
+export const templateIcon = (name: string): IconName => ICON[name] ?? "Rule";
+
 export const BLANK: Template = { name: "New rule", fires_if: leaf("attendance_pct", "<", 75), who: "every", group: "board", reason: "" };
 
 /** The own rule of a template and the position it stands on. `taken` are the rule ids and position ids in use. */

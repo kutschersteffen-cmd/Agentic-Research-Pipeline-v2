@@ -1,3 +1,4 @@
+import { Fold } from "../components/workbench/Fold";
 import { ScreenHead } from "../components/ScreenHead";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
@@ -108,8 +109,8 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
 
   const head = (
     <>
-      <ScreenHead reportTitle title="Transition Barriers" />
-      <p className="page-what"><a href="#/transitionBarrier">Back to Transition Barriers</a> · {code} — {region}</p>
+      <ScreenHead reportTitle title={cell ? `${cell.criterion}, ${region}` : "Transition Barriers"} />
+      <p className="page-what"><a href="#/transitionBarrier">Back to Transition Barriers</a>{cell ? ` · ${cell.sector} / ${cell.category} · ${code}` : ` · ${code}, ${region}`}</p>
     </>
   );
   if (error) return <div className="page scr-page ds-page">{head}<p className="error-text" role="alert">{error}</p></div>;
@@ -121,12 +122,11 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
   return (
     <div className="page scr-page ds-page">
       {head}
-      <p className="scr-id">{cell.sector} / {cell.category} · {cell.criterion}</p>
 
       <div className="card">
         <h2>Current rating</h2>
         <p>
-          <span className={RATING_CLASS[cell.rating]} title={RATING_LABEL[cell.rating]}>{cell.rating}</span>{" "}
+          <span className={RATING_CLASS[cell.rating]} >{RATING_LABEL[cell.rating]}</span>{" "}
           confidence <span className="mono">{cell.confidence}</span> · {ratifiedLine(cell)}
         </p>
         <p>{cell.evidence}</p>
@@ -200,8 +200,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
 
       {result?.rating === "conflict" && <ConflictChoice code={code} region={region} cell={cell} labels={labels} working={outcome === "working"} onChosen={setDerived} />}
 
-      <div className="card">
-        <h2>Enter a fact</h2>
+      <Fold title="Enter a fact">
         <p className="help-text">For a source the system cannot read. The quote must be word for word, and a number must appear in it.</p>
         {criterion ? (
           <BarrierFactForm code={code} region={region} facts={criterion.facts} sources={criterion.primary_sources} onAdded={() => void load()} />
@@ -210,7 +209,7 @@ export function BarrierCellDetail({ code, region }: { code: string; region: stri
         ) : (
           <p className="muted loading">Loading the criterion…</p>
         )}
-      </div>
+      </Fold>
 
       <div className="card">
         <h2>History</h2>

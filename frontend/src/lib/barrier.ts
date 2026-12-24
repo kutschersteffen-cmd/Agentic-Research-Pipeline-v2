@@ -10,6 +10,9 @@ export const RATING_CLASS: Record<BarrierRating, string> = {
   L: "badge badge-low",
 };
 
+/** The rating in a table whose head says it is about feasibility. */
+export const RATING_WORD: Record<BarrierRating, string> = { H: "High", M: "Moderate", L: "Low" };
+
 export const RATING_LABEL: Record<BarrierRating, string> = {
   H: "High feasibility",
   M: "Moderate",

@@ -19,10 +19,11 @@
 .pe-policy-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--arp-ink2); font-size: 13px; }
 .pe-policy-text { color: var(--arp-ink2); font-size: 13px; line-height: 1.4; }
 .pe-viewing { color: var(--arp-ink); font-weight: 600; }
-.pe-policy-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.pe-policy-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; font-size: 13px; }
+.pe-policy-foot > .pd-quiet { white-space: nowrap; }
 
 /* Round icon buttons and the switch */
-.pe-rule-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.pe-rule-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
 :root:root button.pe-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--arp-ink2); cursor: pointer; }
 :root:root button.pe-icon .icon { margin: 0; }
 :root:root button.pe-icon:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
@@ -60,8 +61,9 @@
 /* Rule card */
 .pe-rule { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; min-width: 0; }
 .pe-rule[data-off] .pe-rule-name, .pe-rule[data-off] .pe-rule-sentence { color: var(--arp-ink3); }
-.pe-rule-head { display: flex; align-items: center; gap: 10px; }
-:root:root button.pe-rule-name { display: block; height: auto; min-height: 0; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.pe-rule-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pe-rule-icon { display: inline-flex; flex: none; color: var(--arp-ink2); }
+:root:root button.pe-rule-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; display: block; height: auto; min-height: 0; white-space: normal; justify-content: flex-start; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 :root:root button.pe-rule-name:hover:not(:disabled) { background: none; text-decoration: underline; }
 :root:root button.pe-rule-name:disabled { border: 0; color: inherit; cursor: default; opacity: 1; }
 .pe-own { flex: none; padding: 1px 6px; border: 1px solid var(--arp-segEdge); border-radius: 4px; color: var(--arp-ink2); font-size: 12px; }
@@ -146,7 +148,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-more > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: 6px; color: var(--arp-ink); cursor: pointer; list-style: none; }
 .pe-more > summary::-webkit-details-marker { display: none; }
 .pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }
-.pe-more > :not(summary) { position: absolute; z-index: 5; right: 0; min-width: 220px; margin-top: 4px; padding: 6px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); display: flex; flex-direction: column; }
+.pe-more > :not(summary) { position: absolute; z-index: 5; left: 0; min-width: 220px; margin-top: 4px; padding: 6px; border: 1px solid var(--arp-cardEdge); border-radius: 6px; background: var(--arp-card); display: flex; flex-direction: column; }
 .pe-more a { padding: 8px 10px; border-radius: 4px; color: var(--arp-ink); text-decoration: none; }
 .pe-more a:hover { background: var(--arp-hover); }
 
@@ -155,7 +157,6 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
   .pe-editor { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pe-side { position: static; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--arp-line); }
   .pe-cards, .pe-rules, .pe-templates { grid-template-columns: minmax(0, 1fr); }
-  .pe-more > :not(summary) { right: auto; left: 0; }
 }
 .pe-editor h4 { display: flex; align-items: center; margin: 0 0 8px; color: var(--arp-ink); font-size: 14px; font-weight: 600; }
 .pe-editor h4 .icon, .pe-step > .icon { color: var(--arp-ink2); }
@@ -172,3 +173,16 @@ dialog.modal-panel.modal-compact:has(.pe-sources) { width: min(660px, 100% - 32p
 
 /* New rule: the dialog ends below its last row */
 dialog.modal-panel:has(.pe-templates) { height: fit-content; max-height: calc(100% - 48px); }
+
+/* Results by colour, as the direction marks of Proxy Desk: against red, a person must decide amber */
+.pe-rule-line [data-result]:is([data-result="against"], [data-result="withhold"]) { color: var(--arp-red); }
+.pe-rule-line [data-result="refer"] { color: var(--arp-amber); }
+.pe-page h3 .icon { align-self: center; margin-right: 0; }
+.pe-template-head .icon { color: var(--arp-ink2); }
+
+/* Criteria: a calm table, name, source, use, in fixed columns */
+.pe-crit-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) 90px 64px; gap: 4px 14px; align-items: center; min-height: 36px; }
+.pe-crit-name { font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
+.pe-crit-source { display: inline-flex; align-items: center; gap: 6px; }
+.pe-crit-actions { margin-left: 0; justify-content: flex-end; }
+@media (max-width: 700px) { .pe-crit-row { grid-template-columns: minmax(0, 1fr) auto; } .pe-crit-source { grid-column: 1 / -1; } }

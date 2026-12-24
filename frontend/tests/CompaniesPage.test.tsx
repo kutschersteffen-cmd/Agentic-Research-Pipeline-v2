@@ -63,7 +63,7 @@ describe("the company list (AC-21..24)", () => {
     expect(rowsOf()).toHaveLength(100);
     expect(listCalls()[0].search.get("offset")).toBe("0");
     expect(listCalls()[0].search.get("limit")).toBe("100");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Ticker", "Sector", "Country", "Revenue", "Capex %", "R&D %"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Company", "Sector", "Country", "Ticker", "Revenue", "Capex %"]); // no company has an R&D figure: no column
     expect(rowsOf()[0].textContent).toContain("1.00 USD bn");
     expect(rowsOf()[0].textContent).toContain("12.5%");
   });
