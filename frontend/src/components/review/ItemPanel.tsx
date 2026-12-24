@@ -157,8 +157,8 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
   );
 }
 
-/** Override: type the value that is right, confirm it. */
-function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => void; onCancel: () => void }) {
+/** Override: type the value that is right, confirm it. `unit`: the stored one, which can differ from the unit the table shows. */
+function OverrideForm({ unit, onConfirm, onCancel }: { unit: string | null; onConfirm: (value: string) => void; onCancel: () => void }) {
   const [typed, setTyped] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -167,7 +167,8 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
   return (
     <form className="rv-override" onSubmit={submit}>
       <label htmlFor="rv-corrected">Corrected value</label>
-      <input id="rv-corrected" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
+      {unit && <span id="rv-corrected-unit" className="rv-unit">{unit}</span>}
+      <input id="rv-corrected" aria-describedby={unit ? "rv-corrected-unit" : undefined} autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
       <button type="submit" disabled={!typed.trim()}><Icon name="Approve" />Confirm</button>
       <button type="button" className="rv-ghost" onClick={onCancel}>Cancel</button>
     </form>
@@ -176,8 +177,10 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
 
 /** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Override, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
-export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
+  /** The stored unit of the value, which a correction is typed in. */
+  unit: string | null;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
   busy: boolean;
@@ -200,7 +203,7 @@ export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, o
         <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
         <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}><Icon name="Reject" />Reject</button>
       </div>
-      {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
+      {overriding && <OverrideForm unit={unit} onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
       {loadFailed && <p className="rv-error" role="alert">Could not load this item.</p>}
     </div>

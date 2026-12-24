@@ -175,6 +175,7 @@ describe("Review pills and rows", () => {
     dialog.remove();
     expect(within(chosen()).getByText("Co a")).toBeTruthy();
     fireEvent.keyDown(chosen(), { key: "e" });
+    expect(document.getElementById("rv-corrected-unit")?.textContent).toBe("Mt"); // the stored unit, not the one the table converts to
     expect(await screen.findByLabelText("Corrected value")).toBeTruthy();
   });
 

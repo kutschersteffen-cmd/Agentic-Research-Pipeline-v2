@@ -70,7 +70,7 @@ it("the grid has only the fields without an object type; the company's name open
   expect(body.map(cells)).toEqual([
     ["Scope 1 emissions", "2025", "61.3 Mt CO2", "gross, CO2e", "Accepted", "p. 12"],
     ["Scope 1 emissions", "2025", "55 Mt CO2", "net, CO2e", "Needs reviewApprove", "p. 12"],
-    ["Investment", "—", "500 EUR million", "—", "Accepted", "—"], // a project has no reporting year
+    ["Investment", "—", "500 EUR m", "—", "Accepted", "—"], // a project has no reporting year
   ]);
   expect(shown.getByText("Not found: Start of operation")).toBeTruthy();
 });

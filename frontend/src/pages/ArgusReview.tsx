@@ -28,6 +28,11 @@ import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+/** The unit a correction is typed in; a yes/no answer or a text has none, whatever the extractor left there. */
+const storedUnit = (i: ReviewItem): string | null => {
+  const { unit, value } = (i.payload.field ?? {}) as { unit?: string | null; value?: unknown };
+  return typeof value === "string" || typeof value === "boolean" ? null : unit ?? null;
+};
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
 /** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
@@ -223,7 +228,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       tabs: itemTabs(item, ctx, context.isError, argusValue),
       actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
-        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
+        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} unit={storedUnit(item)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
       ) : (
         <div className="rv-head-controls" key={chosen.key}>

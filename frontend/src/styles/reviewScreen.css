@@ -56,6 +56,7 @@
 .rv-open { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
 .rv-actions button:disabled, .rv-override button:disabled { opacity: 0.5; cursor: default; }
 .rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 14px var(--font-mono); }
+.rv-unit { flex: 1 1 100%; color: var(--arp-ink2); font-size: 13px; }
 
 .rv-source { display: grid; gap: 10px; }
 .rv-source-bar { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); min-width: 0; font: 13px var(--font-mono); }
