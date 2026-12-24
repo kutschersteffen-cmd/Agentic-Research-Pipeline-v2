@@ -92,11 +92,6 @@ export function runTypeLabel(runType: string): string {
   return RUN_TYPE_LABEL[runType] ?? runType.replace(/_/g, " ");
 }
 
-/** Items in this run that wait on a person: flagged figures. Other run types have no queue, so they count zero. */
-export function waitingCount(r: RunManifest): number {
-  return REVIEWABLE_RUN_TYPES.has(r.run_type) ? r.review_count : 0;
-}
-
 /** The wait line for a run parked on an Anthropic message batch. */
 export function batchWaitText(wait: NonNullable<RunManifest["batch_wait"]>): string {
   return `Waiting on batch · ${wait.request_count.toLocaleString("en-US")} requests · submitted ${clock(wait.submitted_at)} · Anthropic usually finishes within an hour`;

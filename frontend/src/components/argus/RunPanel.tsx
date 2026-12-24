@@ -8,12 +8,13 @@ import { DotStepper } from "../workbench/DotStepper";
 import { useContextSelection, type PanelSelection } from "../../lib/contextPanel";
 import { useRunProgress } from "../../lib/runList";
 import { queryKeys } from "../../lib/queryClient";
-import { canResumeRun, hasFailureDetails, isTrialRun, runTypeLabel, TRIAL_TITLE, waitingCount, when } from "../../lib/runs";
+import { canResumeRun, hasFailureDetails, isTrialRun, runTypeLabel, TRIAL_TITLE, when } from "../../lib/runs";
 import { reviewHref } from "../../lib/argusFlow";
 import { ARGUS_RUN_TYPES, label } from "../../lib/argusStart";
 import { dollars } from "../../lib/runReview";
 import { runSteps, stageSteps } from "../../lib/runSteps";
 import { runPercent } from "../../lib/runTrace";
+import { useOpenInRun } from "../../lib/useInbox";
 import { useResume } from "../../lib/useResume";
 import type { RunManifest } from "../../types";
 
@@ -23,6 +24,7 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
   const queryClient = useQueryClient();
   const { busyId, error, resume } = useResume();
   const progress = useRunProgress(run);
+  const open = useOpenInRun()(run.run_id);
   const stages = progress.data?.companies ?? [];
   const failed = hasFailureDetails(run.status);
   const resumable = canResumeRun(run.run_type, run.status); // the backend resumes only some run types
@@ -37,7 +39,7 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
         <div><dt>Status</dt><dd>{run.status.replace(/_/g, " ")}</dd></div>
         <div><dt>Scope</dt><dd>{run.company_count} {run.company_count === 1 ? "company" : "companies"}</dd></div>
         <div><dt>Progress</dt><dd>{run.completed_count + run.failed_count} of {run.company_count} · {runPercent(run)}%{run.failed_count > 0 && ` · ${run.failed_count} failed`}</dd></div>
-        <div><dt>Needs you</dt><dd>{waitingCount(run)}</dd></div>
+        <div><dt>Needs you</dt><dd>{open ?? "—"}</dd></div>
         <div><dt>Cost</dt><dd>{run.estimated_cost_usd > 0 ? dollars(run.estimated_cost_usd) : "—"}</dd></div>
         <div><dt>Started</dt><dd>{when(run.created_at)}</dd></div>
       </dl>
@@ -54,8 +56,8 @@ function RunTab({ run, skipped, onSkip, full = false }: { run: RunManifest; skip
       )}
       <p className="run-links">
         {ARGUS_RUN_TYPES.includes(run.run_type) && <a href={`#/argus/run/${encodeURIComponent(run.run_id)}`}>Open run results</a>}
-        {waitingCount(run) > 0 && (
-          <a href={ARGUS_RUN_TYPES.includes(run.run_type) ? reviewHref(run.run_id) : `#/review/${run.run_type}/${encodeURIComponent(run.run_id)}`}>{run.review_count} to review</a>
+        {open !== null && open > 0 && (
+          <a href={ARGUS_RUN_TYPES.includes(run.run_type) ? reviewHref(run.run_id) : `#/review/${run.run_type}/${encodeURIComponent(run.run_id)}`}>{open} to review</a>
         )}
         {full && <FileLink url={api.exportRunCsvUrl(run.run_id)} name={`${run.run_id}.csv`}>CSV</FileLink>}
       </p>

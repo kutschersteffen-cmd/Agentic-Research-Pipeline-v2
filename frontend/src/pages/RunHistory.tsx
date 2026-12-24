@@ -8,6 +8,7 @@ import { label } from "../lib/argusStart";
 import { isTrialRun, resumableFailedRuns, RUN_TYPE_LABEL, runTypeLabel, TRIAL_TITLE, when } from "../lib/runs";
 import { dollars } from "../lib/runReview";
 import { runListQuery } from "../lib/sharedQueries";
+import { useOpenInRun } from "../lib/useInbox";
 import { useResume } from "../lib/useResume";
 import { WorkButton } from "../components/WorkButton";
 import { StatusPill } from "../components/StatusPill";
@@ -21,6 +22,7 @@ export function RunHistory({ search }: { search: string }) {
   const [filter, setFilter] = useState<string>(ALL);
   const { busyId, error: resumeError, summary, resumeAll } = useResume();
   const list = useQuery(runListQuery);
+  const openInRun = useOpenInRun();
   const runs = useMemo(() => (filter !== ALL ? (list.data ?? []).filter((r) => r.run_type === filter) : (list.data ?? [])), [list.data, filter]);
   const wanted = new URLSearchParams(search).get("run");
   const chosen = runs.find((r) => r.run_id === wanted) ?? null;
@@ -62,7 +64,9 @@ export function RunHistory({ search }: { search: string }) {
             </tr>
           </thead>
           <tbody>
-            {runs.map((r) => (
+            {runs.map((r) => {
+              const open = openInRun(r.run_id);
+              return (
               <tr key={r.run_id} data-run={r.run_id} aria-selected={r === chosen} {...activatable(() => { window.location.hash = `#/argus/runs?run=${encodeURIComponent(r.run_id)}`; showPanel(); })}>
                 <td className="run-name">{label(r)}</td>
                 <td className="mono">{when(r.created_at)}</td>
@@ -73,10 +77,11 @@ export function RunHistory({ search }: { search: string }) {
                   {isTrialRun(r) && <span title={TRIAL_TITLE}> · trial</span>}
                 </td>
                 <td className="mono r" data-label="Progress">{r.company_count > 0 ? `${r.completed_count}/${r.company_count}` : "no items"}{r.failed_count > 0 && ` · ${r.failed_count} failed`}</td>
-                <td className={r.review_count > 0 ? "mono r run-open" : "mono r"} data-label="Awaiting decision">{r.review_count}</td>
+                <td className={open ? "mono r run-open" : "mono r"} data-label="Awaiting decision">{open ?? "—"}</td>
                 <td className="mono r" data-label="Cost">{dollars(r.estimated_cost_usd)}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         {list.isSuccess && runs.length === 0 && <p className="scr-empty">No runs{filter !== ALL ? " of this type" : ""} yet.</p>}

@@ -313,6 +313,28 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(await screen.findByText(/51–100 of 120 companies/)).toBeTruthy();
   });
 
+  it("a cell opens the row it shows: last year's value says its year and brings its own source", async () => {
+    const row = (value: number | null, period_end: string, quote: string) => ({ ...field("f0", value), period_end, citations: [{ doc_id: "d", page: 4, quote }], value_state: value === null ? "not_found" : "found" });
+    const two = { ...record("c1", []), fields: [row(null, "2025-12-31", "quote of 2025"), row(1596, "2024-12-31", "quote of 2024")] };
+    const current = { ...record("c2", []), fields: [row(7, "2025-12-31", "quote of c2")] };
+    stub([run("rA")]);
+    const plain = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), "http://x");
+      if (url.pathname !== "/api/extraction/runs/rA/results") return plain(input, init);
+      if (url.searchParams.get("slim") === "true") return json({ total: 2, results: [two, current] });
+      return json({ total: 1, results: [{ ...two, fields: two.fields.map((f) => ({ ...f, basis: "as reported" })) }] }); // only the full row has the basis
+    }));
+    mount(<ArgusRunPage runId="rA" />);
+    const cell = await screen.findByRole("button", { name: "Company c1, Field f0" });
+    expect(cell.textContent).toBe("1,596 2024");
+    expect(screen.getByRole("button", { name: "Company c2, Field f0" }).textContent).toBe("7");
+    const panel = await screen.findByRole("tabpanel", { name: "Value" }); // the first cited value, before any click
+    expect(within(panel).getByText("to 2024-12-31")).toBeTruthy();
+    fireEvent.click(cell);
+    expect(within(await screen.findByRole("tabpanel", { name: "Value" })).getByText("to 2024-12-31")).toBeTruthy();
+  });
+
   describe("the action buttons while the open values are counted", () => {
     const hidden = () => [...document.querySelectorAll(".run-count-room")].map((e) => e.textContent);
     const open = (summary: unknown, items: Promise<Response>) => {
@@ -391,6 +413,21 @@ describe("Run History (AC-44)", () => {
     const table = screen.getByRole("table");
     expect(table.querySelectorAll("tbody tr")).toHaveLength(14);
     expect(table.querySelectorAll("tbody tr")[0].getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("Awaiting decision counts what is still open, not every value the run ever sent to review", async () => {
+    stub([run("rA", { review_count: 188 }), run("rB", { review_count: 5 })], { "GET /api/review/items/summary": { total: 66, by_kind: { value: 66 }, by_run: { rA: 66 }, value_runs: ["rA"] } });
+    mount(<RunHistory search="?run=rA" />);
+    const waiting = () => [...document.querySelectorAll('td[data-label="Awaiting decision"]')].map((c) => c.textContent);
+    await waitFor(() => expect(waiting()).toEqual(["66", "0"]));
+    expect(await screen.findByRole("link", { name: "66 to review" })).toBeTruthy();
+  });
+
+  it("Awaiting decision is — while the open items are not counted", async () => {
+    stub([run("rA", { review_count: 188 })]);
+    mount(<RunHistory search="" />);
+    await screen.findByText("completed");
+    expect(document.querySelector('td[data-label="Awaiting decision"]')!.textContent).toBe("—");
   });
 });
 

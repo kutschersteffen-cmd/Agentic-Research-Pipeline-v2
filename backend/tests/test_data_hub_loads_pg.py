@@ -170,3 +170,24 @@ def test_an_earlier_load_shows_the_positions_of_its_month(hub):
         record_load(store, LoadRecord(kind="holdings", source_id="P1", month=month, status="ok", content_hash="demo"))
     shown = {(load["as_of"], load["rows"]) for load in hub.get("/loads")["loads"]}
     assert shown == {(OLD, 2), ("2026-09-30", 1), ("2026-08-31", 0)}
+
+
+def test_a_recorded_esg_load_is_in_use_once_a_company_has_a_value(hub):
+    """An old record can lack its rows. The feed read "In use" above a list where every load was "Earlier", also without any value."""
+    store = PostgresPortfolioStore(hub.dsn)
+    for source_id in ("simulated", "default"):
+        for month in ("2026-09", OLD[:7]):
+            record_load(store, LoadRecord(kind="esg", source_id=source_id, month=month, status="ok", content_hash="demo"))
+
+    def shown() -> tuple:
+        feed = next(f for f in hub.state()["feeds"] if f["feed"] == "esg")
+        loads = {(load["name"], load["as_of"]) for load in hub.get("/loads", feed="esg")["loads"] if load["status"] == "in_use"}
+        return feed["in_use_as_of"], feed["status_text"], loads
+
+    assert shown() == (None, "Not loaded yet", set())
+    store.append_observation(DataPointObservation(company_id="c_sap", field_id="climate_scope1_tco2e", field_name="Scope 1", value=3, period=OLD[:7], source="simulated"))
+    assert shown() == (None, "Not loaded yet", set())  # made-up values are no data
+    store.append_observation(DataPointObservation(company_id="c_sap", field_id="climate_scope1_tco2e", field_name="Scope 1", value=3, period=OLD[:7], source="internal_api"))
+    in_use, _, loads = shown()
+    assert (in_use, loads) == (OLD, {("ESG data", OLD)})
+    assert "Simulated ESG data" in {load["name"] for load in hub.get("/loads", feed="esg")["loads"]}

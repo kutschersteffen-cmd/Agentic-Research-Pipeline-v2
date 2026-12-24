@@ -15,6 +15,7 @@ from arp.core.errors import ClientInputError
 from arp.db.session import transaction
 from arp.domains.data_hub.states import master_files, views
 from arp.domains.data_hub.states.columns import REMEMBERED, headers_key
+from arp.domains.data_hub.states.feeds import SIMULATED, source_name
 from arp.domains.data_hub.states.files import Checked, Upload, check_upload, slot_taken
 from arp.domains.data_hub.states.held import KIND_OF_FEED, finder_for, securities_in, snapshot_of, snapshots_in_use
 from arp.domains.data_hub.states.store import (
@@ -47,6 +48,7 @@ from arp.domains.data_hub.states.store import (
     state_with,
 )
 from arp.domains.data_hub.states.tables import table_csv
+from arp.portfolio.climate.esg_intake import FIELD_IDS
 from arp.schemas.common import now_iso
 from arp.storage.postgres_portfolio_store import PostgresPortfolioStore
 
@@ -225,6 +227,7 @@ def history(session: Session, states: list[State], heads: list[LoadHead]) -> lis
     return sorted([*ours, *_recorded_before(session, replaced)], key=lambda load: load.loaded_at, reverse=True)
 
 
+_ANY_ESG_VALUE = text("SELECT EXISTS (SELECT 1 FROM portfolio_observations WHERE field_id = ANY(:fields) AND source <> :simulated)")
 _HELD = text("SELECT kind, portfolio_id, as_of_date, COUNT(*) FROM holdings GROUP BY 1, 2, 3 ORDER BY 3 DESC")
 
 
@@ -237,6 +240,7 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
     for kind, holder_id, as_of, count in session.execute(_HELD):
         held.setdefault(("index" if kind == "index" else "holdings", holder_id), []).append((as_of, count))
     events = [e for e in store.list_governance_events() if e.get("event_type") == "load_recorded" and not e.get("load_id")]
+    esg_there = bool(session.scalar(_ANY_ESG_VALUE, {"fields": FIELD_IDS, "simulated": SIMULATED}))
     newer, found = set(replaced), []
     for number, event in reversed(list(enumerate(events))):
         source_id, holder = event["source_id"], holders.get(event["source_id"])
@@ -244,11 +248,13 @@ def _recorded_before(session: Session, replaced: set[tuple[str, str]]) -> list[v
         feed = "index" if is_index else _FEED_OF_RECORD[event["kind"]]
         good = event["status"] == "ok"
         as_of, rows, there = _date_and_rows(event, held.get((feed, source_id), []))
+        if feed == "esg" and rows == 0:  # an old record without its rows: the values ARP holds say whether it brought any
+            there = esg_there and source_id != SIMULATED
         in_use = good and there and (feed, source_id) not in newer
         if in_use:
             newer.add((feed, source_id))
         found.append(views.HubLoad(
-            load_id=f"record-{number}", state_id=None, feed=feed, source_id=source_id, name=names.get(source_id) or (holder.name if holder else "") or source_id,
+            load_id=f"record-{number}", state_id=None, feed=feed, source_id=source_id, name=names.get(source_id) or (holder.name if holder else "") or source_name(feed, source_id),
             as_of=as_of if feed != "security_master" else None, file_name=None, rows=rows if good else 0,
             status="rejected" if not good else "in_use" if in_use else "earlier",
             loaded_by=None, loaded_at=event["at"], detail="" if good else event.get("detail") or ""))  # type: ignore[arg-type]

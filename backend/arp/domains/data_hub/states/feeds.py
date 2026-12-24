@@ -24,6 +24,15 @@ NEWS_DAYS = 7
 SIMULATED = "simulated"  # the source of made-up ESG values: no data
 
 
+def source_name(feed: views.FeedName, source_id: str) -> str:
+    """The name of a load that has only the id of its source."""
+    if source_id == "default":
+        return NAMES[feed]
+    if source_id == SIMULATED:
+        return "Simulated ESG data"
+    return f"{NAMES[feed]} ({source_id})" if feed == "esg" else source_id
+
+
 @dataclass
 class FeedFacts:
     details: dict[views.FeedName, str]
@@ -50,7 +59,7 @@ class FeedFacts:
                 "security_master": max((load.loaded_at[:10] for load in _released(loads, "security_master")), default=None) if issuers else None,
                 "holdings": max((s.as_of for s in picture.in_use if s.kind == "portfolio"), default=None),
                 "index": max((s.as_of for s in indices), default=None),
-                "esg": max((load.as_of or "" for load in _released(loads, "esg")), default=None),
+                "esg": max((load.as_of or "" for load in _released(loads, "esg")), default=None) if counts.esg_companies else None,
                 "news": newest[:10] if newest else None,
                 "dataset": max((load.as_of or "" for load in _released(loads, "dataset")), default=None),
             },
