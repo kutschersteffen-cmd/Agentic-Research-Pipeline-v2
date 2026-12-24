@@ -190,7 +190,7 @@ A part without data is not drawn. The right panel `Details` shows date, length, 
 | AC-48 | 3 | as AC-46 | as `docx` with that `contact_id` and `["points","notes"]` | a Word file that holds `Secret note` and not `Jane Roe` | holdout |
 | AC-49 | 3 | as AC-46 | parts `[]`; `["names"]`; `["notes"]` without `contact_id`; `xlsx` with `contact_id` | 422 each | holdout |
 | AC-50 | 3 | Journey: company `Test Co`, an analyst | press `Export`, choose `Excel`, press `Download` | `Test Co stewardship.xlsx` is saved and opens as a workbook | holdout |
-| AC-51 | 1 | company with an engagement | open `/overview` | the head has `Start engagement`, `Extract missing values` and `Export fact sheet` (must not change) | holdout |
+| AC-51 | 1 | company with an engagement | open `/overview` | the head has `Log engagement`, `Start engagement`, `Export fact sheet` and `Extract missing values` | holdout |
 | AC-52 | 2 | `e1` at `identified` | kind `letter` with a promise and without `answered` | step `Promised`; the contact's `answered` is true | holdout |
 | AC-53 | 2 | `e1` at `identified`; today is later than 2026-05-02 | kind `call` dated `2026-05-02` | the step `Acknowledged` has the date `2026-05-02` | holdout |
 | AC-54 | 2 | `e1` with status `stalled` | `POST …/contacts` | 201 | holdout |

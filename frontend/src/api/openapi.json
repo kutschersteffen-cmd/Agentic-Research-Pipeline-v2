@@ -621,6 +621,11 @@
    },
    "Task": {
     "properties": {
+     "about": {
+      "default": "",
+      "title": "About",
+      "type": "string"
+     },
      "can_decide": {
       "default": false,
       "title": "Can Decide",
@@ -14312,6 +14317,11 @@
       },
       "title": "Items",
       "type": "array"
+     },
+     "to_decide": {
+      "default": 0,
+      "title": "To Decide",
+      "type": "integer"
      }
     },
     "required": [
@@ -15207,6 +15217,14 @@
       "title": "Issue Id",
       "type": "string"
      },
+     "parameters": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/CatalogueParameter"
+      },
+      "default": {},
+      "title": "Parameters",
+      "type": "object"
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -15218,6 +15236,30 @@
      "title"
     ],
     "title": "CatalogueIssue",
+    "type": "object"
+   },
+   "CatalogueParameter": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     }
+    },
+    "required": [
+     "description"
+    ],
+    "title": "CatalogueParameter",
     "type": "object"
    },
    "CheckResult": {
@@ -21707,6 +21749,11 @@
      },
      "refer_items": {
       "title": "Refer Items",
+      "type": "integer"
+     },
+     "to_confirm": {
+      "default": 0,
+      "title": "To Confirm",
       "type": "integer"
      }
     },

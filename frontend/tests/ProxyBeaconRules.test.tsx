@@ -397,13 +397,13 @@ describe("Guidelines with rules", () => {
     const nested = { ...STARTER, positions: [{ ...STARTER.positions[0], parameters: { markets_with_higher_threshold: { EU: 40 }, other: { EU: 1 } } }],
       rules: [{ ...ATTENDANCE, fires_if: { fact: "attendance_pct", op: "<", value: { param: "markets_with_higher_threshold.EU" } } }] };
     mount({ ...WITH, active: nested }, ME, true);
-    expect(await screen.findByText(/other \{"EU":1\} \(Not used by a rule\)/)).toBeTruthy();
-    expect(screen.queryByText(/markets_with_higher_threshold \{"EU":40\} \(Not used/)).toBeNull();
+    expect(await screen.findByText(/Other: EU 1 \(Not used by a rule\)/)).toBeTruthy();
+    expect(screen.queryByText(/Markets with higher threshold: EU 40 \(Not used/)).toBeNull();
   });
 
   it("marks parameters no rule reads, counts positions with a rule and hides the live check", async () => {
     mount(WITH, ME, true);
-    expect(await screen.findByText(/max_mandates_non_executive 5 \(Not used by a rule\)/)).toBeTruthy();
+    expect(await screen.findByText(/Max mandates non executive: 5 \(Not used by a rule\)/)).toBeTruthy();
     expect(screen.queryByText(/min_attendance_pct 75 \(Not used/)).toBeNull();
     expect(screen.getByText(/2 have a rule\./)).toBeTruthy();
     fireEvent.click(screen.getByText("Attendance"));

@@ -24,13 +24,15 @@ export function Overview() {
   const open = total((c) => c.open);
   const known = (n: number) => (meetings.data ? String(n) : "—"); // a figure nobody received is unknown, never zero
   const ratings = rows.reduce((n, m) => n + m.rated, 0);
+  // Only the house policy is confirmed.
+  const toConfirm = judged ? 0 : rows.reduce((n, m) => n + (m.to_confirm ?? 0), 0);
   return (
     <div className="dk-page">
       <div className="dk-metrics">
         <Metric label="SEC filing sets" value={known(rows.length)} note="DEF 14A + 10-K + 10-Q" icon="Document" />
         <Metric label="Ballot items evaluated" value={known(total((c) => c.items))} note={`Policy: ${viewed.name}`} icon="Rule" />
-        <Metric label="Against management" value={known(total((c) => c.against))} note="Recommendations against management" icon="Alert" warn={total((c) => c.against) > 0} />
-        <Metric label="Open for analysts" value={known(open)} note={meetings.data ? `${ratings} rating${ratings === 1 ? "" : "s"} by people` : "Waiting for a decision"} icon="Edit" warn={open > 0} />
+        <Metric label="Against management" value={known(total((c) => c.against))} note="Recommendations against management" icon="Alert" />
+        <Metric label="Open for analysts" value={known(open)} note={toConfirm > 0 ? `${toConfirm} more to confirm` : meetings.data ? `${ratings} rating${ratings === 1 ? "" : "s"} by people` : "Waiting for a decision"} icon="Edit" warn={open > 0} />
       </div>
       <LoadFilings />
       <MeetingTable meetings={rows} counts={counts} pending={meetings.isPending} error={meetings.isError ? errorDetail(meetings.error) : null} onRetry={() => void meetings.refetch()} />

@@ -16612,6 +16612,11 @@ export interface components {
         /** Task */
         Task: {
             /**
+             * About
+             * @default
+             */
+            about: string;
+            /**
              * Can Decide
              * @default false
              */
@@ -21263,6 +21268,11 @@ export interface components {
             ballots: number;
             /** Items */
             items: components["schemas"]["ReviewItem"][];
+            /**
+             * To Decide
+             * @default 0
+             */
+            to_decide: number;
         };
         /** TriageItem */
         TriageItem: {
@@ -21540,8 +21550,22 @@ export interface components {
             category: string;
             /** Issue Id */
             issue_id: string;
+            /**
+             * Parameters
+             * @default {}
+             */
+            parameters: {
+                [key: string]: components["schemas"]["CatalogueParameter"];
+            };
             /** Title */
             title: string;
+        };
+        /** CatalogueParameter */
+        CatalogueParameter: {
+            /** Description */
+            description: string;
+            /** Unit */
+            unit?: string | null;
         };
         /** CheckResult */
         CheckResult: {
@@ -23363,6 +23387,11 @@ export interface components {
             rated: number;
             /** Refer Items */
             refer_items: number;
+            /**
+             * To Confirm
+             * @default 0
+             */
+            to_confirm: number;
         };
         /** ResearchedMeetings */
         ResearchedMeetings: {

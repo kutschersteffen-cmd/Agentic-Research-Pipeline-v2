@@ -87,6 +87,7 @@ class ResearchedMeeting(BaseModel):
     abstain_items: int
     refer_items: int
     rated: int
+    to_confirm: int = 0  # the policy gives a direction and nobody has rated the item
 
 
 class ResearchedMeetings(BaseModel):

@@ -129,7 +129,7 @@
 .dk-rule .icon { margin-top: 2px; }
 .dk-rule[data-tone="fail"] { border-color: var(--arp-red); }
 .dk-rule[data-tone="fail"] .icon { color: var(--arp-red); }
-.dk-rule[data-tone="pass"] .icon { color: var(--arp-green); }
+.dk-rule[data-tone="pass"] .icon { color: var(--arp-ink2); }
 .dk-rule[data-tone="warn"] { border-color: var(--arp-amber); }
 .dk-rule[data-tone="warn"] .icon { color: var(--arp-amber); }
 .dk-rule[data-open] { grid-column: 1 / -1; }

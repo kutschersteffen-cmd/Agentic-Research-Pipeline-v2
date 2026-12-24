@@ -42,7 +42,7 @@ export function IssuerPane({ hash }: { hash: string }) {
               const href = `#/companies/${encodeURIComponent(i.company_uuid)}/stewardship`;
               return (
                 <li key={i.company_uuid}>
-                  <a href={href} aria-current={hash.startsWith(`#/companies/${i.company_uuid}/stewardship`) ? "page" : undefined}>
+                  <a href={href} aria-current={hash.startsWith(`#/companies/${i.company_uuid}/`) ? "page" : undefined}>
                     <span className="co-issuer-name">{i.name}</span>
                     {i.needs > 0 && <b className="st-late" title="Needs action">{i.needs}</b>}
                     {i.financed_t != null && <span className="wb-count-text">{emissionsShort(i.financed_t)}</span>}

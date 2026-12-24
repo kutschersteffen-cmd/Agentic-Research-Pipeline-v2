@@ -95,5 +95,6 @@ def _triage(s: Session) -> list[dict]:
 def review_queue(s: Session, *, drafts: list[dict], guidelines: PolicyStore, exceptions: list[dict]) -> dict:
     """Newest `staged_at` first; items without one come last, in source order."""
     items = [*_drafts(drafts), *_overrides(s), *_guidelines(guidelines), *_exceptions(exceptions), *_triage(s)]
+    ballots, to_decide = ballots_waiting(s)
     dated = sorted((i for i in items if i["staged_at"]), key=lambda i: i["staged_at"], reverse=True)
-    return {"items": [*dated, *(i for i in items if not i["staged_at"])], "ballots": ballots_waiting(s)}
+    return {"items": [*dated, *(i for i in items if not i["staged_at"])], "ballots": ballots, "to_decide": to_decide}

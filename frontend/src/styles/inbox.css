@@ -30,6 +30,8 @@
 .ibx-status[data-tone="good"] { color: var(--arp-green); }
 .ibx-status[data-tone="changed"] { color: var(--arp-run); }
 
+.ibx-order { margin-left: auto; }
+
 /* The tabs of the Inbox: the chosen one is underlined, as in the panel. */
 .inbox .step-tabs { margin: -16px 0 14px; }
 .inbox .step-tabs .tab-badge { padding: 0; background: none; color: var(--arp-ink3); font: 13px var(--font-mono); }

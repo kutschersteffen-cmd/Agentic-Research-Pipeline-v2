@@ -44,9 +44,9 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
 }
 
 type Action = "engage" | "log" | "extract" | "factSheet" | "export" | "rfp";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["factSheet", "Export fact sheet", "File"], ["rfp", "Use in RFP Q&A", "RFP"], ["export", "Export", "File"]];
-/** Stewardship logs contacts and exports its page; the other tabs extract missing values and export the fact sheet. */
-const isOn = (action: Action, tab: CompanyTab) => action === "engage" || (action === "log" || action === "rfp" || action === "export") === (tab === "stewardship");
+const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"], ["extract", "Extract missing values", "Values"], ["rfp", "Use in RFP Q&A", "RFP"]];
+/** Every tab starts with the same two buttons and its export; Stewardship exports its page, the other tabs the fact sheet. */
+const isOn = (action: Action, tab: CompanyTab) => action === "engage" || action === "log" || (action === "rfp" || action === "export") === (tab === "stewardship");
 
 /** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
@@ -112,7 +112,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         <p className="page-what">{[head.identifiers.find((i) => i.scheme === "ISIN")?.value, head.ticker, head.sector, countryName(head.country)].filter(Boolean).join(" · ")}</p>
         {mayAct && (
           <div className="scr-actions">
-            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}><PageIcon page={label} />{label}</button>)}
+            {ACTIONS.filter(([id]) => isOn(id, tab)).map(([id, label]) => <button key={id} type="button" className={id === "log" && tab === "stewardship" ? "co-primary" : "secondary"} aria-pressed={action === id} onClick={() => openAction(id)}><PageIcon page={label} />{label}</button>)}
           </div>
         )}
       </div>

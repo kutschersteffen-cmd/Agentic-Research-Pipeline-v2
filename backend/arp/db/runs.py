@@ -487,8 +487,8 @@ class RunStore:
         """`read_review_queue` (and `read_results`, `read_restatements` and the `schema` input for `results_for`)
         of many runs in two statements at most, however many runs there are. Reads in its own transaction.
         A result is cut in SQL to what review items need of it (company, name, issuer key, held documents), never the
-        fields. `slim`: a queue row is cut to what decides an item's kind, state, risk and place (`item_key`, `kind`, `field_id`, `entered_by`
-        and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them): a count needs no payloads."""
+        fields. `slim`: a queue row is cut to what decides an item's kind, state, risk and place (`item_key`, `kind`, `field_id`, `entered_by`), its company name
+        (`name`, `input_name`) and, as `true`, `accepted`, `field`, `fields`, `url` where the row has them: a list needs no payloads."""
         out = {r: ReviewRows([], [], [], []) for r in run_ids}
         if not run_ids:
             return out
@@ -496,7 +496,8 @@ class RunStore:
         if slim:
             flags = [(k, case((payload.has_key(k), literal_column("'true'::jsonb")))) for k in ("accepted", "field", "fields", "url")]
             payload = func.jsonb_strip_nulls(func.jsonb_build_object(
-                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], "entered_by", payload["entered_by"], *[x for f in flags for x in f],
+                "item_key", payload["item_key"], "kind", payload["kind"], "field_id", payload["field_id"], "entered_by", payload["entered_by"],
+                "name", payload["name"], "input_name", payload["input_name"], *[x for f in flags for x in f],
             ))
         with transaction(self.dsn) as s:
             for run_id, value in s.execute(select(ReviewItem.run_id, payload).where(ReviewItem.run_id.in_(run_ids)).order_by(ReviewItem.id)):

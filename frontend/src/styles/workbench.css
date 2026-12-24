@@ -51,6 +51,7 @@
 .wb-list { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: var(--list-w); height: 100%; padding: 16px 8px 24px; overflow-y: auto; background: var(--arp-rail); border-right: 1px solid var(--arp-line); color: var(--arp-ink2); font-size: 13px; }
 .wb-list:has(.wb-list-body) { padding: 0; overflow: hidden; }
 .wb-list-body { flex: 1 1 auto; min-height: 0; padding: 16px 8px 20px; overflow-y: auto; }
+.wb-list > .seg { margin: 8px 8px 4px; }
 .wb-list h3 { margin: 16px 0 6px; padding: 0 8px; color: var(--arp-ink3); font: 500 13px/18px var(--font-sans); letter-spacing: 0; text-transform: none; }
 .wb-list ul { margin: 0; padding: 0; list-style: none; }
 .wb-list-row { display: flex; align-items: center; gap: 2px; }

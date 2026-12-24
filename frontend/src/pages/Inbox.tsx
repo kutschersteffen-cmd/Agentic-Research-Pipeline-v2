@@ -54,7 +54,7 @@ function Nothing({ title, children }: { title: string; children?: ReactNode }) {
   return <div className="inbox-nothing"><h2>{title}</h2>{children}</div>;
 }
 
-const named = (t: InboxTask) => <span className="ibx-task"><Icon name={taskIcon(t.id)} /><span><b>{t.title}</b><small>{t.why}</small></span></span>;
+const named = (t: InboxTask) => <span className="ibx-task"><Icon name={taskIcon(t.id)} /><span><b>{t.title}</b><small>{t.about && <span>{t.about} · </span>}{t.why}</small></span></span>;
 
 /** A decision of the person, with the way back where there is one. */
 function useDonePanel(row: DoneRow | null, onGone: () => void): PanelSelection | null {
@@ -128,7 +128,15 @@ export function Inbox({ search }: { search: string }) {
   showRef.current = showPanel;
   useEffect(() => { if (id !== null) showRef.current(); }, [id]);
 
-  const mine = useListSearch(tasks, (t) => `${t.title} ${t.why} ${t.workspace} ${openText(t)} ${dueText(t.due)} ${since(t.since)} ${t.waits_for ?? ""}`, "Search the inbox", true, "Nothing found");
+  const [mostOpen, setMostOpen] = useState(false);
+  const ordered = useMemo(() => (mostOpen && tab === "you" ? [...tasks].sort((a, b) => b.open - a.open) : tasks), [tasks, mostOpen, tab]);
+  const order = tab === "you" && (
+    <span className="seg ibx-order" role="group" aria-label="Order">
+      <button type="button" aria-pressed={!mostOpen} onClick={() => setMostOpen(false)}>Newest</button>
+      <button type="button" aria-pressed={mostOpen} onClick={() => setMostOpen(true)}>Most open</button>
+    </span>
+  );
+  const mine = useListSearch(ordered, (t) => `${t.title} ${t.about} ${t.why} ${t.workspace} ${openText(t)} ${dueText(t.due)} ${since(t.since)} ${t.waits_for ?? ""}`, "Search the inbox", true, "Nothing found", order);
   const parts = useListSearch(asList ? task.detail?.parts ?? NO_PARTS : NO_PARTS, (p) => `${p.cells.join(" ")} ${p.label ?? PART_STATUS[p.status]}`, "Search this list", true, "Nothing found");
   const past = useListSearch(doneRows, (r) => `${r.title} ${r.workspace} ${r.label} ${r.reason} ${whenDone(r.at)}`, "Search your decisions", true, "Nothing found");
 

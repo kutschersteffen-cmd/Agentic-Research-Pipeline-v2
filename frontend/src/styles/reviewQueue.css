@@ -15,3 +15,4 @@
 .rq-beacon { margin: 20px 0 0; }
 
 .ctx-pane .rq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rq-open { color: var(--arp-amber); }
