@@ -93,6 +93,8 @@ export const FACT: Record<string, string> = {
   auditor_change_unexplained: "Change of auditor not explained", lead_partner_disclosed: "Lead audit partner disclosed", lead_partner_years: "Years with the same lead partner",
   qualified_opinion: "Audit opinion is qualified", material_weakness: "Material weakness in controls", high_emitter: "High emitter", high_nature_impact: "High impact on nature",
   engagement_escalating: "Engagement is escalated", missed_commitments: "Commitments missed", item_text: "Text of the item",
+  environmental_severity: "Environmental controversy severity (0 to 5)", social_severity: "Social controversy severity (0 to 5)", ceo_pay_ratio: "CEO pay to median employee pay",
+  pay_tsr_gap_pts: "Pay growth minus shareholder return, in points", repeat_years_against: "Years in a row against the same guideline",
 };
 const RULE: Record<string, string> = {
   "board.independence.general": "Board independence", "board.independence.controlled": "Board independence, controlled company",

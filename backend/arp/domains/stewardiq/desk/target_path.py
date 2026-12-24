@@ -1,17 +1,24 @@
-"""The target path of a year: how much of the financed emissions a Transition engagement should cover at the end of each
-quarter (spec `engagement-desk`, decision 6). Without a stored path the years from 2026 on have the default one."""
+"""What the desk wants to reach in a year. The target path: how much of the financed emissions a Transition engagement should
+cover at the end of each quarter (spec `engagement-desk`, decision 6); without a stored one the years from 2026 on have the
+default. And how many engagements to hold (spec `engagement-votes-targets`, decision 8). Each has its own version."""
 
 from __future__ import annotations
 
 from datetime import date
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
+from arp.domains.stewardiq.desk.themes import ThemeId
 
-NAMESPACE, KEY, FIELD = "engagement_settings", "settings", "target_paths"  # the document holds other settings of the desk too
+NAMESPACE, KEY = "engagement_settings", "settings"  # the document holds other settings of the desk too
+PATHS, TARGETS = "target_paths", "engagement_targets"
 DEFAULT, DEFAULT_FROM = [5.0, 20.0, 45.0, 50.0], 2026
+
+
+Wanted = Annotated[int, Field(ge=0, le=999)]  # engagements in a year
 
 
 class TargetPath(BaseModel):
@@ -19,23 +26,47 @@ class TargetPath(BaseModel):
     target: list[float] | None = None  # in percent, at the end of March, June, September and December
 
 
+class EngagementTargets(BaseModel):
+    version: int
+    total: Wanted | None
+    themes: dict[ThemeId, Wanted]  # only the themes with a target
+
+
 def target_path(dsn: str, year: int) -> TargetPath:
-    stored = ((JsonDocumentRepo(dsn, NAMESPACE).get(KEY) or {}).get(FIELD) or {}).get(str(year))
+    stored = _stored(dsn, PATHS, year)
     return TargetPath.model_validate(stored) if stored else TargetPath(target=DEFAULT if year >= DEFAULT_FROM else None)
+
+
+def engagement_targets(dsn: str, year: int) -> EngagementTargets:
+    return EngagementTargets.model_validate(_stored(dsn, TARGETS, year) or {"version": 0, "total": None, "themes": {}})
 
 
 def set_target_path(dsn: str, year: int, version: int, target: list[float]) -> TargetPath:
     new = TargetPath(version=version + 1, target=target)
+    _store(dsn, PATHS, year, new)
+    return new
 
+
+def set_engagement_targets(dsn: str, year: int, version: int, total: int | None, themes: dict[ThemeId, int]) -> EngagementTargets:
+    new = EngagementTargets(version=version + 1, total=total, themes=themes)
+    _store(dsn, TARGETS, year, new)
+    return new
+
+
+def _stored(dsn: str, field: str, year: int) -> dict | None:
+    return ((JsonDocumentRepo(dsn, NAMESPACE).get(KEY) or {}).get(field) or {}).get(str(year))
+
+
+def _store(dsn: str, field: str, year: int, new: TargetPath | EngagementTargets) -> None:
+    """Refused when the stored one is not the version before `new`."""
     def updated(settings: dict | None) -> dict:
         settings = settings or {}
-        paths = settings.get(FIELD) or {}
-        if paths.get(str(year), {}).get("version", 0) != version:
+        years = settings.get(field) or {}
+        if years.get(str(year), {}).get("version", 0) != new.version - 1:
             raise DeskError(409, STALE)
-        return {**settings, FIELD: {**paths, str(year): new.model_dump()}}
+        return {**settings, field: {**years, str(year): new.model_dump()}}
 
     JsonDocumentRepo(dsn, NAMESPACE).update(KEY, updated)
-    return new
 
 
 def target_on(target: list[float], day: date) -> float:

@@ -318,6 +318,7 @@ def meeting_context(s: Session, meeting: VoteMeetingModel) -> voting_rules.Meeti
         contested=_contested(s, meeting.meeting_id), peer_pay=vote_context.peer_pay(s, meeting, sector),
         nominees=vote_context.nominees(s, meeting.meeting_id), missed_commitments=missed, months_without_progress=months,
         esg=vote_context.esg(meeting.company_uuid, day), not_found=vote_context.not_found(s, meeting.meeting_id),
+        years_against=vote_context.repeat_years_against(s, meeting),
     )  # fmt: skip
 
 
@@ -380,6 +381,10 @@ def act(s: Session, rec_id: str, action: str, actor: str, role: str, approves_ow
     _save(s, after)
     _write_event(s, rec_id, action, actor, role, now, before, after)
     return after
+
+
+def recommendation_id(s: Session, item_id: str) -> str | None:
+    return s.scalar(select(VoteRecommendationModel.rec_id).where(VoteRecommendationModel.item_id == item_id))
 
 
 def _last_event(s: Session, rec_id: str) -> dict | None:

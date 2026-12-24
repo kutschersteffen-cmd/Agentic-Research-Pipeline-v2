@@ -27,7 +27,7 @@ def clean(db):
     yield
     sql(
         db,
-        "DELETE FROM stw_transitions; DELETE FROM stw_commitments; DELETE FROM stw_engagements; DELETE FROM vote_governance_facts; DELETE FROM vote_meetings WHERE meeting_id LIKE 'P%'; DELETE FROM stw_companies WHERE company_id LIKE 'PEER%'; DELETE FROM companies WHERE id::text LIKE 'd2d2d2d2%'",
+        "DELETE FROM stw_transitions; DELETE FROM stw_commitments; DELETE FROM stw_engagements; DELETE FROM vote_governance_facts; DELETE FROM vote_decisions WHERE item_id LIKE 'P%'; DELETE FROM vote_items WHERE meeting_id LIKE 'P%'; DELETE FROM vote_meetings WHERE meeting_id LIKE 'P%'; DELETE FROM stw_companies WHERE company_id LIKE 'PEER%'; DELETE FROM companies WHERE id::text LIKE 'd2d2d2d2%'",
     )
 
 
@@ -239,3 +239,23 @@ def test_peer_pay_counts_the_other_companies_of_the_sector_for_the_same_period(d
         meeting = vote_store._meeting(s, "M1")
         assert {p: sorted(v) for p, v in vote_context.peer_pay(s, meeting, "Utilities").items()} == {"FY2025": [10, 20]}
         assert vote_context.peer_pay(s, meeting, None) == {}
+
+
+def own_votes(db, year, against_areas=("Elect Director Anna Berg",), source="vds"):
+    """An own meeting of the company in `year` with one item per text, each voted against management."""
+    meeting = f"P{year}"
+    sql(db, "INSERT INTO vote_meetings (meeting_id, source, company_id, company_uuid, issuer_name, meeting_date) VALUES (:m, :s, 'TC1', :c, 'Test Corp', :d)", m=meeting, s=source, c=CU1, d=f"{year}-05-14T00:00:00+00")
+    for n, text_ in enumerate(against_areas):
+        sql(db, "INSERT INTO vote_items (item_id, source, meeting_id, item_number, description, categories, proponent) VALUES (:i, :s, :m, :n, :d, '{}', 'issuer')", i=f"{meeting}-{n}", s=source, m=meeting, n=str(n), d=text_)
+        sql(db, "INSERT INTO vote_decisions (decision_id, source, item_id, vote, against_management) VALUES (:x, :s, :i, 'Against', true)", x=f"{meeting}-{n}-d", s=source, i=f"{meeting}-{n}")
+
+
+def test_repeat_years_against_counts_the_years_in_a_row_under_one_guideline(db):  # AC-18
+    sql(db, "UPDATE vote_meetings SET meeting_date = '2026-05-14T00:00:00+00' WHERE meeting_id = 'M1'")
+    with transaction(dsn(db)) as s:
+        assert vote_context.repeat_years_against(s, vote_store._meeting(s, "M1")) is None  # no earlier own meeting
+    own_votes(db, 2025)
+    own_votes(db, 2024)
+    own_votes(db, 2023, against_areas=("Approve Executive Compensation",))  # another area: it does not continue the run
+    own_votes(db, 2022, against_areas=("Elect Director Anna Berg",), source="t")  # not an own vote
+    assert context_of(db, "M1").years_against == 2

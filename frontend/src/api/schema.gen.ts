@@ -5537,6 +5537,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engagement/desk/engagements/{engagement_id}/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Votes */
+        get: operations["get_votes_api_engagement_desk_engagements__engagement_id__votes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/against-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vote Against Board */
+        post: operations["vote_against_board_api_engagement_desk_engagements__engagement_id__votes__meeting_id__against_board_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep Vote Note */
+        put: operations["keep_vote_note_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_put"];
+        post?: never;
+        /** Take Vote Note Back */
+        delete: operations["take_vote_note_back_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/engagement/desk/engagements/{engagement_id}/wait": {
         parameters: {
             query?: never;
@@ -5703,6 +5755,23 @@ export interface paths {
         get?: never;
         /** Put Target */
         put: operations["put_target_api_engagement_desk_figures__year__target_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/figures/{year}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Engagement Targets */
+        put: operations["put_engagement_targets_api_engagement_desk_figures__year__targets_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -6188,6 +6257,26 @@ export interface paths {
         };
         /** Get Today */
         get: operations["get_today_api_engagement_desk_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagement/desk/votes-to-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Votes To Check
+         * @description The open engagements where we vote with the board while the goal is open, without a reason.
+         */
+        get: operations["list_votes_to_check_api_engagement_desk_votes_to_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18730,6 +18819,23 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * NewTargets
+         * @description All targets of the year; without a number, or left out, there is none.
+         */
+        NewTargets: {
+            /**
+             * Themes
+             * @default {}
+             */
+            themes: {
+                [key: string]: number | null;
+            };
+            /** Total */
+            total?: number | null;
+            /** Version */
+            version: number;
+        };
         /** CampaignStarted */
         CampaignStarted: {
             /** Id */
@@ -18917,6 +19023,11 @@ export interface components {
         SavedMeeting: {
             /** Contacts */
             contacts: components["schemas"]["StoredTheme"][];
+        };
+        /** VotesToCheck */
+        VotesToCheck: {
+            /** Engagement Ids */
+            engagement_ids: string[];
         };
         /** AssignIn */
         AssignIn: {
@@ -30788,6 +30899,7 @@ export interface components {
             simulated: boolean;
             /** Target */
             target: number[] | null;
+            targets: components["schemas"]["EngagementTargets"];
             /** Version */
             version: number;
             /** Year */
@@ -30842,6 +30954,78 @@ export interface components {
             step: string | null;
             /** Theme Id */
             theme_id: string;
+        };
+        /** AgainstBoardIn */
+        AgainstBoardIn: {
+            /** Item Ids */
+            item_ids: string[];
+            /** Reason */
+            reason: string;
+        };
+        /** GoalVoteItem */
+        GoalVoteItem: {
+            /** Against Board */
+            against_board: boolean;
+            /** Board */
+            board: string;
+            /** Item Id */
+            item_id: string;
+            /** Number */
+            number: string | null;
+            /** Status */
+            status: string | null;
+            /** Text */
+            text: string;
+            /** Vote */
+            vote: string | null;
+        };
+        /** GoalVoteLine */
+        GoalVoteLine: {
+            /** Ahead */
+            ahead: boolean;
+            /** Day */
+            day: string;
+            /** Items */
+            items: components["schemas"]["GoalVoteItem"][];
+            /** Meeting Id */
+            meeting_id: string;
+            note: components["schemas"]["GoalVoteNote"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not_recommended" | "before_goal" | "fits" | "explained" | "other_topic" | "with_board" | "to_check";
+        };
+        /** GoalVoteNote */
+        GoalVoteNote: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "reason" | "other_topic";
+            /** At */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string | null;
+        };
+        /** GoalVoteNoteIn */
+        GoalVoteNoteIn: {
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "reason" | "other_topic";
+            /** Text */
+            text?: string | null;
+        };
+        /** GoalVotes */
+        GoalVotes: {
+            /** Lines */
+            lines: components["schemas"]["GoalVoteLine"][];
+            /** Topics */
+            topics: ("pay" | "board" | "audit" | "climate" | "people" | "capital")[];
         };
         /**
          * FileChange
@@ -31388,6 +31572,17 @@ export interface components {
             company_uuid: string;
             /** Name */
             name: string;
+        };
+        /** EngagementTargets */
+        EngagementTargets: {
+            /** Themes */
+            themes: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number | null;
+            /** Version */
+            version: number;
         };
         /** TargetPath */
         TargetPath: {
@@ -52329,6 +52524,141 @@ export interface operations {
             };
         };
     };
+    get_votes_api_engagement_desk_engagements__engagement_id__votes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_against_board_api_engagement_desk_engagements__engagement_id__votes__meeting_id__against_board_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgainstBoardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_vote_note_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalVoteNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_vote_note_back_api_engagement_desk_engagements__engagement_id__votes__meeting_id__note_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                engagement_id: string;
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalVotes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     wait_api_engagement_desk_engagements__engagement_id__wait_post: {
         parameters: {
             query?: never;
@@ -52637,6 +52967,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TargetPath"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_engagement_targets_api_engagement_desk_figures__year__targets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTargets"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementTargets"];
                 };
             };
             /** @description Validation Error */
@@ -53647,6 +54012,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_votes_to_check_api_engagement_desk_votes_to_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VotesToCheck"];
                 };
             };
         };
