@@ -10,6 +10,8 @@ sources:
     resource: repo://backend/arp/extraction/adjudicator.py
   - id: openwiki-source-12dce128089231b9b75b36aa
     resource: repo://backend/arp/extraction/aggregator.py
+  - id: openwiki-source-4265abdce16d31ffcaac5f86
+    resource: repo://backend/arp/extraction/computed.py
   - id: openwiki-source-a5d7b996dd3eda8f7d5b99a9
     resource: repo://backend/arp/extraction/derived.py
   - id: openwiki-source-40a025f818fc1d495c071c90
@@ -18,16 +20,24 @@ sources:
     resource: repo://backend/arp/extraction/field_graph.py
   - id: openwiki-source-f6c9c874632ce4702b2b9a1b
     resource: repo://backend/arp/extraction/graph_shape.py
+  - id: openwiki-source-1d9650e9e10d7e0c95e1d653
+    resource: repo://backend/arp/extraction/object_extraction.py
   - id: openwiki-source-88bc712a147e351ba5cc9e96
     resource: repo://backend/arp/extraction/pipeline.py
+  - id: openwiki-source-c76080b6a75a8795fb2caa33
+    resource: repo://backend/arp/extraction/project_review.py
   - id: openwiki-source-e93a2b3851ffe11026e80bab
     resource: repo://backend/arp/extraction/routing.py
+  - id: openwiki-source-399ff2f70e5528b89f505342
+    resource: repo://backend/arp/extraction/second_reading.py
+  - id: openwiki-source-d867601c08ac291a2226d2d7
+    resource: repo://backend/arp/extraction/segment_extraction.py
   - id: openwiki-source-0e97249b26e446b6246c8909
     resource: repo://backend/arp/extraction/verifier_agent.py
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # Data-point extraction engine
@@ -40,21 +50,25 @@ before a rules-only router decides whether a person must look at the value.
 Entry points: `create_extraction_run`, `execute_extraction_run` and `run_extraction` in
 `backend/arp/extraction/pipeline.py`. These are reached from `POST /api/extraction/start` or `/api/extraction/runs`
 (`backend/arp/api/routers/extraction.py`), which enqueue a job that a worker runs (see
-[Runtime, worker and the job engine](../architecture/runtime-and-jobs.md)), and from the `arp extract` CLI. The financials, TNFD and transition-plan profiles
-have their own pipelines but compile the same graph shape (see below).
+[Runtime, worker and the job engine](../architecture/runtime-and-jobs.md)), from the `arp extract` CLI, and from
+[Argus projects](../workspaces/argus-projects.md). There are two profiles, `custom` and `transition_plan`; the second is a
+preset that runs the same field pipeline. The separate financials and TNFD pipelines are gone.
 
 ## Run creation: only released schemas
 
 `create_extraction_run` registers the schema (`SchemaRegistry` in `backend/arp/db/fields.py`) and raises
 `UnreleasedFieldError` unless the schema is released and every field has status `released`. A `trial` run skips that
 check, but routing then sends every non-held row to review (`unreleased_version`), and publishing skips trial runs
-entirely. The registered schema is saved as the run's `schema.json` (`create_extraction_run`), and `execute_extraction_run`
-reloads it with `load_run_schema`, so a run always uses the snapshot it started with.
+entirely. The registered schema is stored as the run's `schema` input in Postgres (`create_extraction_run`), and
+`execute_extraction_run` reloads it with `load_run_schema`, so a run always uses the snapshot it started with. A run can
+carry its own checks and thresholds (`run_rules`, `backend/arp/extraction/run_rules.py`): they replace the fields' rules in
+the snapshot, and the saved schema version stays as it is. The step settings are stored next to it (`step_settings`).
 
 ## Per company: `_extract_company`
 
 `_extract_company` is a long coordinator that delegates to helpers in the same file: `_load_company_documents`,
-`_plan_company_fields`, `_schedule_field_slots`, `_extract_field_group` and `_route_and_derive`.
+`_plan_company_fields`, `_schedule_field_slots`, `_extract_field_group`, `_extract_segment_rows`, `_extract_objects` and
+`_route_and_derive`.
 
 For each company, run through the shared batch runner (see
 [Runs, persistence and review](../operations/runs-and-review.md)):
@@ -63,33 +77,41 @@ For each company, run through the shared batch runner (see
    (`backend/arp/planning/entity_check.py`) marks each one. A document with `MISMATCH` status, meaning it is about
    another entity, is *held*: it is listed in `held_documents` and not used, unless a person released it in an earlier
    run. If every document is held, every field becomes a held no-evidence row.
-2. **Planning.** `plan_fields` (`backend/arp/planning/applicability.py`) skips fields that do not apply. Derived fields
-   never go to the model. `plan_periods` builds the reporting periods to extract, informed by periods already recorded
+2. **Planning.** `plan_fields` (`backend/arp/planning/applicability.py`) skips fields that do not apply. Derived
+   and computed fields never go to the model. `plan_periods` builds the reporting periods to extract, informed by periods already recorded
    for the issuer.
 3. **Reuse.** For each field (`_schedule_field_slots`), an `input_hash` covers the field definition, the routed documents,
    the planned periods and the settings that affect the answer (`input_settings`: extractor and verifier models, plus
    the adjudicator and vision models when they differ, grounding threshold, review threshold, retrieval and XBRL
-   options, and any opt-in flag such as grouping or the evidence gate). If the last run's rows share that hash and field version, were not rejected by a human, and have no
+   options, page reading, and any opt-in flag such as grouping or the evidence gate) and the rules the question names. If the last run's rows share that hash and field version, were not rejected by a human, and have no
    failing non-rule check, they are reused with `reused_from_run` set and no model call. A cache-refresh restart turns
-   reuse off.
+   reuse off. List fields (object types) are always read again.
 4. **XBRL facts.** When `xbrl_facts_enabled` is set and any field has `xbrl_tags`, a `ChainedFactSource` is built from
    SEC companyfacts and any ESEF filing among the documents. ESEF comes first for a company without a CIK.
 5. **Field graphs**, run concurrently under a run-wide semaphore (`max_concurrent_llm_calls`). With
    `extraction_group_size > 1`, low-risk fields without XBRL tags share one extract call over merged evidence. Each field
-   is still verified, adjudicated and grounded on its own, and a failed group call falls back to one call per field.
+   is still verified, adjudicated and grounded on its own, and a failed group call falls back to one call per field. A field
+   with exclusion keywords always gets its own call. Each finished field is checkpointed, so a resumed company continues
+   with the fields it had not read.
+   Two kinds of list fields do not use the graph: revenue by segment (`backend/arp/extraction/segment_extraction.py`: rows
+   from the XBRL store when they add up to the group's revenue, otherwise one model call) and object types such as targets
+   (`backend/arp/extraction/object_extraction.py`: two models read the chosen pages on their own).
+   Rules marked "during extraction" are named in the question, and a field whose answer breaks one is read once more
+   (`backend/arp/extraction/second_reading.py`). Tagged, reused and corrected values are not read again.
 6. **Checks.** `check_record` (`backend/arp/checks/runner.py`) runs the record checks: numeric, plausibility,
    consistency, prior period, round trip, cross-source and schema rules. Cross-source references come from
    `build_references`: a tagged XBRL fact for an extracted value, an earlier text extraction for a tagged value, and
-   the currently published value from `backend/arp/publish/reader.py`. A failing non-rule check adds `check_failed`.
-7. **Routing**, then **derived fields** (see below), then an `ExtractionRecord` with `needs_review`, the documents used
+   the currently published value from `backend/arp/publish/reader.py`. A failing non-rule check adds `check_failed`. A
+   formula rule may ask the report a question (`backend/arp/extraction/rule_questions.py`); its answer counts only with a
+   quote from a passage the model was shown.
+7. **Routing**, then **derived fields**, the project's review rules and **computed fields** (see below), then an
+   `ExtractionRecord` with `needs_review`, the documents used
    and the held documents. Cost is estimated per call against the model that produced it.
 
 ## The per-field graph
 
-`backend/arp/extraction/graph_shape.py` builds the one LangGraph topology that every extractor/verifier pipeline uses.
-`backend/arp/extraction/field_graph.py`, `backend/arp/extraction/financials_graph.py`,
-`backend/arp/extraction/tnfd_graph.py` and `backend/arp/replication/spec_graph.py` supply only their node bodies.
-The custom-schema graph is compiled once and reused for every company and field:
+`backend/arp/extraction/graph_shape.py` builds the LangGraph topology and `backend/arp/extraction/field_graph.py` supplies
+the node bodies; it is the only caller left. The graph is compiled once and reused for every company and field:
 
 ```
 try_tagged ──(all planned periods tagged)──► END
@@ -161,11 +183,19 @@ and is stored on the result row, never as a review decision:
 `review_items` in `backend/arp/extraction/pipeline.py` turns every review-routed field into a review item keyed by
 `issuer_key:field_id:period` (`field_item_key`).
 
-## Derived fields
+A project run then applies the project's own review rules (`backend/arp/extraction/project_review.py`). They only ever send
+an auto-accepted value to review: fields that are not calibrated yet, fields a person always wants to see, and a fixed
+sample chosen by a hash of run, company and field.
+
+## Derived and computed fields
 
 A field with a `derived_rule` is computed after routing by `evaluate_derived` (`backend/arp/extraction/derived.py`), called from `_route_and_derive` in `backend/arp/extraction/pipeline.py`.
 It is a company-level yes/no over boolean inputs (`all_of` / `any_of`) using three-valued logic: an undisclosed input
 never counts as false. An input that failed a check or was not auto-accepted holds the derived row back.
+
+A field with `computed_from` is a number or yes/no made by a formula from other fields (`add_computed_rows` in
+`backend/arp/extraction/computed.py`). It comes last, from the routed rows, and records its inputs in `computed_used`, so a
+later correction of an input retires the computed fact and blocks publishing it.
 
 ## Tests
 

@@ -26,10 +26,10 @@ sources:
     resource: repo://backend/arp/publish/release.py
   - id: openwiki-source-775b8d1c9aa91d65eb8e5e52
     resource: repo://backend/arp/worker/main.py
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # Publishing facts
@@ -64,7 +64,8 @@ matches. The code lives in `backend/arp/publish/`, and the docstrings cite spec 
 | Final decision `approve` | candidate, state `approved`, with the field's first grounded citation |
 | Final decision `correct` or `edit` | candidate, state `edited`, with the edit merged over the field and the **correction's own grounded citation** (never the field's old citation, which supports the old value) |
 | `reject` | skip `rejected` |
-| Restatement candidate | publishes only after the workbench's second review or an approver's resolution; otherwise `restatement_pending` |
+| Restatement candidate | publishes only after the workbench's second review or an approver's resolution (in dev sign-in the one person's own decision is enough); otherwise `restatement_pending` |
+| A computed value whose input was changed or rejected | skip `input_changed` |
 | No value or no period | skip `no_value` / `no_period` |
 
 "Final" means the item state from `effective_decisions` and `item_states` in

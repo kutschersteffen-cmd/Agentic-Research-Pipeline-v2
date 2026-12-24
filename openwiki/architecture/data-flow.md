@@ -5,7 +5,7 @@ description: End-to-end path of a value in the Agentic Research Pipeline, from a
 tags: [data-flow, architecture, ingestion, extraction, postgres, review, publish]
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 sources:
   - id: openwiki-source-c73f1700e3a276fc929ee905
     resource: repo://backend/arp/api/routers/companies.py
@@ -17,6 +17,10 @@ sources:
     resource: repo://backend/arp/db/observations.py
   - id: openwiki-source-5f3fcfb2040b636f88345e57
     resource: repo://backend/arp/db/runs.py
+  - id: openwiki-source-a4770cc963548eaf44121a08
+    resource: repo://backend/arp/domains/argus/projects/datasets.py
+  - id: openwiki-source-24285f5d09dde9f708627b3a
+    resource: repo://backend/arp/domains/data_hub/states/released_values.py
   - id: openwiki-source-88bc712a147e351ba5cc9e96
     resource: repo://backend/arp/extraction/pipeline.py
   - id: openwiki-source-40c2b2ee0603b72d794f5a1b
@@ -31,7 +35,7 @@ sources:
     resource: repo://backend/arp/retrieval/registry_factory.py
   - id: openwiki-source-e1203af9dfebfe1b0264745d
     resource: repo://frontend/src/api/client.ts
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 ---
 
 # Data flow: documents to UI
@@ -51,6 +55,7 @@ documents (data/documents, EDGAR, ESEF)
   └─ human review (POST /api/review/runs/{run}/items/{key}/decision) → review_decisions → company_facts
   └─ publish_run (POST /api/publish/runs/{run}) → releases · published_facts · fact_events
   └─ API reads (/api/companies/{ref}/facts, /api/publish/facts, run results) → frontend/src/api/client.ts → pages
+  └─ Argus project: settled values → fixed dataset version → Data Hub state → released by an approver
 ```
 
 ## 1. Source documents
@@ -83,8 +88,9 @@ creating the run manifest, so a missing API key fails without leaving an orphane
 row in the `jobs` table (`enqueue_other`, or `enqueue_new_run` in `backend/arp/job_runtime/jobs.py`); the request does
 not run the pipeline. A job worker started by `arp worker run` claims the row and executes the run (see
 [Runtime, worker and the job engine](runtime-and-jobs.md)). `create_extraction_run` (`backend/arp/extraction/pipeline.py`) registers the schema and refuses
-to start unless every field is released or the run is a trial. It also writes the registered schema to the run's
-`schema.json` side file.
+to start unless every field is released or the run is a trial. It also stores two rows in `run_inputs`: the registered
+schema (`schema`) and the step settings the run executes with (`step_settings`), so a resume keeps both. When a draft
+schema changed while the run was starting, the run is failed at once with `SchemaVersionConflict`.
 
 ## 3. Extraction, per company
 
@@ -108,7 +114,8 @@ text before the value is accepted. See [Data-point extraction engine](../pipelin
 When a company finishes, `_commit` in `run_company_batch` converts the result row to observations
 (`to_observations` in `backend/arp/db/to_observations.py`) and calls `RunStore.record_company_result`
 (`backend/arp/db/runs.py`) with retry. A trial run, or one whose outputs leave out the database, writes results and
-observations but applies no facts. In **one transaction** that call writes:
+observations but applies no facts. A job that lost its lease meanwhile stores nothing except the cost of its calls;
+another attempt runs that company. In **one transaction** the call writes:
 
 - the `run_results` row. A `_key` that is already stored writes nothing, which makes resume idempotent.
 - run errors for values that did not fit their field.
@@ -134,7 +141,13 @@ Fields routed to `review` appear in the review queue UI. A decision is posted to
 it to `review_decisions` (append-only, so the audit trail is kept) and applies it to `company_facts`
 (`apply_decision` in `backend/arp/db/observations.py`). An approve, edit or correct sets the fact to approved or edited, and a hold sets
 it to held. A reject retires a pending fact that the rejected observation had made current, and an escalate changes
-nothing. Decisions on trial runs never produce facts (`apply_decision` in `backend/arp/db/observations.py`).
+nothing. Decisions on trial runs never produce facts.
+
+A corrected number is stored the way extraction would have stored it (`_corrected`): as a number with its canonical value
+and unit, and under the corrected period when the reviewer changed that; an open fact of the same observation at another
+period is closed. A final reject or correction also retires facts that were computed from the changed value
+(`_retire_computed`). A decision can be taken back: a `reopen` row undoes the last live one, and `_undo_decision` makes
+the versions it replaced current again, as new versions.
 
 ## 6. Publishing
 
@@ -149,13 +162,22 @@ they are used from the API and CLI. See [Publishing facts](../pipeline/publish.m
 
 - **Company facts**: `GET /api/companies/{ref}/facts` and `GET /api/facts/{fact_id}/trail`
   (`backend/arp/api/routers/companies.py`, backed by `backend/arp/db/company_view.py`) read `company_facts`, their
-  observations and their citations. The Company page and the data-hub ledger view call them through `getCompanyFacts`
-  and `getFactTrail` in `frontend/src/api/client.ts`.
+  observations and their citations. The pages of a company call them through `getCompanyFacts` and `getFactTrail` in
+  `frontend/src/api/client.ts`.
 - **Run results**: `/api/extraction/runs/{run_id}/results` and `/api/runs/...` read `run_results`, which the
   Extraction and Run History screens use.
 - **Published facts**: `GET /api/publish/facts?as_of=` reads as-of views over `published_facts`
   (`backend/arp/publish/reader.py`). The extraction pipeline also reads them back as one reference in its
   cross-source checks (`_published_values` in `backend/arp/extraction/pipeline.py`).
 
-The frontend reaches the API through one `request<T>()` helper with a bearer token. See
+The frontend reaches the API through the `request<T>()` helper or the typed client, both with a bearer token. See
 [Frontend application](frontend.md).
+
+## 8. From a project to the Data Hub
+
+An Argus project freezes one year of its settled values as a numbered dataset (`create_dataset` in
+`backend/arp/domains/argus/projects/datasets.py`). Only approved, calculated and not-disclosed cells go in; a version is
+written once and never changes. Creating it also hands it to the Data Hub's next data state, and its values count
+once an approver released that state, one version per project, add-on and year
+(`backend/arp/domains/data_hub/states/released_values.py`). See [Argus projects](../workspaces/argus-projects.md) and
+[Data Hub states and company identity](../workspaces/data-hub.md).

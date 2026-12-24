@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8fd110a530e4d4ea49ca0d7ff234a9224cb1ad48d66b7cda0f24f92aea4f3575",
+  "claims": [
+    {
+      "id": "claim_2a361844f4934d6f8f65dfc6a08785e6",
+      "statement": "Uploaded data goes into a new data state and is used only after an approver releases it; loading and sending need the analyst role, releasing the approver role.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/api/routers/data_hub.py#L206-L231",
+          "version": "repo-lines-v1:sha256:3c8f2a11315b309a7a4245e8097212cbfdd3557f20d711af476b8c21b6971b4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NzA2NGIxYzlkMTliNzRhYjBjN2VhNGFiZTA5NGQ3ODk1ZTA0NDM0N2I3MjA2NjMzMWFiYmJlOTIzMjA5NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5NjJlZWQzOGVhMDVkMzliNjU3YWY3NzAwNWRkMWUwOGNmNDhkOTZmOTIwMDFmNTNiMzY5N2UzZDU5ZTE3YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiNmRjMWUwYThkMDljZDRlMWM2NTc3N2EzNjQwNDBjNzRlMDliM2RkYTU3NGE3ZDY0NmQ5MjE5ZDI2ZWFkNTIifQ"
+        },
+        {
+          "resource": "repo://backend/arp/api/routers/data_hub.py#L70-L88",
+          "version": "repo-lines-v1:sha256:e8b611d9b57632c682ae8789fa70b780e3104a93a142b31de56f03e366c83303:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNTkwOWIzYzAzOGQ0NjQ5Yzk1NzMwYmY0MjQ3YTkxNzNjYWQ5NzA1ZWVjNmExY2QxNDZhNTJhMzhkOWE5NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwYzA0NGE4YzdlNTIwMzE5YzY3NWM2MWI0MjQ1NDMzZDViMTcyMmJkZmY1NzU4MmZhNTg2YThlMzQzYzQ2YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMTQyZmZlNDc0M2EwNzhjODdhYzY4YmRhOTdjOTM1MzRlMTQ2ZDVjYWYwMjQ4MWU4ZmE2M2ExMTA2YzcwZWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_56b880be7b934404a876ca45083209d5",
+      "statement": "The steps of a data state run under one advisory lock, and a step that does not fit the state it finds is refused.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/steps.py#L1-L3",
+          "version": "repo-lines-v1:sha256:9276f809b62c997e477320db9402916e190b1f1a88c18857b77d5af83c99c938:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTIyMGJhODI5NTg1Y2IxZmNiYTEyNmU3ZjIxZDE5NDQwMDI4YThhNTY4Y2Q2OTI4ZGE4M2ZlMDk2M2UwNWM2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDgxMTg2YWViZWJiODg0OGVhYzJiNmUxZDBkM2ViMTE2ZmJmMDIxYmI3NTMxMDRhYTVlODIxMTFjMDY2ZDlhNiJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/store.py#L154-L168",
+          "version": "repo-lines-v1:sha256:6c05008e56ae88a123b5df710b50b3b092b7ab7812086eb6365825b118c3d043:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MWYzM2MxMzI1NjlhNzQ5NDZiMmZjZjU0NmNhM2M0NDI1ZGEwY2E1Y2Y2YjY4NmMyNjA5MGZhYTlkMTEyYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ODc5ZmMzYjM5OWUyNGVmNzNhNmQzYjM4ODAyM2VmMjBlNmU5ZTczMTJiNzI4YTUwOGIxMWM1NTQwMjJlZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3NmM0YmU2ZDU0YWVkYTUyOTJlNjNjNGEwMDAyNDgyY2U3NTVhZTVlYTdjMGY0ODU1ZmQ2ZDlkY2VjMzlkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MTNjODhiMWFjNGM4ZmMyNDc2NDViYTM3NGU5MmY5NDRiOTY1YjJiZWNkY2EyZWU0ZDRmZTM1NTlhNWZiNTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_89efa2dd2e344ee491615d351a402539",
+      "statement": "A release is written by a worker job in one transaction and as one change of the journal, so readers see the old data until it is done and going back takes all of it back.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/apply.py#L1-L66",
+          "version": "repo-lines-v1:sha256:524b832a290c5cda7455337c3b0a5087f09d361b44d6cdda6933faeab58e99a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyODRiNTQ0YTNmMDc3NzRmMGMwYjZmYmRjNGZlMGI3MWY5NjFjNGM3MTUxNTAyZDkzODkxOTA3YWY2ZmEyN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZDU4YzQ0NmE5YTlhZjcwNzllNGEwNTk3Mjg5YjllYzM0N2JlYTk3MDdjMDQ0ZmI3OGM4ZmFkZTc5NTk2Y2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZjBmZTI4ZDUyODJjMzg5MTI5NTBmMDg0Nzk3MTE4ZmVlZmYyZWNkZGEzN2M3NjYxMjZhNDFhZGQ1NDljNzcifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/steps.py#L101-L116",
+          "version": "repo-lines-v1:sha256:c72b1af1ed9d79191b641090b067339a31d888cb6d363eb921a6f2248c063e0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3MzhmOWE2N2JhNWNlMmY0ZmJmYmU1NTNjMmFlOTFjZGRiMDc3NjUzZDdkNWExMDcyNDgzODBlZmM5NDBlNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzc1OTE3MmQ2NGFlNWQyMTFhZTU0MzVhZjNjYjM4NDJkNmNkZTAyNGI3NmU2OTkwZDNkOWQ3Mjk2ZDcwNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNWUyZWJjODgxZDMxNGYxM2NhMjg0ZmRjZTQxZTU2MjRlY2Q5NzE1NWEyYTI2OTlhOWNkZGM0YWFlYjE1ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjMzUzNjNmOWVjNTYyMDk3MTcwOWMxZmMxM2EzMDkzNGEyNjU5ZjhkZDc0NDAzMzc4MmJlMmQ2YjA0NmJhMzcifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/steps.py#L146-L167",
+          "version": "repo-lines-v1:sha256:c76f35c079c27a041ab3f3d294b0599bad7a9534f752ad503fed012d2943015a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZjk5M2E5ZjdkNGRiMDYxOGZmZjhiZWU4ZWZiZDQzOWNkNTZiNDQ4ZmJmNmE2YTNhYTI0MDY1YmNhMmVjNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOWM1MjQ0MzRjMDA5YWFmMGQ3ZmU5ZTJmZmU3MjJiMTcwY2Y4ZWIxYzhjMTU3NWU0ZTNiZDUxZTkyNmM3MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhMjVlNDkzMWI1MWViOTA1MTBjNjk1NTM1MmQzMGI1MjQ5MTAxZGQxNjkzNTBmMmEwMmFlNzMyMDM5YjlhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjMWYyYjJhNWJhZTE4ZTkzYTU3YmI2Mzk4ZGVmMTk1OGUxOGYwMGM1OGE3ZGVlZGZhZmMxYjMwMTViYTU4ZWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_057cf87788f34f19b7e39bcd79ba3c2d",
+      "statement": "Releases scheduled for a later day are started by a worker loop that looks every five minutes.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/steps.py#L134-L143",
+          "version": "repo-lines-v1:sha256:8fc8acbcf64995880126a7f11cd90be4126057a250e85710b2d41930a8ef3c94:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMTc3NmZhY2E4Yzk0M2E1NjU4YmViZTdiZGM2NDU1MjM4MzNkY2E4YTU5MzYwZjc2ZTAzYzUwZTlkMmE5MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhOGM5MjgzZWJhM2IxM2ZkNWRiY2JkM2YwYjBhZTNlYTA4NDlmNzM2YzFjNTkwMTMxMzA4MWFlMGRhMTcxNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2NGUxY2E4N2Y2MmY0MDZmY2FkNmVkMmVhZTY3MjFjMzQ0YzFjMTk1ODk2NzA1ZjRjMTA0ZGQwOTBjYWJlOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmMWQyNjhkN2QzN2NmYWQ1MDQ1MmI1MTQ2MDY0MzBlNjk2NWIxNDMxNGE4NWFhNGU0NWI3ZThmMDNkODAzMWUifQ"
+        },
+        {
+          "resource": "repo://backend/arp/worker/data_states.py#L17-L23",
+          "version": "repo-lines-v1:sha256:a20d146d3626d2f26074a7746123364cc23982d3ca82705a15baf548a7f3206c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmIzMzAxNWZhM2NkMGExYmYxN2IwYzBmN2U4OGQxMWUyYmViZTliNmE0YWY3NTI4NDRmZjRmMTNiNzUzNjYxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM3YjBkOTUyYjkzODc0MjgwOWMwNjQyMzMxOTRkNWRkYWM2NGIyZjI0YmY5Zjk5NjgwMDQ3MzIyMmY0N2M4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjIwMDk3ZTRhYTUwMDY4YmExNTdmOWEyNzM5ZmFkODY5OTVlMWUwY2RjY2RhZGM1ODk3YzIwMzRjNzRkM2VmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_80134c0855024a14a1d77b3f05006513",
+      "statement": "Unmatched securities, companies listed twice and ESG jumps cannot be accepted; other open points can be accepted with a reason, and an acceptance ends when its point changes.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/accept.py#L26-L43",
+          "version": "repo-lines-v1:sha256:971ccdc37de546443ce4b0475aad0ad86b85dff6a2bd21b47c886cba3cc15310:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNDkwNWQ5ZWY0MDM5ZDIzYjRmMmZiYzJmMjk2MzAxNTZmMzhjN2I2MjM0ODljOWVmNzQ3YjgxZDMwM2ZiY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwMTdmMTdkZTIzZWMyZGZjNTQ2OTIwNDg1Yjc0ODU1ZTQzYmE4MmU3ZDE0NWRjNjEzZTNkYTRmYmE1NWM2MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3OTI0ZDAzYmRiNDQ3M2Y1NTZlNWYxODhlODIxMGY1YTFhYjc2MDZiMTk2MTVmNTg0ZmZjYzVlZmIwMTc2M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2YjJjODNkNDNjYjI0MWY1Y2RmNmYxNWU3ZmNmM2QyZWY4OTAxYjJmMzdjMjhiMWRiMzhhODU0NGM2ZTBiYWYifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/points.py#L17-L66",
+          "version": "repo-lines-v1:sha256:2e0f3b29ebbb1d5d627ed117f0d00d0bd3c4a37c1c1296500cebaf449ab989ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMTZhMTEwMTQyNzU5ZjFkM2VjNWUzMDZmNGMwM2RjMmNiMTEyNTk5ZjIwNDVkYzk5MmQ1OGZjMDdkMzA2OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMjVkNmJiNWNhNjg5OTg5ZDE4ZGFhZDMzYTE0YmE0NjAwNmIwNGJhZDM4OTUwY2M0MzQxMGU3YjUwNjk5YzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjZTNmNGYwYTkzYWZlMTk0YWFlYTU4MDc5ZjM1MjBjY2Q1ZmQwZmU5ZTc4MTZjMThjMDJmNWUxMGVmYjRmYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1YWUxMTA5N2FjNzY2MDQyNmQwZGZlMDFiMjg4MGEwOTE3ZGFlMWQ2MTBlZWJmNmYwODIyMWY2MzcxYzBlYWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa21480da2654998ada858bfd5e6fcab",
+      "statement": "The company of a security is found in the order person match, Security Master, registry ISIN, company of today, and two answers at one level count as none.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/companies.py#L1-L10",
+          "version": "repo-lines-v1:sha256:0e00f03df0d972aeb1fd66496169c31fafb0ac357564cf5e3fc812c173cb48c6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzYjdkNzc3YzRkMTQ4OTY0OGNhZDIwYWQzNDY5NWJmZmMyOTk1YTI0NDlmYTUyNTU4YjM5MzIxYWYxNmQxNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NjQ2ZTJiNzgxNzQxNzdmOGYwMmM0YjI3ODAyYTg2NWEyMjZmNzgwZmJmNmFkOWI4YWJjMTBjYzI2ODQ3YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMTc3ZmU1NTY5MWYwYTU0NmU3ZjNlZjM3MmRjYzc1ODkxZTM3OGUyNTk3Y2M1MTZiMDIyNjM0NjI3YTUzMDMifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/companies.py#L91-L137",
+          "version": "repo-lines-v1:sha256:c1f0e336b806985ac0613a3818d852facc1eae51c1135d49040b30ca2fc26862:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlMTk4YmNkYzg1ZjU5NWI5MGVmOTVjODQwNmM2YTY4ZjcxY2M3MDMxZWE4NDM5NGI2MThmNWQ1YmZlMDVlNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MmMxZWNhZjJhMTNlNjIxZmRjOTBkNDYwMDdkOTk2N2E1ZTIyNDhlYWYxOTc2YTY1NTEyZTE4ZDQzZmM4NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjMWYwMmZkN2VjMWQ0NjJjMGNiODE4Yjk0OGZmZTRmNzE1YjJjMmM0MzI2MzBjMjMyZGZlMzRkNDI3NDNmYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0YjkyZWFlY2RmMzhiMDVlNzdmMDQ1NDExNTViNmVmMjA3NGUwNmQyNDg1YmIzYzE2YmYwMzU4NTllOTU1MjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_93b6b8dfc2cb4aa58e9e44b8f18819f3",
+      "statement": "Merging companies is one recorded change that can be undone, and merge_preview runs the merge and rolls it back to count rows.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/changes.py#L47-L91",
+          "version": "repo-lines-v1:sha256:b6192c8c7618e744ea17a4297fe7ddbe3b6ff28d44a9817d3fc62de7629e9263:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNmI5Y2IzMDA4ZWQwNTUwN2VjMjYyNTZmYjA4M2Y2ZWZkZTFkNWM2NjRiNjJmMGFkNDVhZDgxOGE5YTIzN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NTdkMGMyYzVjMzI4MTUyMzViZjJmNjhhMjU3NmNhYTM5ZDU5NGVhYmZiYzNhNDIyZTVkNTI0ZGEwYjdmMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxNDZkNGM5MWJiYjAyM2I3ZThiNjExNDI1YTgyYzg1M2Y2YzI5YjFiODU2NjNhMTYwYjI5MzMzNDI5NGVkNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0MjgwODc1NDgxNTcwYzM2NjYwNmI5YWVkMDM1ZTM1MWFhNDhkZmRjZmM4ZmE0MGI4ODE3Yzc5YzM4ODI3MGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fa3a38ddeb9465799a8e5ca085efb0a",
+      "statement": "A match or merge is refused while a release is being written.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/states/store.py#L165-L174",
+          "version": "repo-lines-v1:sha256:1baacdb45b47ab175a4beb7774f0ce0baca00a10f7ea7f26dbf2675e701d466c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZTIxZTE5NTE4NDcxZTA0NzY4ZWQ2ZjBiNGY5Mjk1OTVjYjg4NWVmM2VkZjMxNmNmN2Q1MTg0Y2Y0ZjY1M2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMjY5NjdiOWYyYmE4NDgzZDhlMjY4YmI5ZGY4N2NlMGExODUwODIyZDYyY2FmMTBkZWM5ZjE0NzllYjIxOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YTM2ZjIwNTdlOWQ3OTVhZjc2MWE2ZTZjZTBmYmE1M2Q1NzY2NDBkNzk4MWI5ZGY2MmFkZTVlZGZiMDBkYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyOTQ5Yzk5ZjhmM2I2OGJiY2E3NTk0NmVjYWM5MTRhNzY4NmJkZTlhMWVhMjQ2YWM5ZGZhZjlmNmNlOGY2NjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e5d28766839434184329cb0a7f8c791",
+      "statement": "The Data Library stores and reads an added document as a job, refuses unreadable files before storing, and hides documents without deleting them.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/data_hub/library/hidden.py#L1-L24",
+          "version": "repo-lines-v1:sha256:0b6e083ceebd44dc2510f0055fd8ca3ba4523cded3711e53479945f18dd1fdd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliY2FjZjdkNjgwYzFmZjc5ZmI5YzM5NzVhYmM2ZDViNzc1YTZjNWQ5MjNmZTk4YmI5ZjRmMDk3MTg0NWMxZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhY2UwYjczMzI5ZWE2NDdkZDZmMzE5ZDcyZTljMTk5YTFkYzBiNWYwMmY4ZDUyN2E3NGVjOWY1MWU2NjMyZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/data_hub/library/intake.py#L1-L5",
+          "version": "repo-lines-v1:sha256:b6654179da0dd0d7992f470cef3d4c9cc614ba9921a671e7913ce7a7dff99bf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQwYTRhNDliOTgwZjVhNTY4NmJiYmU5NmRjZTllZWM0OTQyMWJlMTAxZGY0MWI4ZTMwM2RlYWU2ZWUxOGQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzdhYzA1YWUwMjkzNTlhZjkxYjQ3NzY5YjgyMWNiZDU0MDJiZjBlY2Q0ZjE3NGYxMzc0YmE1YTAwOTAwMGVkOSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-24T21:43:41.614Z"
+  }
+}

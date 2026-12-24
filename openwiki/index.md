@@ -12,3 +12,4 @@ okf_version: "0.2"
 - [integrations](integrations/)
 - [operations](operations/)
 - [pipeline](pipeline/)
+- [workspaces](workspaces/)

@@ -22,10 +22,10 @@ sources:
     resource: repo://backend/arp/platform/llm/base.py
   - id: openwiki-source-5d95a5b5cf208866bea7565a
     resource: repo://backend/arp/runtime/container.py
-generated: { by: "claude-code", at: "2026-12-20T17:32:31.802Z" }
+generated: { by: "claude-code", at: "2026-12-24T21:43:41.614Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-12-20T17:32:31.802Z
+    at: 2026-12-24T21:43:41.614Z
 ---
 
 # System architecture
@@ -51,9 +51,10 @@ FastAPI app (arp/api/main.py) ───► pipelines (extraction, research, stew
 
 ## Layers and domains
 
-`.github/scripts/arch_guard.py --strict` enforces the layer rules in CI and in the agents' Stop hook; the baseline of
-accepted exceptions is `.github/arch_allowlist.json` (empty) plus `.github/arch_domain_baseline.json` (accepted
-cross-domain edges, a ratchet that only shrinks). Each layer may import only the layers after the arrow:
+`.github/scripts/arch_guard.py --strict` enforces the layer rules in CI and in the agents' Stop hook. Accepted exceptions
+are in three files that only shrink: `.github/arch_allowlist.json` (empty), `.github/arch_domain_baseline.json` (51
+cross-domain edges between legacy packages) and `.github/arch_frozen.json` (the existing top-level packages and the
+modules that build an LLM client themselves; new ones fail). Each layer may import only the layers after the arrow:
 
 - Entrypoints `arp.api`, `arp.cli`, `arp.worker` and `arp.__main__` → anything, except `arp.worker` → `arp.api`.
 - `arp.runtime` (the composition root) → domains, platform, core and the legacy packages; never entrypoints.
@@ -65,24 +66,29 @@ cross-domain edges, a ratchet that only shrinks). Each layer may import only the
 
 Five bounded contexts are listed in `backend/arp/domains/__init__.py::DOMAINS`: `stewardiq`, `argus`, `transition`
 (Design Studio), `rd_lab` (Theme Lab) and `data_hub`. Domain A reaches domain B only through
-`arp.domains.<B>.public`. Most code still lives in the legacy packages and the domain facades re-export it, so the
-domains are thinner than the names suggest (the `argus` domain is a small facade; its code sits in `arp/argus`,
-`arp/research_desk` and neighbours).
+`arp.domains.<B>.public`. New code goes into its domain: Argus projects
+([Argus projects](../workspaces/argus-projects.md)), data states and company identity
+([Data Hub](../workspaces/data-hub.md)), voting and the engagement desk
+([Voting recommendations and engagement](../workspaces/stewardship-voting.md)), theme graph and drivers. The older code of a
+domain still lives in legacy packages (`arp/argus`, `arp/research_desk`, `arp/stewardship`, `arp/transition_*`), which the
+facades re-export.
 
 Cross-domain behaviour is wired at startup, not imported. `wire()` in `backend/arp/runtime/container.py` is called by
 every entrypoint. It registers, through the domain facades and the hook registry in `backend/arp/platform/hooks.py`: the
-extraction runner, the job kinds (`register_job_kinds`), the trace recorder, the transition-grade, preset and
-query-term providers, the theme tracker and exposure sync, the semantic-layer adapters, and the agent capabilities and
-agents. A hook that is read before `wire()` ran raises a clear error.
+extraction runner, the job kinds (`register_job_kinds`), the engagement figures and case studies for RFP answers, the
+trace recorder, the preset, query-term and portfolio-emissions providers, the theme tracker and exposure sync, the
+semantic-layer adapters, the action executors, and the agent capabilities and skills. Reading the extraction runner before
+`wire()` ran raises a clear error.
 
 ## Entry points
 
 **HTTP API.** `backend/arp/api/main.py` builds the FastAPI app. On startup (`lifespan`) it refuses to run in dev auth
 with a wildcard origin, requires `ARP_SANDBOX_SHARED_SECRET` in local auth, validates the rule book and benchmarks files,
 and refuses to run without a reachable Postgres (`require_postgres`) or on a database that has not been migrated and
-cut over (`require_cutover`). In `auth_mode="local"` it loads the users file, so a bad file stops startup. The API does
+cut over (`require_cutover`). In `auth_mode="local"` it loads the users file, so a bad file, an example token or a token
+under 24 characters stops startup; in dev mode it logs a warning that everybody on the machine is an approver. The API does
 not start schedulers: those run in the worker (see [Runtime, worker and the job engine](runtime-and-jobs.md)). Each
-feature has a router in `backend/arp/api/routers/` (about 85 files) mounted under `/api/...`. Middleware: host check
+feature has a router in `backend/arp/api/routers/` (about 110 files) mounted under `/api/...`. Middleware: host check
 (`TrustedHostMiddleware`, against DNS rebinding into the loopback dev caller), a whole-request size limit, CORS for
 `allowed_origins` and gzip.
 
@@ -100,7 +106,8 @@ requires a reachable Postgres for every command, and a cut-over database for eve
 
 - `current_user` reads a bearer token and looks it up in the users file (JSON, `config/users.example.json`, re-read when
   the file changes). In `auth_mode="dev"`, same-site requests from loopback or `dev_trusted_networks` are signed in as
-  `dev_user` with the approver role unless they carry a known token.
+  `dev_user` with the approver role, all grants and `approves_own` (this one person may also confirm their own decisions)
+  unless they carry a known token.
 - `authorize` is the router-level dependency used by most routers: viewers may use safe methods, any other method needs
   analyst. A few POST routes that only read use `require_role("viewer")`.
 - Endpoints with stronger requirements add `require_role("approver")`, for example publishing and withdrawing facts
@@ -109,7 +116,7 @@ requires a reachable Postgres for every command, and a cut-over database for eve
 ## Configuration and wiring
 
 `backend/arp/config.py` holds `Settings`, a pydantic-settings class with the `ARP_` prefix that reads `.env`. It has
-about 240 fields, among them model ids (`llm_model`, plus a deliberately different `llm_verifier_model`), grounding and
+about 270 fields, among them model ids (`llm_model`, plus a deliberately different `llm_verifier_model`), grounding and
 review thresholds, data directories, `postgres_dsn`, job slots and lease times, and the auth mode.
 `backend/arp/api/deps.py` turns settings into cached singletons that routers receive through `Depends` (run store,
 document registry, content store, publish store, LLM clients).
@@ -132,12 +139,12 @@ resume or cancel. See [Runtime, worker and the job engine](runtime-and-jobs.md) 
 | Persistence | `backend/arp/db`, `backend/arp/storage` | SQLAlchemy models, RunStore, fact ledger, document stores |
 | Jobs | `backend/arp/job_runtime`, `backend/arp/orchestration`, `backend/arp/worker` | Jobs table, batch runner, review queue, plan worker, leader and schedulers |
 | Publishing | `backend/arp/publish` | Versioned published facts, releases, outbox |
-| Workspaces | `backend/arp/argus`, `backend/arp/research_desk`, `backend/arp/research`, `backend/arp/stewardship`, `backend/arp/transition_*`, `backend/arp/portfolio`, `backend/arp/holdings`, `backend/arp/themes`, `backend/arp/emerging_themes`, `backend/arp/rfp`, `backend/arp/risk_view` | The Argus extraction workspace and its desk, Theme Lab, StewardIQ, Design Studio and portfolio work |
+| Workspaces | `backend/arp/domains/*`, `backend/arp/argus`, `backend/arp/research_desk`, `backend/arp/research`, `backend/arp/stewardship`, `backend/arp/transition_*`, `backend/arp/portfolio`, `backend/arp/holdings`, `backend/arp/themes`, `backend/arp/emerging_themes`, `backend/arp/rfp`, `backend/arp/risk_view` | Argus, Theme Lab, StewardIQ, Design Studio, Data Hub and portfolio work |
 | Agents | `backend/arp/agent`, `backend/arp/agents`, `backend/arp/agent_board`, `backend/arp/platform/agent`, `backend/arp/platform/semantic` | Ask ARP turns and routing, capability catalog, skills, semantic layer |
 | Evaluation | `backend/arp/golden_set` | Golden-set precision and retrieval evaluation against a real model |
 
-Removed in v2 and not to be reintroduced: Superset BI, Projects, Decision Studio, Index Builder, Strategy Replication,
-Signal Lab, OpenSearch, S3 object storage and snapshots, proxy-voting execution. The wiki covers the extraction path:
+Removed in v2 and not to be reintroduced: Superset BI, the old Projects page (Argus projects are something else), Decision Studio, Index Builder, Strategy Replication,
+Signal Lab, OpenSearch, S3 object storage and snapshots, proxy-voting execution. The wiki covers three workspaces (above) and the extraction path:
 [Data-point extraction engine](../pipeline/extraction.md), [Citation grounding](../pipeline/grounding.md),
 [Publishing facts](../pipeline/publish.md) and [LLM clients and evidence retrieval](../integrations/llm-and-retrieval.md).
 

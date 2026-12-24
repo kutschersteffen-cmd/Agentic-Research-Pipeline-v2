@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:73012e17ef69fa1fd7af4e1670c96d663c5d71fdab80342c69c65d7aab14263b",
+  "claims": [
+    {
+      "id": "claim_769ec320acd5408ba19dd8322f6a1b8c",
+      "statement": "The four built-in Argus projects are proxy-usa, esg, green-bonds and themes; a project holds companies, document kinds, settings, its own schema copy, review rules, add-ons and setup, and its rev rises only when settings, schema_ref or review change.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/model.py#L13-L37",
+          "version": "repo-lines-v1:sha256:5a0a1136f260c641d428362fcae00f84963817de1c49f8fc6f85571e8c1da7ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhYWU0YThhNDNhYzFhZjg3OWFlYjVkNDRlYjNhZGVlNWU4ODYyMGE1NTA0NzE3ZDJkNDdiOTdlZGZjNzE3ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0OTRkZTAyYjA2NzVhMTllMmQ0ZjFkMDI4OGZjNGJkNDliZTcxNTRhMDEyOGJlY2ZkZGNkY2FhNDgyZDJlMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMWE4ZTUxZTMyMzBjMDZlMGY0ZTc5NGJhNWYwOTVlNTE5M2VmZmIwYzIxY2MyNzdmZmM2MjZjZjQzZWY3YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2MDNmNjkzZDJiOGU2Yzk3ZjBhMmM3MDk0NGQyZDQzOGNhZWIyZDEwOGNmZjRhZWFkOTUxZmZhODNmZjQzOGYifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/model.py#L96-L110",
+          "version": "repo-lines-v1:sha256:33ca8a836eb928fd551e41a6ff037ec0874d7d1a70bed9c965b04a764a14153c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MmY3MWY1M2E3ZmM3YThkMjlhYzFkNDJiZjViNzA1NjIyMmJiNjJhOWY5M2ZmZjdhY2NkMzkzNmI4YzY2OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YjMyZDBjMzVjYzE5MjQ1ZjFmOTEzYzM1OWI0NzU5OWRhZjQ5ZTk2NjdkNGYyMjRkM2E2ZTI4YTEyMjY4YzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZTQ1NDRjY2M4NzUxN2U2NDZmNGNlZDJhNDMxM2RiNmZkYTA3YjY3NDJjYjMxNTY3ZmRjODM4NmI3ZGM0NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiMmVkMDAyZjM0ODNiODY3NjYxZWYwZmJiYjMwY2NkY2NkODFlODg2MzM3Y2NjOTYzY2QwMzFhMjZkZTUyMWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2c94b2fbd20421a957ad4a8807b1851",
+      "statement": "A project works on its own released copy of a schema; saving rules releases the next version of that copy, moves schema_ref, and is refused when the schema changed meanwhile.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/rules.py#L135-L149",
+          "version": "repo-lines-v1:sha256:2d2e0ee472f8cd234b7f91923963cf529d4f795f642fb42e644b10369e6d8e31:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNDA0OWZiNjE0MDgwNzczNmYzZDdiZmQwMDA5NjYyMWNkMmJmZGJhMzIyMDExNzU1YWE1NWIwOTE5MThjZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ODZhZWVjOTZmYzIyZDAwNzI4ZjQ5N2Q0ZWNjOTU2ZDI1MjczYWQzNzY5Mzg2NDFhODE5OTdmZTJmMDRhNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ZmFlOTBmMDQ3MGExNzQ1MTVlOTg5ODQ0MDJlNGQ2ZTg2NzkwMzhlNTJlYWIyMDFkYzBlZTc4YWViMWE4NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTBlMzUzNGQxNDhjYWY1NTFlYmM0YjAwN2ZlNmViOGVhNzZkZTVmMzE0MDQxYWE3YTYxM2ViM2JiM2MyY2YifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/schema_copy.py#L87-L100",
+          "version": "repo-lines-v1:sha256:90b1df0a8e1ea7a6308c6df113cedd1426b789ce5890d5cbd047a81c4c5fced3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMjdlOTgxNmZlYmE1Zjc1MDMwNDQ2YzJmNmY0YjNlZjY0YWI4MTdlNmMyMTU1Yjg2YWIzNThlODUyNjQ0M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMGM3ZTNjOWJjYjcyYjc3ODRmMWMxYWI1OGU5ZWUwYWI2NDJkM2U2MzNiZjRkMzExMzJkNGM4MWJlYTNmZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzZjYzNzhmMGUxMWY4ZTc2YzIxMTdiZjVjM2E1NGRmOTE1Yzg1MjhkZDQ2ZTI2MWU0MWMzODEwYzczNzFjN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1deb32f7c8d445fc850acfc80eb4efdc",
+      "statement": "A project can have at most five add-on schemas.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/addons.py#L15-L30",
+          "version": "repo-lines-v1:sha256:f608f35ef7a21e876c488d99a36e655301d0f2a1795420dfcb98479dd068b7d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5YjE1YzlmODczODI2NTAyNjdiOGMwNjk2NDYxZGZiNjcxMWYzZWE2MzM2NGQwZWQzODUyZGZjODQxN2JkMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwYjk2NmZjMzA3ZTVhNGIzZGJkYTMwYTdkZjRiMTZiMjA2NWE3OTQ0ZWZlZjRhMGZjYTQ0MTkxOTU4MTYzMmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0YWYyY2ZlMWZiNGQxOTRlN2Q0YjA3MTQ3ZWYwMDJmOTVlZjE3OTQ2YTY5YTU2ZjI4Mzc2ZmZkNWYwYjUwYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NTM1NTU3NDFhMTYxZjRlNjI2ZTgyZGNjMTFmOWVhYWY0ZjU1NDNmNWJmMmY1NjBiYTNkYTg1NTE0ZjFlNTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_381bfe878a4c49e786d4b882605bfc53",
+      "statement": "Project runs have the scopes new, all and failed, and only one run per schema of a project can be going at a time, guarded by a Postgres advisory lock.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/runs.py#L196-L226",
+          "version": "repo-lines-v1:sha256:e5a194a15203644ba8b23a7afd08451b42548bd83259eb5f73cab158b0bc9daa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4Y2I1Zjk1YjNjMGE0ZWJhZDNiOGYwMWZhZDFmZWY2ODdjZDc2OTZmYzYzYWU3ZTliNmZhNmZjNTRkNGUzNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiNDQ2MGRiOTA0NDY3Y2U1NWRhMDZlYTU3YTY4YjFhN2QzMDllNzMwMzBiMDE5MGVhZDQ3NTcwZjk3NmYxNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwY2ZlYjA0MWMyNWFlZDcwZTIwMjk3OGNiODlkYWE5NzFlNDhjMmI4NjM5MjRhNDg3ZjgwZjJmYjAyNTJhMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlODdiNGViN2YxZTAxYWU5YzZjNmUwNjZjZjM1NWFmM2JmN2MzZDIxOGNhMTFiODg3YWNmOTUwYThmZGYyNGIifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/runs.py#L257-L269",
+          "version": "repo-lines-v1:sha256:8acc106f335d40ca6748b3d1eee6dc02be655d741f724e894d2292dba62b7ee8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5N2MzYmZlZTljYjQ2OThhMGExYjE5NzUxMWI4OTBkMmFhMmIyMzU3ZTY1YmM1Y2FkZmUzZWQxODU4M2M4ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZWJjNDRhMzgzZTZlNmY3Y2ZhMTQ4NjUwNTQ1YjgyMmRmZjlmM2ZhOTQ5MzdmNTNiMWY1MGIyNGIyZjA1ZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiYjMxYTQ0MjNjMDJlOWE2M2M5NTk4MWNkNDU2YjRjYWMyM2MwYWEzNmY3NzY5OTc2NTVhYjJiMDlmNjRhODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5NTQ4NDgyODhkNTM3YjIyNTE2MGVmMGU3YmI3YTllYjI3OTk2ZmFlN2ZmZWU2ODFmZGQyM2FiYTdmM2VmODMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_15ab516b6bdd4a90bf184f0830241695",
+      "statement": "Once an hour the worker refreshes list-based projects and starts a run for companies with a new report only when auto_run is on, which is off by default because a run costs money.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/model.py#L66-L77",
+          "version": "repo-lines-v1:sha256:de7ef8670b8757b7d2073db8e688c10a7e28d13902992c0cc08dde83cf2282ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlNjcyZjU2MTU4ODcyNGJiZjI5ZWM0ODdjMjRiYjk0YzNmZDJiMjNhNGZlYzBlMWRkNGNkNGU4Yjc0MWU4NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3YTkyNzIwMDk0NzMwYmMwMTRlMTMxYWRlNDJhZDA4MmQ1ODNhZjc1ZTA2M2Q0NDRkZGRlN2M2NDQ4NjVmZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyNDI2NmYxMzA5MzJlODg4YWFlZWMzOWVkZTMyYWQyYWI2MmIzMzk0Y2ZmZTJiNmY5NDdhZTA4YzZkOWEyMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4MGY5NzhmYmUyMWVlYjhlYzg2YTU3MTA3MzRhYjYzYzhlZDVkZmEzYjU4N2FjNjM3NmQ0NjdkNDBkMGI2MTIifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/runs.py#L272-L284",
+          "version": "repo-lines-v1:sha256:a12c5988fb6161d518d94c5ecfc958a06ac4c5ec725e07fd9fd7ac9cdc01cb3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNjhhMjkwMGI5OGU1ZmZjZjEwZmE3MTMxMmViYjk4MTEyMDFjMjRhYmE2NWY1MmFjYmY2OWViMGIxYjBjODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwOGNkMTRkNGViNjZlZTVlYzY5YWQyMDVmMTczY2Y1OGU5YWIxNzBlODBjMGRjNTBhYzNlOWRjODA4MzZkOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://backend/arp/worker/project_runs.py#L20-L41",
+          "version": "repo-lines-v1:sha256:5c0ccf8cb14f44f90d67146c67ee7237854038638759241421a5d08fbc30fbbf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmZjRhNWZiOWJhMjk2MGU3YWIwZGI2N2I4NWUyY2IxOTRjNGZkMzFkM2E2MjNiNzY1MWJmMWI4ZTFmOTYyNzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczN2IwZDk1MmI5Mzg3NDI4MDljMDY0MjMzMTk0ZDVkZGFjNjRiMmYyNGJmOWY5OTY4MDA0NzMyMjJmNDdjODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZjOTAyOGZkMTQ5NDU2Y2JmNWFhMTllMGNmNjEyNWQwOWJmMzI1ZTkzM2E2MTI2MzczNmI3YTZjMmMxZTRiN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b7ace88d3003465a9b16c3769575dbb8",
+      "statement": "A field is ready with at least 20 decided values of which at least 95 percent were approved; computed, derived and segment revenue fields are not gated.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/readiness.py#L23-L24",
+          "version": "repo-lines-v1:sha256:a8da96e4414ced38549f94f30c46e6f47fef09e92778920caaa72ab134633c84:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWQxNTNiYTRlNmZmMGEwODcxMmM1YzgwNjIzZjQ2OWQ2ZDNhMTRmN2U5YTMwYWI3MDYwYTg1NTlmZDY2MzdhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM4YjJmN2FhOTgxNmI2OGI1NjBhNWUzMDFmZjgwZTJlMDM5NWY2MTUyOTJhYWU0NTAyNjBjMTViZGExYWNlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODA3M2M4NjdkY2E5MmI3MjU3MDBlZWI2NzdmNDIzZjg0ZmQ0MmYzOGU4MzJlOWVhY2E5MDc4Y2NkYjllNWExMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmZhNWNkYjg3NWUxYjQ3MDE1ZWI4ZjE3Yzc4MTdhMmE5YTk2NGI4ZDUyZTZjYTE5YTFjMGQ0YzNlY2IyYzQ4NCJ9"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/readiness.py#L43-L53",
+          "version": "repo-lines-v1:sha256:d30fc3d9fda5482b57e2cf71a3ecd952f3bb27cf606c0e8bce20bb0302ff76a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZTIzMDA5ODkzYzUzZmNmMzQ1NzExODJlM2RjYmQyNTYyN2ZkNDFkYmQzNzhjMWRjMjQyM2MxYmZkMzUzYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ZDUyYjEwZDgxYWMwNWJlYTg1MDhmYTJkNGNjYWVkZWUwZjg5OTBjY2ZlYmI2M2IwNGU5ZDM2ZjVlMDNkOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3NDc0Yjc4OWM4NTVmZTA3N2U3NmI1MGZjZWY3ZmNkZmY4YjA2NzAzNmExYTU0MmI4NWJlZjUyMjFjNzhlY2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_adf40263435644f6bb723239153acfc9",
+      "statement": "create_dataset freezes one year of approved, calculated and not-disclosed values as the next numbered version, and concurrent writers get different numbers.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/datasets.py#L110-L133",
+          "version": "repo-lines-v1:sha256:45b7a6a50afe574f8c7a09de09cce01b1796b087c754c32f4a9c5713cd19a850:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3YzJjZWJmYzgyMzAwOTkwNmMyMGJkZDI4ZWI4MzExZTkyYTg2MDljYWVjN2ZiYWM1ZTU3YmMyMWRlMjk0YmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMTMxMWRlNGYzN2I0NWQ5NDdlODRlZWU4YmE2MDIwN2JmMjg4NzAxZjBhMGJlNTM5NjRhNGM1OWVmYzFmZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkNjdmMGU2YjkzYmFiYzQ5ZjcwODBlZWI2ZjMzODUxZDY0YmZjMTkyYjhkMmExYjM3ZDVhZWQ5OGFhNjkyYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwZWUwZjdkMTQ0MTk3YTVjMzA4MjNmNWFiMWE0ODU4Y2Y4ODk5MGY2NGI2NTU0ZTFkNTk0MDI2ZDM3ZjM3ZmIifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/datasets.py#L25-L28",
+          "version": "repo-lines-v1:sha256:382972351b189251b2745523393688e8ef6f515a041c4c4418062920f0156968:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDlkMWFjODc0YTRhOWJlZjJlOWY3ODRjOGMwYzgyMGM3ZGVmNTBmYzY5OWQ0YmY4Zjk0MDgzNjY2MDU2ZTJiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZlYTQ0ZjA3MzQ5MDQ0NmU2ZDA5Mzk1YjY3NDlhOTNmYTE3NDAwMjA3YmMwYzZmNTEyYjhkY2ZkMGIxZTY4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2QyNDhiMTk1Yjk3Y2Q1OTk3OTUyMWFkODgyOWFmNzg5ZjQ3MmE2YmM4ODk0MDRhNjg1ZjA3ZTNhYWFhN2I3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTMxNDdjOGY0ZWY1Y2VjNWY0ZmM3OGZmYjE2MmFjNWNhMDZlM2RmN2U3OWI3NDgyY2IxNDcwYjBiNzczMTgzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7b46c24fc3ab4cb3bf3df5bc520fe42a",
+      "statement": "Calibration proposes changes from reviewer decisions by fixed rules, with at least five values per field, and does not apply them.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/calibration.py#L136-L192",
+          "version": "repo-lines-v1:sha256:5565e8440e5398ec688bb48d1163b83dae213eca6c853293f98389516104056f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZDFjZTYxNGRkMzg3ZTlhZWRhMzE4NDhjZThlZmE1ZTk2Nzg3ZThlYjE4ZDBiZWE2MTgwZjJhYjNhNGEzNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3YWY0ZmI1ZDY2ZTczMDVkY2IzN2I4MzkzN2ZlYWQ5OTRhYzcwMDhmZjAxMzgwNTQ4NTI1NWQ4NDY0NTRkZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMjRkOWY4YTNkNWFmM2MwMDJlMWY4MDczMGRjOGM2OTExMWQyMzJjZGNiZjhhMmQ1NzlkMmQ1OGRiZTNlZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmNjVmMmQzNjFkZDIyOTBmMzQ2NzUyMzU0MzJjMDFkZjZmMjc4ZDg4YjViZDNjYjMzYjI3ZGQzNWVhOTkxZDgifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/calibration.py#L31-L38",
+          "version": "repo-lines-v1:sha256:357e256431c5197b0ac05cd9ede82296b480fb6613eb7030d3b199e33590cea0:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdjMmMxNGViM2M0Mjc5NmQxYjQ4NDcyNDYzNmVjMmE4ZWI0OWU4ZDVmNzQyZWFjODAzZjBjYTdhMzExMDc5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U4NjM4ODhmODU3MWFjY2E1YzRlYjhlZjYxYmYxNDYyOWM2NTQ1MDZjODg0NTgyOGRjN2NhMmIyYTcwMzczNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NmOThhMjYxZTc3NzcxYjc3OGQ1NzM1M2E0NDEzYThkZWYzMjgyMDFjZjI0ZTUzZDdiYjAyZmRlNzkzY2JkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYzNzI5OWE2YzBhYjIxZjIwMDBiNjQ2NDRhZDFmNTI5ZGI5MzU2Zjc2YTI4ZGI3MTJhMGJmYTg0MGRhNWYzZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffc18be7ad1d405eb29c1b4df7ac24fe",
+      "statement": "A workbench dry run starts two trial runs, A with the stored and B with the candidate configuration; adopting B needs a finished dry run and an unchanged project.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/workbench.py#L210-L247",
+          "version": "repo-lines-v1:sha256:942f0fa9f5eaa0ff48a44482f3527ba3db1946e00feb6593b5149465152398db:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNjFkZDRjYjViNTFiYjc2MzEyN2Y3MzA0ZDkxYjczZDBlN2JmZDI1NjRkODNhZjNjMjkxNzU3ZjIyN2RmY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiNjkwNzllYzY5ZmRiMTBlNjM0YTAzNTNlNDk3YjFjYmQzNGY1YjY3OGZmMmQ3NDc0OWExYWU1OWI2ODcxNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1OTgwMDczNmEyNjAyMDNlODIzZWMxZjM1OGMxNGM2ZWZmOTk5ZTdmNDZkOWZiNDMxOTYyNTdkZjA0YTMwMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyYjVhYzk4N2Y5YjA2ZDZlMmViNzBjNDg2NmJiNWVjOGFiYTE2MjhmMzExM2MxYzQ2YTAxZWViYmVlYzI4MzAifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/workbench.py#L372-L397",
+          "version": "repo-lines-v1:sha256:01d11292f66cda20a6c0ca46cdfa3ab6aa0843d7913941556b4a90050fa70ebf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMDc2OTk5NTRlMDQ0OTE4NTgwMDk4NmUyOGU5NjExMDY0ZWIzMzQzOGZlNjEyMWZiMzIxMmJhNmE0MjQ1OTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1NjNhNGIzYWIxZGY2NmY2YjAyZDJjMGZlNTZhMWU0NmI3MmI2YzIyYWI2YTdkY2Q2M2QwYzRjMmNhZmNkN2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNzMyYmE2Y2ZmYjMzMDAwZjc4Mzg3ZWVjNmMzMjYwZGQwZWNjOWYyZjJjNjVmMzEwYmEwNjcyNGMyZjU1OGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9088a31de75f4780ad42a60deccc49d3",
+      "statement": "A theme sent by Theme Lab waits until a person takes it, and at most one version of a theme is taken at a time.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/themes.py#L120-L141",
+          "version": "repo-lines-v1:sha256:9c19799ddb8d2d3c48006880d351394313a0a654570439d89f3bada9e21c3507:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhN2ZlZWZkYjA4ZDU1OTFmMDdlYmZhNTBiNGVmNmJlMjBmZDg0OWVjZTljM2ExZGFmZDZmNzg5MzM2YTUxNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMTJmNDEzODM2ZTk1OGE0ZThkM2UxZTA2MTYxYWIzMjg3MDQ5NjUzNmZlNDFkZDBhZGEwYWFlZjY3ZDY4NjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Y2I5MzAzMmEyZGJmMjI0YjVlMjA1NjcxN2JiNWYzMzg3YTc3OWU5MDJhYWY1YmI0YTFkNTAzMzZmMjI2MGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxNjk2MTk0YmEzZDcyODM3ZmMzOTU0MGVmODYxNmE1YmEwMDEzNmZlMjlhNWY2OGQ1OTJjZjdhMGE0NDZhOWIifQ"
+        },
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/themes.py#L76-L85",
+          "version": "repo-lines-v1:sha256:8120b002b545ab256467138799c5f612c5a18c68a3e7036ac3bcce3b0372b0c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMGYzNzk5MTZhZDY0ZWFhZDg3NzdiOGM1OTM4ODM4MDg5YzM4OTMzZGI0YjE4OGFmYTY2YzM4MjkwOWYxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMzIyNjcxOGE4MTRkOGE1YjRmODQzMmNlZTE5YWQxYWQ4MmZkNjUzZjYxY2JkOTlhOGM4ODMwYTViZTczMWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4MjFmN2E1NGU2ZTkyYzAxZTY5NGIyZGY3NTA4YjA4ZjdmZjBkNmIyZTNiMmZmMzMzNTZhY2E3ZTM2Nzk0MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExMWZlMmNiZjg0N2JiZWVlZTI5ODc4NjJiMmE3MGMxZmU1YjNjMmQ4NDFiZGViZjdjNzYxNDI1MTVmMjRkOGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_31a3b35a34244f4db7d21210e312f165",
+      "statement": "The Green Bonds project follows bonds a person picks and shows whether the issuer report is due or overdue; a fiscal year can be accepted without a report.",
+      "evidence": [
+        {
+          "resource": "repo://backend/arp/domains/argus/projects/bonds.py#L154-L175",
+          "version": "repo-lines-v1:sha256:812e4faa8c515467634870fa322752207aac1374aa1d0a56667fdd24bef511b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMGZjZmY1MTNhOGM4M2UxZWQyZjJkMGIzOTNlYWYzZTAzZGE0ZTc2ZDdkNDg4OGY4YTcyYzZkZTUwMGEyZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjY0ODA2N2Q1OWJlM2VmOWQ5NWQzYjI0MDg0NDYzZDgyODhmNTA1N2I4NWViMWI4YTE1YzM2YTIzMTgwMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2Y2RjNDE5OTY0YzRmZjMwYTdhMzE4ZWEwZTcyMWUyN2Y2NDJkYjQ3YWY3NDc1MzUwYWFjMGI2NDczZmE1MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.2",
+    "at": "2026-12-24T21:43:41.614Z"
+  }
+}
