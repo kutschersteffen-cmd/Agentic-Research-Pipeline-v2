@@ -7,7 +7,7 @@ import { readThemeGraph } from "../lib/useThemeGraph";
 import { Field } from "../components/DriverField";
 import { RdLabHead } from "../components/RdLabHead";
 import { exposureShareText } from "../features/data_hub/companies/ledgerFormat";
-import { BANDS, DIRECTIONS, MECHANISMS, NODE_KINDS, SCHEMES, throughText, versionText } from "../lib/drivers";
+import { BANDS, DIRECTIONS, MECHANISMS, NODE_KINDS, SCHEMES, stageText, throughText, versionText } from "../lib/drivers";
 import { useMe } from "../lib/reviewer";
 import { errorDetail } from "../lib/themeLayers";
 import { graphUrl } from "../lib/themeGraphView";
@@ -43,7 +43,7 @@ export function DriverPage({ driverId }: { driverId: string }) {
   return (
     <div className="page scr-page drv-page">
       <RdLabHead title={d?.title ?? "Driver"}
-        purpose={d ? [d.kind, d.jurisdiction, d.stage, d.stage_date].filter(Boolean).join(" · ") : "Loading the driver…"} />
+        purpose={d ? [d.kind, d.jurisdiction, stageText(d.stage), d.stage_date].filter(Boolean).join(" · ") : "Loading the driver…"} />
       {detail.isPending && <p className="muted loading" role="status">Loading the driver…</p>}
       {detail.isError && <LoadError what="The driver" error={detail.error} />}
       {d && (

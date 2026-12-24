@@ -169,10 +169,10 @@ h2.aprj-sub { color: var(--arp-ink); }
 }
 
 .ag-pd-main .aprj :is(select, input[type="text"], input[type="number"], input[type="search"]) {
-  height: 26px;
-  min-height: 26px;
+  height: 32px;
+  min-height: 32px;
   padding: 0 8px;
-  border: 1px solid var(--arp-ghostEdge);
+  border: 1px solid var(--field-border);
   background: transparent;
   color: var(--arp-ink);
   font: 450 13px/1 var(--font-sans);

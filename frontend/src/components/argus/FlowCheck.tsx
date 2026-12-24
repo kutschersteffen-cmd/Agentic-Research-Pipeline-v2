@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import { companiesConfirmed, companiesLocked, draftHint, flowHref, newestVersions } from "../../lib/argusFlow";
+import { companiesConfirmed, companiesLocked, draftHint, flowHref, newestVersions, priorDay } from "../../lib/argusFlow";
 import { NO_OVERRIDES, effectiveSettings, pickedProfile } from "../../lib/argusProfiles";
 import { StartBar } from "./SaveAs";
 import { useAppSettings } from "../../lib/appSettings";
@@ -83,7 +83,7 @@ export function FlowCheck({ flow, schema, canRelease, lastRun, busy, onStart, on
                       {r.before && (
                         <span className="muted">
                           {" · "}
-                          <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} title={`${r.before.approved} approved, ${r.before.waiting} waiting`}>extracted {r.before.date}</a>
+                          <a href={`#/review/extraction/${encodeURIComponent(r.before.run_id)}`} title={`${r.before.approved} approved, ${r.before.waiting} waiting`}>extracted {priorDay(r.before)}</a>
                           {!started && (
                             <>
                               {" · "}

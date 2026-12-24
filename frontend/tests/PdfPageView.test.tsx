@@ -108,6 +108,18 @@ describe("PdfPageView", () => {
     expect(spy).toHaveBeenLastCalledWith(RAW, 2, "new");
   });
 
+  it("opens a narrow window at the zoom where the marked line fills it, and marks the number only in that line", async () => {
+    const at = (l: number, t: number, r: number) => ({ l, t, r, b: t + 0.02 });
+    vi.spyOn(api, "documentPageBoxes").mockImplementation(async (_url, _page, text) => ({ boxes: text === "row" ? [at(0.6, 0.5, 0.9)] : [at(0.2, 0.1, 0.3), at(0.8, 0.5, 0.9)] }));
+    const onZoom = vi.fn();
+    render(<PdfPageView rawUrl={RAW} page={2} pages={3} onPage={() => {}} zoom={110} onZoom={onZoom} mark="row" value="61.4" fitMark />);
+    await within(viewer()).findAllByRole("img", { name: "Page 2" });
+    fireEvent.load(viewer().querySelector(".source-page-img")!);
+    await waitFor(() => expect(document.querySelectorAll(".source-page-box.is-value")).toHaveLength(1));
+    expect(document.querySelectorAll(".source-page-box.is-line")).toHaveLength(1);
+    await waitFor(() => expect(onZoom).toHaveBeenCalledWith(200)); // 0.6 of the page's width over a line of 0.3
+  });
+
   it("says so when the text is not on the page image", async () => {
     vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] });
     render(<Held mark="nowhere" />);

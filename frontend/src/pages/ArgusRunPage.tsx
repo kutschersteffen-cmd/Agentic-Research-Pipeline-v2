@@ -15,7 +15,7 @@ import { reviewHref } from "../lib/argusFlow";
 import { fieldTitle } from "../lib/fieldNames";
 import { useOpenValues } from "../lib/useOpenValues";
 import { reasonSentence } from "../lib/routeReasons";
-import { EXCLUDED_LABEL, failedChecks, fxSource, ruleNotes, valueLabel } from "../lib/fieldValue";
+import { EXCLUDED_LABEL, codeText, failedChecks, fxSource, ruleNotes, valueLabel, writtenAmount } from "../lib/fieldValue";
 import { queryKeys } from "../lib/queryClient";
 import { STAGES, STAGE_LABEL, companyStatus, isActive, runEndLine, timeText, type CallSummary, type CompanyProgress } from "../lib/runTrace";
 import { reviewSummaryQuery, runListQuery } from "../lib/sharedQueries";
@@ -27,6 +27,8 @@ import { LoadError } from "../components/LoadError";
 const hasValue = (f: ExtractedField | undefined) => !!f && f.value !== null && f.value !== undefined;
 const EXCLUDED_WHY: Partial<Record<string, string>> = {
   all_excluded: "Every passage found has an excluded keyword of this field, so none was read",
+  no_passage: "No passage in the reports matches this field",
+  passages_silent: "The passages that were read do not give the value",
   some_excluded: "Passages with an excluded keyword of this field were not read, and the others do not give the value",
 };
 type Filter = "review" | "missing" | "running";
@@ -51,8 +53,8 @@ function stageText(c: CompanyProgress, stopped: boolean): string {
 /** How a value is stored, one line per attribute it has, in the order a reader checks them. */
 function storedLines(f: ExtractedField): [string, string][] {
   const lines: [string, unknown][] = [
-    ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
-    ["As written", f.raw_value_text], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
+    ["Value", hasValue(f) ? valueLabel(f) : null], ["State", f.value_state && codeText(f.value_state)], ["Why not found", EXCLUDED_WHY[f.not_found_reason ?? ""] ?? f.not_found_reason],
+    ["As written", f.raw_value_text ?? writtenAmount(f)], ["Unit", f.unit], ["Normalised", f.canonical_value != null ? `${f.canonical_value} ${f.canonical_unit ?? ""}`.trim() : null],
     ["Object", f.object_name], ["Period", f.period_start || f.period_end ? `${f.period_start ?? ""} to ${f.period_end ?? ""}` : null], ["Basis", f.basis],
     ["Qualifiers", f.qualifiers?.join(", ")], ["Scale applied", f.scale_applied], ["FX", fxSource(f)],
     ["Confidence", f.confidence.toFixed(2)], ["Extractor", f.extractor_confidence?.toFixed(2)], ["Verifier", f.verifier_confidence?.toFixed(2)],

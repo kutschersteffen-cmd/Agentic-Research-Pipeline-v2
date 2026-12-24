@@ -335,7 +335,7 @@ function App() {
         : list.name
           ? <AgentList hash={`#${location.pathname}`} search={location.search} chat={chat} onPick={() => { setPicked(true); setPhoneList(false); }} />
           : <PortfolioListPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />)}
-      {list.workspace === "rdLab" && <ThemeLabNav onPick={() => setPicked(true)} />}
+      {list.workspace === "rdLab" && <ThemeLabNav onRadar={active === "emergingThemes"} onPick={() => setPicked(true)} />}
       {list.workspace === "dataHub" && <DataHubPane hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}
       {list.workspace === "stewardiq" && <StewardIQList hash={`#${location.pathname}`} search={location.search} onPick={() => setPicked(true)} />}
       {list.workspace && list.workspace !== "rdLab" && list.workspace !== "stewardiq" && list.workspace !== "dataHub" && <ListPane workspace={list.workspace} hash={`#${location.pathname}`} onPick={() => setPicked(true)} />}

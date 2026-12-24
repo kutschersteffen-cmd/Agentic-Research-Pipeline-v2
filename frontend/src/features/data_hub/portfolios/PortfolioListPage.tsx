@@ -19,6 +19,7 @@ import {
 } from "./listRows";
 import { LoadingFigures } from "./LoadingFigures";
 import { StylePanel } from "./StylePanel";
+import { dayText } from "../release/format";
 import { NO_HOLDINGS_ACCESS, lacksHoldingsAccess, portfoliosQuery, summaryQuery } from "./queries";
 import { Icon } from "../../../components/Icon";
 import { EmptyCard } from "../../../components/EmptyCard";
@@ -72,7 +73,7 @@ const PORTFOLIO_COLUMNS = [
   text("Legal entity", (r) => r.portfolios[0].legal_entity),
   text("Style", (r) => styleLabel(r.portfolios[0].style)),
   ...FIGURES,
-  text("Data as of", (r) => r.portfolios[0].as_of),
+  { ...text("Data as of", (r) => r.portfolios[0].as_of), text: (r: ListRow) => (r.portfolios[0].as_of ? dayText(r.portfolios[0].as_of) : "–") },
 ];
 const GROUP_COLUMNS = [figure("Portfolios", "Portfolios", formatCount, (r) => r.portfolios.length), ...FIGURES];
 

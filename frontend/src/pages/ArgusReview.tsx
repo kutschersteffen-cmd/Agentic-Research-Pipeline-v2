@@ -10,6 +10,7 @@ import { SignedInAs } from "../components/SignedInAs";
 import { isProjectRun } from "../lib/argusProjects";
 import { ARGUS_RUN_TYPES, label as runLabel } from "../lib/argusStart";
 import { useContextSelection, type PanelSelection } from "../lib/contextPanel";
+import { isNumeric } from "../lib/fieldValue";
 import { useOpenPanel } from "../lib/useOpenPanel";
 import { useRuns } from "../lib/hubData";
 import { plainKey } from "../lib/keys";
@@ -28,10 +29,17 @@ import { Icon } from "../components/Icon";
 import { LoadError } from "../components/LoadError";
 
 const itemKeyOf = (i: ReviewItem) => `${i.run_id}/${i.item_key}`;
+/** The unit a correction is typed in; a yes/no answer or a text has none, whatever the extractor left there. */
+const storedUnit = (i: ReviewItem): string | null => {
+  const { unit, value } = (i.payload.field ?? {}) as { unit?: string | null; value?: unknown };
+  return typeof value === "boolean" || (typeof value === "string" && !isNumeric(value)) ? null : unit ?? null;
+};
 const runKeyOf = (i: ReviewItem) => `${i.run_type}/${i.run_id}`;
 const argusItems = (items: ReviewItem[]) => items.filter((i) => ARGUS_RUN_TYPES.includes(i.run_type));
 /** A value of an Argus run is decided with Approve, Override and Reject; every other item with its own controls. */
 const isArgusValue = (i: ReviewItem) => i.kind === "value" && ARGUS_RUN_TYPES.includes(i.run_type);
+/** A number with its unit stays on one line. */
+const isShort = (value: string) => value.length <= 16;
 const PILLS: [ReviewPill, string][] = [["all", "All"], ["needs", "Needs you"], ["disagrees", "Verifier disagrees"], ["failed", "Failed"]];
 
 function rowOf(i: ReviewItem, me: Me | null): ReviewRow {
@@ -81,6 +89,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
   const [show, setShow] = useState(needsYou?.pendingReview ? `${needsYou.pendingReview.kind}/${needsYou.pendingReview.runId}` : "");
   const [picked, setPicked] = useState<string | null>(itemKey ? `${runId}/${itemKey}` : null);
   const [done, setDone] = useState<Map<string, DecidedAs | null>>(new Map());
+  const [last, setLast] = useState<string | null>(null); // what was decided last, said above the table
   const [overriding, setOverriding] = useState(false);
   const [bulk, setBulk] = useState<BulkResult | null>(null);
   const [quickOnly, setQuickOnly] = useState(false);
@@ -153,6 +162,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     if (!chosen) return;
     const next = neighbour(rows, at);
     setDone((d) => new Map(d).set(chosen.key, as ?? null));
+    setLast(`${as ? decidedText(as) : "Decided"}: ${chosen.company}, ${chosen.field}`);
     setPicked(next?.key ?? null);
     setOverriding(false);
     focusChosen.current = !!next;
@@ -223,7 +233,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
       tabs: itemTabs(item, ctx, context.isError, argusValue),
       actionsAtFoot: argusValue, // the decision stays in view below the excerpt, under a line
       actions: argusValue ? (
-        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
+        <ItemHead key={chosen.key} overriding={overriding && (canDecide || busy)} unit={storedUnit(item)} ready={canDecide} busy={busy} error={error} loadFailed={context.isError}
           onNote={act.note} onDecide={(d) => (d === "approve" ? act.approve() : act.reject())} onOpenOverride={act.openOverride} onOverride={act.override} onCloseOverride={act.closeOverride} />
       ) : (
         <div className="rv-head-controls" key={chosen.key}>
@@ -281,6 +291,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
               ))}
             </div>
             {search}
+            {last && <p className="rv-last"><Icon name="Done" />{last}</p>}
           </div>
           {list.isError && <LoadError what="Open items" error={list.error} className="rv-error" />}
           <div ref={table} className="rv-table" role="group" aria-label="Open items" onKeyDown={onQueueKey}>
@@ -297,7 +308,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
                     <td data-under={[r.field, r.period].filter((x) => x !== "—").join(" · ")}><span className="rv-company" title={r.company}>{r.company}</span>{!runId && !all && <small> {runNames.get(r.item.run_id) ?? r.item.run_id}</small>}</td>
                     <td className="rv-dim">{r.field}</td>
                     <td className="rv-dim">{r.period}</td>
-                    <td className="rv-num">{r.value}</td>
+                    <td className={isShort(r.value) ? "rv-num rv-short" : "rv-num"}>{r.value}</td>
                     <td className="rv-num rv-dim">{r.confidence}</td>
                     <td className={`rv-verifier rv-${r.verifier}`}>{r.verifier}</td>
                     <td>{r.reason}</td>

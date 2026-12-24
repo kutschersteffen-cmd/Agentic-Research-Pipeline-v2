@@ -5,7 +5,7 @@ import { AskArpCard } from "../components/argus/AskArpCard";
 import type { UnsavedRules } from "../components/argus/FlowRules";
 import { FlowCheck } from "../components/argus/FlowCheck";
 import { ScreenHead } from "../components/argus/ScreenHead";
-import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, setupTarget, typedCompany } from "../lib/argusFlow";
+import { canStart, checkHref, companiesConfirmed, companiesLocked, continueFilesLabel, documentsText, extractedBeforeText, flowHref, identifierList, identityPolls, identityStatus, lastRunText, matchedText, priorDay, setupTarget, typedCompany } from "../lib/argusFlow";
 import { companiesSummary } from "../lib/argusStart";
 import { cloneStudyIntoFlow, savedStudyLabel } from "../lib/argusStudyDraft";
 import { errorDetail } from "../lib/barrier";
@@ -379,7 +379,7 @@ export function ArgusFlow({ flowId, param, itemKey, view, run }: { flowId: strin
                       </td>
                       <td data-label="Sector">{r.sector ?? ""}</td>
                       <td data-label="Country">{r.country ?? ""}</td>
-                      <td data-label="Extracted before" title={extractedBeforeText(r.extracted_before)}>{r.extracted_before?.date ?? "Never"}</td>
+                      <td data-label="Extracted before" title={extractedBeforeText(r.extracted_before)}>{r.extracted_before ? priorDay(r.extracted_before) : "Never"}</td>
                       <td data-label="Documents on file">{documentsText(r.documents, r.document_types)}</td>
                       {!confirmed && (
                         <td>

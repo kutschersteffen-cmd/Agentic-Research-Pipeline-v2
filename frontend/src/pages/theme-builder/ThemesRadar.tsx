@@ -42,9 +42,9 @@ export function ThemesRadar() {
           )}</ListWindow>
         )}
       </Section>
-      <Section title="Emerging radar signals" actions={<a className="button-link secondary" href="#/emergingThemes">Schedules &amp; Signal Health</a>}>
+      <Section title="Emerging radar signals" actions={<a className="button-link secondary" href="#/emergingThemes">Open Theme Radar</a>}>
         {radar.isError && <LoadError what="The radar" error={radar.error} className="tb-failure" />}
-        {radar.data && signals.length === 0 && <p className="muted">No signals yet. Start a radar scan under Schedules &amp; Signal Health.</p>}
+        {radar.data && signals.length === 0 && <p className="muted">No signals yet. Start a scan in the Theme Radar.</p>}
         {signals.length > 0 && (
           <ListWindow rows={signals} name={(s) => s.label} find="Find a signal">{(shown) => (
             <table className="tb-table" aria-label="Emerging radar signals">

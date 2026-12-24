@@ -60,9 +60,10 @@ export function RadarChart({
             onClick={() => onSelect(d.id)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(d.id); } }}
           />
-          {d.text && <text className="radar-label" x={d.text.x} y={d.text.y} textAnchor={d.text.anchor}>{d.label}</text>}
         </g>
       ))}
+      {/* Above every line and tail, so none runs through a name. */}
+      {layout.dots.map((d) => d.text && <text key={d.id} className="radar-label" x={d.text.x} y={d.text.y} textAnchor={d.text.anchor}>{d.label}</text>)}
     </svg>
     </div>
   );

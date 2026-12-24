@@ -4,6 +4,8 @@ import type { S } from "../types";
 
 export const KINDS = ["regulation", "policy", "technology", "market"] as const;
 export const STAGES = ["proposed", "adopted", "in_effect", "ended"] as const;
+/** `in_effect` as `in force`; the other stages are words already. */
+export const stageText = (stage: string): string => (stage === "in_effect" ? "in force" : stage);
 export const MECHANISMS = ["demand", "cost", "supply", "ban", "subsidy", "competition"] as const;
 export const BANDS = ["weak", "medium", "strong"] as const;
 export const DIRECTIONS = ["positive", "negative"] as const;

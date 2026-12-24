@@ -76,7 +76,7 @@ def detail(ctx: Context, task: str) -> TaskDetail:
 
 
 def _line(vote: dict) -> str:
-    text = f"{vote['item_number']}: {vote['description']}"
+    text = ": ".join(part for part in (vote["item_number"], vote["description"]) if part) or "An item without a number or a text"
     return text if vote["policy_direction"] == "refer" else f"{text}. {words(vote['policy_direction'])}"
 
 

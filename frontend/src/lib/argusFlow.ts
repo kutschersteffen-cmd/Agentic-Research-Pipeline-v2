@@ -1,4 +1,5 @@
 import type { FlowFile, FlowRow, PriorRun, RepeatRow, RunManifest } from "../types";
+import { dateText } from "./runs.ts";
 
 // An Argus flow (#/argus/<flow_id>/<step>): step 1's text, as the spec writes it.
 
@@ -28,8 +29,11 @@ export function setupTarget(
   return { to: flowHref(flow.flow_id, (flow.step ?? 1) >= 3 ? 3 : 1) }; // a step that does not exist: the furthest one reached
 }
 
+/** The day of an earlier run, read in local time so that it never moves: `29 Nov 2026`. */
+export const priorDay = (p: Pick<PriorRun, "date">) => dateText(`${p.date}T00:00`);
+
 export const extractedBeforeText = (p: PriorRun | null) =>
-  p ? `${p.label} · ${p.date} · ${p.approved} approved · ${p.waiting} waiting` : "Never";
+  p ? `${p.label} · ${priorDay(p)} · ${p.approved} approved · ${p.waiting} waiting` : "Never";
 
 export const documentsText = (count: number, types: string[]) => (count ? `${count} (${types.join(", ")})` : "None");
 

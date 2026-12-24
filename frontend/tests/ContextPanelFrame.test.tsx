@@ -259,4 +259,22 @@ describe("what opens the panel and how long it stays (Steffen 2026-12-15: closed
     expect(result.current.shown).toBe(true);
     expect(stored()).toEqual({ open: true });
   });
+
+  it("a page that opens it on load leaves the focus alone; a press that lost its button moves it to the tab", async () => {
+    viewport(1440);
+    document.body.innerHTML = '<div class="ctx-tabs"><button aria-selected="true">Value</button></div><button id="open">Open</button>';
+    const tab = document.querySelector<HTMLElement>('[aria-selected="true"]')!;
+    const frame = () => act(() => new Promise<void>((r) => { requestAnimationFrame(() => r()); }));
+    const { result } = renderHook(() => useContextPanel());
+    act(() => result.current.showForPage());
+    await frame();
+    expect(document.activeElement).toBe(document.body);
+    act(() => result.current.closeForRoute());
+    const opener = document.getElementById("open")!;
+    opener.focus();
+    act(() => { result.current.show(); opener.remove(); });
+    await frame();
+    expect(document.activeElement).toBe(tab);
+    document.body.innerHTML = "";
+  });
 });

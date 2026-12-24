@@ -10,6 +10,7 @@ import { runListQuery } from "../lib/sharedQueries";
 import type { ReviewSuggestion, RunReviewSuggestions } from "../types";
 import "../styles/argusRunSuggestions.css";
 import { Icon } from "../components/Icon";
+import { LoadError } from "../components/LoadError";
 
 const POLL_MS = 2000;
 
@@ -39,7 +40,8 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
         {finished && canAct && <button type="button" className="secondary" disabled={start.isPending} aria-busy={start.isPending} onClick={() => start.mutate()}>Review again</button>}
       </ScreenHead>
       {start.isError && <p className="decision-error" role="alert">{errorDetail(start.error)}</p>}
-      {review.isError && <p className="decision-error" role="alert">{errorDetail(review.error)}</p>}
+      {review.isError && <LoadError what="The run review" error={review.error} />}
+      {review.isPending && <p className="muted loading" role="status">Loading…</p>}
       {data && (
         <div className="rs-grid">
           <div className="rs-main">

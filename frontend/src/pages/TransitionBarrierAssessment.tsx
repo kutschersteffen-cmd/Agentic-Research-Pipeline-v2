@@ -14,6 +14,15 @@ import { LoadError } from "../components/LoadError";
 type Pillar = BarrierMatrix["criteria"][number]["category"];
 const PILLARS: Pillar[] = ["Technology", "Regulation", "Demand & Economics"];
 const RATINGS: BarrierRating[] = ["H", "M", "L"];
+type Access = BarrierCriterionDetail["sources"][number]["access_pattern"];
+const ACCESS: Record<Access, string> = {
+  periodic_pdf_report: "Periodic report (PDF)",
+  government_agency_publication: "Government publication",
+  legal_regulatory_text: "Law or regulation",
+  industry_tracker_database: "Industry tracker",
+  company_disclosure: "Company disclosure",
+  structured_api_or_dashboard: "Data service or dashboard",
+};
 
 function CriterionDetail({ detail, refreshEnabled, onClose }: {
   detail: BarrierCriterionDetail; refreshEnabled: boolean; onClose: () => void;
@@ -216,7 +225,7 @@ function CriterionDetail({ detail, refreshEnabled, onClose }: {
                   )}
                 </td>
                 <td>{s.publisher}</td>
-                <td>{s.access_pattern}</td>
+                <td>{ACCESS[s.access_pattern]}</td>
                 <td>{s.refresh_cadence}</td>
                 <td>{s.locator}</td>
               </tr>

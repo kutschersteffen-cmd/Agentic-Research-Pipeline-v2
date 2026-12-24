@@ -81,6 +81,35 @@ export function passageLines(ctx: ItemContext): PassageLine[] {
   });
 }
 
+/** Where the number of `value` stands in a quote from a table and how it is written there (`264.5`, `1,926.1`, `1.926,1`); null when it is
+ * not there. A cell that holds only the number wins over one in a name or a year: in `Scope 2 emissions | 2` it is the second 2. */
+export function numberInQuote(quote: string, value: unknown): { at: number; text: string } | null {
+  if (value === null || value === undefined || value === "" || typeof value === "boolean") return null;
+  const wanted = Math.abs(Number(String(value).replace(/,/g, "")));
+  if (!Number.isFinite(wanted)) return null;
+  const english = (t: string) => Number(t.replace(/,(?=\d{3})/g, ""));
+  const german = (t: string) => Number(t.replace(/\.(?=\d{3})/g, "").replace(",", "."));
+  const hits = [...quote.matchAll(/(?<![\p{L}\d.,])\d(?:[\d.,]*\d)?/gu)] // the 2 of "CO2" and the 5 of "Note.5" are no numbers
+    .map((m) => ({ at: m.index, text: m[0] }))
+    .filter(({ text }) => english(text) === wanted || german(text) === wanted);
+  const isAlone = ({ at, text }: { at: number; text: string }) => {
+    const before = quote.slice(0, at).split(CELL_END).pop();
+    const after = quote.slice(at + text.length).split(CELL_END)[0];
+    return !/[\p{L}\d]/u.test(`${before}${after}`);
+  };
+  return hits.find(isAlone) ?? hits.at(-1) ?? null;
+}
+
+/** Between two cells of a table: its bar, a new line, or the space `plainTable` leaves. */
+const CELL_END = /\||\n| {3}/;
+
+/** A quote from a table: its text has the table's bars in it. */
+export const isTableText = (text: string): boolean => text.includes("|");
+
+/** A table's rows without the bars and the ruled line under the head, one space between two cells: how the stored text of a table reads. */
+export const plainTable = (text: string): string =>
+  text.split("\n").filter((l) => !/^[\s|:-]*-{3}[\s|:-]*$/.test(l)).map((l) => (l.includes("|") ? l.split("|").map((c) => c.trim()).filter(Boolean).join("   ") : l)).join("\n");
+
 /** What the page text says before and after the quote, so the quote sits in its paragraph. */
 export function aroundQuote(evidence: EvidenceSpan): [before: string, after: string] {
   const text = evidence.page_text ?? "";

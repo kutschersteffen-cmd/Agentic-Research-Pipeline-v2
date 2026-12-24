@@ -38,6 +38,11 @@ beforeEach(() => { window.location.hash = ""; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("Run review page", () => {
+  it("says that it loads", async () => {
+    setup(review());
+    expect(screen.getAllByRole("status").some((s) => s.textContent === "Loading…")).toBe(true);
+  });
+
   it("AC-45: Create profile sends the action, notes `applied` and shows who applied it", async () => {
     setup(review());
     const send = vi.spyOn(api, "sendSuggestionAction").mockResolvedValue({});

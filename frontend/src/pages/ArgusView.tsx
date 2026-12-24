@@ -89,6 +89,7 @@ export function ArgusView({ search }: { search: string }) {
             {visible.filter((r) => !isActive(r)).map(runRow)}
           </tbody>
         </table>
+        {list.isPending && <p className="scr-empty loading" role="status">Loading…</p>}
         {list.isSuccess && visible.length === 0 && (filter === "draft" || filter === "all" ? drafts.length === 0 : true) && <p className="scr-empty">No runs yet.</p>}
       </div>
     </section>

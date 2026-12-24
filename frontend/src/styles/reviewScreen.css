@@ -11,6 +11,7 @@
 .rv-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 16px 24px 24px; }
 .rv-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .rv-tools .list-search { flex: 0 1 420px; margin: 0; }
+.rv-last { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--arp-ink2); font-size: 13px; }
 
 /* The table scrolls sideways when narrow; its lines and rules come from .plain-table. */
 .rv-table { overflow-x: auto; }
@@ -20,6 +21,7 @@
 .rv-grid td small { display: block; color: var(--arp-ink3); font: 400 13px/1.4 var(--font-sans); }
 .rv-dim { color: var(--arp-ink3); }
 .rv-num { font-family: var(--font-mono); text-align: right; }
+.rv-short { white-space: nowrap; }
 .rv-verifier { font-size: 13px; }
 .rv-agrees { color: var(--arp-green); }
 .rv-disagrees, .rv-failed { color: var(--arp-red); }
@@ -56,6 +58,7 @@
 .rv-open { display: inline-flex; align-items: center; justify-self: start; text-decoration: none; }
 .rv-actions button:disabled, .rv-override button:disabled { opacity: 0.5; cursor: default; }
 .rv-override input { flex: 1; min-width: 120px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-sm); background: var(--arp-ground); color: var(--arp-ink); font: 14px var(--font-mono); }
+.rv-unit { flex: 1 1 100%; color: var(--arp-ink2); font-size: 13px; }
 
 .rv-source { display: grid; gap: 10px; }
 .rv-source-bar { display: flex; align-items: center; gap: 8px; color: var(--arp-ink3); min-width: 0; font: 13px var(--font-mono); }
@@ -71,6 +74,7 @@
 .rv-page p { margin: 0; white-space: pre-wrap; }
 .rv-page .rv-empty { color: var(--ink); }
 .rv-mark { background: var(--paper-mark); color: inherit; }
+.rv-mark-value { font-weight: 700; outline: 2px solid var(--paper-mark-edge); outline-offset: 1px; }
 /* In the review frame: the excerpt takes the height that is left, the bar keeps two fixed rows (document, then view and zoom),
    and the three decisions share one row, so nothing jumps while the panel is dragged from its narrowest to its widest. */
 .ctx-unit .rv-source { display: flex; flex: 1 0 auto; flex-direction: column; box-sizing: border-box; padding: 12px; }

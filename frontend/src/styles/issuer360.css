@@ -1,5 +1,7 @@
 /* Issuer 360 (spec stewardiq-stewardos, slice 6): companies on the left, one dossier on the right.
    Colours come from the --arp-* palette only. Amber marks only what a person must act on. */
+.i360 { font-size: 14px; }
+.i360 :is(dt, dd, li, .mono) { font-size: 14px; }
 .i360 h2 { margin: 0; font: 600 16px/1.3 var(--font-display); color: var(--arp-ink); }
 .i360 h3 { margin: 0 0 10px; font: 600 16px/1.3 var(--font-display); color: var(--arp-ink); }
 .i360 .stat-value.i360-amber { color: var(--arp-amber); }
@@ -33,7 +35,7 @@
 .i360-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
 .i360-section { min-width: 0; }
 .i360-section p { margin: 8px 0 0; }
-.i360 .data-table td, .i360 .data-table th { white-space: nowrap; }
+.i360 .data-table :is(th, td:first-child) { white-space: nowrap; }
 /* Tables stand on the page between hairlines; they keep their fixed height and scrollbar, without a frame of their own. */
 .i360.scr-page .table-wrap { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .i360-ids { margin: 0; display: grid; gap: 6px; }

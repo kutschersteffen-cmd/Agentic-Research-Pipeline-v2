@@ -3,7 +3,7 @@ import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
 import type { PanelSelection } from "../../lib/contextPanel";
 import { decodeEntities } from "../../lib/entities";
-import { aroundQuote, passageLines, type PassageLine } from "../../lib/reviewRows";
+import { aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
 import { ReportAnswers } from "../ReportAnswers";
@@ -45,21 +45,34 @@ export function itemTabs(item: ReviewItem, ctx: ItemContext | undefined, loadFai
 export function SourceTab({ runId, itemKey, ctx }: { runId: string; itemKey: string; ctx: ItemContext | undefined }) {
   const flowId = useFlowOfRun(runId);
   if (!ctx) return <p className="rv-empty loading" role="status">Loading…</p>;
-  return <SourcePane lines={passageLines(ctx)} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;
+  return <SourcePane lines={passageLines(ctx)} value={ctx.value?.value} fullHref={flowId && (ctx.evidence ?? []).length > 0 ? sourceHref(flowId, itemKey, runId) : null} />;
+}
+
+/** The quote. In one from a table the number is marked apart from its line. */
+function Quote({ text, value }: { text: string; value: unknown }) {
+  const shown = plainTable(text);
+  const number = isTableText(text) ? numberInQuote(shown, value) : null;
+  if (!number) return <>{shown}</>;
+  const { at, text: written } = number;
+  return <>{shown.slice(0, at)}<strong className="rv-mark-value">{written}</strong>{shown.slice(at + written.length)}</>;
 }
 
 /** The pane for a list of cited passages: the review item's.
- * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window. */
-function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: string | null }) {
+ * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window.
+ * A quote from a table opens on the page itself: its text alone has lost the columns. */
+function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: unknown; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
-  const [viewMode, setViewMode] = useState<"passage" | "pdf">("passage");
+  const [pageZoom, setPageZoom] = useState(ZOOM.start);
+  const [chosenView, setViewMode] = useState<"passage" | "pdf" | null>(null); // null: nothing pressed yet
   const line = lines[at];
   const docName = line ? (line.evidence.title ?? line.evidence.source_filename ?? line.evidence.doc_id) : "No passage";
   const [pdfPage, setPdfPage] = useState<number>(line?.page ?? 1);
   const rawUrl = line?.evidence.company_id && line?.evidence.source_filename
     ? api.documentRawUrl(line.evidence.company_id, line.evidence.doc_type, line.evidence.source_filename)
     : null;
+  const [noPages, setNoPages] = useState<string | null>(null); // the document whose pages the server could not show
+  const viewMode = chosenView ?? (rawUrl && rawUrl !== noPages && line?.page && isTableText(line.evidence.quote) ? "pdf" : "passage");
   const [before, after] = line ? aroundQuote(line.evidence) : ["", ""];
   useEffect(() => {
     setPdfPage(line?.page ?? 1);
@@ -112,18 +125,21 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
           page={pdfPage}
           pages={null}
           onPage={setPdfPage}
-          zoom={zoom}
-          onZoom={setZoom}
+          zoom={pageZoom}
+          onZoom={setPageZoom}
+          fitMark
           mark={pdfPage === line?.page ? line?.evidence.quote : undefined}
+          value={(pdfPage === line?.page && numberInQuote(line?.evidence.quote ?? "", value)?.text) || undefined}
+          onNoPage={() => setNoPages(rawUrl)}
           thumbs={citedPages}
         />
       ) : (
         <div ref={page} className="rv-page" data-box="paper" style={{ fontSize: `${zoom}%` }}>
           {line ? (
             <p>
-              {before}
-              <mark className="rv-mark">{decodeEntities(line.evidence.quote)}</mark>
-              {after}
+              {plainTable(before)}{before.endsWith("\n") && "\n"}
+              <mark className="rv-mark"><Quote text={decodeEntities(line.evidence.quote)} value={value} /></mark>
+              {plainTable(after)}
             </p>
           ) : (
             <p className="rv-empty">No passage was cited for this value.</p>
@@ -145,7 +161,7 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
               <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
                 <button type="button" aria-current={i === at} title={l.chunk ?? undefined} onClick={() => setAt(i)}>
                   <span>p. {l.page ?? "—"}</span>
-                  <span className="rv-passage-quote">{decodeEntities(l.evidence.quote)}</span>
+                  <span className="rv-passage-quote">{plainTable(decodeEntities(l.evidence.quote))}</span>
                   <span>{l.score === null ? "" : l.score.toFixed(2)}</span>
                 </button>
               </li>
@@ -157,8 +173,8 @@ function SourcePane({ lines, fullHref }: { lines: PassageLine[]; fullHref: strin
   );
 }
 
-/** Override: type the value that is right, confirm it. */
-function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => void; onCancel: () => void }) {
+/** Override: type the value that is right, confirm it. `unit`: the stored one, which can differ from the unit the table shows. */
+function OverrideForm({ unit, onConfirm, onCancel }: { unit: string | null; onConfirm: (value: string) => void; onCancel: () => void }) {
   const [typed, setTyped] = useState("");
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -167,7 +183,8 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
   return (
     <form className="rv-override" onSubmit={submit}>
       <label htmlFor="rv-corrected">Corrected value</label>
-      <input id="rv-corrected" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
+      {unit && <span id="rv-corrected-unit" className="rv-unit">{unit}</span>}
+      <input id="rv-corrected" aria-describedby={unit ? "rv-corrected-unit" : undefined} autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel()} />
       <button type="submit" disabled={!typed.trim()}><Icon name="Approve" />Confirm</button>
       <button type="button" className="rv-ghost" onClick={onCancel}>Cancel</button>
     </form>
@@ -176,8 +193,10 @@ function OverrideForm({ onConfirm, onCancel }: { onConfirm: (value: string) => v
 
 /** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Override, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
-export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
+  /** The stored unit of the value, which a correction is typed in. */
+  unit: string | null;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
   busy: boolean;
@@ -200,7 +219,7 @@ export function ItemHead({ overriding, ready, busy, error, loadFailed, onNote, o
         <button type="button" className="rv-ghost" disabled={!ready} onClick={onOpenOverride}>Override</button>
         <button type="button" className="rv-ghost rv-reject" disabled={!ready} aria-busy={busy} onClick={() => onDecide("reject")}><Icon name="Reject" />Reject</button>
       </div>
-      {overriding && <OverrideForm onConfirm={onOverride} onCancel={onCloseOverride} />}
+      {overriding && <OverrideForm unit={unit} onConfirm={onOverride} onCancel={onCloseOverride} />}
       {error && <p className="rv-error" role="alert">{error}</p>}
       {loadFailed && <p className="rv-error" role="alert">Could not load this item.</p>}
     </div>

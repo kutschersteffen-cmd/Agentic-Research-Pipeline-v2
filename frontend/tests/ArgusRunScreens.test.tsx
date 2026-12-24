@@ -236,7 +236,7 @@ describe("the run page (AC-41, AC-42)", () => {
     expect(tab.textContent).toContain("ar.pdf");
     fireEvent.click(screen.getByRole("button", { name: "Company c1, Field f1" }));
     await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No source document is cited"));
-    expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("no_passage");
+    expect(screen.getByRole("tabpanel", { name: "Value" }).textContent).toContain("No passage in the reports matches this field");
   });
 
   it("the Value tab shows a broken rule that only leaves a note as a note, not as a failed check", async () => { // spec rule-formulas, AC-59c

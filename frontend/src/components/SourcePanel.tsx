@@ -67,6 +67,8 @@ function ZoomGroup({ zoom, onZoom }: { zoom: number; onZoom: (z: number) => void
  */
 function centreMark(el: HTMLElement | null | undefined) {
   if (!el) return;
+  const sheet = el.closest<HTMLElement>(".run-value .source-page");
+  if (sheet) return; // Argus Results: the panel starts at the value, its source stands below
   const panel = el.closest<HTMLElement>(".argus-detail .source-panel");
   if (!panel) {
     void el.scrollIntoView({ block: "center" });

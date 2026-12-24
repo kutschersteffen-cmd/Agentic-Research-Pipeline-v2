@@ -103,10 +103,11 @@ describe("Wave 3 Saved Study to Editable Draft loader", () => {
       schema_choice: { kind: "schema", schema_id: "transition_plan", version: 2, profile: null },
       settings: { profile: "Max", mode: "max", overrides: {} },
       run_id: "run-99",
+      created_at: "2026-10-01T09:30:00",
     } as unknown as ArgusDraft;
     expect(savedStudyLabel(draft)).toContain("Acme Corp");
-    expect(savedStudyLabel(draft)).toContain("transition_plan");
-    expect(savedStudyLabel(draft)).toContain("run run-99");
+    expect(savedStudyLabel(draft)).toContain("transition plan");
+    expect(savedStudyLabel(draft)).toContain("run of 1 Oct 2026"); // no run or schema id in the list
 
     expect(savedStudyLabel({ ...draft, name: "Utilities 2024" })).toBe("Utilities 2024");
 

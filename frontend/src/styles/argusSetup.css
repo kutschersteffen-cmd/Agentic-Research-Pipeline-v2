@@ -224,5 +224,6 @@
 @media (max-width: 760px) {
   .flow-check-cols { grid-template-columns: minmax(0, 1fr); }
   .flow-check-table { height: auto; }
+  .flow-start-buttons { flex-wrap: wrap; }
   .flow-start { bottom: 56px; grid-template-columns: minmax(0, 1fr); margin-top: 40px; } /* above the phone's bottom bar */
 }

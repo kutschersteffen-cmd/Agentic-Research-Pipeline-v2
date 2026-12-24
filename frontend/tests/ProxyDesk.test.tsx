@@ -197,8 +197,10 @@ describe("Research & Ballot", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
     expect(await itemRow(2).findByText(/Corrected to AGAINST/)).toBeTruthy();
     expect(rate).toHaveBeenCalledWith("M1-2", expect.objectContaining({ direction: "against", cause: "judgement" }));
+    itemRow(1).getByRole("button", { name: "Confirm" }).focus();
     fireEvent.click(itemRow(1).getByRole("button", { name: "Confirm" }));
     expect(await itemRow(1).findByText(/Confirmed/)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.closest("[data-item]")?.getAttribute("data-item")).toBe("M1-1")); // the pressed button went away
     expect(rate).toHaveBeenCalledWith("M1-1", { direction: "against" });
   });
 
