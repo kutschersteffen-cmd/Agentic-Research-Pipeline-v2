@@ -17,16 +17,17 @@
 .pb-kpis dd { margin: 0; font-size: 13px; color: var(--arp-ink2); max-width: 280px; }
 .pb-policy h2, .pb-whatif h2 { margin: 18px 0 8px; font-size: 16px; font-weight: 600; }
 .pb-policy h3 { margin: 14px 0 4px; font-size: 13px; font-weight: 500; color: var(--arp-ink3); text-transform: capitalize; }
-.pb-positions { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pb-positions { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; }
 .pb-positions th { padding: 4px 8px; text-align: left; font-weight: 400; color: var(--arp-ink3); border-bottom: 1px solid var(--arp-line); background: none; }
-.pb-positions td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: anywhere; }
+.pb-positions td { padding: 8px; vertical-align: baseline; border-bottom: 1px solid var(--arp-line); background: none; overflow-wrap: break-word; }
+.pb-positions .pb-key { overflow-wrap: anywhere; }
 .pb-positions td.muted:nth-child(2) { text-transform: capitalize; }
 .pb-positions tr[data-row] { cursor: pointer; }
 .pb-positions tr[aria-selected="true"] td { font-weight: 500; }
 .pb-positions tr[aria-selected="true"] td { background: var(--arp-sel); }
 .pb-page .pb-positions button.pb-item { display: inline; height: auto; min-height: 0; padding: 0; text-align: left; background: transparent; color: inherit; border: 0; font: inherit; }
 .pb-position p { margin: 2px 0; overflow-wrap: anywhere; }
-.pb-checked { color: var(--arp-ink2); font-size: 12px; border: 1px solid var(--arp-ghostEdge); padding: 0 6px; }
+.pb-checked { color: var(--arp-ink2); font-size: 12px; border: 1px solid var(--arp-ghostEdge); padding: 0 6px; white-space: nowrap; }
 .pb-paramform { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .pb-paramform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--arp-ink2); }
 .pb-paramform .pb-check-field { flex-direction: row; align-items: center; }

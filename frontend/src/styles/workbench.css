@@ -276,6 +276,12 @@
 /* The run page: progress, fields, the results grid. */
 .run-progress { margin: 16px 0 4px; font: 500 20px/1.2 var(--font-display); }
 .run-grid td { white-space: nowrap; }
+/* The company stays while the fields scroll. */
+.ag-pd-main table.plain-table.run-grid :is(thead, tbody) tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 120px; max-width: 240px; background: var(--arp-ground); white-space: normal; }
+#main .ag-pd-main table.run-grid thead th:first-child { z-index: 2; }
+.ag-pd-main table.plain-table.run-grid tbody tr:hover > th:first-child { background: var(--arp-hover); }
+:has(> .run-grid) { scroll-padding-left: 240px; } /* a focused cell stops beside the company, not under it */
+@media (max-width: 760px) { .ag-pd-main table.plain-table.run-grid :is(thead, tbody) tr > th:first-child { max-width: 140px; } :has(> .run-grid) { scroll-padding-left: 140px; } }
 .run-cell { height: auto; margin: 0; padding: 0; color: var(--arp-ink); line-height: inherit; text-align: left; vertical-align: top; }
 .run-value-facts { display: grid; gap: 0; margin: 8px 0 16px; font-size: 13px; }
 .run-value-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--arp-line); }
@@ -369,3 +375,12 @@
   .wb-rail, .wb-rail-end { gap: 0; padding: 0; }
   .wb-nav-scroll { gap: 0; }
 }
+
+/* Left pane: SEC filings */
+.wb-filings { margin-top: 10px; }
+.wb-filings h3 { margin: 0 0 4px 16px; font-size: 12px; font-weight: 600; color: var(--arp-ink2); letter-spacing: .04em; text-transform: uppercase; }
+.wb-filings ul.wb-list-views { max-height: 280px; }
+.wb-filings a { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.wb-filings a > span:nth-child(2), .wb-filings a > span:first-child:last-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ticker { flex: none; font-family: var(--font-mono, monospace); font-size: 12px; color: var(--arp-ink2); }
+.wb-against { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--arp-ink2); }

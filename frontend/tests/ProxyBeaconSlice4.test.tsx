@@ -72,6 +72,7 @@ describe("What-If Simulator", () => {
   it("posts the active values once, then the moved slider", async () => {
     const preview = vi.spyOn(votesApi, "preview").mockResolvedValue({ changed: [{ item_id: "M1-2", company_name: "Test Corp", item_number: "2", description: "Elect Director Carl Dahl", from: "against", to: "for", issue_ids: ["board.attendance"] }], unchanged: 6 });
     mount(<WhatIf />);
+    expect(screen.getByRole("link", { name: "What-If Simulator" }).getAttribute("aria-current")).toBe("page"); // the desk's tabs are here too
     await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Flipped recommendations (1)")).toBeTruthy();
     expect(screen.getByText("7 items in scope")).toBeTruthy();

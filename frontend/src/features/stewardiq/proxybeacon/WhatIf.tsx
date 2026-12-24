@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ScreenHead as ArgusScreenHead } from "../../../components/argus/ScreenHead";
 import { useMe } from "../../../lib/reviewer";
+import { DeskTabs } from "./DeskTabs";
 import { withParameters } from "./guidelines";
 import { errorDetail, voteKeys, votesApi, type Guidelines } from "./votes";
 import "../../../styles/argusScreens.css";
 import "../../../styles/stewardMeridian.css";
 import "../../../styles/proxybeacon.css";
+import "../../../styles/proxydesk.css";
 
 type Slider = { label: string; issue: string; parameter: string; min: number; max: number; step: number };
 const SLIDERS: Slider[] = [
@@ -104,6 +106,7 @@ export function WhatIf() {
       <ArgusScreenHead title="What-If Simulator">
         <a className="st-ghost pb-to-policy" href="#/proxybeacon/policy">Policy and backtest</a>
       </ArgusScreenHead>
+      <DeskTabs tab="whatif" />
       <WhatIfBody />
     </section>
   );

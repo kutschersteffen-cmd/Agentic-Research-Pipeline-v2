@@ -61,7 +61,7 @@ export function ArgusView({ search }: { search: string }) {
         <a className="button-link" href="#/argus/new"><Icon name="Start" />Start extraction</a>
       </ScreenHead>
       <div className="wb-chips" role="group" aria-label="Filter runs by status">
-        {([["all", `All (${runs.length})`], ["draft", `Drafts (${drafts.length})`], ["running", `Running (${activeCount})`], ["failed", `Failed (${failedCount})`], ["completed", `Completed (${doneCount})`]] as [StatusFilter, string][]).map(([id, text]) => (
+        {([["all", `All (${runs.length + drafts.length})`], ["draft", `Drafts (${drafts.length})`], ["running", `Running (${activeCount})`], ["failed", `Failed (${failedCount})`], ["completed", `Completed (${doneCount})`]] as [StatusFilter, string][]).map(([id, text]) => (
           <button key={id} type="button" className="wb-chip-button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{text}</button>
         ))}
       </div>

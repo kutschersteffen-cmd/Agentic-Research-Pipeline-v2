@@ -1,10 +1,10 @@
 import { CAUSE, CAUSES, checks, DIRECTION, DIRECTIONS, FACT, factName, ruleId, ruleName, type Cause, type Direction, type RatingIn } from "../reviews";
 import type { MeetingFact, MeetingItem } from "../votes";
 
-/** The rating being written; `subject` is the fact id, fact key or rule id its cause asks for. A rating given before the
+/** The rating being written. `direction` is empty until the person picks one; `subject` is the fact id, fact key or rule id its cause asks for. A rating given before the
  * recommendation is shown has no cause until the server says that it differs. */
-export type Draft = { direction: Direction; cause: Cause | null; subject: string; reason: string };
-export const newDraft = (blind: boolean): Draft => ({ direction: "for", cause: blind ? null : "judgement", subject: "", reason: "" });
+export type Draft = { direction: Direction | ""; cause: Cause | null; subject: string; reason: string };
+export const newDraft = (blind: boolean): Draft => ({ direction: "", cause: blind ? null : "judgement", subject: "", reason: "" });
 type Subject = [id: string, name: string];
 
 export const DIFFERS = "Say what was wrong"; // the server's answer to a rating without a cause that is not the recommendation
@@ -20,7 +20,8 @@ export function subjects(cause: Cause | null, item: MeetingItem, facts: MeetingF
 }
 
 export function ratingOf(draft: Draft, item: MeetingItem, facts: MeetingFact[]): RatingIn {
-  const { direction, cause, subject, reason } = draft;
+  const { cause, subject, reason } = draft;
+  const direction = draft.direction as Direction; // the form cannot be sent without one
   if (!cause) return { direction };
   const wrong = cause === "fact_wrong" ? facts.find((f) => f.fact_id === subject) : undefined;
   return {
@@ -45,7 +46,10 @@ export function CorrectionForm({ draft, options, busy, onDraft, onSave }: {
   return (
     <form className="pd-form" onSubmit={(e) => { e.preventDefault(); onSave({ ...draft, subject }); }}>
       <label>{draft.cause ? "Correct recommendation" : "Your recommendation"}
-        <select value={draft.direction} onChange={(e) => set({ direction: e.target.value as Direction })}>{DIRECTIONS.map((d) => <option key={d} value={d}>{DIRECTION[d]}</option>)}</select>
+        <select required value={draft.direction} onChange={(e) => set({ direction: e.target.value as Direction })}>
+          {!draft.direction && <option value="">Choose…</option>}
+          {DIRECTIONS.map((d) => <option key={d} value={d}>{DIRECTION[d]}</option>)}
+        </select>
       </label>
       {draft.cause && <Why draft={draft} cause={draft.cause} subject={subject} options={options} set={set} />}
       <div className="pd-dockrow pd-wide">
