@@ -66067,6 +66067,17 @@
       ],
       "title": "As Of"
      },
+     "company_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Id"
+     },
      "document_id": {
       "anyOf": [
        {
@@ -66122,11 +66133,23 @@
       ],
       "title": "File"
      },
+     "issue_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issue Id"
+     },
      "kind": {
       "enum": [
        "entry",
        "document",
-       "figure"
+       "figure",
+       "case_study"
       ],
       "title": "Kind",
       "type": "string"
@@ -66190,6 +66213,17 @@
       "title": "Quote",
       "type": "string"
      },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
      "rows": {
       "anyOf": [
        {
@@ -66214,6 +66248,17 @@
        }
       ],
       "title": "Simulated"
+     },
+     "slot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slot"
      },
      "source": {
       "anyOf": [
@@ -66247,6 +66292,17 @@
        }
       ],
       "title": "Value"
+     },
+     "withdrawn": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn"
      },
      "written_by": {
       "anyOf": [

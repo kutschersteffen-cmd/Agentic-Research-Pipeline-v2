@@ -59,7 +59,7 @@ class RfpFigureRow(BaseModel):
 
 
 class RfpSourceOut(BaseModel):
-    kind: Literal["entry", "document", "figure"]  # a source stored before kinds existed is an entry
+    kind: Literal["entry", "document", "figure", "case_study"]  # a source stored before kinds existed is an entry
     entry_id: int | None = None
     entry_question: str | None = None
     quote: str
@@ -80,6 +80,12 @@ class RfpSourceOut(BaseModel):
     as_of: str | None = None
     simulated: bool | None = None
     rows: list[RfpFigureRow] | None = None
+    # kind `case_study`: a released version of a case study; `title` and `quote` are shown, `slot` is `named` or `anonymous`
+    issue_id: str | None = None
+    company_id: str | None = None
+    slot: str | None = None
+    released_at: str | None = None
+    withdrawn: bool | None = None  # the cited version is gone and an edit was saved
 
 
 class RfpSegment(BaseModel):
