@@ -493,6 +493,13 @@
     "flat": true,
     "max_sql": 31
   },
+  "GET /api/rfp/case-studies": {
+    "flat": true,
+    "max_sql": 3,
+    "query": {
+      "company_uuid": "d9dd8382-ba0b-5c18-8e87-9b738a21d498"
+    }
+  },
   "GET /api/rfp/documents": {
     "flat": true,
     "max_sql": 1
