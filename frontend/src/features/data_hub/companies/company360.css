@@ -84,8 +84,8 @@
   .c3-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .c3-entry { grid-template-columns: 88px minmax(0, 1fr); }
   .c3-eside { grid-column: 2; text-align: left; }
-  .wb-page .cs-page .c3-event > button { grid-template-columns: 52px 28px minmax(0, 1fr); gap: 4px 10px; }
-  .c3-events::before { left: 79px; }
+  .wb-page .cs-page .c3-event > button { grid-template-columns: 70px 28px minmax(0, 1fr); gap: 4px 10px; }
+  .c3-events::before { left: 97px; }
   .c3-detail { padding-left: 4px; }
   .c3-event:not([data-large]) .c3-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
