@@ -115,7 +115,7 @@ def parser_version(settings: Settings | None = None) -> str:
 # upgrade does not read every report again. Only for a pair whose readings were compared (PR 1055: no number lost;
 # logic 4 only stops writing "&" as "&amp;"). The newest step comes first.
 _KEEPS_READINGS_OF = {
-    "logic=4|docling=2.144.0|": "logic=3|docling=2.144.0|",
+    "logic=4|": "logic=3|",
     "|docling=2.144.0|docling-core=2.105.0|": "|docling=2.140.0|docling-core=2.101.1|",
 }
 

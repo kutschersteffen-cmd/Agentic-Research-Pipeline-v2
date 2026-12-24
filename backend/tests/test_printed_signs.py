@@ -47,6 +47,11 @@ def test_a_quote_stored_with_the_old_spelling_matches_a_new_reading():
     assert g.grounded and g.span_text == "Expenses for R&D were $752 million"
 
 
+def test_an_underscore_matches_an_older_reading():
+    g = _ground("write to investor_relations@example.com", r"Please write to investor\_relations@example.com today.")
+    assert g.grounded and g.span_text == r"write to investor\_relations@example.com"
+
+
 def test_a_quote_with_another_sign_is_still_refused():
     assert not _ground("closure &lt; sale and more", STORED).grounded
 

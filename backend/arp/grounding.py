@@ -34,8 +34,12 @@ _DOUBLE_QUOTES = dict.fromkeys(map(ord, "\u201c\u201d\u201e"), '"')
 _MAP = {**_DASHES, **_SINGLE_QUOTES, **_DOUBLE_QUOTES}
 _DROPPED = frozenset("\u00ad\u200b\u200c\u200d\ufeff")
 _LIGATURES = frozenset("\ufb00\ufb01\ufb02\ufb03\ufb04\ufb05\ufb06")
-# Reports read before parser logic 4 hold these three signs as Docling wrote them ("R&amp;D"); a quote says "R&D".
-_ESCAPED_SIGN = re.compile("&(?:amp|lt|gt);")
+# Reports read before parser logic 4 hold these signs as Docling wrote them ("R&amp;D", "first\\_name"); a quote says "R&D".
+ESCAPED_SIGN = re.compile(r"&(?:amp|lt|gt);|\\_")
+
+
+def _printed(sign: re.Match[str]) -> str:
+    return "_" if sign.group() == r"\_" else unescape(sign.group())
 
 
 def _normalize(text: str) -> str:
@@ -100,8 +104,8 @@ def _normalize_with_offsets(text: str) -> tuple[str, list[int]]:
             i += 1
             continue
         in_ws_run = False
-        if ch == "&" and (sign := _ESCAPED_SIGN.match(text, i)):
-            chars.append(unescape(sign.group()))
+        if ch in "&\\" and (sign := ESCAPED_SIGN.match(text, i)):
+            chars.append(_printed(sign))
             offsets.append(i)
             i = sign.end()
             continue
@@ -306,7 +310,7 @@ def ground_citations(
         # Fields start cleared, not inherited: Citation is also the LLM-facing
         # draft schema, so the model can fill them itself.
         update: dict = {
-            "quote": _ESCAPED_SIGN.sub(lambda sign: unescape(sign.group()), c.quote),
+            "quote": ESCAPED_SIGN.sub(_printed, c.quote),
             "grounded": match is not None, "page": None, "sheet": None, "company_id": None,
             "source_filename": None, "source_url": None, "content_key": None, "parser_version": None, "span_text": None,
             "char_start": None, "char_end": None, "match_method": None, "match_score": None, "table_ref": None,
