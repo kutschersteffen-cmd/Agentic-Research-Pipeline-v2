@@ -16,6 +16,7 @@ import { ExtractMissing, type GapId } from "./ExtractMissing";
 import { LogContact } from "./LogContact";
 import { StartEngagement } from "./StartEngagement";
 import { PageIcon } from "../../../components/Icon";
+import { UseInRfp } from "./UseInRfp";
 import { COMPANY_TABS, type CompanyTab } from "./companyTabs";
 import { useLedgerTab, useStoredFiles } from "./companyQueries";
 import { filingText, webUrl } from "./ledgerFormat";
@@ -42,10 +43,10 @@ function FilingSource({ head, onClose }: { head: S["LedgerHead"]; onClose: () =>
   );
 }
 
-type Action = "engage" | "log" | "extract" | "factSheet" | "export";
-const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["factSheet", "Export fact sheet", "File"], ["export", "Export", "File"]];
+type Action = "engage" | "log" | "extract" | "factSheet" | "export" | "rfp";
+const ACTIONS: [id: Action, label: string, pane: string][] = [["log", "Log engagement", "Contact"], ["engage", "Start engagement", "Engagement"], ["extract", "Extract missing values", "Values"], ["factSheet", "Export fact sheet", "File"], ["rfp", "Use in RFP Q&A", "RFP"], ["export", "Export", "File"]];
 /** Stewardship logs contacts and exports its page; the other tabs extract missing values and export the fact sheet. */
-const isOn = (action: Action, tab: CompanyTab) => action === "engage" || (action === "log" || action === "export") === (tab === "stewardship");
+const isOn = (action: Action, tab: CompanyTab) => action === "engage" || (action === "log" || action === "rfp" || action === "export") === (tab === "stewardship");
 
 /** `#/companies/<ref>/<tab>` (spec company-page): the company's name and four tabs, each a route. The name
  * is on the page once, in the `h1`; whatever is clicked for its source opens in the context panel. */
@@ -73,6 +74,7 @@ export function CompanyPage({ companyRef, tab }: { companyRef: string; tab: Comp
         log: <LogContact companyRef={companyRef} companyId={companyId} onClose={done} />,
         extract: <ExtractMissing key={onlyGap} companyId={companyId} only={onlyGap} onCancel={done} />,
         factSheet: <ExportFactSheet companyId={companyId} name={name} onCancel={done} />,
+        rfp: <UseInRfp companyId={companyId} onCancel={done} />,
         export: <ExportStewardship companyId={companyId} name={name} onCancel={done} />,
       }[action];
       return { title, detail: name, clearOnEscape: done, panes: [{ id: action, label: pane, content }], tabs: {} };

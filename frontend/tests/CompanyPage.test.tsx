@@ -148,6 +148,8 @@ beforeEach(() => {
     if (p === "/api/stewardship/issuers/c-rwe/company-360") return json(company360);
     if (p === "/api/stewardship/issuers/c-rwe/history") return json({ items: contacts });
     if (p === "/api/stewardship/issuers/c-rwe/meetings") return json({ meetings });
+    if (p === "/api/rfp/case-studies") return json({ released: [], engagements: [] });
+    if (p === "/api/rfp/projects") return json([]);
     if (p === "/api/voting/meetings" || p.startsWith("/api/stewardship/voting")) return json([]);
     return json({ detail: "unexpected " + p }, 500);
   }));
@@ -472,7 +474,19 @@ describe("writing on the Stewardship tab (company-stewardship-page AC-39 to AC-4
     stewardship = { ...stewardship, engagements: [engagement("E9", "Pay")] };
     renderPage("stewardship");
     await screen.findByText("No objective yet");
-    expect(screen.queryByRole("button", { name: /engagement|Log |Set objective|Export|Document escalation|Acknowledge/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /engagement|Log |Set objective|Export|Use in RFP|Document escalation|Acknowledge/ })).toBeNull();
+  });
+
+  it("an analyst opens Use in RFP Q&A beside the other buttons of the Stewardship tab, and only there (rfp-live-figures AC-58)", async () => {
+    signIn("analyst");
+    stewardship = { ...stewardship, engagements: [engagement("E9", "Pay")] };
+    renderPage("stewardship");
+    await press("Use in RFP Q&A");
+    expect(await screen.findByText("No case study of this company is released yet.")).toBeTruthy();
+    cleanup();
+    renderPage("overview");
+    await screen.findByRole("heading", { level: 1, name: "RWE AG" });
+    expect(screen.queryByRole("button", { name: "Use in RFP Q&A" })).toBeNull();
   });
 
   it("sets an objective on the engagement of its line and shows it at once", async () => {
