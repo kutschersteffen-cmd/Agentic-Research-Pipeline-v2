@@ -217,6 +217,25 @@ describe("Research & Ballot", () => {
     await waitFor(() => expect(evaluate).toHaveBeenCalledWith("M1"));
   });
 
+  it("says when open recommendations come from an earlier house policy, and evaluates them again", async () => {
+    vi.spyOn(policiesApi, "list").mockResolvedValue([{ ...HOUSE_POLICY, version: 7 }]);
+    mount({ sub: "research", search: OPEN });
+    const evaluate = vi.spyOn(votesApi, "evaluate").mockResolvedValue({} as never);
+    expect(await screen.findByText("2 recommendations come from an earlier version of the house policy.")).toBeTruthy();
+    click("Evaluate again");
+    await waitFor(() => expect(evaluate).toHaveBeenCalledWith("M1"));
+  });
+
+  it("does not ask for a new evaluation when the versions match, the person signed or the meeting is frozen", async () => {
+    const at = (policy_version: number, status: Recommendation["status"]) => ({ ...MEETING, items: [item(1, "Elect Anna Berg", rec(1, { policy_version, status }))] }) as MeetingDetail;
+    for (const meeting of [at(1, "evaluated"), at(0, "approved"), { ...at(0, "evaluated"), frozen_at: "2025-05-01T00:00:00Z" } as MeetingDetail]) {
+      mount({ sub: "research", search: OPEN, meeting });
+      await research();
+      expect(screen.queryByText(/earlier version of the house policy/)).toBeNull();
+      cleanup();
+    }
+  });
+
   it("marks a fact as wrong from Details, asks for the reason and saves the correction", async () => { // AC-86
     const state = mount({ sub: "research", search: OPEN });
     vi.spyOn(reviewsApi, "checkFact").mockResolvedValue({} as never);

@@ -59,6 +59,13 @@ export function StewardReviewQueue() {
           <>
             <p className="muted">{stagedLine(item)}</p>
             {item.engagement_id && <a className="button-link" href={engagementPath(item.engagement_id, "letter")}>Read the letter</a>}
+            {item.kind === "guideline_version" && (
+              <p>
+                <a href={`#/proxybeacon/policy?version=${encodeURIComponent(item.ref)}`}>Read its rules</a>
+                {" · "}
+                <a href="#/proxybeacon/policy?view=backtest">See the backtest</a>
+              </p>
+            )}
             <div data-box="decision">
               <div className="rq-actions">
                 {verbs.map((v, i) => (

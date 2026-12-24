@@ -100,6 +100,14 @@ describe("Review Queue page", () => {
     expect(screen.queryByText(/Needs an approver other/)).toBeNull();
   });
 
+  it("links a guidelines version to its rules and its backtest", async () => {
+    mount(as("approver2", "approver"));
+    await screen.findByText("Awaiting review (5)");
+    const panel = open("Voting guidelines version 1");
+    expect(panel.getByRole("link", { name: "Read its rules" }).getAttribute("href")).toBe("#/proxybeacon/policy?version=1");
+    expect(panel.getByRole("link", { name: "See the backtest" }).getAttribute("href")).toBe("#/proxybeacon/policy?view=backtest");
+  });
+
   it("says who is needed instead of a button", async () => {
     mount(as("approver1", "approver"));
     await screen.findByText("Awaiting review (5)");
