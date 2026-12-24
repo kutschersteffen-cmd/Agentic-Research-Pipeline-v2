@@ -30,22 +30,28 @@ def _in_words(text: str, names: dict[str, str]) -> str:
 def _undecided(reason: str, names: dict[str, str]) -> str:
     """Why no direction was reached, from the reason of the engine's decision."""
     head, _, rest = reason.partition(": ")
-    if head == "not checked":
-        return f"No rule checks {', '.join(_spoken(i) for i in rest.split(', '))}"
-    if head == "conflict":
-        return f"Rules disagree: {_spoken(rest)}"
-    return _in_words(reason, names)
+    if head == "missing":
+        return _in_words(reason, names)
+    lead = {"not checked": "No rule checks", "conflict": "Rules disagree:", "default": "Default rule:"}.get(head)
+    return f"{lead} {_spoken(rest)}" if lead else _in_words(_spoken(reason), names)
+
+
+def _case_by_case(trace: list[dict], names: dict[str, str]) -> str:
+    """Why an item is open under a version without rules, whose trace has no decision."""
+    why = [_in_words(e["reason"], names) for e in trace if e["outcome"] in ("missing", "out_of_scope")]
+    return "; ".join(dict.fromkeys(why)) or "The policy asks for a case-by-case decision"
 
 
 def reason_of(trace: list[dict], direction: str | None, names: dict[str, str] | None = None) -> str:
-    """Why the engine gave `direction`: the rules that decided it, for an open item else what is missing; empty when only a default
-    applied. `names` are the names of the policy's own criteria by key."""
+    """Why the engine gave `direction`: the rules that decided it, for an open item else what is missing; empty for a `for` that only
+    a default gave. `names` are the names of the policy's own criteria by key."""
     names = names or {}
+    if not trace:
+        return ""
+    has_decision = trace[-1]["outcome"] == "decided"
+    if direction == "refer" and not has_decision:
+        return _case_by_case(trace, names)
     decided = [e["reason"] for e in trace if voting_rules.decides(e, direction)]
     if decided:
         return "; ".join(dict.fromkeys(_in_words(r, names) for r in decided))
-    if direction != "refer" or not trace:
-        return ""
-    if trace[-1]["outcome"] == "decided":
-        return _undecided(trace[-1]["reason"], names)
-    return "; ".join(dict.fromkeys(_in_words(e["reason"], names) for e in trace if e["outcome"] in ("missing", "out_of_scope")))
+    return _undecided(trace[-1]["reason"], names) if has_decision and direction != "for" else ""

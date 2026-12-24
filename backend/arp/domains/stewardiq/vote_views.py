@@ -191,7 +191,8 @@ def _final(rec: VoteRecommendationModel | _Now | None, rating: dict | None, name
     if rec is None:
         return None, ""
     if rec.final_direction != rec.policy_direction:
-        return rec.final_direction, (rec.override_reason or "").strip()
+        waiting = "Requested, not approved yet: " if rec.status == "override_requested" else ""
+        return rec.final_direction, waiting + (rec.override_reason or "").strip()
     return rec.final_direction, vote_words.reason_of(rec.trace, rec.policy_direction, names)
 
 
