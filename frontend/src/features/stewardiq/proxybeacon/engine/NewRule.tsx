@@ -7,7 +7,7 @@ import type { Position, Rule } from "../votes";
 import { engineApi, engineKeys } from "./api";
 import { RESULT, criterionName } from "./labels";
 import { ruleSentence, whoLabel, type Ctx } from "./rule";
-import { BLANK, TEMPLATES, ruleFromTemplate } from "./templates";
+import { BLANK, TEMPLATES, ruleFromTemplate, templateIcon } from "./templates";
 
 // "New rule": from scratch or from one of the eight templates. A template says whether ARP has the data it reads.
 
@@ -59,7 +59,7 @@ export function NewRule({ ctx, taken, meetings, onPick, onClose }: Props) {
           const missing = s && s.meetings.size > 0;
           return (
             <button key={t.name} type="button" className="pe-template" onClick={() => onPick(rule, position)}>
-              <span className="pe-template-head"><Icon name="Rule" />{t.name}</span>
+              <span className="pe-template-head"><Icon name={templateIcon(t.name)} />{t.name}</span>
               <span className="pd-quiet">{ruleSentence(rule, ctx)}: {RESULT[rule.result ?? "against"].toLowerCase()}, {whoLabel(rule).toLowerCase()}.</span>
               {status.data && s && (
                 <span className="pe-data" data-missing={missing || undefined}>

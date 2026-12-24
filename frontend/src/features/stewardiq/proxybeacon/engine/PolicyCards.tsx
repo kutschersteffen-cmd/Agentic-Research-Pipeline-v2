@@ -13,11 +13,15 @@ type Props = {
   onNew: () => void; onExamples: () => void; examples: boolean;
 };
 
+/** The house policy first, then the examples in the order of the prototype, then the person's own. */
+const EXAMPLES = ["Strict Board", "Longer Auditor Tenure", "Custom Policy"];
+const rank = (p: VotingPolicy): number => (p.name === HOUSE ? -1 : EXAMPLES.indexOf(p.name) >= 0 ? EXAMPLES.indexOf(p.name) : EXAMPLES.length);
+
 export function PolicyCards({ policies, viewing, canWrite, changed, onChoose, onCopy, onRename, onDelete, onNew, onExamples, examples }: Props) {
   return (
     <section aria-label="Policies" className="pe-policies">
       <div className="pe-cards">
-        {policies.map((p) => {
+        {[...policies].sort((a, b) => rank(a) - rank(b)).map((p) => {
           const on = p.version === viewing.version;
           const house = p.name === HOUSE;
           return (
