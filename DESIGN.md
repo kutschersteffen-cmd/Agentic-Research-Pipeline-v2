@@ -369,7 +369,7 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, a context panel over the page) do, with `--shadow-lg`, small menus with `--shadow-md`.
 
 ### Named Rules
-**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`, `.pe-card`); in new work use `data-box`.
+**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`); in new work use `data-box`.
 
 **The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 

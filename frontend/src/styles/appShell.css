@@ -2,7 +2,7 @@
 /* Page head shared by the Argus and workspace pages. It spans the page, over the page's own padding. */
 
 /* The decision panel: one review item decided in place. */
-.decision { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); box-shadow: var(--arp-shadow); color: var(--arp-ink); }
+.decision { display: grid; gap: 10px; padding: 18px; border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); background: var(--arp-card); color: var(--arp-ink); }
 .decision-title { margin: 0; font-weight: 500; }
 .decision-value { margin: 0; font: 24px var(--font-mono); }
 .decision-reason { margin: 0; color: var(--arp-ink2); }

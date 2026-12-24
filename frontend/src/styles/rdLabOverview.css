@@ -82,7 +82,7 @@
 .scr-page .radar-flag[data-tone="cooling"] { --radar-colour: color-mix(in srgb, var(--arp-fill) 45%, var(--arp-ink3)); }
 
 /* Side panel */
-.scr-page .radar-panel { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); box-shadow: var(--arp-shadow); color: var(--arp-ink); }
+.scr-page .radar-panel { background: var(--arp-ground); border: 1px solid var(--arp-cardEdge); border-radius: var(--r-lg); color: var(--arp-ink); }
 .scr-page .radar-panel :is(.radar-flagline, h3, th) { color: var(--arp-ink3); }
 .scr-page .radar-panel td { border-top-color: var(--arp-line); }
 
