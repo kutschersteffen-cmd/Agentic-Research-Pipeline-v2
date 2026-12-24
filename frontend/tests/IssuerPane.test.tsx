@@ -68,6 +68,7 @@ describe("the issuers in the pane of the Stewardship tab (company-360 AC-76 to A
     fireEvent.click(screen.getByRole("button", { name: "Issuers" }));
     await screen.findByRole("heading", { name: "Issuers (3)" });
     rerender(pane("#/companies/id-Company X/ledger"));
+    expect(screen.getByRole("link", { current: "page" }).textContent).toContain("Company X");
     expect(screen.getByRole("heading", { name: "Issuers (3)" })).toBeTruthy();
   });
 

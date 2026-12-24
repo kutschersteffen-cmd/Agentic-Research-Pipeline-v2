@@ -23387,6 +23387,11 @@ export interface components {
             rated: number;
             /** Refer Items */
             refer_items: number;
+            /**
+             * To Confirm
+             * @default 0
+             */
+            to_confirm: number;
         };
         /** ResearchedMeetings */
         ResearchedMeetings: {

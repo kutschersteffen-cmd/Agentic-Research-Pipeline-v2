@@ -16,7 +16,7 @@ from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.postgres_models import VoteGovernanceFactModel, VoteItemModel, VoteRecommendationModel
 from arp.domains.stewardiq.vote_builder import entries
 from arp.domains.stewardiq.vote_store import NotFound, _meeting
-from arp.domains.stewardiq.vote_workflow import VoteRefused
+from arp.domains.stewardiq.vote_workflow import OPEN_STATUSES, VoteRefused
 
 RATINGS = "vote_reviews"
 FACT_CHECKS = "vote_fact_checks"
@@ -236,7 +236,9 @@ SELECT m.meeting_id, COALESCE(c.name, sc.name, m.issuer_name) AS company_name, m
   count(*) FILTER (WHERE d.final IN ('against', 'withhold')) AS against_items,
   count(*) FILTER (WHERE d.final = 'abstain') AS abstain_items,
   count(*) FILTER (WHERE d.final = 'refer') AS refer_items,
-  count(*) FILTER (WHERE jsonb_typeof(a.payload -> 'current') = 'object') AS rated
+  count(*) FILTER (WHERE jsonb_typeof(a.payload -> 'current') = 'object') AS rated,
+  count(*) FILTER (WHERE r.policy_direction <> 'refer' AND r.status = ANY(:unrated_states)
+    AND jsonb_typeof(a.payload -> 'current') IS DISTINCT FROM 'object') AS to_confirm
 FROM vote_meetings m
 LEFT JOIN companies c ON c.id = m.company_uuid
 LEFT JOIN stw_companies sc ON sc.company_id = m.company_id
@@ -253,7 +255,7 @@ LIMIT :limit
 
 def researched_meetings(s: Session) -> dict:
     """The newest meetings that carry research, and how many meetings we voted at in all."""
-    rows = s.execute(text(_RESEARCHED), {"limit": MAX_MEETINGS}).mappings().all()
+    rows = s.execute(text(_RESEARCHED), {"limit": MAX_MEETINGS, "unrated_states": [x for x in OPEN_STATUSES if x != "override_requested"]}).mappings().all()
     total = s.scalar(text("SELECT count(*) FROM vote_meetings WHERE source = 'vds'"))
     return {"meetings": [dict(r) for r in rows], "total_meetings": total}
 

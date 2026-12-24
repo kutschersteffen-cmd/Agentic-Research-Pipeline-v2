@@ -137,7 +137,7 @@ const panelOf = () => screen.getByRole("complementary", { name: "Panel" });
 
 describe("A position in words", () => {
   it("words the vote, and names an unknown target or action without underscores", () => {
-    expect(voteText("against", "nomination_committee_chair")).toBe("Against the nomination committee chair");
+    expect(voteText("against", "nomination_committee_chair")).toBe("Against the nomination committee chair if a limit is not met");
     expect(voteText("for", "say_on_pay")).toBe("For say on pay");
     expect(voteText("case_by_case", "merger_acquisition")).toBe("Case by case: mergers and acquisitions");
     expect(voteText("abstain", null)).toBe("Abstain");
@@ -151,6 +151,10 @@ describe("A position in words", () => {
     expect(parameterText("oppose_repricing", true, { description: "Oppose option repricing" })).toBe("Oppose option repricing");
     expect(parameterText("oppose_repricing", false, { description: "Oppose option repricing" })).toBe("Oppose option repricing: no");
     expect(parameterText("markets_with_higher_threshold", { EU: 40, US: null }, { description: 'Market-specific thresholds, e.g. {"EU": 40}' })).toBe("Market-specific thresholds: EU 40, US not set");
+    expect(parameterText("months", 12, { description: "Months of engagement before voting against", unit: "months" })).toBe("Months of engagement before voting against: 12");
+    expect(parameterText("target_by_theme", { climate_transition: "board_chair" }, { description: "Item per engagement theme" })).toBe("Item per engagement theme: climate transition: board chair");
+    expect(parameterText("score_field", "score.clti", { description: "Score used, e.g. score.clti (placeholder)" })).toBe("Score used: clti");
+    expect(parameterText("markets", ["EU", "US"])).toBe("Markets: EU, US");
     expect(parameterText("japan_min_pct", 33)).toBe("Japan min: 33%");
   });
 });

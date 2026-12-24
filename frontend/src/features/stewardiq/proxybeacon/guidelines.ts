@@ -34,15 +34,17 @@ const VOTE_TARGET: Record<string, string> = {
   combined_chair_ceo: "the combined chair and CEO", auditor_ratification: "the auditor", merger_acquisition: "mergers and acquisitions", other: "other items",
   shareholder_proposal_environmental: "environmental shareholder proposals", shareholder_proposal_social: "social shareholder proposals",
   shareholder_proposal_governance: "governance shareholder proposals", articles_amendment: "changes to the articles",
+  equity_plan: "the equity plan", remuneration_policy: "the remuneration policy", share_buyback: "share buybacks", related_party_transaction: "related-party transactions",
+  takeover_defence: "takeover defences", capital_structure: "changes to the capital structure", dividend_allocation: "the dividend",
 };
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** How the house votes on a position: `Against the nomination committee chair`, `Case by case: mergers and acquisitions`. */
+/** How the house votes on a position: `Against the nomination committee chair if a limit is not met`, `Case by case: mergers and acquisitions`. */
 export function voteText(action: string, target: string | null | undefined): string {
   const how = sentence(actionText(action));
-  if (!target) return how;
-  return `${how}${action === "for" || action === "against" ? "" : ":"} ${VOTE_TARGET[target] ?? target.replaceAll("_", " ")}`;
+  const on = target ? `${action === "for" || action === "against" ? "" : ":"} ${VOTE_TARGET[target] ?? target.replaceAll("_", " ")}` : "";
+  return `${how}${on}${action === "against" ? " if a limit is not met" : ""}`;
 }
 
 export type ParameterWords = { description: string; unit?: string | null };
@@ -50,11 +52,13 @@ export type ParameterWords = { description: string; unit?: string | null };
 /** One parameter in words, from the catalogue: `Minimum attendance: 75%`. One the catalogue does not know shows its name without underscores. */
 export function parameterText(name: string, value: unknown, known?: ParameterWords): string {
   const label = known ? known.description.replace(/, e\.g\. .*$/, "") : sentence(name.replace(/_pct$/, "").replaceAll("_", " "));
-  const unit = known?.unit ?? (name.endsWith("_pct") ? "%" : "");
-  const amount = (v: unknown) => (v === null ? "not set" : typeof v === "number" ? `${v}${unit.startsWith("%") || !unit ? "" : " "}${unit}` : String(v).replaceAll("_", " "));
+  const named = known?.unit ?? (name.endsWith("_pct") ? "%" : "");
+  const unit = label.toLowerCase().includes(named) ? "" : named; // "Months of engagement: 12"
+  const amount = (v: unknown) => (v === null ? "not set" : typeof v === "number" ? `${v}${unit.startsWith("%") || !unit ? "" : " "}${unit}` : String(v).replace(/^score\./, "").replaceAll("_", " "));
   if (value === true) return label;
   if (value === false) return `${label}: no`;
-  if (value !== null && typeof value === "object") return `${label}: ${Object.entries(value).map(([k, v]) => `${k.replaceAll("_", " ")} ${amount(v)}`).join(", ")}`;
+  if (Array.isArray(value)) return `${label}: ${value.map(amount).join(", ")}`;
+  if (value !== null && typeof value === "object") return `${label}: ${Object.entries(value).map(([k, v]) => `${k.replaceAll("_", " ")}${typeof v === "string" ? ":" : ""} ${amount(v)}`).join(", ")}`;
   return `${label}: ${amount(value)}`;
 }
 

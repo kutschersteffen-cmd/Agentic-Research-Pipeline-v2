@@ -21750,6 +21750,11 @@
      "refer_items": {
       "title": "Refer Items",
       "type": "integer"
+     },
+     "to_confirm": {
+      "default": 0,
+      "title": "To Confirm",
+      "type": "integer"
      }
     },
     "required": [

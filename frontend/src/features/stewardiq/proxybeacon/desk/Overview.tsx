@@ -23,8 +23,8 @@ export function Overview() {
   const total = (pick: (c: Counts) => number) => counts.reduce((n, c) => n + pick(c), 0);
   const open = total((c) => c.open);
   const ratings = rows.reduce((n, m) => n + m.rated, 0);
-  // Only the house policy is confirmed: items with a direction that nobody has rated yet.
-  const toConfirm = judged ? 0 : rows.reduce((n, m) => n + m.for_items + m.against_items + m.abstain_items - m.rated, 0);
+  // Only the house policy is confirmed.
+  const toConfirm = judged ? 0 : rows.reduce((n, m) => n + (m.to_confirm ?? 0), 0);
   return (
     <div className="dk-page">
       <div className="dk-metrics">

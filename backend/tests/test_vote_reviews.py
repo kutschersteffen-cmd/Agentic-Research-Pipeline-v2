@@ -162,6 +162,16 @@ def test_the_counts_of_a_meeting_are_those_of_the_final_direction_a_rating_inclu
     assert after["for_items"] + after["against_items"] + after["abstain_items"] + after["refer_items"] == before["for_items"] + before["against_items"] + before["abstain_items"] + before["refer_items"]
 
 
+def test_an_item_waits_for_confirmation_until_somebody_rates_it_also_as_refer(db):
+    seed_facts()
+    evaluate()
+    row = lambda: _as("viewer1").get(f"{BASE}/researched-meetings").json()["meetings"][0]  # noqa: E731
+    before = row()
+    assert before["to_confirm"] == before["for_items"] + before["against_items"] + before["abstain_items"] > 0
+    rate(2, "refer", cause="judgement", reason=REASON)  # the policy gives item 2 a direction
+    assert row()["to_confirm"] == before["to_confirm"] - 1
+
+
 def test_a_meeting_without_research_can_be_loaded(db, with_cik):  # AC-73
     def loadable(company="") -> list[tuple[str, int]]:
         r = _as("viewer1").get(f"{BASE}/loadable-meetings", params={"company": company})
