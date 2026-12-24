@@ -5,6 +5,8 @@ Slug: `app-layout-linear`
 Risk: `risk:normal` for every slice (frontend only; no API, schema or migration change)
 Size: XL as a feature, nine slices of size M, one PR each
 
+(Colours, type sizes, corners and buttons have changed since 2026-12-06; today's values are in `DESIGN.md`.)
+
 ## In two sentences
 
 The whole app moves to the look the owner approved on the canvas "Argus Mockups · Linear": one sidebar in place of

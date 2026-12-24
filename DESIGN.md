@@ -32,7 +32,7 @@ colors:
   tint: "#0F1011"
   paper: "#f5f2ea"
   paper-ink: "#1b1a17"
-  paper-mark: "#f6ecd6"
+  paper-mark: "#F2DFB2"
   light:
     primary: "#2B6CD9"
     on-primary: "#FFFFFF"
@@ -61,23 +61,18 @@ colors:
     segment-line: "#8B8A91"
     chip: "#F0F0F0"
     tint: "#F4F4F4"
-    paper: "#FFFFFF"
+    paper: "#FAF8F3"
+    paper-mark: "#F6E2B3"
 typography:
   page-title:
-    fontFamily: "Geist Mono, ui-monospace, monospace"
-    fontSize: 40px
+    fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+    fontSize: 14.5px
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: -0.02em
-  greeting:
-    fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
-    fontSize: 36px
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: -0.025em
+    letterSpacing: -0.015em
   landing-headline:
     fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
-    fontSize: 64px
+    fontSize: 56px
     fontWeight: 600
     lineHeight: 1.02
     letterSpacing: -0.03em
@@ -86,6 +81,16 @@ typography:
     fontSize: 16px
     fontWeight: 600
     lineHeight: 1.3
+  control:
+    fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+    fontSize: 13px
+    fontWeight: 500
+    lineHeight: 1.45
+  content:
+    fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
   body:
     fontFamily: "Geist, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif"
     fontSize: 15px
@@ -129,9 +134,12 @@ spacing:
   s-6: 24px
   s-8: 32px
   s-12: 48px
-  sidebar: 240px
-  sidebar-compact: 64px
-  phone-bar: 52px
+  page-bar: 44px
+  sidebar: 196px
+  sidebar-compact: 56px
+  workspace-pane: 228px
+  context-panel: 340px
+  phone-bar: 56px
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -170,35 +178,28 @@ components:
     textColor: "{colors.light.ink}"
     rounded: "{rounded.sm}"
   needs-you-count:
-    backgroundColor: "{colors.rail}"
-    textColor: "{colors.amber}"
-    typography: "{typography.label}"
+    backgroundColor: "{colors.amber}"
+    textColor: "{colors.ground}"
+    rounded: "{rounded.pill}"
+    height: 18px
   needs-you-count-light:
-    backgroundColor: "{colors.light.rail}"
-    textColor: "{colors.light.amber}"
+    backgroundColor: "{colors.light.amber}"
+    textColor: "{colors.light.ground}"
+    rounded: "{rounded.pill}"
   card:
-    backgroundColor: "{colors.ground}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
-    padding: 14px
+    padding: 14px 16px
   card-light:
-    backgroundColor: "{colors.light.ground}"
+    backgroundColor: "{colors.light.card}"
     textColor: "{colors.light.ink}"
     rounded: "{rounded.lg}"
-  band:
-    backgroundColor: "{colors.wash}"
+  filter-chip:
+    backgroundColor: "{colors.ground}"
     textColor: "{colors.ink-2}"
-    rounded: "{rounded.lg}"
-    padding: 22px
-  band-light:
-    backgroundColor: "{colors.light.wash}"
-    textColor: "{colors.light.ink-2}"
-    rounded: "{rounded.lg}"
-  pill:
-    backgroundColor: "{colors.ghost}"
-    textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
-    height: 34px
+    height: 30px
   input:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
@@ -245,21 +246,21 @@ components:
 
 **Creative North Star: "The Annotated Report", in a Linear-style workbench**
 
-ARP is a calm workbench for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a quiet ground, one engineered sans, and every number traceable to the page it came from. A rail and a workspace pane on the left carry the navigation, with context panels beside the page (Meridian pages add their own left panels); there is no top bar. The one-sidebar rule is under review (see the shell spec). One colour, amber, is reserved for what a person must look at: a decision waiting on them, or a warning. When nothing waits and nothing warns, no amber appears.
+ARP is a calm workbench for teams that run long agent pipelines and ratify what the agents propose. It reads like a well-kept research report: ink on a quiet ground, one engineered sans, and every number traceable to the page it came from. The sidebar and a workspace pane on the left carry the navigation, a context panel stands on the right; there is no top bar. One colour, amber, is reserved for what a person must look at: a decision waiting on them, or a warning. When nothing waits and nothing warns, no amber appears.
 
-There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. Sources of truth, in order: the screen's spec, the agreed canvas ("Argus Mockups · Linear", page "Ganze App"), this file, the code. The layout specs are `docs/superpowers/specs/2026-12-06-landing-linear.md` and `2026-12-06-app-layout-linear.md`.
+There are two palettes for the whole app: Marine (dark, the default) and Schneeweiß (light), switched by the theme button in the sidebar footer. Since 2026-12-24 the surfaces and lines of both are near-neutral greys, taken from Linear; the name Marine is older. Blue marks actions, links and running work, not the ground. Both are the same `--arp-*` tokens in `frontend/src/index.css` with different values; the front matter lists Marine at the top level and Schneeweiß under `colors.light`. Older screens read the legacy variables (`--bg`, `--panel`, `--accent`, `--hi`, …), which map onto the `--arp-*` tokens, so every screen follows the switch. What a screen holds and how it is laid out comes from its newest spec or agreed canvas. Colours, type sizes, corners, buttons and cards come from this file: where a spec from before 2026-12-24 gives another value for one of these (`2026-12-06-landing-linear.md`, `2026-12-06-app-layout-linear.md`, `2026-12-14-research-workbench.md`), this file wins. Its layout sizes still hold where this file says nothing.
 
 **Key Characteristics:**
 - Marine and Schneeweiß app-wide, one sidebar, amber reserved for 'a person must act' and warnings.
 - Status colours (green / red / blue for running) describe runs and ratings, never the person-must-act state.
-- Depth from ground and rail steps plus hairlines; nothing on the page takes a shadow, only floating layers.
-- Geist for titles, figures and reading; Geist Mono for IDs, labels, counts, state and workspace titles; a serif only for quoted source text. All fonts are self-hosted.
-- Home leads with Needs you and the five workspaces; everything else is reached from the sidebar.
+- Depth from ground, rail and card steps plus hairlines; nothing on the page takes a shadow, only floating layers.
+- Geist for titles, figures and reading; Geist Mono for IDs, counts, column heads and state; a serif only for quoted source text. All fonts are self-hosted.
+- Home leads with what needs a decision, then the five workspaces and today's runs; everything else is reached from the sidebar.
 - The Orb, drawn in flat ink lines, stands for the agents.
 
 ## Users and principles
 
-**Users.** Primary: a stewardship and ESG team at an asset manager, who run engagement, decide proxy votes and assess transition plans and barriers. The research functions (thematic universes, extraction, index construction, strategy replication) serve them and adjacent analysts, and are secondary.
+**Users.** Primary: a stewardship and ESG team at an asset manager, who run engagement, decide proxy votes and assess transition plans and barriers. The research functions (thematic universes, extraction, portfolio analysis) serve them and adjacent analysts, and are secondary.
 
 **Operating context.** ARP is often screen-shared in committees and client meetings, and used on phones, laptops, wide screens and projectors. Phone use is real: checking a run, a stalled issue or a pending vote away from the desk.
 
@@ -270,7 +271,7 @@ There are two palettes for the whole app: Marine (dark, the default) and Schneew
 4. Legible in the room: the screen must read when shared, to people who did not drive it.
 5. Same truth at every size: a phone shows fewer things, never a different or less-sourced answer.
 
-**Terms to keep.** run, Needs you (the review queue), grounded / ungrounded citation, ratify, calibration, escalation stage, walk / talk, tier.
+**Terms to keep.** run, Inbox (everything that waits on a person), grounded / ungrounded citation, ratify, calibration, escalation stage, walk / talk, tier.
 
 **Evidence and accessibility.** No customers, testimonials, benchmarks or pricing exist; none may be invented. WCAG 2.1 AA is the working bar, plus projector and screen-share legibility.
 
@@ -280,8 +281,8 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 ### Ground and surfaces
 - **Ground** (`--arp-ground`, legacy `--bg`; Marine #08090A, Schneeweiß #FFFFFF): the page.
-- **Rail** (`--arp-rail`, legacy `--sidebar-bg`): the sidebar and the phone bar.
-- **Wash** (`--arp-wash`): bands that group several sections (Home's Workspaces band, workspace boxes).
+- **Rail** (`--arp-rail`, legacy `--sidebar-bg`): the sidebar, the workspace pane, the context panel, menus and the phone bar.
+- **Wash** (`--arp-wash`): the quietest step beside the ground, today only behind the table heads in StewardIQ. Cards take the card tone, not the wash.
 - **Band / card** (`--arp-band` = `--well`, `--arp-card` = `--panel`): wells, table heads, inputs, the panels of older screens and every card (`data-box`): a grey surface one small step from the page, plus the card edge.
 - **Hover** and **Selection** (`--arp-hover`, `--arp-sel`): row hover; the current sidebar row and selected items.
 - **Line** (`--arp-line`): hairlines and dividers. **Card edge** (`--arp-cardEdge` = `--panel-border`) and **ghost edge** (`--arp-ghostEdge` = `--panel-border-strong`): card borders, ghost buttons, the hover edge.
@@ -289,7 +290,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 ### Text
 - **Ink** (`--arp-ink` = `--text`): titles, values, the current sidebar row.
-- **Ink 2** (`--arp-ink2` = `--muted`): body copy on the Linear pages, sidebar rows, labels; ≥4.5:1 on ground, rail and selection.
+- **Ink 2** (`--arp-ink2` = `--muted`): body copy, sidebar rows, labels; ≥4.5:1 on ground, rail and selection.
 - **Ink 3** (`--arp-ink3`): group titles, meta lines, counts that don't need you.
 - **Secondary text** (`--text-2`): page intros and descriptions on older screens.
 
@@ -301,7 +302,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 - **Focus** (`--arp-navy`): a 2px solid outline with 2px offset on every link and button on `:focus-visible`.
 
 ### Signal and status
-- **Signal Amber** (`--arp-amber` = `--hi`, `--warn`, `--await-edge`; text-safe in both palettes; `--arp-amberDot` for dots and the lit piece of a workspace icon): Needs you counts, waiting items, warnings. Its wash (`--await`) backs waiting tiles and pending banners.
+- **Signal Amber** (`--arp-amber` = `--hi`, `--warn`, `--await-edge`; text-safe in both palettes; `--arp-amberDot` for dots): the Inbox count, waiting items, warnings. Its wash (`--await`) backs waiting tiles and pending banners.
 - **Status** (`--arp-green` = `--high`, `--arp-red` = `--low`, `--arp-run` = `--run` agent blue, `--neutral`): run status, escalation stage, H/M/L ratings. A rating or status is its word with an 8px square in the colour, never a filled block or a framed tag. The middle rating is an outlined square, not a yellow, which stood too close to the amber of open work; `--mid` yellow only marks a passage in source text.
 
 ### Named Rules
@@ -315,7 +316,7 @@ Read every colour from a token (`var(--arp-ink)`, `var(--arp-amber)`, or a legac
 
 **Chart Colours.** Charts with categories use four slots, `--cat-1` to `--cat-4` (different values per palette; never amber, which is the signal; `lib/palette.ts` explains the validation). They are neither status nor signal. Board diagrams colour up to four flowchart groups with `--cat-1`, `--cat-4`, `--cat-2`, then `--muted`, never amber, because amber means a person must act.
 
-**The Icon Accent Rule.** Every rail icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. The only amber on an icon is the Inbox's accent while something waits, and the status icon Waiting. The run colour is never used on an icon; the current row shows only its selection fill. Each workspace drawing in a workspace header keeps one element that can light up: in the signal colour when the workspace waits on someone, in the running colour when it runs, otherwise a quiet wireframe. The lit element is out of place while lit (lifted or taller) and moves once, in 850ms, when the status changes. Nothing else in a drawing moves.
+**The Icon Accent Rule.** Every sidebar icon is drawn on a 24-unit grid with 1.5 px lines: a quiet base in `--arp-ink2` and exactly one accent element in `--arp-ink`. The only amber on an icon is the Inbox's accent while something waits, and the status icon Waiting. The run colour is never used on an icon; the current row shows only its selection fill.
 
 ## Typography
 
@@ -329,14 +330,16 @@ All three are self-hosted (`frontend/src/assets/fonts`); no page loads a font fr
 ### Hierarchy
 The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (15px), `--text-md` (16px), `--text-lg` (22px) and `--text-xl` (24px).
 
-- **Landing headline** (Geist 600, clamp(40px → 64px), 1.02, −0.03em).
+- **Landing headline** (Geist 600, clamp(36px → 56px), 1.02, −0.03em).
 - **Page title** (Geist 600, 14.5px, −0.015em) in the page bar, the same on every page (see The Page Bar Rule).
-- **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px.
+- **Section titles** (Geist 600, 16px); sub-titles 14px. Key figures 20px, 17 to 18px on object pages.
 - **Tables:** cells Geist 14px with tabular numbers, column heads Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`, stated once for every table in `styles/type.css`. Argus states the rest of its scale in `styles/argusType.css`.
-- **Body** (Geist 400, 15px, 1.45, `--track-body`): all running text and controls; keep help text to about 70ch.
-- **Sidebar** rows Geist 14px; group titles Geist Mono 11px, uppercase, 0.06em, `--arp-ink3`.
-- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (Theme Lab's steps); a count stands at the right end, amber.
-- **Label** (mono 500, 13px): counts, run IDs, step labels, chips, table meta. 13px is the floor for text people must read; the sidebar's 11px group titles and 12px run line are the only exceptions.
+- **Controls** (Geist, 13px): buttons, fields, chips, toggle bars, tabs, filters and the lines beside them.
+- **Content** (Geist 400, 14px): table cells, cards, intros and running text on the workbench pages.
+- **Body** (Geist 400, 15px, 1.45, `--track-body`): the base size of the page, for reading text that sets no size of its own. Help text stays at about 70ch.
+- **Sidebar** rows Geist 14px. It has no group titles: a hairline parts the objects from the workspaces.
+- **Workspace pane** (the left column, `.wb-list`), one form in every workspace: the name in the 44px bar, group titles Geist 500 13px in `--arp-ink3`, one 30px row per screen in Geist 13px, the open screen on `--arp-sel`. No lines between rows, no second line under a name, no dot unless it carries a state (a flow's steps); a count stands at the right end, 12px mono in `--arp-ink3`, or in amber when it counts what waits on a person (Argus: Open reviews).
+- **Label** (mono 500, 13px): run IDs, step labels, table meta. 13px is the floor for text people must read; column heads (11px mono), the pane name (10.5px), the count on a badge (11px) and meta notes (12px) are the only exceptions.
 - Numbers in tables and tiles use `font-variant-numeric: tabular-nums`.
 - Company amounts read in billions from one billion up and in millions below, always with the unit (`716.9 USD bn`, `512 USD m`); amounts side by side in a row share one unit, the company list always uses billions, and the tooltip holds the stored amount. Use `valueText()` in `features/data_hub/companies/ledgerFormat.ts`.
 
@@ -349,13 +352,13 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 **No pixel type.** Geist Pixel Square (`--font-pixel`) is no longer used by any screen; don't bring it back without a spec.
 
-- **Tracking by size band:** `--track-display` (−0.025em) for page titles, `--track-title` (−0.015em) for card and section titles, `--track-body` (−0.008em) for body text. `kbd` and `code` keep normal tracking.
+- **Tracking by size band:** `--track-display` (−0.025em) for display sizes, `--track-title` (−0.015em) for card and section titles, `--track-body` (−0.008em) for body text. `kbd` and `code` keep normal tracking.
 
 ## Layout
 
-**Shell.** A two-column grid: the sidebar `nav[aria-label="Main"]` (240px, `--arp-rail`, 1px `--arp-line` right edge, full viewport height, scrolls on its own) and `main#main`. The landing page (`#/welcome`) has no shell. Content uses the full width with 40px side padding; there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-ink3`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). Below 760px the page scrolls instead.
+**Shell.** One row of columns: the sidebar `nav[aria-label="Main"]` (196px, 148 to 280px by its grip), the workspace pane (`.wb-list`, 228px, 168 to 360px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Each pane stands on `--arp-rail`, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). Below 760px the page scrolls instead.
 
-**Sizes.** 1280px and up: the full sidebar. 641–1279px: a 64px icon-only sidebar with tooltips and 6px count dots. 640px and less: no sidebar column; a 52px phone bar opens the sidebar as a drawer. `document.documentElement.scrollWidth` never exceeds the viewport width.
+**Sizes.** From 1101px the context panel is a column that pushes the page; below that it lies over the page. The sidebar shrinks to 56px, icons with a tooltip, when the person collapses it, or by itself while the panel is a column in a window under 1400px. At 759px and less the sidebar becomes a 56px bar at the bottom, and the workspace pane is the page until a row is opened. `document.documentElement.scrollWidth` never exceeds the viewport width.
 
 **Scrollbars** look the same wherever something scrolls and follow the theme: thin, the thumb in `--arp-scroll` (dark #63666D, light #8F8E95), the track transparent. Set once in `styles/scroll.css`; no component styles its own.
 
@@ -363,14 +366,14 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Elevation & Depth
 
-Depth comes from the ground and rail steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, the phone drawer) do, with `--shadow-md` or `--shadow-lg`. `--arp-shadow` stays declared for them.
+Depth comes from the ground, rail and card steps and from 1px hairlines. Nothing on the page takes a shadow; only floating layers (popovers, menus, the command palette, toasts, dialogs, a context panel over the page) do, with `--shadow-lg`, small menus with `--shadow-md`.
 
 ### Named Rules
-**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A frame marks one of the six `data-box` kinds and nothing else.
+**The Hairline Rule.** Panes and sections are divided by 1px `--arp-line`; never a filled band or a shadow. A fill with a frame marks one of the six `data-box` kinds, or a small card that carries the same look by its own class (`.va-card`, `.rs-card`, `.argus-ask`, `.rv-ask`, `.pe-card`); in new work use `data-box`.
 
 **The Card Rule.** Small cards are good for single things that stand side by side or that the reader picks out: a fact, a document, an item, a form, a set of choices. Never one large card around a whole page section, never a card around other cards, and none around a table or its rows. If the page reads the same without the frame, leave it out. Portfolio Analytics and Voting Analytics have no cards: their charts stand free (owner, 2026-12-24). An empty page shows one card (`EmptyCard`): what is missing and the button for the next step.
 
-Glows are status light, not elevation: a start card or process panel that runs or waits, its figure area and the lit part of its drawing glow in the status colour. Nothing else glows.
+Glows are status light, not elevation: only the node that is working on Argus Progress glows, in the run colour. Nothing else glows.
 
 ## Shapes
 
@@ -388,7 +391,7 @@ Read the radius from its token, never as a number. A picture, quote or frame ins
 
 ## Motion & Micro-interaction
 
-`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. The sidebar's selection indicator slides over 320ms `cubic-bezier(.2,.8,.2,1)` and the new row's icon pops once (180ms). Under `prefers-reduced-motion: reduce` nothing slides, pops, flows or breathes.
+`--dur-fast` (100ms) for colour hovers, `--dur` (140ms) with `--ease` for state changes, `--dur-slow` (240ms) with `--ease-out` for bars and panels. A pressed button dips to 97% for 160ms. Under `prefers-reduced-motion: reduce` nothing slides, dips, flows or pulses.
 
 **The loading wheel** is one form everywhere: eight strokes in the colour of its text, one turn in 0.8s, first shown after 0.3s, still under reduced motion. `styles/loading.css` draws it; no component draws its own.
 - **A button that works** gets `aria-busy`. Its label, colour and width stay; the wheel stands left of the label. Only the button that was pressed turns, the others are just locked. Buttons that open, close, filter or switch never get it.
@@ -398,26 +401,27 @@ Read the radius from its token, never as a number. A picture, quote or frame ins
 
 ## Signature Elements
 
-Five elements make an ARP screen recognisable. Use them as specified; don't invent variants.
+These elements make an ARP screen recognisable. Use them as specified; don't invent variants.
 
 ### Icons
-One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own ten drawings (`lineIcons.ts`).
+One meaning, one icon, on every page. The list is `frontend/src/lib/icons.ts`: a meaning (Company, Document, Save, Failed) and its Lucide drawing. A component names the meaning, `<Icon name="Save" />`, and never imports a drawing. The main sidebar keeps its own drawings (`lineIcons.ts`).
 - **Where:** in front of a page's name in the left panes and tab bars, in front of the verb on a button, for the kind of a row where a list mixes kinds (Inbox, run types), and in a run's status.
 - **Not:** on the controls of a chart (the head of a widget, the bar over a dashboard and Voting Analytics), in table heads, in front of numbers or ratings, on Cancel and Close, or in a list whose rows are all the same kind.
 - **Form:** 16px, 1.5px lines, in the colour of its word and always beside it. Colour comes only from a status; amber still means that a person must act. On a phone, tab bars and the row of buttons over a page show words only. An icon is hidden from screen readers; a button without a word needs `aria-label` and `title`.
 
 ### Status markers
-Status markers may be circles or icons. Bar charts and progress tracks are drawn as 8px segments with 2px gaps.
+Status markers may be circles or icons. A progress track is one thin bar (4 to 8px) in the run colour or the accent on the well, with its figure beside it.
 
 ### The Needs-You Shape
 Anything that waits on a person has a shape as well as a colour, so it reads in grayscale.
-- **Waiting edge:** a solid 1px signal-amber border (`--await-edge`); a waiting step card adds a 1px inset ring of the same colour, and a waiting banner sits on the amber wash (`--await`).
+- **Waiting edge:** a solid 1px signal-amber border (`--await-edge`); a waiting banner sits on the amber wash (`--await`).
 - **Proposed tag:** a dashed amber edge on the wash, with a ✎ before the word: agent output nobody has ratified yet.
 
 ### Evidence Paper
 Source excerpts are shown as a sheet of paper.
-- Serif 16px / 1.6 on `--paper`, with a hairline and `--r-sm` corners.
-- The cited span gets the paper's highlighter mark (`--paper-mark`).
+- Serif on `--arp-paper` with `--arp-paper-ink`, warm in both palettes, with `--r-sm` corners: 16px / 1.6 for a page, 13 to 15px for a short quote.
+- The cited span gets the paper's highlighter mark (`--arp-paper-mark`).
+- Older source views (`SourcePanel`, `DocViewer`) still read `--paper` and `--paper-mark`; use the `--arp-` names in new work.
 
 ### The Orb
 The visual for ARP's agents: a flat SVG Orb of concentric broken rings and a tick ring in the inks, assembling from the centre when the page opens. It appears on the landing page only. Under reduced motion it is still. Never draw streams into or out of it.
@@ -425,8 +429,8 @@ The visual for ARP's agents: a flat SVG Orb of concentric broken rings and a tic
 ### The agent mark
 The same drawing as the logo mark: two broken rings and a core, in three sizes (56, 24 and 16 px). It appears in the brand lockup, the favicon, the Ask ARP button and next to an agent that acts, so that its colour keeps one meaning: while the agent works, the core and the agent dot take the run colour and the inner ring turns; amber stays for a person who must act. It never appears in toasts, tabs, empty states or as decoration, and never on rows done by a person or already settled.
 
-### Status Rail
-Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink = done, blue and flowing = running, amber and breathing = waiting on you, red = failed, outlined = idle, dashed = unknown or planned. Under reduced motion nothing flows or breathes.
+### Step squares
+Steps are shown by `DotStepper`: an 8px square before each step's name, one below the other in a pane or in a row on the page. Solid ink = done, blue = now, amber = waiting on you, outlined = not started. Nothing in it moves.
 
 ## Components
 
@@ -440,18 +444,18 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 ### Chips and Badges
 - **Rating badge:** the word with an 8px square (see Signal and status), no fill and no border.
 - **Status pill:** the status icon (an 8px square where a status has none) in the status colour, then the status word; no border (running is `--run` agent blue).
-- **"Needs you" count:** amber, 13px mono, right-aligned next to Needs you in the sidebar. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
-- **Tile strip:** related tiles (the Argus steps) sit in one bordered strip. Neighbours share a 1px edge, only the strip's outer corners are rounded, and a waiting, failed or focused tile draws its edge over its neighbours'. At 640px and below the strip stacks into one column.
-- **Filter chips:** (`.chips`) the filters of a list, as separate round buttons with `aria-pressed`; one or several may be pressed. 30px tall, 13px text, 6px apart; the pressed chip has an `--arp-btn` edge on `--arp-sel`.
+- **"Needs you" count:** the number at the right of Inbox in the sidebar, 11px mono on a round amber fill. One number for everything waiting on a decision: open review items, open stewardship decisions and undecided ballots (`GET /api/waiting`). Hidden at 0 and when the count fails.
+- **Tile strip:** related figures (`.stat-tile-grid`, Design Studio and the company page) stand in one row between two hairlines, parted by a 1px `--arp-line`, without a frame or a fill. At 640px and below two stand side by side.
+- **Filter chips:** (`.chips`) the filters of a list, as separate round buttons with `aria-pressed`; one or several may be pressed. 30px tall, no fill, 13px text, 6px apart; the pressed chip has an `--arp-btn` edge on `--arp-sel`.
 - **Toggle bar:** (`.seg`) one view of a few (Chart or Table, Mine or Whole team), exactly one chosen. A round track with 26px round buttons; the chosen one is lifted. Too many for the width: the bar scrolls sideways, it never wraps.
 - **Tabs:** (`.tabs`) the pages of one thing. Plain text over a hairline, the open one with a straight 2px ink line, never a curved one. A row of pages inside a page that already has tabs is a toggle bar (Voting Analytics, Voting Policy). The three controls live in `styles/shapes.css`; a page sets only where they stand, never how they look.
-- **Phone tables:** at 560px and below every stacked table row has a 1px `--arp-line` hairline as its `border-bottom`, each cell still labelled, with no fill and no corners.
+- **Phone tables:** on a phone a table becomes a list (`phone-rows` at 759px and less, the older `stack-on-phone` at 560px and less). Every row has a 1px `--arp-line` hairline as its `border-bottom`, each cell still labelled, with no fill and no corners.
 
 ### Sections and boxes
 - **Section:** a heading plus its content: no fill, no side borders, no radius. Sections sit 24px apart with a 1px `--arp-line` top border; the first one in a pane has none (`.card` without `data-box` is this).
 - **Table:** no outer frame; a hairline under the header row and between rows.
 - **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), not one tile per number.
-- **Boxes:** an element marked `data-box` keeps a 1px edge and its radius, takes no shadow, and is one of six kinds: `decision` (waits on a person, amber edge), `agent` (an agent working, run-colour edge), `chat` (a conversation with an agent), `paper` (a quoted page of a source document, set on `--paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Anything else with a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show shares one amber frame with them: tabs on top, the content scrolling, the decision pinned at the foot (`actionsAtFoot`).
+- **Boxes:** an element marked `data-box` has the card fill (`--arp-card`), a 1px `--arp-cardEdge` and 12px corners, takes no shadow, and is one of six kinds: `decision` (waits on a person; in Agent ARP, the Data Hub release and the context panel its edge is amber, in the panel without a fill), `agent` (an agent working), `chat` (a conversation with an agent; the field one types in has the field edge), `paper` (a quoted page of a source document, set on `--arp-paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Beyond these and the classes named in the Hairline Rule, a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show stands with them: tabs on top, the content scrolling, the decision pinned at the foot under a hairline (`actionsAtFoot`).
 
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
@@ -463,10 +467,11 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - `LoadError` says what could not be read, in words, with a "Try again" button; never a status code. A figure that is still loading or could not be read is "—", never 0, and a list says it is empty only once it was read.
 
 ### Navigation
-- **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and a `Ctrl K` button that opens the command palette; Home and Needs you (with the amber count); the current workspace's groups (Argus: Overview, New extraction, Monitor, Review, Inspector, Research Desk, then Data: Company ledger; other workspaces: one group per process); the other workspaces with their 16px icons and amber counts; a footer with the running-run line and a 3px `--arp-run` bar, the signed-in name and the theme button. Group titles 11px mono uppercase; rows 30px, 14px Geist, 8px corners; the current row sits on the `--arp-sel` indicator.
-- **Compact sidebar:** 641–1279px, 64px wide, icons only, a tooltip with the name on hover and focus, counts become 6px dots.
-- **Phone bar:** 640px and less, a 52px bar with an `Open navigation` button (44 × 44px), the workspace and the current screen; the button opens the sidebar as a 240px drawer over `--arp-scrim`, links 44px high; Escape, a backdrop click or a link closes it.
-- **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line and the buttons: primary, ghost and the `Ask about <workspace>` ghost button.
+- **Sidebar:** top to bottom: the ARP lockup (the flat mark and Geist `ARP`, a link to Home) and the collapse button; Home, Inbox (with the amber count), Companies, Portfolios and Agent ARP; a hairline; the workspaces Argus View, Theme Lab, StewardIQ, Design Studio and Data Hub; at the foot Search (`Ctrl K`, the command palette), Theme, Account, Workspace pane, Ask ARP (`/`) and Panel. Rows 30px, 14px Geist, 8px corners, a 16px icon; the current row sits on `--arp-sel`.
+- **Workspace pane:** the screens of the open workspace in groups (see Hierarchy). Each workspace's groups are listed once, in `lib/sidebar.ts`.
+- **Compact sidebar:** 56px wide, icons only, a tooltip with the name; the count sits on the icon's corner.
+- **Phone bar:** 759px and less, a 56px bar at the bottom with 44 × 44px buttons: Home, Inbox, Menu (every other area, and the theme), then Search, Account, Workspace pane (where the area has one) and Ask ARP. On an area's page a Back link over the page bar leads to its pane.
+- **Workspace overview header:** the page bar with the workspace name, then the row under the line with a purpose line at the left and the buttons at the right.
 
 ## Do's and Don'ts
 
@@ -480,7 +485,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says.
 
 ### Don't:
-- **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar.
+- **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar or the workspace pane.
 - **Don't** use amber for anything that doesn't wait on a person: not branding, not "running", not hover.
 - **Don't** use the run colour on the Orb or its mark except while an agent works.
 - **Don't** animate a drawing while its status is unchanged.
