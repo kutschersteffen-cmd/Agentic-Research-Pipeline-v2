@@ -569,7 +569,7 @@ redirect in "Navigation"). Two columns at ≥ 1200 px (companies 280 px, dossier
 - **Companies**: the companies of `GET /issuers` (engaged ones; the route lists only companies with an engagement)
   together with the companies of `GET /api/stewardship/voting/meetings?status=open` that have a `company_uuid`, one row
   per `company_uuid`, by name. KPI strip above: "<n>" issuers, "<e>" engaged (rows from `/issuers` with
-  `engagement_count` > 0), "<b>" votes to decide (`ballots`). "Companies (<n>)", filter tabs All / Engaged / Not
+  `engagement_count` > 0), "<b>" votes waiting (`ballots`: to decide and to confirm). "Companies (<n>)", filter tabs All / Engaged / Not
   engaged, a search box (case-insensitive substring of the name, in the browser), rows "<name>" over "<sector> ·
   <country>" ("Votes to decide" for companies known only from meetings) with "Engaged" and an ink dot when engaged.
   `#/issuer360` without a company opens the first row (address becomes `#/issuer360/<company_uuid>`); with no

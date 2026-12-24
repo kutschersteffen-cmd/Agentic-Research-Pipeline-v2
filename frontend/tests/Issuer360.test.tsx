@@ -111,10 +111,10 @@ describe("Issuer 360", () => {
     expect(within(engaged).getByText("Engaged")).toBeTruthy();
   });
 
-  it("shows the votes to decide from the waiting counts, amber when above 0", async () => {
+  it("shows the votes waiting from the waiting counts, amber when above 0", async () => {
     stub({ issuers: [issuer(U, "Test Corp", 1)] });
     show([U]);
-    const value = (await screen.findByText("votes to decide")).previousElementSibling!;
+    const value = (await screen.findByText("votes waiting")).previousElementSibling!;
     await vi.waitFor(() => expect(value.textContent).toBe("2"));
     expect(value.className).toContain("i360-amber");
   });

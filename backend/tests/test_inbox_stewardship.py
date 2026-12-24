@@ -300,3 +300,41 @@ def test_a_long_item_sent_back_before_titles_were_shown_in_full_stays_with_its_a
     monkeypatch.setattr(steward, "_triage_text", lambda ctx, ref: text)
     stored = f"Broken commitment: {text[:100]}\n{text}"  # what the older version wrote
     assert steward._content(None, {"kind": "triage_item", "ref": "commitment:c1", "title": f"Broken commitment: {text}"}) == stored
+
+
+BALLOTS = "ballots:M1"
+
+
+def test_the_unrated_votes_of_a_meeting_are_one_task(db):  # AC-62  # noqa: F811
+    with db.begin() as conn:
+        conn.exec_driver_sql("INSERT INTO vote_items (item_id, source, meeting_id, item_number, description) VALUES ('M1-1a', 't', 'M1', '1', 'Elect A')")
+        conn.exec_driver_sql("INSERT INTO vote_recommendations (rec_id, item_id, meeting_id, policy_version, item_kind, policy_direction, final_direction, status, "
+                             "trace, evaluated_by, created_at, updated_at) VALUES ('vrec_1', 'M1-1a', 'M1', 0, 'other', 'against', 'against', 'evaluated', '[]', 'a', now(), now())")
+    http = _as("approver2")
+    task = _tasks(http)[BALLOTS]
+    assert (task["title"], task["why"], task["open"], task["unit"], task["due"]) == ("Votes at Test Corp", "1 to decide, 1 to confirm", 2, ["vote", "votes"], None)
+    assert (task["workspace"], task["can_decide"], task["href"]) == ("StewardIQ", False, "#/proxybeacon/research?meeting=M1")
+    part = _part(http, BALLOTS)
+    assert (part["buttons"], part["note"], part["title"]) == ([], "Decide these in Proxy Desk, next to the filing.", "Votes at Test Corp")
+    assert [(s["title"], s["lines"]) for s in part["sections"]] == [  # the changed vote 6 is a task of its own
+        ("The policy leaves these to you", ["7: Other"]), ("Proposed by the policy, to confirm", ["1: Elect A. Against"])]
+    assert http.get("/api/inbox/task", params={"id": BALLOTS}).json()["parts"][0]["status"] == "open"
+    assert _decide(http, BALLOTS, "approve").status_code == 403
+    assert "Analyst" in _part(_as("viewer1", "viewer"), BALLOTS)["note"]
+
+
+def test_rated_votes_leave_the_inbox(db):  # AC-62b  # noqa: F811
+    with db.begin() as conn:
+        JsonDocumentRepo(conn, "vote_reviews").put("M1-7", {"meeting_id": "M1", "current": {"direction": "for"}, "history": []})
+    http = _as("approver2")
+    assert BALLOTS not in _tasks(http)
+    assert http.get("/api/inbox/part", params={"task": BALLOTS}).status_code == 404
+
+
+def test_a_past_day_is_no_deadline(db):  # noqa: F811
+    for day, due in (("2020-05-13", None), ("2999-05-13", "2999-05-13")):
+        with db.begin() as conn:
+            conn.exec_driver_sql(f"UPDATE vote_meetings SET meeting_date = '{day}' WHERE meeting_id = 'M1'")
+        http = _as("approver2")
+        assert _tasks(http)[BALLOTS]["due"] == due
+        assert _facts(_part(http, BALLOTS))["Meeting"] == f"13 May {day[:4]}"

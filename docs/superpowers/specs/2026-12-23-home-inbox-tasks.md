@@ -49,6 +49,7 @@ user, writes `analyst`.
 | Ontology actions `PENDING_APPROVAL` | `action:<action_id>` | action | Data Hub | `<Kind>: <company_id or target id>`; kind: the enum without `propose_`, spaces for `_`, first letter upper (`Fact correction`) | the rationale | none |
 | Runs `failed`, created in the last 7 days, not dismissed | `run:<run_id>` | run | the workspace of the run type, else Agent ARP | schema name, theme name, else the run type with spaces, first letter upper | `The run stopped after N of M companies` (N = `completed_count`), N = 0: `The run failed` | none |
 | StewardIQ `vote_override` | `steward:vote_override:<ref>` | item | StewardIQ | `Vote recommendation for <company>` | 2p: `<override_by> changed it, a second person decides` | none |
+| Vote recommendations nobody has rated yet (those `ballots` of `GET /api/waiting` counts, without the changed ones) | `ballots:<meeting_id>` | meeting | StewardIQ | `Votes at <company>` | `<n> to decide, <m> to confirm`, a part with 0 left out; to decide = the policy gives no direction (`refer`) | vote/votes |
 | `guideline_version` | `steward:…` | item | StewardIQ | its title in `GET /api/stewardship/review-queue` | 2p: `New version, a second person releases it` | none |
 | `outreach_draft` | `steward:…` | item | StewardIQ | `<Type> to <company>` (`Letter to Hafenbank`) | 2p: `A second person reads it before it goes out` | none |
 | `client_exception` | `steward:…` | item | StewardIQ | its title there | 2p: `A second person decides` | none |
@@ -69,6 +70,7 @@ one of the two who disagree, role too low, may decide. A `returned` task belongs
 | The viewer may decide it now | `you` | as below | none |
 | The viewer's role is too low (viewer; analyst where an approver is asked: escalated or disagreed items, all of StewardIQ, RFP, ontology actions, held reports, a second review of a rating change) | `you` | none | `You can read this. Only people with the role “Approver” decide.` (`“Analyst”` for a viewer where an analyst may decide) |
 | The viewer wrote it (`authors` of the StewardIQ queue, which for a vote override holds its evaluator too; last editor of an RFP answer; the proposer of an action, who neither approves nor rejects it here; a fact the viewer entered for a barrier rating) | `waiting` | none | `You wrote this. A second person decides.` |
+| `ballots`: the viewer may decide it, but only in Proxy Desk, next to the filing | `you` | none | `Decide these in Proxy Desk, next to the filing.` |
 | Review item `first_done`, first decision by the viewer | `waiting` | none | `You decided first. A second person confirms.` |
 | Review item `disagreed`, the viewer is one of the two | `waiting` | none | `Two people disagree. A third person decides.` |
 
@@ -107,7 +109,7 @@ outreach draft with open style flags (the flags are a section of the part; the r
   this list), `unit` (`[one, many]` or null), `due` (date or null), `since` (time or null), `can_decide`, `waits_for`
   (`waiting` only, else null: `A second person`), `withdraw` (`waiting` only, else false), `href` (the page in the workspace that shows it).
   Order: tasks with a `due` first, earliest first; then `since`, newest first; without `since` last; ties by `id`.
-  `due`: `vote_override` the day of `cutoff_at` if stored, else the meeting date; `rfp` the project's due date; else null.
+  `due`: `vote_override` the day of `cutoff_at` if stored, else the meeting date; `rfp` the project's due date; `ballots` the day of `cutoff_at` if stored, else the meeting date, null once that day has passed; else null.
   `since`: items and runs the run's `created_at`; the others when the thing was written, null if not stored.
 - `GET /api/inbox/task?id=` → `{"id", "title", "workspace", "unit", "href", "columns": [text], "parts": [{"key", "cells": [text], "status", "label"}]}`.
   `status` is `open`, `waiting` or `done`; `label` the label after the decision, else null. All parts of the
@@ -115,7 +117,8 @@ outreach draft with open style flags (the flags are a section of the part; the r
   Columns: values and restated values `Company`, `Field`, `Value`; theme `Company`, `ARP proposes`, `Confidence`; others `Item`. Unknown id → 404.
 - `GET /api/inbox/part?task=&key=` → `{"title", "facts": [{"label", "value"}], "sections": [{"title", "lines": [text]}],
   "quotes": [{"text", "place"}], "buttons": [{"verb", "label", "value", "reason": bool}], "change": Change | null, "note",
-  "decided": {"label", "reason", "reopen": bool, "at"} | null, "etag", "href"}`. A task without parts of its own has the one key `-`.
+  "decided": {"label", "reason", "reopen": bool, "at"} | null, "etag", "href"}`. A task without parts of its own has the one key `-`. So has `ballots`: its part lists the waiting votes in the sections
+  `The policy leaves these to you` and `Proposed by the policy, to confirm`, and `open` counts them.
   `place` is `Page 102`, else the document's title, else empty. Unknown task or key → 404.
   `Change` = `{"kind": "choice" | "text", "options": [text], "value", "unit", "share": bool, "quote": bool}`. `share`: when `Belongs`
   is chosen, ask for the share of business. It is true when the verdict is uncertain or the exposure is none. `quote`: the
@@ -321,6 +324,8 @@ Unless a row says otherwise requests are signed in as `approver1` and a decision
 | AC-29 | 1 | Demo pack, dev sign-in | `GET /api/inbox` | Answers within 1 s; has `Electrolyser makers` with open 11, and `Transition plan indicators` and `Transition capex, R&D and redline facts` with together 256 open | evaluator |
 | AC-30 | 1 | AC-13 | `GET /api/review/analytics` for the month | The reopen adds no decision to a total | unit |
 | AC-61 | 1 | Regression: T, V and an outreach draft | `GET /api/stewardship/review-queue`, `GET /api/review/items/summary` | The draft is an item with exactly the keys `kind, ref, title, company, staged_by, staged_at, authors, mandate_id, category_label`; `value_runs` contains V | holdout |
+| AC-62 | 1 | Meeting M1 of Test Corp, no dates: item 6 `refer` and item 7 `evaluated` with policy `against`, neither rated; item 8 a requested override | `GET /api/inbox` as `approver2`; the part `-` of `ballots:M1` | One task `ballots:M1` in `you`: `Votes at Test Corp`, `1 to decide, 1 to confirm`, open 2, `due` null, `can_decide` false, href `#/proxybeacon/research?meeting=M1`. The part has no buttons, the note `Decide these in Proxy Desk, next to the filing.` and both sections; item 8 is only in `steward:vote_override:…` | holdout |
+| AC-62b | 1 | AC-62 | Rate item 7 (`PUT /api/stewardship/voting/items/<item_id>/rating`), then item 6 | Open 1 and `1 to decide`; then the task is gone and its part answers 404 | holdout |
 | AC-40 | 2 | e2e stack, `GET /api/inbox` answered with 7 tasks, two with `due` | Open `#/home` | Table heads `Task`, `Workspace`, `Open`, `Due`; 5 body rows in the order answered; the `h2` count reads `7`; a link `All 7 in the Inbox` to `#/inbox`; the rail link's name is `Inbox 7` | holdout |
 | AC-41 | 2 | The same | Click the first row | The hash is `#/inbox?task=<encoded id>` and the panel's headline is the task's title | holdout |
 | AC-42 | 2 | `GET /api/inbox` answered with no tasks, one run in `GET /api/runs` | Open `#/home` | `Nothing waits for you.`; no `All … in the Inbox`; the rail link's name is `Inbox` | holdout |

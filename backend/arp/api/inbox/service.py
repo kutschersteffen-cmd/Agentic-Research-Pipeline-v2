@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 
 from fastapi import HTTPException
 
-from arp.api.inbox import data_state, others, records, review, rfp_answers, steward
+from arp.api.inbox import ballots, data_state, others, records, review, rfp_answers, steward
 from arp.api.inbox.model import (
     STALE,
     Context,
@@ -50,6 +50,7 @@ SOURCES: dict[str, Source] = {
     "rfp": Source(rfp_answers.tasks, rfp_answers.detail, rfp_answers.part, rfp_answers.decide, reopen=rfp_answers.reopen),
     "steward": Source(steward.tasks, steward.detail, steward.part, steward.decide, reopen=steward.reopen, withdraw=steward.withdraw),
     "data_state": Source(data_state.tasks, data_state.detail, data_state.part, data_state.decide, reopen=data_state.reopen),
+    "ballots": Source(ballots.tasks, ballots.detail, ballots.part, lambda ctx, req, part: _read(ctx, req)),  # no buttons, so nothing to decide
     _RETURNED: Source(lambda ctx: [others.returned_task(r) for r in _returned(ctx)], lambda ctx, task: _returned_detail(ctx, task),
                       lambda ctx, task, key: others.returned_part(_find_returned(ctx, task)), lambda ctx, req, part: _read(ctx, req)),
 }  # fmt: skip
