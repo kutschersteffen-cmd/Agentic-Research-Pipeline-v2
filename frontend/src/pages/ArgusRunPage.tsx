@@ -67,11 +67,18 @@ function storedLines(f: ExtractedField): [string, string][] {
 interface Picked {
   company: string;
   field: string;
-  fact?: { basis?: string | null; period_end?: string | null }; // which of the field's rows, for a fact about an object
+  fact: { basis?: string | null; period_end?: string | null }; // which of the field's rows: a company can have one per year or object
 }
 
 const isPicked = (at: Picked) => (f: ExtractedField) =>
-  f.field_id === at.field && (!at.fact || (f.basis === at.fact.basis && f.period_end === at.fact.period_end));
+  f.field_id === at.field && f.period_end === at.fact.period_end
+  && (at.fact.basis === undefined || f.basis === at.fact.basis); // the page's slim rows carry the basis only for a fact about an object
+
+/** The year of a value from before the newest period its field has: the cell says it, so nobody reads it as the current one. */
+function olderYear(f: ExtractedField, fields: ExtractedField[]): string | null {
+  const end = f.period_end;
+  return end && hasValue(f) && fields.some((o) => o.field_id === f.field_id && (o.period_end ?? "") > end) ? end.slice(0, 4) : null;
+}
 
 /** The panel's `Value` tab: how the picked value is stored, then its source document at the cited page. */
 function ValueDetails({ field, company, onClose }: { field: ExtractedField; company: string; onClose: () => void }) {
@@ -177,7 +184,7 @@ export function ArgusRunPage({ runId }: { runId: string }) {
   const lastPage = page + 1 >= pages;
   const toggle = (f: Filter) => { setPage(0); setFilters((s) => { const next = new Set(s); if (!next.delete(f)) next.add(f); return next; }); };
 
-  const firstCited = picked === undefined ? records.flatMap((r) => r.fields.filter((f) => f.citations.length > 0).map((f): Picked => ({ company: r.company_id, field: f.field_id })))[0] : undefined;
+  const firstCited = picked === undefined ? records.flatMap((r) => [...(grid.cells.get(r.company_id)?.values() ?? [])].filter((f) => f.citations.length > 0).map((f): Picked => ({ company: r.company_id, field: f.field_id, fact: f })))[0] : undefined;
   const at = picked ?? firstCited;
   const pickedRecord = at ? records.find((r) => r.company_id === at.company) : undefined;
   // The page's rows are slim (no quotes, checks or notes); the picked value's panel shows how it is stored, so that one company is read in full.
@@ -251,11 +258,12 @@ export function ArgusRunPage({ runId }: { runId: string }) {
                     </th>
                     {columns.map(([id]) => {
                       const f = cell(r, id);
+                      const year = f && olderYear(f, r.fields);
                       return (
                         <td key={id}>
                           {f ? (
-                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id }); showPanel(); }}>
-                              {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : "—"}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
+                            <button type="button" className="link-button run-cell" aria-label={`${r.name}, ${fieldTitle(f.field_name)}`} aria-pressed={at?.company === r.company_id && at.field === id} onClick={() => { setPicked({ company: r.company_id, field: id, fact: f }); showPanel(); }}>
+                              {hasValue(f) || EXCLUDED_LABEL[f.not_found_reason ?? ""] ? valueLabel(f) : "—"}{year && <small className="muted"> {year}</small>}{f.review_status ? <small className="muted"> {REVIEW_MARK[f.review_status] ?? f.review_status}</small> : f.route === "review" && <small className="muted"> in review</small>}
                             </button>
                           ) : "—"}
                         </td>

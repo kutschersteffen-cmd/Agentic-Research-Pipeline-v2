@@ -6,6 +6,7 @@ import { ScreenHead } from "../components/argus/ScreenHead";
 import { errorDetail } from "../lib/barrier";
 import { KIND_LABEL, costShares, dollars, droppedText, isConflict } from "../lib/runReview";
 import { useMe } from "../lib/reviewer";
+import { runListQuery } from "../lib/sharedQueries";
 import type { ReviewSuggestion, RunReviewSuggestions } from "../types";
 import "../styles/argusRunSuggestions.css";
 import { Icon } from "../components/Icon";
@@ -27,6 +28,7 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
     mutationFn: () => api.startRunReviewSuggestions(runId),
     onSuccess: (data) => client.setQueryData(key, data),
   });
+  const runCost = useQuery(runListQuery).data?.find((r) => r.run_id === runId)?.estimated_cost_usd ?? 0;
   const data = review.data;
   const finished = data?.status === "done" || data?.status === "failed";
 
@@ -45,13 +47,15 @@ export function ArgusRunSuggestions({ runId }: { runId: string }) {
             {data.status === "done" && data.suggestions.map((s) => <Card key={s.id} runId={runId} s={s} canAct={canAct} />)}
           </div>
           <aside className="rs-side">
-            <section aria-labelledby="rs-looked">
-              <h2 id="rs-looked">What I looked at</h2>
-              <ul className="rs-looked">
-                {data.looked_at.map((row) => <li key={row.label}><span>{row.label}</span><b className="mono">{row.count}</b></li>)}
-              </ul>
-            </section>
-            <CostByStage rows={data.cost_by_stage} />
+            {finished && (
+              <section aria-labelledby="rs-looked">
+                <h2 id="rs-looked">What I looked at</h2>
+                <ul className="rs-looked">
+                  {data.looked_at.map((row) => <li key={row.label}><span>{row.label}</span><b className="mono">{row.count}</b></li>)}
+                </ul>
+              </section>
+            )}
+            <CostByStage rows={data.cost_by_stage} runCost={runCost} />
           </aside>
         </div>
       )}
@@ -134,21 +138,25 @@ function Card({ runId, s, canAct }: { runId: string; s: ReviewSuggestion; canAct
   );
 }
 
-function CostByStage({ rows }: { rows: RunReviewSuggestions["cost_by_stage"] }) {
+/** The cost by stage. Without one recorded, `runCost`, the total of the run list, stands alone: no row of zeros for what nobody measured. */
+function CostByStage({ rows, runCost }: { rows: RunReviewSuggestions["cost_by_stage"]; runCost: number }) {
   const shares = costShares(rows);
   const total = rows.reduce((sum, r) => sum + r.cost_usd, 0);
   return (
     <section aria-labelledby="rs-cost">
       <h2 id="rs-cost">Cost by stage</h2>
       {total > 0 ? (
-        <div className="rs-bar" aria-hidden="true">
-          {rows.map((r, i) => <i key={r.stage} className={`rs-seg rs-seg-${i}`} style={{ width: `${shares[i]}%` }} data-stage={r.stage} />)}
-        </div>
-      ) : <p className="muted">No model cost recorded for this run.</p>}
-      <ul className="rs-costs">
-        {rows.map((r) => <li key={r.stage}><span>{r.label}</span><span className="mono">{dollars(r.cost_usd)}</span><span className="mono">{r.calls} calls</span><span className="mono">{r.seconds} s</span></li>)}
-      </ul>
-      <p className="rs-total">Total <b className="mono">{dollars(total)}</b></p>
+        <>
+          <div className="rs-bar" aria-hidden="true">
+            {rows.map((r, i) => <i key={r.stage} className={`rs-seg rs-seg-${i}`} style={{ width: `${shares[i]}%` }} data-stage={r.stage} />)}
+          </div>
+          <ul className="rs-costs">
+            {rows.map((r) => <li key={r.stage}><span>{r.label}</span><span className="mono">{dollars(r.cost_usd)}</span><span className="mono">{r.calls} calls</span><span className="mono">{r.seconds} s</span></li>)}
+          </ul>
+          <p className="rs-total">Total <b className="mono">{dollars(total)}</b></p>
+        </>
+      ) : runCost > 0 ? <p className="muted">The run cost {dollars(runCost)}. It was not recorded by stage.</p>
+        : <p className="muted">No model cost recorded for this run.</p>}
     </section>
   );
 }

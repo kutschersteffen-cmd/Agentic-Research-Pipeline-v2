@@ -29,6 +29,7 @@ export function useRunBeat() {
     for (const id of live.current) {
       if (now.has(id)) continue;
       void queryClient.invalidateQueries({ queryKey: ["run", id] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reviewSummary }); // what it sent to review is open now
       void queryClient.invalidateQueries({ queryKey: projectKeys.all }); // its values count in the project it belongs to
     }
     live.current = now;
