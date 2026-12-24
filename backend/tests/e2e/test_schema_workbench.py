@@ -89,7 +89,7 @@ def test_more_settings_are_stored_and_the_others_stay(page):  # schema-workbench
     page.get_by_text("Enter a number from 0 to 100.").wait_for()
     confidence.fill("95")
     _press(page, "Save")
-    page.get_by_role("button", name="Edit field").wait_for()
+    page.get_by_role("dialog").wait_for(state="hidden")
     after = _field(_stored(page, sid), "green")
     assert after["applicability_rules"]["countries"] == ["DE"] and after["auto_accept_min"] == 0.95
     # A field's version counts over all schemas that hold it, so what other tests stored decides whether it moves.
@@ -122,7 +122,8 @@ def test_release_from_an_old_address_and_a_change_makes_the_next_version(page): 
     _press(page, "Release")
     page.get_by_text("Released. You can now choose it in Argus View.").wait_for()
     assert _stored(page, sid)["release_flag"] is True
-    page.get_by_role("button", name="Edit", exact=True).click()
+    page.get_by_role("cell", name="Halving target", exact=True).click()
+    _press(page, "Edit field")
     page.get_by_label("Field name").fill("Halving target (edited)")
     _press(page, "Save")
     _press(page, "Save draft")

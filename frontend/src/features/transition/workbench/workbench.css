@@ -21,6 +21,9 @@
 .swb-window :is(th, td):nth-child(4) { width: 120px; }
 .swb :is(.swb-fields, .swb-versions, .swb-runs, .swb-steps) .plain-table tbody td { height: 39px; padding-block: 8px; overflow-wrap: anywhere; }
 .swb-fields :is(th, td):nth-child(n+2) { width: 100px; }
+.swb-asks :is(th, td):first-child { width: 28%; }
+.swb-asks :is(th, td):nth-child(4) { width: auto; }
+.swb .swb-asks .plain-table tbody td:nth-child(4) { overflow: hidden; color: var(--arp-ink2); text-overflow: ellipsis; white-space: nowrap; }
 .swb-versions :is(th, td):is(:nth-child(1), :nth-child(4)) { width: 80px; }
 .swb-versions :is(th, td):nth-child(2) { width: 110px; }
 .swb-runs :is(th, td):is(:nth-child(1), :nth-child(3)) { width: 130px; }
@@ -33,13 +36,14 @@
 .swb [data-tone="failed"] { color: var(--arp-red); }
 .swb [data-tone="done"] { color: var(--arp-green); }
 
-/* The chosen schema: fields left, the chosen field right, each scrolling in its place. */
+/* The chosen schema: its fields over the full width. Its other screens have two sides, each scrolling in its place. */
 .swb-below { margin: 12px calc(-1 * var(--pad-x)) 0; padding: 0 var(--pad-x); border-top: 1px solid var(--arp-line); }
 .swb-below > p, .swb-chosen > p { margin: 14px 0; }
 .swb-split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .swb-split-wide { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
 .swb-left { min-width: 0; padding: 14px 22px 14px 0; outline: none; }
 .swb-right { min-width: 0; padding: 14px 0 14px 22px; outline: none; }
+.swb-left.swb-only { padding-right: 0; }
 .swb-line { margin: 0; color: var(--arp-ink2); font-size: 13px; line-height: 20px; }
 /* The description and the message about it share one place, so the list below stays where it is. */
 .swb-note { display: grid; margin-bottom: 8px; font-size: 14px; line-height: 20px; }
@@ -77,6 +81,25 @@
 .swb-types label { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 22px; }
 .swb-types input[type="checkbox"] { width: 14px; height: 14px; margin: 0; }
 .swb-form > .toolbar { position: sticky; bottom: -14px; margin: 0; padding: 10px 0 14px; background: var(--arp-ground); }
+
+/* One field in a window over the list. Its buttons stay at the lower edge, the rest scrolls. */
+dialog.modal-panel:has(> .modal-body > .swb-field) { width: min(820px, 100% - 48px); height: min(720px, 100% - 48px); }
+.modal-body:has(> .swb-field) { padding: 0; }
+.modal-header:has(+ .swb-field) { flex: none; align-items: flex-start; gap: 12px; padding: 16px 16px 13px 24px; border-bottom: 1px solid var(--arp-line); }
+.swb .modal-header:has(+ .swb-field) h3 { flex: 1; min-width: 0; font-size: 19px; font-weight: 600; line-height: 32px; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.swb .modal-header:has(+ .swb-field) .link-button { min-width: 32px; height: 32px; min-height: 32px; margin: 0; padding: 0 6px; }
+.swb-step { display: flex; align-items: center; gap: 2px; color: var(--arp-ink2); font-size: 13px; line-height: 32px; white-space: nowrap; }
+.swb .swb-step .link-button { font-size: 20px; }
+.swb-field { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 20px 24px 0; overflow-y: auto; outline: none; }
+.swb-field > .swb-form { flex: 1 0 auto; gap: 18px; margin: 0; }
+.swb-field > .toolbar, .swb-field > .swb-form > .toolbar { position: sticky; bottom: 0; z-index: 2; align-items: center; margin: auto -24px 0; padding: 12px 24px; border-top: 1px solid var(--arp-line); background: var(--panel); }
+.swb-field > :not(.toolbar) + .toolbar { flex: none; }
+.swb .swb-field .toolbar > button.swb-delete { margin-left: auto; }
+.swb-field > .swb-details { grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 20px 24px; margin: 0 0 24px; }
+.swb-field .swb-details .swb-wide dd, .swb-field .swb-details .swb-wide .swb-word { max-width: 70ch; font-size: 16px; line-height: 26px; }
+.swb-field > .swb-more-read { margin: 0 0 14px; padding-top: 20px; font-size: 16px; }
+.swb-field .swb-form textarea { font-size: 15px; line-height: 24px; }
+.swb-field .swb-types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* More settings: groups with a hairline above each, no boxes. */
 .swb-more { border-top: 1px solid var(--arp-line); border-bottom: 1px solid var(--arp-line); }
@@ -227,6 +250,7 @@
   .swb-split:not(.swb-split-wide) { grid-template-columns: minmax(0, 1.2fr) 1px minmax(0, 1fr); }
   .swb-split:not(.swb-split-wide)::before { content: ""; grid-area: 1 / 2; background: var(--arp-line); }
   .swb-left { display: flex; flex-direction: column; grid-row: 1; }
+  .swb-only { flex: 1; min-height: 0; }
   /* 4 px more on the sides, so that a focus ring is not cut off where a pane scrolls. */
   .swb-right { margin-right: -4px; padding-right: 4px; overflow-y: auto; grid-row: 1; }
   .swb-split-wide > .swb-left { margin-left: -4px; padding-left: 4px; overflow-y: auto; }
@@ -251,7 +275,16 @@
   .swb-window table > thead > tr > th { position: sticky; top: 0; background: var(--arp-ground); }
   .swb-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swb-form-row > :first-child { grid-column: 1 / -1; }
-  .swb-form-pair, .swb-types { grid-template-columns: minmax(0, 1fr); }
+  .swb-form-pair, .swb-types, .swb-field .swb-types { grid-template-columns: minmax(0, 1fr); }
+  .swb-asks :is(th, td):first-child { width: auto; }
+  .swb-asks :is(th, td):nth-child(4) { display: none; }
+  dialog.modal-panel:has(> .modal-body > .swb-field) { width: 100%; height: 100%; border: 0; border-radius: 0; }
+  .modal-header:has(+ .swb-field) { flex-wrap: wrap; padding: 8px 8px 10px 16px; }
+  .swb .modal-header:has(+ .swb-field) h3 { flex: 1 0 100%; order: 1; line-height: 26px; }
+  .swb-step { margin-right: auto; }
+  .swb-field { padding: 16px 16px 0; }
+  .swb-field > .toolbar, .swb-field > .swb-form > .toolbar { margin-inline: -16px; padding-inline: 16px; }
+  .swb-field > .swb-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .swb-form .swb-ways label { grid-template-columns: 14px minmax(0, 1fr); }
   .swb-ways span { grid-column: 2; }
   .swb-library :is(th, td):nth-child(2) { width: 110px; }
