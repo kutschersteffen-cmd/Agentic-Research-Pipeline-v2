@@ -39,6 +39,11 @@ export const setObjective = async (ref: string, body: S["ObjectiveIn"]) =>
 export const logContact = async (ref: string, body: S["ContactIn"]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts", { params: { path: { ref } }, body }));
 
+export const escalateEngagement = async (engagementId: string, body: S["EscalateIn"]) =>
+  unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/escalate", { params: { path: { engagement_id: engagementId } }, body }));
+export const acknowledgeGap = async (ref: string, body: S["GapIn"]) =>
+  unwrap(await typedApi.POST("/api/engagement/companies/{ref}/vote-gaps", { params: { path: { ref } }, body }));
+
 export const addAnswers = async (ref: string, contact_id: string, answers: S["AnswerIn"][]) =>
   unwrap(await typedApi.POST("/api/engagement/companies/{ref}/contacts/{contact_id}/answers", { params: { path: { ref, contact_id } }, body: { answers } }));
 

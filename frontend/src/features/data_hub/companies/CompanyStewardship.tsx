@@ -2,14 +2,16 @@ import { useSearchParams } from "react-router-dom";
 import { Fold } from "../../../components/workbench/Fold";
 import type { OpenSource } from "./CompanyPage";
 import { Facts, NextShareholderMeeting, PlannedEngagement } from "./Company360Head";
-import { overdueCount, plural, topicsOf, voteCounts } from "./company360";
+import { overdueCount, plural, topicsOf, voteCounts, type Vote } from "./company360";
 import { useCompany360, useHolders, useStewardshipPage } from "./companyQueries";
 import { dateText, lastMeeting } from "./companyStewardship";
 import { weightText } from "./ledgerFormat";
+import { AcknowledgeGap } from "./AcknowledgeGap";
+import { DocumentEscalation } from "./DocumentEscalation";
 import { LogContact } from "./LogContact";
 import { SetObjective } from "./SetObjective";
 import { ShareholderMeetings } from "./ShareholderMeetings";
-import { people, type Contact, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
+import { people, type Contact, type Engagement, type Page, type ThemeWithoutObjective } from "./stewardshipPage";
 import { TimelineView } from "./TimelineView";
 import { TopicsView } from "./TopicsView";
 import "./companyStewardship.css";
@@ -81,6 +83,17 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
     title: "Log questions and statement", pane: "Contact",
     node: (close) => <LogContact companyRef={companyRef} companyId={companyId} kind="shareholder_meeting" date={lastMeeting(meetings.data)?.meeting_date?.slice(0, 10)} onClose={close} />,
   });
+  const onEscalate = (engagement: Engagement) => openSource({
+    title: "Document escalation", detail: engagement.theme, pane: "Escalation",
+    node: (close) => <DocumentEscalation key={engagement.engagement_id} companyId={companyId} engagement={engagement} meeting={data.data.next_meeting} onClose={close} />,
+  });
+  const onAcknowledge = (vote: Vote) => openSource({
+    title: "Acknowledge gap", detail: vote.description ?? undefined, pane: "Gap",
+    node: (close) => (
+      <AcknowledgeGap key={vote.item_id} companyRef={companyRef} companyId={companyId} vote={vote} next={data.data.next_meeting} onClose={close}
+        topics={vote.gap_engagement_ids.map((id) => ({ id, theme: engagements.find((e) => e.engagement_id === id)?.theme ?? id }))} />
+    ),
+  });
   const show = (view: "topics" | "timeline") => setParams(view === "timeline" ? { view } : {}, { replace: true });
   return (
     <div className="cs-page">
@@ -97,7 +110,7 @@ export function CompanyStewardship({ companyRef, companyId, mayAct, openSource }
           Engagement &amp; voting timeline{gaps > 0 && <b className="st-late c3-count">{plural(gaps, "gap")}</b>}
         </button>
       </div>
-      {timeline ? <TimelineView page={page.data} data={data.data} companyRef={companyRef} /> : <TopicsView page={page.data} companyRef={companyRef} onSetObjective={mayAct ? onSetObjective : undefined} />}
+      {timeline ? <TimelineView page={page.data} data={data.data} companyRef={companyRef} onAcknowledge={mayAct ? onAcknowledge : undefined} /> : <TopicsView page={page.data} companyRef={companyRef} onSetObjective={mayAct ? onSetObjective : undefined} onEscalate={mayAct ? onEscalate : undefined} />}
       <div className="c3-folds">
         <ShareholderMeetings meetings={meetings.data} openSource={openSource} onLog={mayAct ? onLogMeeting : undefined} />
         <People contacts={contacts} />

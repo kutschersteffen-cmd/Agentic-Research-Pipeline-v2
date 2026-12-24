@@ -4,6 +4,7 @@ Reads only. ARP recommends a vote, it never casts one."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, date
 
@@ -47,6 +48,11 @@ def _planned(topics: list[Topic], now: date) -> list[dict]:
     return [{"engagement_id": t.row["engagement_id"], "date": day, "text": t.shown.goal or t.shown.theme, "with_whom": None} for day, t in sorted(plans, key=lambda p: p[0])]
 
 
+def _in_number_order(number: str | None) -> list[tuple[int, int, str]]:
+    """`3.1` before `4.5` before `4.20`: numbers by value, text by letters."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", number or "")]
+
+
 def _next(session: Session, research: Research, topics: list[Topic], facts: list[votes.Facts]) -> dict:
     meeting = research.meeting
     day = meeting.meeting_date.astimezone(UTC).date().isoformat()
@@ -55,7 +61,7 @@ def _next(session: Session, research: Research, topics: list[Topic], facts: list
     open_ids = {t.row["engagement_id"] for t in topics}
     named = _named(topics)
     items = []
-    for line in research.lines:
+    for line in sorted(research.lines, key=lambda x: _in_number_order(x.item.item_number)):
         item = line.item
         kind = votes.kind_of(item.description, list(item.categories or []), item.proponent)
         marks = {x["engagement_id"] for x in by_link.get(item.item_id, []) if x["engagement_id"] in open_ids}
