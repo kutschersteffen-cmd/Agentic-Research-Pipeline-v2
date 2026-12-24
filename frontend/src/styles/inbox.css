@@ -123,9 +123,8 @@
 .home-start li::before { content: counter(step); color: var(--arp-ink3); font: 500 15px var(--font-mono); }
 .home-start b { font-weight: 500; }
 .home-start p { margin: 0; color: var(--arp-ink2); font-size: 14px; }
-.ws-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-block: 1px solid var(--arp-line); }
-.ws-link { display: grid; grid-template-rows: auto auto 1fr auto; gap: 5px; padding: 14px 16px; border-left: 1px solid var(--arp-line); color: inherit; font-size: 14px; text-decoration: none; }
-.ws-link:first-child { border-left: 0; }
+.ws-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ws-link { display: grid; grid-template-rows: auto auto 1fr auto; gap: 5px; color: inherit; font-size: 14px; text-decoration: none; }
 .ws-link:hover { background: var(--arp-hover); }
 .ws-link svg { margin-bottom: 4px; color: var(--arp-ink2); }
 .ws-link-name { color: var(--arp-ink); font-weight: 600; }
@@ -136,8 +135,7 @@
 
 @media (max-width: 1180px) {
   .ws-links { grid-template-columns: 1fr; }
-  .ws-link { grid-template: "icon name state" auto "icon purpose purpose" auto / 24px 1fr auto; gap: 2px 14px; padding: 12px 0; border-left: 0; }
-  .ws-link + .ws-link { border-top: 1px solid var(--arp-line); }
+  .ws-link { grid-template: "icon name state" auto "icon purpose purpose" auto / 24px 1fr auto; gap: 2px 14px; }
   .ws-link svg { grid-area: icon; align-self: center; margin: 0; }
   .ws-link-name { grid-area: name; }
   .ws-link-purpose { grid-area: purpose; }

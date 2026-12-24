@@ -40,6 +40,7 @@ import { WidgetBoard, inExport, type OwnContent } from "./WidgetBoard";
 import type { OpenRow, PortfolioWidget, Side } from "./widgets";
 import { WorkButton } from "../../../components/WorkButton";
 import { Icon, PageIcon } from "../../../components/Icon";
+import { EmptyCard } from "../../../components/EmptyCard";
 
 type View = (typeof VIEWS)[number]["id"];
 
@@ -139,7 +140,7 @@ export function AnalyticsPage({ portfolioId, view: asked, compare: wanted, onSen
         </>
       )}
       {portfolio?.positions.length === 0 && (
-        <p>This portfolio has no holdings yet. <a className="button-link btn-primary" href="#/feeds/load/holdings">Load holdings</a></p>
+        <EmptyCard title="This portfolio has no holdings yet."><a className="button-link btn-primary" href="#/feeds/load/holdings"><Icon name="Upload" />Load holdings</a></EmptyCard>
       )}
       {portfolio && portfolio.positions.length > 0 && (
         <>

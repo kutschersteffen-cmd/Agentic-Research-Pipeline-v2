@@ -58,7 +58,7 @@ export function Composer({ copy, compact, mode, onMode, options, text, onText, m
           {options}
           <p id="agent-brief-help" title="Enter sends, Shift+Enter adds a line">{readOnly ? "" : copy.help}</p>
           {onStop ? <button type="button" className="secondary ag-submit" onClick={onStop}><Icon name="Stop" />Stop</button>
-            : <button type="submit" className="ag-submit" disabled={!canSend || !text.trim()} aria-busy={sending}>{copy.submit}</button>}
+            : <button type="submit" className="ag-submit" disabled={!canSend || !text.trim()} aria-busy={sending}><Icon name="Send" />{copy.submit}</button>}
         </div>
       </form>
     </div>
