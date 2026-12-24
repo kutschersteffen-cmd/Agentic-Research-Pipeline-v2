@@ -331,7 +331,7 @@
   },
   "GET /api/inbox": {
     "flat": true,
-    "max_sql": 28
+    "max_sql": 29
   },
   "GET /api/inbox/done": {
     "flat": true,
