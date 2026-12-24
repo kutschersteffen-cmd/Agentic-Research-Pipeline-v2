@@ -125,6 +125,7 @@
 .wb-toolbar .wb-filter > button { height: 30px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); cursor: pointer; }
 .app-main .wb-page input.wb-search { box-sizing: border-box; flex: 1 1 200px; width: 100%; max-width: 360px; height: 32px; margin: 0; padding: 0 10px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); background: none; color: var(--arp-ink); }
 .co-table { width: 100%; border-collapse: collapse; background: none; font-size: 14px; }
+.co-caption { padding: 0 0 8px; color: var(--arp-ink3); font-size: 13px; text-align: left; }
 .co-table th, .co-table td { padding: 6px 10px 6px 0; border: 0; border-bottom: 1px solid var(--arp-line); background: none; color: var(--arp-ink); text-align: left; vertical-align: middle; }
 /* The counts arrive after the page: their room is kept, so nothing beside them moves. */
 .co-scope label:nth-of-type(2) { min-width: 104px; }

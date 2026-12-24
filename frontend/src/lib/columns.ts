@@ -1,4 +1,4 @@
-/** Which columns of a table say something: at least one row has a value there. The others are left out (DESIGN.md, "Say it once"). */
+/** Which columns of a table say something: at least one row has a value there. The others are left out (DESIGN.md, "say it once"). */
 export const filled = <Row, Id extends string>(rows: Row[], columns: Record<Id, (row: Row) => unknown>): Set<Id> =>
   new Set((Object.keys(columns) as Id[]).filter((id) => rows.some((row) => { const v = columns[id](row); return v !== null && v !== undefined && v !== ""; })));
 

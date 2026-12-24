@@ -13,11 +13,11 @@
 .tb-matrix-box, .ti-plans-box { --scroll-h: 640px; }
 @media (min-width: 760px) { #main :is(.tb-matrix-box, .ti-plans-box) { height: var(--scroll-h); } }
 .tb-matrix, .ti-matrix { table-layout: fixed; width: 100%; min-width: 1000px; }
-.tb-matrix th:nth-child(1) { width: 30%; }
+.tb-matrix th:nth-child(1) { width: 26%; }
 .tb-matrix td:first-child button { height: auto; white-space: normal; text-align: left; }
-.tb-matrix th:nth-child(-n + 3):not(:first-child) { width: 14%; }
-.tb-matrix th:nth-child(4) { width: 14%; }
-.tb-matrix th:nth-child(5) { width: 28%; }
+.tb-matrix th:nth-child(n + 2) { width: 12%; }
+.tb-matrix th:nth-last-child(2) { width: 22%; }
+.tb-matrix th:last-child { width: 16%; }
 .tb-matrix :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--arp-ground); }
 #main .tb-matrix-box .tb-matrix thead th:first-child { z-index: 2; }
 .tb-matrix td > a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }

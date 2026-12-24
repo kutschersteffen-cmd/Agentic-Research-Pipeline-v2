@@ -262,6 +262,8 @@ it("the overview says what could not be loaded, not that it is missing", async (
   answers["GET /api/theme-graph/t1/1"] = new Refused(500, "The graph store is down.");
   answers[`GET ${T}/schema`] = new Refused(500, "The schema store is down.");
   open("#/rdLab/overview/t1/1");
+  expect(await screen.findByText(/The graph store is down/)).toBeTruthy();
+  expect(screen.queryByText("No sources yet.")).toBeNull();
   expect(await screen.findByText("Could not be loaded", {}, { timeout: 8000 })).toBeTruthy();
   expect(screen.queryByText(/has no graph|no schema yet/)).toBeNull();
 }, 10_000);

@@ -1,18 +1,27 @@
 import "../../styles/stewardMeridian.css";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { reviewKeys, reviewsApi } from "../../features/stewardiq/proxybeacon/reviews";
 import { WORKSPACES } from "../../lib/processes";
 import { useMe } from "../../lib/reviewer";
 import { currentHref, sidebarGroupsFor } from "../../lib/sidebar";
 
 const PROXY_DESK = "#/proxybeacon";
+const CORRECTIONS = "#/proxybeacon/corrections";
 const PROXY_DESK_VIEWS = [
   [PROXY_DESK, "Verify research"],
-  ["#/proxybeacon/corrections", "Corrections"],
+  [CORRECTIONS, "Corrections"],
   ["#/proxybeacon/policy", "Policies"],
   ["#/whatif", "What-If Simulator"],
   ["#/proxybeacon/analytics", "Voting Analytics"],
 ] as const;
+
+/** How many corrections there are, as on the tab the phone shows; only asked for inside Proxy Desk. */
+function OpenCorrections() {
+  const count = useQuery({ queryKey: reviewKeys.corrections, queryFn: reviewsApi.corrections, staleTime: 60_000 }).data?.length;
+  return count ? <>{` (${count})`}</> : null;
+}
 
 /** StewardIQ's left pane: logging a contact, its screens, and the views of Proxy Desk under their own row, which folds. */
 export function StewardIQList({ hash, onPick }: { hash: string; search?: string; onPick: () => void }) {
@@ -43,7 +52,7 @@ export function StewardIQList({ hash, onPick }: { hash: string; search?: string;
                   </div>
                   {open && (
                     <ul className="wb-list-views" aria-label="Proxy Desk views">
-                      {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}>{name}</a></li>)}
+                      {PROXY_DESK_VIEWS.map(([to, name]) => <li key={to}><a href={to} aria-current={view === to ? "page" : undefined}>{name}{to === CORRECTIONS && view && <OpenCorrections />}</a></li>)}
                     </ul>
                   )}
                 </li>

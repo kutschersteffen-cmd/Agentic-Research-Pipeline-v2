@@ -56,11 +56,13 @@ function MeetingList({ onOpen }: { onOpen: (meeting: string) => void }) {
       </>
     );
   }
+  const items = meetings.reduce((n, m) => n + m.items, 0);
   const open = meetings.reduce((n, m) => n + m.refer_items, 0);
   const evaluated = meetings.reduce((n, m) => n + decided(m) + m.refer_items, 0);
   return (
     <>
       <p className="pd-say">{open.toLocaleString("en-US")} of {nItems(evaluated)} {open === 1 ? "needs" : "need"} an analyst.</p>
+      {items > evaluated && <p className="pd-lead">{nItems(items - evaluated)} more have no recommendation yet.</p>}
       <div className="pd-leadrow">
         <p className="pd-lead">Check the research against the source, then confirm or correct the recommendation. ARP sends no votes; a correction only improves the research and the policy.</p>
         {load}

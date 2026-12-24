@@ -279,3 +279,16 @@ def test_a_proposed_correction_is_approved_in_the_inbox():  # AC-20d
     assert (stored["status"], stored["decided_by"], stored["execution_error"]) == ("EXECUTED", "approver2", None)
     assert task not in _tasks(http)
     assert http.get("/api/inbox/part", params={"task": task}).status_code == 404
+
+
+def test_an_influence_claim_names_the_level_that_is_confirmed():
+    item = {"kind": "triage_item", "title": "VOICE L4 validation: Asked for a dated plan", "category_label": "Influence claim"}
+    assert (steward._title(item), steward._kind_label(item)) == ("Asked for a dated plan", "Influence claim, level 4")
+    assert steward._kind_label({**item, "title": "Broken commitment: A plan", "category_label": "Broken commitment"}) == "Broken commitment"
+
+
+def test_a_long_item_sent_back_before_titles_were_shown_in_full_stays_with_its_author(monkeypatch):
+    text = "Asked the board for a dated plan. " * 6
+    monkeypatch.setattr(steward, "_triage_text", lambda ctx, ref: text)
+    stored = f"Broken commitment: {text[:100]}\n{text}"  # what the older version wrote
+    assert steward._content(None, {"kind": "triage_item", "ref": "commitment:c1", "title": f"Broken commitment: {text}"}) == stored

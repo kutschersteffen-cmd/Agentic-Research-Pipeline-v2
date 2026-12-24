@@ -457,6 +457,7 @@ Processes and steps are shown as a rail of 10px segments, 3px apart: solid ink =
 - **Do** give anything that waits on a person the needs-you shape as well as the colour.
 - **Do** keep text at 13px or larger and at ≥4.5:1 contrast.
 - **Do** let wide tables scroll inside their fixed frame.
+- **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says.
 
 ### Don't:
 - **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar.
