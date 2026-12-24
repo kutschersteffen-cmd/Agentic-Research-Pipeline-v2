@@ -273,11 +273,12 @@ def recommendations_csv(s: Session, meeting_id: str | None) -> str:
     q = select(VoteMeetingModel).where(VoteMeetingModel.meeting_id == meeting_id) if meeting_id else select(VoteMeetingModel).where(VoteMeetingModel.meeting_id.in_(researched))
     if meeting_id:
         vote_store._meeting(s, meeting_id)
-    own_names = _own_names(s)
+    meetings = list(s.scalars(q.order_by(VoteMeetingModel.meeting_date.desc().nulls_last(), VoteMeetingModel.meeting_id)))
+    own_names = _own_names(s) if meetings else {}
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(HEADER)
-    for meeting in s.scalars(q.order_by(VoteMeetingModel.meeting_date.desc().nulls_last(), VoteMeetingModel.meeting_id)):
+    for meeting in meetings:
         names = company_of(s, meeting)
         for item, rec, rating in _rows(s, meeting.meeting_id):
             engine = rec.policy_direction if rec else None
