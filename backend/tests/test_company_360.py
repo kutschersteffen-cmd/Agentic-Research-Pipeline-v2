@@ -51,7 +51,7 @@ def started(dsn, engagement_id, day="2025-01-01"):
 def test_an_unknown_company_and_an_empty_one(db, client, x):  # noqa: F811  # AC-23, AC-24
     get(client, "00000000-0000-0000-0000-000000000000", status=404)
     get(client, "not-a-uuid", status=422)
-    assert get(client, x) == {"isin": "DE000TEST0001", "holding": {"financed_t": None, "financed_share_pct": None}, "next_meeting": None, "votes": [], "planned": []}
+    assert get(client, x) == {"isin": "DE000TEST0001", "holding": {"financed_t": None, "financed_share_pct": None}, "next_meeting": None, "votes": [], "planned": [], "tracker": {"missing": [], "upcoming": None}}
 
 
 @needs_pg

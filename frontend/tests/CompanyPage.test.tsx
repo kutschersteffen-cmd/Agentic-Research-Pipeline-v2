@@ -72,7 +72,7 @@ beforeEach(() => {
   detailStatus = 200;
   providerless = false;
   plan = null;
-  company360 = { isin: "DE0007037129", holding: { financed_t: null, financed_share_pct: null }, next_meeting: null, votes: [], planned: [] };
+  company360 = { isin: "DE0007037129", holding: { financed_t: null, financed_share_pct: null }, next_meeting: null, votes: [], planned: [], tracker: { missing: [], upcoming: null } };
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("fetch", vi.fn().mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -864,6 +864,40 @@ describe("the four tabs (AC-27)", () => {
   const daysAhead = (n: number) => daysAgo(-n);
   const meetingItem = (item_id: string, more: Record<string, unknown> = {}) => ({
     item_id, item_number: item_id.slice(1), description: `Resolution ${item_id}`, proponent: "issuer", expected: null, because: null, reason: null, rule: null, recommendation: null, engagement_ids: [], ...more,
+  });
+
+  it("a meeting of the tracker that is missing leads the tab, with its date, title and the link to log it", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, tracker: { missing: [{ date: "2026-12-01", title: "Call with IR" }, { date: "2026-11-01", title: "Old call" }], upcoming: null } };
+    renderPage("stewardship");
+    const line = (await screen.findByText(/meetings are not in the Engagement Tracker/)).parentElement!;
+    expect(line.textContent).toContain("2 meetings are not in the Engagement Tracker");
+    expect(line.textContent).toContain("Call with IR");
+    expect(line.querySelector("a")!.getAttribute("href")).toBe("#/stewardiq/tracker");
+  });
+
+  it("without a connection to the tracker the tab says nothing of it", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    renderPage("stewardship");
+    await screen.findByText("Planned engagement");
+    expect(screen.queryByText(/not in the Engagement Tracker/)).toBeNull();
+    expect(screen.queryByText("Log now")).toBeNull();
+  });
+
+  it("the earliest coming meeting of the tracker is the planned engagement, with its people, topics and link", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = {
+      ...company360, planned: [{ engagement_id: "E1", date: daysAhead(5), text: "Set a target", with_whom: null }],
+      tracker: { missing: [], upcoming: { date: daysAhead(1), time: `${daysAhead(1)}T13:00:00Z`, title: "Strategy call", people: ["Jane Roe"], topics: ["Water use"], web_link: "https://outlook.example/item" } },
+    };
+    renderPage("stewardship");
+    await screen.findByText("Planned engagement");
+    const planned = screen.getByRole("heading", { name: "Planned engagement" }).parentElement!;
+    expect(planned.textContent).toContain("tomorrow");
+    expect(planned.textContent).toContain("Strategy call");
+    expect(planned.textContent).toContain("With Jane Roe");
+    expect(planned.textContent).toContain("Water use");
+    expect(within(planned).getByText("Open in Outlook").getAttribute("href")).toBe("https://outlook.example/item");
   });
 
   it("the facts, the planned engagement and the next shareholder meeting say what is expected and why", async () => {

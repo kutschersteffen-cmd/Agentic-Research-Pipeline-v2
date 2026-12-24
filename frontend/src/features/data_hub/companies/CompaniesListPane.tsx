@@ -1,22 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { companyListPage } from "./api";
 import { bySector } from "./companyRows";
+import { IssuerPane } from "./IssuerPane";
 import { ledgerHref } from "./ledgerFormat";
 import { useCompanyGroups, useGroupRows } from "./useCompanyGroups";
 
-/** The list pane of Companies (spec research-workbench, slice 3): All companies, My coverage by sector, and the saved groups. `onPick` runs
- * when a link is followed (a phone then shows the page, not the list). */
-export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () => void }) {
+/** The Stewardship tab of a company and its contact pages show the issuers in place of coverage and saved groups (spec company-360, slice 4). */
+const STEWARDSHIP = /^#\/companies\/[^/]+\/stewardship(\/|$)/;
+
+function Groups({ hash }: { hash: string }) {
   const groups = useCompanyGroups();
   const coverage = useGroupRows(groups.coverage);
-  const count = useQuery({ queryKey: ["company-list", "total"], queryFn: async () => (await companyListPage({ q: "", country: null, nace: null }, 0)).total, staleTime: 60_000 });
   const members = groups.coverage?.members?.length ?? 0;
   return (
-    <aside className="wb-list" aria-label="Companies" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
-      <h2>Companies</h2>
-      <ul>
-        <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}>All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
-      </ul>
+    <>
       <h3>My coverage</h3>
       {groups.loaded && !groups.coverage && (
         <>
@@ -42,6 +39,21 @@ export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () =
           </ul>
         </>
       )}
+    </>
+  );
+}
+
+/** The list pane of Companies (spec research-workbench, slice 3): All companies, My coverage by sector, and the saved groups. `onPick` runs
+ * when a link is followed (a phone then shows the page, not the list). */
+export function CompaniesListPane({ hash, onPick }: { hash: string; onPick: () => void }) {
+  const count = useQuery({ queryKey: ["company-list", "total"], queryFn: async () => (await companyListPage({ q: "", country: null, nace: null }, 0)).total, staleTime: 60_000 });
+  return (
+    <aside className="wb-list" aria-label="Companies" onClick={(e) => (e.target as HTMLElement).closest("a") && onPick()}>
+      <h2>Companies</h2>
+      <ul>
+        <li><a href="#/companies?scope=all" aria-current={hash === "#/companies" ? "page" : undefined}>All companies{count.data != null && <span className="wb-count-text"> {count.data.toLocaleString("en-US")}</span>}</a></li>
+      </ul>
+      {STEWARDSHIP.test(hash) ? <IssuerPane hash={hash} /> : <Groups hash={hash} />}
     </aside>
   );
 }
