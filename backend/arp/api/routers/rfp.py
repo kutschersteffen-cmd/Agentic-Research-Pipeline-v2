@@ -19,6 +19,7 @@ from arp.db.session import transaction
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import job_alive
 from arp.platform.storage.document_blob_store import upload_or_fail
+from arp.rfp import case_studies as cases
 from arp.rfp import documents, store
 from arp.rfp.draft import APPROVED, DRAFTED, EDITED, LEFT_BLANK
 from arp.rfp.fill import FillRefused, fill
@@ -311,6 +312,7 @@ def edit_answer(project_id: int, qid: int, body: RfpAnswerIn, user: Principal = 
         if q.status == APPROVED:
             _retire_approved_entry(s, project_id, q)
         q.answer, q.status, q.last_editor = body.answer, EDITED, user.user_id
+        q.sources = cases.mark_withdrawn(q.sources)  # an edit of an answer whose case study version is gone checks its text
         q.flags = store.source_flags(s, q.sources, body.answer)
         return store.project_out(s, _project(s, project_id))
 
@@ -344,6 +346,8 @@ def approve(project_id: int, qid: int, body: RfpApproveIn, user: Principal = Dep
             raise HTTPException(409, "This changed in the meantime. Check it again.")
         if not q.answer.strip():
             raise HTTPException(409, "An empty answer cannot be approved.")
+        if cases.gone(q.sources):
+            raise HTTPException(409, cases.GONE)
         missing = [f for f in q.flags if f not in body.confirmed_flags]
         if missing:
             raise HTTPException(409, f"Confirm every flag before approving: {', '.join(missing)}.")

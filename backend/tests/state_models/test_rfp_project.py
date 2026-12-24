@@ -18,16 +18,20 @@ from sqlalchemy import select, text
 
 from arp.api.auth import Principal
 from arp.api.routers import rfp as router
+from arp.config import get_settings
 from arp.db import models as m
-from arp.db.session import transaction
+from arp.db.json_document_repo import JsonDocumentRepo
+from arp.db.session import require_dsn, transaction
+from arp.domains.stewardiq.case_studies.store import NAMESPACE
 from arp.job_runtime.job_manager import JobManager
 from arp.platform.llm.base import LLMUsage
+from arp.rfp import case_studies as cases
 from arp.rfp import store
 from arp.rfp.detect import DetectedQuestions, Known, ReportedQuestion
 from arp.rfp.draft import Cited, DraftOut, Entry, FactCheck
 from arp.rfp.locations import Layout
 from arp.rfp.match import SAME, SIMILAR, Match
-from arp.schemas.rfp import RfpAnswerIn, RfpApproveIn
+from arp.schemas.rfp import RfpAnswerIn, RfpApproveIn, RfpApproveUnchangedIn
 from arp.storage.factories import get_run_store
 
 # rule id -> GitHub issue URL of a rule found broken on main; a rule listed here is not asserted.
@@ -323,3 +327,94 @@ class FigureAnswerMachine(RuleBasedStateMachine):
 
 def test_figure_answers_never_change_the_library(pg):
     run_state_machine_as_test(FigureAnswerMachine, settings=settings.get_profile("state-models"))
+
+
+CASE = {"kind": "case_study", "issue_id": "iss1", "company_id": "alpha", "slot": "named", "content_sha256": "v1", "title": "Alpha Steel AG, Climate",
+        "released_at": "2026-10-01", "quote": "Alpha Steel AG set a target."}
+CASE_ANSWER = "Alpha Steel AG set a target."
+
+
+def _release_case(version: str | None) -> None:
+    """Releases the named version `version` of case study `iss1` (None: withdraws it)."""
+    frozen = None if version is None else {"content": {"header": {"company": "Alpha Steel AG", "theme": "Climate", "period": "2025 to 2026", "status": "Closed"}, "reason": "No target."},
+                                           "content_sha256": version,
+                                           "record_sha256": "r", "by": "b", "at": "2026-10-01T10:00:00+00:00"}
+    JsonDocumentRepo(require_dsn(get_settings()), NAMESPACE).update(
+        "iss1", lambda cur: {"version": 1, "texts": {}, "figure": None, "naming": "named", "released": {"named": frozen, "anonymous": None}})
+
+
+class CaseStudyAnswerMachine(RuleBasedStateMachine):
+    """F4 and F5: an answer cites a case study; people release, withdraw, edit, approve and reopen in any order. An approval never
+    succeeds while the cited version is gone and the answer is not marked `withdrawn` (F4), and the library never changes (F5)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        with transaction() as s:
+            s.execute(text("TRUNCATE rfp_questions, rfp_projects, rfp_library_entries RESTART IDENTITY"))
+            s.execute(text("DELETE FROM app_documents WHERE namespace = :n"), {"n": NAMESPACE})
+            p = m.RfpProject(investor="X", filename="x.xlsx", content_key="k", run_status="done", created_by="alice")
+            s.add(p)
+            s.flush()
+            q = m.RfpQuestion(project_id=p.id, position=0, location="RFP!A2", answer_location="RFP!B2", question="Give a case study.",
+                              answer=CASE_ANSWER, status="drafted", flags=["check figure"], sources=[CASE])
+            s.add(q)
+            s.flush()
+            self.project, self.qid = p.id, q.id
+        _release_case("v1")
+        self.library = self.entries()
+
+    def entries(self) -> list[tuple]:
+        with transaction() as s:
+            return [(e.id, e.question, e.answer, e.status, e.approved_on, e.review_by, e.owner, e.source_project_id)
+                    for e in s.scalars(select(m.RfpLibraryEntry).order_by(m.RfpLibraryEntry.id))]
+
+    def row(self) -> m.RfpQuestion:
+        with transaction() as s:
+            q = s.get(m.RfpQuestion, self.qid)
+            s.expunge(q)
+            return q
+
+    def after(self, action) -> None:
+        with contextlib.suppress(HTTPException):  # refused: nothing changed
+            action()
+        assert self.entries() == self.library, "F5: an answer with a case study changed the library"
+
+    @rule(version=st.sampled_from(["v1", "v2", None]))
+    def release_or_withdraw(self, version):
+        before = self.row().status
+        _release_case(version)
+        assert self.row().status == before, "F4: a release or withdrawal changed the status of an answer"
+
+    @rule(text=st.sampled_from([CASE_ANSWER, "Our own words."]), who=st.sampled_from([ALICE, BOB, CAROL]))
+    def edit_it(self, text, who):
+        self.after(lambda: router.edit_answer(self.project, self.qid, RfpAnswerIn(answer=text), user=who))
+
+    @rule(who=st.sampled_from([BOB, CAROL]))
+    def approve_it(self, who):
+        q = self.row()
+        gone_before = cases.gone(q.sources)
+        self.after(lambda: router.approve(self.project, self.qid, RfpApproveIn(confirmed_flags=list(q.flags)), user=who))
+        if gone_before and q.status != "approved":
+            assert self.row().status != "approved", "F4: approved while the cited case study version was gone and not marked withdrawn"
+
+    @rule()
+    def approve_all_unchanged(self):
+        q = self.row()
+        gone_before = cases.gone(q.sources)
+        self.after(lambda: router.approve_unchanged(self.project, RfpApproveUnchangedIn(question_ids=[self.qid], confirm_figures=True), user=BOB))
+        if gone_before and q.status != "approved":
+            assert self.row().status != "approved", "F4: `approve-unchanged` approved an answer whose case study version was gone"
+
+    @rule()
+    def reopen_it(self):
+        """`Reopen` on the page saves the answer as it is."""
+        answer = self.row().answer
+        self.after(lambda: router.edit_answer(self.project, self.qid, RfpAnswerIn(answer=answer), user=ALICE))
+
+    @rule()
+    def leave_it_blank(self):
+        self.after(lambda: router.leave_blank(self.project, self.qid))
+
+
+def test_case_study_answers_are_never_approved_while_the_version_is_gone(pg):
+    run_state_machine_as_test(CaseStudyAnswerMachine, settings=settings.get_profile("state-models"))
