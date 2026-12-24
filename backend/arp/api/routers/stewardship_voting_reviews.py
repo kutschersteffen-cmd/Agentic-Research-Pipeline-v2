@@ -156,8 +156,8 @@ def put_rating(item_id: str, body: VoteRatingIn, settings: Settings = Depends(se
 
 
 @router.delete("/items/{item_id}/rating", status_code=204)
-def delete_rating(item_id: str, settings: Settings = Depends(settings_dep), _: Principal = Depends(require_role("analyst"))) -> None:
-    _run(settings, vote_reviews.unrate, require_dsn(settings), item_id)
+def delete_rating(item_id: str, settings: Settings = Depends(settings_dep), principal: Principal = Depends(require_role("analyst"))) -> None:
+    _run(settings, vote_reviews.unrate, require_dsn(settings), item_id, principal.user_id)
 
 
 @router.put("/facts/{fact_id}/check", status_code=204)

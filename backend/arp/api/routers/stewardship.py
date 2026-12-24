@@ -16,6 +16,7 @@ from arp.api.routers import (
     stewardship_voting,
     stewardship_voting_builder,
     stewardship_voting_dashboards,
+    stewardship_voting_filings,
     stewardship_voting_policies,
     stewardship_voting_reviews,
     stewardship_voting_stats,
@@ -33,6 +34,7 @@ router.include_router(stewardship_review.router)
 router.include_router(stewardship_triage.router)
 router.include_router(stewardship_voting.router)
 router.include_router(stewardship_voting_builder.router)
+router.include_router(stewardship_voting_filings.router)
 router.include_router(stewardship_voting_dashboards.router)
 router.include_router(stewardship_voting_reviews.router)
 router.include_router(stewardship_voting_policies.router)

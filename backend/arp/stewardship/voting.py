@@ -130,7 +130,8 @@ class Context:
 
     def fact(self, key: str) -> dict | None:
         grounded = [f for f in self.facts if f["fact_key"] == key and f["grounded"]]
-        return grounded[-1] if grounded else None
+        tagged = [f for f in grounded if f.get("source") == "sec_tag"]  # a tag of the filing's own HTML beats what a model read
+        return (tagged or grounded)[-1] if grounded else None
 
     def ids(self, *keys: str) -> tuple[str, ...]:
         return tuple(f["fact_id"] for f in self.facts if f["fact_key"] in keys)
