@@ -7,7 +7,12 @@
 `<dir>/facts.json` lists `{isin, meeting_date, file, director_name?, fact_key, value_num | value_bool | value_text, page,
 quote, fiscal_period?, record_date?}`: the meeting is our own `vote_meetings` row of that ISIN and date (another source's when we have none), the document
 the `file` of documents.json. A `record_date` sets that of the meeting (entries of one meeting must agree).
-Ids come from the content, so re-running loads nothing twice."""
+Ids come from the content, so re-running loads nothing twice.
+
+Two more files are optional. `<dir>/committees.json` lists `{isin, meeting_date, file, committees: [{name, topics, chair, members?, page?, quote}]}`:
+the committees of that meeting, each with a quote that stands in the `file`. `<dir>/figures.json` lists `{isin, meeting_date, file, fiscal_year,
+revenue, revenue_before, operating_income, net_income, quarter?: {end, revenue, revenue_before}, series: [{year, ceo_pay, tsr, peer_tsr}]}`: the
+figures the loading of the filings would read from the SEC, of the meeting whose proxy statement is the `file`. A list that is stored already is left as it is."""
 
 from __future__ import annotations
 
@@ -26,7 +31,7 @@ from arp.db import companies
 from arp.db.models import IdScheme
 from arp.db.postgres_models import StwCompanyModel, VoteDocumentModel, VoteGovernanceFactModel, VoteMeetingModel
 from arp.db.session import transaction
-from arp.domains.stewardiq import vote_store
+from arp.domains.stewardiq import vote_builder, vote_figures, vote_store
 from arp.domains.stewardiq.vds_load import SOURCE as HOUSE_SOURCE
 from arp.platform.storage.document_blob_store import blob_store_for, upload_or_fail
 from arp.platform.storage.indexing_config import IndexingConfig
@@ -105,8 +110,44 @@ def _documents(s, directory: Path) -> tuple[dict[str, str], int]:
     return ids, created
 
 
-def load_demo(directory: Path, dsn: str) -> dict[str, int]:
-    """Create the documents and facts not stored yet; returns the created counts."""
+def _optional(directory: Path, name: str) -> list[dict]:
+    path = directory / name
+    return json.loads(path.read_text()) if path.exists() else []
+
+
+def _committees(s, directory: Path, documents: dict[str, str]) -> int:
+    """Store the committees of the meetings in committees.json that have none like them yet; returns how many meetings were written."""
+    written = 0
+    for entry in _optional(directory, "committees.json"):
+        meeting_id = _meeting(s, entry["isin"], entry["meeting_date"])
+        given = [{**c, "document_id": documents[entry["file"]]} for c in entry["committees"]]
+        same = lambda c: {k: c.get(k) for k in ("name", "topics", "chair", "quote")}  # noqa: E731
+        if [same(c) for c in vote_builder.committees_of(s, meeting_id)] != [same(c) for c in given]:
+            vote_builder.put_committees(s, meeting_id, given, "load-demo")
+            written += 1
+    return written
+
+
+def _figures(s, dsn: str, directory: Path, documents: dict[str, str]) -> int:
+    """Store the figures of the meetings in figures.json that differ from those stored; returns how many meetings were written."""
+    written = 0
+    for entry in _optional(directory, "figures.json"):
+        meeting_id = _meeting(s, entry["isin"], entry["meeting_date"])
+        document_id = documents[entry["file"]]
+        figures = {k: entry.get(k) for k in ("fiscal_year", "revenue", "revenue_before", "operating_income", "net_income", "quarter")}
+        figures |= {"series": entry["series"], "documents": {"series": document_id, "financials": "the demo folder"}}
+        stored = vote_figures.get(dsn, meeting_id)
+        if stored is not None and {k: v for k, v in stored.items() if k != "history"} == figures:
+            continue
+        vote_figures.store(dsn, meeting_id, figures, "load-demo")
+        vote_figures.store_facts(s, meeting_id, entry["series"], document_id, entry.get("evidence"))
+        written += 1
+    return written
+
+
+def load_demo(directory: Path, dsn: str, extras: dict[str, int] | None = None) -> dict[str, int]:
+    """Create the documents and facts not stored yet; returns the created counts. `extras`, when given, receives how many meetings
+    got committees and figures written from committees.json and figures.json."""
     created = {"documents": 0, "facts": 0}
     meetings: dict[tuple[str, str], str] = {}
     record_dates: dict[str, date] = {}
@@ -130,4 +171,7 @@ def load_demo(directory: Path, dsn: str) -> dict[str, int]:
             created["facts"] += 1
         for meeting_id, record_date in record_dates.items():
             s.get(VoteMeetingModel, meeting_id).record_date = record_date
+        extras = {} if extras is None else extras
+        extras["committees"] = _committees(s, directory, documents)
+        extras["figures"] = _figures(s, dsn, directory, documents)
     return created

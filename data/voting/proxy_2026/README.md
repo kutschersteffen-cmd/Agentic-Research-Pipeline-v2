@@ -27,3 +27,11 @@ The files are as downloaded from EDGAR on 2026-12-13, unchanged.
   markers of the file, not by the printed page numbers.
 - Quotes have to be found in the text of the document (`is_grounded`); `arp voting load-demo` marks the fact
   `grounded` only then. A test checks that all of them are.
+- `committees.json`: the committee that answers for the environment at each company, with its chair and a verbatim quote of the
+  statement (Kinder Morgan: EHS Committee, chair Robert F. Vagt; Nucor: Governance and Nominating Committee, chair
+  Christopher J. Kearney). Entered by hand, like `facts.json`; the quote has to stand in the document, as when an analyst enters it.
+- `figures.json`: what loading the filings reads from the SEC, for a corporate environment without access: CEO pay and the value of $100
+  invested in the company and its peer group for five years (the tags of the statement's own pay-versus-performance table, so a test
+  can read them again), and revenue, operating income and net income of 2025 plus the revenue of the first quarter of 2026 (SEC company
+  facts, read on 2026-12-24). A value the SEC does not tag is `null` (Nucor: operating income). `evidence` gives the page and the quote
+  of the three newest-year values that become facts. `arp voting load-demo` stores both files once.

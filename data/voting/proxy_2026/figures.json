@@ -1,0 +1,124 @@
+[
+ {
+  "isin": "US49456B1017",
+  "meeting_date": "2026-05-13",
+  "file": "kmi-def14a-2026.htm",
+  "fiscal_year": 2025,
+  "revenue": 15202000000.0,
+  "revenue_before": 13483000000.0,
+  "operating_income": 4724000000.0,
+  "net_income": 3056000000.0,
+  "quarter": {
+   "end": "2026-03-31",
+   "revenue": 4451000000.0,
+   "revenue_before": 3862000000.0
+  },
+  "series": [
+   {
+    "year": 2021,
+    "ceo_pay": 18000259.0,
+    "tsr": 85.67,
+    "peer_tsr": 106.08
+   },
+   {
+    "year": 2022,
+    "ceo_pay": 1462.0,
+    "tsr": 103.86,
+    "peer_tsr": 128.92
+   },
+   {
+    "year": 2023,
+    "ceo_pay": null,
+    "tsr": 108.12,
+    "peer_tsr": 147.0
+   },
+   {
+    "year": 2024,
+    "ceo_pay": 11534182.0,
+    "tsr": 177.77,
+    "peer_tsr": 212.45
+   },
+   {
+    "year": 2025,
+    "ceo_pay": 12331566.0,
+    "tsr": 268.96,
+    "peer_tsr": 291.0
+   }
+  ],
+  "evidence": {
+   "ceo_total_pay": {
+    "page": 44,
+    "quote": "Chief Executive Officer 2025 523,077 \u2014 11,750,027 \u2014 40,962 17,500 12,331,566 2024 500,000 \u2014 11,000,015 \u2014"
+   },
+   "tsr_company_value": {
+    "page": 52,
+    "quote": "(8) 2025 \u2014 $ 12,331,566 \u2014 $ 14,282,847 $ 4,016,566 $ 4,412,955 $ 268.96 $ 291.00 $ 3,160 $ 2.42"
+   },
+   "tsr_peer_value": {
+    "page": 52,
+    "quote": "\u2014 $ 12,331,566 \u2014 $ 14,282,847 $ 4,016,566 $ 4,412,955 $ 268.96 $ 291.00 $ 3,160 $ 2.42 2024 \u2014 $"
+   }
+  }
+ },
+ {
+  "isin": "US6703461052",
+  "meeting_date": "2026-05-14",
+  "file": "nucor-def14a-2026.htm",
+  "fiscal_year": 2025,
+  "revenue": 32494000000.0,
+  "revenue_before": 30734000000.0,
+  "operating_income": null,
+  "net_income": 1744000000.0,
+  "quarter": {
+   "end": "2026-04-04",
+   "revenue": 9496000000.0,
+   "revenue_before": 7830000000.0
+  },
+  "series": [
+   {
+    "year": 2021,
+    "ceo_pay": 11618019.0,
+    "tsr": 218.0,
+    "peer_tsr": 168.0
+   },
+   {
+    "year": 2022,
+    "ceo_pay": 23073171.0,
+    "tsr": 256.0,
+    "peer_tsr": 203.0
+   },
+   {
+    "year": 2023,
+    "ceo_pay": 22500626.0,
+    "tsr": 343.0,
+    "peer_tsr": 282.0
+   },
+   {
+    "year": 2024,
+    "ceo_pay": 19024088.0,
+    "tsr": 233.0,
+    "peer_tsr": 238.0
+   },
+   {
+    "year": 2025,
+    "ceo_pay": 14945471.0,
+    "tsr": 331.0,
+    "peer_tsr": 342.0
+   }
+  ],
+  "evidence": {
+   "ceo_total_pay": {
+    "page": 45,
+    "quote": "J. Topalian 2025 1,560,000 \u2014 8,895,273 2,000,000 2,486,203 3,995 14,945,471 Chair, President and CEO"
+   },
+   "tsr_company_value": {
+    "page": 55,
+    "quote": "(e) (f) (g) (h) (i) 2025 14,945,471 27,574,194 5,332,377 9,450,288 331 342 1,744 8.5 % 2024"
+   },
+   "tsr_peer_value": {
+    "page": 55,
+    "quote": "(f) (g) (h) (i) 2025 14,945,471 27,574,194 5,332,377 9,450,288 331 342 1,744 8.5 % 2024 19,024,088"
+   }
+  }
+ }
+]
