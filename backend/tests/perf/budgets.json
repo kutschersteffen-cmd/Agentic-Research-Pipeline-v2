@@ -555,6 +555,10 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/stewardship/issuer-needs": {
+    "flat": true,
+    "max_sql": 8
+  },
   "GET /api/stewardship/issuers": {
     "flat": true,
     "max_sql": 1
