@@ -12,7 +12,8 @@ you hand-edit only `backend/.env`, never commit, and stop and report when a step
 
 - Product overview and quick start: `README.md`. Install: `docs/INSTALLATION.md`.
 - Visual design (Marine dark, Schneeweiß light, tokens, components, the amber "needs a person" rule):
-  `DESIGN.md`. The logo only: `docs/BRAND.md`. Where a spec or an agreed canvas fixes a screen's look, that wins.
+  `DESIGN.md`. The logo only: `docs/BRAND.md`. A screen's content and layout come from its newest spec or agreed
+  canvas; for colours, type sizes, corners, buttons and cards `DESIGN.md` wins over specs from before 2026-12-24.
 - Feature designs and plans: `docs/superpowers/specs/` and `docs/superpowers/plans/`, each spec ending in an
   `## Acceptance` table (`docs/superpowers/ACCEPTANCE_TEMPLATE.md`).
 - Architecture decisions: `docs/adr/`. Target agent architecture: `docs/AGENTIC_ARCHITECTURE.md`.
