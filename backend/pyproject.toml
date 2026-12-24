@@ -20,13 +20,13 @@ dependencies = [
     "pydantic-settings>=2.3,<3.0",
     "fastapi>=0.111,<1.0",
     "uvicorn[standard]>=0.30,<1.0",
-    "typer>=0.19,<1.0",
+    "typer>=0.29.5,<1.0",
     "httpx>=0.27,<1.0",
     "beautifulsoup4>=4.12,<5.0",
-    "lxml>=5.2,<6.2.1",  # 6.2.1 ships no wheels (sdist only), so it needs libxml2/libxslt headers to build
+    "lxml>=6.2.1,<6.2.2",  # 6.2.1 ships no wheels (sdist only), so it needs libxml2/libxslt headers to build
     "pypdf>=7.2.0,<8.0",
     "cryptography>=43.0,<51.0",
-    "trafilatura==2.3.1",
+    "trafilatura==2.4.0",
     "python-multipart>=0.0.9,<1.0",
     "numpy>=1.26,<3.0",
     "openpyxl==3.1.5",
@@ -66,10 +66,10 @@ dev = [
 postgres = []
 # Exact: the cloud parser (arp/compute/) must report the same parser_version() as a local install.
 parsing = [
-    "docling==2.144.0",
-    "docling-core==2.105.0",
-    "docling-ibm-models==4.0.5",
-    "docling-parse==7.23.0",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
+    "docling==2.159.1",
+    "docling-core==2.110.0",
+    "docling-ibm-models==4.0.6",
+    "docling-parse==7.23.1",  # 7.24.0+ draws pages differently (table headings change), 7.28.0+ doubles letters: tests/test_docling_parse_double_print.py
     "transformers>=5.25,<6.0",  # docling's; 5.25.0 fixes CVE-2026-145808
     "pymupdf>=1.25,<2.0",
     "pymupdf4llm>=0.2,<2.0",  # AGPL-3.0 (or Artifex commercial licence), like pymupdf
@@ -123,7 +123,7 @@ replication = [
 models = [
     "transformers>=5.25,<6.0",
     "torch>=2.2,<3.0",
-    "gliner>=0.2,<1.0",
+    "gliner>=0.2.30,<1.0",
 ]
 
 [project.scripts]
