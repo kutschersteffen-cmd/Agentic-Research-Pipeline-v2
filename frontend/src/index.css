@@ -451,8 +451,6 @@ input[type="checkbox"] { width: auto; }
 input[type="number"] { max-width: 16rem; }
 /* Touch: the native ~13px box is too small a target. */
 @media (pointer: coarse) {
-  /* Below 16px iOS Safari zooms the page when a field gets the focus. Every page sets its own size, hence !important. */
-  input, select, textarea { font-size: 16px !important; }
   input:is([type="checkbox"], [type="radio"]) { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
 }
 
