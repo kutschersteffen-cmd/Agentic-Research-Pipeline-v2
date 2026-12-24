@@ -32,7 +32,7 @@ Topic = Literal["pay", "board", "audit", "climate", "people", "capital"]
 State = Literal["not_recommended", "before_goal", "fits", "explained", "other_topic", "with_board", "to_check"]
 Answer = Literal["reason", "other_topic"]
 
-_TOPIC_OF_KIND: dict[str, Topic] = {
+TOPIC_OF_KIND: dict[str, Topic] = {
     "say_on_pay": "pay", "remuneration_policy": "pay", "equity_plan": "pay", "director_election": "board", "auditor_ratification": "audit",
     "shareholder_proposal_environmental": "climate", "say_on_climate": "climate", "shareholder_proposal_social": "people",
     "share_issuance": "capital", "share_buyback": "capital", "capital_structure": "capital",
@@ -109,7 +109,7 @@ def topic_of_item(description: str | None, categories: list[str], proponent: str
     kind = classify(description, categories, proponent)[0]
     if kind == "shareholder_proposal_governance" and "OTHER SOCIAL ISSUES" in categories:  # how our own votes name every social one
         return "people"
-    return _TOPIC_OF_KIND.get(kind)
+    return TOPIC_OF_KIND.get(kind)
 
 
 def topics_of(theme_id: str, goal: str) -> list[Topic]:
@@ -218,6 +218,13 @@ def goal_votes(session: Session, engagement_id: str) -> GoalVotes:
     return GoalVotes(topics=goals[0].topics if goals else [], lines=_lines(session, goals, today()).get(engagement_id, []))
 
 
+def of_engagements(session: Session, engagements: list[dict]) -> dict[str, GoalVotes]:
+    """`goal_votes` of several engagements (rows of `ENGAGEMENTS`) at once; those without a goal with a topic are left out."""
+    goals = _goals(session, engagements)
+    lines = _lines(session, goals, today())
+    return {g.engagement_id: GoalVotes(topics=g.topics, lines=lines.get(g.engagement_id, [])) for g in goals}
+
+
 def votes_to_check(dsn: str) -> list[str]:
     """The open engagements with a vote that waits for a person."""
     with transaction(dsn) as session:
@@ -236,13 +243,18 @@ def _line(e: Editing, meeting_id: str) -> GoalVoteLine:
     return line
 
 
+def store_note(e: Editing, meeting_id: str, note: GoalVoteNote) -> None:
+    """The note of a line, in the open `Editing`; the caller writes the line of the log."""
+    e.set_details(**{NOTES: {**(e.details.get(NOTES) or {}), meeting_id: note.model_dump()}})
+
+
 def keep_note(desk: Desk, engagement_id: str, meeting_id: str, body: GoalVoteNoteIn) -> None:
     with desk.editing(engagement_id) as e:
         line = _line(e, meeting_id)
         if line.state in ("fits", "before_goal", "not_recommended"):
             raise DeskError(409, "This vote needs no reason. Reload the page.")
         note = GoalVoteNote(answer=body.answer, text=body.text, by=desk.by, at=now_iso())
-        e.set_details(**{NOTES: {**(e.details.get(NOTES) or {}), meeting_id: note.model_dump()}})
+        store_note(e, meeting_id, note)
         title = "Reason for a vote with the board" if body.answer == "reason" else "Vote is not about this goal"
         e.log("vote", title, body.text, f"Meeting of {line.day}")
 

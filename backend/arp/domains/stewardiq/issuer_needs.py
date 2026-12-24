@@ -22,7 +22,7 @@ def issuer_needs(session: Session, dsn: str, held: HeldOn | None, tracker: dict[
     issuers = []
     for company, row in our_companies(session, dsn).rows.items():
         topics = topics_of(session, company)
-        facts = [votes.facts_of(t) for t in topics]
+        facts = votes.facts_for(session, topics)
         overdue = sum(_overdue(f, day) for f in facts)
         gaps = sum(v["link"] == "gap" for v in votes.vote_lines(votes.own_votes(session, uuid.UUID(company), day), facts)) if topics else 0
         missing = sum(j.state == "missing" for j in tracker.get(company, []))
