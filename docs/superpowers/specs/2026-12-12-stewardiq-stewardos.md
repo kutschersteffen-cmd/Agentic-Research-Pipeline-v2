@@ -501,7 +501,8 @@ change (for viewers no call is made and the table is hidden). Values show with t
 range minimum and is marked "Active version: not set". Any change
 posts the active version's content with the six values to `/preview` (300 ms after the last change) and shows
 "Flipped recommendations (<n>)" with "<changed + unchanged> items in scope" and the columns Company, Item ("<n> ·
-<description>"), Active (`from`), Simulated (`to`), Positions (`issue_ids` joined by ", "); "No recommendation changes
+<description>"), Active (`from`), Simulated (`to`), both as the words of the ballot ("AGAINST", "FOR"), Because of (the rule names of
+`issue_ids`, such as "Board seats", joined by ", ", never the ids); "No recommendation changes
 with these thresholds." when none. "Reset to active version" puts every slider back. Nothing is saved; after a reload
 the sliders show the active values. `/preview` needs role analyst (slice 1 rule for every `POST`), so for viewers
 the sliders are disabled and the page shows "Simulation needs role analyst".
@@ -667,7 +668,8 @@ the exception's `company_id` (else that id; null for `voting_override`), and the
 vote overrides, guideline versions and client exceptions wait here for a second person.", the `SignedInAs` control,
 "Awaiting review (<n>)" with one ruled row per item ("<kind label> · <company>" over the title over "Staged by <id> ·
 d Mon", or "Staged by <id>" without a date), kind labels "Outreach draft", "Vote override", "Guidelines version",
-"Client exception", and for triage items their `category_label`; then a line "<n>
+"Client exception", and for triage items their `category_label`, with ", level <n>" for a "VOICE L<n> validation"; a
+triage title stands without the kind it starts with ("VOICE L3 validation: "), the API keeps the whole `title`; then a line "<n>
 recommendations wait in ProxyBeacon" with n = `ballots` minus the `vote_override` rows, linking `#/proxybeacon`, followed by "<d> to decide" (`to_decide`: the policy gives no direction) and "<n - d> to confirm". Buttons per row, for approvers whose id
 is not in `authors` (except the vote override's "Reject", which shows for every approver other than `override_by`): `outreach_draft` "Approve" (`POST /drafts/{id}/approve`) and a link "Open in Drafting"; `vote_override`
 "Approve" and "Reject" (`/approve`, `/reject-override`); `guideline_version` "Activate" (`…/activate`);
@@ -1207,7 +1209,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-63c | 4 | e2e stack | Journey: open `#/proxybeacon/policy`, "Live guideline check", pick `board.independence`, type 45 | "min_independent_pct 50 → Fires: against"; typing 55 shows "min_independent_pct 50 → Passes" | holdout |
 | AC-64 | 4 | AC-17a done | `GET /audit/events?limit=50` | Newest first; the first entry has `action` `approve`, `actor` `approver1`; length = rows in `vote_recommendation_events` (≤ 50) | holdout |
 | AC-65 | 4 | AC-17a done | Journey: open `#/proxybeacon/shadow`, click "Verify chain" | "Valid · <n> events · no broken links" with n = rows in `vote_recommendation_events`; the audit table's first row shows "approve" and "approver1" | holdout |
-| AC-66 | 4 | Evaluated, analyst1 | Journey: open `#/whatif`, set "Min attendance, %" to 65 and "Max board seats, non-executive" to 6 | "Flipped recommendations (1)"; the row "Test Corp", "2 · Elect Director Carl Dahl", "against", "for", "board.overboarding, board.attendance"; `GET …/voting_guidelines` still lists only version 0; after a reload the two sliders show their active values and "Flipped recommendations (0)" | holdout |
+| AC-66 | 4 | Evaluated, analyst1 | Journey: open `#/whatif`, set "Min attendance, %" to 65 and "Max board seats, non-executive" to 6 | "Flipped recommendations (1)"; the row "Test Corp", "2 · Elect Director Carl Dahl", "AGAINST", "FOR", "Board seats, Attendance"; `GET …/voting_guidelines` still lists only version 0; after a reload the two sliders show their active values and "Flipped recommendations (0)" | holdout |
 | AC-66b | 4 | Evaluated | Open `#/whatif` | "Flipped recommendations (0)", "No recommendation changes with these thresholds." and "7 items in scope"; each slider shows "Active version: <its draft value>" | holdout |
 | AC-66c | 4 | Evaluated, viewer1 | Open `#/whatif` | Every slider is disabled; "Simulation needs role analyst" | holdout |
 | AC-41c | 4 | e2e stack, Evaluated | Evaluator looks at `#/proxybeacon` and `#/proxybeacon/shadow` | "Export decisions (CSV)" downloads the selected meeting's CSV; "Significant votes (JSON)" opens the JSON | evaluator |
@@ -1253,7 +1255,7 @@ house, `ins`, `pfn` in that order (client mandates are sorted by id).
 | AC-94 | 7 | e2e stack | Read the process steps of every workspace (`WORKSPACES` in `lib/processes.ts`) | No step opens `stewardship/workbench`; the steps that did open `engagements` with the label "StewardIQ · Engagements" | unit |
 | AC-95 | 7 | e2e stack; by SQL an open issue with `fir_theme` `climate_mitigation` on the record of a house-universe company X; analyst1 | Journey: open `#/engagements/universes`, click "Climate engagement programme", tick X in "Suggestions", "Propose", tick the programme, then "Confirm proposed" | The merged set lists X as "proposed", then "confirmed"; after a reload X is still "confirmed" | holdout |
 | ~~AC-96~~ | 8 | AC-18b done (override by analyst1); approver1 saved guideline version 1; analyst1 created an outreach draft on the AC-86 issue of `TC1`; analyst1 created a pending `exclusion_list` exception for `pfn` (F-mandate) | `GET /api/stewardship/review-queue` | At least these 4 items, one of each kind, newest `staged_at` first; the `vote_override` title "Item 6 Approve Reverse Stock Split: for → against", `staged_by` `analyst1`; `ballots` = `GET /api/waiting` `ballots` — *Retired by slice 1b (Schattensaison 2026), replaced by AC-183* | holdout |
-| AC-96b | 8 | A pending triage item proposed by analyst1 (created the way `backend/tests/test_stewardiq_triage.py` creates one) | `GET /review-queue`, then approver1 clicks "Ratify" on it in `#/stewardship/review` | The queue has a `triage_item` with that item's `title`, `staged_by` `analyst1`; after the click `GET /triage?status=pending` no longer lists it and the row is gone | holdout |
+| AC-96b | 8 | A pending influence claim (a triage item "VOICE L<n> validation: …") proposed by analyst1 (created the way `backend/tests/test_stewardiq_triage.py` creates one) | `GET /review-queue`, then approver1 clicks "Ratify" on it in `#/stewardship/review` | The queue has a `triage_item` with that item's `title`, `staged_by` `analyst1`; its row on the page shows the title without the leading "VOICE L<n> validation: " and the kind with "level <n>"; after the click `GET /triage?status=pending` no longer lists it and the row is gone | holdout |
 | AC-97 | 8 | AC-183 data, approver2 | Journey: open `#/stewardship/review`, click "Approve" on the vote override | The row leaves the list; `M1-6` has status `approved`; after a reload the row is still gone | holdout |
 | AC-97b | 8 | AC-183 data, approver2 | Journey: "Approve" on the outreach draft | The row leaves; `GET /drafts` shows the draft with `status` `approved`; after a reload the row is still gone | holdout |
 | ~~AC-97c~~ | 8 | AC-96 data, approver2 | Journey: "Reject" on the vote override | The row leaves; `M1-6` is `evaluated` with `final_direction` `for`; after a reload the row is still gone — *Retired by slice 1b (Schattensaison 2026), replaced by AC-184* | holdout |
