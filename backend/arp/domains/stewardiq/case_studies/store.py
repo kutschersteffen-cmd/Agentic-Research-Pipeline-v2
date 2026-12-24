@@ -9,7 +9,7 @@ import logging
 from collections import defaultdict
 from uuid import UUID
 
-from sqlalchemy import Text, bindparam, select, text
+from sqlalchemy import select, text
 
 from arp.db import models as m
 from arp.db.company_view import _primary_citations
@@ -18,7 +18,7 @@ from arp.db.postgres_models import StwCompanyModel, StwEngagementModel
 from arp.db.session import transaction
 from arp.domains.stewardiq.case_studies import document, versions
 from arp.domains.stewardiq.case_studies.content import FactView, Inputs, build, record_texts, sha256_of
-from arp.domains.stewardiq.reporting.layer_a import is_held
+from arp.domains.stewardiq.voice.goals import read_goals
 from arp.schemas.common import now_iso
 from arp.schemas.engagement import EngagementIssue, EngagementRecord
 from arp.stewardship.config_store import PolicyStore
@@ -29,12 +29,9 @@ logger = logging.getLogger(__name__)
 NAMESPACE = "case_studies"
 VERSIONS = "engagement_case_versions"
 TEXT_CHANGED = "Text changed"
+LEVEL_CHANGED = "Influence level changed"
 SCHEMES = (m.IdScheme.ISIN, m.IdScheme.LEI, m.IdScheme.TICKER)
 SIMULATED_SLUG = "simulated"
-_LEVELS = text(
-    "SELECT case_id, objective_id, reportable_influence_level, reporting_gate_status "
-    "FROM v_voice_layer_a_external WHERE case_id IN :ids"
-).bindparams(bindparam("ids", expanding=True, type_=Text))
 
 # The contacts of an engagement, at the time they were stored where that is known, and what a person did on the desk; a
 # closing of the older routes is a contact there.
@@ -127,9 +124,9 @@ def load_inputs(dsn: str, targets: list[Target], choices: dict[str, dict | None]
         )):  # fmt: skip
             identifiers[company_uuid].add(value)
         levels = defaultdict(dict)
-        for case_id, objective_id, level, gate in s.execute(_LEVELS, {"ids": issue_ids}):
-            if level is not None and not is_held({"reporting_gate_status": gate}):
-                levels[case_id][objective_id] = str(level)
+        for goal in read_goals(s):
+            if goal.assessment.level and not goal.active:
+                levels[goal.row["engagement_id"]][goal.row["objective_id"]] = goal.assessment.level
         next_steps = dict(s.execute(select(StwEngagementModel.engagement_id, StwEngagementModel.extension_metadata["next_step"]).where(
             StwEngagementModel.engagement_id.in_(issue_ids))).all())  # fmt: skip
         facts = _fact_views(s, uuids, fields)
@@ -242,7 +239,8 @@ class CaseStudies:
 
     def keep_version(self, issue_id: str, cause: str | None = None) -> list[dict]:
         """Every version, the oldest first, after storing one if the content changed since the newest. Call it when the
-        change is committed. Without a `cause` it is the title of the newest event."""
+        change is committed. Without a `cause` it is the title of the newest event; when only the
+        influence level changed, it says so."""
         target = self._find(issue_id)
         doc = self._stored(issue_id)
         return self._keep_version(target, versions.both_slots(self._inputs(target, doc), doc), cause)
@@ -265,7 +263,9 @@ class CaseStudies:
             """Reads the record again: another version may have been stored while this one waited."""
             doc = self._stored(issue.issue_id)
             now = versions.both_slots(self._inputs(self._target(record.company_id, issue.issue_id), doc), doc)
-            return versions.add(current or versions.NONE, now, at=now_iso(), cause=cause or newest_event(self.dsn, issue.issue_id))
+            stored = current or versions.NONE
+            level_only = versions.only_the_level_changed(stored["versions"], now)
+            return versions.add(stored, now, at=now_iso(), cause=cause or (LEVEL_CHANGED if level_only else newest_event(self.dsn, issue.issue_id)))
 
         return self.version_repo.update(issue.issue_id, step)["versions"]
 

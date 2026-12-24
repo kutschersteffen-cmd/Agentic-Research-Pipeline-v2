@@ -403,3 +403,23 @@ def test_a_stored_level_stays_as_it_is(db, g3, ledger):  # noqa: F811
     _score(db, g3, 2, "Strategic")
     _end(db, g3, "achieved")
     assert (ledger(g3.id)["reportable_influence_level"], ledger(g3.id)["influence_rationale"]) == (2, "Stored")
+
+
+def test_a_case_study_shows_the_level_of_the_rule(db, g3, client):  # noqa: F811
+    company = _sql(db, "SELECT company_id FROM stw_engagements WHERE engagement_id = :e", e=g3.engagement)
+    url = f"/api/stewardship/case-studies/{company}/{g3.engagement}"
+
+    def result() -> str:
+        r = client.get(url, headers=MONITOR)
+        assert r.status_code == 200, r.text
+        return r.json()["named"]["content"]["result"]
+
+    _score(db, g3, 2, "Strategic")
+    assert "Influence level" not in result()  # the goal is open
+    _end(db, g3, "achieved")
+    assert g3.see()["level"] == "3" and "Influence level 3." in result()
+    record = next(r for r in g3.see()["records"] if r["kind"] == "reason")
+    g3.act("POST", f"/records/{record['id']}/exclude", reason="Wrong")
+    assert g3.see()["level"] is None and "Influence level" not in result()
+    kept = client.get(f"/api/engagement/desk/case-studies/{g3.engagement}/versions", headers=MONITOR).json()
+    assert kept[-1]["cause"] == "Influence level changed" != kept[-2]["cause"]

@@ -67,8 +67,8 @@ version check, checks and write are one step.
   text of the latest one after `): ` is the closing text.
 - **Close date:** the `at` of the issue's last `issue_status_changed` event to resolved or closed. Without one the last
   entry is "Closed, date not recorded" and the period ends with "closed".
-- **Influence level:** `reportable_influence_level` of the external Layer A view, never `Objective.influence_level`.
-  Row held, without a level or missing: nothing is shown.
+- **Influence level:** the level of the VOICE rule (spec `voice-influence`, decision 12) once the goal is closed, never a stored
+  assessment or `Objective.influence_level`. Goal open or without a level: nothing is shown. Released texts stay as they are.
 - **People.** In texts of the record, the full name of a contact becomes the contact's role, and the values of
   `logged_by`, `decided_by`, `validated_by` and `recorded_by` with at least 4 characters become "a colleague". Texts
   written in the case study are not changed, only checked (`person`).
@@ -205,8 +205,8 @@ unless said otherwise; without "anonymous" the named version is meant.
 | AC-13 | 1 | an open issue without a commitment | `GET` CS | problem `gap` for `next_step` | unit |
 | AC-14 | 1 | an open issue with 30 activities (the last entry is one), 5 milestones, 2 escalation steps | `GET` CS | 8 entries: Opened, 2 escalations, the 4 latest milestones, the last activity; `and 30 further entries` | unit |
 | AC-15 | 1 | an imported closed issue without a status event | `GET` CS | the last entry is `Closed, date not recorded` | unit |
-| AC-16 | 1 | an objective whose Layer A row is held | `GET` CS | no influence level for it | unit |
-| AC-17 | 1 | an objective with the reportable level 4 | `GET` CS | the influence level is 4 | unit |
+| AC-16 | 1 | an objective with a stored assessment and no level by the VOICE rule | `GET` CS | no influence level for it | unit |
+| AC-17 | 1 | a closed objective with level 3 by the VOICE rule and a stored assessment of 2 | `GET` CS | the influence level is 3 | unit |
 | AC-18 | 1 | issue X with a goal of 3,000 characters in the record | `GET` CS | problem `too_long` for `goal` | unit |
 | AC-19 | 1 | issue X | analyst: `PUT` CS version 0, reason `Emissions had no target.` | version 1; the reason is this text | holdout |
 | AC-20 | 1 | same | `PUT` with version 0 again | `409` with version 1 and the text of the first save | holdout |

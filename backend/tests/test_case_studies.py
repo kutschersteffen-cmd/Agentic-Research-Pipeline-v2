@@ -136,7 +136,7 @@ def test_a_closed_issue_without_a_status_event_has_no_close_date_ac15():
     assert "Agm intervention" in [e["text"] for e in content_of(inputs_x(typed)).content["timeline"]]
 
 
-def test_influence_levels_come_from_the_reported_view_only_ac16_17():
+def test_the_influence_level_is_shown_when_there_is_one_ac16_17():
     assert "Influence level" not in content_of(inputs_x()).content["result"]
     assert "Influence level 4." in content_of(replace(inputs_x(), levels={"obj_1": "4"})).content["result"]
 

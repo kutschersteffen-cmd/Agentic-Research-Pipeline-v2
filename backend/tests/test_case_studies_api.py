@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, func, select, update
+from sqlalchemy import event, func, select, text, update
 
 from arp.api.auth import Principal, current_user
 from arp.api.main import app
@@ -310,7 +310,7 @@ def test_the_old_text_route_is_unchanged_ac60(client, pg):
     }  # fmt: skip
 
 
-def test_influence_levels_come_from_the_reported_view_ac16_17(client, pg):
+def test_a_stored_assessment_alone_shows_no_influence_level_ac16(client, pg):
     with transaction(pg) as s:
         for n in range(6):
             s.add(m.Company(name=f"Voice {n} AG"))
@@ -319,8 +319,10 @@ def test_influence_levels_come_from_the_reported_view_ac16_17(client, pg):
         n: as_(client, VIEWER).get(path(f"voice_demo_{n}", f"voice_demo_{n}")).json()["named"]["content"]["result"]
         for n in (1, 3, 4, 5)
     }
-    assert "Influence level 4." in result[1] and "Influence level 2." in result[3]
-    assert "Influence level" not in result[4] and "Influence level" not in result[5]  # held for review; no assessment
+    with transaction(pg) as s:
+        stored = dict(s.execute(text("SELECT case_id, reportable_influence_level FROM v_voice_layer_a_external")).all())
+    assert (stored["voice_demo_1"], stored["voice_demo_3"]) == (4, 2)
+    assert not [n for n, words in result.items() if "Influence level" in words]
 
 
 def test_the_latest_period_of_a_year_is_the_value_of_that_year_ac27(client, pg):

@@ -3,10 +3,13 @@ number, its date and what caused it. Pure functions: nothing here changes or rem
 
 from __future__ import annotations
 
+import re
+
 from arp.domains.stewardiq.case_studies.content import Inputs, build
 from arp.domains.stewardiq.case_studies.document import SLOTS
 
 NONE = {"versions": []}
+_LEVEL = re.compile(r"Influence level \w+\.")
 
 
 def both_slots(inp: Inputs, doc: dict) -> dict:
@@ -15,6 +18,14 @@ def both_slots(inp: Inputs, doc: dict) -> dict:
 
 def is_newest(versions: list[dict], content: dict) -> bool:
     return bool(versions) and all(versions[-1][slot] == content[slot] for slot in SLOTS)
+
+
+def only_the_level_changed(versions: list[dict], content: dict) -> bool:
+    """A record on the VOICE page changes the level without an event on the engagement."""
+    def without(slot: dict) -> dict:
+        return {**slot, "result": _LEVEL.sub("", slot["result"]).split()}
+
+    return bool(versions) and all(without(versions[-1][slot]) == without(content[slot]) for slot in SLOTS)
 
 
 def add(stored: dict, content: dict, *, at: str, cause: str) -> dict:
