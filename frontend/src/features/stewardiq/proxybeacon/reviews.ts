@@ -87,7 +87,7 @@ export const FACT: Record<string, string> = {
   malus_in_place: "Unpaid awards can be cut", incentive_caps_in_place: "Bonus is capped", individual_pay_disclosed: "Pay disclosed per person", pay_peer_group_disclosed: "Pay peer group disclosed",
   performance_period_years: "Performance period", bonus_exceeds_long_term: "Bonus is higher than long-term pay", fixed_pay_share_pct: "Fixed share of pay",
   long_term_share_price_only: "Long-term pay follows the share price only", ownership_guideline_in_place: "Share ownership guideline", ceo_total_pay: "Total pay of the CEO",
-  tsr_company_value: "Shareholder return, value for the company", tsr_peer_value: "Shareholder return, value for the peers", prior_say_on_pay_dissent_pct: "Votes against executive pay last year",
+  tsr_company_value: "Shareholder return, value for the company", tsr_peer_value: "Shareholder return, value for the peers", prior_say_on_pay_dissent_pct: "Votes against pay last year",
   plan_allows_repricing: "Plan allows repricing", plan_new_shares: "New shares in the plan", plan_available_shares: "Shares still available in the plan", plan_dilution_pct: "Dilution by the plan",
   awards_outstanding: "Awards outstanding", shares_outstanding: "Shares outstanding", auditor_retention_explained: "Reason for keeping the auditor given", audit_fees_itemised: "Audit fees itemised",
   auditor_change_unexplained: "Change of auditor not explained", lead_partner_disclosed: "Lead audit partner disclosed", lead_partner_years: "Years with the same lead partner",

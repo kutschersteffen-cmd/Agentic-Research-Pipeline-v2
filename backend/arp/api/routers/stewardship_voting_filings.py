@@ -55,6 +55,7 @@ class FilingDocument(BaseModel):
     document_id: str | None
     title: str | None
     filed_at: str | None
+    url: str | None = None  # where the filing can be read, when it is known
 
 
 class FilingsLog(BaseModel):

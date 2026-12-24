@@ -159,8 +159,9 @@ Check = Callable[[Context], "Outcome | None"]
 
 
 def _measure(ctx: Context, issue_id: str, key: str, limit: Any, *, above: bool, extra: tuple[str, ...] = (),
-             value: float | None = None) -> Outcome:  # fmt: skip
-    """Compare the grounded value of `key` (or `value`, when the check computes it) with `limit`."""
+             value: float | None = None, name: str | None = None) -> Outcome:  # fmt: skip
+    """Compare the grounded value of `key` (or `value`, when the check computes it) with `limit`. `name`: what the reason calls the measure
+    when it is not `key` (the dissent is computed from the support)."""
     ids = ctx.ids(key, *extra)
     if limit is None:
         return Outcome(issue_id, "skipped", "the parameter is null in the active guidelines", ids)
@@ -169,7 +170,7 @@ def _measure(ctx: Context, issue_id: str, key: str, limit: Any, *, above: bool, 
         return Outcome(issue_id, "missing", f"{key}: no grounded fact", ids)
     fired = number > limit if above else number < limit
     word = ("above" if above else "below") if fired else ("within" if above else "at or above")
-    return Outcome(issue_id, "fired" if fired else "passed", f"{key} {_fmt(number)} is {word} the limit {_fmt(limit)}", ids)
+    return Outcome(issue_id, "fired" if fired else "passed", f"{name or key} {_fmt(number)} is {word} the limit {_fmt(limit)}", ids)
 
 
 def _on_kind(kind: str, issue_id: str, key: str, limit_name: str, *, above: bool) -> Check:
@@ -216,7 +217,7 @@ def _responsiveness(ctx: Context, issue_id: str) -> Outcome:
     """Dissent of last year's say on pay: 100 minus the support it got."""
     prior = ctx.number("prior_say_on_pay_support_pct")
     dissent = None if prior is None else 100 - prior
-    return _measure(ctx, issue_id, "prior_say_on_pay_support_pct", ctx.limit(issue_id, "dissent_threshold_pct"), above=True, value=dissent)
+    return _measure(ctx, issue_id, "prior_say_on_pay_support_pct", ctx.limit(issue_id, "dissent_threshold_pct"), above=True, value=dissent, name="prior_say_on_pay_dissent_pct")
 
 
 def _fee_ratio(ctx: Context) -> Outcome | None:

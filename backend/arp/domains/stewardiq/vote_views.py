@@ -87,13 +87,21 @@ def _figures_view(stored: dict | None) -> dict | None:
             "series": [{"year": r["year"], "ceo_pay": r["ceo_pay"], "tsr_pct": r["tsr_pct"], "peer_tsr_pct": r["peer_tsr_pct"]} for r in rows]}  # fmt: skip
 
 
+def _non_audit_pct(facts: list[dict], audit: float | None, other: float | None) -> float | None:
+    """Other fees as a share of the audit fees, the number the rule checks: the stored ratio, else computed from the two fee amounts."""
+    ratio = _stored(facts, "non_audit_to_audit_fee_ratio")
+    if ratio is None and audit and other is not None:
+        ratio = other / audit
+    return None if ratio is None else round(ratio * 100, 1)
+
+
 def _key_figures(facts: list[dict], stored: dict | None) -> dict:
     audit, other = _stored(facts, "audit_fees"), _stored(facts, "non_audit_fees")
     rows = vote_figures.with_returns((stored or {}).get("series") or [])
     return {"independence_pct": _stored(facts, "board_independence_pct"), "women_pct": _stored(facts, "women_on_board_pct"), "ceo_pay": _stored(facts, "ceo_total_pay"),
             "ceo_pay_change_pct": rows[-1]["pay_change_pct"] if rows else None, "ceo_pay_ratio": _stored(facts, "ceo_pay_ratio"), "chair_ceo_combined": _stored(facts, "chair_ceo_combined"),
             "prior_say_on_pay_support_pct": _stored(facts, "prior_say_on_pay_support_pct"), "auditor": _stored(facts, "auditor_name"), "auditor_tenure_years": _stored(facts, "auditor_tenure_years"),
-            "non_audit_fee_pct": None if audit is None or other is None or audit + other == 0 else round(other / (audit + other) * 100, 1)}  # fmt: skip
+            "non_audit_fee_pct": _non_audit_pct(facts, audit, other)}  # fmt: skip
 
 
 def _summary(company: str, figures: dict | None, key: dict) -> str | None:
@@ -115,6 +123,13 @@ def _summary(company: str, figures: dict | None, key: dict) -> str | None:
     if key["auditor_tenure_years"] is not None:
         lines.append(f"The auditor has served {_num(key['auditor_tenure_years'])} years.")
     return " ".join(lines) or None
+
+
+def _with_urls(s: Session, documents: list[dict]) -> list[dict]:
+    """The filings, each with the address of the stored document it stands for (None: no document or no address stored)."""
+    ids = {d["document_id"] for d in documents if d.get("document_id")}
+    urls = dict(s.execute(select(VoteDocumentModel.document_id, VoteDocumentModel.source_url).where(VoteDocumentModel.document_id.in_(ids))).all()) if ids else {}
+    return [{**d, "url": urls.get(d.get("document_id"))} for d in documents]
 
 
 def _stored_documents(s: Session, facts: list[dict], stored: dict | None, company: str) -> list[dict]:
@@ -139,7 +154,7 @@ def profile(s: Session, meeting_id: str) -> dict:
     later = s.get(AppDocument, (vote_filings.LATER, meeting_id))
     names = company_of(s, meeting)
     quarter = (log.payload.get("quarter") if log else None) or None
-    filings = [*((log.payload["documents"]) if log else _stored_documents(s, facts, stored, names['company'])), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
+    filings = [*_with_urls(s, log.payload["documents"] if log else _stored_documents(s, facts, stored, names['company'])), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
     earlier = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_uuid == meeting.company_uuid, VoteMeetingModel.meeting_date < meeting.meeting_date)) if meeting.company_uuid and meeting.meeting_date else []
     kept = [{**f, "meeting_id": other.meeting_id} for other in earlier for f in vote_context.unplaced(s, other.meeting_id) if f["kind"] == "next_election"]
     return {**names, "meeting_date": vote_store.utc(meeting.meeting_date), "record_date": meeting.record_date, "filings": filings, "later_filings": later.payload["filings"] if later else [],
@@ -189,7 +204,7 @@ def memo(s: Session, meeting_id: str, content: dict, policy: str, version: int) 
             open_items.append(_item_number(item))
     fig, key = page["figures"] or {}, page["key_figures"]
     forms = list(dict.fromkeys(d["form"] for d in page["filings"])) or ["none"]
-    head = f"PROXY RESEARCH MEMO: {page['company'].upper()} ({page['ticker'] or NOT_FOUND.upper()})"
+    head = f"PROXY RESEARCH MEMO: {page['company'].upper()}" + (f" ({page['ticker']})" if page["ticker"] else "")
     date = page["meeting_date"].date().isoformat() if page["meeting_date"] else NOT_FOUND
     newest = (fig.get("series") or [{}])[-1] if fig else {}
     quarter = fig.get("quarter") if fig else None
@@ -206,7 +221,7 @@ def memo(s: Session, meeting_id: str, content: dict, policy: str, version: int) 
              "4. PAY AND AUDITOR",
              f"• CEO pay: {_money(key['ceo_pay'], 1e6, 'm') or NOT_FOUND} ({_pct(key['ceo_pay_change_pct'], True) or NOT_FOUND}); pay ratio {_num(key['ceo_pay_ratio']) + ' times' if key['ceo_pay_ratio'] is not None else NOT_FOUND}",
              f"• Say on pay support last year: {_pct(key['prior_say_on_pay_support_pct']) or NOT_FOUND}",
-             f"• Auditor tenure: {_num(key['auditor_tenure_years']) + ' years' if key['auditor_tenure_years'] is not None else NOT_FOUND}; non-audit fees: {_pct(key['non_audit_fee_pct']) or NOT_FOUND} of fees"]  # fmt: skip
+             f"• Auditor tenure: {_num(key['auditor_tenure_years']) + ' years' if key['auditor_tenure_years'] is not None else NOT_FOUND}; non-audit fees: {_pct(key['non_audit_fee_pct']) or NOT_FOUND} of audit fees"]  # fmt: skip
     if page["later_filings"]:
         lines += ["", "5. AFTER THE PROXY STATEMENT", *(f"• {f['form']} of {f['filed_at']}: read it before you recommend." for f in page["later_filings"])]
     return "\n".join(lines)

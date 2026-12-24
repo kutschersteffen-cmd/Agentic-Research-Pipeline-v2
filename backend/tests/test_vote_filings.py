@@ -346,6 +346,17 @@ def test_a_meeting_never_loaded_shows_the_documents_its_facts_were_read_from_as_
     filings = get("/meetings/M1/profile").json()["filings"]
     assert [(f["form"], f["document_id"]) for f in filings] == [("DEF 14A", "D1"), ("10-K", None), ("10-Q", None)]
     assert filings[2]["title"] == "Test Corp 10-Q, quarter ended 31 Mar 2025"
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET source_url = 'https://sec.test/d1' WHERE document_id = 'D1'"))
+    assert [f["url"] for f in get("/meetings/M1/profile").json()["filings"]] == ["https://sec.test/d1", None, None]
+
+
+def test_the_non_audit_share_is_other_fees_against_audit_fees_the_stored_ratio_first():
+    from arp.domains.stewardiq import vote_views
+
+    fact = {"fact_key": "non_audit_to_audit_fee_ratio", "grounded": True, "director_name": None, "source": "demo", "value_num": 0.0661, "value_bool": None, "value_text": None}
+    assert vote_views._non_audit_pct([fact], 100.0, 40.0) == 6.6  # what the rule checks, not 40 of 140 and not 40 of 100
+    assert vote_views._non_audit_pct([], 100.0, 40.0) == 40.0 and vote_views._non_audit_pct([], None, 40.0) is None
 
 
 def test_a_frozen_meeting_refuses_a_load_and_later_filings(ruled, db, with_cik):
@@ -411,7 +422,7 @@ def test_an_unplaced_finding_stays_with_its_meeting_and_a_next_election_goes_to_
 def test_the_memo_lists_the_recommendations_against_and_what_is_open_the_same_every_time(ruled):  # AC-68
     one = get("/meetings/M1/memo").json()["text"]
     assert one == get("/meetings/M1/memo").json()["text"] == get("/meetings/M1/memo?version=1").json()["text"]
-    assert one.startswith("PROXY RESEARCH MEMO: TEST CORP (NOT FOUND)")
+    assert one.startswith("PROXY RESEARCH MEMO: TEST CORP\nPolicy:")  # no ticker, so no brackets
     against = one.split("2. RECOMMENDATIONS TO VOTE AGAINST (")[1].split("3. STILL TO DECIDE")[0]
     assert against.startswith("3)") and all(f"• Item {n}," in against for n in "123")
     assert "3. STILL TO DECIDE (1)\n• Items 6:" in one and "4. PAY AND AUDITOR" in one and "not found" in one

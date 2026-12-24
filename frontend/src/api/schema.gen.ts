@@ -22765,6 +22765,8 @@ export interface components {
             form: string;
             /** Title */
             title: string | null;
+            /** Url */
+            url?: string | null;
         };
         /** FilingsLoadIn */
         FilingsLoadIn: {

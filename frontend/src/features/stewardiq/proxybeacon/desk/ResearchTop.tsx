@@ -80,6 +80,7 @@ export function Summary({ profile, meetingId, canWrite }: { profile: MeetingProf
             <article key={`${f.form}-${i}`} className="dk-filing" data-box="card">
               <div className="dk-filing-head"><span className="dk-ticker">SEC {f.form}</span><span className="pd-quiet dk-mono">{f.filed_at ? dateText(f.filed_at) : ""}</span></div>
               <div>{f.title ?? f.form}</div>
+              {f.url && <a href={f.url} target="_blank" rel="noreferrer">Open filing<Icon name="Open elsewhere" /></a>}
             </article>
           ))}
           {later.map((f) => <LaterCard key={f.accession} filing={f} meetingId={meetingId} canWrite={canWrite} proxyDate={proxyDate} />)}
