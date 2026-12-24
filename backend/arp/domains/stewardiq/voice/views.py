@@ -109,9 +109,14 @@ class VoiceOut(BaseModel):
 
 def voice_goals(session: Session) -> list[VoiceGoal]:
     """Every goal, by company and goal."""
+    return [shown for _, shown in goals_shown(session)]
+
+
+def goals_shown(session: Session) -> list[tuple[Goal, VoiceGoal]]:
+    """Every goal with what the page shows of it, by company and goal."""
     names = current_names(session)
-    shown = [VoiceGoal(**_shown(g, names)) for g in read_goals(session)]
-    return sorted(shown, key=lambda g: (g.company.lower(), g.goal.lower(), g.objective_id))
+    pairs = [(g, VoiceGoal(**_shown(g, names))) for g in read_goals(session)]
+    return sorted(pairs, key=lambda pair: (pair[1].company.lower(), pair[1].goal.lower(), pair[1].objective_id))
 
 
 def voice_list(dsn: str) -> VoiceOut:

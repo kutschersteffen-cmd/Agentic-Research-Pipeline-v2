@@ -20,3 +20,8 @@
 .dk-delete p { margin: 0 0 8px; }
 .dk-others > div { margin-bottom: 12px; }
 .dk-others .scroll-box { --scroll-h: 380px; }
+.dk-voice.scroll-box { --scroll-h: 420px; }
+.dk-voice > .co-table { font-size: 13px; }
+.dk-voice > .co-table :is(th, td) { min-width: 64px; padding-right: 14px; }
+.dk-voice > .co-table > thead > tr > th { white-space: nowrap; }
+.dk-voice > .co-table tbody tr { cursor: default; }

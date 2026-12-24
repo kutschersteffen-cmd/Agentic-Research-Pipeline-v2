@@ -6,17 +6,23 @@ import { plural } from "../figures/content.ts";
 export type Report = S["DeskReport"];
 export type Line = S["ReportLine"];
 export type Kind = Line["kind"];
-export type Format = "docx" | "pdf" | "xlsx";
+export type Format = "docx" | "pdf" | "pptx" | "xlsx";
 
 export const REPORTS = "#/stewardiq/reports/reports";
 export const reportPath = (id: string) => `${REPORTS}/${encodeURIComponent(id)}`;
 export const newReportPath = (year: number, kind?: Kind) => `${REPORTS}/new?year=${year}${kind ? `&kind=${kind}` : ""}`;
 
-export const KINDS: Record<Kind, string> = { client: "Client report", uk_code: "UK Stewardship Code", icswg: "ICSWG questionnaire", annual: "Annual stewardship report" };
+export const KINDS: Record<Kind, string> = { voice: "VOICE influence report", client: "Client report", uk_code: "UK Stewardship Code", icswg: "ICSWG questionnaire", annual: "Annual stewardship report" };
 export const KIND_NOTES: Record<Kind, string> = {
+  voice: "For a client: levels and classes of the goals closed in the year",
   client: "Engagements with the companies in the client's portfolios", uk_code: "The six principles; engagement is filled from the record",
   icswg: "Excel with the figures and three case studies", annual: "Public; names a company only where its case study allows it",
 };
+/** These say which companies are held: they need portfolios and access to holdings. */
+export const FOR_CLIENTS: Kind[] = ["voice", "client"];
+/** The files of a kind, the first one chosen. */
+export const formatsOf = (kind: Kind): Partial<Record<Format, string>> =>
+  kind === "icswg" ? { xlsx: "Excel" } : kind === "voice" ? { pdf: "PDF", pptx: "PowerPoint", xlsx: "Excel" } : { pdf: "PDF", docx: "Word" };
 /** Written every year; a client report only for a client who wants one. */
 export const YEARLY: Kind[] = ["uk_code", "icswg", "annual"];
 
@@ -36,4 +42,17 @@ export function figureRows(f: Figures): [name: string, value: string][] {
     ...Object.entries(f.steps).map(([step, count]): [string, string] => [`Reached: ${step}`, String(count)]),
     ["Escalated", String(f.escalated)], ["Goals reached", String(f.goals_reached)],
   ];
+}
+
+type ClosedGoal = S["VoiceReport"]["goals"][number];
+export const VOICE_CRITERIA = { request: "Request", follow_up: "Follow-up", outcome: "Outcome", clues: "Clues", obstacle: "Obstacle", recognised: "Recognised" } as const satisfies Record<keyof ClosedGoal["criteria"], string>;
+export const VOICE_ROLES: Record<ClosedGoal["role"], string> = { bilateral: "Bilateral", lead: "Lead", active: "Active support", passive: "Passive support" };
+const CLASSES = ["Transformation", "Contributory", "Signal", "No influence"];
+const TYPES = ["Transparency", "Operational", "Strategic", "No type"];
+/** The closed goals per class and goal type, with the totals, as the files show them. */
+export function classCounts(goals: Pick<ClosedGoal, "voice_class" | "goal_type">[]): { columns: string[]; rows: (string | number)[][] } {
+  if (goals.length === 0) return { columns: [], rows: [] };
+  const line = (name: string, those: typeof goals) => [name, ...TYPES.map((t) => those.filter((g) => (g.goal_type ?? "No type") === t).length), those.length];
+  const classOf = (g: typeof goals[number]) => (g.voice_class && CLASSES.includes(g.voice_class) ? g.voice_class : "No class");
+  return { columns: ["Class", ...TYPES, "Total"], rows: [...[...CLASSES, "No class"].map((name) => line(name, goals.filter((g) => classOf(g) === name))), line("All", goals)] };
 }

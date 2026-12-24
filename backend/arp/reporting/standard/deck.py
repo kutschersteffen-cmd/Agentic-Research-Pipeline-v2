@@ -160,6 +160,7 @@ def _build(content: ReportContent) -> _Built:
 def _native_chart(frame, chart: Chart) -> None:
     """Gaps instead of zeros, the value written at every point in its format, no numbers on the value axis."""
     from pptx.chart.data import CategoryChartData
+    from pptx.dml.color import RGBColor
     from pptx.enum.chart import XL_TICK_LABEL_POSITION
 
     first = next((v for v in chart.series[0].values if v is not None), None)
@@ -175,6 +176,10 @@ def _native_chart(frame, chart: Chart) -> None:
     plot.data_labels.number_format_is_linked = False
     frame.chart.value_axis.tick_label_position = XL_TICK_LABEL_POSITION.NONE
     frame.chart.value_axis.has_major_gridlines = False
+    if chart.color:
+        fill = plot.series[0].format.fill
+        fill.solid()
+        fill.fore_color.rgb = RGBColor.from_string(chart.color.lstrip("#"))
 
 
 def _widths(table, shares: tuple[float, ...]) -> None:

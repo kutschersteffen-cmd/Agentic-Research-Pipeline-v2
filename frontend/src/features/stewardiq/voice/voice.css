@@ -98,7 +98,7 @@ dialog.modal-panel:has(.vo-dialog) .modal-header .link-button, .vo-open { font-s
 }
 @media (max-width: 800px) {
   .vo-grid > thead > tr > th:first-child { width: 48px; }
-  .vo-table.vo-grid td > button { padding: 0 2px; font-size: 12px; }
+  #main .vo-grid td > button { padding: 0 1px; font-size: 11px; }
   .vo-grid td > button > b { display: none; }
 }
 @media (max-width: 720px) {

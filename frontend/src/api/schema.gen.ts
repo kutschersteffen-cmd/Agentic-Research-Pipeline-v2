@@ -32635,7 +32635,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "client" | "uk_code" | "icswg" | "annual";
+            kind: "client" | "uk_code" | "icswg" | "annual" | "voice";
             /** Open Points */
             open_points: components["schemas"]["OpenPoint"][];
             /** Sections */
@@ -32651,6 +32651,7 @@ export interface components {
             title: string;
             /** Version */
             version: number;
+            voice: components["schemas"]["VoiceReport"] | null;
             /** Year */
             year: number;
         };
@@ -32673,7 +32674,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "client" | "uk_code" | "icswg" | "annual";
+            kind: "client" | "uk_code" | "icswg" | "annual" | "voice";
             /**
              * Portfolio Ids
              * @default []
@@ -32703,7 +32704,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "client" | "uk_code" | "icswg" | "annual";
+            kind: "client" | "uk_code" | "icswg" | "annual" | "voice";
             /** Open Points */
             open_points: number;
             /**
@@ -33484,6 +33485,83 @@ export interface components {
             type?: string | null;
             /** Why Not */
             why_not?: string | null;
+        };
+        /** OpenReportGoal */
+        OpenReportGoal: {
+            /** Company */
+            company: string;
+            /** Contacts */
+            contacts: number;
+            /** Engagement Id */
+            engagement_id: string;
+            /** Escalated */
+            escalated: boolean;
+            /** Goal */
+            goal: string;
+            /** Goal Type */
+            goal_type: ("Transparency" | "Operational" | "Strategic") | null;
+            /** Named */
+            named: boolean;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bilateral" | "lead" | "active" | "passive";
+            /** Started On */
+            started_on: string | null;
+        };
+        /** ReportGoal */
+        ReportGoal: {
+            /** Closed On */
+            closed_on: string;
+            /** Company */
+            company: string;
+            /** Contacts */
+            contacts: number;
+            criteria: components["schemas"]["arp__domains__stewardiq__voice__views__Criteria"];
+            /** Engagement Id */
+            engagement_id: string;
+            /** Escalated */
+            escalated: boolean;
+            /** Goal */
+            goal: string;
+            /** Goal Type */
+            goal_type: ("Transparency" | "Operational" | "Strategic") | null;
+            /** Level */
+            level: ("1" | "2" | "3" | "4A" | "4B" | "5") | null;
+            /** Level Name */
+            level_name: string | null;
+            /** Named */
+            named: boolean;
+            /** Result */
+            result: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "bilateral" | "lead" | "active" | "passive";
+            /** Sources */
+            sources: components["schemas"]["ReportSource"][];
+            /** Started On */
+            started_on: string | null;
+            /** Voice Class */
+            voice_class: string | null;
+        };
+        /** ReportSource */
+        ReportSource: {
+            /** Shows */
+            shows: string;
+            /** Source */
+            source: string;
+        };
+        /** VoiceReport */
+        VoiceReport: {
+            /** Goals */
+            goals: components["schemas"]["ReportGoal"][];
+            /** Open Goals */
+            open_goals: components["schemas"]["OpenReportGoal"][];
+            /** Unnamed */
+            unnamed: number;
         };
         /** RequestOut */
         RequestOut: {
@@ -55631,7 +55709,7 @@ export interface operations {
     get_report_file_api_engagement_desk_reports__report_id__file_get: {
         parameters: {
             query?: {
-                format?: "docx" | "pdf" | "xlsx";
+                format?: "docx" | "pdf" | "pptx" | "xlsx";
             };
             header?: never;
             path: {
@@ -55648,6 +55726,7 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": unknown;
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation": unknown;
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": unknown;
                 };

@@ -17,9 +17,11 @@ from arp.domains.stewardiq.desk.engagements import today
 from arp.domains.stewardiq.desk.reports import ChangedReport, DeskReport, NewReport, ReportLine, Reports
 from arp.reporting.standard.content import prepare
 from arp.reporting.standard.engagement_report import engagement_report
+from arp.reporting.standard.voice_influence import voice_influence
 
 router = APIRouter(prefix="/api/engagement/desk/reports", tags=["engagement"])
 ONE = "/{report_id}"
+FORMATS = {"icswg": ("xlsx",), "voice": ("pdf", "pptx", "xlsx")}
 
 
 class SeenReport(BaseModel):
@@ -83,9 +85,10 @@ def new_report_version(report_id: str, reports: ReportsDep, user: UserDep) -> De
     return reports.new_version(report_id, user.name)
 
 
-@router.get(f"{ONE}/file", response_class=Response, responses={200: {"content": {MEDIA[f]: {} for f in ("docx", "pdf", "xlsx")}}})
-def get_report_file(report_id: str, reports: ReportsDep, format: Literal["docx", "pdf", "xlsx"] = "docx") -> Response:
+@router.get(f"{ONE}/file", response_class=Response, responses={200: {"content": {MEDIA[f]: {} for f in ("docx", "pdf", "pptx", "xlsx")}}})
+def get_report_file(report_id: str, reports: ReportsDep, format: Literal["docx", "pdf", "pptx", "xlsx"] = "docx") -> Response:
     report = reports.get(report_id)
-    if (report.kind == "icswg") != (format == "xlsx"):
-        raise HTTPException(422, "The ICSWG questionnaire is an Excel file, the other reports are Word or PDF.")
-    return released_file(prepare(engagement_report(report, today()), format), format, report.title)
+    if format not in FORMATS.get(report.kind, ("docx", "pdf")):
+        raise HTTPException(422, "The ICSWG questionnaire is an Excel file, the VOICE influence report is PDF, PowerPoint or Excel, the other reports are Word or PDF.")
+    content = voice_influence(report, today(), format) if report.kind == "voice" else engagement_report(report, today())
+    return released_file(prepare(content, format), format, report.title)

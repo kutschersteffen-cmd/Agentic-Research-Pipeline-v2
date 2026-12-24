@@ -3,8 +3,11 @@ import { useMutation } from "@tanstack/react-query";
 import { EmptyCard } from "../../../components/EmptyCard";
 import { Icon } from "../../../components/Icon";
 import { detailOf } from "../../../lib/board";
+import { useMe } from "../../../lib/reviewer";
 import { useListSearch } from "../../../lib/useListSearch";
 import type { S } from "../../../types";
+import { yearOf } from "../desk/engagementList";
+import { newReportPath } from "../desk/reports/reports";
 import { Switch } from "../voting/Switch";
 import { downloadVoiceCsv, type Goal } from "./api";
 import { GoalDialog } from "./GoalDialog";
@@ -85,6 +88,7 @@ function openText(goals: Goal[]): string {
 
 /** The tab `Engagements`: the criteria, the class grid and every goal with the criteria it meets. */
 export function VoiceGoals({ goals, requests }: { goals: Goal[]; requests: S["RequestOut"][] }) {
+  const sees = useMe()?.roles?.includes("holdings_reader") ?? false;
   const [role, setRole] = useState<RoleGroup>("bilateral");
   const [cell, setCell] = useState<Cell | null>(null);
   const [show, setShow] = useState<"all" | "needs">("all");
@@ -94,7 +98,7 @@ export function VoiceGoals({ goals, requests }: { goals: Goal[]; requests: S["Re
   const extra = (
     <>
       <Switch label="Show" options={{ all: "All", needs: `Needs data, ${needing.length}` }} value={show} onChange={setShow} />
-      <span className="vo-end"><Download /></span>
+      <span className="vo-end">{sees && <a className="wg-button" href={newReportPath(yearOf(null), "voice")}>Client report</a>}<Download /></span>
     </>
   );
   const { shown, search } = useListSearch(picked, (g) => [g.company, g.goal, g.theme, g.goal_type, g.level_name, g.voice_class].join(" "), "Company or goal", true, "Nothing matches.", extra);

@@ -17,9 +17,12 @@ def engagement_report(report, today: date) -> ReportContent:
     """`report` is the `DeskReport` of the desk; reporting does not import the domain."""
     sections = [Section(s.title, tuple(line for text in s.text.splitlines() for line in _lines(text)) or (said("Not written yet."),)) for s in report.sections]
     figures = Section("Figures", table=Table(("Figure", "Value"), tuple(_figures(report.figures)), (4.5, 1.5)))
+    return ReportContent(report.title, *subtitle_and_day(report, today), (*sections, figures, *(_case(c) for c in report.case_studies)), running_text=True)
+
+
+def subtitle_and_day(report, today: date) -> tuple[str, date]:
     subtitle = f"{DRAFT}. For {report.audience}." if report.state != "approved" else f"For {report.audience}."
-    as_of = date.fromisoformat(report.approved_at[:10]) if report.approved_at else today
-    return ReportContent(report.title, subtitle, as_of, (*sections, figures, *(_case(c) for c in report.case_studies)), running_text=True)
+    return subtitle, date.fromisoformat(report.approved_at[:10]) if report.approved_at else today
 
 
 def _figures(f):

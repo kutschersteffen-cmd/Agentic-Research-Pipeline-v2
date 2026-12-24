@@ -122,6 +122,7 @@ class Chart:
     category_label: str
     categories: tuple[str, ...]
     series: tuple[Series, ...]
+    color: str | None = None  # of the bars in PowerPoint, as `#RRGGBB`; without one the first colour of the house
 
     def __post_init__(self) -> None:
         if len(self.series) != 1 or len(self.series[0].values) != len(self.categories):

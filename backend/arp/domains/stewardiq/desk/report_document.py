@@ -9,9 +9,10 @@ from pydantic import BaseModel, StringConstraints
 
 from arp.domains.stewardiq.desk.lists import STALE, DeskError
 from arp.domains.stewardiq.rbac import ApprovalRefused, check_approval
+from arp.domains.stewardiq.voice.report import VoiceReport
 from arp.schemas.common import now_iso
 
-Kind = Literal["client", "uk_code", "icswg", "annual"]
+Kind = Literal["client", "uk_code", "icswg", "annual", "voice"]
 State = Literal["draft", "in_review", "approved"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20_000)]
 
@@ -31,6 +32,7 @@ SECTIONS: dict[Kind, tuple[SectionKind, ...]] = {
     "client": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
     "annual": (_SUMMARY, _FOCUS, _NOT_SUCCEEDED, _NEXT),
     "icswg": (),
+    "voice": (),
     "uk_code": (
         SectionKind("principle_1", "Principle 1: Stewardship and investment", "How do stewardship and investment work together?"),
         SectionKind("principle_2", "Principle 2: Market-wide and systemic risks", "How do we identify and respond to these risks?"),
@@ -41,9 +43,11 @@ SECTIONS: dict[Kind, tuple[SectionKind, ...]] = {
     ),
 }
 PUBLIC: tuple[Kind, ...] = ("annual", "uk_code")  # anyone can read them, so they name no company without its yes
+FOR_PORTFOLIOS: tuple[Kind, ...] = ("client", "voice")
 CASES_ASKED: dict[Kind, int] = {"icswg": 3}
 TITLES: dict[Kind, str] = {
     "client": "Client report", "uk_code": "UK Stewardship Code", "icswg": "ICSWG questionnaire", "annual": "Annual stewardship report",
+    "voice": "VOICE influence report",
 }
 
 
@@ -64,6 +68,7 @@ class Frozen(BaseModel):
     texts: dict[str, str]
     figures: dict
     case_studies: list[ReportCase]
+    voice: VoiceReport | None = None
 
 
 class StoredReport(BaseModel):
