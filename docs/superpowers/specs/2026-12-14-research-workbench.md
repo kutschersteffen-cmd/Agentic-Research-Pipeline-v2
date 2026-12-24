@@ -149,7 +149,7 @@ details in the panel.
     | `--arp-cardEdge` | `#D3D7DC` |
     | `--arp-card` | `#F8F9FA` |
 
-    Marine does not change.
+    Marine does not change. (Both palettes changed on 2026-12-24; today's values are in `DESIGN.md`.)
 11. **The command palette** (Ctrl K) lists actions first, then pages. Actions: `Start extraction` → `#/argus/new`;
     `New theme` → `#/rdLab/new` (until slice 6: `#/taxonomy`); `Match companies` → `#/rdLab/match` (until slice 6:
     `#/theme`); `New note` → `#/agent`. Every old screen name in the "Old names" table finds the page that now does its job.
