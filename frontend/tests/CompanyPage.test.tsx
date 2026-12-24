@@ -935,10 +935,21 @@ describe("the four tabs (AC-27)", () => {
     expect(next.textContent).toContain("Ballot cutoff");
     const items = [...next.querySelectorAll("li")].map((li) => li.textContent);
     expect(items).toEqual([ // those a topic touches or that are not "for" first, then by number
-      "Item 1 · Resolution i1Against · No plan · Rule stewardship.engagement_escalationProxy Desk still recommends For.",
+      "Item 1 · Resolution i1Against · No plan · Rule Engagement escalatedProxy Desk still recommends For.",
       "Item 2 · Resolution i2Not evaluated yet",
-      "Item 3 · Resolution i3Against · No plan · Rule stewardship.engagement_escalation",
+      "Item 3 · Resolution i3Against · No plan · Rule Engagement escalated",
     ]);
+  });
+
+  it("a check's reason and rule are written as the Proxy Desk names them", async () => {
+    stewardship = { programmes: [], engagements: [engagement({})], contacts: [] };
+    company360 = { ...company360, next_meeting: { meeting_id: "m9", date: daysAhead(30), meeting_type: "Annual", cutoff: null,
+      items: [meetingItem("i1", { expected: "against", because: "guidelines", reason: "auditor_tenure_years 37 is above the limit 20", rule: "audit.auditor_tenure", recommendation: "against" })] } };
+    renderPage("stewardship");
+    const next = (await screen.findByRole("heading", { name: "Next shareholder meeting" })).parentElement!;
+    expect(next.textContent).toContain("Years with the same auditor 37 is above the limit 20");
+    expect(next.textContent).toContain("Rule Auditor tenure");
+    expect(next.textContent).not.toContain("auditor_tenure");
   });
 
   it("the timeline counts votes and gaps, filters them and opens one event at a time", async () => {

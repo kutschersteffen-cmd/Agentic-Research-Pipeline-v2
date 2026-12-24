@@ -1,5 +1,6 @@
 import { KeyFigures } from "../../../components/workbench/KeyFigures";
 import { dayMonth } from "../../../lib/issuer360";
+import { ruleName, withFactNames } from "../../stewardiq/proxybeacon/reviews";
 import { emissionsText, EXPECTED_WORDS, inDays, itemsInOrder, missingTopics, overdueCount, plural, stillRecommends, type Data360, type ExpectedItem, type NextMeeting } from "./company360";
 import { meetingTypeName } from "./companyStewardship";
 import { weightText } from "./ledgerFormat";
@@ -80,7 +81,7 @@ function Item({ item }: { item: ExpectedItem }) {
       <p><b>Item {item.item_number ?? "—"}</b> · {item.description ?? "No description"}</p>
       <p className="c3-expected">
         <b data-against={item.expected === "against" || item.expected === "withhold" || undefined}>{item.expected ? EXPECTED_WORDS[item.expected] : "Not evaluated yet"}</b>
-        {item.reason && <span> · {item.reason}</span>}{item.rule && <span className="muted"> · Rule {item.rule}</span>}
+        {item.reason && <span> · {withFactNames(item.reason)}</span>}{item.rule && <span className="muted"> · Rule {ruleName(item.rule)}</span>}
       </p>
       {still && <p className="muted">Proxy Desk still recommends {still}.</p>}
     </li>
