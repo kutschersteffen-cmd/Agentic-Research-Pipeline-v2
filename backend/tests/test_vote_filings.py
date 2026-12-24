@@ -362,6 +362,20 @@ def test_a_meeting_without_facts_shows_the_newest_stored_proxy_statement_filed_b
         conn.execute(text("DELETE FROM vote_documents WHERE document_id IN ('D0', 'D2')"))
         conn.execute(text("UPDATE vote_documents SET filed_at = NULL WHERE document_id = 'D1'"))
     assert [f["document_id"] for f in get("/meetings/M1/profile").json()["filings"]] == ["D1"]  # the only one counts without a date
+    with db.begin() as conn:  # a statement filed after the meeting, or years before it, is not this meeting's
+        conn.execute(text("UPDATE vote_documents SET filed_at = '2025-06-01' WHERE document_id = 'D1'"))
+    assert get("/meetings/M1/profile").json()["filings"] == []
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_documents SET filed_at = '2022-03-01' WHERE document_id = 'D1'"))
+    assert get("/meetings/M1/profile").json()["filings"] == []
+
+
+def test_a_meeting_and_a_document_without_a_company_never_match(ready, db):
+    with db.begin() as conn:
+        conn.execute(text("UPDATE vote_governance_facts SET document_id = NULL"))
+        conn.execute(text("UPDATE vote_documents SET form = 'DEF 14A', filed_at = '2025-03-01', company_id = NULL WHERE document_id = 'D1'"))
+        conn.execute(text("UPDATE vote_meetings SET company_id = NULL WHERE meeting_id = 'M1'"))
+    assert get("/meetings/M1/profile").json()["filings"] == []
 
 
 def test_the_non_audit_share_is_other_fees_against_audit_fees_the_stored_ratio_first():

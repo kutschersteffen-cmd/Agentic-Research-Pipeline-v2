@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ from arp.stewardship import voting_rules
 AGAINST = ("against", "withhold", "abstain")
 OPEN = ("refer", None)
 NOT_FOUND = "not found"
+_PROXY_AGE_DAYS = 400  # a proxy statement is filed within about a year before its meeting
 
 
 # --- Numbers in words --------------------------------------------------------------------------------------------
@@ -133,12 +134,16 @@ def _with_urls(s: Session, documents: list[dict]) -> list[dict]:
 
 
 def _stored_proxy_statement(s: Session, meeting: VoteMeetingModel) -> str | None:
-    """The company's stored proxy statement for a meeting that no fact cites yet: the newest DEF 14A filed on or before the meeting day;
-    one without a filing date counts only when it is the only one."""
+    """The company's stored proxy statement for a meeting that no fact cites yet: the newest DEF 14A filed within a year before the meeting
+    day; a statement without a filing date counts only when it is the company's only DEF 14A. A meeting without a company has none."""
+    if not meeting.company_id:
+        return None
     rows = list(s.scalars(select(VoteDocumentModel).where(VoteDocumentModel.company_id == meeting.company_id, VoteDocumentModel.form == "DEF 14A")))
     day = meeting.meeting_date.date() if meeting.meeting_date else None
-    dated = sorted((d for d in rows if d.filed_at and (day is None or d.filed_at <= day)), key=lambda d: d.filed_at)
-    return dated[-1].document_id if dated else rows[0].document_id if len(rows) == 1 else None
+    dated = sorted((d for d in rows if d.filed_at and (day is None or day - timedelta(days=_PROXY_AGE_DAYS) <= d.filed_at <= day)), key=lambda d: d.filed_at)
+    if dated:
+        return dated[-1].document_id
+    return rows[0].document_id if len(rows) == 1 and rows[0].filed_at is None else None
 
 
 def _stored_documents(s: Session, meeting: VoteMeetingModel, facts: list[dict], stored: dict | None, company: str) -> list[dict]:
