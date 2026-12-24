@@ -27,7 +27,7 @@ from arp.ingestion.registry import DocumentSourceRegistry
 from arp.job_runtime import run_trace
 from arp.job_runtime.step_tally import on_company, step_counts
 from arp.platform.llm.base import LLMUsage
-from arp.platform.trace import CallRecord, ChunkRef, get_trace_recorder, register_trace_recorder
+from arp.platform.trace import CallRecord, ChunkRef, StageRecord, get_trace_recorder, register_trace_recorder
 from arp.schemas.common import Citation, CompanyRef, DocType, JobStatus, RunManifest, SourceDocument
 from arp.schemas.datapoints import DataPointSchema, FieldDataType, FieldDefinition
 
@@ -189,6 +189,19 @@ def test_old_calls_and_their_chunks_are_deleted_by_retention(run_store):  # AC-9
     with transaction() as s:
         assert len(s.scalars(select(ModelCall)).all()) == 1 and len(s.scalars(select(ModelCallChunk)).all()) == 1
     assert trace_store.delete_expired_calls(0) == 0
+
+
+def test_a_nul_character_from_a_pdf_does_not_lose_the_log(run_store):  # Postgres refuses it in text and jsonb
+    run_id = _manifest(run_store)
+    recorder = trace_store.PostgresTraceRecorder()
+    attempt = recorder.start_attempt(run_id)
+    recorder.record_call(_call(run_id, prompt="a\x00b", answer={"quote": "c\x00d"}, error="e\x00f"))
+    recorder.record_stage(StageRecord(run_id=run_id, attempt_no=attempt, company_key="c1", stage="check", status="failed",
+                                      started_at=datetime.now(UTC), error="g\x00h", result={"quote": "i\x00j"}))
+    with transaction() as s:
+        call, event = s.scalars(select(ModelCall)).one(), s.scalars(select(StageEvent)).one()
+        assert (call.prompt, call.answer, call.error) == ("ab", {"quote": "cd"}, "ef")
+        assert (event.error, event.result) == ("gh", {"quote": "ij"})
 
 
 def _seed_chunks(chunk_ids: list[str]) -> None:
