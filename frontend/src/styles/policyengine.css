@@ -96,7 +96,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 .pe-leaf-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .pe-sub { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px dashed var(--arp-segEdge); border-radius: var(--r-lg); }
 .pe-sentence { color: var(--arp-ink2); font-size: 13px; line-height: 1.45; }
-:root:root button.pe-add { height: 32px; align-self: flex-start; min-height: 32px; padding: 0 10px; border: 1px dashed var(--arp-segEdge); background: transparent; color: var(--arp-ink2); font-size: 13px; }
+:root:root button.pe-add { height: 32px; align-self: flex-start; min-height: 32px; padding: 0 12px; border: 1px dashed var(--arp-segEdge); background: transparent; color: var(--arp-ink2); font-size: 13px; }
 :root:root button.pe-add:hover:not(:disabled) { background: var(--arp-hover); color: var(--arp-ink); }
 
 /* Test panel */
@@ -139,7 +139,7 @@ dialog.modal-panel:has(.pe-editor) { width: min(1120px, 100% - 32px); height: mi
 
 /* More menu */
 .pe-more { position: relative; }
-.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); cursor: pointer; list-style: none; }
+.pe-more > summary { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--arp-ghostEdge); border-radius: var(--r-sm); color: var(--arp-ink); font-size: 13px; cursor: pointer; list-style: none; }
 @media (pointer: coarse) { .pe-more > summary { min-height: 44px; } }
 .pe-more > summary::-webkit-details-marker { display: none; }
 .pe-more[open] > summary, .pe-more > summary:hover { background: var(--arp-hover); }

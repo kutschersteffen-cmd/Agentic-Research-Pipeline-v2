@@ -5,7 +5,7 @@
   .lib-page .lib-kinds { min-width: 0; max-width: 100%; overflow-x: auto; }
   .lib-page .lib-kinds label { flex: none; padding: 0 6px; }
 }
-.app-main .lib-page a.lib-add { display: inline-flex; align-items: center; box-sizing: border-box; height: 32px; margin: 0 0 0 auto; padding: 0 12px; font-size: 14px; }
+.app-main .lib-page a.lib-add { display: inline-flex; align-items: center; box-sizing: border-box; height: 32px; margin: 0 0 0 auto; padding: 0 12px; font-size: 13px; }
 .lib-page .lib-counts { margin: 0 0 8px; color: var(--arp-ink3); font-size: 13px; }
 #main .lib-below-counts { --scroll-h: max(360px, calc(100dvh - 224px)); }
 .lib-page .lib-details { margin-left: 12px; }

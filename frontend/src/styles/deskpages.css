@@ -165,7 +165,7 @@ dialog.modal-panel.modal-compact:has(.dk-decide) { width: min(640px, 100% - 32px
 .dk-facts .pd-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
 .dk-facts .pd-table td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; display: flex; gap: 6px; margin-top: 4px; }
 :root:root .dk-facts .pd-pick { height: auto; min-height: 0; padding: 0; border: 0; background: none; color: var(--arp-ink); font: inherit; font-weight: 600; text-align: left; justify-content: flex-start; white-space: normal; }
-:root:root .dk-facts td button.secondary { height: auto; min-height: 28px; padding: 0 10px; }
+:root:root .dk-facts td button.secondary { height: auto; min-height: 28px; padding: 0 12px; }
 .dk-committee-form { display: flex; flex-direction: column; gap: 10px; }
 .dk-committee-form label { display: flex; flex-direction: column; gap: 4px; }
 .dk-committee-form :is(input[type="text"], input[type="number"], textarea) { width: 100%; box-sizing: border-box; }

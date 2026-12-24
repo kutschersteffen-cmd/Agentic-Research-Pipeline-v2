@@ -75,6 +75,7 @@
 .tb-table th { position: sticky; z-index: 1; top: 0; background: var(--arp-ground); }
 .tb-table tr[aria-selected="true"] > td { background: var(--arp-sel); }
 .tb-table a:not(.button-link) { color: var(--arp-teal); }
+/* A row action is lower, so the rows stay close. */
 .tb-table :is(button, a.button-link):not(.tb-link) { min-height: 28px; }
 .tb-table .tb-number, .tb-table .tb-w-number { text-align: right; font-variant-numeric: tabular-nums; }
 .tb-table .tb-actions { justify-content: flex-end; flex-wrap: nowrap; }
