@@ -383,6 +383,12 @@ def test_the_profile_shows_the_stored_values_and_the_summary_leaves_out_what_is_
     assert _as("viewer1").get(f"{BASE}/meetings/nope/profile").status_code == 404
 
 
+def test_a_meeting_that_was_never_loaded_shows_the_statements_its_facts_come_from(ruled):
+    page = get("/meetings/M1/profile").json()
+    assert [(f["form"], f["document_id"]) for f in page["filings"]] == [("DEF 14A", "D1")]
+    assert "Sources: DEF 14A" in get("/meetings/M1/memo").json()["text"]
+
+
 def test_an_unplaced_finding_stays_with_its_meeting_and_a_next_election_goes_to_the_companys_next_one(ready, db):  # AC-67a
     with db.begin() as conn:
         conn.execute(text("INSERT INTO vote_meetings (meeting_id, source, company_id, company_uuid, issuer_name, meeting_date) SELECT 'M9', 't', company_id, company_uuid, issuer_name, '2026-05-14T00:00:00+00' FROM vote_meetings WHERE meeting_id = 'M1'"))

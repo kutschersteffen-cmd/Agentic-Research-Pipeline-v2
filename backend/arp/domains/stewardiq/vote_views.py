@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from arp.db.models import AppDocument, Company, CompanyIdentifier, IdScheme
 from arp.db.postgres_models import (
     StwCompanyModel,
+    VoteDocumentModel,
     VoteGovernanceFactModel,
     VoteItemModel,
     VoteMeetingModel,
@@ -110,6 +111,14 @@ def _summary(company: str, figures: dict | None, key: dict) -> str | None:
     return " ".join(lines) or None
 
 
+def _stored_filings(s: Session, meeting_id: str) -> list[dict]:
+    """The proxy statement and annual report the meeting's facts were read from: what the page shows when no load from SEC ran (the demo
+    meetings, or a corporate environment without SEC access)."""
+    named = select(VoteGovernanceFactModel.document_id).where(VoteGovernanceFactModel.meeting_id == meeting_id)
+    docs = s.scalars(select(VoteDocumentModel).where(VoteDocumentModel.document_id.in_(named), VoteDocumentModel.form.in_(("DEF 14A", "10-K"))).order_by(VoteDocumentModel.form, VoteDocumentModel.document_id))
+    return [{"form": d.form, "document_id": d.document_id, "title": d.title, "filed_at": d.filed_at.isoformat() if d.filed_at else None} for d in docs]
+
+
 def profile(s: Session, meeting_id: str) -> dict:
     meeting = vote_store._meeting(s, meeting_id)
     facts, doc = vote_store._facts(s, meeting_id), s.get(AppDocument, (vote_figures.FIGURES, meeting_id))
@@ -119,7 +128,8 @@ def profile(s: Session, meeting_id: str) -> dict:
     later = s.get(AppDocument, (vote_filings.LATER, meeting_id))
     names = company_of(s, meeting)
     quarter = (log.payload.get("quarter") if log else None) or None
-    filings = [*((log.payload["documents"]) if log else []), *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
+    documents = (log.payload["documents"] if log else []) or _stored_filings(s, meeting_id)
+    filings = [*documents, *([{"form": "10-Q", "document_id": None, "title": f"{names['company']} 10-Q", "filed_at": quarter["filed_at"]}] if quarter else [])]
     earlier = s.scalars(select(VoteMeetingModel).where(VoteMeetingModel.company_uuid == meeting.company_uuid, VoteMeetingModel.meeting_date < meeting.meeting_date)) if meeting.company_uuid and meeting.meeting_date else []
     kept = [{**f, "meeting_id": other.meeting_id} for other in earlier for f in vote_context.unplaced(s, other.meeting_id) if f["kind"] == "next_election"]
     return {**names, "meeting_date": vote_store.utc(meeting.meeting_date), "record_date": meeting.record_date, "filings": filings, "later_filings": later.payload["filings"] if later else [],
