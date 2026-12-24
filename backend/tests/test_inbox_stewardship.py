@@ -14,6 +14,7 @@ from arp.api.main import app
 from arp.api.routers import stewardship_voting_policies as policies
 from arp.config import get_settings
 from arp.core.auth import Principal
+from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.runs import RunStore
 from arp.retrieval.registry_factory import get_document_content_store
 from arp.schemas.common import JobStatus, RunManifest
@@ -210,14 +211,19 @@ def test_a_draft_edited_before_the_approval_is_stored_is_409(monkeypatch):  # AC
 
 
 def test_both_authors_read_a_draft_that_was_sent_back():
+    _draft(issue_id="iss_1", company_id="c")
+    JsonDocumentRepo(get_settings().postgres_dsn, "stewardship_drafts").delete("drf_2")  # it names no engagement, so the list could not show it
     assert _decide(_as("approver2"), DRAFT, "send_back", reason="Name the vote").status_code == 200
     assert DRAFT not in _tasks(_as("approver1"))
     http = _as("analyst1", "analyst")
+    sent_back = lambda: http.get("/api/stewardship/drafts").json()["drafts"][0]["sent_back"]  # noqa: E731  (what the page of the letter shows)
+    assert sent_back() == {"reason": "Name the vote", "by": "approver2"}
     [task] = [t for t in _tasks(http) if t.startswith("returned:")]
     assert http.get("/api/inbox/task", params={"id": task}).json()["parts"][0]["status"] == "open"
     assert _decide(http, task, "got_it").json()["label"] == "Read"
     assert task not in _tasks(http) and task in _tasks(_as("analyst3", "analyst"))
     _draft(text="Dear board, about the vote")
+    assert sent_back() is None
     assert DRAFT in _tasks(_as("approver1")) and task not in _tasks(_as("analyst3", "analyst"))
 
 

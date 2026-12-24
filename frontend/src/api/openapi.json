@@ -5354,6 +5354,19 @@
     "title": "ExtractStarted",
     "type": "object"
    },
+   "AcknowledgedGap": {
+    "properties": {
+     "item_id": {
+      "title": "Item Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id"
+    ],
+    "title": "AcknowledgedGap",
+    "type": "object"
+   },
    "ExportRequest": {
     "description": "`names` adds the names of contact persons to either kind of file; without it they are left out.",
     "properties": {
@@ -48460,6 +48473,43 @@
     "title": "WaitingLine",
     "type": "object"
    },
+   "GapIn": {
+    "properties": {
+     "engagement_id": {
+      "minLength": 1,
+      "title": "Engagement Id",
+      "type": "string"
+     },
+     "item_id": {
+      "minLength": 1,
+      "title": "Item Id",
+      "type": "string"
+     },
+     "next_item_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Item Id"
+     },
+     "reason": {
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id",
+     "engagement_id",
+     "reason"
+    ],
+    "title": "GapIn",
+    "type": "object"
+   },
    "HousePolicy": {
     "properties": {
      "released_at": {
@@ -89933,6 +89983,59 @@
     ]
    }
   },
+  "/api/engagement/companies/{ref}/vote-gaps": {
+   "post": {
+    "description": "Explains a vote that went with management although a topic said otherwise (spec `company-360`, decision 10).",
+    "operationId": "acknowledge_gap_api_engagement_companies__ref__vote_gaps_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "ref",
+      "required": true,
+      "schema": {
+       "title": "Ref",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GapIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AcknowledgedGap"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Acknowledge Gap",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
   "/api/engagement/desk/calendar": {
    "post": {
     "operationId": "post_calendar_api_engagement_desk_calendar_post",
@@ -90121,6 +90224,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -90172,6 +90285,16 @@
       "schema": {
        "title": "Campaign Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
       }
      }
     ],
@@ -90291,6 +90414,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -90395,6 +90528,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -90489,6 +90632,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -90540,6 +90693,16 @@
       "schema": {
        "title": "Campaign Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
       }
      }
     ],
@@ -90593,6 +90756,16 @@
        "title": "Campaign Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
+      }
      }
     ],
     "requestBody": {
@@ -90644,6 +90817,16 @@
       "schema": {
        "title": "Campaign Id",
        "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "changed_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Changed Only",
+       "type": "boolean"
       }
      }
     ],
@@ -107766,7 +107949,7 @@
   },
   "/api/stewardship/drafts": {
    "get": {
-    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today.",
+    "description": "With `issue_id` only those of one engagement. `legal` and `pressure` are read from the registry and the text of today,\nand `sent_back` also says what was sent back in the Inbox.",
     "operationId": "list_drafts_api_stewardship_drafts_get",
     "parameters": [
      {

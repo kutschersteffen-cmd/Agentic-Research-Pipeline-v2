@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date as Day
+from functools import partial
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
 
 from arp.api.deps import get_llm_client, read_capped, settings_dep
+from arp.api.inbox.records import drafts_sent_back
 from arp.api.routers.engagement_desk import DeskUser
 from arp.api.routers.engagement_desk_engagements import Engagements
 from arp.config import Settings
@@ -76,7 +78,7 @@ def list_votes_to_check(user: DeskUser = Depends()) -> VotesToCheck:
 
 @router.get("/today")
 def get_today(scope: Literal["mine", "team"] = "team", user: DeskUser = Depends()) -> Today:
-    return today_page(user.dsn, Viewer(user.actor, scope == "mine", user.held))
+    return today_page(user.dsn, Viewer(user.actor, scope == "mine", user.held, partial(drafts_sent_back, user.dsn)))
 
 
 @router.post("/calendar")

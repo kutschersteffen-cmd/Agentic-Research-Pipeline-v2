@@ -99,13 +99,14 @@ class Actor(NamedTuple):
 
 
 class Letters:
-    """The letters of a campaign with the facts they rest on: those of today, or those fixed for the reader."""
+    """The letters of a campaign with the facts they rest on: those of today, or those fixed for the reader. Read for a few
+    companies only, it knows nothing of the others."""
 
     def __init__(self, campaign: Campaign, today: dict[str, CompanyFacts], needs_check: set[str]) -> None:
         self.campaign, self._today, self.needs_check = campaign, today, needs_check
 
     def __contains__(self, company: str) -> bool:
-        """A company that left the registry has no facts any more."""
+        """A company that left the registry, or that was not read, has no facts."""
         return self.campaign.letters[company].fixed is not None or company in self._today
 
     def facts(self, company: str) -> CompanyFacts:
@@ -152,7 +153,7 @@ class Letters:
         return {
             COMMON: _holds(c.common_read, digest(c.common_text)),
             **{p.key: _holds(p.read, digest(p.text)) for p in c.passages if p.key in used and p.text.strip()},
-            **{company: _holds(letter.read, self.own_words(company)) for company, letter in counted.items() if letter.changed_by_hand}}
+            **{company: _holds(letter.read, self.own_words(company)) for company, letter in counted.items() if letter.changed_by_hand and company in self}}
 
     def drop_outdated_marks(self) -> None:
         c = self.campaign
@@ -187,23 +188,25 @@ class Campaigns:
     def add(self, campaign: Campaign) -> None:
         self._repo.put(campaign.id, campaign.model_dump(mode="json"))
 
-    def letters(self, campaign: Campaign) -> Letters:
-        following = {c: letter.keys for c, letter in campaign.letters.items() if letter.fixed is None}
+    def letters(self, campaign: Campaign, only: set[str] | None = None) -> Letters:
+        """`only`: the companies whose letters the caller looks at; there can be thousands of others."""
+        wanted = {c: letter for c, letter in campaign.letters.items() if only is None or c in only}
+        following = {c: letter.keys for c, letter in wanted.items() if letter.fixed is None}
         expectations = Expectations(self.dsn).all() if following and campaign.kind == "themes" else []
         lst = EngagementLists(self.dsn).get(campaign.year)
         with transaction(self.dsn) as session:
             today = facts_of(session, campaign.kind, campaign.year, following, lst=lst, expectations=expectations) if following else {}
-            return Letters(campaign, today, need_check(session, campaign.letters))
+            return Letters(campaign, today, need_check(session, wanted))
 
-    def change(self, campaign_id: str, version: int | None, apply: Callable[[Letters], None]) -> Campaign:
+    def change(self, campaign_id: str, version: int | None, apply: Callable[[Letters], None], only: set[str] | None = None) -> Campaign:
         """Runs `apply` on the stored campaign; an error in it stores nothing. `version` is the one the caller saw, None: only the
-        state counts."""
+        state counts. `only` as in `letters`."""
 
         def updated(doc: dict | None) -> dict:
             campaign = _present(doc)
             if version is not None and campaign.version != version:
                 raise DeskError(409, STALE)
-            apply(self.letters(campaign))
+            apply(self.letters(campaign, only))
             campaign.version += 1
             return campaign.model_dump(mode="json")
 

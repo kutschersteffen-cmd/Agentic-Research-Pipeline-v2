@@ -238,7 +238,7 @@ export function ArgusReview({ runId, itemKey, needsYou, project }: { runId: stri
     <section className="rv" aria-label="Review">
       {!project && <header className="page-bar"><h1>{all ? "Needs you" : runId ? "Review" : "Open reviews"}</h1></header>}
       <div className="rv-body">
-        <div className="rv-main">
+        <div className="rv-main" aria-busy={list.isPending}>
           {(all || runId) && <div className="page-sub">
             <p className="page-what rv-what">
               <span className={count("needs") > 0 ? "rv-need" : undefined}>{list.isPending ? <>&nbsp;</> : `${count("needs").toLocaleString("en-US")} need you`}</span>

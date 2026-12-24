@@ -20,3 +20,4 @@
 .co-sub > .page-what { flex: none; }
 .co-sub > .scr-actions { margin-left: 0; }
 .co-sub .scr-actions button[aria-pressed="true"] { background: var(--arp-sel); border-color: var(--arp-navy); color: var(--arp-ink); }
+.co-items { --scroll-h: 240px; display: grid; gap: var(--s-2); }
