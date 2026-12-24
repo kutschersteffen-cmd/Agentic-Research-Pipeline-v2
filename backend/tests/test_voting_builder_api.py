@@ -11,6 +11,7 @@ from arp.config import get_settings
 from arp.stewardship import voting_policies, voting_rules
 from arp.stewardship.config_store import PolicyStore
 from tests.test_stewardship_voting_api import (  # noqa: F401
+    ACTIVATE,
     BASE,
     DSN,
     _as,
@@ -303,3 +304,81 @@ def test_a_wrong_rating_on_an_analyst_fact_sets_grounded_and_withdrawing_restore
     other = {"direction": "for", "cause": "judgement", "reason": REASON}  # a new rating replaces the first
     assert _as("analyst1").put(f"{BASE}/items/M1-1/rating", json=other).status_code == 200
     assert facts_of("environmental_severity")[0]["grounded"] is True
+
+
+def test_a_committee_quote_must_come_from_a_proxy_statement_of_the_meetings_company(ruled):
+    with ruled.begin() as conn:
+        conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, sha256, text) VALUES ('D9', 'TC1', 'Test Corp 10-K', '10-K', 'y', :t)"), {"t": BERG})
+        conn.execute(text("INSERT INTO vote_documents (document_id, company_id, title, form, sha256, text) VALUES ('D8', NULL, 'Other DEF 14A', 'DEF 14A', 'z', :t)"), {"t": BERG})
+    for other in ("D9", "D8"):
+        r = put_committees(committee(document_id=other))
+        assert (r.status_code, r.json()["detail"]) == (422, "The quote is not in the proxy statement")
+    assert put_committees(committee()).status_code == 200
+
+
+def test_a_rating_that_goes_leaves_an_entered_value_wrong_while_another_rating_still_calls_it_wrong(ruled):
+    from tests.test_vote_reviews import REASON
+
+    assert put_value("environmental_severity", 4).status_code == 200
+    (fact,) = facts_of("environmental_severity")
+    body = {"direction": "for", "cause": "fact_wrong", "fact_id": fact["fact_id"], "reason": REASON}
+    for item in ("M1-1", "M1-2"):
+        assert _as("analyst1").put(f"{BASE}/items/{item}/rating", json=body).status_code == 200
+    assert _as("analyst1").delete(f"{BASE}/items/M1-1/rating").status_code == 204
+    assert facts_of("environmental_severity")[0]["grounded"] is False
+    assert _as("analyst1").delete(f"{BASE}/items/M1-2/rating").status_code == 204
+    assert facts_of("environmental_severity")[0]["grounded"] is True
+
+
+# --- The policy workflow as a whole --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("seed", [3, 5, 11, 17])
+def test_any_sequence_of_save_rename_delete_restore_release_and_activate_keeps_every_policy(ruled, seed):  # AC-48
+    import random
+
+    from arp.job_runtime import jobs
+
+    rng, dsn = random.Random(seed), get_settings().postgres_dsn
+    names, saved = ["Alpha", "Beta", "Gamma"], 0
+    for _ in range(14):
+        rows = _as("viewer1").get(f"{BASE}/policies").json()["policies"]
+        own = [r for r in rows if r["status"] != "active"]
+        pick = rng.choice(own) if own else None
+        op = rng.choice(["save", "save", "rename", "delete", "restore", "release", "release", "activate"])
+        if op == "save":
+            r = save(rng.choice(names), pick["version"] if pick and rng.random() < 0.5 else 1)
+            saved += r.status_code == 201
+        elif pick and op == "rename":
+            r = _as("analyst1").post(f"{BASE}/policies/{pick['version']}/rename", json={"name": rng.choice(names)})
+            saved += r.status_code == 201
+        elif pick and op in ("delete", "restore", "release"):
+            r = _as("analyst1").request("DELETE" if op == "delete" else "POST", f"{BASE}/policies/{pick['version']}" + ("" if op == "delete" else f"/{op}"))
+            jobs.join_in_process_jobs()
+        elif pick:
+            r = _as("approver1").post(ACTIVATE, json={"version": pick["version"]})
+        else:
+            continue
+        assert r.status_code < 500, (op, r.text)
+        store = PolicyStore(dsn)
+        rows = _as("viewer1").get(f"{BASE}/policies").json()["policies"]
+        activated = {a["version"] for a in store.activations("voting_guidelines")}
+        assert [r["status"] for r in rows].count("active") == 1 and any(r["version"] == store.active_version("voting_guidelines") for r in rows if r["status"] == "active")  # VP4
+        waiting = {v for v in voting_policies.released(dsn) if v not in activated and v in store.names("voting_guidelines")}
+        assert waiting <= {r["version"] for r in rows if r["status"] == "waiting"}  # VP4: no waiting policy is hidden
+        assert len(store.versions("voting_guidelines")) == 2 + saved  # VP5: version 0, the starter and every save
+
+
+def test_a_policy_whose_rules_are_not_objects_is_refused_not_a_server_error(ruled):
+    r = _as("analyst1").post(f"{BASE}/policies", json={"name": "Odd", "from_version": 1, "content": {"positions": [], "rules": ["x"]}})
+    assert (r.status_code, r.json()["detail"]) == (422, "Rules must be a list of objects")
+
+
+def test_the_examples_added_by_several_clicks_at_once_are_saved_once(ruled):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(3) as pool:
+        results = list(pool.map(lambda _: _as("analyst1").post(f"{BASE}/policies/examples"), range(3)))
+    assert all(r.status_code == 201 for r in results)
+    names = PolicyStore(get_settings().postgres_dsn).names("voting_guidelines")
+    assert sorted(names.values()) == sorted(voting_policies.EXAMPLE_NAMES)

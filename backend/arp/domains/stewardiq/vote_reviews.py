@@ -100,23 +100,28 @@ def _wrong_analyst_fact(s: Session, rating: dict | None) -> VoteGovernanceFactMo
     return fact if fact is not None and fact.source == "analyst" else None
 
 
+def _release(s: Session, dsn: str, rating: dict | None, item_id: str) -> None:
+    """The entered fact a withdrawn or replaced rating called wrong counts again, unless another item's rating still calls it wrong."""
+    fact = _wrong_analyst_fact(s, rating)
+    if fact is not None and not any(doc["current"] and doc["current"].get("fact_id") == fact.fact_id and doc["current"].get("cause") == "fact_wrong" for key, doc in ratings(dsn).list_items() if key != item_id):
+        fact.grounded = True
+
+
 def rate(s: Session, dsn: str, item_id: str, given: dict, actor: str) -> dict:
     """Save a rating. A value an analyst entered stops counting while a rating calls it wrong, and counts again when that rating goes."""
     before = (ratings(dsn).get(item_id) or {}).get("current")
     rating = new_rating(s, item_id, given, actor)
-    if old := _wrong_analyst_fact(s, before):
-        old.grounded = True
+    keep(dsn, rating)
+    _release(s, dsn, before, item_id)
     if new := _wrong_analyst_fact(s, rating):
         new.grounded = False
-    keep(dsn, rating)
     return rating
 
 
 def unrate(s: Session, dsn: str, item_id: str) -> None:
     before = (ratings(dsn).get(item_id) or {}).get("current")
     withdraw(dsn, item_id)
-    if fact := _wrong_analyst_fact(s, before):
-        fact.grounded = True
+    _release(s, dsn, before, item_id)
 
 
 def keep(dsn: str, rating: dict) -> None:

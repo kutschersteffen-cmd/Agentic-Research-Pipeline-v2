@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.db.models import AppDocument
-from arp.db.postgres_models import VoteDocumentModel, VoteGovernanceFactModel, VoteRecommendationModel
+from arp.db.postgres_models import VoteDocumentModel, VoteGovernanceFactModel, VoteMeetingModel, VoteRecommendationModel
+from arp.db.session import transaction
 from arp.domains.stewardiq import vote_context, vote_store
 from arp.domains.stewardiq.vote_workflow import VoteRefused
 from arp.schemas.common import new_id
@@ -252,9 +253,14 @@ def committees_of(s: Session, meeting_id: str) -> list[dict]:
     return vote_context.committees(s, meeting_id)
 
 
+def _is_proxy_of(document: VoteDocumentModel, meeting: VoteMeetingModel) -> bool:
+    """Whether the document is a proxy statement of the meeting's company."""
+    return document.form == "DEF 14A" and document.company_id == meeting.company_id
+
+
 def put_committees(s: Session, meeting_id: str, given: list[dict], actor: str) -> list[dict]:
     """Replace the committees of a meeting. A committee needs a name, a topic, a chair and a quote that stands in the proxy statement."""
-    vote_store._meeting(s, meeting_id)
+    meeting = vote_store._meeting(s, meeting_id)
     require_unfrozen(s, meeting_id)
     at, out = _now(), []
     for c in given:
@@ -263,7 +269,7 @@ def put_committees(s: Session, meeting_id: str, given: list[dict], actor: str) -
         if not name or not chair or not quote or not topics or any(t not in TOPICS for t in topics):
             raise VoteRefused(422, f"A committee needs a name, a chair, a quote and at least one topic of {', '.join(TOPICS)}")
         document = s.get(VoteDocumentModel, c.get("document_id") or "")
-        if document is None or _squash(quote) not in _squash(document.text or ""):
+        if document is None or not _is_proxy_of(document, meeting) or _squash(quote) not in _squash(document.text or ""):
             raise VoteRefused(422, "The quote is not in the proxy statement")
         members = [m.strip() for m in c.get("members") or [] if m.strip()]
         out.append({"name": name, "topics": topics, "chair": chair, "members": members, "page": c.get("page"), "quote": quote,
@@ -286,14 +292,16 @@ def add_examples(dsn: str, actor: str) -> list[str]:
     base = store.content(POLICY, store.active_version(POLICY))
     if not base.get("rules"):
         raise NoRules
-    have = {n.casefold() for n in store.names(POLICY).values()}
     added = []
-    for name, content in voting_policies.example_contents(base).items():
-        if name.casefold() in have:
-            continue
-        version = store.save(POLICY, {**content, "name": name, "description": voting_policies.DESCRIPTIONS[name]}, f"{name}, example", actor, load_sample())
-        voting_policies.mark_example(dsn, name, version)
-        added.append(name)
+    with transaction(dsn) as s:
+        voting_policies.lock_saving(s)  # two clicks at once save each example once
+        have = {n.casefold() for n in store.names(POLICY).values()}
+        for name, content in voting_policies.example_contents(base).items():
+            if name.casefold() in have:
+                continue
+            version = store.save(POLICY, {**content, "name": name, "description": voting_policies.DESCRIPTIONS[name]}, f"{name}, example", actor, load_sample())
+            voting_policies.mark_example(dsn, name, version)
+            added.append(name)
     return added
 
 

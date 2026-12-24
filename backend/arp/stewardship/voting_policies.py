@@ -178,6 +178,14 @@ def check_description(content: dict) -> None:
         raise ValueError(f"The description of a policy has at most {MAX_DESCRIPTION} characters")
 
 
+def check_shape(content: dict) -> None:
+    """The rules, positions and tests of a policy are lists of objects; anything else is refused before it is read."""
+    for part in ("positions", "rules", "tests"):
+        value = content.get(part, [])
+        if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
+            raise ValueError(f"{part.capitalize()} must be a list of objects")
+
+
 def hidden(dsn: str) -> set[str]:
     """The names (in lower case) of the policies a person deleted."""
     return {key for key, doc in JsonDocumentRepo(dsn, HIDDEN).list_items() if doc["hidden"]}
@@ -218,6 +226,13 @@ def shown(dsn: str, named: list[dict], activated: set[int]) -> list[dict]:
     """The own policies a person sees: the newest version of every name that is not hidden and was not activated."""
     away = hidden(dsn)
     return [p for p in named if p["version"] not in activated and p["name"].casefold() not in away]
+
+
+def waiting_versions(dsn: str, names: dict[int, str], activated: set[int], listed: set[int]) -> list[int]:
+    """The versions sent for release that are not listed: a newer one of their name was saved while they waited. A waiting policy is
+    always listed, whatever came after it. `names` is `PolicyStore.names`."""
+    away = hidden(dsn)
+    return [v for v in sorted(released(dsn)) if v in names and v not in activated and v not in listed and names[v].casefold() not in away]
 
 
 def rule_count(content: dict) -> tuple[int, int]:

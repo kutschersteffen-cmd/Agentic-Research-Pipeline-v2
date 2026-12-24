@@ -164,7 +164,11 @@ def get_policies(settings: Settings = Depends(settings_dep), _: Principal = Depe
     done = [d for d in vote_compare.listed(dsn) if d["status"] == "done"]
     meta = next(v for v in store.versions(POLICY) if v["version"] == active)
     rows = [{**meta, "name": voting_policies.HOUSE, "status": "active", "content": house}]
-    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in voting_policies.shown(dsn, store.named(POLICY), activated)]
+    own = voting_policies.shown(dsn, store.named(POLICY), activated)
+    rows += [{**p, "status": "waiting" if p["version"] in sent else "own"} for p in own]
+    names, meta = store.names(POLICY), {v["version"]: v for v in store.versions(POLICY)}
+    rows += [{**meta[v], "name": names[v], "status": "waiting", "content": store.content(POLICY, v)}
+             for v in voting_policies.waiting_versions(dsn, names, activated, {p["version"] for p in own})]  # fmt: skip
     made = voting_policies.examples(dsn)
     return {"policies": [
         {**row, "author": row["created_by"], "changed_limits": voting_policies.changed_limits(row["content"], house),
@@ -202,6 +206,7 @@ def _save(settings: Settings, principal: Principal, name: str, source: int, limi
         if options and options.empty:
             changed = voting_policies.empty(base, name, options.description)
         else:
+            voting_policies.check_shape(content or base)
             changed = voting_policies.with_limits(content or base, limits)
         described = options.description if options and options.description else changed.get("description")
         changed = voting_policies.with_criteria({**changed, "name": name, **({"description": described} if described else {})}, vote_builder.all_definitions(dsn))
