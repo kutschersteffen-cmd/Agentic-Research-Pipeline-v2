@@ -227,7 +227,8 @@ export function ArgusRunPage({ runId }: { runId: string }) {
               </div>
             )}
           </div>
-          <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0}>
+          {/* A half-hidden cell that gets the focus moves out from under the company; the browser alone leaves it there. */}
+          <div className="wb-scroll" role="region" aria-label="Results" tabIndex={0} onFocus={(e) => e.target.closest("td")?.scrollIntoView?.({ block: "nearest", inline: "nearest" })}>
             <table className="plain-table run-grid">
               <thead>
                 <tr><th scope="col">Company</th>{columns.map(([id, name]) => <th key={id} scope="col">{name}</th>)}</tr>
