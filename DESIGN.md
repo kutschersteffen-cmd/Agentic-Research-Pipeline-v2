@@ -356,7 +356,11 @@ The CSS scale tokens are `--text-xs` (13px), `--text-sm` (14px), `--text-base` (
 
 ## Layout
 
-**Shell.** One row of columns: the sidebar `nav[aria-label="Main"]` (196px, 148 to 280px by its grip), the workspace pane (`.wb-list`, 228px, 168 to 360px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Each pane stands on `--arp-rail`, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). Below 760px the page scrolls instead.
+**Shell.** One row of columns: the sidebar `nav[aria-label="Main"]` (196px, 148 to 280px by its grip), the workspace pane (`.wb-list`, 228px, 168 to 360px; Home and Inbox have none), `main#main`, and the context panel (`.ctx-panel`, 340px, 280 to 560px). Each pane stands on `--arp-rail`, is as high as the window, scrolls on its own and is parted by a 1px `--arp-line`. The landing page (`#/welcome`) has no shell. Content uses the full width with 22px side padding (16px on a phone); there is no centred column. Grids add columns on wide windows instead of growing the cells. Tables have a fixed height and scroll inside their frame with a scrollbar; they never push the page sideways. The scrollbar is one rule for the whole app (`styles/scroll.css`): thin, `--arp-scroll`, always visible where something scrolls, and the page keeps its own bar so nothing shifts. A long table or list goes into `.scroll-box` (560px high) or `.scroll-page` (fills the window); its head stays in view. No list runs down the page: every list that grows with the data gets such a window, and one that can pass 10 rows also gets a search above it (`lib/useListSearch.tsx`). Several long lists of one kind share one window with group heads (`.scroll-groups`). On a phone a list keeps its window, a little lower than the screen, so the page can still be moved beside it.
+
+**What the side panes hold.** The left pane lists the screens of the workspace, on every one of its pages, so a person can always move on from there. The right panel holds only what belongs to the open screen: the source, the details, the checks and the decision for what is picked, and Ask ARP where the page offers it. It starts closed and opens with a pick.
+
+**Nothing jumps, nothing overlaps.** Heads, buttons, filters and search fields keep their place while content loads, while someone types and when the view changes. No text, button or edge lies over another, at any width.
 
 **Sizes.** From 1101px the context panel is a column that pushes the page; below that it lies over the page. The sidebar shrinks to 56px, icons with a tooltip, when the person collapses it, or by itself while the panel is a column in a window under 1400px. At 759px and less the sidebar becomes a 56px bar at the bottom, and the workspace pane is the page until a row is opened. `document.documentElement.scrollWidth` never exceeds the viewport width.
 
@@ -417,6 +421,9 @@ Anything that waits on a person has a shape as well as a colour, so it reads in 
 - **Waiting edge:** a solid 1px signal-amber border (`--await-edge`); a waiting banner sits on the amber wash (`--await`).
 - **Proposed tag:** a dashed amber edge on the wash, with a ✎ before the word: agent output nobody has ratified yet.
 
+### Agent log
+The line an agent works on now has the blue wash (`--arp-run-wash`) and its time in `--arp-run` (`.ctx-trace-live`). No blinking cursor or bar.
+
 ### Evidence Paper
 Source excerpts are shown as a sheet of paper.
 - Serif on `--arp-paper` with `--arp-paper-ink`, warm in both palettes, with `--r-sm` corners: 16px / 1.6 for a page, 13 to 15px for a short quote.
@@ -457,6 +464,14 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Key figures:** one row of label/value pairs between two hairlines (`.key-figures`), not one tile per number.
 - **Boxes:** an element marked `data-box` has the card fill (`--arp-card`), a 1px `--arp-cardEdge` and 12px corners, takes no shadow, and is one of six kinds: `decision` (waits on a person; in Agent ARP, the Data Hub release and the context panel its edge is amber, in the panel without a fill), `agent` (an agent working), `chat` (a conversation with an agent; the field one types in has the field edge), `paper` (a quoted page of a source document, set on `--arp-paper`, keeps its serif and padding), `node` (a node of a flow or graph diagram) and `card` (what belongs together or stands side by side: a fact, a document, a form, a set of choices, a drop area). The stages of a finished Argus run are the one kind of node without an edge: they stand in one line between two hairlines. Beyond these and the classes named in the Hairline Rule, a frame, a fill or a shadow is a bug. In the context panel a decision on what the tabs show stands with them: tabs on top, the content scrolling, the decision pinned at the foot under a hairline (`actionsAtFoot`).
 
+### Charts
+- **Controls stay.** Every chart keeps the controls it has (Chart or Table, Edit, Export), for flexibility. Never take them away to make a page calmer.
+- A widget opens as a chart and has the same figures as a table. Each one can be exported by itself (Excel, PowerPoint or PDF).
+- New charts use the shared set in `components/charts/widget`, so that they look and work the same everywhere.
+
+### Windows
+- A long description or a form with many fields opens in a window (`Modal`) over the page, not in a narrow column beside the list. Example: a field in the Schema Workbench, whose window fills the screen on a phone.
+
 ### Inputs / Fields
 - **Style:** card fill, field edge, `--r-sm`, 8px × 10px padding.
 - **Rows:** fields in a row centre on one line and wrap as a group; checkbox labels and buttons never break mid-label.
@@ -482,12 +497,14 @@ Steps are shown by `DotStepper`: an 8px square before each step's name, one belo
 - **Do** give anything that waits on a person the needs-you shape as well as the colour.
 - **Do** keep text at 13px or larger and at ≥4.5:1 contrast.
 - **Do** let wide tables scroll inside their fixed frame.
-- **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says.
+- **Do** say it once: leave out a column no row has a value for, and a text the head or the line above already says. A thing has its name, link or button once per screen.
+- **Do** write everything on screen in English.
 
 ### Don't:
 - **Don't** add a top bar, a second navigation row or tabs that repeat the sidebar or the workspace pane.
 - **Don't** use amber for anything that doesn't wait on a person: not branding, not "running", not hover.
 - **Don't** use the run colour on the Orb or its mark except while an agent works.
+- **Don't** put a thick line on one side of a box, card, chip, quote or selected row, neither as a border nor as an inset shadow. Mark a state with a square, a fill or a thin line all round.
 - **Don't** animate a drawing while its status is unchanged.
 - **Don't** put a shadow or a filled band on the page, or a large card around a section, a table or other cards (the Card Rule).
 - **Don't** load fonts or images from another host.
