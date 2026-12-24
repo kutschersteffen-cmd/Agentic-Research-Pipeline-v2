@@ -41,7 +41,9 @@ def _voting(rows: list[dict[str, Any]]) -> str:
 def _triad(rows: list[dict[str, Any]]) -> str:
     lines = ["## Evidence triad"]
     for r in rows:
-        if r.get("assessment_id") is None:
+        if r.get("assessment_id") is None and r.get("reportable_influence_level") is not None:  # completed from the rule
+            vals = ["Not recorded"] * 3 + [str(r.get("influence_rationale") or "").rstrip(".")]
+        elif r.get("assessment_id") is None:
             vals = ["Not yet assessed"] * 4
         elif is_held(r):
             vals = [HELD_TEXT] * 4

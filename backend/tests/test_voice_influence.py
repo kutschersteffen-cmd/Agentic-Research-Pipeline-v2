@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import event
 
 from arp.db.engine import get_engine
+from arp.domains.stewardiq.reporting import layer_a, layer_b
 from arp.domains.stewardiq.semantic import PostgresStewardshipSource
 from tests.test_company_stewardship import _insert
 from tests.test_engagement_list import MONITOR, VIEWER, desk, x, y  # noqa: F401
@@ -378,6 +379,16 @@ def test_the_export_takes_an_ended_goal_from_the_rule(db, g3, ledger):  # noqa: 
     assert {k: row[k] for k in expected} == expected
     semantic = PostgresStewardshipSource(db).voice_ledger(None)["rows"]
     assert [(r["reportable_influence_level"], r["derived_voice_category"]) for r in semantic] == [(3, "Contributory")]
+
+
+def test_the_draft_gives_the_reason_of_the_rule(db, g3):  # noqa: F811  # AC-54
+    def draft() -> str:
+        return layer_b.build_markdown(layer_a.ledger(db)["rows"], "fir_voice", layer_b.DEFAULT_TOGGLES)
+
+    assert "outputs: Not yet assessed;" in draft()
+    _end(db, g3, "achieved")
+    assert ("outputs: Not recorded; outcomes: Not recorded; confounders: Not recorded; "
+            "rationale: Worked out by the VOICE rule: level 3 Probable.") in draft()
 
 
 def test_the_export_waits_for_the_goal_type(db, g3, ledger):  # noqa: F811  # AC-71

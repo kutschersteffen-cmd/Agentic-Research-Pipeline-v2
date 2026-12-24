@@ -69,7 +69,8 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0047_self_approved"
+    assert head_script.down_revision == "0048_change_journal"
+    assert script.get_revision("0048_change_journal").down_revision == "0047_self_approved"
     assert script.get_revision("0047_self_approved").down_revision == "0046_argus_project_setup"
     assert script.get_revision("0046_argus_project_setup").down_revision == "0045_observation_qualifiers"
     assert script.get_revision("0045_observation_qualifiers").down_revision == "0044_drop_vds_tables"
