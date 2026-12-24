@@ -1,5 +1,6 @@
 """R&D Lab runs: the field-request budget (spec central-evidence-pipeline slice 7)."""
 
+import asyncio
 import json
 
 import pytest
@@ -133,3 +134,25 @@ async def test_a_failed_request_leaves_that_company_unresolved_and_the_run_goes_
     assert "gateway timeout" in matches["a"].revenue_exposure.revenue.notes
     assert matches["b"].revenue_exposure.revenue.source == "extracted"
     assert counts["field_request"] == 2  # a failed request still used its budget
+
+
+async def test_a_stop_during_the_field_requests_sends_no_further_one_and_stores_none(tmp_path, pg, fake_llm, monkeypatch):
+    from arp.job_runtime import batch_runner
+    from arp.job_runtime.job_manager import JobManager
+    from arp.job_runtime.step_tally import current_run_id
+    from arp.research import field_budget
+
+    monkeypatch.setattr(batch_runner, "STOP_POLL_S", 0.05)
+    store, asked, stored = RunStore(pg, tmp_path / "runs"), [], []
+
+    async def slow(company, *args, **kwargs):
+        asked.append(company.company_id)
+        JobManager(store).request_cancel(current_run_id())
+        await asyncio.sleep(1)
+        raise AssertionError("not ended")
+
+    put = RunStore.put_input
+    monkeypatch.setattr(RunStore, "put_input", lambda self, run_id, name, value: (stored.append(name), put(self, run_id, name, value))[1])
+    monkeypatch.setattr(field_budget, "request_fields", slow)
+    matches, _ = await _run(tmp_path, pg, _extractions(fake_llm, found=[], n_debates=0), ["a", "b"], field_budget=2)
+    assert asked == ["a"] and matches == {} and "field_requests" not in stored

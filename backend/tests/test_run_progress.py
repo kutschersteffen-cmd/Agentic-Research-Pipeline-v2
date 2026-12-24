@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from arp.core.secrets_mask import mask_secrets, mask_value
-from arp.job_runtime.run_progress import run_company_progress, without_half_read
+from arp.job_runtime.run_progress import run_company_progress
 from arp.job_runtime.run_trace import _Run, field_stage_events
 from arp.platform.trace import get_trace_recorder
 
@@ -71,10 +71,3 @@ def test_a_completed_run_without_stage_events_shows_its_companies_as_done():
     progress = run_company_progress("c1", "Acme", [], total_fields=3, run_completed=True)
     assert {s.status for s in progress.stages.values()} == {"done"} and progress.percent == 100.0
     assert run_company_progress("c1", "Acme", [], total_fields=3).percent is None
-
-
-def test_a_company_the_stop_dropped_half_read_shows_as_not_read():
-    half = [event("read", "done"), event("find", "done", "a"), event("extract", "running", "a")]
-    assert without_half_read(half) == []
-    finished, failed = [*half, event("combine", "done")], [*half, event("extract", "failed", "a", "boom")]
-    assert without_half_read(finished) == finished and without_half_read(failed) == failed

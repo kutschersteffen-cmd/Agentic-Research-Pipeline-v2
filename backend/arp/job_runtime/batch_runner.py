@@ -73,7 +73,11 @@ async def until_stopped(work: Awaitable[ResultT], run_store: RunStore, run_id: s
     cost limit stops softly instead: the items it is reading still finish."""
 
     def stopped() -> bool:
-        manifest = run_store.load_manifest(run_id)
+        try:
+            manifest = run_store.load_manifest(run_id)
+        except Exception:  # noqa: BLE001 - a database that is away for a moment must not end the company
+            logger.warning("could not ask whether run %s was stopped", run_id, exc_info=True)
+            return False
         return manifest is not None and manifest.cancel_requested and "stop_reason" not in manifest.params
 
     task = asyncio.ensure_future(work)

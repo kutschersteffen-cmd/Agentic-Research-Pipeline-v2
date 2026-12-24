@@ -99,9 +99,9 @@ def get_run(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
 
 @router.post("/{run_id}/cancel")
 def cancel_run(run_id: str, run_store: RunStore = Depends(get_run_store)) -> dict:
-    """Requests a cooperative stop: no further items start once the
-    currently in-flight ones finish and checkpoint. Works for any run type
-    (theme, extraction) since both run through the same batch runner."""
+    """Stops the run: no further item starts, and an extraction or theme run
+    drops the companies it is reading within a few seconds. Finished ones
+    keep their results; a resume reads the others."""
     manifest = run_store.load_manifest(run_id)
     if manifest is None:
         raise HTTPException(404, "Run not found")

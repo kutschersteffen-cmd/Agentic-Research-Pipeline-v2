@@ -26,7 +26,7 @@ from arp.extraction.check_report import check_report, compare_reference, flat_ro
 from arp.extraction.trial_answers import CompanyRows, TrialAnswers, trial_answers, trial_state
 from arp.job_runtime.job_manager import JobManager
 from arp.job_runtime.jobs import cancel_queued
-from arp.job_runtime.run_progress import run_company_progress, without_half_read
+from arp.job_runtime.run_progress import run_company_progress
 from arp.retrieval.sections import CHUNKER_VERSION
 from arp.schemas.common import CompanyRef, JobStatus, new_id
 from arp.schemas.datapoints import DataPointSchema
@@ -144,7 +144,7 @@ def answers_of(trial: dict, schema: DataPointSchema, run_store: RunStore) -> Tri
     with transaction(run_store.dsn) as s:
         events = newest_by_company(s, run_id)
         if manifest.status == JobStatus.CANCELLED:
-            events = {key: rows for key, rows in events.items() if without_half_read(rows)}
+            events = {key: rows for key, rows in events.items() if key in records or key in errors}
         done = {key: run_company_progress(key, "", rows, len(schema.fields)).stages["check"].done_fields for key, rows in events.items()}
     companies = [
         CompanyRows(c, records.get(c.company_id), failed=c.company_id in errors and c.company_id not in records, fields_done=done.get(c.company_id))

@@ -153,3 +153,25 @@ async def test_the_cost_limit_lets_the_company_that_is_being_read_finish(tmp_pat
     assert {r["company_id"] for r in run_store.read_results(run_id)} >= {"a"}
     job_manager.mark_running(run_id)  # a resume starts without the last attempt's reason, so a stop then works at once
     assert "stop_reason" not in run_store.load_manifest(run_id).params
+
+
+async def test_a_database_that_is_away_for_a_moment_ends_no_company(tmp_path, pg, monkeypatch):
+    monkeypatch.setattr(batch_runner, "STOP_POLL_S", 0.05)
+    run_store = RunStore(pg, tmp_path)
+    companies = _companies("a", "b")
+    run_id = JobManager(run_store).create_run("test", {}, len(companies)).run_id
+    load, away = run_store.load_manifest, []
+
+    async def worker(c: CompanyRef) -> _Result:
+        def refuse(_run_id: str):
+            away.append(c.company_id)
+            raise OSError("connection refused")
+
+        monkeypatch.setattr(run_store, "load_manifest", refuse)
+        await asyncio.sleep(0.3)
+        monkeypatch.setattr(run_store, "load_manifest", load)
+        return _Result(c.company_id, False, LLMUsage())
+
+    await _run(run_store, run_id, companies, worker)
+
+    assert away and len(run_store.read_results(run_id)) == 2 and run_store.read_errors(run_id) == []
