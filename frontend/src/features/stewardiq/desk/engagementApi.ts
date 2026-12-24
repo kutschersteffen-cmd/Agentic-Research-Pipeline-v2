@@ -6,6 +6,7 @@ import { DESK, refreshOthers } from "./api";
 import { AlreadyOpen, type OnePage, type State } from "./engagements";
 
 const pageKey = (id: string) => [...DESK, "engagement", id];
+const votesKey = (id: string) => [...pageKey(id), "votes"];
 const at = (engagement_id: string) => ({ params: { path: { engagement_id } } });
 
 export const useEngagements = (state: State) =>
@@ -49,6 +50,32 @@ export function useEngagementChange(id: string) {
   return useMutation({
     mutationFn: (send: () => Promise<OnePage>) => send(),
     onSuccess: (page) => { cache.setQueryData(pageKey(id), page); refresh(pageKey(id)); },
+  });
+}
+
+/** The engagements with a vote that waits for a person. */
+export const useVotesToCheck = (enabled: boolean) =>
+  useQuery({ queryKey: [...DESK, "votes-to-check"], enabled, queryFn: async () => new Set(unwrap(await typedApi.GET("/api/engagement/desk/votes-to-check")).engagement_ids) });
+
+export const useGoalVotes = (id: string) =>
+  useQuery({ queryKey: votesKey(id), queryFn: async () => unwrap(await typedApi.GET("/api/engagement/desk/engagements/{engagement_id}/votes", at(id))) });
+
+const ofMeeting = (engagement_id: string, meeting_id: string) => ({ params: { path: { engagement_id, meeting_id } } });
+export const voteActions = {
+  note: async (id: string, meeting: string, body: S["GoalVoteNoteIn"]) =>
+    unwrap(await typedApi.PUT("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note", { ...ofMeeting(id, meeting), body })),
+  takeBack: async (id: string, meeting: string) => unwrap(await typedApi.DELETE("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/note", ofMeeting(id, meeting))),
+  against: async (id: string, meeting: string, body: S["AgainstBoardIn"]) =>
+    unwrap(await typedApi.POST("/api/engagement/desk/engagements/{engagement_id}/votes/{meeting_id}/against-board", { ...ofMeeting(id, meeting), body })),
+};
+
+/** Runs one of `voteActions` and shows its answer. */
+export function useVoteChange(id: string) {
+  const cache = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (send: () => Promise<S["GoalVotes"]>) => send(),
+    onSuccess: (votes) => { cache.setQueryData(votesKey(id), votes); refresh(votesKey(id)); },
   });
 }
 

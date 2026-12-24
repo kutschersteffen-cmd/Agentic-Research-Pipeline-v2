@@ -1,5 +1,5 @@
 import type { Figure, FigureRow, Offer, WidgetChartType } from "../../../../components/charts/widget/figure";
-import { sum } from "../../../../components/charts/widget/figure";
+import { sum, written } from "../../../../components/charts/widget/figure";
 import type { S } from "../../../../types";
 import { STAGES, themeName, type ThemeNames } from "../engagementList";
 import { ESCALATIONS } from "../engagements";
@@ -32,6 +32,7 @@ export const COUNTED_TWICE = "A company with two themes counts in both.";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const COVERED = "Under Transition engagement";
 const NOT_YET = "Not yet";
+const TARGET_NAME = "Target";
 const [BLUE, TEAL, TARGET, GREY] = [0, 2, 3, 5];
 const YEAR_COLORS = [BLUE, GREY, 4, TEAL, 1, TARGET]; // the newest year first
 
@@ -68,16 +69,17 @@ function trend({ years, before, onOpen }: Shown, now: Date): Content {
   const drawn = [...(years.length === 1 && before ? [chosen, before] : years)];
   const series = yearSeries(drawn).reverse(); // the chosen year is drawn last, on top
   const upTo = (y: Figures, month: number) => y.engagements.filter((e) => monthOf(e.answered_on) <= month);
+  const target = years.length === 1 ? chosen.targets.total : null;
   const rows = MONTHS.map((label, m) => {
     const engagements = upTo(chosen, m);
     return {
-      key: label, label, values: drawn.map((y) => (m < monthsOf(y.year, now) ? upTo(y, m).length : null)).reverse(),
+      key: label, label, values: [...drawn.map((y) => (m < monthsOf(y.year, now) ? upTo(y, m).length : null)).reverse(), ...(target === null ? [] : [target])],
       onOpen: onOpen && engagements.length && m < monthsOf(chosen.year, now) ? () => onOpen({ title: `Until ${label} ${chosen.year}`, engagements }) : undefined,
     };
   });
   return content("Engagements in the year", {
-    rows, series, format: count, overTime: true, ordered: true, compared: years.length > 1, rowName: "Month",
-    max: Math.max(4, ...drawn.map((y) => y.engagements.length)),
+    rows, series: target === null ? series : [...series, { name: TARGET_NAME, color: TARGET, dashed: true }], format: count, overTime: true, ordered: true, compared: years.length > 1, rowName: "Month",
+    max: Math.max(4, target ?? 0, ...drawn.map((y) => y.engagements.length)),
     subtitle: "Running total. An engagement counts once the company has answered.",
     note: chosen.engagements.length ? undefined : `No engagement has an answer in ${chosen.year} yet.`,
   });
@@ -92,7 +94,7 @@ function emissions({ years }: Shown): Content {
   const without = years.filter((y) => y.emissions && y.emissions.points.every((p) => p.covered_pct === null)).map((y) => y.year);
   return content("Financed emissions under Transition engagement", {
     rows: MONTHS.map((label, m) => ({ key: label, label, values: [...coveredBy.map((months) => months.get(m) ?? null).reverse(), ...(target ? [target[m]] : [])] })),
-    series: [...own.reverse(), ...(target ? [{ name: "Target", color: TARGET, dashed: true }] : [])],
+    series: [...own.reverse(), ...(target ? [{ name: TARGET_NAME, color: TARGET, dashed: true }] : [])],
     format: percent, overTime: true, ordered: true, share: true, max: 100, rowName: "Month",
     subtitle: years.length > 1 ? "100 % = all financed emissions, Scope 1 + 2" : `100 % = all financed emissions, Scope 1 + 2. One band per company.`,
     note: without.length ? `No holdings are stored for ${without.reverse().join(" and ")}.` : from && `Holdings are stored from ${MONTHS[monthOf(from)]} ${chosen.year} on.`,
@@ -114,11 +116,15 @@ function grouped(kind: keyof typeof PARTS, { years, counts, themes, onOpen }: Sh
   const engaged = (y: Figures) => y.list.filter((c) => c.state === "engaged");
   const counted = (y: Figures): (Engagement | Company)[] => (ofList ? engaged(y) : y.engagements);
   const many = years.length > 1;
-  const keys = [...new Set([...years.flatMap(counted), ...(ofList && !many ? chosen.list : [])].flatMap(of))];
+  /** The targets by theme; they count engagements, not companies of the list. */
+  const wanted: Record<string, number> = kind === "by_theme" && !ofList && !many ? chosen.targets.themes : {};
+  const keys = [...new Set([
+    ...[...years.flatMap(counted), ...(ofList && !many ? chosen.list : [])].flatMap(of), ...Object.keys(wanted).filter((key) => wanted[key]),
+  ])];
   const number = (things: (Engagement | Company)[], key: string) => things.filter((x) => of(x).includes(key)).length;
   const waiting = chosen.list.filter((c) => c.state !== "engaged");
   const rows = keys.map((key): FigureRow => ({
-    key, label: label(key),
+    key, label: label(key), target: wanted[key],
     values: many ? years.map((y) => number(counted(y), key)) : [number(counted(chosen), key), ...(ofList ? [number(waiting, key)] : [])],
     onOpen: onOpen && (() => onOpen({
       title: `${label(key)}, ${chosen.year}`, engagements: chosen.engagements.filter((e) => of(e).includes(key)),
@@ -229,17 +235,25 @@ export function tableOf({ figure, rowName }: Content): { columns: string[]; rows
   const last = figure.overTime ? figure.rows.findLastIndex((r) => r.values[own - 1] !== null) + 1 : figure.rows.length;
   return {
     columns: [rowName, ...figure.series.map((s) => s.name)],
-    rows: figure.rows.slice(0, last).map((r) => ({ key: r.key, cells: [r.label, ...r.values.map((v) => (v === null ? "–" : figure.format(v)))], onOpen: r.onOpen })),
+    rows: figure.rows.slice(0, last).map((r) => ({ key: r.key, cells: [r.label, ...r.values.map((_, j) => written(figure, r, j))], onOpen: r.onOpen })),
   };
 }
 
 export type KeyFigure = { name: string; value: string; hint: string };
-export function keyFigures(y: Figures): KeyFigure[] {
+/** How far the engagements of the year are from their target. */
+function toGo({ year, targets: { total }, engagements }: Figures, now: Date): string | null {
+  if (total === null) return null;
+  const missing = total - engagements.length;
+  if (missing <= 0) return "target reached";
+  return year < now.getUTCFullYear() ? `${count(missing)} below the target` : `${count(missing)} to go until the end of the year`;
+}
+
+export function keyFigures(y: Figures, now = new Date()): KeyFigure[] {
   const companies = new Set(y.engagements.map((e) => e.company_uuid ?? e.company)).size;
   const ended = (result: string) => y.engagements.filter((e) => e.result === result).length;
   const covered = y.emissions?.points.at(-1)?.covered_pct;
   return [
-    { name: "Engagements", value: count(y.engagements.length), hint: `with ${plural(companies, "company", "companies")}` },
+    { name: "Engagements", value: count(y.engagements.length) + (y.targets.total === null ? "" : ` of ${count(y.targets.total)}`), hint: [`with ${plural(companies, "company", "companies")}`, toGo(y, now)].filter(Boolean).join(", ") },
     { name: "Engagement list", value: `${y.list.filter((c) => c.state === "engaged").length} of ${y.list.length}`, hint: `engaged in ${y.year}` },
     ...(y.emissions ? [{ name: "Financed emissions", value: covered == null ? "–" : percent(covered), hint: `covered by Transition engagement${y.target ? `, target ${percent(y.target[3])}` : ""}` }] : []),
     { name: "Goals reached", value: count(ended("reached")), hint: [ended("partly") && `${ended("partly")} partly`, ended("not_reached") && `${ended("not_reached")} not`].filter(Boolean).join(", ") },
