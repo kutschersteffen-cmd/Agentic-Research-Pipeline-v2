@@ -3,6 +3,7 @@ import { logPath } from "./contacts.ts";
 import { engagementPath, newEngagementPath } from "./engagements.ts";
 import { campaignPath } from "./letters.ts";
 import { reportPath } from "./reports/reports.ts";
+import { TRACKER } from "./tracker.ts";
 
 /** What the page Today (spec today-categories) says about a line. Nothing here reads or draws. */
 
@@ -34,12 +35,13 @@ const DAYS: Record<Category, (days: string) => string> = {
 export function daysText({ category, kind, days }: Line): string {
   if (days === 0) return "today";
   const counted = days === 1 ? "1 day" : `${days} days`;
-  return kind === "unlogged" ? `${counted} ago` : DAYS[category](counted);
+  return kind === "unlogged" || kind === "not_in_tracker" ? `${counted} ago` : DAYS[category](counted);
 }
 
 /** Where the button of a line leads. The page of the engagement holds everything but the contact form and the vote. */
 export function actPath(l: Line): string {
   if (l.kind === "shareholder_meeting") return `#/proxybeacon?meeting=${encodeURIComponent(l.meeting_id!)}`;
+  if (l.kind === "not_in_tracker") return TRACKER;
   if (l.report_id) return reportPath(l.report_id);
   if (l.campaign_id) return campaignPath(l.campaign_id);
   if (l.action === "Log contact") return logPath({ company: l.company_uuid, engagement: l.engagement_id ?? undefined, date: l.kind === "unlogged" ? l.due : undefined });

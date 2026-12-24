@@ -9173,6 +9173,155 @@
     "title": "SavedMeeting",
     "type": "object"
    },
+   "AssignIn": {
+    "properties": {
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     }
+    },
+    "title": "AssignIn",
+    "type": "object"
+   },
+   "LinkIn": {
+    "properties": {
+     "entry_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Entry Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "entry_id"
+    ],
+    "title": "LinkIn",
+    "type": "object"
+   },
+   "MemberIn": {
+    "properties": {
+     "email": {
+      "maxLength": 254,
+      "pattern": "^[^@\\s,;<>]+@[^@\\s,;<>]+\\.[^@\\s,;<>]+$",
+      "title": "Email",
+      "type": "string"
+     },
+     "manager_email": {
+      "default": "",
+      "maxLength": 254,
+      "pattern": "^$|^[^@\\s,;<>]+@[^@\\s,;<>]+\\.[^@\\s,;<>]+$",
+      "title": "Manager Email",
+      "type": "string"
+     },
+     "manager_name": {
+      "default": "",
+      "title": "Manager Name",
+      "type": "string"
+     },
+     "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "email"
+    ],
+    "title": "MemberIn",
+    "type": "object"
+   },
+   "ReasonIn": {
+    "properties": {
+     "reason": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reason"
+    ],
+    "title": "ReasonIn",
+    "type": "object"
+   },
+   "SettingsIn": {
+    "properties": {
+     "escalate_after": {
+      "default": 28,
+      "maximum": 90.0,
+      "minimum": 22.0,
+      "title": "Escalate After",
+      "type": "integer"
+     },
+     "reminders_on": {
+      "default": false,
+      "title": "Reminders On",
+      "type": "boolean"
+     },
+     "team": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/MemberIn"
+      },
+      "title": "Team",
+      "type": "array"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "SettingsIn",
+    "type": "object"
+   },
+   "TrackerEntryIn": {
+    "properties": {
+     "looked": {
+      "default": false,
+      "title": "Looked",
+      "type": "boolean"
+     },
+     "subject": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Subject",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 100000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "text"
+    ],
+    "title": "TrackerEntryIn",
+    "type": "object"
+   },
    "BatchStartRequest": {
     "properties": {
      "as_of": {
@@ -48045,7 +48194,8 @@
        "unlogged",
        "report",
        "letter",
-       "legal_check"
+       "legal_check",
+       "not_in_tracker"
       ],
       "title": "Kind",
       "type": "string"
@@ -48799,6 +48949,519 @@
      "avg_gap_score"
     ],
     "title": "ProgrammeGap",
+    "type": "object"
+   },
+   "Dismissal": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "title": "By",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "by",
+     "at",
+     "reason"
+    ],
+    "title": "Dismissal",
+    "type": "object"
+   },
+   "TeamMember": {
+    "properties": {
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "manager_email": {
+      "default": "",
+      "title": "Manager Email",
+      "type": "string"
+     },
+     "manager_name": {
+      "default": "",
+      "title": "Manager Name",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "email"
+    ],
+    "title": "TeamMember",
+    "type": "object"
+   },
+   "Connection": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needs": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Needs",
+      "type": "array"
+     },
+     "reading": {
+      "$ref": "#/components/schemas/LastReading"
+     }
+    },
+    "required": [
+     "name",
+     "needs",
+     "reading"
+    ],
+    "title": "Connection",
+    "type": "object"
+   },
+   "EntryDraft": {
+    "description": "What the form for a new entry starts with.",
+    "properties": {
+     "company_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Code"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "subject",
+     "text",
+     "company_code"
+    ],
+    "title": "EntryDraft",
+    "type": "object"
+   },
+   "EntryOut": {
+    "properties": {
+     "author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author"
+     },
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "linked_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Linked By"
+     },
+     "subject": {
+      "title": "Subject",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "subject",
+     "day",
+     "author",
+     "linked_by"
+    ],
+    "title": "EntryOut",
+    "type": "object"
+   },
+   "MeetingOut": {
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "company_uuid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company Uuid"
+     },
+     "create_unsure": {
+      "title": "Create Unsure",
+      "type": "boolean"
+     },
+     "day": {
+      "title": "Day",
+      "type": "string"
+     },
+     "dismissed": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Dismissal"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "end": {
+      "title": "End",
+      "type": "string"
+     },
+     "engagement_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engagement Id"
+     },
+     "entry": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EntryOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "free_entries": {
+      "items": {
+       "$ref": "#/components/schemas/EntryOut"
+      },
+      "title": "Free Entries",
+      "type": "array"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "lead": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead"
+     },
+     "next_mail": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextMail"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "people": {
+      "items": {
+       "type": "string"
+      },
+      "title": "People",
+      "type": "array"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "reminders": {
+      "items": {
+       "$ref": "#/components/schemas/ReminderOut"
+      },
+      "title": "Reminders",
+      "type": "array"
+     },
+     "start": {
+      "title": "Start",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "missing",
+       "to_check",
+       "upcoming",
+       "in_tracker",
+       "dismissed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "topics": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Topics",
+      "type": "array"
+     },
+     "web_link": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Web Link"
+     }
+    },
+    "required": [
+     "id",
+     "state",
+     "problem",
+     "day",
+     "start",
+     "end",
+     "title",
+     "people",
+     "web_link",
+     "company_uuid",
+     "company",
+     "engagement_id",
+     "topics",
+     "lead",
+     "entry",
+     "free_entries",
+     "dismissed",
+     "reminders",
+     "next_mail",
+     "create_unsure"
+    ],
+    "title": "MeetingOut",
+    "type": "object"
+   },
+   "NextMail": {
+    "properties": {
+     "on": {
+      "title": "On",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "to": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To"
+     }
+    },
+    "required": [
+     "step",
+     "on",
+     "to"
+    ],
+    "title": "NextMail",
+    "type": "object"
+   },
+   "ReminderOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "step",
+     "at",
+     "to",
+     "state"
+    ],
+    "title": "ReminderOut",
+    "type": "object"
+   },
+   "TrackerPage": {
+    "properties": {
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "checking": {
+      "title": "Checking",
+      "type": "boolean"
+     },
+     "connections": {
+      "items": {
+       "$ref": "#/components/schemas/Connection"
+      },
+      "title": "Connections",
+      "type": "array"
+     },
+     "meetings": {
+      "items": {
+       "$ref": "#/components/schemas/MeetingOut"
+      },
+      "title": "Meetings",
+      "type": "array"
+     },
+     "reminders_on": {
+      "title": "Reminders On",
+      "type": "boolean"
+     },
+     "team": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Team",
+      "type": "array"
+     }
+    },
+    "required": [
+     "connections",
+     "checked_at",
+     "checking",
+     "reminders_on",
+     "team",
+     "meetings"
+    ],
+    "title": "TrackerPage",
+    "type": "object"
+   },
+   "ControlSettings": {
+    "properties": {
+     "escalate_after": {
+      "default": 28,
+      "maximum": 90.0,
+      "minimum": 22.0,
+      "title": "Escalate After",
+      "type": "integer"
+     },
+     "reminders_on": {
+      "default": false,
+      "title": "Reminders On",
+      "type": "boolean"
+     },
+     "team": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TeamMember"
+      },
+      "title": "Team",
+      "type": "array"
+     },
+     "version": {
+      "default": 0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "title": "ControlSettings",
+    "type": "object"
+   },
+   "LastReading": {
+    "description": "How reading one of the two systems went.",
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     }
+    },
+    "title": "LastReading",
     "type": "object"
    },
    "Dashboard": {
@@ -92932,6 +93595,401 @@
      }
     },
     "summary": "Report",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker": {
+   "get": {
+    "operationId": "get_tracker_api_engagement_tracker_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Tracker",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/check": {
+   "post": {
+    "description": "The worker does it; the page shows `checking` until it is done.",
+    "operationId": "check_now_api_engagement_tracker_check_post",
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Check Now",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/assign": {
+   "post": {
+    "operationId": "assign_meeting_api_engagement_tracker_meetings__meeting_id__assign_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssignIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Assign Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/dismiss": {
+   "post": {
+    "operationId": "dismiss_meeting_api_engagement_tracker_meetings__meeting_id__dismiss_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dismiss Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/draft": {
+   "get": {
+    "operationId": "get_draft_api_engagement_tracker_meetings__meeting_id__draft_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EntryDraft"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Draft",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/entry": {
+   "post": {
+    "operationId": "create_entry_api_engagement_tracker_meetings__meeting_id__entry_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrackerEntryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Entry",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/link": {
+   "post": {
+    "operationId": "link_entry_api_engagement_tracker_meetings__meeting_id__link_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Link Entry",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/meetings/{meeting_id}/reopen": {
+   "post": {
+    "operationId": "reopen_meeting_api_engagement_tracker_meetings__meeting_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "meeting_id",
+      "required": true,
+      "schema": {
+       "title": "Meeting Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrackerPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reopen Meeting",
+    "tags": [
+     "engagement"
+    ]
+   }
+  },
+  "/api/engagement/tracker/settings": {
+   "get": {
+    "operationId": "get_settings_api_engagement_tracker_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ControlSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Settings",
+    "tags": [
+     "engagement"
+    ]
+   },
+   "put": {
+    "operationId": "put_settings_api_engagement_tracker_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SettingsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ControlSettings"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Settings",
     "tags": [
      "engagement"
     ]

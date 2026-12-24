@@ -897,7 +897,15 @@
   },
   "GET /api/engagement/desk/today": {
     "flat": true,
-    "max_sql": 14
+    "max_sql": 15
+  },
+  "GET /api/engagement/tracker": {
+    "flat": true,
+    "max_sql": 10
+  },
+  "GET /api/engagement/tracker/settings": {
+    "flat": true,
+    "max_sql": 1
   },
   "GET /api/engagement/desk/search": {
     "flat": true,
