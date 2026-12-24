@@ -114,3 +114,9 @@ def test_more_companies_with_topics_and_votes_do_not_mean_more_queries(db, clien
     many, more = _statements(client)
     assert (len(answer), len(more)) == (2, 6)
     assert many == few
+
+
+@needs_pg
+def test_listed_companies_without_an_open_topic_have_no_needs_and_no_error(db, client, desk, x, y):  # noqa: F811
+    _add(desk, y)
+    assert [(i["name"], i["engaged"], i["gaps"], i["needs"]) for i in needs(client)] == [("Company Y", False, 0, 0)]

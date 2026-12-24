@@ -139,14 +139,16 @@ def _isins_of(session: Session, cuuids: list[str]) -> dict[str, list[str]]:
 
 def own_votes_many(session: Session, cuuids: list[uuid.UUID], today: str) -> dict[str, list[Vote]]:
     """`own_votes` of many companies with the same few queries; a company without a vote is left out."""
+    if not cuuids:
+        return {}
     us = [str(c) for c in cuuids]
-    isins = _isins_of(session, us) if us else {}
+    isins = _isins_of(session, us)
     keys: dict[str, set[str]] = {}
     for c, values in isins.items():
         for v in values:
             keys.setdefault(f"isin_{v}", set()).add(c)
     stw = {r["company_id"]: r["company_uuid"] for r in _rows(
-        session, "SELECT company_id, company_uuid FROM stw_companies WHERE company_uuid IN :u OR company_id IN :keys", u=us or [""], keys=list(keys) or [""])}
+        session, "SELECT company_id, company_uuid FROM stw_companies WHERE company_uuid IN :u OR company_id IN :keys", u=us, keys=list(keys) or [""])}
     owners = {sid: {str(cu) if cu else None, *keys.get(sid, ())} for sid, cu in stw.items()}  # the registry companies a stewardship company stands for
     by_isin: dict[str, set[str]] = {}
     for c, values in isins.items():
@@ -155,7 +157,7 @@ def own_votes_many(session: Session, cuuids: list[uuid.UUID], today: str) -> dic
     meetings = [m for m in _rows(session, """
         SELECT meeting_id, meeting_date, meeting_type, isin, company_uuid, company_id FROM vote_meetings
         WHERE source = :own AND (company_uuid IN :u OR company_id IN :stw OR isin IN :isins)
-        ORDER BY meeting_date DESC NULLS LAST, meeting_id""", own=OWN_VOTES, u=us or [""], stw=list(stw) or [""], isins=list(by_isin) or [""])
+        ORDER BY meeting_date DESC NULLS LAST, meeting_id""", own=OWN_VOTES, u=us, stw=list(stw) or [""], isins=list(by_isin) or [""])
         if m["meeting_date"] and m["meeting_date"][:10] <= today]
     if not meetings:
         return {}
